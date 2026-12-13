@@ -1,6 +1,6 @@
 // A channel's folder (raea docs/projects.feature PJ3): a project in its workspace's repo under raea.root, made with
 // `raea project new` the first time it's asked for, inline or as a submodule by the workspace's layout. Chat's session
-// (the Director, src/chat/director.ts chatProject: ws-<workspace id>) works in the workspace root, outside every project.
+// (ws-<workspace id>) works in the workspace root, outside every project.
 import { execFile } from "node:child_process"
 import { existsSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs"
 import { keptStore, keptWhile, stampOf } from "./kept.ts"

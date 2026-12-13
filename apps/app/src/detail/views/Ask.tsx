@@ -1,5 +1,5 @@
-// ask: questions an agent or the Director puts to the person, each starting on its guess, so sending as-is confirms
-// them; another option or your own words correct it.
+// ask: questions a session outside raea or the taste loop puts to the person, each starting on its guess, so sending
+// as-is confirms them; another option or your own words correct it.
 //
 // Laid out by what's being asked (Shane 11-10: "the formatting and layout issues and the focus ends up taking away with
 // how to respond"):
@@ -18,12 +18,10 @@
 // what works").
 import { type CSSProperties, type ReactNode, useMemo, useRef, useState } from "react";
 import Sent from "~icons/solar/plain-linear";
-import { useDirector } from "@/director/director";
 import { cn } from "@/lib/cn";
 import { copy, type Acts } from "@/menus/ObjectMenu";
 import type { AskItem, Comment, Question } from "@/model/types";
 import { mediaUrl } from "@/model/data";
-import { useNav } from "@/nav";
 import { useStore } from "@/store";
 import { Button, Segmented } from "@/ui/primitives";
 import { ResizeEdge, usePanelWidth } from "@/ui/resize";
@@ -55,15 +53,12 @@ export function pinnedWords(comments: Comment[]): string {
 }
 
 export function Ask({ item }: { item: AskItem }) {
-  const { byId, answerTaste, answerPoster } = useStore();
+  const { byId, answerTaste, answerPoster, updateItem } = useStore();
   const live = (byId.get(item.id) ?? item) as AskItem;
   const sent = !!live.answers;
   // the answers column beside the questions, on a wide window only (under it on a narrow one): the person sets its width
   const answersPanel = usePanelWidth("ask-answers", 380, 320, 640);
   const replaced = [...byId.values()].some((i) => i.replaces === item.id);
-  const { answer, pick, dealAgain } = useDirector(item.project);
-  const { open } = useNav();
-  const [dealing, setDealing] = useState(false);
   const [picked, setPicked] = useState<Record<string, string>>(() => live.answers ?? Object.fromEntries(item.questions.map((q) => [q.key, q.guess])));
   const [other, setOther] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
@@ -71,7 +66,7 @@ export function Ask({ item }: { item: AskItem }) {
   const common = useCommonTools({ pick: false });
   const said = live.notes.filter((n) => n.author.kind === "agent");
   const note = said[0]?.text;
-  // a taste proposal's outcome: what the Director wrote, once answered
+  // a taste proposal's outcome: what raea wrote, once answered
   const outcome = live.taste && sent && said.length > 1 ? said[said.length - 1].text : undefined;
   const layout = useMemo(() => askLayout(item.questions), [item.questions]);
   const [view, setView] = useState<"page" | "canvas">(() => {
@@ -87,11 +82,10 @@ export function Ask({ item }: { item: AskItem }) {
       localStorage.setItem("raea:ask-view", v);
     } catch {}
   };
-  // a session outside raea suggests its first choice; the Director guesses
+  // a session outside raea suggests its first choice; raea guesses
   const guessTag = live.by ? "suggested" : "raea's guess";
   // the questions are numbered only when there are several: a lone question's "1" counted nothing (11-16, a real ask)
   const many = item.questions.length > 1;
-  const ideaOf = (name: string) => live.direction?.directions.find((x) => x.name === name)?.idea;
   const value = (key: string) => (other[key]?.trim() ? other[key].trim() : picked[key]);
   const choose = (key: string, o: string) => (setPicked((p) => ({ ...p, [key]: o })), setOther((p) => ({ ...p, [key]: "" })));
 
@@ -106,39 +100,22 @@ export function Ask({ item }: { item: AskItem }) {
       answers[k] = `${answers[k]}\n\n${pins}`;
     }
     // asked from outside raea (`raea show --question`): the answers go to its poster's inbox
+    // an ask with neither a poster nor a taste proposal has no one to send to: its answers stay on the card
     const sending = live.by
       ? answerPoster(live.id, answers)
       : live.taste
         ? answerTaste(live.id, answers.rule)
-        : live.direction
-          ? pick(live, answers.direction)
-          : answer(live, answers);
+        : Promise.resolve(updateItem(live.id, (i) => ({ ...i, status: "done", answers }) as AskItem));
     sending.catch((e: Error) => (setError(e.message), setBusy(false)));
   };
-  const sendLabel = live.direction ? "Pick this direction" : live.by ? `Send to ${live.by.name}` : "Send answers";
+  const sendLabel = live.by ? `Send to ${live.by.name}` : live.taste ? "Send answers" : "Keep answers";
   const status = sent ? (
     <span className="flex items-center gap-1.5 text-xs text-ink-2" data-testid="answers-sent">
-      <Sent className="size-3.5 text-[var(--st-done)]" /> Sent to {live.by?.name ?? "raea"}
+      <Sent className="size-3.5 text-[var(--st-done)]" /> {live.by || live.taste ? `Sent to ${live.by?.name ?? "raea"}` : "Answered"}
     </span>
   ) : replaced ? (
-    <span className="text-xs text-ink-3">A new deal replaces this one</span>
+    <span className="text-xs text-ink-3">A newer ask replaces this one</span>
   ) : null;
-  const dealButton = live.direction && !sent && !replaced && (
-    <Button
-      disabled={busy || dealing}
-      data-testid="deal-again"
-      onClick={() => {
-        setDealing(true);
-        dealAgain(live)
-          .then((next) => open(next.id))
-          .catch((e: Error) => setError(e.message))
-          .finally(() => setDealing(false));
-      }}
-    >
-      {dealing ? "Dealing…" : "Deal again"}
-    </Button>
-  );
-
   if (layout === "doc") return <DocAsk item={live} q={item.questions[0]} note={note} sent={sent} replaced={replaced} busy={busy} error={error} status={status} common={common} other={other[item.questions[0].key] ?? ""} setOther={(t) => setOther((p) => ({ ...p, [item.questions[0].key]: t }))} send={send} guessTag={guessTag} />;
 
   // the questions, as a form: each its choices as words, and a box for your own
@@ -200,8 +177,7 @@ export function Ask({ item }: { item: AskItem }) {
       {error && <p className="text-xs text-fail">raea couldn't answer: {error}</p>}
       {status ?? (
         <div className="flex items-center gap-2">
-          {dealButton}
-          <Button variant="primary" className="ml-auto" disabled={busy || dealing} data-testid="send-answers" onClick={() => send()}>
+          <Button variant="primary" className="ml-auto" disabled={busy} data-testid="send-answers" onClick={() => send()}>
             {sendLabel}
           </Button>
         </div>
@@ -244,7 +220,6 @@ export function Ask({ item }: { item: AskItem }) {
                   answered={sent ? live.answers?.[q.key] : undefined}
                   sent={sent}
                   guessTag={guessTag}
-                  ideaOf={ideaOf}
                   onPick={(o) => choose(q.key, o)}
                   onOther={(t) => setOther((p) => ({ ...p, [q.key]: t }))}
                 />
@@ -272,11 +247,11 @@ export function Ask({ item }: { item: AskItem }) {
               <Segmented label="Show as" value={view} onChange={pickView} options={[{ value: "page" as const, label: "Page" }, { value: "canvas" as const, label: "Canvas" }]} testid="ask-view" />
             </div>
             {view === "canvas" ? (
-              <AskCanvas questions={item.questions} picked={(k) => (!other[k]?.trim() ? picked[k] : undefined)} sent={sent} guessTag={guessTag} ideaOf={ideaOf} onPick={choose} />
+              <AskCanvas questions={item.questions} picked={(k) => (!other[k]?.trim() ? picked[k] : undefined)} sent={sent} guessTag={guessTag} onPick={choose} />
             ) : (
               <PinLayer className="mx-auto max-w-[1040px] space-y-10 px-6 pt-14 pb-24">
                 {item.questions.map((q, n) => (
-                  <Seen key={q.key} q={q} n={many ? n : undefined} picked={!other[q.key]?.trim() ? picked[q.key] : undefined} sent={sent} guessTag={guessTag} ideaOf={ideaOf} onPick={(o) => choose(q.key, o)} />
+                  <Seen key={q.key} q={q} n={many ? n : undefined} picked={!other[q.key]?.trim() ? picked[q.key] : undefined} sent={sent} guessTag={guessTag} onPick={(o) => choose(q.key, o)} />
                 ))}
               </PinLayer>
             )}
@@ -301,7 +276,7 @@ export function Ask({ item }: { item: AskItem }) {
  *  hear, a clip or a still to see, a text to read) and picked by its dot or, for a still, the card; an option with
  *  no example is a plain row. Pictures stand side by side; sounds and texts one under the other, full width, so a
  *  player never sits over its option's name. Then a box for the person's own words. */
-function Asked({ q, n, picked, other, answered, sent, guessTag, ideaOf, onPick: pick, onOther }: { q: Question; n?: number; picked?: string; other: string; answered?: string; sent: boolean; guessTag: string; ideaOf: (o: string) => string | undefined; onPick: (o: string) => void; onOther: (t: string) => void }) {
+function Asked({ q, n, picked, other, answered, sent, guessTag, onPick: pick, onOther }: { q: Question; n?: number; picked?: string; other: string; answered?: string; sent: boolean; guessTag: string; onPick: (o: string) => void; onOther: (t: string) => void }) {
   const { tool } = useDetail();
   const onPick = (o: string) => tool !== "comment" && pick(o);
   const optionActs = (o: string): Acts => ({ pick: { run: () => pick(o), label: `Pick ${o}`, disabled: sent ? "Already sent" : picked === o ? "Picked" : undefined }, "copy-name": copy(o, "Copied the name") });
@@ -338,7 +313,6 @@ function Asked({ q, n, picked, other, answered, sent, guessTag, ideaOf, onPick: 
                     <span className="flex-1 font-medium">{o}</span>
                     {o === q.guess && <span className="shrink-0 text-2xs text-ink-4">{guessTag}</span>}
                   </span>
-                  {ideaOf(o) && <span className="block px-3 pb-3 text-xs text-ink-3">{ideaOf(o)}</span>}
                 </button>
               </PinLayer>
             );
@@ -382,7 +356,7 @@ function Asked({ q, n, picked, other, answered, sent, guessTag, ideaOf, onPick: 
 
 /** One question's content, to look at while answering: its own preview, and its options' (stills to compare, takes to
  *  hear), each picked by a click. Numbered as the form's question is. */
-function Seen({ q, n, picked, sent, guessTag, ideaOf, onPick: pick }: { q: Question; n?: number; picked?: string; sent: boolean; guessTag: string; ideaOf: (o: string) => string | undefined; onPick: (o: string) => void }) {
+function Seen({ q, n, picked, sent, guessTag, onPick: pick }: { q: Question; n?: number; picked?: string; sent: boolean; guessTag: string; onPick: (o: string) => void }) {
   // Comment on: a click pins a note on the card, it doesn't pick
   const { tool } = useDetail();
   const onPick = (o: string) => tool !== "comment" && pick(o);
@@ -431,7 +405,6 @@ function Seen({ q, n, picked, sent, guessTag, ideaOf, onPick: pick }: { q: Quest
                   <span className="flex-1 font-medium">{o}</span>
                   {o === q.guess && <span className="shrink-0 text-2xs text-ink-4">{guessTag}</span>}
                 </span>
-                {ideaOf(o) && <span className="block px-3 pb-3 text-xs text-ink-3">{ideaOf(o)}</span>}
               </button>
               </PinLayer>
             );

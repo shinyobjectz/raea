@@ -1,7 +1,6 @@
 // Solar linear icons at one stroke weight, as on raea.io. Types and storage are told apart by icon, never by colour.
 import Artifact from "~icons/solar/widget-4-linear"
 import Ask from "~icons/solar/chat-square-question-mark-linear"
-import Board from "~icons/solar/clapperboard-edit-linear"
 import Look from "~icons/solar/gallery-linear"
 import Listen from "~icons/solar/soundwave-linear"
 import Play from "~icons/solar/gamepad-linear"
@@ -30,7 +29,6 @@ export const TYPE_ICON: Record<ItemType, typeof Watch> = {
   test: Test,
   artifact: Artifact,
   ask: Ask,
-  board: Board,
   whiteboard: Whiteboard,
   plugin: Plugin,
   message: Message,

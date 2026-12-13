@@ -50,7 +50,7 @@ export interface Diagnostic {
   severity: "error" | "warning"
   message: string
   /** what the page can do about it */
-  fix?: { kind: "make-agent"; name: string } | { kind: "shape" }
+  fix?: { kind: "make-agent"; name: string }
 }
 
 export interface Brief {
@@ -192,42 +192,6 @@ export function parseBrief(src: string): Brief {
   return b
 }
 
-/** The ## Direction section: the direction picked for the work (docs/craft-system.md, F), which the build honours. */
-export function direction(b: Brief): string | undefined {
-  return b.prose.find((p) => p.heading.toLowerCase() === "direction")?.text || undefined
-}
-
-/** Writes the ## Direction section, replacing one that's there; a new one goes after ## Look, else before the first of
- *  ## Deliver and ## Tasks, else at the end. */
-export function setDirection(src: string, text: string): string {
-  const lines = src.replace(/\n+$/, "").split("\n")
-  const head = (l: string) => l.startsWith("## ")
-  const at = lines.findIndex((l) => l.trim().toLowerCase() === "## direction")
-  const block = ["## Direction", ...text.trim().split("\n"), ""]
-  if (at >= 0) {
-    let end = at + 1
-    while (end < lines.length && !head(lines[end])) end++
-    lines.splice(at, end - at, ...block)
-    return lines.join("\n").replace(/\n+$/, "") + "\n"
-  }
-  const look = lines.findIndex((l) => l.trim().toLowerCase() === "## look")
-  // the starter's placeholder look is replaced: the direction is what settles it
-  let lookEnd = look + 1
-  while (look >= 0 && lookEnd < lines.length && !head(lines[lookEnd])) lookEnd++
-  if (look >= 0 && lines.slice(look + 1, lookEnd).join("\n").trim() === LOOK_HINT) {
-    lines.splice(look, lookEnd - look, ...block)
-    return lines.join("\n").replace(/\n+$/, "") + "\n"
-  }
-  let where = -1
-  if (look >= 0) {
-    where = look + 1
-    while (where < lines.length && !head(lines[where])) where++
-  } else where = lines.findIndex((l) => /^## (deliver|deliverables|tasks)\s*$/i.test(l.trim()))
-  if (where < 0) return `${lines.join("\n")}\n\n${block.join("\n")}`
-  lines.splice(where, 0, ...block)
-  return lines.join("\n").replace(/\n+$/, "") + "\n"
-}
-
 /** A fact's value by key (any case), or undefined. */
 export function fact(b: Brief, key: string): string | undefined {
   return b.facts.find((f) => f.key.toLowerCase() === key)?.value || undefined
@@ -306,12 +270,12 @@ export function check(b: Brief, ctx: Context): Diagnostic[] {
   }
   for (const d of b.deliver) if (d.item && !ids.has(d.item)) out.push({ line: d.line, severity: "error", message: `→ ${d.item}: no such item in this project` })
   // what the work can't start without: who it's for is in the brief, but not what they should come away believing, or
-  // what kind of piece it is; and a piece that's planned as a storyboard with none to plan from. The fix is shaping it.
+  // what kind of piece it is; and a piece that's planned as a storyboard with none to plan from.
   const head = b.facts.at(-1)?.line ?? 0
-  if (b.title && !fact(b, "believe")) out.push({ line: head, severity: "warning", message: "no believe: the one thing someone should think afterwards", fix: { kind: "shape" } })
-  if (b.title && !b.modes.length) out.push({ line: head, severity: "warning", message: `no mode: what kind of piece this is (${MODES.join(", ")})`, fix: { kind: "shape" } })
+  if (b.title && !fact(b, "believe")) out.push({ line: head, severity: "warning", message: "no believe: the one thing someone should think afterwards" })
+  if (b.title && !b.modes.length) out.push({ line: head, severity: "warning", message: `no mode: what kind of piece this is (${MODES.join(", ")})` })
   if (b.modes.some((m) => BOARDED.includes(m)))
-    for (const d of b.deliver) if (timed(d, ctx) && !d.board && !d.brief) out.push({ line: d.line, severity: "warning", message: `${d.name || "this deliverable"} has no storyboard (· name.board)`, fix: { kind: "shape" } })
+    for (const d of b.deliver) if (timed(d, ctx) && !d.board && !d.brief) out.push({ line: d.line, severity: "warning", message: `${d.name || "this deliverable"} has no storyboard (· name.board)` })
   return out.sort((x, y) => x.line - y.line)
 }
 
@@ -367,42 +331,6 @@ export function confirmFact(src: string, line: number, value?: string): string {
   return lines.join("\n")
 }
 
-/** The source with a task added at the end of a stage ("" for tasks outside any ###), making ## Tasks if needed. */
-/** Writes a head fact: replaces `key:`'s line, or adds one after the last fact. An assumed value ends `(assumed)`. */
-export function setFact(src: string, key: string, value: string, assumed = false): string {
-  const lines = src.split("\n")
-  const b = parseBrief(src)
-  const entry = `${key}: ${value.trim()}${assumed ? " (assumed)" : ""}`
-  const at = lines.findIndex((l, i) => i < headEnd(lines) && new RegExp(`^${key}:`, "i").test(l))
-  if (at >= 0) lines[at] = entry
-  else {
-    const last = b.facts.at(-1)?.line ?? lines.findIndex((l) => l.startsWith("> "))
-    lines.splice(last + 1, 0, entry)
-  }
-  return lines.join("\n")
-}
-const headEnd = (lines: string[]) => {
-  const i = lines.findIndex((l) => l.startsWith("## "))
-  return i < 0 ? lines.length : i
-}
-
-/** Rewrites one Deliver line (its name and specs), keeping its links. */
-export function setDeliverable(src: string, line: number, name: string, specs: string[]): string {
-  const lines = src.split("\n")
-  const link = /\s*(→|->)\s*\S+\s*$/.exec(lines[line] ?? "")?.[0] ?? ""
-  lines[line] = `- ${[name, ...specs].map((s) => s.trim()).filter(Boolean).join(" · ")}${link}`
-  return lines.join("\n")
-}
-
-/** Names a deliverable's storyboard on its Deliver line (` · name.board`, before any → link). */
-export function linkBoard(src: string, line: number, file: string): string {
-  const lines = src.split("\n")
-  const m = /^(.*?)(\s*(?:→|->)\s*\S+)?\s*$/.exec(lines[line] ?? "")
-  if (!m || lines[line].includes(file)) return src
-  lines[line] = `${m[1]} · ${file}${m[2] ?? ""}`
-  return lines.join("\n")
-}
-
 /** Stages held by a gate: every stage after one with a #gate task that isn't done. `done` says whether a task is
  *  done, since a linked task's state comes from its item. */
 export function heldStages(b: Brief, done: (t: Task) => boolean): Set<string> {
@@ -415,6 +343,7 @@ export function heldStages(b: Brief, done: (t: Task) => boolean): Set<string> {
   return held
 }
 
+/** The source with a task added at the end of a stage ("" for tasks outside any ###), making ## Tasks if needed. */
 export function addTask(src: string, stage: string, text: string): string {
   const lines = src.split("\n")
   const b = parseBrief(src)
@@ -456,9 +385,6 @@ export function addAgentLine(src: string, name: string, role: string): string {
 /** A new project's first brief. */
 /** The starter brief's placeholder under ## Look: a look that still says only this is open. */
 export const LOOK_HINT = "The world it lives in: palette by what each colour means, type, camera, light."
-
-/** The brief's settled look, if it has one (the starter's placeholder doesn't count). */
-export const settledLook = (b: Brief) => (b.look?.text && b.look.text !== LOOK_HINT ? b.look.text : undefined)
 
 export function starterBrief(name: string, logline: string): string {
   return `# ${name}

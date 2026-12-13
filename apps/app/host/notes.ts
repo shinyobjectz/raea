@@ -1,6 +1,6 @@
 // Notes on the feed's host (docs/craft-system.md, H): a person's note on an item, mapped to the craft verb it asks for,
-// and the item's agent answering it with the move's guide in hand. Kimi, as the Director uses.
-import { ask, context, run } from "./director.ts"
+// and the item's agent answering it with the move's guide in hand, on the host's model (model.ts).
+import { ask, context, run } from "./model.ts"
 
 export const VERBS = {
   quieter: "less of something: glow, motion, colour, sound, busyness",

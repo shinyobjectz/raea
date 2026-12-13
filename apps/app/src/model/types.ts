@@ -5,7 +5,7 @@ import type { Script } from "../script/script"
 // The feed's data model, from the raea docs walkthrough part J (J1, J10), settled 10-24.
 
 /** Item types, by how the person interacts with the output. */
-export const ITEM_TYPES = ["watch", "look", "listen", "play", "scene", "read", "test", "artifact", "ask", "board", "whiteboard", "plugin", "message", "session"] as const
+export const ITEM_TYPES = ["watch", "look", "listen", "play", "scene", "read", "test", "artifact", "ask", "whiteboard", "plugin", "message", "session"] as const
 export type ItemType = (typeof ITEM_TYPES)[number]
 
 /** One fixed list, set by void. No custom statuses; a redo is a note answered by a new version. */
@@ -641,39 +641,17 @@ export interface Preview {
   /** the file's name */
   name: string
 }
-/** ask: the Director shaping a brief, two or three questions a round. Answers go back to it; with none, it assumes. */
+/** ask: questions put to the person, each starting on its guess: from a session outside raea (`raea show --question`,
+ *  its answers to its poster's inbox) or the taste loop's proposed rule. */
 export interface AskItem extends Base {
   type: "ask"
-  round: number
   questions: Question[]
   /** the person's answers, by question key, once sent */
   answers?: Record<string, string>
   /** a taste proposal (docs/craft-system.md, J): the answer goes to the person's taste, not the brief */
   taste?: TasteProposal
-  /** a pick between directions (docs/craft-system.md, F): the answer is written to the brief's ## Direction */
-  direction?: DirectionDeal
 }
-/** A direction the Director derived: an idea of how the piece looks and moves, with a real frame when dealt. */
-export interface Direction {
-  name: string
-  idea: string
-  palette: { ground: string; ink: string; accent: string }
-  type: { display: string; text: string }
-  layout: string
-  camera: string
-  headline: string
-  kicker: string
-}
-/** The directions derived for a deliverable, and the three dealt by the seed. */
-export interface DirectionDeal {
-  deliverable: string
-  directions: Direction[]
-  seed: string
-  dealt: number[]
-  /** each dealt direction's frame (a media path), by its index */
-  frames: Record<number, string>
-}
-/** The Director's proposed standing rule, from corrections the person made more than once. */
+/** raea's proposed standing rule, from corrections the person made more than once. */
 export interface TasteProposal {
   line: string
   /** the taste brief it goes in: taste, motion, games, sound or ui */
@@ -689,15 +667,6 @@ export interface TasteProposal {
   of: string[]
   /** the item whose correction prompted it */
   item: string
-}
-/** board: a deliverable's storyboard, a `.board` file in the project (scene · on screen · narration · payoff). Its
- *  approval is the stage's #gate: nothing renders before it. */
-export interface BoardItem extends Base {
-  type: "board"
-  file: string
-  deliverable: string
-  /** the .board file's text, as written */
-  text: string
 }
 /** whiteboard: an Excalidraw scene an agent or person posts while working something out (docs/whiteboards.feature):
  *  ideas, options, references, a plan. Usually short-lived, so it's an item in the feed, not a page of its own. */
@@ -779,7 +748,7 @@ export interface SessionItem extends Base {
   /** the agent (a workspace member's id) */
   agent?: string
 }
-export type Item = WatchItem | LookItem | ListenItem | PlayItem | SceneItem | ReadItem | TestItem | ArtifactItem | AskItem | BoardItem | WhiteboardItem | PluginItem | MessageItem | SessionItem
+export type Item = WatchItem | LookItem | ListenItem | PlayItem | SceneItem | ReadItem | TestItem | ArtifactItem | AskItem | WhiteboardItem | PluginItem | MessageItem | SessionItem
 
 export interface World {
   projects: Project[]

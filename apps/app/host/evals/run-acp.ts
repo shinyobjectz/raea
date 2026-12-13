@@ -1,6 +1,6 @@
-// One feed run on a brief with an ACP agent, the path the feed's evals move to: the agent gets the brief and makes the
+// One feed run on a brief with an ACP agent: the agent gets the brief and makes the
 // deliverable with its own craft (the raea skill and CLI), in OUT, and posts the render with feed_post. The feed then
-// critiques what was posted as run-brief.ts does (raea check, clef, the write-up), and when a P0 or P1 holds it sends
+// critiques what was posted (raea check, clef, the write-up), and when a P0 or P1 holds it sends
 // the findings to the agent as a note, in the same session, and critiques the next post. OUT gets compose.json (what
 // was posted), critique-v1.json, polish.json and critique-v2.json, so host/evals/tally.ts reads it as any run; the
 // session's messages go to OUT/session.jsonl. The brief stays where it is (~/Studio/internal/projects/NAME/), never in the repo.

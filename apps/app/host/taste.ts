@@ -1,12 +1,12 @@
 // The taste loop on the feed's host (docs/craft-system.md, J): every correction the person makes, by note or by hand, is
-// kept in ~/.raea/taste/corrections.jsonl. After each one the Director reads the open ones and says whether the newest
+// kept in ~/.raea/taste/corrections.jsonl. After each one the host's model (model.ts) reads the open ones and says whether the newest
 // repeats an earlier correction; if it does, it proposes one standing rule. Accepted, the rule joins a section of the
 // person's taste (~/.raea/taste/<file>.ts, `export default taste({...})` from "raea/brief") and, where it's mechanical,
 // carries a check that `raea check` measures.
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { homedir } from "node:os"
 import path from "node:path"
-import { ask, run } from "./director.ts"
+import { ask, run } from "./model.ts"
 import { aboutOf, headerOf, rulesModule } from "./rules-file.ts"
 
 export const TASTE = () => process.env.RAEA_TASTE ?? path.join(homedir(), ".raea/taste")
@@ -41,7 +41,7 @@ export interface Proposal {
   check?: string
   /** the axis of the person's fingerprint that could hold it, when one does (Fingerprint › Rules trains it there) */
   axis?: string
-  /** the Director's question to the person */
+  /** raea's question to the person */
   ask: string
   /** the corrections it comes from */
   of: string[]
@@ -58,9 +58,9 @@ export const FORMS: Record<string, string> = {
 }
 const FILES = ["taste", "motion", "games", "sound", "ui"]
 /** the taste file for an item's kind of work */
-const KIND_FILE: Record<string, string> = { watch: "motion", board: "motion", look: "motion", play: "games", listen: "sound", read: "ui", artifact: "ui" }
+const KIND_FILE: Record<string, string> = { watch: "motion", look: "motion", play: "games", listen: "sound", read: "ui", artifact: "ui" }
 
-/** Where a rule goes: everywhere when the Director says so, sound when it's about sound, else the kind of work the
+/** Where a rule goes: everywhere when the model says so, sound when it's about sound, else the kind of work the
  *  newest correction was made on (the model's own pick of a file drifted to ui for captions on a video). */
 export function fileFor(said: string | undefined, kind: string): string {
   if (said === "taste" || said === "sound") return said
@@ -79,14 +79,14 @@ function save(all: Correction[]) {
   writeFileSync(LEDGER(), all.map((c) => JSON.stringify(c)).join("\n") + "\n")
 }
 
-/** A check as the Director wrote it, kept only when it's a form raea measures with a number: `text-above 62%`. */
+/** A check as the model wrote it, kept only when it's a form raea measures with a number: `text-above 62%`. */
 export function validCheck(check: unknown): string | undefined {
   if (typeof check !== "string") return undefined
   const m = check.trim().match(/^([a-z-]+)\s+(-?\d+(?:\.\d+)?)\s*(%|s|px|lufs)?$/i)
   return m && m[1].toLowerCase() in FORMS ? `${m[1].toLowerCase()} ${m[2]}${m[3] ? (m[3] === "%" ? "%" : ` ${m[3]}`) : ""}` : undefined
 }
 
-const PROPOSE = `You are the Director on raea, keeping the person's taste: standing corrections they've made across their work. Below are corrections they've made that no rule covers yet, oldest first; the last is the newest.
+const PROPOSE = `You are raea, keeping the person's taste: standing corrections they've made across their work. Below are corrections they've made that no rule covers yet, oldest first; the last is the newest.
 
 Decide whether the newest correction repeats an earlier one: the same kind of change asked for again (on another item, version or project, by note or by a hand edit), not merely the same topic. "Move the caption up" and a hand edit that dragged a caption up are the same; "slower" on a game and "less glow" are not.
 
@@ -104,7 +104,7 @@ ${Object.entries(FORMS)
   .join("\n")}
 Take the value from what the corrections did, so the check would have caught the work as it was before the correction and passes it after: if a caption's bottom edge was moved from 63% to 49% of the frame's height, "text-above 55%"; if text was held 0.8 s and the person wanted it longer, "text-hold 1.5". Rules about feel, taste or content get no check ("check": null). Write in plain, specific words. Never invent a correction.`
 
-/** Records a correction and asks the Director whether it repeats an earlier one. */
+/** Records a correction and asks the model whether it repeats an earlier one. */
 export async function record(c: Omit<Correction, "id" | "when">): Promise<{ correction: Correction; proposal?: Proposal }> {
   mkdirSync(TASTE(), { recursive: true })
   const correction: Correction = { ...c, id: `c-${Date.now().toString(36)}`, when: new Date().toISOString() }
@@ -186,7 +186,7 @@ export function settleIds(ids: string[], how: "accepted" | "declined" | undefine
   save(ledger().map((c) => (ids.includes(c.id) ? { ...c, settled: how } : c)))
 }
 
-/** The person's answer: accepted (in the Director's words or their own) writes the rule and its check, with the
+/** The person's answer: accepted (in raea's words or their own) writes the rule and its check, with the
  *  corrections it came from (what the file keeps `about` it, rules-file.ts, so Fingerprint › Rules can teach the
  *  fingerprint those moments); declined settles the corrections so they don't propose again. Returns the file
  *  written, when one was. */

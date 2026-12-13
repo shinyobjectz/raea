@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs"
 import path from "node:path"
 import { describe, expect, it } from "vitest"
-import { controlsOf, exampleOf, gamedBy, playOf } from "./compose"
+import { controlsOf, gamedBy, playOf } from "./revise-play"
 
 describe("a game's controls", () => {
   it("reads the model's CONTROLS line, keys = what they do", () => {
@@ -18,13 +18,6 @@ describe("a game's controls", () => {
   it("drops a control with no keys or nothing it does, and an answer with no line", () => {
     expect(controlsOf("= move ; R =")).toEqual([])
     expect(controlsOf()).toEqual([])
-  })
-})
-
-describe("a game's example", () => {
-  it("is the games guide's tsx block alone", () => {
-    const guide = "# Games\n\n## What to do\n\n- machines\n\n## Example: a catch game\n\n```tsx\nconst FW = 1600;\n```\n"
-    expect(exampleOf(guide)).toBe("```tsx\nconst FW = 1600;\n```")
   })
 })
 

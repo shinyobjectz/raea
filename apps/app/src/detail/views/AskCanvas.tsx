@@ -31,7 +31,6 @@ type Picks = {
   picked: (key: string) => string | undefined
   sent: boolean
   guessTag: string
-  ideaOf: (o: string) => string | undefined
   onPick: (key: string, o: string) => void
 }
 const PicksCtx = createContext<Picks | null>(null)
@@ -66,7 +65,6 @@ function Card({ data }: NodeProps<PieceNode>) {
   const { q, option, preview, image } = piece
   const on = !!option && picks.picked(q.key) === option
   const commenting = tool === "comment"
-  const idea = option && picks.ideaOf(option)
   const name = nameOf(piece)
   const open = () => board.open(piece.id)
   return (
@@ -128,7 +126,6 @@ function Card({ data }: NodeProps<PieceNode>) {
               }}
               className="size-full object-contain"
             />
-            {idea && <span className="absolute inset-x-0 bottom-0 line-clamp-2 bg-black/65 px-3 py-2 text-left text-xs text-white/85">{idea}</span>}
           </button>
         ) : piece.kind === "video" && preview ? (
           <div className="nodrag size-full p-2">
@@ -156,7 +153,6 @@ function Opened({ piece, at, of, aspect, onStep, onClose }: { piece: Piece; at: 
   const { q, option, preview, image } = piece
   const name = nameOf(piece)
   const on = !!option && picks.picked(q.key) === option
-  const idea = option && picks.ideaOf(option)
   // the room the picture has, so its frame (and the pins in it) is exactly the picture
   const room = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ w: 0, h: 0 })
@@ -227,7 +223,6 @@ function Opened({ piece, at, of, aspect, onStep, onClose }: { piece: Piece; at: 
               ) : null,
             )}
           </div>
-          {idea && <p className="absolute inset-x-0 bottom-3 mx-auto w-fit max-w-[70ch] rounded-md bg-overlay px-3 py-1.5 text-center text-xs text-ink-2">{idea}</p>}
         </div>
       )}
     </div>

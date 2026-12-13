@@ -3,8 +3,7 @@ import { existsSync, mkdirSync, readFileSync, statSync, symlinkSync } from "node
 import type { IncomingMessage, ServerResponse } from "node:http"
 import os from "node:os"
 import path from "node:path"
-import { board, context, shape } from "./director.ts"
-import { dealt, derive, type Direction } from "./directions.ts"
+import { context } from "./model.ts"
 import { answer, classify } from "./notes.ts"
 import { critique } from "./critique.ts"
 import { critiquePlay } from "./playcheck.ts"
@@ -28,7 +27,7 @@ import { render, resolve, revise } from "./make.ts"
 import { exportsOf, reexport, type Quality, type Shape } from "./reexport.ts"
 import { record } from "./play.ts"
 import { record as correction, settle } from "./taste.ts"
-import { compose, revisePlay } from "./compose.ts"
+import { revisePlay } from "./revise-play.ts"
 import { act, closeAll, events, workdir } from "./acp/hub.ts"
 import { rendersIn } from "./renderProgress.ts"
 import { attach, attachment } from "./attach.ts"
@@ -90,9 +89,8 @@ import { localCloudRoutes } from "./local-cloud/serve.ts"
 // and a node serves on its own (host/node.ts). The page reaches it only by these paths, so wherever the host runs (this
 // computer, an org's machine, a raea cloud node behind the relay) the page is the same (docs/nodes.feature).
 //
-// POST /host/context {project, brief} answers with `raea context` (RAEA_BIN names the binary); POST /host/director {op:
-// "shape" | "board", …} asks the Director (director.ts); POST /host/note {op: "classify" | "answer", …} maps a note to
-// its verb and has the item's agent answer it (notes.ts). POST /host/critique {project, brief, title, media} measures,
+// POST /host/context {project, brief} answers with `raea context` (RAEA_BIN names the binary); POST /host/note {op:
+// "classify" | "answer", …} maps a note to its verb and has the item's agent answer it (notes.ts). POST /host/critique {project, brief, title, media} measures,
 // judges and writes up a render (critique.ts), or with {game, controls} plays a game live and measures it
 // (playcheck.ts); POST /host/make {op: "render" | "revise" | "edit" | "draft" | "write" | "discard" | "proxy", …} renders a composition into
 // public/media/renders, revises it from a critique (make.ts) or writes a hand edit back into it (edit.ts); POST
@@ -347,32 +345,16 @@ export function host(): { handle: (req: IncomingMessage, res: Res) => boolean; l
         (e: Error) => ((res.statusCode = 500), res.end(e.message)),
       )
     },
-    "/host/director": async (req, res) => {
-      const b = (await body(req)) as { op?: string; project?: string; brief?: string; round?: number; answers?: []; deliverable?: string; note?: string; previous?: string; directions?: Direction[]; seed?: string; seen?: number[] }
-      if (!b.project || typeof b.brief !== "string") return void ((res.statusCode = 400), res.end("project and brief are needed"))
-      const project = b.project
-      reply(
-        res,
-        b.op === "board"
-          ? board(project, b.brief, b.deliverable ?? "", b.note, b.previous)
-          : b.op === "directions"
-            ? derive(project, b.brief, b.deliverable ?? "").then(async (directions) => ({ directions, seed: b.seed ?? "1", ...(await dealt(directions, b.seed ?? "1")) }))
-            : b.op === "deal"
-              ? dealt(b.directions ?? [], b.seed ?? "1", b.seen ?? [])
-              : shape(project, b.brief, b.round ?? 1, b.answers ?? []),
-      )
-    },
     "/host/critique": async (req, res) => {
-      const b = (await body(req)) as { project: string; brief: string; title: string; media: string; board?: string; game?: string; controls?: { keys: string; does: string }[]; previous?: { tsx: string; causes: string[] }; gamed?: string[] }
+      const b = (await body(req)) as { project: string; brief: string; title: string; media: string; game?: string; controls?: { keys: string; does: string }[]; previous?: { tsx: string; causes: string[] }; gamed?: string[] }
       // a game is played live and measured, never a video in its place (playcheck.ts)
       if (b.game) return reply(res, critiquePlay({ project: b.project, brief: b.brief, title: b.title, tsx: b.game, controls: b.controls ?? [], previous: b.previous, gamed: b.gamed }))
       const file = media(b.media)
       const side = (ext: string) => [file.replace(/\.mp4$/, ext)].find((f) => existsSync(f))
-      reply(res, critique({ project: b.project, brief: b.brief, title: b.title, video: file, manifest: side(".render.json"), words: side(".words.json"), board: b.board }))
+      reply(res, critique({ project: b.project, brief: b.brief, title: b.title, video: file, manifest: side(".render.json"), words: side(".words.json") }))
     },
     "/host/make": async (req, res) => {
-      const b = (await body(req)) as { op: string; project: string; brief: string; tsx: string; deliverable?: string; board?: string; issues?: []; strongest?: string; x264?: boolean; segments?: [number, number][]; nudges?: []; tune?: Record<string, number>; from?: number; parts?: PartEdit[]; sequences?: SeqOp[]; notes?: NoteEdit[]; clips?: ClipEdit[]; buses?: Record<string, number>; lines?: LineEdit[]; midi?: MidiImport[]; input?: string; into?: string; media?: string; window?: [number, number]; quality?: Quality; shape?: Shape; short?: number }
-      if (b.op === "compose") return reply(res, compose({ project: b.project, brief: b.brief, deliverable: b.deliverable ?? "", board: b.board ?? "" }))
+      const b = (await body(req)) as { op: string; project: string; brief: string; tsx: string; issues?: []; strongest?: string; x264?: boolean; segments?: [number, number][]; nudges?: []; tune?: Record<string, number>; from?: number; parts?: PartEdit[]; sequences?: SeqOp[]; notes?: NoteEdit[]; clips?: ClipEdit[]; buses?: Record<string, number>; lines?: LineEdit[]; midi?: MidiImport[]; input?: string; into?: string; media?: string; window?: [number, number]; quality?: Quality; shape?: Shape; short?: number }
       // a sitting finished (docs/editing.feature E1): its version rendered, so the drafts of its edits go at once (TL10e)
       if (b.op === "edit") return reply(res, editAndRender(b.tsx, { segments: b.segments, nudges: b.nudges, tune: b.tune, from: b.from, parts: b.parts, sequences: b.sequences, notes: b.notes, clips: b.clips, buses: b.buses, lines: b.lines, midi: b.midi, input: b.input, into: b.into }).then((r) => (b.into && draftsForget(b.tsx), r)))
       // a sitting (docs/editing.feature E1): the edit so far written into its version as it's made, or taken back
@@ -395,7 +377,7 @@ export function host(): { handle: (req: IncomingMessage, res: Res) => boolean; l
       if (b.op === "drafts") return reply(res, Promise.resolve(draftsKept()))
       if (b.op === "drafts-clear") return reply(res, Promise.resolve(draftsClear()))
       if (b.op === "draft") return reply(res, draft(b.tsx, { segments: b.segments, nudges: b.nudges, tune: b.tune, from: b.from, parts: b.parts, sequences: b.sequences, notes: b.notes, clips: b.clips, buses: b.buses, lines: b.lines, midi: b.midi }, b.window))
-      // a game is revised from its play critique's P1s and checked by a live play, never rendered (compose.ts)
+      // a game is revised from its play critique's P1s and checked by a live play, never rendered (revise-play.ts)
       if (b.op === "revise-play") return reply(res, revisePlay({ project: b.project, brief: b.brief, tsx: b.tsx, issues: b.issues ?? [] }))
       if (b.op === "revise")
         return reply(

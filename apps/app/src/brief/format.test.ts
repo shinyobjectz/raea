@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import ides from "./briefs/p-ides.brief?raw"
-import { addTask, check, confirmFact, direction, latest, parseBrief, setDirection, setMark, starterBrief } from "./format"
+import { addTask, check, confirmFact, heldStages, latest, parseBrief, setMark, starterBrief } from "./format"
 
 const ctx = {
   agents: ["Director", "Boards", "Grade", "Score", "Checker"].map((name) => ({ id: name.toLowerCase(), name })),
@@ -70,9 +70,9 @@ describe("shaping: what the work can't start without", () => {
     expect(parseBrief("# P\nmode: story, pitch\n").modes).toEqual(["story", "pitch"])
     expect(parseBrief("# P\nmode: opera\n").diagnostics[0].message).toMatch(/no guide for the mode "opera"/)
   })
-  it("asks for believe, mode and a storyboard, each with a Shape it fix", () => {
+  it("asks for believe, mode and a storyboard", () => {
     const d = check(parseBrief("# P\n\n## Deliver\n- Cut · 30 s · 9:16\n- Poster · 4K\n"), ctx)
-    expect(d.filter((x) => x.fix?.kind === "shape").map((x) => x.message)).toEqual([expect.stringMatching(/^no believe/), expect.stringMatching(/^no mode/)])
+    expect(d.map((x) => x.message).filter((m) => /^no (believe|mode)\b/.test(m))).toEqual([expect.stringMatching(/^no believe/), expect.stringMatching(/^no mode/)])
     const story = check(parseBrief("# P\nbelieve: x\nmode: story\n\n## Deliver\n- Cut · 30 s · 9:16\n- Poster · 4K\n- Board cut · 30 s · 9:16 · cut.board\n"), ctx)
     expect(story.map((x) => x.message)).toEqual(["Cut has no storyboard (· name.board)"])
   })
@@ -109,27 +109,6 @@ describe("edits written back", () => {
   })
 })
 
-describe("the brief's ## Direction", () => {
-  const src = "# Film\naudience: makers\n\n## Look\nInk and paper.\n\n## Deliver\n- Walkthrough · 90 s\n"
-  it("goes after ## Look, and replaces itself when written again", () => {
-    const once = setDirection(src, "Ink Poster: heavy type on black.\npalette: ground #0b0b0d")
-    expect(once).toBe("# Film\naudience: makers\n\n## Look\nInk and paper.\n\n## Direction\nInk Poster: heavy type on black.\npalette: ground #0b0b0d\n\n## Deliver\n- Walkthrough · 90 s\n")
-    expect(direction(parseBrief(once))).toBe("Ink Poster: heavy type on black.\npalette: ground #0b0b0d")
-    const twice = setDirection(once, "Quiet Center: calm.")
-    expect(direction(parseBrief(twice))).toBe("Quiet Center: calm.")
-    expect(twice.match(/## Direction/g)).toHaveLength(1)
-    expect(parseBrief(twice).diagnostics).toEqual([])
-  })
-  it("goes before ## Deliver when there's no look", () => {
-    expect(setDirection("# Film\n\n## Deliver\n- A\n", "X")).toBe("# Film\n\n## Direction\nX\n\n## Deliver\n- A\n")
-    // the starter's placeholder look gives way to the direction
-    const starter = starterBrief("Film", "A film.")
-    const picked = setDirection(starter, "Ink Poster: heavy type.\n\n- palette: ground #000000")
-    expect(picked).not.toContain("## Look")
-    expect(picked).toContain("## Direction\nInk Poster: heavy type.\n\n- palette: ground #000000\n\n## Deliver")
-  })
-})
-
 describe("board marks", () => {
   it("reads and writes making and to-review marks, and rewrites a task from its fields", async () => {
     const { setMark, setTask } = await import("./format")
@@ -161,5 +140,26 @@ describe("the to-do list's edits (src/feed/TodoPanel.tsx)", () => {
     expect(moveTask(src, at("A"), at("A"))).toBe(src)
     // the rest of the brief is as it was
     expect(moveTask(src, at("A"), null)).toContain("## Agents\n- Grade")
+  })
+})
+
+describe("a brief's gates", () => {
+  const src = starterBrief("Night market", "A film about a market at midnight.")
+  it("holds every stage after an open #gate", () => {
+    let s = addTask(src, "Plan", "Storyboard approved @raea #gate")
+    s = addTask(s, "Make", "Render it @raea")
+    const b = parseBrief(s)
+    const done = (t: { mark: string }) => t.mark === "done"
+    expect([...heldStages(b, done)]).toEqual(["Make"])
+    const gate = b.tasks.find((t) => t.tags.includes("gate"))!
+    expect([...heldStages(parseBrief(setMark(s, gate.line, "done")), done)]).toEqual([])
+  })
+})
+
+describe("a task an agent writes as a verb", () => {
+  it("keeps the verb for agents and shows the words", () => {
+    const t = parseBrief("# P\n\n## Tasks\n- [ ] quieter: the glows @grade → i-forum-1\n- [ ] Retime: not a verb mark\n").tasks
+    expect(t[0]).toMatchObject({ verb: "quieter", text: "The glows", agents: ["grade"], item: "i-forum-1" })
+    expect(t[1].verb).toBeUndefined()
   })
 })

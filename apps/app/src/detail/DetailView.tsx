@@ -28,7 +28,6 @@ import { Versions } from "./Versions"
 
 /** the work an agent makes and the person directs: not the cards they answer in place (asks, critiques, boards) */
 import { Ask } from "./views/Ask"
-import { Board } from "./views/Board"
 import { Artifact } from "./views/Artifact"
 import { Listen } from "./views/Listen"
 import { Look } from "./views/Look"
@@ -185,8 +184,6 @@ export function DetailView({ id, onBack, backTo = "the feed", embedded = false }
         return <Artifact item={item} />
       case "ask":
         return <Ask item={item} />
-      case "board":
-        return <Board item={item} />
       case "whiteboard":
         return <Whiteboard item={item} />
       case "plugin":

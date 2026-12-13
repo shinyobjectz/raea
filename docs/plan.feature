@@ -157,8 +157,7 @@ Feature: Plans: a project's plan, the brief's `plan`, kept by its agents
         agent's turn and its plan_read read it again first
       And a message sent in the composer is a task in the plan: after the last task carrying the view's tags, held by the
         agent it went to, FROM the message's id
-      And raea's shaping, storyboards, directions and renders are its tasks under Plan and Make, each ITEM the card it
-        waits on; a critique's gate is "<title> passes check and critique" with ITEM the newest critique
+      And a critique's gate is raea's task "<title> passes check and critique", with ITEM the newest critique
       And an item carries the tags of the tasks linked to it, a workflow field places a channel by its plan's tasks, and
         a session outside raea holds the tasks whose AGENT is @its-name or its inbox
       And the to-do list (feed/TodoPanel.tsx) reads and edits the plan the same way, by task id (the board that did

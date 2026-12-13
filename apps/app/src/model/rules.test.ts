@@ -156,7 +156,7 @@ describe("feed curation", () => {
 
   it("shows one entry per version chain and folds repeat runs, keeping what it took out", () => {
     const c = curateFeed(world, feed, DEFAULT_RULES)
-    expect(c.entries).toHaveLength(14) // the room's scene, ten, plus the trailer storyboard, its shaping round and the act one whiteboard
+    expect(c.entries).toHaveLength(13) // the room's scene, ten, plus a standing rule raea asked about and the act one whiteboard
     expect(ids(c.entries)).toContain("i-forum-2")
     expect(ids(c.entries)).not.toContain("i-forum-1")
     expect(c.hidden.find((h) => entryKey(h.entry) === "i-forum-1")?.reason).toEqual({ kind: "older-version", head: "i-forum-2" })
@@ -166,7 +166,7 @@ describe("feed curation", () => {
   it("can show every version and every run", () => {
     const c = curateFeed(world, feed, rules({ versions: "all", foldTests: false }))
     expect(ids(c.entries)).toEqual(expect.arrayContaining(["i-forum-1", "i-forum-2", "i-check-1", "i-check-2", "i-check-3"]))
-    expect(c.entries).toHaveLength(17)
+    expect(c.entries).toHaveLength(16)
   })
   it("pins by chain, so the pin follows to the newest version", () => {
     const c = curateFeed(world, feed, rules({ pinned: ["i-forum-1"] }))

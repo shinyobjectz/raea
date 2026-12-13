@@ -76,7 +76,6 @@ export interface CritiqueIn {
   video: string
   manifest?: string
   words?: string
-  board?: string
 }
 
 export interface Finding {

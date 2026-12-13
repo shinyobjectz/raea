@@ -2592,67 +2592,35 @@
         "template": "default"
       },
       "connection": "c-plan",
-      "id": "i-trailer-board",
-      "type": "board",
-      "title": "Trailer storyboard",
-      "status": "done",
-      "when": "2026-10-20T10:00:00Z",
-      "file": "trailer.board",
-      "deliverable": "Trailer",
-      "text": "# Trailer storyboard\n> For people who love a big historical film and have never read the play: this is a thriller, not homework.\n\n| Scene | On screen | Narration | Payoff |\n|---|---|---|---|\n| The city | Rome at dusk, close on a torch carried through a crowd; the camera drifts with it | \"Rome loves him.\" | a world, and a man at its centre |\n| The plot | Hands passing a folded note by firelight; the camera keeps moving through the cut to faces | \"Rome fears him.\" | something is being planned |\n| The night before | The Forum, cool columns, one fire; push toward Brutus, still moving at the cut | \"Tomorrow is the Ides of March.\" | the knives are coming |\n| Title | The inscription, carved and lit by the fire | — | the name, and wanting to be in the room |\n",
-      "notes": [
-        {
-          "id": "n-tb-1",
-          "text": "Approved. Keep the torch in scene one.",
-          "author": {
-            "kind": "person",
-            "name": "Shane"
-          },
-          "when": "2026-10-20T11:00:00Z"
-        }
-      ]
-    },
-    {
-      "project": "p-ides",
-      "about": [],
-      "media": [],
-      "component": {
-        "template": "default"
-      },
-      "connection": "c-plan",
-      "id": "i-shape-1",
+      "id": "i-taste-1",
       "type": "ask",
-      "title": "Shaping the brief, round 1",
+      "title": "A standing rule?",
       "status": "done",
-      "when": "2026-10-18T09:00:00Z",
-      "round": 1,
+      "when": "2026-10-20T12:00:00Z",
       "questions": [
         {
-          "key": "audience",
-          "fact": "audience",
-          "ask": "Who is it for, and where will they see it?",
+          "key": "rule",
+          "ask": "Add this to your motion taste?",
           "options": [
-            "people who love a big historical film and have never read the play",
-            "students of the play",
-            "theatre audiences"
+            "Keep the camera moving through every cut",
+            "Not a standing rule"
           ],
-          "guess": "people who love a big historical film and have never read the play"
-        },
-        {
-          "key": "believe",
-          "fact": "believe",
-          "ask": "What should they think when it ends?",
-          "options": [
-            "this is a thriller, not homework",
-            "it's a classic worth knowing",
-            "the costumes are stunning"
-          ],
-          "guess": "this is a thriller, not homework"
+          "guess": "Keep the camera moving through every cut"
         }
       ],
       "answers": {
-        "audience": "people who love a big historical film and have never read the play, on a phone or a cinema screen",
-        "believe": "this is a thriller, not homework: the knives are coming and you want to be in the room"
+        "rule": "Keep the camera moving through every cut"
+      },
+      "taste": {
+        "line": "Keep the camera moving through every cut",
+        "file": "motion",
+        "section": "Camera",
+        "ask": "You've asked twice for the camera to keep moving at a cut. Make it a standing rule?",
+        "of": [
+          "c-forum-1",
+          "c-forum-2"
+        ],
+        "item": "i-forum-2"
       },
       "notes": []
     },

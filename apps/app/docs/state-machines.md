@@ -43,5 +43,5 @@ boolean each, local to one component, and a shared abstraction would cost more t
 
 - `src/plugins/data.ts` keeps its own copies of `Probe` and the connect phase; move them to `wire.ts` when its owner
   is next in that file.
-- The agent turn (`src/acp/session.ts`, `src/chat/useDirector.ts`) and a render (`src/detail/timeline/useRender.ts`)
+- The agent turn (`src/acp/session.ts`) and a render (`src/detail/timeline/useRender.ts`)
   are worth the same treatment once the lanes editing them land; both are in flight as of 11-08.

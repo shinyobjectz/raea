@@ -3,7 +3,7 @@
 // and a file that doesn't parse or that raea refuses goes back to the model with the error and its line.
 import { writeFileSync } from "node:fs"
 import ts from "typescript"
-import { askText } from "./director.ts"
+import { askText } from "./model.ts"
 
 /** The model's answer: `KEY: value` header lines (THOUGHT, REPLY, ...), then the file in a fenced block. */
 export function parseWritten(text: string): { head: Record<string, string>; source?: string } {

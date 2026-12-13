@@ -72,8 +72,9 @@ Feature: Agents in the raea app: chats run on a provider, agents are optional te
     # Status 11-09: built (raea-feed 601d4ae). No Director or Critic is made; the planner and critique post as raea
     # (raeaAgent, provider "raea"), tasks for it say @raea and an old brief's @director reads as raea. The built app's
     # sample world keeps its agents as `by` authors only (model/data.ts sampleAuthors); the dev page keeps them as
-    # templates for the e2e suite. The host's model prompts (host/director.ts, compose.ts) still cast the planner as a
-    # film director: that's the craft role, not an agent. e2e "raea ships no agents".
+    # templates for the e2e suite. Status 12-13: the feed's planner itself (its shaping, storyboards, directions and
+    # first version) is deleted; the host's model (host/model.ts) answers notes, taste and polish only.
+    # e2e "raea ships no agents".
     Scenario: A2a. A new workspace has no agents
       Given a new install, or a workspace made in the app
       Then Settings → Agents and the sidebar's Agents list nothing until the person makes one, and no Director or

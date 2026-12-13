@@ -2,48 +2,13 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import { describe, expect, it } from "vitest"
-import { kimiEndpoints, misshapen, modeOf, modes } from "./director.ts"
+import { kimiEndpoints } from "./model.ts"
 
-describe("the shaping reply's mode", () => {
-  it("reads the mode names a phrase uses", () => {
-    expect(modeOf("a story with a pitch at the end")).toBe("pitch, story")
-    expect(modeOf("A reflective cinematic exploration")).toBe("")
-    expect(modeOf("storyboard")).toBe("")
-  })
-
-  it("keeps a mode fact to raea's names, and drops one that names none", () => {
-    expect(modes({ facts: { mode: { value: "Story", assumed: true } } }).facts?.mode?.value).toBe("story")
-    expect(modes({ facts: { mode: { value: "A reflective cinematic exploration", assumed: false } } }).facts).toEqual({})
-  })
-
-  it("turns the mode question's options into mode names, guess among them", () => {
-    const q = modes({ questions: [{ key: "mode", options: ["A story, slow", "a quick pitch", "a fast commercial"], guess: "a fast commercial" }] }).questions![0]
-    expect(q.options).toEqual(["story", "pitch"])
-    expect(q.guess).toBe("story")
-    const vague = modes({ questions: [{ key: "mode", options: ["cinematic", "documentary"], guess: "cinematic" }] }).questions![0]
-    expect(vague.options).toEqual(["explain", "story", "pitch"])
-  })
-})
-
-describe("a storyboard's shape", () => {
-  const scene = { scene: "Hook", screen: "the take, close", narration: "two lines", payoff: "they stop" }
-  it("takes a board whose scenes have their four fields", () => {
-    expect(misshapen({ title: "t", logline: "l", scenes: [scene] })).toBeUndefined()
-  })
-  it("names a scene's missing or misnamed field", () => {
-    const { payoff: _, ...rest } = scene
-    expect(misshapen({ title: "t", scenes: [scene, { ...rest, pay_off: "x" }] })).toBe("has scene 2 without payoff (it has scene, screen, narration, pay_off)")
-  })
-  it("names a board with no scenes", () => {
-    expect(misshapen({ title: "t", scenes: [] })).toBe("has no scenes")
-  })
-})
-
-// Kimi's hosts (B2's check before ship, 11-14): the Director calls the API and refreshes the token where the person's
+// Kimi's hosts (B2's check before ship, 11-14): the host's model calls the API and refreshes the token where the person's
 // Kimi signed in, as its config.toml under KIMI_CODE_HOME names them; kimi.com's when it names none. Fixture homes only.
-describe("the Director's Kimi hosts", () => {
+describe("the feed host's Kimi hosts", () => {
   const home = (config?: string, creds: string[] = []) => {
-    const h = mkdtempSync(path.join(os.tmpdir(), "raea-director-kimi-"))
+    const h = mkdtempSync(path.join(os.tmpdir(), "raea-model-kimi-"))
     if (config) writeFileSync(path.join(h, "config.toml"), config)
     if (creds.length) mkdirSync(path.join(h, "credentials"))
     for (const c of creds) writeFileSync(path.join(h, "credentials", c), "{}")

@@ -49,7 +49,7 @@ Painted 3D. Fire is the only warm thing in any frame; stone, sky and skin stay c
 | Logline | `> one line` under the title | What it is and who it's for. Agents read it first. |
 | Facts | `key: value` under the title | Anything worth a glance: `for`, `due` (shown as days left), `sound`, `feel`... Four shape the work (below): `audience`, `believe`, `mode`, `voice`. |
 | Look | `## Look` | The project's committed world: palette by what each colour means, type, camera, light. Points at `brand/brand.css` when there is one. One per brief. |
-| Direction | `## Direction` | The direction picked for the work while its look was open: `Name: the idea`, then a list of `- palette:`, `- type:`, `- layout:`, `- camera:` and the `- frame:` it was shown as. It replaces the starter's placeholder `## Look`. raea writes it from the pick card; storyboards and renders follow it. A brief whose `## Look` is settled (anything but the starter's placeholder) skips the deal. |
+| Direction | `## Direction` | How the work looks and moves while its `## Look` is still the starter's placeholder: `Name: the idea`, then a list of `- palette:`, `- type:`, `- layout:` and `- camera:`. Renders follow it. |
 | Prose | `## Any heading` | Free text, shown as written: `## Goal`, `## Notes`, `## Not doing`. |
 | Deliver | `## Deliver`, `- Name · spec · spec → item` | What the project hands over. A link shows the newest version's status. A `name.brief` token links the deliverable's own brief (its mode if it differs, its direction); a `name.board` token links its storyboard. |
 | References | `## References`, `- path-or-url — what to take from it` | Files in the repo or URLs, each with why it's there. |
@@ -95,9 +95,9 @@ agent session (an ACP `resource` block, `raea://context/<project>`).
 
 ### Storyboards and gates
 
-A storyboard is its own file beside the brief, `name.board`, named on its deliverable's line. It's an item in the
-feed, so it's reviewed, noted and versioned like any other work. It's Markdown: a title, a line on who it's for and
-what they should believe, and one table row a scene.
+A storyboard is its own file beside the brief, `name.board`, named on its deliverable's line (`raea context` reads it as
+the deliverable's script). It's Markdown: a title, a line on who it's for and what they should believe, and one table
+row a scene.
 
 ```
 # Night market storyboard
@@ -108,9 +108,8 @@ what they should believe, and one table row a scene.
 | Midnight street | the street dim and closed, the camera drifting forward | — | our street, midnight, something opening |
 ```
 
-A `#gate` task holds every stage after its own until it's done. raea writes the storyboard's approval as one
-(`- [ ] Night market film storyboard approved @raea #gate → i-board-…`, linked to the board item), and puts the
-render in the stage after it. So nothing renders until the person approves the board.
+A `#gate` task holds every stage after its own until it's done, so a storyboard's approval written as one
+(`- [ ] Night market film storyboard approved #gate`) keeps the render in the stage after it until the person checks it.
 
 ### Critiques and their gates
 
@@ -137,17 +136,6 @@ posted with `replaces` and critiqued, so the gate follows it like any other vers
 recorded play (**Record a play to edit**): paused at a frame, its numbers are retuned from there, and the next version
 replays the same input, the same up to that frame. `POST /host/make` with `op: "edit"`; `POST /host/play` records.
 
-### Shaping, with raea
-
-**Shape it** gives raea the task `Shape the brief` and starts it asking. It posts an ask card in the feed with
-two or three questions a round. Each question starts on raea's guess, so sending it as it is keeps the
-guess; another option or your own words correct it. The shaping task links to the newest card. When raea has
-what it needs, it writes `audience`, `believe`, `mode` and `voice` into the brief (marking what it inferred without
-asking `(assumed)`), names the deliverable if the brief only had the placeholder, then makes a storyboard for each
-timed deliverable in a storyboarded mode, behind its gate. A note on a board ("What should change?") asks for the
-next version, which replaces it. It runs on the feed's host: `POST /host/director` (apps/app/host/director.ts) reads
-`raea context` and asks GLM.
-
 ## Compiling
 
 The brief never fails to compile; what the feed can't read becomes a diagnostic on its line, listed under the source and
@@ -157,8 +145,7 @@ counted in the page's header:
 - warnings: a line that fits no part, `@name` for an agent that isn't connected (the page offers **Make agent**), a
   task marked `[x]` whose linked item isn't done yet, a mode raea has no guide for, a second `## Look`;
 - shape warnings: no `believe`, no `mode`, a timed deliverable (a watch item, or a duration and an aspect) in a mode
-  that's storyboarded (pitch, explain, story) with no `.board`. Each offers **Shape it**, which gives raea the
-  task `Shape the brief`.
+  that's storyboarded (pitch, explain, story) with no `.board`.
 
 `src/brief/format.ts` is the reference implementation: `parseBrief`, `check` (against the project's agents and items),
-and the edits written back, `setMark`, `addTask` and `confirmFact`, which change only the lines they touch.
+and the edits written back, `setMark`, `setTask`, `addTask` and `confirmFact`, which change only the lines they touch.

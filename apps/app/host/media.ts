@@ -1,6 +1,5 @@
 import { execFile } from "node:child_process"
 import { readFileSync } from "node:fs"
-import path from "node:path"
 import { inflateSync } from "node:zlib"
 
 // The host's media work on raea's own verbs (raea media, and raea ffmpeg/ffprobe for the command lines it reads), so
@@ -37,15 +36,6 @@ export function rateOf(v: { fps: number; frame_rate?: string } | undefined): num
 /** duration, picture size and sound (`raea media probe`) */
 export async function probe(file: string): Promise<Probe> {
   return JSON.parse((await raea(["media", "probe", file])).toString()) as Probe
-}
-
-/** One still a second (the frame at 0 s, 1 s, ...) as s0001.png, s0002.png, ... in `dir` (ffmpeg's fps=1). */
-export async function stillsEverySecond(file: string, dir: string): Promise<void> {
-  const { duration } = await probe(file)
-  const n = Math.max(1, Math.ceil(duration))
-  const one = (i: number) => raea(["media", "still", file, "--at", Math.min(i, Math.max(0, duration - 0.05)).toFixed(2), "-o", path.join(dir, `s${String(i + 1).padStart(4, "0")}.png`)])
-  // a few at once: each is its own decode
-  for (let i = 0; i < n; i += 4) await Promise.all([i, i + 1, i + 2, i + 3].filter((k) => k < n).map(one))
 }
 
 /** The sound, mono at `rate`, as samples -1..1 (`raea media audio`'s f32le). */

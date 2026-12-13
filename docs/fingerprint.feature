@@ -345,7 +345,7 @@ Feature: Fingerprint: a person's or a team's sense of good work, learned on thei
         | crate                  | file                               | lines | job                                                                    |
         | raea-app-fingerprint | apps/fingerprint/src/notes.rs | 320 | notes read by a fresh session, checked by the person, then evidence |
       When a person pins a note on a video (docs/review.feature R1)
-      Then the Director reads it into: defect, direction or praise; the axis, from the fingerprint's own axes and their
+      Then a fresh session reads it into: defect, direction or praise; the axis, from the fingerprint's own axes and their
         words; the span (by default the 1.5 s before the pin to 0.5 s after); and the layer under the pin's x,y
         through the layer pass (review.feature R2), when the video has one
       And a defect or praise becomes an evidence row with the note's words, its id and who wrote it; a direction goes to
@@ -360,7 +360,7 @@ Feature: Fingerprint: a person's or a team's sense of good work, learned on thei
 
     @needs:FP5a
     Scenario: FP5b. The reading is checked against the person
-      Then on 50 of Shane's real notes read by the Director, he agrees with the kind (defect, direction, praise) on 45
+      Then on 50 of Shane's real notes read by that session, he agrees with the kind (defect, direction, praise) on 45
         or more and with the axis on 40 or more, before notes train any head
       And decided 11-12 for 0.1.2: the check is built and the gate stays where it is. `raea fingerprint read` has a
         fresh session read a project's pinned notes, `readings --ask 50` puts them to the person in the app,

@@ -7,15 +7,16 @@
 # find and drag), which the dashboard stopped mounting when it drew the one Settings from the app's parts (11-26).
 # Lowered by 1929 lines, 10 env-reads, 2 sleeps and 11 dated comments (app-sweep-dead): files nothing ran or imported (the
 # window's e2e build, one-off agent and red-team scripts, the stand-ins of deleted e2e specs, six files marked @deprecated 11-29).
+# Lowered by 1,678 lines, 3 env-reads and 1 dated comment (delete-feed-director): the feed Director is gone (its shaping rounds, storyboards, directions and first version, the board item, the run-brief eval); the host's model call stays as host/model.ts for notes, taste and polish.
 # The dashboard (apps/dashboard), counted on its own the same way: its hand-written lines entered when it moved in from
 # the platform's apps/site/cloud/board-simple (a snapshot of its main at b99ccf95, with no history). A move, not new code: these only go down.
-hand-written-lines@apps/app	118590
-env-read@apps/app	621
+hand-written-lines@apps/app	116912
+env-read@apps/app	618
 swallowed-error@apps/app	43
 sleep@apps/app	139
 disabled-test@apps/app	0
 type-escape@apps/app	26
-dated-comment@apps/app	381
+dated-comment@apps/app	380
 hand-written-lines@apps/dashboard	40775
 env-read@apps/dashboard	30
 swallowed-error@apps/dashboard	96

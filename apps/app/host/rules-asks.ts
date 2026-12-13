@@ -1,5 +1,5 @@
 // What waits on the person in Fingerprint › Rules (Shane 11-16: "where i can review all the styles or notes that raea
-// asks for to say should i make this a note for later"): the Director's "A standing rule?" cards no one has answered,
+// asks for to say should i make this a note for later"): raea's "A standing rule?" cards no one has answered,
 // in every project's feed (<project>/.raea/feed/i-taste-*.json), and the corrections it is still watching for a
 // repeat (~/.raea/taste/corrections.jsonl, host/taste.ts), each of which the person can make a rule now or let go.
 import { existsSync, readdirSync, readFileSync } from "node:fs"
@@ -36,7 +36,7 @@ export interface OpenAsk {
   item: string
   project: string
   title: string
-  /** the Director's words to the person */
+  /** raea's words to the person */
   ask: string
   line: string
   file: string

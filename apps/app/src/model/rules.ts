@@ -126,7 +126,7 @@ export type AgentState = "working" | "waiting" | "idle"
  *  every chat's mark whenever any one of them works. */
 export function sessionState(world: World, items: Item[], conn: string): AgentState {
   if (world.connections.find((c) => c.id === conn)?.working) return "working"
-  const asked = items.some((i) => (i.type === "artifact" || i.type === "ask" || i.type === "board") && i.status === "posted" && i.connection === conn)
+  const asked = items.some((i) => (i.type === "artifact" || i.type === "ask") && i.status === "posted" && i.connection === conn)
   return asked ? "waiting" : "idle"
 }
 
@@ -135,7 +135,7 @@ export function agentState(world: World, items: Item[], agent: string): AgentSta
   return askingAgents(world, items).has(agent) ? "waiting" : "idle"
 }
 
-// the agents with an ask, an artifact or a board still posted, by the items they're read from and how many connections
+// the agents with an ask or an artifact still posted, by the items they're read from and how many connections
 // there were then (a connection made later may be an asker's): an agent's mark is on every card, each asking this
 const asking = new WeakMap<Item[], { connections: number; agents: ReadonlySet<string> }>()
 function askingAgents(world: World, items: Item[]): ReadonlySet<string> {
@@ -143,7 +143,7 @@ function askingAgents(world: World, items: Item[]): ReadonlySet<string> {
   if (had && had.connections === world.connections.length) return had.agents
   const agentOf = new Map(world.connections.map((c) => [c.id, c.agent]))
   const agents = new Set<string>()
-  for (const i of items) if ((i.type === "artifact" || i.type === "ask" || i.type === "board") && i.status === "posted" && i.connection) {
+  for (const i of items) if ((i.type === "artifact" || i.type === "ask") && i.status === "posted" && i.connection) {
     const a = agentOf.get(i.connection)
     if (a) agents.add(a)
   }
@@ -154,7 +154,7 @@ function askingAgents(world: World, items: Item[]): ReadonlySet<string> {
 /** agentState as it was before the cache (rules.test.ts checks the two agree) */
 export function agentStateUncached(world: World, items: Item[], agent: string): AgentState {
   if (world.connections.some((c) => c.agent === agent && c.working)) return "working"
-  const asked = items.some((i) => (i.type === "artifact" || i.type === "ask" || i.type === "board") && i.status === "posted" && world.connections.find((c) => c.id === i.connection)?.agent === agent)
+  const asked = items.some((i) => (i.type === "artifact" || i.type === "ask") && i.status === "posted" && world.connections.find((c) => c.id === i.connection)?.agent === agent)
   return asked ? "waiting" : "idle"
 }
 

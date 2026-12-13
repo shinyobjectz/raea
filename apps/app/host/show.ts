@@ -284,7 +284,6 @@ export async function show(b: ShowBody, all?: Place[]): Promise<Shown> {
       component: { template: "default" },
       connection: "",
       by,
-      round: 0,
       questions,
       ...(replaces ? { replaces } : {}),
     }

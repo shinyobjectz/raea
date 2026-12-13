@@ -1,4 +1,4 @@
-// The mock world's whiteboard: what the Director would write in The Ides of March while working out act one, before
+// The mock world's whiteboard: what raea would write in The Ides of March while working out act one, before
 // anything is made. Feed items it refers to show as their posters; the arrows say which idea answers which question.
 import type { BoardPlan } from "./plan"
 

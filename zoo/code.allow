@@ -16,8 +16,8 @@ apps/app/host/onboard-ai.ts	onboarding tries a pasted key against its vendor bef
 apps/app/host/onboard-images.test.ts	the test of onboard-ai.ts: it holds the addresses asked
 apps/app/host/openrouter.ts	the sign-in that fetches a person's own key from the vendor's page; the installed app doesn't carry zoo/ yet
 apps/app/host/openrouter.test.ts	the test of openrouter.ts: it holds the addresses asked
-apps/app/host/director.ts	the app's own model call, made by the installed host, which doesn't carry zoo/ yet
-apps/app/host/director.test.ts	the test of director.ts: it holds the addresses asked
+apps/app/host/model.ts	the app's own model call, made by the installed host, which doesn't carry zoo/ yet
+apps/app/host/model.test.ts	the test of model.ts: it holds the addresses asked
 apps/app/host/acp/kimi.ts	a comment naming the two addresses an agent's sessions call, which the host tells apart
 apps/app/host/library/embed.ts	the library index's embedding model, loaded by the installed host, which doesn't carry zoo/ yet
 apps/app/host/library/words.ts	the library index's transcribers, loaded and called by the installed host, which doesn't carry zoo/ yet

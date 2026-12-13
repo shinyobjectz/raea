@@ -398,7 +398,7 @@ export interface PlayCritiqueIn {
   controls: { keys: string; does: string }[]
   /** after a polish: the version it revised and the causes it was given, for a look at what changed for the player */
   previous?: { tsx: string; causes: string[] }
-  /** play rules the polish claimed while how the game plays didn't change (host/compose.ts gamedBy) */
+  /** play rules the polish claimed while how the game plays didn't change (host/revise-play.ts gamedBy) */
   gamed?: string[]
 }
 

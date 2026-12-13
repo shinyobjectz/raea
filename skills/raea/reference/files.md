@@ -61,7 +61,7 @@ that moves each (when there is one) and the files that name them.
 | `~/.raea/cache` | `RAEA_CLOUD_MEDIA` | apps/app/host/cloud-media.ts, apps/app/host/emoji3d.ts, apps/app/host/storage/usage.ts, apps/app/host/take.ts |
 | `~/.raea/cache/cloud-media` |  | apps/app/host/cloud-media.ts, apps/app/host/storage/usage.ts |
 | `~/.raea/cloud.json` | `RAEA_CLOUD_FILE` | apps/app/host/cloud.ts |
-| `~/.raea/env` | `RAEA_ENV_FILE` | apps/app/host/director.ts, apps/app/host/plugins.ts, engine/io/gen/src/modal.rs, engine/io/home/src/lib.rs, engine/runtime/blitz/host/Cargo.toml, engine/runtime/blitz/host/src/main.rs |
+| `~/.raea/env` | `RAEA_ENV_FILE` | apps/app/host/model.ts, apps/app/host/plugins.ts, engine/io/gen/src/modal.rs, engine/io/home/src/lib.rs, engine/runtime/blitz/host/Cargo.toml, engine/runtime/blitz/host/src/main.rs |
 | `~/.raea/evals/skills` |  | apps/app/host/evals/skills.ts |
 | `~/.raea/feed` |  | apps/app/host/feed-items.ts, apps/app/host/fingerprint.ts, apps/app/host/local-cloud/migrate.ts, apps/app/host/rules-asks.ts, apps/app/host/rules-train.ts, apps/app/host/storage/owners.ts, apps/fingerprint/src/approve.rs, apps/fingerprint/src/notes.rs |
 | `~/.raea/feed/i-taste-` |  | apps/app/host/rules-asks.ts |

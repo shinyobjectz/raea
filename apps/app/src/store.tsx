@@ -4,7 +4,7 @@ import { primaryOf } from "@/chat/provider"
 import { startTask } from "@/feed/tasks"
 import { critiqueItem, polish, polishPlay } from "@/agent/critique"
 import { handEdit, recordPlay, type HandEdit } from "@/agent/edit"
-import { answerTaste, correct as recordCorrection, type TasteDeps } from "@/agent/taste"
+import { answerTaste, type TasteDeps } from "@/agent/taste"
 import { routeNote, toInbox, toPoster, notePrompt } from "@/agent/notes"
 import { forgetFrames } from "@/agent/noteFrames"
 import { myName, signedInName } from "@/lib/me"
@@ -104,8 +104,6 @@ interface Store {
   /** an agent posts an item, or changes one it posted */
   addItem: (item: Item) => void
   updateItem: (id: string, f: (i: Item) => Item) => void
-  /** every project has a Director, built in: the project's own, made on first need */
-  director: (project: string) => Agent
   /** what an agent's connection is running, shown as its working state; undefined when it stops */
   setWorking: (agent: string, on?: string) => void
   /** an agent's render critiqued (a test item ranked P0-P3), or polished from its latest critique */
@@ -116,9 +114,7 @@ interface Store {
   handEdit: (item: string | WatchItem, edit: HandEdit) => Promise<WatchItem | ListenItem>
   /** a play of a game recorded offscreen and posted as a watch item, to scrub, pause and retune */
   recordPlay: (itemId: string) => Promise<WatchItem>
-  /** a correction the person made outside a note on an agent's item (a storyboard's note), for the taste loop */
-  correct: (itemId: string, said: string) => void
-  /** the person's answer to the Director's proposed taste rule */
+  /** the person's answer to raea's proposed taste rule */
   answerTaste: (askId: string, answer: string) => Promise<unknown>
 }
 
@@ -481,7 +477,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   /** what an agent's work reads and writes as it goes: the newest items and brief, never the ones of one render */
   function agentDeps(project: string): TasteDeps {
     return {
-      director: (p) => director(p),
       reviewer: (p) => reviewer(p),
       items: () => latestItems.current,
       brief: () => latestBriefs.current[project] ?? "",
@@ -530,11 +525,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const correctItem = useCallback((itemId: string, said: string) => {
-    const item = latestItems.current.find((i) => i.id === itemId)
-    if (item) recordCorrection(agentDeps(item.project), item, { by: "note", said }).catch((e: Error) => console.warn("the taste loop didn't run:", e.message))
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
   const answerTasteItem = useCallback((askId: string, answer: string) => {
     const ask = latestItems.current.find((i) => i.id === askId)
     if (ask?.type !== "ask" || !ask.taste) return Promise.reject(new Error("not a taste proposal"))
@@ -701,9 +691,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
     return agent
   }, [])
-  /** raea itself in the project: the brief's planner (src/director), which plans and asks, and takes what people
-   *  write in the composer; no Director is made in the workspace (A2a) */
-  const director = reviewer
   // an ACP session's turn is its agent working, for as long as it runs (src/agent/activity.ts)
   useEffect(() => trackTurns(() => world.connections, () => setWorldRev((r) => r + 1)), [])
   const setWorking = useCallback((agent: string, on?: string) => {
@@ -778,7 +765,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }, 400)
     return () => window.clearTimeout(t)
   }, [briefs])
-  // the newest brief at once, so an agent's work started in the same tick (a critique after the Director's write)
+  // the newest brief at once, so an agent's work started in the same tick (a critique after raea's write)
   // edits it rather than the one before
   // an @mention of one of the workspace's agents, in a task or the composer's card, calls it into the channel: its
   // session opens there and it joins the About's ## Agents (docs/organize.md)
@@ -864,14 +851,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       .then(() => p.mark && keepMark(id, p.mark))
       // and the fingerprint picked for it (fingerprint/FingerprintField.tsx)
       .then(() => void (p.fingerprint && keepFingerprint(id, p.fingerprint).catch((e: Error) => console.warn(`couldn't keep ${p.fingerprint} with ${p.name}: ${e.message}`))))
-    director(id)
+    reviewer(id)
     setWorldRev((r) => r + 1)
     return { project, feed }
-  }, [director])
+  }, [reviewer])
 
   const value = useMemo(
-    () => ({ items, itemsNow: () => latestItems.current, byId: new Map(items.map((i) => [i.id, i])), reading, addNote, addComment, resolveComment, sendComment, setCommentKind, editComment, sendComments, reviewer, setStatus, sendResult, pullItems, answerPoster, correctAsk, signClip, addAgent, updateAgent, call, addFeed, addProject, updateProject, nestProject, briefs, setBrief, worldRev, addItem, updateItem: update, director, setWorking, critique, polish: polishItem, handEdit: handEditItem, recordPlay: recordPlayItem, correct: correctItem, answerTaste: answerTasteItem }),
-    [items, reading, addNote, addComment, resolveComment, sendComment, setCommentKind, editComment, sendComments, reviewer, setStatus, sendResult, pullItems, answerPoster, correctAsk, signClip, addAgent, updateAgent, call, addFeed, addProject, updateProject, nestProject, briefs, setBrief, worldRev, addItem, update, director, setWorking, critique, polishItem, handEditItem, recordPlayItem, correctItem, answerTasteItem],
+    () => ({ items, itemsNow: () => latestItems.current, byId: new Map(items.map((i) => [i.id, i])), reading, addNote, addComment, resolveComment, sendComment, setCommentKind, editComment, sendComments, reviewer, setStatus, sendResult, pullItems, answerPoster, correctAsk, signClip, addAgent, updateAgent, call, addFeed, addProject, updateProject, nestProject, briefs, setBrief, worldRev, addItem, updateItem: update, setWorking, critique, polish: polishItem, handEdit: handEditItem, recordPlay: recordPlayItem, answerTaste: answerTasteItem }),
+    [items, reading, addNote, addComment, resolveComment, sendComment, setCommentKind, editComment, sendComments, reviewer, setStatus, sendResult, pullItems, answerPoster, correctAsk, signClip, addAgent, updateAgent, call, addFeed, addProject, updateProject, nestProject, briefs, setBrief, worldRev, addItem, update, setWorking, critique, polishItem, handEditItem, recordPlayItem, answerTasteItem],
   )
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>
 }

@@ -1,4 +1,4 @@
-// What run-brief.ts's runs came to: each run's last version (v2 when it was polished), its P0s and P1s, the ones
+// What run-acp.ts's runs came to: each run's last version (v2 when it was polished), its P0s and P1s, the ones
 // outside Shane's two open calls (safe-area, and a cue whose text is on before the voice: docs/craft-system.md, runs
 // 13-16), and the rubric questions clef didn't pass. With --after, two sets side by side: a change measured on runs
 // made before it and after it, the same brief and setup. A run whose step failed (failed.json: most often a compose
@@ -49,7 +49,7 @@ function read(dir: string): Tally {
   if (existsSync(failed)) return failedRun(path.basename(dir), (JSON.parse(readFileSync(failed, "utf8")) as { step: string }).step)
   const v = existsSync(path.join(dir, "critique-v2.json")) ? "v2" : "v1"
   const at = path.join(dir, `critique-${v}.json`)
-  if (!existsSync(at)) throw new Error(`${dir}: no critique (critique-v1.json): did run-brief.ts finish?`)
+  if (!existsSync(at)) throw new Error(`${dir}: no critique (critique-v1.json): did run-acp.ts finish?`)
   return tally(path.basename(dir), (JSON.parse(readFileSync(at, "utf8")) as { findings: Finding[] }).findings, v)
 }
 

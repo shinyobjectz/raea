@@ -15,7 +15,7 @@ export function turnLabel(asked: string): string {
 }
 
 /** Mirrors every session's turns onto its connection's `working`, and calls `changed` so the views re-read. A
- *  connection a feed flow already marked working (the Director storyboarding) keeps that flow's label, and the turn
+ *  connection a feed flow already marked working (raea critiquing) keeps that flow's label, and the turn
  *  ending doesn't clear it: the flow clears its own. Returns the unsubscribe. */
 export function trackTurns(connections: () => Connection[], changed: () => void): () => void {
   const mine = new Set<string>()

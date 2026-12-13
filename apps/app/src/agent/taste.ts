@@ -1,6 +1,6 @@
 // The taste loop (docs/craft-system.md, J): every correction the person makes, a note on an agent's work or a hand
-// edit on the strip, goes to the feed's host, where the Director reads it against the earlier ones. When the same kind of
-// correction comes twice, the Director posts an ask card proposing a standing rule; accepting it adds the line to the
+// edit on the strip, goes to the feed's host, where its model reads it against the earlier ones. When the same kind of
+// correction comes twice, raea posts an ask card proposing a standing rule; accepting it adds the line to the
 // person's taste brief and, where the rule is mechanical, a check `raea check` holds every export to.
 import type { CritiqueDeps } from "@/agent/critique"
 import type { HandEdit } from "@/agent/edit"
@@ -8,7 +8,6 @@ import { openSession } from "@/model/agents"
 import type { Agent, AskItem, Item, TasteProposal } from "@/model/types"
 
 export interface TasteDeps extends CritiqueDeps {
-  director: (project: string) => Agent
   reviewer: (project: string) => Agent
 }
 
@@ -20,7 +19,7 @@ async function host<T>(body: Record<string, unknown>): Promise<T> {
 
 export const NOT_A_RULE = "Not a standing rule"
 
-/** A hand edit in words, as the Director reads it next to notes: what was cut, moved and retuned. */
+/** A hand edit in words, as the host's model reads it next to notes: what was cut, moved and retuned. */
 export function editSaid(e: HandEdit, fps = 30): string {
   const parts: string[] = []
   if (e.segments?.length) parts.push(`cut the piece to ${e.segments.length} span${e.segments.length > 1 ? "s" : ""} (${e.segments.map(([a, b]) => `${(a / fps).toFixed(1)}–${(b / fps).toFixed(1)} s`).join(", ")})`)
@@ -63,12 +62,12 @@ export function editSaid(e: HandEdit, fps = 30): string {
   return `By hand: ${parts.join("; ") || "no change"}.`
 }
 
-/** Records one correction; when it repeats an earlier one, the Director asks whether to make it a rule. */
+/** Records one correction; when it repeats an earlier one, raea asks whether to make it a rule. */
 export async function correct(d: TasteDeps, item: Item, c: { by: "note" | "edit"; said: string; verb?: string; part?: string }) {
   const out = await host<{ proposal?: Omit<TasteProposal, "item"> }>({ op: "record", correction: { project: item.project, item: item.id, kind: item.type, ...c } })
   if (!out.proposal) return undefined
   const p = { ...out.proposal, item: item.id }
-  const dir = d.director(item.project)
+  const dir = d.reviewer(item.project)
   const connection = openSession(dir.id, item.project).id
   const ask: AskItem = {
     id: `i-taste-${Date.now().toString(36)}`,
@@ -82,7 +81,6 @@ export async function correct(d: TasteDeps, item: Item, c: { by: "note" | "edit"
     media: [],
     component: { template: "default" },
     connection,
-    round: 0,
     questions: [{ key: "rule", ask: `Add this to your ${p.file === "taste" ? "taste" : `${p.file} taste`}?${p.check ? ` Every export is checked for it (${p.check}).` : ""}`, options: [p.line, NOT_A_RULE], guess: p.line }],
     taste: p,
   }
@@ -96,7 +94,7 @@ export async function answerTaste(d: TasteDeps, ask: AskItem, answer: string) {
   const p = ask.taste!
   const accept = answer.trim() !== NOT_A_RULE
   const out = await host<{ file?: string; check?: string }>({ op: "settle", proposal: p, accept, line: answer.trim() })
-  const dir = d.director(ask.project)
+  const dir = d.reviewer(ask.project)
   const said = accept
     ? `Added to ${out.file?.split("/").pop() ?? "your taste"}: “${answer.trim().replace(/\.$/, "")}”${out.check ? `. raea check now holds every export to it (${out.check}).` : "."}`
     : "Left it as a one-off; I won't propose it again from these."

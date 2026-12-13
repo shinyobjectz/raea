@@ -1,7 +1,7 @@
 // What a new channel starts as when a person gave only a sentence (docs/organize.md): "what is it?" gets a short
 // name and an emoji. The page names it at once from the sentence (src/model/naming.ts); this answers a
 // moment later and replaces that name only if nobody has changed it since. No button asks for it.
-import { ask } from "./director.ts"
+import { ask } from "./model.ts"
 
 const CHANNEL = `You name channels in a creative studio's workspace. A channel is one client, game, show or campaign.
 Given one sentence on what the channel is, answer with JSON only: {"name": "...", "emoji": "..."}

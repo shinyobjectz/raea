@@ -101,14 +101,12 @@ export async function critiqueItem(d: CritiqueDeps, item: WatchItem | PlayItem, 
   const what = game ? `raea play ${game}` : `raea check ${video!.path}`
   deliver(item.connection, { sessionUpdate: "tool_call", toolCallId: `check-${id}`, title: what, kind: "execute", status: "in_progress", rawInput: game ? { game } : { video: video!.path } })
   try {
-    const board = items.find((i) => i.type === "board" && i.project === item.project && i.status === "done")
     const out = await host<{ findings: Check[]; strongest?: string; note?: string }>("/host/critique", {
       project: item.project,
       brief: d.brief(),
       title: item.title,
       // a game is played live by the host and measured (host/playcheck.ts), never a video in its place
       ...(game && item.type === "play" ? { game, controls: item.controls, ...after } : { media: video!.path }),
-      board: board?.type === "board" ? board.text : undefined,
     })
     const done: TestItem = { ...test, status: "posted", checks: out.findings, strongest: out.strongest }
     d.updateItem(id, () => done)

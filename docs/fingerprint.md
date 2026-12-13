@@ -77,7 +77,7 @@ earshot's CLI reloads its models on every call (20-40 s) and has to steer agents
 `raea fingerprint` talks to the running host instead. Columns are cached by content hash and step version, which is
 safer than earshot's cache key of path, size, modification time and sampled blocks.
 
-**Used only for labelling and training, never at score time:** the Director reading notes into labels, EdgeTAM
+**Used only for labelling and training, never at score time:** a fresh session reading notes into labels, EdgeTAM
 growing a click into a region, the open-vocabulary grounder (gated, FP13b), the damage and red-team generators, the
 text towers, and the gated LoRA trainer (FP10).
 
@@ -123,7 +123,7 @@ the check can't see.
    in milliseconds.
 3. **Sources, strongest first:**
    1. a mark or box on a defect note (FP11);
-   2. a pinned defect note, read by the Director into {kind, axis, span, layer};
+   2. a pinned defect note, read by a fresh session into {kind, axis, span, layer};
    3. an approval, a picture lock, a publish or a golden reference: positives over every un-noted span;
    4. a pick between real options, or a hand edit's before and after: pairs;
    5. reference work the person admires, as a profile (FP6e);
@@ -328,7 +328,7 @@ frozen (VADB, arXiv 2510.25238). Rich Human Feedback (CVPR 2024) learns heatmaps
 | | FP2 | the folder, the base taxonomy, word heads, learned heads, the trainer and the gate, in Rust | high | FP0b-d and FP0g: heads learn from 4-32 labels in milliseconds, and words already score noise and clipping at 0.97-0.98 |
 | | FP3 | `raea fingerprint score` through the feed host: summary, JSON, sheet, timeline, watch lane | high | plumbing over FP1-2; earshot shows the outputs agents can use |
 | | FP4 | bootstrap from damage variants; red-team cheats; measured checks for dropout, clipping, loudness, flash, freeze | high; glow was low on the look columns and holds out 0.90 on SigLIP 2 pictures (FP10a, 11-12) | FP0b, FP0d, FP0g |
-| 2, learning from people | FP5 | notes into evidence: the Director reads each note, checked against Shane on 50 notes (45 right on kind, 40 on axis) | medium | FP0a: notes don't label themselves |
+| 2, learning from people | FP5 | notes into evidence: a fresh session reads each note, checked against Shane on 50 notes (45 right on kind, 40 on axis) | medium | FP0a: notes don't label themselves |
 | | FP6 | approvals, picks, hand edits, version pairs, reference profiles | medium; profiles medium-high | the sources exist; profiles are earshot's measured method and fill the missing positives |
 | | FP7 | the person's weighting and the post-mortem | medium | FP0c works on made-up tastes; a real one needs FP5-6's labels |
 | 3, where | FP11 | markup in the review player: mark, box, lasso, arrow, strike, span, sound box | high to build, medium for uptake | FP0f: a pin isn't a mark |
@@ -348,7 +348,7 @@ notes and is worth shipping without it: a person gets word scores, checks and bo
 
 1. **Patch grid storage.** Every frame stores its pooled vector. The 14 x 14 grid (300 KB a frame, about 108 MB for a
    90 s render) is kept only for flagged or marked frames and recomputed on demand.
-2. **The note reader is the Director (Kimi).** It is checked on 50 of Shane's notes before notes train any head.
+2. **The note reader is a fresh agent session (`raea fingerprint read --by kimi|claude`).** It is checked on 50 of Shane's notes before notes train any head.
 3. **Markup tools live in apps/app's review player.** The work is coordinated with the player's owner through the
    orchestrator.
 4. **Teams share evidence rows, not heads.**

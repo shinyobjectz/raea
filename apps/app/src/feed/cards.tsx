@@ -1,6 +1,5 @@
 import { Board as SceneBoard } from "@/scene/Board"
 import { gradeFilter } from "@/detail/adjust"
-import { parseBoard } from "@/brief/board"
 import { motion } from "motion/react"
 import Pen from "~icons/solar/pen-new-square-linear"
 import { lazy, Suspense, type ReactNode } from "react"
@@ -171,20 +170,6 @@ function CardMedia({ item }: { item: Item }) {
           ))}
         </ol>
       )
-    case "board":
-      return (
-        <ol className="space-y-1 text-sm">
-          {parseBoard(item.text)
-            .scenes.slice(0, 4)
-            .map((s, i) => (
-              <li key={i} className="flex gap-3 truncate">
-                <span className="tabular w-4 shrink-0 font-mono text-2xs leading-5 text-ink-4">{i + 1}</span>
-                <span className="shrink-0 text-ink">{s.scene}</span>
-                <span className="truncate text-ink-3">{s.narration}</span>
-              </li>
-            ))}
-        </ol>
-      )
     case "whiteboard":
       return (
         <Suspense fallback={<div className="aspect-[2/1] rounded-lg bg-stage" />}>
@@ -224,7 +209,7 @@ export function ItemCard({ item, version: v, selected, open, onOpen, menu, why, 
   // a type this raea has no icon for (a later raea's) draws as a read rather than as nothing
   const Icon = TYPE_ICON[item.type] ?? TYPE_ICON.read
   const labelled = item.labels?.length ?? 0
-  const hasMedia = item.type !== "read" && item.type !== "artifact" && item.type !== "ask" && item.type !== "board"
+  const hasMedia = item.type !== "read" && item.type !== "artifact" && item.type !== "ask"
   // a version the person saved by hand: one line saying what changed; an agent's edit keeps its picture, a preview of it
   if (item.edited?.by === "person") {
     // an edit from the composition pages has no chain in the store: its file name says the version

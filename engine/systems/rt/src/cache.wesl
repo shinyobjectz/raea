@@ -19,7 +19,8 @@ struct Upkeep {
     eye: vec4<f32>,
     /// the smallest cell (m), the distance over which a cell's size doubles (m), the most frames a cell's mean holds
     size: vec4<f32>,
-    /// the frame's salt, how many cells a frame aims to update, 1 to forget every mean (a cut), unused
+    /// the frame's salt, how many cells a frame aims to update, 1 to forget every mean (a cut), 1 to hold every cell
+    /// (a baked cache loaded: no ageing, no updates)
     run: vec4<u32>,
 }
 

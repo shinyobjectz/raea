@@ -371,6 +371,16 @@ Feature: raealism: raea's own real-time realism renderer, measured against raea'
       And `raea light check --paths gi` measures the same light, and `realistic` beside it adds the raster preset's AO,
         bloom and SMAA on top
 
+    Scenario: LT24. A baked shot: <shot>.radiance
+      Given RAEA_GI_BAKE=FILE:N on a traced render
+      Then after N updates raea GI's world cache is written to FILE: a magic line, a JSON header (format version, the
+        cell rule, the light it converged under, the buffers) and the buffers' bytes, its cells world-fixed (no size
+        doubling with distance from the eye) so a moving camera reads the cells it was baked with
+      And RAEA_GI_RADIANCE=FILE loads it at the first update and holds it: no cell ages, learns or is forgotten, so the
+        light costs the probes and the screen pass; a file whose cell rule, light or buffers differ is refused loudly
+      And measured on the sunroom: frame 0 held from the bake sits at the converged error against the reference, where
+        a cold frame 0 doesn't
+
     Scenario: LT5. raea's path tracer, the reference and the film tier
       Then a path tracer on engine/systems/rt takes its first hit from the camera's G-buffer and runs full materials at every
         bounce (D11), its lights as the GI's (D7), converging over RAEA_LIGHT_SPP draws; a white furnace checks it

@@ -58,14 +58,21 @@ pub(crate) struct Upkeep {
 
 impl Upkeep {
     pub(crate) fn new(eye: Vec3, frame: u32, reset: bool) -> Self {
-        let env = |name: &str, or: f32| std::env::var(name).ok().and_then(|v| v.parse().ok()).unwrap_or(or);
         let updates = std::env::var("RAEA_GI_UPDATES").ok().and_then(|v| v.parse().ok()).unwrap_or(40000u32);
+        let hold = matches!(crate::bake::mode(), crate::bake::Mode::Hold(_));
+        let [cell, double, history] = crate::bake::cell_rule();
         Upkeep {
             eye: eye.extend(0.0),
-            size: Vec4::new(env("RAEA_GI_CELL", 0.5), env("RAEA_GI_CELL_DOUBLE", 15.0), env("RAEA_GI_HISTORY", 32.0).max(1.0), 0.0),
-            run: UVec4::new(frame.wrapping_mul(0x9e37_79b9), updates, reset as u32, 0),
+            size: Vec4::new(cell, double, history, 0.0),
+            // held: nothing learns, nothing forgets, nothing ages (compact.wesl `decay`)
+            run: UVec4::new(frame.wrapping_mul(0x9e37_79b9), if hold { 0 } else { updates }, (reset && !hold) as u32, hold as u32),
         }
     }
+}
+
+/// The cache's buffers as BUFFERS has them: their labels and sizes, which a baked file's header lists (bake.rs)
+pub(crate) fn layout_of() -> Vec<(&'static str, u64)> {
+    BUFFERS.to_vec()
 }
 
 /// the cache's bindings: group 1 of every pass that reads or keeps it (raea-sys-gi's screen pass among them)

@@ -15615,6 +15615,7 @@ dependencies = [
  "bevy_platform",
  "bytemuck",
  "derive_more",
+ "serde_json",
  "wgpu",
 ]
 

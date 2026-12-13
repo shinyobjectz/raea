@@ -285,6 +285,9 @@ struct State {
     /// each timed frame's GPU milliseconds, the cache's and the probes', and the cache's live cells
     seen: Vec<(f64, f64, u32)>,
     written: Option<std::time::Instant>,
+    /// a baked cache loaded into the buffers (RAEA_GI_RADIANCE, bake.rs), and the bake saved (RAEA_GI_BAKE)
+    held: bool,
+    baked: bool,
 }
 
 /// what the grid is lit from: the sun and the sky (and its size); any change starts every mean again. Not its place:
@@ -391,7 +394,22 @@ fn update(
     uniform.write_buffer(&device, &queue);
     let mut upkeep = UniformBuffer::from(crate::cache::Upkeep::new(grid.eye, state.frame, fresh));
     upkeep.write_buffer(&device, &queue);
-    let cells = state.cache.get_or_insert_with(|| crate::cache::buffers(&device));
+    state.cache.get_or_insert_with(|| crate::cache::buffers(&device));
+    // the baked preset: a <shot>.radiance written into the buffers once, before this frame's passes read them (queue
+    // writes land before the frame's commands), and held from then on (cache.rs Upkeep)
+    if let crate::bake::Mode::Hold(path) = crate::bake::mode() {
+        if !state.held {
+            let want = crate::bake::header(&k, &crate::cache::layout_of());
+            let data = crate::bake::load(path, &want).unwrap_or_else(|e| panic!("raea: REFUSED the baked radiance: {e}"));
+            let cells = state.cache.as_ref().unwrap();
+            for (b, d) in cells.all.iter().zip(&data) {
+                queue.write_buffer(b, 0, d);
+            }
+            eprintln!("raea gi: held the baked radiance {path} ({} MB)", data.iter().map(Vec::len).sum::<usize>() >> 20);
+            state.held = true;
+        }
+    }
+    let cells = state.cache.as_ref().unwrap();
     let cache_group = crate::cache::bind(&device, &cache.get_bind_group_layout(&p.cache_layout), cells, upkeep.binding().unwrap());
     if state.timer.is_none() && device.features().contains(WgpuFeatures::TIMESTAMP_QUERY) {
         state.timer = Some(Timer::new(&device, &queue, "raea gi timer", 4, 48));
@@ -436,7 +454,43 @@ fn update(
     if let Some(t) = state.timer.as_mut().filter(|_| timed) {
         t.send(());
     }
+    if let crate::bake::Mode::Bake(path, at) = crate::bake::mode() {
+        if !state.baked && state.frame >= *at {
+            state.baked = true;
+            bake(&device, &queue, state.cache.as_ref().unwrap(), path, &k);
+        }
+    }
     report(&mut state, budget, total);
+}
+
+/// The cache's buffers read back and saved as a baked radiance file at `path` (RAEA_GI_BAKE, bake.rs), lit by `light`
+fn bake(device: &RenderDevice, queue: &RenderQueue, cells: &crate::cache::Buffers, path: &str, light: &[u32; 9]) {
+    let layout = crate::cache::layout_of();
+    let total: u64 = layout.iter().map(|(_, n)| n).sum();
+    let read = device.create_buffer(&BufferDescriptor { label: Some("raea gi bake"), size: total, usage: BufferUsages::MAP_READ | BufferUsages::COPY_DST, mapped_at_creation: false });
+    let mut enc = device.create_command_encoder(&CommandEncoderDescriptor { label: Some("raea gi bake") });
+    let mut at = 0;
+    for (b, (_, n)) in cells.all.iter().zip(&layout) {
+        enc.copy_buffer_to_buffer(b, 0, &read, at, *n);
+        at += n;
+    }
+    queue.submit([enc.finish()]);
+    read.slice(..).map_async(MapMode::Read, |_| ());
+    if let Err(e) = device.wgpu_device().poll(wgpu::PollType::wait_indefinitely()) {
+        panic!("raea: the bake's readback failed waiting for the GPU: {e}");
+    }
+    let view = read.slice(..).get_mapped_range().unwrap_or_else(|e| panic!("raea: the bake's readback failed: {e}"));
+    let mut data = Vec::with_capacity(layout.len());
+    let mut at = 0usize;
+    for (_, n) in &layout {
+        data.push(view[at..at + *n as usize].to_vec());
+        at += *n as usize;
+    }
+    drop(view);
+    match crate::bake::save(path, &crate::bake::header(light, &layout), &data) {
+        Ok(()) => eprintln!("raea gi: baked the radiance into {path} ({} MB)", total >> 20),
+        Err(e) => panic!("raea: the bake couldn't write {path}: {e}"),
+    }
 }
 
 /// the last timed frame's GPU milliseconds, once its readback is done

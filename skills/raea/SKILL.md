@@ -19,7 +19,9 @@ person can do it. Every PAGE step says what a headless agent does instead.
 ## 0. First, every time: which workspace, which project — HEADLESS
 <!-- sources: apps/workspace/src engine/cli/src -->
 
-Before you write, render or generate anything, settle where the work belongs, and keep it all there. Agents most often
+A one-off test in a bare folder (a scene to try something, kept nowhere) needs none of this: `raea add` and `raea
+render` work there, and `raea workspace --json` refusing ("not in a workspace") is expected. Before you write,
+render or generate anything else, settle where the work belongs, and keep it all there. Agents most often
 go wrong by starting to make things first and finding a home for them later, or never.
 1. **The workspace.** `raea workspace --json` says which one you're in. The workspaces are the folders under raea.root
    (`git config --global raea.root`). If you're in none, or not the one this work is for (the studio or client it's
@@ -74,7 +76,7 @@ person's request turns out to be for another project partway through, stop, say 
   turn ends, `raea check --at done` holds you once for an ERROR still standing; media opened in the Mac's viewer goes
   to `raea show` instead, once) and the Blender MCP server; `--no-hooks` and `--no-mcp` leave them out. In Claude Code
   the skill and hooks also come as a plugin: `/plugin install raea --marketplace shinyobjectz/raea-skills`.
-- This file's front matter names the raea it shipped with (`version:`). If `raea --version` prints another, read
+- This file's front matter names the raea it shipped with (`raea-tested-against:`). If `raea --version` prints another, read
   `raea skill` instead: it is this skill as your raea ships it.
 - From a checkout of the repository: `cargo build --release -p raea-cli`; the binary is `target/release/raea`.
 - Optional settings live in `~/.raea/env` (`docs/settings.md`). Rendering needs none of them.

@@ -37,6 +37,11 @@ three nodes:
 | `sceneDepth(uv)` | metres from the camera to the surface there (1e30 where nothing was drawn); turns the depth prepass on |
 | `sceneNormal(uv)` | the surface's world-space normal there; turns the normal prepass on |
 
+`raea/r3f` needs the project's three and React Three Fiber: `raea add three@0.185.0 @react-three/fiber@9.8.2` (3d/r3f.md).
+A term that reads neighbours (an edge, a crease, a blur) needs the size of a pixel in `uv()`: pass it as a uniform,
+`const px = uniform(vec2(1 / 1920, 1 / 1080))`, set from the composition's size, and read `frame(uv().add(px.mul(vec2(1, 0))))`.
+Turning a prepass on can move pixels your pass leaves alone by 1/255 (measured, cause not traced), so compare with and without at that tolerance, not for identical bytes.
+
 ```tsx
 import { FramePass } from "raea/post_process";
 import { tslPass, frame, sceneDepth, sceneNormal } from "raea/r3f";

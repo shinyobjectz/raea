@@ -52,7 +52,7 @@ use bevy::{
     },
 };
 
-/// Every visible opaque mesh instance (its mesh, world transform, mask and record), from the main world each frame,
+/// Every visible mesh instance (its mesh, world transform, mask and record; see-through ones only SEE), from the main world each frame,
 /// and beside each its mesh's box in its own space (lo, hi) where Bevy has one (raea's own scene's upper tree, bvh.rs)
 #[derive(Resource, Default, Clone, ExtractResource)]
 #[extract_app(bevy::render::RenderApp)]
@@ -62,6 +62,9 @@ struct Instances(Vec<(AssetId<Mesh>, Mat4, u8, records::Record)>, Vec<Option<(Ve
 /// sun ray tests, so a film's shadow-only stand-ins and its non-casting walls shade the sun as its shadow maps do
 pub const CASTS: u8 = 1;
 pub const ALL: u8 = 2;
+/// a see-through instance (`see_through`): in the scene so the path tracer's soft trace finds its mesh's tree (PT2), but
+/// without ALL or CASTS, so no GI, sun or AO ray meets it
+pub const SEE: u8 = 4;
 
 /// The sun: the direction to it, from the first directional light that casts shadows.
 #[derive(Resource, Default, Clone, Copy, ExtractResource)]
@@ -110,6 +113,19 @@ pub(crate) fn reach(var: &str, least: f32, or: f32) -> Option<f32> {
     Some(v.parse::<f32>().ok().filter(|r| *r > least).unwrap_or(or))
 }
 
+/// trace.wesl, the soft trace's library, loaded once: by install, or at build by the scene's plugin, whose shaders
+/// import it when the scene is traced in software (an install at finish would load it after the engine's shaders
+/// were read from a tree, RAEA_ENGINE_SHADERS, so its own edits there never drew)
+pub fn trace_library(app: &mut App) {
+    #[derive(Resource)]
+    struct Loaded;
+    if app.world().contains_resource::<Loaded>() {
+        return;
+    }
+    app.insert_resource(Loaded);
+    bevy::shader::load_shader_library!(app, "trace.wesl");
+}
+
 pub fn install(app: &mut App) {
     // (once, whether a traced pass or traced AO asked first)
     if app.world().contains_resource::<Instances>() {
@@ -118,7 +134,7 @@ pub fn install(app: &mut App) {
     app.init_resource::<Instances>().init_resource::<Sun>().add_plugins((ExtractResourcePlugin::<Instances>::default(), ExtractResourcePlugin::<Sun>::default())).add_systems(PostUpdate, gather.after(bevy::transform::TransformSystems::Propagate));
     bevy::asset::embedded_asset!(app, "bvh.wesl");
     bevy::asset::embedded_asset!(app, "check.wesl");
-    bevy::shader::load_shader_library!(app, "trace.wesl");
+    trace_library(app);
     let Some(render) = app.get_sub_app_mut(RenderApp) else { return };
     // the meshes' buffers as BLAS inputs, and as storage for raea's own scene to read its triangles from (bvh.rs), set
     // before any mesh is allocated
@@ -146,7 +162,7 @@ fn see_through(m: &StandardMaterial) -> bool {
 
 #[allow(clippy::too_many_arguments)]
 fn gather(
-    meshes: Query<(&Mesh3d, &GlobalTransform, &InheritedVisibility, Option<&MeshMaterial3d<StandardMaterial>>, Has<bevy::light::NotShadowCaster>, Option<&bevy::camera::primitives::Aabb>)>,
+    meshes: Query<(&Mesh3d, &GlobalTransform, &InheritedVisibility, Option<&MeshMaterial3d<StandardMaterial>>, Has<bevy::light::NotShadowCaster>, Option<&bevy::camera::primitives::Aabb>, Option<&scene::RaytracingMesh3d>)>,
     lights: Query<(&DirectionalLight, &GlobalTransform)>,
     mats: Res<Assets<StandardMaterial>>,
     images: Res<Assets<Image>>,
@@ -157,13 +173,18 @@ fn gather(
     let t0 = std::time::Instant::now();
     instances.0.clear();
     instances.1.clear();
-    for (mesh, t, vis, mat, no_shadow, aabb) in &meshes {
+    // the mesh traced: an entity's RaytracingMesh3d where it has one (raea-render-raytrace's twin of its mesh, the same
+    // triangles laid out as Solari's scene reads them), so the scene binder's slots and this list name the same meshes
+    // (PT2's soft scene shares these trees)
+    for (mesh, t, vis, mat, no_shadow, aabb, twin) in &meshes {
+        let mesh = twin.map_or(mesh.id(), |t| t.0.id());
         let mat = mat.and_then(|m| mats.get(&m.0));
-        if !vis.get() || mat.is_some_and(see_through) {
+        if !vis.get() {
             continue;
         }
         let rec = mat.map_or(records::STAND_IN, |m| records::record(m, &images, &mut means));
-        instances.0.push((mesh.id(), t.to_matrix(), if no_shadow { ALL } else { ALL | CASTS }, rec));
+        let mask = if mat.is_some_and(see_through) { SEE } else if no_shadow { ALL } else { ALL | CASTS };
+        instances.0.push((mesh, t.to_matrix(), mask, rec));
         instances.1.push(aabb.map(|b| (Vec3::from(b.center - b.half_extents), Vec3::from(b.center + b.half_extents))));
     }
     if let Some((_, t)) = lights.iter().find(|(l, _)| l.shadow_maps_enabled).or_else(|| lights.iter().next()) {
@@ -173,7 +194,7 @@ fn gather(
     if debugging() {
         let all: Vec<_> = lights.iter().map(|(l, t)| (l.shadow_maps_enabled, t.back().as_vec3())).collect();
         let skipped = meshes.iter().filter(|(_, _, v, m, ..)| v.get() && m.and_then(|m| mats.get(&m.0)).is_some_and(see_through)).count();
-        eprintln!("raea rt: directional lights (shadows, to light) {all:?}; see-through skipped {skipped}; hidden {}", meshes.iter().filter(|(_, _, v, ..)| !v.get()).count());
+        eprintln!("raea rt: directional lights (shadows, to light) {all:?}; see-through (traced only by the path tracer) {skipped}; hidden {}", meshes.iter().filter(|(_, _, v, ..)| !v.get()).count());
         for (_, _, v, m, ..) in &meshes {
             if let Some(m) = m.and_then(|m| mats.get(&m.0)).filter(|m| v.get() && see_through(m)) {
                 eprintln!("raea rt: see-through: alpha_mode {:?} base alpha {} transmission {}", m.alpha_mode, m.base_color.alpha(), m.specular_transmission);

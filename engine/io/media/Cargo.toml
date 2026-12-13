@@ -22,7 +22,7 @@ av1 = ["soft-audio", "dep:rav1d", "dep:rav1e"]
 apple = ["dep:objc2", "dep:objc2-foundation", "dep:objc2-av-foundation", "dep:objc2-core-media", "dep:objc2-avf-audio", "dep:objc2-video-toolbox", "dep:block2"]
 # transparent movies (alpha/): ProRes 4444 and HEVC with alpha through VideoToolbox on Apple, QuickTime Animation and
 # PNG movies everywhere (integrations/capcut/specs/capcut.feature CC1)
-alpha = ["apple", "dep:png", "dep:image"]
+alpha = ["apple"]
 
 [dependencies]
 raea-core-ease = { path = "../../core/ease" }
@@ -41,8 +41,8 @@ opus = { version = "0.4", optional = true }
 # from the v1.1.0 tag: the crates.io package leaves out src/arm/asm-offsets.h, which its arm assembly includes
 rav1d = { git = "https://github.com/memorysafety/rav1d", tag = "v1.1.0", default-features = false, features = ["bitdepth_8", "bitdepth_16"], optional = true }
 rav1e = { version = "0.8", default-features = false, features = ["threading"], optional = true }
-png = { version = "0.17", optional = true }
-image = { version = "0.25", default-features = false, features = ["png"], optional = true }
+# write_png, and alpha's PNG movies and read_png
+image = { version = "0.25", default-features = false, features = ["png"] }
 
 # rav1d's assembly everywhere but Windows on ARM (#82): there its arm64 .S files are GNU syntax, which MSVC's cl.exe
 # skips (the link then fails), and building them with clang-cl instead breaks metis-sys's GKlib headers. The Rust and

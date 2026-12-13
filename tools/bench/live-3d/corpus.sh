@@ -16,7 +16,7 @@ mkdir -p "$OUT"
 export RAEA_EXPORT_CACHE=0
 expected() { case $1 in
   examples/games/animated-character.tsx) echo "its media/RobotExpressive.glb was deleted" ;;
-  sdk/raea/bench/bevy-parity/3d/rotate_environment_map.tsx) echo "clearcoat textures need raea-sys-material's multi-layer feature, off by default (as tools/bench/bevy-parity/runs.tsv leaves it out)" ;;
+  sdk/raea/bench/bevy-parity/3d/rotate_environment_map.tsx) echo "raea refuses its clearcoat normal map (as tools/bench/bevy-parity/runs.tsv leaves it out)" ;;
 esac; }
 SAME=0 DIFF=0 ERR=0 SKIP=0
 while read -r f; do

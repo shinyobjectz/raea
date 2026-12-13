@@ -231,10 +231,10 @@ Flags: `--fix`.
 Access: HEADLESS. Arguments besides flags: 2.
 
 ```
-raea app run|check|bundle APP.tsx [--target web|native] [--size WxH] [--script steps.json] [--png DIR] [-o App.app]   (a TSX app on @raea/ui: its window, the headless check, a Mac app; web is Blitz on Bevy, native is Rune; the app's `export const app` sets the target, web when it doesn't; raea rune ... is --target native)
+raea app run|check|bundle APP.tsx [--size WxH] [--script steps.json] [--png DIR] [-o App.app]   (a TSX app on @raea/ui, on Blitz on Bevy: its window, the headless check, a Mac app; the app's `export const app` sets its title and size)
 ```
 
-Flags: `--png` (1), `--script` (1), `--size` (1), `--target` (1), `-o` (1).
+Flags: `--png` (1), `--script` (1), `--size` (1), `-o` (1).
 
 ## raea skill
 

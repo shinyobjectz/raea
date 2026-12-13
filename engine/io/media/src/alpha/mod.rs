@@ -117,7 +117,11 @@ impl Writer {
                 let data = r.frame(rgba, key);
                 m.add(&data, key)
             }
-            Inner::Mov(m, None, _) => m.add(&png_frame(rgba, self.width, self.height)?, true),
+            Inner::Mov(m, None, _) => {
+                let mut png = Vec::new();
+                crate::png_to(&mut png, rgba, self.width, self.height, true)?;
+                m.add(&png, true)
+            }
             #[cfg(target_vendor = "apple")]
             Inner::Apple(a) => a.push(rgba),
         }?;
@@ -139,17 +143,6 @@ impl Writer {
 /// QuickTime Animation's keyframes: one a second, so an editor seeks without decoding far back.
 fn keyframe_every(fps: f64) -> usize {
     (fps.round() as usize).max(1)
-}
-
-/// A frame as a PNG (RGBA, fast deflate).
-fn png_frame(rgba: &[u8], width: u32, height: u32) -> R<Vec<u8>> {
-    let mut out = Vec::new();
-    let mut enc = png::Encoder::new(&mut out, width, height);
-    enc.set_color(png::ColorType::Rgba);
-    enc.set_depth(png::BitDepth::Eight);
-    enc.set_compression(png::Compression::Fast);
-    enc.write_header().and_then(|mut w| w.write_image_data(rgba)).map_err(|e| e.to_string())?;
-    Ok(out)
 }
 
 /// A PNG read as straight RGBA8 (RGB gets an opaque alpha), with its size.

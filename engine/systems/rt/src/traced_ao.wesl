@@ -46,7 +46,7 @@ fn basis(n: vec3<f32>) -> mat3x3<f32> {
 // intersection_query has no assignment, so the pipeline failed to build on the Mac (11-17)
 fn open_to(origin: vec3<f32>, dir: vec3<f32>, reach: f32) -> bool {
     var rq: ray_query;
-    rayQueryInitialize(&rq, tlas, RayDesc(RAY_FLAG_TERMINATE_ON_FIRST_HIT, 0xffu, 0.0005, reach, origin, dir));
+    rayQueryInitialize(&rq, tlas, RayDesc(RAY_FLAG_TERMINATE_ON_FIRST_HIT, 3u /* lib.rs CASTS | ALL: not see-through */, 0.0005, reach, origin, dir));
     rayQueryProceed(&rq);
     return rayQueryGetCommittedIntersection(&rq).kind == RAY_QUERY_INTERSECTION_NONE;
 }

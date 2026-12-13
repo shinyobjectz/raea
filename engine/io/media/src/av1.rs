@@ -40,19 +40,14 @@ impl Drop for Rav1d {
 }
 
 struct Decoder {
-    track: crate::soft::Track,
-    info: Info,
-    /// display times in output order (the decoder gives frames in display order)
-    pts: Vec<f64>,
+    /// the decoder gives frames in display order
+    pic: crate::soft::Picture,
     dec: Option<Rav1d>,
     /// a sample the decoder couldn't take yet
     pending: Option<rav1d::include::dav1d::data::Dav1dData>,
     /// samples sent so far (decode order), and frames received (display order)
     sent: usize,
     got: usize,
-    /// RGBA, or NV12 when `nv12`
-    out: Vec<u8>,
-    nv12: bool,
 }
 
 const EAGAIN: i32 = -(libc_eagain() as i32);
@@ -97,10 +92,10 @@ impl Decoder {
                     plane(1, cs * h.div_ceil(2)),
                     plane(2, cs * h.div_ceil(2)),
                 );
-                if self.nv12 {
-                    crate::codec::yuv::i420_to_nv12(y, u, v, ys, cs, cs, w, h, &mut self.out);
+                if self.pic.nv12 {
+                    crate::codec::yuv::i420_to_nv12(y, u, v, ys, cs, cs, w, h, &mut self.pic.out);
                 } else {
-                    crate::codec::yuv::i420_to_rgba(y, u, v, ys, cs, cs, w, h, &mut self.out);
+                    crate::codec::yuv::i420_to_rgba(y, u, v, ys, cs, cs, w, h, &mut self.pic.out);
                 }
                 unsafe { rav1d::src::lib::dav1d_picture_unref(NonNull::new(&mut pic)) };
                 self.got += 1;
@@ -113,10 +108,10 @@ impl Decoder {
             let mut data = match self.pending.take() {
                 Some(d) => d,
                 None => {
-                    if self.sent >= self.track.samples.len() {
+                    if self.sent >= self.pic.track.samples.len() {
                         return Err("rav1d: no more frames".into());
                     }
-                    let (off, size, _, _) = self.track.samples[self.sent];
+                    let (off, size, _, _) = self.pic.track.samples[self.sent];
                     self.sent += 1;
                     let mut d = Dav1dData::default();
                     let buf =
@@ -126,7 +121,7 @@ impl Decoder {
                     }
                     unsafe {
                         std::ptr::copy_nonoverlapping(
-                            self.track.bytes[off..off + size].as_ptr(),
+                            self.pic.track.bytes[off..off + size].as_ptr(),
                             buf,
                             size,
                         )
@@ -146,56 +141,29 @@ impl Decoder {
 
 impl VideoDecoder for Decoder {
     fn info(&self) -> &Info {
-        &self.info
+        &self.pic.info
     }
     fn index_at(&mut self, t: f64) -> Option<usize> {
-        (!self.pts.is_empty()).then(|| crate::codec::as_of(&self.pts, t))
+        self.pic.index_at(t)
     }
-    fn frame_nv12_at(&mut self, t: f64) -> R<Frame> {
-        self.mode(true);
-        self.frame_inner(t)
-    }
-    fn frame_at(&mut self, t: f64) -> R<Frame> {
-        self.mode(false);
-        self.frame_inner(t)
-    }
-}
-
-impl Decoder {
-    /// Switch between RGBA and NV12 output (decoding restarts).
-    fn mode(&mut self, nv12: bool) {
-        if self.nv12 != nv12 {
-            self.nv12 = nv12;
+    fn frame(&mut self, t: f64, nv12: bool) -> R<Frame> {
+        // switching between RGBA and NV12 restarts decoding
+        if self.pic.nv12 != nv12 {
+            self.pic.nv12 = nv12;
             self.dec = None;
         }
-    }
-
-    fn frame_inner(&mut self, t: f64) -> R<Frame> {
-        let want = as_of(&self.pts, t);
+        let want = as_of(&self.pic.pts, t);
         // got is how many display frames have come out; the last one out is index got-1
         let behind =
             self.dec.is_none() || self.got == 0 || want + 1 < self.got || want >= self.got + 60;
         if behind {
             // restart at the keyframe whose display position is at or before `want`
-            let key = (0..self.track.samples.len())
-                .rev()
-                .find(|&i| self.track.samples[i].2 && i <= want)
-                .unwrap_or(0);
-            self.restart(key)?;
+            self.restart(self.pic.key_at(want))?;
         }
         while self.got <= want {
             self.next()?;
         }
-        Ok(Frame {
-            pts: self.pts[want],
-            width: self.info.width,
-            height: self.info.height,
-            rgba: if self.nv12 {
-                crate::codec::yuv::rotate_nv12(&self.out, self.track.width as usize, self.track.height as usize, self.track.rotation).0
-            } else {
-                crate::codec::yuv::rotate(&self.out, self.track.width as usize, self.track.height as usize, self.track.rotation).0
-            },
-        })
+        Ok(self.pic.frame(want))
     }
 }
 
@@ -317,34 +285,7 @@ impl Backend for Av1 {
     }
     fn open_video(&self, path: &Path) -> R<Box<dyn VideoDecoder>> {
         let track = crate::soft::demux(path, "av01")?;
-        let mut pts: Vec<f64> = track.samples.iter().map(|s| s.3).collect();
-        pts.sort_by(f64::total_cmp);
-        let fps = if pts.len() > 1 {
-            (pts.len() - 1) as f64 / (pts[pts.len() - 1] - pts[0]).max(1e-9)
-        } else {
-            30.0
-        };
-        // the display size: a quarter turn swaps the sides
-        let (dw, dh) = if track.rotation % 180 == 90 { (track.height, track.width) } else { (track.width, track.height) };
-        let info = Info {
-            codec: track.codec.clone(),
-            width: dw,
-            height: dh,
-            fps,
-            duration: track.duration,
-            frames: pts.len(),
-        };
-        Ok(Box::new(Decoder {
-            info,
-            pts,
-            dec: None,
-            pending: None,
-            sent: 0,
-            got: 0,
-            out: Vec::new(),
-            nv12: false,
-            track,
-        }))
+        Ok(Box::new(Decoder { pic: crate::soft::Picture::new(track), dec: None, pending: None, sent: 0, got: 0 }))
     }
     fn decode_audio(&self, path: &Path) -> R<Audio> {
         crate::soft::decode_audio_symphonia(path)

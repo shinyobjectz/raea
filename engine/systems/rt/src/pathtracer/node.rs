@@ -1,5 +1,6 @@
 use super::{prepare::PathtracerAccumulationTexture, Pathtracer, PathtracerMedia};
 use crate::scene::RaytracingSceneBindings;
+use bevy::render::diagnostic::RecordDiagnostics;
 use bevy::asset::{load_embedded_asset, AssetServer};
 use bevy::ecs::{prelude::*, resource::Resource, system::Commands};
 use bevy::render::{
@@ -53,6 +54,8 @@ pub fn init_pathtracer_pipelines(
             bind_group_layout.clone(),
         ],
         shader: load_embedded_asset!(asset_server.as_ref(), "pathtracer.wesl"),
+        // raea (PT2): raea's own scene traced in the shader, where the TLAS is (binder/soft.rs)
+        shader_defs: if scene_bindings.soft { vec!["SCENE_SOFT".into()] } else { Vec::new() },
         ..default()
     });
 
@@ -84,48 +87,56 @@ pub fn pathtracer(
     media: Res<PathtracerMedia>,
     mut ctx: RenderContext,
 ) {
-    let (pathtracer_settings, accumulation_texture, camera, view_target, view_uniform_offset) =
-        view.into_inner();
+    // its time in the run's pass timings (RAEA_BEVY_PASSES, the light check's passes_ms: renderer step 2)
+    let rec = ctx.diagnostic_recorder();
+    let span = rec.as_deref().map(|r| r.time_span(ctx.command_encoder(), "raea/pathtracer"));
+    (|| {
+        let (pathtracer_settings, accumulation_texture, camera, view_target, view_uniform_offset) =
+            view.into_inner();
 
-    let Some(pathtracer_pipelines) = pathtracer_pipelines else {
-        return;
-    };
+        let Some(pathtracer_pipelines) = pathtracer_pipelines else {
+            return;
+        };
 
-    let (Some(pipeline), Some(scene_bind_group), Some(viewport), Some(view_uniforms_binding)) = (
-        pipeline_cache.get_compute_pipeline(pathtracer_pipelines.pipeline),
-        &scene_bindings.bind_group,
-        camera.physical_viewport_size,
-        view_uniforms.uniforms.binding(),
-    ) else {
-        return;
-    };
+        let (Some(pipeline), Some(scene_bind_group), Some(viewport), Some(view_uniforms_binding)) = (
+            pipeline_cache.get_compute_pipeline(pathtracer_pipelines.pipeline),
+            &scene_bindings.bind_group,
+            camera.physical_viewport_size,
+            view_uniforms.uniforms.binding(),
+        ) else {
+            return;
+        };
 
-    let bind_group = render_device.create_bind_group(
-        "pathtracer_bind_group",
-        &pipeline_cache.get_bind_group_layout(&pathtracer_pipelines.bind_group_layout),
-        &BindGroupEntries::sequential((
-            &accumulation_texture.0.default_view,
-            view_target.get_unsampled_color_attachment().view,
-            view_uniforms_binding,
-            BindingResource::Buffer(media.0.as_ref().unwrap_or(&pathtracer_pipelines.no_media).as_entire_buffer_binding()),
-        )),
-    );
-
-    let command_encoder = ctx.command_encoder();
-
-    if pathtracer_settings.reset {
-        command_encoder.clear_texture(
-            &accumulation_texture.0.texture,
-            &ImageSubresourceRange::default(),
+        let bind_group = render_device.create_bind_group(
+            "pathtracer_bind_group",
+            &pipeline_cache.get_bind_group_layout(&pathtracer_pipelines.bind_group_layout),
+            &BindGroupEntries::sequential((
+                &accumulation_texture.0.default_view,
+                view_target.get_unsampled_color_attachment().view,
+                view_uniforms_binding,
+                BindingResource::Buffer(media.0.as_ref().unwrap_or(&pathtracer_pipelines.no_media).as_entire_buffer_binding()),
+            )),
         );
-    }
 
-    let mut pass = command_encoder.begin_compute_pass(&ComputePassDescriptor {
-        label: Some("pathtracer"),
-        timestamp_writes: None,
-    });
-    pass.set_pipeline(pipeline);
-    pass.set_bind_group(0, scene_bind_group, &[]);
-    pass.set_bind_group(1, &bind_group, &[view_uniform_offset.offset]);
-    pass.dispatch_workgroups(viewport.x.div_ceil(8), viewport.y.div_ceil(8), 1);
+        let command_encoder = ctx.command_encoder();
+
+        if pathtracer_settings.reset {
+            command_encoder.clear_texture(
+                &accumulation_texture.0.texture,
+                &ImageSubresourceRange::default(),
+            );
+        }
+
+        let mut pass = command_encoder.begin_compute_pass(&ComputePassDescriptor {
+            label: Some("pathtracer"),
+            timestamp_writes: None,
+        });
+        pass.set_pipeline(pipeline);
+        pass.set_bind_group(0, scene_bind_group, &[]);
+        pass.set_bind_group(1, &bind_group, &[view_uniform_offset.offset]);
+        pass.dispatch_workgroups(viewport.x.div_ceil(8), viewport.y.div_ceil(8), 1);
+    })();
+    if let Some(s) = span {
+        s.end(ctx.command_encoder());
+    }
 }

@@ -1,7 +1,6 @@
 //! The net.* host calls under @raea/ui's platform layer (fetch, WebSocket and localStorage, sdk/ui/src/platform.ts),
-//! answered the same on both app targets (docs/targets.feature T2a, whose call surface lists them): the web target's
-//! engine/runtime/blitz/src/js net.rs and the native host's js.rs each hand a call here with the root that made it and how to answer.
-//! Nothing here knows Bevy or Rune: a root is whatever key its host gives it (an Entity on web, the page on native).
+//! (docs/targets.feature T2a, whose call surface lists them): engine/runtime/blitz/src/js net.rs hands a call here with
+//! the root that made it and how to answer. Nothing here knows Bevy: a root is whatever key its host gives it (an Entity).
 //!
 //!   net.fetch {url, method, headers: [[k, v]], body: base64 | null, redirect: "follow" | "error" | "manual"}
 //!             -> {status, statusText, headers: [[k, v]], body: base64, url, redirected}; a network failure is refused

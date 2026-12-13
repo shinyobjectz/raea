@@ -18,16 +18,6 @@ pub fn pages_written() -> R<()> {
     Ok(())
 }
 
-/// A PNG written for the engine to read straight back (video stills, pages): no filtering, the fastest deflate. The
-/// default level spent 12 ms a page and as long again on every video still, for files that live a few seconds.
-pub fn fast_png(path: &Path, rgba: &[u8], w: u32, h: u32) -> R<()> {
-    use image::ImageEncoder;
-    let f = std::io::BufWriter::new(std::fs::File::create(path).map_err(|e| format!("{}: {e}", path.display()))?);
-    image::codecs::png::PngEncoder::new_with_quality(f, image::codecs::png::CompressionType::Fast, image::codecs::png::FilterType::NoFilter)
-        .write_image(rgba, w, h, image::ExtendedColorType::Rgba8)
-        .map_err(|e| e.to_string())
-}
-
 /// A frame's page written once as an asset (assets/HASH.png, straight alpha), its hash; None when nothing is painted.
 pub fn store_page(page: &[u8], w: u32, h: u32, work: &Path) -> R<Option<String>> {
     if page.iter().skip(3).step_by(4).all(|a| *a == 0) {
@@ -58,7 +48,7 @@ pub fn store_page(page: &[u8], w: u32, h: u32, work: &Path) -> R<Option<String>>
                     }
                 }
             }
-            fast_png(&path, &straight, w, h)
+            raea_io_media::write_png(&path, &straight, w, h, true)
         });
         let mut ws = WRITERS.lock().unwrap();
         ws.push(job);
@@ -77,7 +67,7 @@ pub fn store_clear(w: u32, h: u32, work: &Path) -> R<String> {
     std::fs::create_dir_all(work.join("assets")).map_err(|e| e.to_string())?;
     let p = work.join("assets").join(format!("{hash}.png"));
     if !p.exists() {
-        fast_png(&p, &vec![0u8; (w * h * 4) as usize], w, h)?;
+        raea_io_media::write_png(&p, &vec![0u8; (w * h * 4) as usize], w, h, true)?;
     }
     Ok(hash)
 }

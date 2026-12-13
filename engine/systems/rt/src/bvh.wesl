@@ -86,7 +86,8 @@ fn flatten(@builtin(global_invocation_id) id: vec3<u32>) {
     let v0 = corner(ix.x);
     let v1 = corner(ix.y);
     let v2 = corner(ix.z);
-    tris[3u * i] = vec4(v0, 0.0);
+    // v0's w: the triangle's index in the mesh, which the trace hands back (the path tracer's primitive_index, PT2)
+    tris[3u * i] = vec4(v0, bitcast<f32>(i));
     tris[3u * i + 1u] = vec4(v1, 0.0);
     tris[3u * i + 2u] = vec4(v2, 0.0);
     let c = (v0 + v1 + v2) / 3.0;
@@ -377,7 +378,7 @@ fn pack(@builtin(global_invocation_id) id: vec3<u32>) {
     if (u < b.n) {
         let t = vals[u];
         let v0 = tris[3u * t].xyz;
-        out[base + 3u * u] = vec4(v0, 0.0);
+        out[base + 3u * u] = vec4(v0, tris[3u * t].w);
         out[base + 3u * u + 1u] = vec4(tris[3u * t + 1u].xyz - v0, 0.0);
         out[base + 3u * u + 2u] = vec4(tris[3u * t + 2u].xyz - v0, 0.0);
     }

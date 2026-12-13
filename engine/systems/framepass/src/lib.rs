@@ -21,6 +21,7 @@
 
 use std::collections::HashMap;
 
+use bevy::render::diagnostic::RecordDiagnostics;
 use bevy::core_pipeline::{prepass::ViewPrepassTextures, schedule::Core3d, tonemapping::tonemapping, Core3dSystems, FullscreenShader};
 use bevy::prelude::*;
 use bevy::render::{
@@ -336,94 +337,102 @@ fn deep(part: Option<UVec2>, port: Option<UVec2>, k: f32) -> Vec3 {
 
 /// The passes placed before tone mapping (BEFORE) or after it.
 fn draw<const BEFORE: bool>(view: Views<'_, '_>, p: Option<Res<Pipelines>>, cache: Res<PipelineCache>, images: Res<RenderAssets<GpuImage>>, fallback: Res<FallbackImage>, mut ctx: RenderContext) {
-    let Some(p) = p else { return };
-    let at = if BEFORE { At::BeforeTonemap } else { At::AfterTonemap };
-    let (target, passes, extracted, prepass, camera, part, over) = view.into_inner();
-    // a perspective camera's near plane, from its infinite reverse-Z projection
-    let near = extracted.clip_from_view.w_axis.z;
-    let port = viewport(camera);
-    let view_uv = port.map_or(Vec4::new(1.0, 1.0, 0.0, 0.0), |p| p.1);
-    let deep = deep(part.map(|p| p.0), camera.and_then(|c| c.physical_viewport_size), raea_sys_compose::passes::Overscan::drawn(over));
-    for pass in passes.0.iter().filter(|x| x.at == at) {
-        if let Some(w) = &pass.written {
-            let Some((layout, id)) = p.written.get(&(pass.shader, target.main_texture_format())) else { continue };
-            let Some(rp) = cache.get_render_pipeline(*id) else { continue };
+    // its time in the run's pass timings (RAEA_BEVY_PASSES, the light check's passes_ms: renderer step 2)
+    let rec = ctx.diagnostic_recorder();
+    let span = rec.as_deref().map(|r| r.time_span(ctx.command_encoder(), if BEFORE { "raea/framepass_before_tonemap" } else { "raea/framepass_after_tonemap" }));
+    (|| {
+        let Some(p) = p else { return };
+        let at = if BEFORE { At::BeforeTonemap } else { At::AfterTonemap };
+        let (target, passes, extracted, prepass, camera, part, over) = view.into_inner();
+        // a perspective camera's near plane, from its infinite reverse-Z projection
+        let near = extracted.clip_from_view.w_axis.z;
+        let port = viewport(camera);
+        let view_uv = port.map_or(Vec4::new(1.0, 1.0, 0.0, 0.0), |p| p.1);
+        let deep = deep(part.map(|p| p.0), camera.and_then(|c| c.physical_viewport_size), raea_sys_compose::passes::Overscan::drawn(over));
+        for pass in passes.0.iter().filter(|x| x.at == at) {
+            if let Some(w) = &pass.written {
+                let Some((layout, id)) = p.written.get(&(pass.shader, target.main_texture_format())) else { continue };
+                let Some(rp) = cache.get_render_pipeline(*id) else { continue };
+                let post = target.post_process_write();
+                let sampler = |n: &str| p.samplers.get(&(pass.shader, n.to_string())).cloned();
+                // over the whole texture, as it reads its frame binding by its own uv: it has no frame() to map
+                if let Some(group) = written::group(ctx.render_device(), &cache.get_bind_group_layout(layout), w, post.source, &images, sampler) {
+                    blit(&mut ctx, post.destination, rp, &group, None);
+                }
+                continue;
+            }
+            let Some(rp) = p.ids.get(&(pass.shader, target.main_texture_format(), pass.prepass)).and_then(|id| cache.get_render_pipeline(*id)) else { continue };
+            let (depth, normal) = match prepass {
+                Some(t) => (t.depth_only_view(), t.normal_view()),
+                None => (None, None),
+            };
+            if pass.prepass && (depth.is_none() || normal.is_none()) {
+                continue;
+            }
+            let mut bytes: Vec<u8> = Vec::with_capacity(UNIFORM_BYTES as usize);
+            for v in [Vec4::new(near, deep.x, deep.y, deep.z), view_uv].into_iter().chain(pass.slots.iter().copied()) {
+                for f in v.to_array() {
+                    bytes.extend_from_slice(&f.to_ne_bytes());
+                }
+            }
+            let buffer = ctx.render_device().create_buffer_with_data(&BufferInitDescriptor { label: Some("raea_frame_pass"), contents: &bytes, usage: BufferUsages::UNIFORM });
+            let tex: Vec<&GpuImage> = (0..TEXTURES).map(|i| pass.textures.get(i).and_then(|h| images.get(h.id())).unwrap_or(&fallback.d2)).collect();
+            let arr = match &pass.array {
+                Some(h) => match images.get(h.id()) {
+                    Some(a) => a,
+                    None => continue,
+                },
+                None => &fallback.d2_array,
+            };
             let post = target.post_process_write();
-            let sampler = |n: &str| p.samplers.get(&(pass.shader, n.to_string())).cloned();
-            // over the whole texture, as it reads its frame binding by its own uv: it has no frame() to map
-            if let Some(group) = written::group(ctx.render_device(), &cache.get_bind_group_layout(layout), w, post.source, &images, sampler) {
-                blit(&mut ctx, post.destination, rp, &group, None);
-            }
-            continue;
+            let group = if pass.prepass {
+                ctx.render_device().create_bind_group(
+                    "raea_frame_pass",
+                    &cache.get_bind_group_layout(&p.deep),
+                    &BindGroupEntries::sequential((
+                        post.source,
+                        &p.sampler,
+                        buffer.as_entire_binding(),
+                        &tex[0].texture_view,
+                        &tex[0].sampler,
+                        &tex[1].texture_view,
+                        &tex[1].sampler,
+                        &tex[2].texture_view,
+                        &tex[2].sampler,
+                        &tex[3].texture_view,
+                        &tex[3].sampler,
+                        &arr.texture_view,
+                        &arr.sampler,
+                        depth.unwrap(),
+                        normal.unwrap(),
+                    )),
+                )
+            } else {
+                ctx.render_device().create_bind_group(
+                    "raea_frame_pass",
+                    &cache.get_bind_group_layout(&p.plain),
+                    &BindGroupEntries::sequential((
+                        post.source,
+                        &p.sampler,
+                        buffer.as_entire_binding(),
+                        &tex[0].texture_view,
+                        &tex[0].sampler,
+                        &tex[1].texture_view,
+                        &tex[1].sampler,
+                        &tex[2].texture_view,
+                        &tex[2].sampler,
+                        &tex[3].texture_view,
+                        &tex[3].sampler,
+                        &arr.texture_view,
+                        &arr.sampler,
+                    )),
+                )
+            };
+            blit(&mut ctx, post.destination, rp, &group, port.map(|p| p.0));
         }
-        let Some(rp) = p.ids.get(&(pass.shader, target.main_texture_format(), pass.prepass)).and_then(|id| cache.get_render_pipeline(*id)) else { continue };
-        let (depth, normal) = match prepass {
-            Some(t) => (t.depth_only_view(), t.normal_view()),
-            None => (None, None),
-        };
-        if pass.prepass && (depth.is_none() || normal.is_none()) {
-            continue;
-        }
-        let mut bytes: Vec<u8> = Vec::with_capacity(UNIFORM_BYTES as usize);
-        for v in [Vec4::new(near, deep.x, deep.y, deep.z), view_uv].into_iter().chain(pass.slots.iter().copied()) {
-            for f in v.to_array() {
-                bytes.extend_from_slice(&f.to_ne_bytes());
-            }
-        }
-        let buffer = ctx.render_device().create_buffer_with_data(&BufferInitDescriptor { label: Some("raea_frame_pass"), contents: &bytes, usage: BufferUsages::UNIFORM });
-        let tex: Vec<&GpuImage> = (0..TEXTURES).map(|i| pass.textures.get(i).and_then(|h| images.get(h.id())).unwrap_or(&fallback.d2)).collect();
-        let arr = match &pass.array {
-            Some(h) => match images.get(h.id()) {
-                Some(a) => a,
-                None => continue,
-            },
-            None => &fallback.d2_array,
-        };
-        let post = target.post_process_write();
-        let group = if pass.prepass {
-            ctx.render_device().create_bind_group(
-                "raea_frame_pass",
-                &cache.get_bind_group_layout(&p.deep),
-                &BindGroupEntries::sequential((
-                    post.source,
-                    &p.sampler,
-                    buffer.as_entire_binding(),
-                    &tex[0].texture_view,
-                    &tex[0].sampler,
-                    &tex[1].texture_view,
-                    &tex[1].sampler,
-                    &tex[2].texture_view,
-                    &tex[2].sampler,
-                    &tex[3].texture_view,
-                    &tex[3].sampler,
-                    &arr.texture_view,
-                    &arr.sampler,
-                    depth.unwrap(),
-                    normal.unwrap(),
-                )),
-            )
-        } else {
-            ctx.render_device().create_bind_group(
-                "raea_frame_pass",
-                &cache.get_bind_group_layout(&p.plain),
-                &BindGroupEntries::sequential((
-                    post.source,
-                    &p.sampler,
-                    buffer.as_entire_binding(),
-                    &tex[0].texture_view,
-                    &tex[0].sampler,
-                    &tex[1].texture_view,
-                    &tex[1].sampler,
-                    &tex[2].texture_view,
-                    &tex[2].sampler,
-                    &tex[3].texture_view,
-                    &tex[3].sampler,
-                    &arr.texture_view,
-                    &arr.sampler,
-                )),
-            )
-        };
-        blit(&mut ctx, post.destination, rp, &group, port.map(|p| p.0));
+    })();
+    if let Some(s) = span {
+        s.end(ctx.command_encoder());
     }
 }
 

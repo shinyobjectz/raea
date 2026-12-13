@@ -220,9 +220,9 @@ pub(crate) fn render_fed(app: &mut App, js: &Path, w: u32, h: u32, fps: f64, tot
     }
     // the frame React was last asked for ahead of its turn (the render loop below)
     let mut asked: Option<i64> = None;
-    // RAEA_REACT_AHEAD=0: each frame asked for in its turn, as before; and with the Engine's reads, whose frame f - 1
-    // is stepped before f is asked for (engine_before)
-    let ahead = std::env::var("RAEA_REACT_AHEAD").as_deref() != Ok("0") && !raea_runtime_react::shared::engine_reads();
+    // with the Engine's reads each frame is asked for in its turn: their frame f - 1 is stepped before f is asked for
+    // (engine_before)
+    let ahead = !raea_runtime_react::shared::engine_reads();
     let cuts = crate::encode::Cuts::default();
     let alpha = cx.args.alpha;
     let r = crate::encode::render_fed(

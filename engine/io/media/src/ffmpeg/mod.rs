@@ -273,13 +273,8 @@ impl VideoDecoder for Decoder {
     fn index_at(&mut self, t: f64) -> Option<usize> {
         (!self.pts.is_empty()).then(|| crate::codec::as_of(&self.pts, t + self.pts[0]))
     }
-    fn frame_at(&mut self, t: f64) -> R<Frame> {
-        self.mode(false);
-        self.read(t)
-    }
-    /// ffmpeg's NV12, not RGBA converted back as BT.709 (a BT.601 source came out ~19 luma levels off: B040)
-    fn frame_nv12_at(&mut self, t: f64) -> R<Frame> {
-        self.mode(true);
+    fn frame(&mut self, t: f64, nv12: bool) -> R<Frame> {
+        self.mode(nv12);
         self.read(t)
     }
 }

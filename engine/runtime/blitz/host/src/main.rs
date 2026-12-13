@@ -100,7 +100,7 @@ fn main() {
             })
             .set(LogPlugin { level: Level::WARN, ..default() })
             // the shared device (raea_gpu_device), so a game on the stage (stage/), drawn there by the live engine, is a
-            // texture this renderer copies with no trip across devices (RAEA_SHARED_DEVICE=0: Bevy's own, no stage)
+            // texture this renderer copies with no trip across devices
             .set(bevy::render::RenderPlugin { render_creation: raea_runtime_view::render_creation(), ..default() })
             // each update draws its own frame: the frame `ui` reports is the one rendered
             .disable::<PipelinedRenderingPlugin>(),
@@ -143,11 +143,6 @@ fn main() {
         // the clipboard, links, notifications, the dock badge, raea:// links and the chrome (window/)
         .add_plugins(raea_page_host::window::DesktopPlugin { chrome: a.chrome, live: a.window });
     raea_page_host::page_plugins(&mut app, picking);
-    // Rune layers (docs/targets.feature T6c): what's under a data-raea-renderer="rune" element is drawn by Rune on this
-    // device and shown in it; a page without one isn't touched. RAEA_RUNE_LAYERS=0: Blitz draws it all
-    if std::env::var("RAEA_RUNE_LAYERS").as_deref() != Ok("0") {
-        app.add_plugins(raea_rune_bevy::slots::RuneSlotsPlugin);
-    }
     let (css, size) = (a.css, a.size);
     let preamble = vec![a.chrome.preamble()];
     // the page's code handed over once, not kept (the window's memory, 11-18: the feed's bundle is 21 to 26 MB, held

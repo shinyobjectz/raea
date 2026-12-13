@@ -43,8 +43,7 @@ blitz-traits = "=0.3.0-beta.4"
 keyboard-types = "0.8"
 raea-io-trace = { path = "../../io/trace" }
 raea-io-net = { path = "../../io/net" }
-# calls: the net.* calls (docs/targets.feature T2a), and os: os.open, the clipboard, files and dialogs (T2d), answered as
-# the native target answers them
+# calls: the net.* calls (docs/targets.feature T2a), and os: os.open, the clipboard, files and dialogs (T2d)
 raea-io-host = { path = "../../io/host", features = ["os", "calls"] }
 # the world API: BRP's methods run in-process, watched reads (shared with every raea runtime)
 serde = { version = "1", features = ["derive"] }

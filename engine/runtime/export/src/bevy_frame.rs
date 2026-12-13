@@ -334,7 +334,7 @@ pub(crate) fn page_dump(frame: i64, px: &[u8], w: u32, h: u32, boxes: Option<Vec
         }
     }
     let png = dir.join(format!("{frame}.png"));
-    image::save_buffer(&png, &straight, w, h, image::ColorType::Rgba8).map_err(|e| format!("{}: {e}", png.display()))?;
+    raea_io_media::write_png(&png, &straight, w, h, false)?;
     if let Some(b) = boxes {
         let m: Map<String, Value> = b.into_iter().map(|(k, r)| (k, json!(r))).collect();
         std::fs::write(dir.join(format!("{frame}.json")), Value::Object(m).to_string()).map_err(|e| e.to_string())?;

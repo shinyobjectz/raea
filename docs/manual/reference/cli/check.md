@@ -261,7 +261,7 @@ Headless: it needs nothing running and opens no window. Takes any number of argu
 | `--at` | `edit\|render\|publish\|done` | The moment it checks at: each goal's rules that hold then (done unless said). |
 | `--by` | `NAME` | With `--real` or `--fine`: who looked (an agent says `claude`); a person when not said. |
 | `--clearance` | `M` | With `--only scene.clearance` (or alone, which adds it): hold the camera M metres off every solid part on every frame (0.45 for a carried camera, 0.15 on a rig). |
-| `--composition` | `ID[,ID...]` | Check these compositions of the file or project instead of every one; the scene's light rule compares their cuts in this order. |
+| `--composition` | `ID` | Check these compositions of the file or project instead of every one; the scene's light rule compares their cuts in this order. |
 | `--dims` | `W,D,H` | On a model: its real width, depth and height in metres, to measure it against and fit it to. |
 | `--faces` | `N` | On a model: its triangle budget. |
 | `--find` | `JSON` | With `--world`: only the entities that match: `with` names components each must have, `without` those it must not, and `where` maps `Component.field` to the value it must equal. |
@@ -269,7 +269,7 @@ Headless: it needs nothing running and opens no window. Takes any number of argu
 | `--fine-from` | `N` | With `--fine` on a `scene.motion` finding: only its findings this size or larger, in the finding's own units (degrees past the range for a finger or a limit). |
 | `--fine-upto` | `N` | With `--fine` on a `scene.motion` finding: only its findings this size or smaller (a pinky's small bends fine, its big one not). |
 | `--fit` | `FIXED.glb` | On a model: write a copy fitted to its real size (`--h` or `--dims`), turned by `--turn`, its origin at the bottom centre; a licence or provenance sidecar travels with it. |
-| `--frames` | `N\|A-B\|A,B` | With `--world`: the frames to read, each its own world: one, a range (`120-150`) or a list (`0,48,96`); frame 0 when not given. On a check: the frames the scene's rules hold (contact at the first, the rest over the range); every frame when not given. |
+| `--frames` | `N\|A-B` | With `--world`: the frames to read, each its own world: one, a range (`120-150`) or a list (`0,48,96`); frame 0 when not given. On a check: the frames the scene's rules hold (contact at the first, the rest over the range); every frame when not given. |
 | `--goal` | `NAME` | Check one goal of brief.ts instead of every one. |
 | `--h` | `METRES` | On a model: its real height, which is what scales it. |
 | `--json` | – | Print the findings as JSON (one Finding each, as the project's record keeps them) instead of lines; with `--world`, each frame as JSON: its size, fps and every entity with its id, parent and components. |

@@ -14,11 +14,8 @@ mod convert;
 mod decode;
 mod encode;
 mod vt;
-/// seeking on VideoToolbox driven directly (the frame at a time, decoding only what it depends on)
-pub mod vtseek;
 
 pub use audio::{aac_round_trip, playable};
-pub use crate::codec::SurfaceFrame;
 
 use audio::*;
 use decode::*;
@@ -83,8 +80,8 @@ impl Backend for Apple {
 }
 
 // A decoder moves to another thread whole and is used by one thread at a time (open_video_send): AVURLAsset and
-// VTDecompressionSession are thread-safe, and the reader, the slots and the seeker are only ever touched by whoever holds
-// the decoder.
+// VTDecompressionSession are thread-safe, and the reader and its frames are only ever touched by whoever holds the
+// decoder.
 unsafe impl Send for Decoder {}
 
 fn open_video_pooled(path: &Path) -> R<Box<dyn VideoDecoder>> {
@@ -100,23 +97,6 @@ fn open_any(path: &Path) -> R<Box<dyn VideoDecoder + Send>> {
 }
 
 fn open_decoder(path: &Path) -> R<Decoder> {
-    // the process's first VideoToolbox session costs ~50 ms (later ones ~1): paid now, off this thread, so no seek
-    // pays it
-    static WARM: std::sync::Once = std::sync::Once::new();
-    WARM.call_once(|| {
-        let p = path.to_path_buf();
-        let _ = std::thread::Builder::new().name("raea vt warm".into()).spawn(move || {
-            objc2::rc::autoreleasepool(|_| unsafe {
-                let a = asset(&p);
-                let Some(media) = AVMediaTypeVideo else { return };
-                #[allow(deprecated)]
-                let tracks = a.tracksWithMediaType(media);
-                if let Some(track) = tracks.firstObject() {
-                    let _ = crate::apple::vtseek::Seeker::new(&a, &track, &p, false);
-                }
-            })
-        });
-    });
     let a = asset(path);
     let alpha;
     let info = unsafe {
@@ -175,12 +155,8 @@ fn open_decoder(path: &Path) -> R<Decoder> {
         since_restart: 0,
         nv12: false,
         alpha,
-        surface: false,
         sample_pts: None,
         shift: None,
         watch: Watch::new(),
-        path: path.to_path_buf(),
-        seeker: None,
-        last_t: None,
     })
 }

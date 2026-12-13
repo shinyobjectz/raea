@@ -10,8 +10,8 @@ name = "raea_native"
 
 [features]
 default = ["shell", "net"]
-# the agent shell's natives (fs, sql, archive) in the registry; a host that wants the JS engine alone (raea-rune-host)
-# goes without, and builds no SQLite
+# the agent shell's natives (fs, sql, archive) in the registry; a host that wants the JS engine alone goes without, and
+# builds no SQLite
 shell = ["dep:raea-io-host"]
 # the shell's network (net.rs: plain HTTP(S) under a policy, through raea-io-net); an exported game's player goes without
 net = ["shell", "raea-io-host/shell-net"]

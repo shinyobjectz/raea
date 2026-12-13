@@ -22,9 +22,16 @@ use serde::de::DeserializeOwned;
 use ts_rs::{Config, TS};
 
 /// Reads one of the schemas from the JSON a module's default export evaluated to. The error names the field and
-/// what was wrong with it (an unknown field is an error too, so a misspelt `belive` isn't silently dropped).
+/// what was wrong with it (an unknown field is an error too, so a misspelt `belive` isn't silently dropped). A brief
+/// that still names its goal `make:` (the field `goal:` replaced on 11-29) is told the command that migrates it.
 pub fn read<T: DeserializeOwned>(what: &str, json: &str) -> Result<T, String> {
-    serde_json::from_str(json).map_err(|e| format!("{what}: {e}"))
+    serde_json::from_str(json).map_err(|e| {
+        let e = e.to_string();
+        if e.starts_with("unknown field `make`") && std::any::type_name::<T>().ends_with("::Brief") {
+            return format!("{what}: `make:` is now `goal:`; run `raea doctor --fix` in the project to rename it ({e})");
+        }
+        format!("{what}: {e}")
+    })
 }
 
 macro_rules! decls {

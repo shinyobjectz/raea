@@ -22,9 +22,9 @@ pub struct Pipe {
 }
 
 impl Pipe {
-    /// On unless RAEA_SERIAL times updates one by one, or RAEA_PIPELINE=0 asks for every update in one piece.
+    /// On unless RAEA_SERIAL times updates one by one.
     pub fn new() -> Pipe {
-        Pipe { on: std::env::var_os("RAEA_SERIAL").is_none() && std::env::var("RAEA_PIPELINE").as_deref() != Ok("0"), ..Default::default() }
+        Pipe { on: std::env::var_os("RAEA_SERIAL").is_none(), ..Default::default() }
     }
 
     /// One update: pipelined when `on`, `App::update` otherwise.

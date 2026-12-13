@@ -13,7 +13,7 @@ mod storage;
 mod workspace;
 
 pub use registry::context;
-pub use workspace::{default_root, project, projects, root, slug, up, workspace};
+pub use workspace::{default_root, project, projects, root, slug, up, workspace, PROJECT_USAGE, WORKSPACE_USAGE};
 
 pub type R<T> = Result<T, String>;
 

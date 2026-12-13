@@ -225,7 +225,7 @@ fn coretext_face(face: &[u8], blob_id: u64, index: u32) -> Option<objc2_core_fou
 }
 
 /// Where CoreGraphics draws the tops of a face's `o` and `H` (`glyphs`) at `ppem`, in px above the baseline:
-/// vello_encoding's GlyphTops hook, set unless RAEA_PAGE_CG_YMAP=0. Chrome on macOS draws text through CoreGraphics,
+/// vello_encoding's GlyphTops hook. Chrome on macOS draws text through CoreGraphics,
 /// which moves a TrueType face's glyphs in y at whole sizes of 18 px and under (the glyph's outline at fractional sizes
 /// and from 20 px): Helvetica's H 11.48 px tall at 16 px is drawn 12 rows tall, the o's top 8.61 at 8.98, by a rule per
 /// face no hinter reproduces (skrifa's interpreter and autohinter both round some faces' heights the other way). So

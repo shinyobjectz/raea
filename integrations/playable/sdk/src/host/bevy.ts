@@ -372,8 +372,10 @@ export function bevy3d(canvas: HTMLCanvasElement): Draw3d {
       gl.bindTexture(gl.TEXTURE_2D, shadowMap);
       gl.activeTexture(gl.TEXTURE0 + UNITS.point_shadow_textures);
       gl.bindTexture(gl.TEXTURE_CUBE_MAP, pointShadows);
-      gl.activeTexture(gl.TEXTURE0 + UNITS.raea_gi);
-      gl.bindTexture(gl.TEXTURE_2D, textures.none);
+      for (const gi of [UNITS.raea_gi, UNITS.raea_gi_specular]) {
+        gl.activeTexture(gl.TEXTURE0 + gi);
+        gl.bindTexture(gl.TEXTURE_2D, textures.none);
+      }
       gl.disable(gl.BLEND);
       drawAll(draws.filter((d) => !d.surface.blend), pbr, true);
       const blended = draws.filter((d) => d.surface.blend).sort((a, b) => a.depth - b.depth);

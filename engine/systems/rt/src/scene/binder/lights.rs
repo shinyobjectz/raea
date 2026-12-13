@@ -8,15 +8,12 @@ use bevy::math::{ops::cos, Vec3};
 use bevy::pbr::ExtractedDirectionalLight;
 use crate::scene::extract::ExtractedEnvironmentMapLight;
 use crate::scene::EnvironmentSun;
-use bevy::platform::collections::{HashMap, HashSet};
+use bevy::platform::collections::HashMap;
 use bevy::render::render_resource::{AtomicSparseBufferVec, BufferUsages};
 use bevy::render::{impl_atomic_pod, render_resource::AtomicPod};
 use bytemuck::{Pod, Zeroable};
-use core::sync::atomic::{AtomicBool, Ordering};
 use core::{f32::consts::TAU, hash::Hash};
 use bevy::log::info_span;
-
-const LIGHT_NOT_PRESENT_THIS_FRAME: u32 = u32::MAX;
 
 #[derive(Clone, Copy, Default, PartialEq, Pod, Zeroable)]
 #[repr(C)]
@@ -45,7 +42,6 @@ pub enum LightSourceId {
 pub struct LightIndex {
     indices: HashMap<LightSourceId, u32>,
     ids: Vec<LightSourceId>,
-    changed: HashSet<LightSourceId>,
 }
 
 impl LightIndex {
@@ -68,6 +64,7 @@ impl LightIndex {
         self.ids.is_empty()
     }
 
+    #[cfg(test)]
     fn get(&self, id: &LightSourceId) -> Option<u32> {
         self.indices.get(id).copied()
     }
@@ -80,7 +77,6 @@ impl LightIndex {
         let index = self.ids.len() as u32;
         self.ids.push(id);
         self.indices.insert(id, index);
-        self.changed.insert(id);
         index
     }
 
@@ -90,7 +86,6 @@ impl LightIndex {
     /// mirror that swap in `sources`, copying the element at the old final index into the hole.
     fn remove(&mut self, id: LightSourceId) -> Option<(u32, u32)> {
         let index = self.indices.remove(&id)?;
-        self.changed.insert(id);
 
         let last = self.ids.len() as u32 - 1;
         self.ids.swap_remove(index as usize);
@@ -98,7 +93,6 @@ impl LightIndex {
         if index != last {
             let moved = self.ids[index as usize];
             self.indices.insert(moved, index);
-            self.changed.insert(moved);
         }
 
         Some((index, last))
@@ -164,21 +158,15 @@ impl GpuDirectionalLight {
     }
 }
 
-/// Light slots and the incremental previous-frame id translation state.
+/// The light slots
 pub struct LightState {
     /// Kept gap-free because shaders derive the light count with `arrayLength`.
     pub sources: AtomicSparseBufferVec<GpuLightSource>,
     pub directional_lights: AtomicSparseBufferVec<GpuDirectionalLight>,
-    pub previous_frame_id_translations: AtomicSparseBufferVec<u32>,
     pub index: LightIndex,
-    /// Light ids as of the last frame whose translation table the lighting shader actually read.
-    previous_index: HashMap<LightSourceId, u32>,
-    nonidentity_translations: Vec<u32>,
     directional_slots: SlotAllocator<Entity>,
     /// raea: how many sky portals are in the light list
     sky_portals: u32,
-    /// Set by the lighting node once it has recorded work reading the translation table.
-    translations_consumed: AtomicBool,
 }
 
 impl LightState {
@@ -192,16 +180,9 @@ impl LightState {
                 BufferUsages::STORAGE,
                 "solari_directional_lights".into(),
             ),
-            previous_frame_id_translations: AtomicSparseBufferVec::new(
-                BufferUsages::STORAGE,
-                "solari_previous_frame_light_id_translations".into(),
-            ),
             index: LightIndex::default(),
-            previous_index: HashMap::default(),
-            nonidentity_translations: Vec::new(),
             directional_slots: SlotAllocator::new(),
             sky_portals: 0,
-            translations_consumed: AtomicBool::new(false),
         }
     }
 
@@ -276,8 +257,6 @@ impl LightState {
         }
         self.sky_portals = portals;
 
-        self.write_light_id_translations();
-
         if self.index.len() > u16::MAX as usize {
             panic!("Too many light sources in the scene, maximum is 65535.");
         }
@@ -297,63 +276,6 @@ impl LightState {
         if index != last {
             let source = self.sources.get(last);
             self.sources.grow_and_set(index, source);
-        }
-    }
-
-    /// Rolls the translation table over for a new frame.
-    ///
-    /// `previous_index` and `changed` only advance once the shader has read the table. The
-    /// lighting node bails out while its pipelines compile, and the reservoirs keep the older ids
-    /// across such a gap, so the next table has to translate from those instead. `has_consumers`
-    /// is false when no view runs Solari lighting, where deferring forever would grow both
-    /// without bound.
-    pub fn begin_frame(&mut self, has_consumers: bool) {
-        for index in core::mem::take(&mut self.nonidentity_translations) {
-            self.previous_frame_id_translations
-                .grow_and_set(index, index);
-        }
-
-        if !has_consumers || self.translations_consumed.swap(false, Ordering::Relaxed) {
-            for id in core::mem::take(&mut self.index.changed) {
-                match self.index.get(&id) {
-                    Some(index) => self.previous_index.insert(id, index),
-                    None => self.previous_index.remove(&id),
-                };
-            }
-        }
-    }
-
-    /// Records that the lighting shader read this frame's translation table.
-    pub fn note_translations_consumed(&self) {
-        self.translations_consumed.store(true, Ordering::Relaxed);
-    }
-
-    /// Records where each light that moved or disappeared this frame ended up, so that reservoirs
-    /// still carrying last frame's light ids can be remapped.
-    fn write_light_id_translations(&mut self) {
-        for id in &self.index.changed {
-            // Lights that first appeared since the last read table have no previous id
-            let Some(&previous) = self.previous_index.get(id) else {
-                continue;
-            };
-            let current = self.index.get(id).unwrap_or(LIGHT_NOT_PRESENT_THIS_FRAME);
-
-            if current != previous {
-                self.previous_frame_id_translations
-                    .grow_and_set(previous, current);
-                self.nonidentity_translations.push(previous);
-            }
-        }
-
-        // Every index the shader might read has to be backed by a real element
-        let light_count = self.index.len() as u32;
-        let translations = &mut self.previous_frame_id_translations;
-        if translations.len() < light_count {
-            let start = translations.len();
-            translations.grow(light_count);
-            for index in start..light_count {
-                translations.set(index, index);
-            }
         }
     }
 }

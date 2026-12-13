@@ -6,7 +6,7 @@ mod types;
 use bevy::asset::embedded_asset;
 use bevy::shader::load_shader_library;
 pub use binder::{prepare_raytracing_scene_resources, UNLIT};
-pub use binder::{RaytracingSceneBindings, RaytracingSceneNeedsPreviousFrameData};
+pub use binder::RaytracingSceneBindings;
 // raea: EnvironmentSun, a panorama's sun sampled as a light
 pub use types::{EnvironmentSun, RaytracingMesh3d, SkyPortals, MAX_SKY_PORTALS};
 

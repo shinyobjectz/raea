@@ -39,14 +39,6 @@ use bevy::render::{
 };
 use bevy::log::info_span;
 
-/// Insert this resource into the render world to make the raytracing scene retain the previous
-/// frame's TLAS and the light id translation table that maps into it.
-///
-/// This is useful for temporal techniques that need last frame's data. Retaining it costs a second
-/// TLAS allocation and rebuild, so the scene only does so while something asks for it.
-#[derive(Resource, Default)]
-pub struct RaytracingSceneNeedsPreviousFrameData;
-
 #[derive(Resource)]
 pub struct RaytracingSceneBindings {
     pub bind_group: Option<BindGroup>,
@@ -62,14 +54,6 @@ pub struct RaytracingSceneBindings {
     /// tree over this binder's slots and rt's mesh trees once built (soft.rs), bound where the TLASes are
     pub soft: bool,
     soft_scene: Option<(Buffer, Buffer)>,
-}
-
-impl RaytracingSceneBindings {
-    /// Records that a lighting pass read `previous_frame_light_id_translations`, so the next
-    /// frame's table translates from this frame's light ids rather than older ones.
-    pub fn note_light_translations_consumed(&self) {
-        self.lights.note_translations_consumed();
-    }
 }
 
 impl FromWorld for RaytracingSceneBindings {
@@ -92,7 +76,6 @@ impl FromWorld for RaytracingSceneBindings {
                     storage_buffer_read_only_sized(false, None),
                     scene(),
                     scene(),
-                    storage_buffer_read_only_sized(false, None),
                     storage_buffer_read_only_sized(false, None),
                     storage_buffer_read_only_sized(false, None),
                     storage_buffer_read_only_sized(false, None),
@@ -148,7 +131,6 @@ pub fn prepare_raytracing_scene_resources(
     (directional_lights, point_lights): (Query<(Entity, &ExtractedDirectionalLight)>, Query<(), bevy::ecs::query::With<bevy::pbr::ExtractedPointLight>>),
     // raea: for its EnvironmentSun, one more directional light
     environment_map_light: Res<crate::scene::extract::ExtractedEnvironmentMapLight>,
-    needs_previous_frame_data: Option<Res<RaytracingSceneNeedsPreviousFrameData>>,
     mesh_allocator: Res<MeshAllocator>,
     blas_manager: Res<BlasManager>,
     material_assets: Res<StandardMaterialAssets>,
@@ -161,10 +143,6 @@ pub fn prepare_raytracing_scene_resources(
     mut bindings: ResMut<RaytracingSceneBindings>,
 ) {
     let bindings = &mut *bindings;
-    let needs_previous_frame_data = needs_previous_frame_data.is_some();
-
-    // Roll light ids over before any removal or compaction writes this frame's translations
-    bindings.lights.begin_frame(needs_previous_frame_data);
 
     // Update material and texture assets
     bindings
@@ -212,7 +190,7 @@ pub fn prepare_raytracing_scene_resources(
         &mut bindings.bind_groups,
         &render_device,
         build_ready,
-        needs_previous_frame_data,
+        false,
     );
 }
 
@@ -253,8 +231,4 @@ fn write_sparse_buffers(
     lights.sources.write_buffers(device, queue);
     lights.directional_lights.grow(1);
     lights.directional_lights.write_buffers(device, queue);
-    lights.previous_frame_id_translations.grow(1);
-    lights
-        .previous_frame_id_translations
-        .write_buffers(device, queue);
 }

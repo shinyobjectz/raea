@@ -1,8 +1,8 @@
 import bevy_pbr::render::pbr_lighting::D_GGX;
 import bevy_pbr::render::utils::{rand_f, rand_vec2f, rand_u, rand_range_u};
 import bevy_render::maths::{PI_2, orthonormalize};
-import raea_sys_rt::scene::bindings::{RAY_T_MIN, RAY_T_MAX, light_sources, directional_lights, environment_map, environment_map_sampler, environment_map_light, LightSource, LIGHT_SOURCE_KIND_DIRECTIONAL, LIGHT_SOURCE_KIND_SKY_PORTAL, sky_portal, resolve_triangle_data_full, ResolvedRayHitFull, MIRROR_ROUGHNESS_THRESHOLD, offset_ray_origin};
-import raea_sys_rt::scene::rays::{trace_ray, trace_ray_previous_frame};
+import raea_sys_rt::scene::bindings::{RAY_T_MIN, RAY_T_MAX, light_sources, directional_lights, environment_map, environment_map_sampler, environment_map_light, LightSource, LIGHT_SOURCE_KIND_DIRECTIONAL, LIGHT_SOURCE_KIND_SKY_PORTAL, sky_portal, resolve_triangle_data_full, ResolvedRayHitFull, MIRROR_ROUGHNESS_THRESHOLD};
+import raea_sys_rt::scene::rays::trace_ray;
 
 @if(!SCENE_SOFT) enable wgpu_ray_query;
 
@@ -326,12 +326,6 @@ fn sky_portal_mis_weight(origin: vec3<f32>, wi: vec3<f32>, bounce_pdf: f32, nee_
     return power_heuristic(bounce_pdf, p_light * nee_scale);
 }
 
-// raea: where a visibility ray from a surface at p toward a light sample's point starts (w 0: the point is a direction),
-// off the side the light comes in by: the far side for light let through (diffuse transmission)
-fn ray_origin_toward_sample(p: vec3<f32>, normal: vec3<f32>, point: vec4<f32>) -> vec3<f32> {
-    return offset_ray_origin(p, normal, normal, select(point.xyz - p, point.xyz, point.w == 0.0));
-}
-
 fn trace_visibility(ray_origin: vec3<f32>, point: vec4<f32>) -> f32 {
     var ray_direction = point.xyz;
     var ray_t_max = RAY_T_MAX;
@@ -349,26 +343,6 @@ fn trace_visibility(ray_origin: vec3<f32>, point: vec4<f32>) -> f32 {
     if ray_t_max < RAY_T_MIN { return 0.0; }
 
     let ray_hit = trace_ray(ray_origin, ray_direction, RAY_T_MIN, ray_t_max, RAY_FLAG_TERMINATE_ON_FIRST_HIT);
-    return f32(ray_hit.kind == RAY_QUERY_INTERSECTION_NONE);
-}
-
-fn trace_visibility_previous_frame(ray_origin: vec3<f32>, point: vec4<f32>) -> f32 {
-    var ray_direction = point.xyz;
-    var ray_t_max = RAY_T_MAX;
-
-    if point.w == 1.0 {
-        let ray = ray_direction - ray_origin;
-        let dist = length(ray);
-        ray_direction = ray / dist;
-        ray_t_max = dist - RAY_T_MIN;
-    } else if point.w == 2.0 {
-        // raea: a sky portal's point: through it, out to the sky
-        ray_direction = normalize(point.xyz - ray_origin);
-    }
-
-    if ray_t_max < RAY_T_MIN { return 0.0; }
-
-    let ray_hit = trace_ray_previous_frame(ray_origin, ray_direction, RAY_T_MIN, ray_t_max, RAY_FLAG_TERMINATE_ON_FIRST_HIT);
     return f32(ray_hit.kind == RAY_QUERY_INTERSECTION_NONE);
 }
 

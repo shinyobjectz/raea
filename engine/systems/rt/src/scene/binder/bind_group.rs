@@ -27,7 +27,7 @@ use bevy::log::info_span;
 pub struct BindGroupCacheState {
     pub(super) cached: [Option<BindGroup>; 2],
     pub invalid: bool,
-    last_buffer_ids: [Option<BufferId>; 10],
+    last_buffer_ids: [Option<BufferId>; 9],
     last_light_count: u32,
     last_dfg_ids: Option<(TextureViewId, SamplerId)>,
     last_environment_map_light_id: Option<TextureViewId>,
@@ -48,7 +48,7 @@ impl BindGroupCacheState {
         Self {
             cached: [None, None],
             invalid: true,
-            last_buffer_ids: [None; 10],
+            last_buffer_ids: [None; 9],
             last_light_count: 0,
             last_dfg_ids: None,
             last_environment_map_light_id: None,
@@ -69,7 +69,7 @@ fn buffer_bindings<'a>(
 
 impl RaytracingSceneBindings {
     /// Each sparse buffer's GPU buffer id, or `None` where it has not been created yet.
-    fn buffer_ids(&self) -> [Option<BufferId>; 10] {
+    fn buffer_ids(&self) -> [Option<BufferId>; 9] {
         [
             self.assets.materials.buffer().map(Buffer::id),
             self.instances.transforms.buffer().map(Buffer::id),
@@ -82,10 +82,6 @@ impl RaytracingSceneBindings {
             self.instances.blas_refs.buffer().map(Buffer::id),
             self.lights.sources.buffer().map(Buffer::id),
             self.lights.directional_lights.buffer().map(Buffer::id),
-            self.lights
-                .previous_frame_id_translations
-                .buffer()
-                .map(Buffer::id),
             self.environment_map_light_buffer.buffer().map(Buffer::id),
         ]
     }
@@ -210,12 +206,6 @@ impl RaytracingSceneBindings {
             .buffer()
             .unwrap()
             .as_entire_buffer_binding();
-        let translations = self
-            .lights
-            .previous_frame_id_translations
-            .buffer()
-            .unwrap()
-            .as_entire_buffer_binding();
 
         // slots 5 and 6: this frame's TLAS and the last's, or raea's own scene (soft.rs)
         let (scene, previous_scene) = match &self.soft_scene {
@@ -247,7 +237,6 @@ impl RaytracingSceneBindings {
                 material_ids,
                 light_sources,
                 directional_lights,
-                translations,
                 dfg_view,
                 dfg_sampler,
                 environment_map_light,
@@ -421,8 +410,5 @@ fn prepare_sparse_uploads(
         .prepare_to_populate_buffers(device, cache, jobs, groups, pipelines);
     lights
         .directional_lights
-        .prepare_to_populate_buffers(device, cache, jobs, groups, pipelines);
-    lights
-        .previous_frame_id_translations
         .prepare_to_populate_buffers(device, cache, jobs, groups, pipelines);
 }

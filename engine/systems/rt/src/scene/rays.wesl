@@ -1,8 +1,8 @@
-// The scene's rays: the nearest hit a ray meets in this frame's scene or the last's. Through the hardware's ray queries
+// The scene's rays: the nearest hit a ray meets in the scene. Through the hardware's ray queries
 // over the binder's TLASes, or (SCENE_SOFT, renderer PT2) through raea's own scene in trace.wesl, which runs the
-// any-hit alpha test in its own traversal; it has no last frame's scene, so the last frame's rays see this frame's.
+// any-hit alpha test in its own traversal.
 import raea_sys_rt::scene::bindings::{alpha_accepts, environment_map_light, RAY_MASK_OPAQUE, RAY_MASK_ALPHA};
-@if(!SCENE_SOFT) import raea_sys_rt::scene::bindings::{tlas, previous_frame_tlas};
+@if(!SCENE_SOFT) import raea_sys_rt::scene::bindings::tlas;
 // (with ray queries these are the language's own)
 @if(SCENE_SOFT) import raea_sys_rt::scene::bindings::{RayIntersection, RAY_QUERY_INTERSECTION_NONE, RAY_QUERY_INTERSECTION_TRIANGLE, RAY_FLAG_TERMINATE_ON_FIRST_HIT};
 @if(SCENE_SOFT) import raea_sys_rt::trace::soft_trace;
@@ -11,11 +11,6 @@ import raea_sys_rt::scene::bindings::{alpha_accepts, environment_map_light, RAY_
 
 @if(!SCENE_SOFT) fn trace_ray(ray_origin: vec3<f32>, ray_direction: vec3<f32>, ray_t_min: f32, ray_t_max: f32, ray_flag: u32) -> RayIntersection {
     return query(tlas, ray_origin, ray_direction, ray_t_min, ray_t_max, ray_flag);
-}
-
-// (the previous frame's instances keep their slots, so this frame's materials stand in for theirs)
-@if(!SCENE_SOFT) fn trace_ray_previous_frame(ray_origin: vec3<f32>, ray_direction: vec3<f32>, ray_t_min: f32, ray_t_max: f32, ray_flag: u32) -> RayIntersection {
-    return query(previous_frame_tlas, ray_origin, ray_direction, ray_t_min, ray_t_max, ray_flag);
 }
 
 // raea: the nearest opaque instance as Solari always found it, then the instances whose material a ray may pass
@@ -48,8 +43,4 @@ import raea_sys_rt::scene::bindings::{alpha_accepts, environment_map_light, RAY_
         return RayIntersection(RAY_QUERY_INTERSECTION_NONE, 0.0, 0u, 0u, vec2(0.0));
     }
     return RayIntersection(RAY_QUERY_INTERSECTION_TRIANGLE, h.t, h.rec, h.prim, h.uv);
-}
-
-@if(SCENE_SOFT) fn trace_ray_previous_frame(ray_origin: vec3<f32>, ray_direction: vec3<f32>, ray_t_min: f32, ray_t_max: f32, ray_flag: u32) -> RayIntersection {
-    return trace_ray(ray_origin, ray_direction, ray_t_min, ray_t_max, ray_flag);
 }

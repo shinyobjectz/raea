@@ -186,8 +186,6 @@ fn sky_portal(id: u32) -> SkyPortal {
     return SkyPortal(c.xyz, c.w, u, v, normalize(cross(u, v)));
 }
 
-const LIGHT_NOT_PRESENT_THIS_FRAME = 0xFFFFFFFFu;
-
 @group(0) @binding(0) var<storage> vertex_buffers: binding_array<VertexBuffer>;
 @group(0) @binding(1) var<storage> index_buffers: binding_array<IndexBuffer>;
 @group(0) @binding(2) var textures: binding_array<texture_2d<f32>>;
@@ -203,12 +201,11 @@ const LIGHT_NOT_PRESENT_THIS_FRAME = 0xFFFFFFFFu;
 @group(0) @binding(10) var<storage> material_ids: array<u32>;
 @group(0) @binding(11) var<storage> light_sources: array<LightSource>;
 @group(0) @binding(12) var<storage> directional_lights: array<DirectionalLight>;
-@group(0) @binding(13) var<storage> previous_frame_light_id_translations: array<u32>;
-@group(0) @binding(14) var brdf_dfg_lut: texture_2d<f32>;
-@group(0) @binding(15) var brdf_dfg_lut_sampler: sampler;
-@group(0) @binding(16) var environment_map: texture_cube<f32>;
-@group(0) @binding(17) var environment_map_sampler: sampler;
-@group(0) @binding(18) var<storage> environment_map_light: EnvironmentMapLight;
+@group(0) @binding(13) var brdf_dfg_lut: texture_2d<f32>;
+@group(0) @binding(14) var brdf_dfg_lut_sampler: sampler;
+@group(0) @binding(15) var environment_map: texture_cube<f32>;
+@group(0) @binding(16) var environment_map_sampler: sampler;
+@group(0) @binding(17) var<storage> environment_map_light: EnvironmentMapLight;
 
 const RAY_T_MIN = 0.001f;
 const RAY_T_MAX = 100000.0f;

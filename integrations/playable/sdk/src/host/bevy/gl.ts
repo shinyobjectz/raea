@@ -13,7 +13,7 @@ export const POINTS: Record<string, number> = {
 /** Each of Bevy's textures on its own unit */
 export const UNITS: Record<string, number> = {
   base_color_texture: 0, emissive_texture: 1, metallic_roughness_texture: 2, occlusion_texture: 3,
-  directional_shadow_textures: 4, point_shadow_textures: 5, raea_gi: 6,
+  directional_shadow_textures: 4, point_shadow_textures: 5, raea_gi: 6, raea_gi_specular: 7,
 };
 
 /** A program linking: compiled and linked as soon as it's asked for, its blocks and samplers bound (which waits for

@@ -221,7 +221,7 @@ raea hook [claude|codex|gemini|kimi]   (every agent's tool hooks, which raea ski
 Access: HEADLESS. Arguments besides flags: 1.
 
 ```
-raea doctor [--fix] [DIR]   (what doesn't match this raea: a brief that still names its goal make: (--fix renames it goal:), an older workspace format, an agent's skill from another version)
+raea doctor [--fix] [DIR]   (what doesn't match this raea: a brief that still names its goal make: (--fix renames it goal:) or writes it as goal(...) with its words under goal: (--fix renames them rules(...) and aim:), an older workspace format, an agent's skill from another version)
 ```
 
 Flags: `--fix`.

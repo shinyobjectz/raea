@@ -36,7 +36,7 @@ pub const USAGE: &str = "raea light check SCENES.json -o DIR [--scene NAME] [--p
 const PATHS: [&str; 3] = ["raster", "raster-real", "gi"];
 
 /// The switches a path is drawn with (the reference is `pathtracer`). `gi` is raster with raealism's probes traced
-/// (engine/systems/rt gi.rs; RAEA_GI_RAYS and the rest pass through from the check's own environment).
+/// (engine/systems/rt gi.rs; RAEA_GI_UPDATES and the rest pass through from the check's own environment).
 fn switches(path: &str) -> Vec<(&'static str, String)> {
     match path {
         "gi" => vec![("RAEA_LIGHT", "raster".into()), ("RAEA_GI", "1".into())],

@@ -1,30 +1,23 @@
-//! raea GI's world radiance cache, its first form (RAEA_GI=1; docs/realism.feature LT2): what a frame of probe rays
-//! costs on this GPU, and the light they give through Bevy's irradiance volume. A grid of probes around the camera
-//! (RAEA_GI_GRID, 32x16x32 by default; RAEA_GI_SPACING metres apart, 2) is refreshed by a ray budget a frame
-//! (RAEA_GI_RAYS, 131072): 64 rays a probe, so the budget sets how many probes a frame (gi.wesl). The grid moves with
-//! the camera a probe at a time, each probe kept by its place in the world, so what the probes still covered have
-//! learned stays; a probe new to the grid traces RAEA_GI_WARM rounds (16) when first reached. When the sun or the sky
-//! changes, every mean starts again and every probe traces the warm rounds that frame, so a still is lit from its
-//! first frame. Those frames aren't timed.
-//! The probes' rays read the world cache where they hit (cache.rs, LT3), which runs first each frame.
-//! RAEA_GI_STATS=FILE: the timed frames' GPU milliseconds, the cache's passes and the probes' apart (each pass's own
-//! timestamps), and the cache's live cells, written there once a second.
-//! RAEA_GI_SHOW=volume: the probes also light the scene through Bevy's irradiance volume (see `install`). Unset, the
-//! light reaches the frame through raea-sys-gi's screen probes alone.
+//! raea GI's world cache's update each frame (RAEA_GI=1, or a `<Camera3d traced>`; docs/realism.feature LT3): the
+//! cache's passes (cache.rs) with gi.wesl's tracing functions, lit by the active camera's sky, the sun and the point
+//! and spot lights (`Light`). raea-sys-gi's screen probes then read it. The world probe grid that once lit Bevy's
+//! irradiance volume from here (RAEA_GI_SHOW=volume, its first form) is gone (12-13): the screen probes stood in for it,
+//! so it was never traced.
+//! RAEA_GI_STATS=FILE: the timed frames' GPU milliseconds, the cache's and the screen's, and the cache's live cells,
+//! written there once a second.
 
 use std::sync::atomic::Ordering;
 
 use bevy::{
-    asset::RenderAssetUsages,
     camera::Camera3d,
     image::Image,
-    light::{EnvironmentMapLight, IrradianceVolume, LightProbe},
+    light::EnvironmentMapLight,
     prelude::*,
     render::{
         extract_resource::{ExtractResource, ExtractResourcePlugin},
         render_asset::RenderAssets,
         render_resource::{
-            binding_types::{acceleration_structure, sampler, storage_buffer_read_only_sized, storage_buffer_sized, texture_cube, texture_storage_3d, uniform_buffer},
+            binding_types::{acceleration_structure, sampler, storage_buffer_read_only_sized, texture_cube, uniform_buffer},
             *,
         },
         renderer::{RenderDevice, RenderQueue},
@@ -35,21 +28,9 @@ use bevy::{
 
 use crate::timer::Timer;
 
-/// rays a probe each round (gi.wesl's RAYS: a workgroup a probe, a ray a thread)
-const RAYS: u32 = 64;
-
 /// raea-sys-gi's screen passes' GPU milliseconds (the screen probes, their filter and the screen), each timed frame's,
 /// reported beside the cache's (`report`)
 pub static SCREEN_MS: std::sync::Mutex<Vec<f64>> = std::sync::Mutex::new(Vec::new());
-
-fn env<T: std::str::FromStr>(name: &str, or: T) -> T {
-    std::env::var(name).ok().and_then(|v| v.parse().ok()).unwrap_or(or)
-}
-
-fn grid_res() -> UVec3 {
-    let v: Vec<u32> = std::env::var("RAEA_GI_GRID").unwrap_or_default().split('x').filter_map(|s| s.parse().ok()).collect();
-    if let [x, y, z] = v[..] { UVec3::new(x, y, z).max(UVec3::ONE) } else { UVec3::new(32, 16, 32) }
-}
 
 /// Whether raea GI's world cache runs: RAEA_GI=1 (on every 3D camera, `every`), or a composition with a
 /// `<Camera3d traced>` (`ask`, before raea's plugins install: raea-sys-post's `ask_traced`)
@@ -102,40 +83,19 @@ pub fn install(app: &mut App) {
     // a library too: raea-sys-gi's screen probes trace with its functions (first_hit, irradiance_at, sky_radiance)
     bevy::shader::load_shader_library!(app, "gi.wesl");
     crate::install(app);
-    let res = grid_res();
-    let mut voxels = Image::new_fill(
-        Extent3d { width: res.x, height: 2 * res.y, depth_or_array_layers: 3 * res.z },
-        TextureDimension::D3,
-        &[0u8; 8],
-        TextureFormat::Rgba16Float,
-        RenderAssetUsages::RENDER_WORLD,
-    );
-    voxels.texture_descriptor.usage |= TextureUsages::STORAGE_BINDING;
-    let voxels = app.world_mut().resource_mut::<Assets<Image>>().add(voxels);
-    let spacing = env("RAEA_GI_SPACING", 2.0f32);
-    // Shown through Bevy's irradiance volume only when asked: it takes one more sampler in every material's fragment
-    // stage, and a hooked material over StandardMaterial already has Metal's 16 (Bevy's view 9, StandardMaterial 6, the
-    // hook's own), so on the Mac the pipeline fails to build (11-17, Berlin). The deferred lighting pass (D4) has room.
-    if std::env::var("RAEA_GI_SHOW").as_deref() == Ok("volume") {
-        app.world_mut().spawn((Name::new("raea gi"), LightProbe::default(), IrradianceVolume { voxels: voxels.clone(), intensity: 1.0, affects_lightmapped_meshes: false }, Transform::from_scale(res.as_vec3() * spacing)));
-    }
-    app.insert_resource(Grid { center: Vec3::ZERO, eye: Vec3::ZERO, spacing, res, voxels, sky: None, sun: Vec4::ZERO, sun_light: Vec3::ZERO, lamps: Vec::new() })
-        .add_plugins((ExtractResourcePlugin::<Grid>::default(), bevy::render::extract_component::ExtractComponentPlugin::<Traced>::default()))
+    app.insert_resource(Light { eye: Vec3::ZERO, sky: None, sun: Vec4::ZERO, sun_light: Vec3::ZERO, lamps: Vec::new() })
+        .add_plugins((ExtractResourcePlugin::<Light>::default(), bevy::render::extract_component::ExtractComponentPlugin::<Traced>::default()))
         .add_systems(PostUpdate, follow.after(bevy::transform::TransformSystems::Propagate));
     let Some(render) = app.get_sub_app_mut(RenderApp) else { return };
     render.init_resource::<State>().add_systems(RenderStartup, init).add_systems(Render, update.in_set(RenderSystems::PrepareBindGroups));
 }
 
-/// The grid this frame: where it stands, its voxels, the sky and the sun its rays see.
+/// What the cache is lit from this frame, and where the camera is (its cells are smallest there)
 #[derive(Resource, Clone, ExtractResource)]
 #[extract_app(bevy::render::RenderApp)]
-struct Grid {
-    center: Vec3,
+struct Light {
     /// the camera, where the cache's cells are smallest
     eye: Vec3,
-    spacing: f32,
-    res: UVec3,
-    voxels: Handle<Image>,
     /// the camera's environment: its specular and diffuse cubemaps, intensity, and the turn into their frame
     sky: Option<(AssetId<Image>, AssetId<Image>, f32, Quat)>,
     /// toward the sun, and 1 when a sky is bound
@@ -146,30 +106,17 @@ struct Grid {
     lamps: Vec<crate::lamps::Lamp>,
 }
 
-/// the volume kept around the active 3D camera, a probe's spacing at a time (a quarter of the grid's height below the
-/// eye, three quarters above: the street and the fronts, not the ground under it); the camera's sky and the sun
+/// the active 3D camera's place and sky, the sun and the lamps
 fn follow(
     cams: Query<(&Camera, &GlobalTransform, Option<&EnvironmentMapLight>), With<Camera3d>>,
     lights: Query<(&DirectionalLight, &GlobalTransform)>,
     points: Query<(&PointLight, &GlobalTransform, &InheritedVisibility)>,
     spots: Query<(&SpotLight, &GlobalTransform, &InheritedVisibility)>,
-    mut volume: Query<&mut Transform, With<IrradianceVolume>>,
-    mut grid: ResMut<Grid>,
+    mut grid: ResMut<Light>,
 ) {
     let Some((_, cam, env)) = cams.iter().find(|(c, _, _)| c.is_active) else { return };
-    let extent = grid.res.as_vec3() * grid.spacing;
-    let eye = cam.translation() + Vec3::Y * extent.y * 0.25;
-    let center = (eye / grid.spacing).round() * grid.spacing;
-    if grid.center != center {
-        grid.center = center;
-    }
     if grid.eye != cam.translation() {
         grid.eye = cam.translation();
-    }
-    for mut t in &mut volume {
-        if t.translation != center {
-            t.translation = center;
-        }
     }
     let sky = env.map(|e| (e.specular_map.id(), e.diffuse_map.id(), e.intensity, e.rotation.inverse()));
     if grid.sky != sky {
@@ -191,10 +138,6 @@ fn follow(
 
 #[derive(ShaderType, Clone, Copy)]
 struct Params {
-    grid: Vec4,
-    res: UVec4,
-    /// the first probe, rounds each, the frame's salt
-    run: UVec4,
     sun_dir: Vec4,
     sun: Vec4,
     sky_turn: Vec4,
@@ -205,45 +148,38 @@ struct Params {
 #[derive(Resource)]
 struct Pipeline {
     layout: BindGroupLayoutDescriptor,
-    /// the probes' rays (gi.wesl `main`), and their cubes into the volume (`resolve`)
-    id: CachedComputePipelineId,
-    resolve: CachedComputePipelineId,
+    /// the timed pass after the cache's (gi.wesl `mark`)
+    mark: CachedComputePipelineId,
     sampler: Sampler,
     /// the world cache's group 1, and its passes
     cache_layout: BindGroupLayoutDescriptor,
     cache: crate::cache::Passes,
-    /// whether the probes light anything (RAEA_GI_SHOW=volume): raea-sys-gi's screen probes stand in for them, so
-    /// otherwise they aren't traced
-    shown: bool,
     /// binding 10's stand-in when the hardware traces
     no_meshes: Buffer,
 }
 
-/// gi.wesl's group 0: the probes' parameters, the TLAS (raea's own upper tree when `soft`, bvh.rs), the sky, the
-/// probes' cubes, volume and tags, the records, the lamps, and raea's own meshes' trees (bound to a stand-in when the
-/// hardware traces). Passes outside raea-sys-rt that trace with gi.wesl's functions bind
+/// gi.wesl's group 0: its parameters, the TLAS (raea's own upper tree when `soft`, bvh.rs), the sky, the records, the
+/// lamps, and raea's own meshes' trees (bound to a stand-in when the hardware traces); 5 to 7 are the world probe
+/// grid's, gone. Passes outside raea-sys-rt that trace with gi.wesl's functions bind
 /// WorldCache::rays here.
 pub fn layout(soft: bool) -> BindGroupLayoutDescriptor {
     let rays = if soft { storage_buffer_read_only_sized(false, None) } else { acceleration_structure() };
     BindGroupLayoutDescriptor::new(
         "raea_gi_layout",
-        &BindGroupLayoutEntries::sequential(
+        &BindGroupLayoutEntries::with_indices(
             ShaderStages::COMPUTE,
             (
-                uniform_buffer::<Params>(false),
-                rays,
-                texture_cube(TextureSampleType::Float { filterable: true }),
-                texture_cube(TextureSampleType::Float { filterable: true }),
-                sampler(SamplerBindingType::Filtering),
-                storage_buffer_sized(false, None),
-                texture_storage_3d(TextureFormat::Rgba16Float, StorageTextureAccess::WriteOnly),
-                storage_buffer_sized(false, None),
+                (0, uniform_buffer::<Params>(false)),
+                (1, rays),
+                (2, texture_cube(TextureSampleType::Float { filterable: true })),
+                (3, texture_cube(TextureSampleType::Float { filterable: true })),
+                (4, sampler(SamplerBindingType::Filtering)),
                 // each instance's record (records.rs)
-                storage_buffer_read_only_sized(false, None),
+                (8, storage_buffer_read_only_sized(false, None)),
                 // the point and spot lights (Lamp)
-                storage_buffer_read_only_sized(false, None),
+                (9, storage_buffer_read_only_sized(false, None)),
                 // raea's own meshes' trees (trace.wesl `meshes`)
-                storage_buffer_read_only_sized(false, None),
+                (10, storage_buffer_read_only_sized(false, None)),
             ),
         ),
     )
@@ -255,37 +191,35 @@ fn init(mut commands: Commands, assets: Res<AssetServer>, cache: Res<PipelineCac
     let shader = assets.load("embedded://raea_sys_rt/gi.wesl");
     let cache_layout = crate::cache::layout();
     let layouts = vec![layout.clone(), cache_layout.clone()];
-    let [id, resolve] = ["main", "resolve"].map(|entry| crate::cache::pipeline(&cache, "raea_gi", &layouts, &shader, entry, defs.clone()));
+    let mark = crate::cache::pipeline(&cache, "raea_gi", &layouts, &shader, "mark", defs.clone());
     let passes = crate::cache::queue(&cache, &assets, &layouts, &defs);
     let sampler = device.create_sampler(&SamplerDescriptor { label: Some("raea gi sky"), mag_filter: FilterMode::Linear, min_filter: FilterMode::Linear, ..default() });
-    let shown = std::env::var("RAEA_GI_SHOW").as_deref() == Ok("volume");
     let no_meshes = device.create_buffer(&BufferDescriptor { label: Some("raea gi no meshes"), size: 16, usage: BufferUsages::STORAGE, mapped_at_creation: false });
-    commands.insert_resource(Pipeline { layout, id, resolve, sampler, cache_layout, cache: passes, shown, no_meshes });
+    commands.insert_resource(Pipeline { layout, mark, sampler, cache_layout, cache: passes, no_meshes });
 }
 
-/// The cache between frames: its means and probe slots (gi.wesl's `cubes`, `tags`), the next probes, its light, its timer.
+/// The cache between frames: its buffers, the frame, its light, its timer.
 #[derive(Resource, Default)]
 struct State {
-    cubes: Option<(Buffer, Buffer, u32)>,
     cache: Option<crate::cache::Buffers>,
     frame: u32,
     key: Option<[u32; 9]>,
-    /// the cache's start and end, the probes' start and end; the read-back also takes the cache's live cells
+    /// the cache's start, the marker pass's start and end; the read-back also takes the cache's live cells
     timer: Option<Timer<()>>,
-    /// each timed frame's GPU milliseconds, the cache's and the probes', and the cache's live cells
-    seen: Vec<(f64, f64, u32)>,
+    /// each timed frame's GPU milliseconds, the cache's, and its live cells
+    seen: Vec<(f64, u32)>,
     written: Option<std::time::Instant>,
     /// the baked preset's state (bake.rs: a <shot>.radiance held, RAEA_GI_RADIANCE, or the bake saved, RAEA_GI_BAKE)
     bake: crate::bake::Done,
 }
 
-/// what the grid is lit from: the sun and the sky (and its size); any change starts every mean again. Not its place:
-/// a probe is kept by where it is in the world, so the grid moving starts only the probes new to it (gi.wesl `tags`).
-fn key(g: &Grid) -> [u32; 9] {
+/// what the cache is lit from: the sun and the sky; any change starts every mean again. (The last word was the world
+/// probe grid's size, 32x16x32, kept so a saved <shot>.radiance still matches.)
+fn key(g: &Light) -> [u32; 9] {
     let (s, i) = g.sky.map(|(s, _, i, _)| (s, i)).unwrap_or((AssetId::default(), 0.0));
     let h = { use std::hash::{Hash, Hasher}; let mut h = std::collections::hash_map::DefaultHasher::new(); s.hash(&mut h); h.finish() as u32 };
     let f = |v: f32| v.to_bits();
-    [f(g.sun.x), f(g.sun.y), f(g.sun.z), f(g.sun_light.x), f(g.sun_light.y), f(g.sun_light.z), h, f(i), g.res.x ^ (g.res.y << 10) ^ (g.res.z << 20)]
+    [f(g.sun.x), f(g.sun.y), f(g.sun.z), f(g.sun_light.x), f(g.sun_light.y), f(g.sun_light.z), h, f(i), 32 ^ (16 << 10) ^ (32 << 20)]
 }
 
 /// This frame's world cache for passes outside raea-sys-rt (raea-sys-gi's screen pass, after this frame's update): its
@@ -302,7 +236,7 @@ pub struct WorldCache {
 #[allow(clippy::too_many_arguments)]
 fn update(
     mut commands: Commands,
-    grid: Option<Res<Grid>>,
+    grid: Option<Res<Light>>,
     scene: Option<Res<crate::Scene>>,
     bvh: Option<Res<crate::bvh::Bvh>>,
     records: Option<Res<crate::Records>>,
@@ -328,8 +262,8 @@ fn update(
         crate::debug_once("cache update skipped: no ray scene yet");
         return;
     };
-    let (Some(pipeline), Some(resolve)) = (cache.get_compute_pipeline(p.id), cache.get_compute_pipeline(p.resolve)) else {
-        crate::debug_once("cache update skipped: probe or resolve pipeline not ready");
+    let Some(mark) = cache.get_compute_pipeline(p.mark) else {
+        crate::debug_once("cache update skipped: the marker pipeline not ready");
         return;
     };
     let Some(passes) = p.cache.0.iter().map(|id| cache.get_compute_pipeline(*id)).collect::<Option<Vec<_>>>() else {
@@ -337,10 +271,6 @@ fn update(
         return;
     };
     let Ok(passes) = <[&ComputePipeline; crate::cache::PASSES]>::try_from(passes) else { return };
-    let Some(voxels) = images.get(grid.voxels.id()) else {
-        crate::debug_once("cache update skipped: voxels not uploaded");
-        return;
-    };
     let (sky, sky_diffuse) = match grid.sky {
         Some((s, d, _, _)) => match (images.get(s), images.get(d)) {
             (Some(s), Some(d)) => (&s.texture_view, &d.texture_view),
@@ -348,13 +278,7 @@ fn update(
         },
         None => (&fallback.cube.texture_view, &fallback.cube.texture_view),
     };
-    let total = grid.res.x * grid.res.y * grid.res.z;
-    if state.cubes.as_ref().is_none_or(|(_, _, n)| *n != total) {
-        let buffer = |label: &'static str, faces: u64| device.create_buffer(&BufferDescriptor { label: Some(label), size: total as u64 * faces * 16, usage: BufferUsages::STORAGE | BufferUsages::COPY_DST, mapped_at_creation: false });
-        state.cubes = Some((buffer("raea gi cubes", 6), buffer("raea gi tags", 1), total));
-        state.key = None;
-    }
-    collect(state, p.shown);
+    collect(state);
     let k = key(&grid);
     let fresh = state.key != Some(k);
     if fresh {
@@ -362,15 +286,9 @@ fn update(
     }
     crate::debug_once("cache update ran");
     state.key = Some(k);
-    let budget = env("RAEA_GI_RAYS", 131072u32).max(RAYS);
-    let warm = env("RAEA_GI_WARM", 16u32).max(1);
-    let (start, probes, rounds) = if fresh { (0, total, warm) } else { ((state.frame.wrapping_mul(budget / RAYS)) % total, (budget / RAYS).min(total), 1) };
     state.frame = state.frame.wrapping_add(1);
     let (turn, intensity) = grid.sky.map(|(_, _, i, q)| (Vec4::from(q), i)).unwrap_or((Vec4::W, 0.0));
     let params = Params {
-        grid: grid.center.extend(grid.spacing),
-        res: grid.res.extend(total),
-        run: UVec4::new(start, rounds, state.frame, warm),
         sun_dir: grid.sun,
         sun: grid.sun_light.extend(intensity),
         sky_turn: turn,
@@ -389,37 +307,26 @@ fn update(
     if state.timer.is_none() && device.features().contains(WgpuFeatures::TIMESTAMP_QUERY) {
         state.timer = Some(Timer::new(&device, &queue, "raea gi timer", 4, 48));
     }
-    let (cubes, tags, _) = state.cubes.as_ref().unwrap();
     let group = device.create_bind_group(
         "raea_gi",
         &cache.get_bind_group_layout(&p.layout),
-        &BindGroupEntries::sequential((uniform.binding().unwrap(), rays, sky, sky_diffuse, &p.sampler, cubes.as_entire_binding(), &voxels.texture_view, tags.as_entire_binding(), records.0.as_entire_binding(), lamps.binding().unwrap(), meshes)),
+        &BindGroupEntries::with_indices(((0, uniform.binding().unwrap()), (1, rays), (2, sky), (3, sky_diffuse), (4, &p.sampler), (8, records.0.as_entire_binding()), (9, lamps.binding().unwrap()), (10, meshes))),
     );
     commands.insert_resource(WorldCache { group: cache_group.clone(), rays: group.clone(), sun_dir: grid.sun.truncate(), sun_light: grid.sun_light });
     // a steady frame is timed when the last one's times are in
     let timed = !fresh && state.timer.as_ref().is_some_and(|t| t.pending.is_none());
     let mut enc = device.create_command_encoder(&CommandEncoderDescriptor { label: Some("raea gi") });
-    if fresh {
-        enc.clear_buffer(cubes, 0, None);
-        enc.clear_buffer(tags, 0, None);
-    }
     let cells = state.cache.as_ref().unwrap();
     let wave_group = crate::cache::bind_wave(&device, &cache.get_bind_group_layout(&crate::cache::wave_layout()), cells);
     crate::cache::run(&mut enc, &passes, [&group, &cache_group, &wave_group], cells, state.timer.as_ref().filter(|_| timed).map(|t| (&t.set, 0)));
-    // The probes, only where they light something. Unshown, their pass keeps one workgroup of `resolve`: on the Mac the
-    // cache's last pass writes its end time only when a timed pass follows it (11-18: without one it read 0).
+    // the timed marker after the cache's last pass (gi.wesl `mark`)
     {
         let writes = state.timer.as_ref().filter(|_| timed).map(|t| t.writes(2));
         let mut pass = enc.begin_compute_pass(&ComputePassDescriptor { label: Some("raea_gi"), timestamp_writes: writes });
         pass.set_bind_group(0, &group, &[]);
         pass.set_bind_group(1, &cache_group, &[]);
-        if p.shown {
-            pass.set_pipeline(pipeline);
-            pass.dispatch_workgroups(probes, 1, 1);
-        }
-        // every probe's cube into the volume (the grid may have moved), timed with the rays: it is the pass's cost too
-        pass.set_pipeline(resolve);
-        pass.dispatch_workgroups(if p.shown { total.div_ceil(64) } else { 1 }, 1, 1);
+        pass.set_pipeline(mark);
+        pass.dispatch_workgroups(1, 1, 1);
     }
     if let Some(t) = state.timer.as_ref().filter(|_| timed) {
         t.resolve_into(&mut enc);
@@ -430,38 +337,35 @@ fn update(
         t.send(());
     }
     state.bake.bake(&device, &queue, state.cache.as_ref().unwrap(), state.frame, &k);
-    report(state, budget, total);
+    report(state);
 }
 
-/// the last timed frame's GPU milliseconds, once its readback is done
-fn collect(state: &mut State, shown: bool) {
+/// the last timed frame's GPU milliseconds, once its readback is done: the cache runs to the end of the marker pass
+/// after it (its own end time reads 0 on the Mac)
+fn collect(state: &mut State) {
     let Some(t) = state.timer.as_mut() else { return };
-    // unshown, the cache runs to the end of the marker pass after it (its own end time reads 0 there)
-    let Some(((cache_ms, probes_ms, cells), ())) = t.take(|ms, view| {
-        (if shown { ms(0, 1) } else { ms(0, 3) }, if shown { ms(2, 3) } else { 0.0 }, u32::from_le_bytes(view[32..36].try_into().unwrap()))
-    }) else {
+    let Some(((cache_ms, cells), ())) = t.take(|ms, view| (ms(0, 3), u32::from_le_bytes(view[32..36].try_into().unwrap()))) else {
         return;
     };
-    // a frame whose times came back (the probes' pass may be empty: not shown)
     if cache_ms > 0.0 {
-        state.seen.push((cache_ms, probes_ms, cells));
+        state.seen.push((cache_ms, cells));
     }
 }
 
 /// once a second: the timed frames so far, to RAEA_GI_STATS's file
-fn report(state: &mut State, budget: u32, total: u32) {
+fn report(state: &mut State) {
     let Some(path) = std::env::var_os("RAEA_GI_STATS") else { return };
     if state.written.is_some_and(|t| t.elapsed().as_secs_f64() < 1.0) || state.seen.is_empty() {
         return;
     }
     state.written = Some(std::time::Instant::now());
-    // each column sorted on its own: the cache's ms, the probes', both, the live cells
-    let col = |f: &dyn Fn(&(f64, f64, u32)) -> f64| {
+    // each column sorted on its own: the cache's ms, the live cells
+    let col = |f: &dyn Fn(&(f64, u32)) -> f64| {
         let mut v: Vec<f64> = state.seen.iter().map(f).collect();
         v.sort_by(f64::total_cmp);
         v
     };
-    let (c, pr, all, live) = (col(&|s| s.0), col(&|s| s.1), col(&|s| s.0 + s.1), col(&|s| s.2 as f64));
+    let (all, live) = (col(&|s| s.0), col(&|s| s.1 as f64));
     let at = |v: &[f64], q: f64| v[((v.len() - 1) as f64 * q).round() as usize];
     let mut screen = SCREEN_MS.lock().map(|v| v.clone()).unwrap_or_default();
     screen.sort_by(f64::total_cmp);
@@ -472,19 +376,13 @@ fn report(state: &mut State, budget: u32, total: u32) {
         format!("{:.3}", us as f64 / n.max(1) as f64 / 1000.0)
     };
     let text = format!(
-        "{{\"screen_ms_p50\":{:.3},\"screen_ms_p90\":{:.3},\"rays_a_frame\":{},\"probes\":{total},\"probes_a_frame\":{},\"frames\":{},\"gpu_ms_p50\":{:.3},\"gpu_ms_p90\":{:.3},\"gpu_ms_max\":{:.3},\"cache_ms_p50\":{:.3},\"cache_ms_p90\":{:.3},\"probes_ms_p50\":{:.3},\"probes_ms_p90\":{:.3},\"cache_cells_p50\":{},\"cache_cells_max\":{},\"cpu_ms_gather\":{},\"cpu_ms_tlas\":{},\"cpu_ms_blas_batch\":{},\"blas_batches\":{},\"tlas_builds\":{},\"tlas_instances\":{}}}\n",
+        "{{\"screen_ms_p50\":{:.3},\"screen_ms_p90\":{:.3},\"frames\":{},\"gpu_ms_p50\":{:.3},\"gpu_ms_p90\":{:.3},\"gpu_ms_max\":{:.3},\"cache_cells_p50\":{},\"cache_cells_max\":{},\"cpu_ms_gather\":{},\"cpu_ms_tlas\":{},\"cpu_ms_blas_batch\":{},\"blas_batches\":{},\"tlas_builds\":{},\"tlas_instances\":{}}}\n",
         screen_at(0.5),
         screen_at(0.9),
-        (budget / RAYS).min(total) * RAYS,
-        (budget / RAYS).min(total),
         all.len(),
         at(&all, 0.5),
         at(&all, 0.9),
         at(&all, 1.0),
-        at(&c, 0.5),
-        at(&c, 0.9),
-        at(&pr, 0.5),
-        at(&pr, 0.9),
         at(&live, 0.5),
         at(&live, 1.0),
         cpu(0),

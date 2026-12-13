@@ -27,7 +27,7 @@ fn twins_carry_boxes_and_follow_their_elements() {
     let b = app.world().get::<ElementBox>(a).unwrap().0;
     assert_eq!((b.min, b.size()), (Vec2::ZERO, Vec2::new(100.0, 40.0)));
     assert_eq!(app.world().get::<PageElement>(a).unwrap().page, page);
-    let xs = app.world_mut().run_system_once(move |q: PageQuery| q.by_class(page, "x")).unwrap();
+    let xs = app.world_mut().run_system_once(move |q: PageQuery| q.all(page, ".x")).unwrap();
     assert_eq!(xs.len(), 2);
     assert_eq!(xs[0], a);
 
@@ -49,24 +49,10 @@ fn twins_carry_boxes_and_follow_their_elements() {
 fn commands_land_before_restyle_in_the_same_frame() {
     let (mut app, page) = app(r#"<body style="margin:0"><div id="a" class="x" style="width:100px;height:40px">old</div></body>"#);
     let a = twin(&mut app, page, "#a").unwrap();
-    app.world_mut()
-        .run_system_once(move |mut c: PageCommands| {
-            c.add_class(a, "y");
-            c.remove_class(a, "x");
-            c.set_style(a, "width", "250px");
-            c.set_attribute(a, "data-k", "v");
-            c.set_text(a, "new");
-        })
-        .unwrap();
+    app.world_mut().run_system_once(move |mut c: PageCommands| c.set_style(a, "width", "250px")).unwrap();
     app.update();
     // one update: applied, restyled, laid out and the box written
     assert_eq!(app.world().get::<ElementBox>(a).unwrap().0.width(), 250.0);
-    let docs = app.world().non_send::<Docs>();
-    let doc = &docs.0[&page];
-    let n = doc.get_node(app.world().get::<PageElement>(a).unwrap().node).unwrap();
-    assert_eq!(n.attr(blitz_dom::LocalName::from("class")), Some("y"));
-    assert_eq!(n.attr(blitz_dom::LocalName::from("data-k")), Some("v"));
-    assert_eq!(n.text_content(), "new");
 }
 
 /// A plain handler, as the host's stands in for React: it prevents a press's default.
@@ -271,36 +257,28 @@ fn each_property_has_one_owner() {
         f(docs.0[&page].get_node(app.world().get::<PageElement>(a).unwrap().node).unwrap())
     };
     let opacity = |n: &blitz_dom::Node| n.primary_styles().unwrap().get_effects().opacity.to_string();
-    let class = |n: &blitz_dom::Node| n.attr(blitz_dom::LocalName::from("class")).unwrap_or("").to_string();
-    let data = |n: &blitz_dom::Node| n.attr(blitz_dom::LocalName::from("data-k")).unwrap_or("").to_string();
 
-    // a system writes React's background (through its longhand): refused, named; its own opacity, class and
-    // attribute land
+    // a system writes React's background (through its longhand): refused, named; its own opacity lands
     app.world_mut()
         .run_system_once(move |mut c: PageCommands| {
             c.set_style(a, "background-color", "blue");
             c.set_style(a, "opacity", "0.5");
-            c.add_class(a, "lit");
-            c.remove_class(a, "card");
-            c.set_attribute(a, "data-k", "v");
         })
         .unwrap();
     app.update();
-    assert_eq!(conflicts(&mut app), vec![("background-color".into(), Owner::React), (".card".into(), Owner::React)]);
-    assert_eq!((get(&app, &opacity), get(&app, &class), get(&app, &data)), ("0.5".into(), "card lit".into(), "v".into()));
+    assert_eq!(conflicts(&mut app), vec![("background-color".into(), Owner::React)]);
+    assert_eq!(get(&app, &opacity), "0.5");
 
-    // React renders again, its style and className whole: Bevy's opacity and class are kept, with no conflict
+    // React renders again, its style whole: Bevy's opacity is kept, with no conflict
     react(&mut app, page, &mut nodes, json!([{ "op": "update", "id": 1, "set": { "className": "card big", "style": { "width": "120px", "height": "40px", "background": "red" } } }]));
     app.update();
     assert_eq!(conflicts(&mut app), vec![]);
-    assert_eq!((get(&app, &opacity), get(&app, &class)), ("0.5".into(), "card big lit".into()));
+    assert_eq!(get(&app, &opacity), "0.5");
     assert_eq!(app.world().get::<ElementBox>(a).unwrap().0.width(), 120.0);
 
     // React writes Bevy's: named, and Bevy's value is put back before restyle
-    react(&mut app, page, &mut nodes, json!([{ "op": "update", "id": 1, "set": { "data-k": "w", "style": { "width": "120px", "height": "40px", "background": "red", "opacity": 1 } } }]));
+    react(&mut app, page, &mut nodes, json!([{ "op": "update", "id": 1, "set": { "style": { "width": "120px", "height": "40px", "background": "red", "opacity": 1 } } }]));
     app.update();
-    let mut got = conflicts(&mut app);
-    got.sort_by(|x, y| x.0.cmp(&y.0));
-    assert_eq!(got, vec![("[data-k]".into(), Owner::Bevy), ("opacity".into(), Owner::Bevy)]);
-    assert_eq!((get(&app, &opacity), get(&app, &data)), ("0.5".into(), "v".into()));
+    assert_eq!(conflicts(&mut app), vec![("opacity".into(), Owner::Bevy)]);
+    assert_eq!(get(&app, &opacity), "0.5");
 }

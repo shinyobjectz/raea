@@ -15,7 +15,7 @@ use raea_sys_frame::camera::{Group, remove};
 type Vals = BTreeMap<String, V>;
 
 /// The camera row's post-processing by group (raea_sys_frame::camera::Group), in the order `apply` puts them on.
-const GROUPS: [Group; 11] = [
+const GROUPS: [Group; 13] = [
     Group { keys: |k| k.starts_with("shadow_"), on: on::shadows, off: |_, _| {} },
     Group { keys: |k| k == "atmosphere" || k.starts_with("atmo_"), on: on::atmosphere, off: on::atmosphere_off },
     Group { keys: |k| k.starts_with("bloom"), on: on::bloom, off: remove::<bevy::post_process::bloom::Bloom> },
@@ -32,6 +32,11 @@ const GROUPS: [Group; 11] = [
     // put on once: their values follow the frame elsewhere (the fringes and the lens in sync_camera, the outline in
     // sync_frame_look)
     Group { keys: |_| false, on: on::once, off: |_, _| {} },
+    // <Camera3d realistic>: the realistic raster preset (realistic.rs), after the groups whose components it adds to,
+    // each of its own put on only where the camera hasn't one
+    Group { keys: |k| k == "realistic", on: crate::realistic::camera_on, off: crate::realistic::camera_off },
+    // <Camera3d traced>: raea GI's light on this camera (raea-sys-gi, which raea_sys_rt::gi::ask turned on for the run)
+    Group { keys: |k| k == "traced", on: |w, e, v| { if v.contains_key("traced") { w.entity_mut(e).insert(raea_sys_rt::gi::Traced); } }, off: remove::<raea_sys_rt::gi::Traced> },
 ];
 
 /// What each group last put on a camera (its columns as they were), the multisampling the camera was made with, which a
@@ -120,12 +125,13 @@ pub fn sync(world: &mut World, extra: &[Group]) {
             (groups[i].off)(world, e);
             (groups[i].on)(world, e, &vals);
         }
+        crate::realistic::refill(world, e);
         let now = brought(world, e);
         for i in 0..3 {
             by[i] |= now[i] && !had[i];
         }
         take_off_brought(world, e, &mut by);
-        let single = vals.contains_key("ssao") || vals.contains_key("aa") || world.get::<PrepassRead>(e).is_some();
+        let single = vals.contains_key("ssao") || vals.contains_key("aa") || world.get::<PrepassRead>(e).is_some() || world.get::<crate::realistic::Realistic>(e).is_some();
         let want = if single { Msaa::Off } else { own };
         let deferred = world.get::<bevy::core_pipeline::prepass::DeferredPrepass>(e).is_some();
         if world.get::<Msaa>(e) != Some(&want) && (want == Msaa::Off || !deferred) {

@@ -34,6 +34,9 @@ use raea_sys_sprite as sprite2d;
 use raea_runtime_scene3d::text3d as text3d;
 use raea_sys_toon as toon;
 
+/// Each camera's passes said in order (renderer plan step 2, G1)
+pub mod pass_list;
+
 macro_rules! raea_plugin {
     ($($name:ident: $install:path, $doc:literal;)*) => {
         $(
@@ -92,6 +95,7 @@ raea_plugin! {
     ShaderExtPlugin: crate::shader_ext::install, "Shaders written in TypeScript over the lit standard surface (raea-sys-shader).";
     ThreeShaderPlugin: raea_sys_shader::three::install, "three.js's shaders: a ShaderMaterial's GLSL (naga) and a node material's WGSL, with three's built-ins (raea-sys-shader's three module).";
     FramePassPlugin: raea_sys_framepass::install, "Full-screen passes written in TypeScript (raea-sys-framepass).";
+    PassListPlugin: crate::pass_list::install, "Each 3D camera's passes said in the order they run, raea's built-ins and the project's own (pass_list.rs, renderer plan step 2).";
     ComputePlugin: raea_sys_compute::install, "Compute shaders written in TypeScript, run before the cameras draw (raea-sys-compute).";
     PhaseItemPlugin: raea_sys_shader::phase::install, "Your own draws in a camera's opaque phase, as Bevy's custom_phase_item queues one (raea-sys-shader's phase module).";
     LensPlugin: crate::lens::install, "The camera's lens (Fisheye, LensDistortion), after tone mapping (lens.rs).";

@@ -10,10 +10,8 @@
 #                                              unpacked from its archive (a promoted release, tools/release/promoted-from.sh)
 #                                              (libraea_bundle.dylib, .so, or raea.exe and raea_bundle.dll),
 #                                              raea-perceive (`raea song` runs it; off Apple since #43), and the app
-#                                              targets' two
-#                                              hosts (docs/targets.feature T1f): raea-rune-host (native) and
-#                                              raea-page-host's window build (web), each built in a cargo call of its
-#                                              own, as they ship: `cargo build --profile dist -p raea-rune-host` and
+#                                              target's host (docs/targets.feature T1f): raea-page-host's window
+#                                              build, in a cargo call of its own, as it ships:
 #                                              `cargo build --profile dist -p raea-page-host --features window`
 #
 # The public engine is free and needs no raea account: its raea is built without raea's API (apps/cli's service
@@ -102,7 +100,7 @@ since=${RAEA_SINCE:-$(git describe --tags --abbrev=0 --match 'v*' "$ref" 2>/dev/
 } > "$out/raea-$version-skills.md"
 case $platform in
   linux-x86_64)
-    cp "$bin/raea" "$bin/libraea_bundle.so" "$bin/raea-perceive" "$bin/raea-rune-host" "$bin/raea-page-host" "$stage/bin/"
+    cp "$bin/raea" "$bin/libraea_bundle.so" "$bin/raea-perceive" "$bin/raea-page-host" "$stage/bin/"
     # each loses its debug info and local symbols (#88: rc2's raea was 2.67 GB, 491 MB stripped), kept in
     # dist/NAME-symbols/FILE.debug, which the stripped file names (gdb and addr2line find it); never shipped
     mkdir -p "$out/$name-symbols"
@@ -121,11 +119,11 @@ case $platform in
     printf '%s\n' "raea $version for Linux x86_64 (glibc 2.39 or newer, Vulkan: a GPU driver or Mesa's llvmpipe).
 raea links ALSA and fontconfig (Ubuntu 24.04 and Debian: apt install libasound2t64 libfontconfig1; libasound2 before 24.04).
 Install a CJK font for Japanese, Chinese and Korean text (Debian and Ubuntu: apt install fonts-noto-cjk).
-An app's window, on either target (raea app run, raea-rune-host and raea-page-host), needs a display (X11 or
+An app's window (raea app run, raea-page-host) needs a display (X11 or
 Wayland; Xvfb on a server, as raea app check does there too), libxkbcommon-x11, the X client libraries and the Vulkan
 loader (Debian and Ubuntu: apt install libxkbcommon-x11-0 libxcursor1 libxi6 libxrandr2 libx11-xcb1 libvulkan1)." > "$stage/README" ;;
   windows-*)
-    cp "$bin/raea.exe" "$bin/raea_bundle.dll" "$bin/raea-perceive.exe" "$bin/raea-rune-host.exe" "$bin/raea-page-host.exe" "$stage/bin/"
+    cp "$bin/raea.exe" "$bin/raea_bundle.dll" "$bin/raea-perceive.exe" "$bin/raea-page-host.exe" "$stage/bin/"
     # ONNX Runtime as Microsoft builds it (MIT), which raea.exe and raea-perceive.exe load when a model first runs (#110),
     # with its licence and notices; tools/release/onnxruntime.sh put them beside the build
     for f in onnxruntime.dll onnxruntime-LICENSE.txt onnxruntime-ThirdPartyNotices.txt; do
@@ -142,9 +140,9 @@ loader (Debian and Ubuntu: apt install libxkbcommon-x11-0 libxcursor1 libxi6 lib
     printf '%s\r\n' "raea $version for Windows ${platform#windows-} (Windows 10 or 11, a DirectX 12 or Vulkan GPU driver; with no GPU, Mesa's lavapipe and WGPU_BACKEND=vulkan)." \
       "bin\\ carries what raea needs from outside it: Microsoft's Visual C++ runtime, ONNX Runtime and DXC, FFmpeg (LGPL) and uv," \
       "each with its licence beside it (ffmpeg-README.txt says where FFmpeg's source is)." > "$stage/README.txt" ;;
-  *) cp "$bin/raea" "$bin/libraea_bundle.dylib" "$bin/raea-perceive" "$bin/raea-rune-host" "$bin/raea-page-host" "$stage/bin/"
+  *) cp "$bin/raea" "$bin/libraea_bundle.dylib" "$bin/raea-perceive" "$bin/raea-page-host" "$stage/bin/"
     # stripped as they linked (tools/link-jit.sh, #88); a binary that still holds its debug map is a build from before
-    for f in raea raea-page-host raea-rune-host raea-perceive; do
+    for f in raea raea-page-host raea-perceive; do
       [ "$(nm -a "$stage/bin/$f" 2>/dev/null | awk '$2 == "-"' | head -2 | wc -l)" -lt 2 ] || echo "release.sh: $f isn't stripped (a dist build strips it as it links; RAEA_KEEP_SYMBOLS=1 keeps them)" >&2
     done
     # their dSYMs, which link-jit.sh made, kept beside the archive (never shipped)
@@ -153,7 +151,7 @@ esac
 # the packages sdk/tsconfig.base.json lists (@raea/<name>: its sources and package.json), which the bundlers resolve by it
 pkgs=()
 # and its bevy/ (a package's plugin handles, generated from the plugin build: its src/plugin.ts imports ../bevy/)
-# and its examples/ (@raea/rune's, docs/targets.feature T1b: what a release's check runs)
+# and its examples/ (a package's own, docs/targets.feature T1b)
 # (a package's folder: sdk/NAME, or an integration's, integrations/NAME/..., which the list names from sdk/ as ../)
 for p in $(git show "$ref:sdk/tsconfig.base.json" | jq -r '.compilerOptions.paths | to_entries[] | select(.key | test("^@raea/[a-z0-9_]+$")) | .value[0] | sub("/src/.*$"; "")' | tr -d '\r'); do
   case $p in ../*) p=${p#../} ;; *) p=sdk/${p#./} ;; esac
@@ -206,7 +204,7 @@ if [ "${platform%%-*}" = windows ]; then
   # RAEA_WIN_SIGN=1: raea's own programs signed before they're zipped (tools/release/win-sign.sh, #221). Off, the zip is
   # as it was: unsigned, which Smart App Control blocks on a PC that has it on
   if [ "${RAEA_WIN_SIGN:-}" = 1 ]; then
-    bash "$root/tools/release/win-sign.sh" "$stage/bin/raea.exe" "$stage/bin/raea_bundle.dll" "$stage/bin/raea-perceive.exe" "$stage/bin/raea-rune-host.exe" "$stage/bin/raea-page-host.exe" ||
+    bash "$root/tools/release/win-sign.sh" "$stage/bin/raea.exe" "$stage/bin/raea_bundle.dll" "$stage/bin/raea-perceive.exe" "$stage/bin/raea-page-host.exe" ||
       { echo "release.sh: raea's Windows programs couldn't be signed (RAEA_WIN_SIGN=1)" >&2; exit 1; }
   fi
   archive=$name.zip

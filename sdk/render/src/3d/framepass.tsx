@@ -29,10 +29,19 @@ export interface FramePassProps {
   textures?: Record<string, string | Record<string, unknown>>;
   /** shader defs, as a surface shader's */
   defs?: ShaderDefs;
-  /** "after-tonemap" (display colours; the default) or "before-tonemap" (the HDR frame, after bloom) */
-  at?: "before-tonemap" | "after-tonemap";
+  /** where the pass runs among raea's built-in passes: "after-tonemap" (display colours; the default),
+   *  "before-tonemap" (the HDR frame, after bloom), or "after-main" (the lit HDR frame straight after the main pass,
+   *  before TAA, motion blur and bloom: a project's own lighting, fog or GI composite, which they then filter) */
+  at?: FramePassAt;
   /** the camera's depth and normal prepasses, for depth(uv) and normal(uv) (turns its multisampling off) */
   prepass?: boolean | { depth?: boolean; normal?: boolean };
+}
+
+/** A frame pass's slot (raea-sys-framepass At) */
+export type FramePassAt = "after-main" | "before-tonemap" | "after-tonemap";
+const SLOTS: FramePassAt[] = ["after-main", "before-tonemap", "after-tonemap"];
+function checkAt(at: unknown) {
+  if (at !== undefined && !SLOTS.includes(at as FramePassAt)) throw new TypeError(`FramePass: at is ${SLOTS.map((s) => `"${s}"`).join(", ")}, got ${JSON.stringify(at)}`);
 }
 
 const PASS_HOOK = /(^|[^A-Za-z0-9_])fn\s+shade\s*\(|@fragment/;
@@ -43,7 +52,7 @@ const PASS_HOOK = /(^|[^A-Za-z0-9_])fn\s+shade\s*\(|@fragment/;
 export function FramePass(props: FramePassProps) {
   if (props.file !== undefined) return written(props);
   const { at, prepass, ...sh } = props;
-  if (at !== undefined && at !== "before-tonemap" && at !== "after-tonemap") throw new TypeError(`FramePass: at is "before-tonemap" or "after-tonemap", got ${JSON.stringify(at)}`);
+  checkAt(at);
   if (prepass !== undefined && typeof prepass !== "boolean" && (typeof prepass !== "object" || prepass === null || Object.keys(prepass).some((k) => k !== "depth" && k !== "normal"))) throw new TypeError("FramePass: prepass is true or { depth, normal }");
   const spec = surfaceShader("FramePass", sh as Parameters<typeof surfaceShader>[1], PASS_HOOK, "fn shade(in: FullscreenVertexOutput) -> vec4<f32>, or its own @fragment");
   // its uniforms also as their own prop, keyed frame by frame (the spec is the first frame's)
@@ -57,7 +66,7 @@ function written(p: FramePassProps) {
   if (typeof file !== "string" || !file) throw new TypeError(`FramePass: file is a shader file, staticFile("shaders/x.wesl"), got ${JSON.stringify(file)}`);
   if (p.wesl !== undefined || p.wgsl !== undefined || p.prepass !== undefined) throw new TypeError("FramePass: a file is its own source and bindings: no wesl, wgsl or prepass beside it");
   if (frame !== undefined && (typeof frame !== "string" || !frame)) throw new TypeError(`FramePass: frame names the file's texture that reads the frame, got ${JSON.stringify(frame)}`);
-  if (at !== undefined && at !== "before-tonemap" && at !== "after-tonemap") throw new TypeError(`FramePass: at is "before-tonemap" or "after-tonemap", got ${JSON.stringify(at)}`);
+  checkAt(at);
   for (const [k, s] of Object.entries(samplers)) samplerSpec(`FramePass: sampler ${k}`, s);
   const shader = { file: assetPath(file), textures, samplers, uniforms, ...(frame ? { frame } : {}), ...(entry ? { entry } : {}), ...(at ? { at } : {}), ...(defs !== undefined ? { defs: shaderDefs("FramePass", defs) } : {}) };
   return node3d("FramePass", { shader, uniforms: JSON.stringify(uniforms) });

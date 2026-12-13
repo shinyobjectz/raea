@@ -1,5 +1,5 @@
-//! `media encode`: raw RGBA frames on stdin into an MP4 (docs/rune.feature R8a: a program that draws its own frames,
-//! raea-rune-host's UI as video, hands them to raea's encoder without linking it). A sound file is laid under the
+//! `media encode`: raw RGBA frames on stdin into an MP4 (a program that draws its own frames hands them to raea's
+//! encoder without linking it). A sound file is laid under the
 //! picture from 0 s, cut to the picture's length.
 
 use std::io::Read;

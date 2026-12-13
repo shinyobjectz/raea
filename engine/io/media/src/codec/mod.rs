@@ -83,8 +83,19 @@ impl Audio {
 
 pub trait VideoDecoder {
     fn info(&self) -> &Info;
-    /// The frame showing at `t` seconds: the latest frame with pts <= t (the first frame before it).
-    fn frame_at(&mut self, t: f64) -> R<Frame>;
+    /// The frame showing at `t` seconds: the latest frame with pts <= t (the first frame before it), as straight RGBA8,
+    /// or with `nv12` as NV12 (luma, then interleaved Cb Cr; display size; BT.709 limited range) in `Frame.rgba`, for
+    /// the GPU path: the platform's decoder hands its planes over, the portable ones interleave theirs, ffmpeg gives
+    /// its own (not RGBA converted back as BT.709: a BT.601 source came out ~19 luma levels off, B040).
+    fn frame(&mut self, t: f64, nv12: bool) -> R<Frame>;
+    /// The frame at `t` as RGBA (`frame`).
+    fn frame_at(&mut self, t: f64) -> R<Frame> {
+        self.frame(t, false)
+    }
+    /// The frame at `t` as NV12 (`frame`).
+    fn frame_nv12_at(&mut self, t: f64) -> R<Frame> {
+        self.frame(t, true)
+    }
     /// Which frame (its index in presentation order) shows at `t`, without decoding: the as-of lookup over the
     /// presentation times. A cache keyed by it can skip decoding frames it already holds. None if not known.
     fn index_at(&mut self, _t: f64) -> Option<usize> {
@@ -94,14 +105,6 @@ pub trait VideoDecoder {
     /// render decode groups of pictures in parallel (raea-render cpuview). None where the backend doesn't know them.
     fn keyframes(&self) -> Option<Vec<usize>> {
         None
-    }
-    /// The same frame as NV12 (luma, then interleaved Cb Cr; display size; BT.709 limited range) in `Frame.rgba`,
-    /// for the GPU path: the platform's decoder hands its planes over, the portable ones interleave theirs. The
-    /// default converts from RGBA on the CPU (the ffmpeg baseline).
-    fn frame_nv12_at(&mut self, t: f64) -> R<Frame> {
-        let f = self.frame_at(t)?;
-        let rgba = yuv::rgba_to_nv12(&f.rgba, f.width as usize, f.height as usize);
-        Ok(Frame { rgba, ..f })
     }
 }
 

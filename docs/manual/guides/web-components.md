@@ -81,7 +81,6 @@ else throws a SyntaxError, as Chrome's does.
 - A Range across wrapped lines is one rect, not one per line, and an inline element's `getClientRects()` is one rect
   too.
 - In a pass that draws no page (the sound pass, a 3D pre-pass) every read answers 0, and holds there are released.
-- Inside a `RuneLayer` in an app, `getBoundingClientRect` is zero.
 
 Measured against Chrome on snapcn's measuring components, `tools/bench/layout-reads/` in the repository is the harness that
 holds these to it ([#54](https://github.com/shinyobjectz/raea/issues/54)).

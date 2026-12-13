@@ -119,35 +119,29 @@ mkdir -p "$check/styled" && { echo 'import { css } from "./styles.gen";'; cat "$
 # styles.gen is compiled into the bundle, never written beside the edit: the render draws only if the compile ran
 (cd "$check/styled" && RAEA_NO_TREE=1 "$raea" render hello.tsx --frame 1 -o hello.png > render.log 2>&1 && [ -s hello.png ] && [ ! -e styles.gen.ts ]) \
   || { tail -20 "$check/styled/render.log" >&2; fail "the unpacked raea didn't compile styles.gen (or wrote it into the edit's folder)"; }
-# the app targets (docs/targets.feature T1c, T1e, T1f): an app importing react, @raea/ui and @raea/rune, bundled by the
-# release's own raea (no bun), checked headless on each target with one press: its frames, the press drawn (the
-# frame after it differs from the mount's) and an empty unmapped.json; filmed on native, an MP4
+# the app target (docs/targets.feature T1c, T1e, T1f): an app importing react and @raea/ui, bundled by the release's
+# own raea (no bun), checked headless with one press: its frames, and the press drawn (the frame after it differs from
+# the mount's)
 mkdir -p "$check/app"
 cat > "$check/app/app.tsx" <<'TSX'
 import { useState } from "react";
 import { emit } from "@raea/ui/wire";
-import { Spring, rune } from "@raea/rune";
 export default function App() {
   const [n, setN] = useState(0);
   const add = () => { setN(n + 1); emit("added", n + 1); };
   return (
     <div style={{ display: "flex", gap: 12, padding: 24, backgroundColor: "#111111", color: "#ffffff", fontSize: 24 }}>
-      <button data-testid="add" onClick={add} style={{ padding: 8, backgroundColor: "#2563eb", color: "#ffffff", borderRadius: 8 }} {...rune({ motion: Spring(0.3) })}>Add</button>
+      <button data-testid="add" onClick={add} style={{ padding: 8, backgroundColor: "#2563eb", color: "#ffffff", borderRadius: 8 }}>Add</button>
       <span data-testid="count">{"Count: " + n}</span>
     </div>
   );
 }
 TSX
 echo '[{"press": "add"}]' > "$check/app/steps.json"
-for t in web native; do
-  film=(); [ $t = native ] && film=(--video "$check/app/$t.mp4")
-  (cd "$check/app" && RAEA_NO_TREE=1 "$raea" app check app.tsx --target $t --script steps.json --png "out-$t" --size 480x200 "${film[@]+"${film[@]}"}" > "$t.log" 2>&1) || { tail -20 "$check/app/$t.log" >&2; fail "raea app check --target $t failed"; }
-  o=$check/app/out-$t
-  [ -s "$o/00-mount.png" ] && [ -s "$o/01-press-add.png" ] || fail "raea app check --target $t wrote no frames"
-  ! cmp -s "$o/00-mount.png" "$o/01-press-add.png" || fail "raea app check --target $t: the press didn't change the frame"
-  [ "$(tr -d ' \n' < "$o/unmapped.json")" = "[]" ] || fail "raea app check --target $t: unmapped.json isn't empty: $(head -c 300 "$o/unmapped.json")"
-done
-[ -s "$check/app/native.mp4" ] || { tail -5 "$check/app/native.log" >&2; fail "the native film wrote no MP4"; }
+(cd "$check/app" && RAEA_NO_TREE=1 "$raea" app check app.tsx --script steps.json --png out --size 480x200 > app.log 2>&1) || { tail -20 "$check/app/app.log" >&2; fail "raea app check failed"; }
+o=$check/app/out
+[ -s "$o/00-mount.png" ] && [ -s "$o/01-press-add.png" ] || fail "raea app check wrote no frames"
+! cmp -s "$o/00-mount.png" "$o/01-press-add.png" || fail "raea app check: the press didn't change the frame"
 fi
 # raea song on every platform (#43): the raea-perceive beside raea maps a 12 s drum loop at 120 BPM (perl writes it:
 # every runner has perl, Git's bash too) with the beat model the release ships, copied into a models folder of the

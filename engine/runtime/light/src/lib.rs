@@ -350,6 +350,13 @@ fn table(reports: &[Value]) -> String {
             let gi = g["gpu_ms_p50"].as_f64().map_or("-".to_string(), |x| format!("{:.2}", x + g["screen_ms_p50"].as_f64().unwrap_or(0.0)));
             let mb = v["cost"]["peak_footprint_mb"].as_f64().map_or("-".to_string(), |x| format!("{x:.0}"));
             s += &format!("{name:<18} {p:<9} {:>7} {:>7} {:>7} {:>8} {:>7} {:>8} {:>8} {gi:>8} {:>7} {mb:>8}\n", f("mean_stops"), f("bias_stops"), f("worst_tile_stops"), f("flicker_stops"), f("flicker_raw"), f("seconds_a_still"), ms("full"), f("rmse"));
+            // each pass's time (RAEA_BEVY_PASSES=1: raea's own passes by name beside Bevy's, renderer step 2), the most
+            // expensive first; "cpu" where wgpu has no timestamps inside passes (Metal), so they're encoding, not GPU, times
+            if let Some(ps) = v["cost"]["passes_ms"].as_array().filter(|a| !a.is_empty()) {
+                let clock = v["cost"]["passes_clock"].as_str().unwrap_or("").trim_start_matches("elapsed_");
+                let each: Vec<String> = ps.iter().filter_map(|x| Some(format!("{} {:.2}", x[0].as_str()?, x[1].as_f64()?))).collect();
+                s += &format!("{:<18} passes ms ({clock}): {}\n", "", each.join(", "));
+            }
         }
         if r["reference"]["made"] == json!(false) {
             s += &format!("{name:<18} (no reference: {})\n", r["reference"]["why"].as_str().unwrap_or(""));

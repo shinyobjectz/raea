@@ -118,8 +118,6 @@ export async function gatherSheets(): Promise<boolean> {
   return true;
 }
 
-type Win = { el: Element; normal: Record<string, unknown>; important: Record<string, unknown> };
-
 /** CSS's logical properties as the physical ones they are in a horizontal, left-to-right flow (the only writing mode
  *  the page lays out): `margin-block-end` is `margin-bottom`, `inline-size` is `width`. A two-sided one
  *  (`inset-inline: a b`) is its two sides. */

@@ -60,7 +60,6 @@ const LM_PER_W = 683;
 const EXPOSURE = Math.log2(683 / (1.2 * 2 ** 9.7));
 
 const srgb = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-const toHex = (c: number) => Math.round(Math.max(0, Math.min(1, c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055)) * 255).toString(16).padStart(2, "0");
 /** `#rrggbb` (sRGB) as linear RGB */
 function linear(hex: string | undefined, fallback = "#cccccc"): V3 {
   const h = (hex ?? fallback).replace("#", "");

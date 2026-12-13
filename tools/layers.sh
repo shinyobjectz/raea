@@ -1,8 +1,8 @@
 #!/bin/bash
 # The layers and Polylith roles of .moon/workspace.yml. Each crate and package has a moon.yml beside its manifest (copy a
-# neighbour's, set id and tags) naming its layer, role and visibility; moon reads the edges from Cargo.toml and
-# package.json and refuses a break of a tag's rule. It can't read a platform-specific Cargo dependency, so that edge goes
-# in the crate's moon.yml dependsOn, and this fails a Cargo path dependency missing from moon's graph.
+# neighbour's, set id and tags) naming its layer, role and visibility; moon reads the edges from the manifests and refuses
+# a break of a tag's rule. It can't read a platform-specific Cargo dependency, so that edge goes in the crate's moon.yml
+# dependsOn, and this fails a Cargo path dependency moon's graph misses, and a raea or @raea/<name> library with no exports.
 set -u; cd "$(dirname "$0")/.." || exit 2
 command -v moon >/dev/null || { echo "layers: moon isn't installed: install proto (https://moonrepo.dev/proto), then proto use"; exit 1; }
 missing=$(git ls-files --cached --others --exclude-standard -- '*Cargo.toml' '*package.json' ':!vendor/*' ':!*/vendor/*' ':!skills/*' \
@@ -27,4 +27,7 @@ bad and sys.exit("layers: these dependencies break .moon/workspace.yml tagRelati
 roles = {"project", "base", "brick", "transport"}
 odd = sorted(f"  {i} ({tags(t)})" for i, t in p.values() if len(t & roles) != 1 or not t & {"public", "private"})
 odd and sys.exit("layers: each project needs one role tag (project, base, brick or transport) and public or private:\n" + "\n".join(odd))
+bare = sorted(f"  {s}/package.json: {t}" for v in g["data"].values() if set(v["config"].get("tags") or []) & {"base", "brick"} for s in [v["source"]] if os.path.isfile(s + "/package.json") for j in [json.load(open(s + "/package.json"))] if re.match(r"raea$|@raea/", j.get("name", ""))
+              for t in ([f for f in j["exports"].values() if "*" not in f and not os.path.isfile(f"{s}/{f}")] if j.get("exports") else ["no exports"]))
+bare and sys.exit("layers: a library declares what it exports, each a file that exists (package.json exports):\n" + "\n".join(bare))
 print(f"layers: ok ({len(allowed)} rules, {len(p)} projects, {len(edges)} edges, each within its layer and role rules)")'

@@ -95,6 +95,11 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: if [ -n "$BASE" ]; then tools/check --base "$BASE"; else tools/check --all; fi
+      - name: a failed test gate's own output
+        # tools/check prints each failed test's name; why it failed is in the gate's log
+        if: failure()
+        run: |
+          for f in target/check/*-tests.json; do grep -q '"severity": "error"' "$f" && tail -n 700 "${f%.json}.log"; done; true
 
   cloud:
     # sdk/cloud's tests that need no container or farm (its npm test): the box server's pure parts and memory guard,

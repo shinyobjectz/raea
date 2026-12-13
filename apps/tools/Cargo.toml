@@ -4,7 +4,7 @@ version.workspace = true
 edition = "2024"
 license = "FSL-1.1-ALv2"
 publish = false
-description = "The `raea` verbs that run raea's model tools (sao, tokensynth, setup-audio, sounds, splat, song and gen) and the agent's hooks (`raea hook`)"
+description = "The `raea` verbs that run raea's model tools (sao, tokensynth, setup-audio, sounds, splat, song, gen and neural's MLX-DLSS) and the agent's hooks (`raea hook`)"
 
 [dependencies]
 raea-core-ease = { path = "../../engine/core/ease" }
@@ -20,6 +20,8 @@ raea-core-facts = { path = "../../engine/core/facts" }
 # the forma version the `forma` MCP server is pinned to (agent_mcp.rs; forma itself is fetched by npx, never linked)
 raea-app-forma = { path = "../../integrations/forma/crates/forma" }
 serde_json = "1"
+# `raea neural` (docs/raytracing.feature RT2): a render's frames read and written as PNG (neural.rs)
+image = { version = "0.25", default-features = false, features = ["png"] }
 # the command line's flags
 raea-core-args = { path = "../../engine/core/args" }
 raea-runtime-export = { path = "../../engine/runtime/export" }

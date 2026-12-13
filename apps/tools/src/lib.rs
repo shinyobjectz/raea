@@ -4,6 +4,7 @@
 //! made.app, fal, Replicate, OpenRouter, Modal and ComfyUI, with sao as the local model: apps/tools/src/generate.rs), and an agent's hooks (`raea hook`).
 
 pub mod generate;
+pub mod neural;
 /// `raea make motion` and `raea setup motion`: body motion made by Kimodo, on MLX on a Mac, on PyTorch elsewhere (integrations/character/crates/motion)
 pub use raea_app_motion as motion;
 pub mod song;

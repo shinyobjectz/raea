@@ -22,7 +22,6 @@ members = [
     "engine/runtime/bevy-plugins",
     "apps/bundle",
     "apps/cli",
-    "engine/runtime/neural",
     "engine/runtime/light",
     "engine/runtime/native",
     "engine/io/npm",

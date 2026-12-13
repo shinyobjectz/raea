@@ -7,9 +7,8 @@ use std::path::{Path, PathBuf};
 use raea_core_args::flag;
 use raea_runtime_react::scene::{self as motion, *};
 use raea_runtime_export::*;
-use raea_app_tools as tools;
+use raea_app_tools::{self as tools, neural};
 use serde_json::json;
-use raea_neural as neural;
 use raea_light as light;
 
 mod cli;

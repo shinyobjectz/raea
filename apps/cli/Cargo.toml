@@ -49,8 +49,6 @@ raea-io-npm = { path = "../../engine/io/npm" }
 wsx = { path = "../../engine/runtime/sandbox/wsx" }
 serde = "1"
 serde_json = "1"
-# `raea neural` (docs/raytracing.feature RT2)
-raea-neural = { path = "../../engine/runtime/neural" }
 # `raea light check` (docs/realism.feature LT1)
 raea-light = { path = "../../engine/runtime/light" }
 # `raea fix`: a problem looked up in raea's own fixes and the library of community ones the release ships

@@ -47,4 +47,5 @@ dated-comment	577
 # crates-9a: raea-sys-filters is raea-sys-page's filters module (118 -> 117 crates); hand-written lines unchanged, dated-comment set to the 577 measured.
 # hand-written-lines -3 (crates-9b): raea-io-clef is raea-sys-fingerprint's critic module (117 -> 116 crates), its lib.rs gone.
 # crates-9c: raea-runtime-gpuframe is raea-runtime-view's gpuframe module (116 -> 115 crates); hand-written lines unchanged.
+# crates-9d: raea-neural is raea-app-tools' neural module (115 -> 114 crates); hand-written lines unchanged.
 hand-written-lines	428167

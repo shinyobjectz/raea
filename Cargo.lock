@@ -13715,6 +13715,7 @@ name = "raea-app-tools"
 version = "0.2.0"
 dependencies = [
  "dunce",
+ "image",
  "raea-app-forma",
  "raea-app-motion",
  "raea-core-args",
@@ -13933,7 +13934,6 @@ dependencies = [
  "raea-io-trace",
  "raea-light",
  "raea-native",
- "raea-neural",
  "raea-render",
  "raea-runtime-bundle",
  "raea-runtime-export",
@@ -14239,14 +14239,6 @@ dependencies = [
  "sha2 0.10.9",
  "url",
  "v8",
-]
-
-[[package]]
-name = "raea-neural"
-version = "0.2.0"
-dependencies = [
- "image",
- "raea-core-args",
 ]
 
 [[package]]

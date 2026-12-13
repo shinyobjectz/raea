@@ -3,7 +3,10 @@ import assert from "node:assert/strict"
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import os from "node:os"
 import path from "node:path"
-import { main, readWords, wordsAt } from "../server/words.ts"
+import { main, readWords, split, wordsAt } from "../server/words.ts"
+
+// two words the farm handed back as one are one each, sharing its time by their lengths
+assert.deepEqual(split([{ text: "for $60", start: 1, end: 2 }]), [{ text: "for", start: 1, end: 1.5 }, { text: "$60", start: 1.5, end: 2 }])
 
 const dir = mkdtempSync(path.join(os.tmpdir(), "words-at-"))
 try {

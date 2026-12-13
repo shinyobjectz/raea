@@ -1,7 +1,7 @@
 // What a check reads that costs (raea/check's Need: words, levels, scene, sheet), got once a file and kept beside it
-// (docs/goal.feature MK30). On a raea cloud box the farm hears and sees (RAEA_CLOUD_GPU_URL: POST /v1/words, Whisper
-// large-v3; POST /v1/scene, people, faces, things and words in the shot); elsewhere raea's own `raea words` hears, and a
-// need nothing here can meet throws `Unmet`, which makes its check wait and say why, as a render need does.
+// (docs/goal.feature MK30). `raea words` hears (on a raea cloud box the farm's Whisper, through the box's own `raea`),
+// and the farm sees (RAEA_CLOUD_GPU_URL: POST /v1/scene, people, faces, things and words in the shot). A need nothing
+// here can meet throws `Unmet`, which makes its check wait and say why, as a render need does.
 import { spawnSync } from "node:child_process"
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs"
 import os from "node:os"
@@ -107,22 +107,6 @@ export function levels(file: string, a = 0, b?: number): Levels {
   }
 }
 
-/** Whisper sometimes hands back two words as one ("for $60"): one word each, sharing its time by their lengths */
-export function split(ws: Word[]): Word[] {
-  return ws.flatMap((w) => {
-    const parts = w.text.split(/\s+/).filter(Boolean)
-    if (parts.length < 2) return [w]
-    const total = parts.reduce((n, p) => n + p.length, 0)
-    let t = w.start
-    return parts.map((p) => {
-      const d = ((w.end - w.start) * p.length) / total
-      const x = { text: p, start: t, end: t + d }
-      t += d
-      return x
-    })
-  })
-}
-
 /** a words.json as raea writes it ([{text, start_ms, end_ms}], or {words: [...]}, or seconds) */
 export function readWords(file: string): Word[] {
   const raw = JSON.parse(readFileSync(file, "utf8")) as unknown
@@ -137,7 +121,6 @@ export function readWords(file: string): Word[] {
     .filter((w) => w.text && Number.isFinite(w.start))
 }
 
-const asRaea = (ws: Word[]) => ws.map((w) => ({ text: w.text, start_ms: Math.round(w.start * 1000), end_ms: Math.round(w.end * 1000) }))
 /** the farm's answer: its status and body */
 export type Answer = { status: number; ok: boolean; text: string }
 /** how a POST is sent: fetch where there is one (Node, Bun, a test's stand-in), else curl (raea's own engine has no
@@ -187,8 +170,9 @@ async function post(route: string, body: Uint8Array | string, type: string): Pro
 /** the first line a program said, its usage or REFUSED head cut to what it's about */
 const firstLine = (s: string | null | undefined) => (s ?? "").split("\n").map((l) => l.trim()).find(Boolean)?.slice(0, 160) ?? ""
 
-/** what a file says, word by word: its words.json beside it when no older than it, else heard (the farm's Whisper on a
- *  box, `raea words` elsewhere) and written there */
+/** what a file says, word by word: its words.json beside it when no older than it, else heard by `raea words` and
+ *  written there. On a raea cloud box that is the box's own `raea` (sdk/cloud server/words.ts, the farm's Whisper), not
+ *  the binary this runs beside, whose transcriber is the Mac's */
 export async function words(file: string, anyAge = false): Promise<Word[]> {
   const kept = anyAge ? [`${stem(file)}.words.json`, `${file}.words.json`].find(existsSync) : freshBeside(file, "words.json")
   if (kept) return readWords(kept)
@@ -196,29 +180,9 @@ export async function words(file: string, anyAge = false): Promise<Word[]> {
   // say, never and CTA rules waited on a transcript `raea words` refused to make)
   if (audible(file) === false) return []
   const out = `${stem(file)}.words.json`
-  if (!farm()) {
-    const r = spawnSync(RAEA, ["words", file, "-o", out], { encoding: "utf8" })
-    if (r.status !== 0 || !existsSync(out)) throw new Unmet(`no transcript of ${path.basename(file)}: \`raea words\` couldn't hear it here (${firstLine(r.stderr || r.stdout) || `exit ${r.status}`})`)
-    return readWords(out)
-  }
-  const len = seconds(file) ?? 0
-  const dir = mkdtempSync(path.join(os.tmpdir(), "raea-words-"))
-  try {
-    const heard: Word[] = []
-    for (let at = 0; at < len; at += 600) {
-      const mp3 = path.join(dir, `p${at}.mp3`)
-      ffmpeg(["-v", "error", "-y", "-ss", String(at), "-t", "600", "-i", file, "-vn", "-ac", "1", "-ar", "16000", "-b:a", "32k", mp3])
-      if (!existsSync(mp3)) throw new Unmet(`${path.basename(file)} has no sound to hear`)
-      const r = await post("/v1/words", readFileSync(mp3), "audio/mpeg")
-      if (!r.ok) throw new Unmet(`the farm hears no words (POST /v1/words: ${r.status})`)
-      const b = JSON.parse(r.text) as { words: Word[] }
-      heard.push(...split(b.words).map((w) => ({ text: w.text, start: at + w.start, end: at + w.end })))
-    }
-    writeFileSync(out, `${JSON.stringify(asRaea(heard))}\n`)
-    return heard
-  } finally {
-    rmSync(dir, { recursive: true, force: true })
-  }
+  const r = spawnSync(farm() ? "raea" : RAEA, ["words", file, "-o", out], { encoding: "utf8" })
+  if (r.status !== 0 || !existsSync(out)) throw new Unmet(`no transcript of ${path.basename(file)}: \`raea words\` couldn't hear it here (${firstLine(r.stderr || r.stdout) || `exit ${r.status}`})`)
+  return readWords(out)
 }
 
 /** frames read a second for the scene, and the width they're read at (places are in shares of the picture) */

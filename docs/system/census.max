@@ -18,10 +18,11 @@
 # Raised by 24 (realistic-msaa, B052): a camera with SSAO or TAA keeps MSAA off, and its test.
 # Raised by 69 (light-max): a light-check scene's "max" (the most a path may be from the reference) and the bench's colors scene, which fails on a path tracer drawing surfaces with other surfaces' materials.
 # hand-written-lines +6: tools/skills.sh's sources_exist, shared by the release's check and each PR's check-gen (B053).
+# Lowered by 81 (reduce-batch9): dom-tree's selector engine folded into @raea/ui's (sdk/ui/src/selectors.ts), and goal's copy of the box's transcript client deleted (it hears through `raea words`).
 env-read	667
 swallowed-error	940
 sleep	156
 disabled-test	21
 type-escape	272
 dated-comment	578
-hand-written-lines	427779
+hand-written-lines	427698

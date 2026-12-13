@@ -479,8 +479,8 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
     Scenario: MK37. The box's checks are packs: words, sound, frames, place
       Given sdk/cloud/server's words.ts compare, sound.ts, frames.ts and place.ts (raea #267)
       Then they are packs in sdk/goal/src/packs/, with their tests (made-up takes; scene reads of three interview
-        frames, boxes only), and the box keeps only `raea words FILE` and the farm's services the runner calls for a
-        need (POST /v1/words, /v1/scene; through fetch under node, through curl on raea's engine)
+        frames, boxes only), and the box keeps only `raea words FILE`, which the runner hears through, and the farm's
+        service the runner calls for a need (POST /v1/scene; through fetch under node, through curl on raea's engine)
       And `raea frames place TAKE` is `raea make place TAKE`, and `raea words FILE` (a transcript, not a check) stays
       And `raea words check`, `raea frames check` and `raea sound check` are gone
 

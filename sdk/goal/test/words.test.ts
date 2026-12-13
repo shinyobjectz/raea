@@ -1,11 +1,10 @@
 import { test } from "bun:test"
 import { compare, fades, norm } from "../src/packs/words.ts"
-import { split } from "../src/media.ts"
 
 test("the words pack's measures", async () => {
   // raea words (server/words.ts) offline: a word cut short is an error, words after a cut missing, the same words pass,
   // a different word a warning, a crossfade dip inside a word found, a word on the first frame flagged only when the
-  // sound is already at speech level there, and two words handed back as one split. Run: node test/words.ts
+  // sound is already at speech level there. Run: node test/words.ts
   const w = (t: string, s: number, e: number) => ({ text: t, start: s, end: e })
   const ok = (c: boolean, m: string) => { if (!c) { console.log("not ok", m); process.exitCode = 1 } else console.log("ok", m) }
   ok(norm("$1,000.") === "1000", "norm money")
@@ -23,6 +22,4 @@ test("the words pack's measures", async () => {
   ok(!fades(Array.from({ length: 200 }, (_, i) => (i >= 60 && i < 80 ? -40 : -20)), hw, 2).some((x) => x.kind === "faded"), "a word trailing off to its end is not a fade")
   ok(fades(Array(200).fill(-20), [w("Hi", 0.0, 0.3), ...hw.slice(1)], 2).some((x) => x.kind === "edge"), "a word on the first frame is flagged when the sound is loud there")
   ok(!fades([-60, -60, -60, ...Array(197).fill(-20)], [w("Hi", 0.0, 0.3), ...hw.slice(1)], 2).some((x) => x.kind === "edge"), "Whisper putting a word at 0 over silence is not")
-  ok(split([w("for $60", 1, 2)]).map((x) => x.text).join("|") === "for|$60", "two words handed back as one are split")
-
 })

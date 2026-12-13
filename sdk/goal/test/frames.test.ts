@@ -76,6 +76,27 @@ test("a file with no sound track has no words, so the brief's lines are read off
   assert.deepEqual(await words(f), [])
 })
 
+test.skipIf(process.platform === "win32")("with a farm set, a file is heard by the box's own `raea words`", async () => {
+  const { words } = await import("../src/media.ts")
+  const { chmodSync, mkdtempSync, writeFileSync } = await import("node:fs")
+  const dir = mkdtempSync(`${(await import("node:os")).tmpdir()}/heard-`)
+  // the box's `raea` (sdk/cloud image/raea.sh sends `words` to server/words.ts), stood in for: FILE -o OUT
+  writeFileSync(`${dir}/raea`, `#!/bin/sh\n[ "$1" = words ] && echo '[{"text":"hi","start_ms":250,"end_ms":500}]' > "$4"\n`)
+  chmodSync(`${dir}/raea`, 0o755)
+  writeFileSync(`${dir}/take.mp4`, "no probe reads this, so it isn't known to be silent")
+  const env = process.env
+  const was = { PATH: env.PATH, url: env.RAEA_CLOUD_GPU_URL }
+  env.PATH = `${dir}:${was.PATH}`
+  env.RAEA_CLOUD_GPU_URL = "http://127.0.0.1:9"
+  try {
+    assert.deepEqual(await words(`${dir}/take.mp4`), [{ text: "hi", start: 0.25, end: 0.5 }])
+  } finally {
+    env.PATH = was.PATH
+    if (was.url === undefined) delete env.RAEA_CLOUD_GPU_URL
+    else env.RAEA_CLOUD_GPU_URL = was.url
+  }
+})
+
 test("a face at the top edge that lost only its forehead isn't cut; one that lost its eyes is (12-05, run 35 client D)", () => {
   // the reader's boxes in a 540x960 scene, two a second for 1.5 s: the speaker's head cut above the brows reads 1.05-1.07
   // tall for its width (a whole face reads 1.4); a box half that tall has lost the eyes

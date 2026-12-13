@@ -221,6 +221,9 @@ Feature: Layout reads: a composition measures its text and layout as Chrome does
           nodeName, textContent, the siblings and parentElement. Elements also get localName, childElementCount,
           innerText, hasChildNodes, getElementsByTagName and getElementsByClassName. The selectors also cover *,
           :only-child and [attr~= ^= $= *=], and comma lists.
+        - The selectors are parsed and matched by @raea/ui's engine (sdk/ui/src/selectors.ts, the page's own), over this
+          tree: with it come the sibling combinators, :is(), :where(), :has(), :scope, :nth-last-child() and
+          :first-of-type and :last-of-type. A pseudo-class of an element's state (:hover) throws.
         - An attribute is read from the committed props: class from className, for from htmlFor, style as text.
           A <text> holding a single string keeps it in its props, and textContent reads it there.
         - `el.id` is the element's id attribute, as on the web. bevy-react kept its reconciler id in `id`, which

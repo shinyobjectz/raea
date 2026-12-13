@@ -53,6 +53,8 @@ describe("P18 DOM surface", () => {
     expect(g.document.body.contains(ref)).toBe(true);
     expect(g.document.querySelector("#root > #app ul > li + li").getAttribute("data-testid")).toBe("y");
     expect(ref.matches("ul[role=listbox]")).toBe(true);
+    // what isn't a selector is refused (reading on from a stray character never ended)
+    for (const bad of ["", "li)", "li[x]b", "li,", "\\"]) expect(() => ref.querySelector(bad)).toThrow(SyntaxError);
     // setAttribute goes to the host as a prop
     ref.setAttribute("data-state", "open");
     g.__flushTest?.();

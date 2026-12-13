@@ -14922,7 +14922,6 @@ dependencies = [
  "raea-zoo",
  "rayon",
  "rusqlite",
- "rustfft",
  "serde",
  "serde_json",
  "tokenizers",

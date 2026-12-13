@@ -2,7 +2,7 @@
 # the development project), and `tools/check` runs them: the gates whose inputs a change touches, or --all. Each task
 # runs its script through `tools/check --gate NAME`, which turns the script's output into findings (raea check's shape)
 # and keeps them in target/check/NAME.json, so moon's cache gives a passing gate's warnings back without running it.
-#   --warn    the gate only warns, failing or not (step 7.3 of the plan flips each to failing)
+# Every gate fails on what it finds (none only warns).
 #   --tests   a test runner: its failed tests are the findings
 # A gate stays only while it has caught a real break or guards a register row (docs/system/broken.tsv); an exception
 # to a gate is a register row, and a ratchet's number stays beside its script.
@@ -119,12 +119,12 @@ tasks:
     outputs: ["target/check/skills.json"]
   windows-paths:
     description: "no std canonicalize and no home folder read from HOME alone, the two ways raea broke on Windows"
-    command: "tools/check --gate windows-paths --warn -- bash tools/windows-paths.sh"
+    command: "tools/check --gate windows-paths -- bash tools/windows-paths.sh"
     inputs: ["**/*.rs", "tools/windows-paths.sh"]
     outputs: ["target/check/windows-paths.json"]
   denied:
     description: "no other business's Sprites org or retired machine is named outside the private list that denies them"
-    command: "tools/check --gate denied --warn -- bash tools/denied.sh"
+    command: "tools/check --gate denied -- bash tools/denied.sh"
     inputs: ["**/*"]
     outputs: ["target/check/denied.json"]
   sdk-packages:

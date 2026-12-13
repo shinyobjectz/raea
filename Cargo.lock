@@ -14340,6 +14340,7 @@ name = "raea-notice-bench"
 version = "0.1.0"
 dependencies = [
  "bevy",
+ "dunce",
  "raea-app-scene",
  "raea-core-args",
  "raea-core-scene",

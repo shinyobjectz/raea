@@ -124,7 +124,8 @@ read, once; such a copy is tied to this raea's version of the shader. To change 
 
 ## Measuring a pass
 
-`RAEA_BEVY_PASSES=1` times every pass by name into the run's trace (raea's own as `raea/framepass_after_main`,
-`raea/gi`, `raea/fog_half`). `raea light check SCENES.json -o DIR` prints the same per path in its report
+`RAEA_BEVY_PASSES=1` times every pass by name into the run's trace: the built-ins by theirs (`ssao`, `bloom`,
+`raea/gi`, `raea/fog_half`) and each of yours as `raea/pass/NAME`. Name a pass with `<FramePass name="crease">` or
+`tslPass(node, { name: "crease" })`; one with no name is timed by its slot and place (`raea/pass/after_main_1`). `raea light check SCENES.json -o DIR` prints the same per path in its report
 (`passes ms (gpu): ...`) beside its distance from the path-traced reference, so a pass is judged by what it costs and
 how close it brings the frame to the truth.

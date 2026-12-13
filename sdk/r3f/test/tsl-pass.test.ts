@@ -6,8 +6,16 @@ import { valid } from "./wgsl-pass";
 import { Fn, uv, vec3, vec4, uniform, mix, float, positionWorld, mat4 } from "three/tsl";
 import * as THREE from "three";
 import { tslPass, frame, sceneDepth, sceneNormal } from "../src";
+import { FramePass } from "../../render/src/3d/framepass";
 
 describe("tslPass", () => {
+  test("a pass named for the run's pass timings keeps its name, and a bad one is refused", () => {
+    const p = tslPass(Fn(() => frame(uv()))(), { at: "after-main", name: "crease" });
+    expect(p.name).toBe("crease");
+    expect(() => FramePass({ ...p, name: "a b" })).toThrow(/name is letters/);
+    expect(() => FramePass(p)).not.toThrow();
+  });
+
   test("a lighting pass on the lit frame: frame, depth and normal, a uniform, the after-main slot", () => {
     const strength = uniform(0.5);
     const tint = uniform(new THREE.Color(1, 0.5, 0.25));

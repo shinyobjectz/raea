@@ -51,3 +51,16 @@ fn an_inline_pass_follows_its_uniforms_frame_by_frame() {
 }
 
 raea_sys_frame::plugin_test!(true, raea_sys_frame::install, install);
+
+#[test]
+fn each_pass_is_timed_by_its_own_name() {
+    // renderer step 2: a project's passes are timed one by one (raea/pass/NAME), as the built-ins are; one with no
+    // name is its slot's and its place among that slot's passes
+    let mut world = World::new();
+    let cam = world.spawn_empty().id();
+    let p = |at, name: &str| Pass { name: name.into(), shader: 0, at, prepass: false, slots: [Vec4::ZERO; SLOTS], textures: vec![], array: None, written: None, inline: None };
+    put(&mut world, cam, vec![p(At::AfterMain, ""), p(At::AfterMain, "crease"), p(At::AfterTonemap, ""), p(At::AfterMain, "")]);
+    let names: Vec<String> = world.get::<FramePasses>(cam).unwrap().0.iter().map(|x| x.name.clone()).collect();
+    assert_eq!(names, ["after_main_1", "crease", "after_tonemap_1", "after_main_3"]);
+}
+

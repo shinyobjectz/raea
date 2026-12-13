@@ -56,6 +56,8 @@ pub enum At {
 /// One pass, built.
 #[derive(Clone, Debug)]
 pub struct Pass {
+    /// its name in the run's pass timings (raea/pass/NAME): the <FramePass name>, else its slot and place there
+    pub name: String,
     pub shader: u128,
     pub at: At,
     pub prepass: bool,
@@ -171,7 +173,7 @@ pub fn build(world: &mut World, v: &Value, mut image: impl FnMut(&mut World, &Va
     };
     if o.contains_key("file") {
         let (shader, w) = written::build(world, o, &mut image)?;
-        return Ok(Pass { shader, at, prepass: false, slots: [Vec4::ZERO; SLOTS], textures: vec![], array: None, written: Some(w), inline: None });
+        return Ok(Pass { name: name(o), shader, at, prepass: false, slots: [Vec4::ZERO; SLOTS], textures: vec![], array: None, written: Some(w), inline: None });
     }
     let ins = Inputs::read(world, o, "a frame pass", &mut image)?;
     if !(ins.src.contains("@fragment") || defines(&ins.src, "shade")) {
@@ -186,12 +188,26 @@ pub fn build(world: &mut World, v: &Value, mut image: impl FnMut(&mut World, &Va
     let (names, tnames) = ins.names();
     let shader = register(world, module(&ins.src, &names, &tnames, ins.array.as_ref().map(|a| a.0.as_str()), prepass), &ins.defs, "raea frame pass", "raea_sys_framepass");
     let inline = Some(Inline::new(names));
-    Ok(Pass { shader, at, prepass, slots: ins.slots(), textures: ins.textures.into_iter().map(|t| t.1).collect(), array: ins.array.map(|a| a.1), written: None, inline })
+    Ok(Pass { name: name(o), shader, at, prepass, slots: ins.slots(), textures: ins.textures.into_iter().map(|t| t.1).collect(), array: ins.array.map(|a| a.1), written: None, inline })
+}
+
+/// A pass's <FramePass name>, empty when it has none (`put` names it by its slot and place)
+fn name(o: &serde_json::Map<String, Value>) -> String {
+    o.get("name").and_then(Value::as_str).unwrap_or_default().to_string()
 }
 
 /// The passes onto a camera: with a prepass, its depth and normal prepasses on and its multisampling off (a
 /// multisampled prepass texture is another binding type).
-pub fn put(world: &mut World, cam: Entity, passes: Vec<Pass>) {
+pub fn put(world: &mut World, cam: Entity, mut passes: Vec<Pass>) {
+    // each timed as its own pass (renderer step 2): one with no name is its slot's and its place among that slot's
+    let mut seen: std::collections::HashMap<At, usize> = std::collections::HashMap::new();
+    for p in passes.iter_mut() {
+        let k = seen.entry(p.at).or_default();
+        *k += 1;
+        if p.name.is_empty() {
+            p.name = format!("{}_{k}", ["after_main", "before_tonemap", "after_tonemap"][p.at as usize]);
+        }
+    }
     let mut e = world.entity_mut(cam);
     if passes.iter().any(|p| p.prepass) {
         // PrepassRead: msaa_for_3d turned a video's MSAA back on under the pass, refused at its third frame (as #159)
@@ -367,7 +383,11 @@ fn draw<const AT: u8>(view: Views<'_, '_>, p: Option<Res<Pipelines>>, cache: Res
                 let sampler = |n: &str| p.samplers.get(&(pass.shader, n.to_string())).cloned();
                 // over the whole texture, as it reads its frame binding by its own uv: it has no frame() to map
                 if let Some(group) = written::group(ctx.render_device(), &cache.get_bind_group_layout(layout), w, post.source, &images, sampler) {
+                    let one = rec.as_deref().map(|r| r.time_span(ctx.command_encoder(), format!("raea/pass/{}", pass.name)));
                     blit(&mut ctx, post.destination, rp, &group, None);
+                    if let Some(s) = one {
+                        s.end(ctx.command_encoder());
+                    }
                 }
                 continue;
             }
@@ -438,7 +458,11 @@ fn draw<const AT: u8>(view: Views<'_, '_>, p: Option<Res<Pipelines>>, cache: Res
                     )),
                 )
             };
+            let one = rec.as_deref().map(|r| r.time_span(ctx.command_encoder(), format!("raea/pass/{}", pass.name)));
             blit(&mut ctx, post.destination, rp, &group, port.map(|p| p.0));
+            if let Some(s) = one {
+                s.end(ctx.command_encoder());
+            }
         }
     })();
     if let Some(s) = span {

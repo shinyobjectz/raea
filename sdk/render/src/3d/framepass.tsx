@@ -35,11 +35,17 @@ export interface FramePassProps {
   at?: FramePassAt;
   /** the camera's depth and normal prepasses, for depth(uv) and normal(uv) (turns its multisampling off) */
   prepass?: boolean | { depth?: boolean; normal?: boolean };
+  /** its name in the run's pass timings, `raea/pass/NAME` beside raea's built-in passes (RAEA_STATS=bevy_passes, the
+   * light check's passes_ms); by default its slot and place there, "after_main_1" */
+  name?: string;
 }
 
 /** A frame pass's slot (raea-sys-framepass At) */
 export type FramePassAt = "after-main" | "before-tonemap" | "after-tonemap";
 const SLOTS: FramePassAt[] = ["after-main", "before-tonemap", "after-tonemap"];
+function checkName(name: unknown) {
+  if (name !== undefined && (typeof name !== "string" || !/^[A-Za-z0-9_-]+$/.test(name))) throw new TypeError(`FramePass: name is letters, digits, _ and -, got ${JSON.stringify(name)}`);
+}
 function checkAt(at: unknown) {
   if (at !== undefined && !SLOTS.includes(at as FramePassAt)) throw new TypeError(`FramePass: at is ${SLOTS.map((s) => `"${s}"`).join(", ")}, got ${JSON.stringify(at)}`);
 }
@@ -51,23 +57,25 @@ const PASS_HOOK = /(^|[^A-Za-z0-9_])fn\s+shade\s*\(|@fragment/;
  * @bevy raea_sys_framepass::FramePasses */
 export function FramePass(props: FramePassProps) {
   if (props.file !== undefined) return written(props);
-  const { at, prepass, ...sh } = props;
+  const { at, prepass, name, ...sh } = props;
   checkAt(at);
+  checkName(name);
   if (prepass !== undefined && typeof prepass !== "boolean" && (typeof prepass !== "object" || prepass === null || Object.keys(prepass).some((k) => k !== "depth" && k !== "normal"))) throw new TypeError("FramePass: prepass is true or { depth, normal }");
   const spec = surfaceShader("FramePass", sh as Parameters<typeof surfaceShader>[1], PASS_HOOK, "fn shade(in: FullscreenVertexOutput) -> vec4<f32>, or its own @fragment");
   // its uniforms also as their own prop, keyed frame by frame (the spec is the first frame's)
-  return node3d("FramePass", { shader: { ...spec, ...(at ? { at } : {}), ...(prepass !== undefined ? { prepass } : {}) }, uniforms: JSON.stringify(spec.uniforms ?? {}) });
+  return node3d("FramePass", { shader: { ...spec, ...(at ? { at } : {}), ...(prepass !== undefined ? { prepass } : {}), ...(name ? { name } : {}) }, uniforms: JSON.stringify(spec.uniforms ?? {}) });
 }
 
 /** A pass as written (raea-sys-framepass written.rs): its file, the texture that reads the frame, its images,
  * samplers and uniforms; its uniforms also as their own prop, keyed frame by frame. */
 function written(p: FramePassProps) {
-  const { file, frame, entry, textures = {}, samplers = {}, uniforms = {}, defs, at } = p;
+  const { file, frame, entry, textures = {}, samplers = {}, uniforms = {}, defs, at, name } = p;
   if (typeof file !== "string" || !file) throw new TypeError(`FramePass: file is a shader file, staticFile("shaders/x.wesl"), got ${JSON.stringify(file)}`);
   if (p.wesl !== undefined || p.wgsl !== undefined || p.prepass !== undefined) throw new TypeError("FramePass: a file is its own source and bindings: no wesl, wgsl or prepass beside it");
   if (frame !== undefined && (typeof frame !== "string" || !frame)) throw new TypeError(`FramePass: frame names the file's texture that reads the frame, got ${JSON.stringify(frame)}`);
   checkAt(at);
+  checkName(name);
   for (const [k, s] of Object.entries(samplers)) samplerSpec(`FramePass: sampler ${k}`, s);
-  const shader = { file: assetPath(file), textures, samplers, uniforms, ...(frame ? { frame } : {}), ...(entry ? { entry } : {}), ...(at ? { at } : {}), ...(defs !== undefined ? { defs: shaderDefs("FramePass", defs) } : {}) };
+  const shader = { file: assetPath(file), textures, samplers, uniforms, ...(frame ? { frame } : {}), ...(entry ? { entry } : {}), ...(at ? { at } : {}), ...(name ? { name } : {}), ...(defs !== undefined ? { defs: shaderDefs("FramePass", defs) } : {}) };
   return node3d("FramePass", { shader, uniforms: JSON.stringify(uniforms) });
 }

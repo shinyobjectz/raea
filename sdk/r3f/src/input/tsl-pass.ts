@@ -39,6 +39,8 @@ export interface TslPass {
   uniforms?: Record<string, number | number[]>;
   prepass?: { depth?: boolean; normal?: boolean };
   at?: FramePassAt;
+  /** its name in the run's pass timings (<FramePass name>) */
+  name?: string;
 }
 
 // a quad for the builder to compile the graph on: a frame pass has no mesh of its own, and only its uv is read
@@ -49,7 +51,7 @@ const materials = new WeakMap<object, InstanceType<typeof MeshBasicNodeMaterial>
 
 /** A TSL node (a vec4 colour, or a vec3 drawn opaque) as <FramePass> props: `<FramePass {...tslPass(node)} />`.
  *  Call it each frame with the same node: its uniforms' values are read each call. */
-export function tslPass(node: Node, opts: { at?: FramePassAt } = {}): TslPass {
+export function tslPass(node: Node, opts: { at?: FramePassAt; name?: string } = {}): TslPass {
   if (!(node as { isNode?: boolean } | null)?.isNode) throw new TypeError("tslPass: a TSL node for the pixel's colour (a vec4, or a vec3), e.g. Fn(() => frame(uv()))()");
   let m = materials.get(node);
   if (!m) {
@@ -81,6 +83,7 @@ export function tslPass(node: Node, opts: { at?: FramePassAt } = {}): TslPass {
     ...(read.length ? { uniforms: Object.fromEntries(read.map((u) => [u.name, u.value.length === 1 ? u.value[0] : u.value])) } : {}),
     ...(depth || normal ? { prepass: { ...(depth ? { depth: true } : {}), ...(normal ? { normal: true } : {}) } } : {}),
     ...(opts.at ? { at: opts.at } : {}),
+    ...(opts.name ? { name: opts.name } : {}),
   };
 }
 

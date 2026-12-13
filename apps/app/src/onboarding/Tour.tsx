@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react"
 import { motion, useReducedMotion } from "motion/react"
 import { Tooltip } from "radix-ui"
 import Close from "~icons/solar/close-linear"
-import { WEB } from "@/host"
 import { IconButton } from "@/ui/primitives"
 import { welcomeToCommunity } from "./Community"
 
@@ -24,7 +23,7 @@ let ready: Promise<boolean> | null = null
 /** whether the film is published: its metadata loads (a video element needs no CORS, as a fetch would) */
 export function tourReady(): Promise<boolean> {
   return (ready ??= new Promise<boolean>((done) => {
-    if (WEB || typeof document === "undefined") return done(false)
+    if (typeof document === "undefined") return done(false)
     const v = document.createElement("video")
     const end = (ok: boolean) => (clearTimeout(timer), v.removeAttribute("src"), v.load(), done(ok))
     const timer = setTimeout(() => end(false), 8000)
@@ -44,7 +43,6 @@ export function useTourReady(): boolean {
 /** A new install just landed in the app: the tour, once, then raea's Discord (or the Discord alone, when this computer
  *  has seen the tour or the film isn't published) */
 export function welcome() {
-  if (WEB) return
   if (offered()) return welcomeToCommunity()
   void tourReady().then((ok) => (ok ? (remember(), window.dispatchEvent(new CustomEvent(EVENT, { detail: { first: true } }))) : welcomeToCommunity()))
 }
@@ -83,7 +81,7 @@ export function Tour() {
   useEffect(() => {
     if (open) void video.current?.play().catch(() => {})
   }, [open])
-  if (!open || WEB) return null
+  if (!open) return null
 
   const close = () => {
     video.current?.pause()

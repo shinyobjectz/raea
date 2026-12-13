@@ -177,7 +177,7 @@ Feature: Index: every picture and video you have, searchable in minutes (0.1.5)
     Scenario: IX10. Free keeps the index on the Mac; Pro and Team also keep it in raea's cloud
       Then on Free every source is indexed and searched on the Mac, and nothing leaves it (Libraries' local index)
       And on Pro and Team the index (vectors, thumbnails, the words and labels, never the media) also goes to raea's
-        cloud through raea-api, so the library is searchable from raea.io, the iPad and the account's other Macs; a
+        cloud through raea-api, so the library is searchable from raea.io and the account's other Macs; a
         Team's workspace index is shared by its members
       And the cloud index counts toward the plan: its thumbnails and vectors as storage bytes (about 20 KB an item),
         shown on Settings → Storage beside media; what each plan includes is Shane's call (open question 1)
@@ -191,7 +191,7 @@ Feature: Index: every picture and video you have, searchable in minutes (0.1.5)
         rows sent in 75 ms; the other Mac's search answers in 23 ms with them at the first Mac's own scores, the
         thumbnail byte for byte. raea-api deployed 11-15 with Shane's OK (version 137b25ad); the plans count it as
         storage only (Shane, 11-15): the thumbnails are the person's storage bytes, the vectors are free. Not yet: the
-        copy's bytes shown apart on Settings → Storage, raea.io and the iPad (they need a text tower on the server: the
+        copy's bytes shown apart on Settings → Storage and raea.io (they need a text tower on the server: the
         query vector comes from the Mac)
 
   Rule: Managing the index

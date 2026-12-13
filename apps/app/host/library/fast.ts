@@ -21,10 +21,6 @@ type Waiter = { ok: (a: Answer) => void; no: (e: Error) => void; timer: NodeJS.T
 
 /** How long an ask waits for its answer: a first search loads the text tower (about 2 s), an add answers at once. */
 const PATIENCE = 60_000
-/** how many events the log keeps for long polls: about a minute and a half of batches going in */
-const LOG = 500
-/** how long a long poll with nothing new waits before it answers none, so the page asks again */
-const HOLD = 25_000
 
 /** The program that serves the index: RAEA_INDEX_BIN (a bare build of the crate's `fast` example, for development),
  *  else raea (RAEA_BIN, else the one on PATH) with `index serve`. */
@@ -90,22 +86,8 @@ export class FastIndex {
     if (v.ev) this.emit(v)
   }
 
-  /** the events as a numbered log, for a page that long-polls them (indexEvents ?after=N) */
-  private log: { n: number; ev: Answer }[] = []
-  private n = 0
-
   private emit(ev: Answer) {
-    this.log.push({ n: ++this.n, ev })
-    if (this.log.length > LOG) this.log.splice(0, this.log.length - LOG)
     for (const f of this.listeners) f(ev)
-  }
-
-  /** The events after the `after`th, and the number to ask from next. A page that just opened (after 0), or that
-   *  missed some (they've left the log), gets each source's latest progress instead, as the stream starts. */
-  since(after: number): { events: Answer[]; next: number } {
-    const oldest = this.log[0]?.n ?? this.n + 1
-    if (after <= 0 || after > this.n || after < oldest - 1) return { events: [...this.latest.values()], next: this.n }
-    return { events: this.log.filter((e) => e.n > after).map((e) => e.ev), next: this.n }
   }
 
   /** One ask, answered by the indexer (its `id` is ours). */
@@ -307,30 +289,7 @@ export function cloudDrives(home = homedir()): { label: string; path: string }[]
 }
 
 /** GET /host/index/events: server-sent progress, the latest per source first. */
-export async function indexEvents(req: IncomingMessage, res: ServerResponse, ix = fastIndex, hold = HOLD) {
-  const q = new URL(req.url ?? "", "http://x").searchParams
-  if (q.has("after")) {
-    // raea's window has no EventSource and its fetch answers a response whole (blitz/globals.ts PolledEventSource
-    // asks ?after=N): a long poll, the events after N as JSON once there are any, or none after `hold`. Before this the
-    // stream never finished there, so in raea.app the count, the rate and the wall never moved
-    const after = Math.max(0, Number(q.get("after")) || 0)
-    let got = ix.since(after)
-    if (!got.events.length)
-      await new Promise<void>((ok) => {
-        const t = setTimeout(done, hold)
-        const off = ix.follow(() => done())
-        function done() {
-          clearTimeout(t)
-          off()
-          ok()
-        }
-        req.on("close", done)
-      })
-    else ix.follow(() => {})() // the indexer started, as the stream starts it
-    if (!got.events.length) got = ix.since(after)
-    res.writeHead(200, { "content-type": "application/json", "cache-control": "no-cache" })
-    return void res.end(JSON.stringify(got))
-  }
+export function indexEvents(req: IncomingMessage, res: ServerResponse, ix = fastIndex) {
   res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-cache", connection: "keep-alive" })
   const send = (ev: Answer) => res.write(`data: ${JSON.stringify(ev)}\n\n`)
   for (const ev of ix.latest.values()) send(ev)

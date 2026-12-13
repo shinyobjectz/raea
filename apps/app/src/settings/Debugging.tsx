@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react"
-import { WEB } from "@/host"
 import { OS, osWords } from "@/lib/machine"
 import { Button } from "@/ui/primitives"
 import { useSettings } from "./store"
@@ -26,7 +25,7 @@ const uptime = (s: number) => (s < 60 ? `${s} s` : s < 3600 ? `${Math.floor(s / 
 /** The report a person pastes into an issue: plain lines, nothing secret (no tokens; the account is a login). */
 export function report(d: Diag | null, error: string | undefined, settings: { explain: boolean; showIds: boolean }) {
   // the page says which system it's on (raea's window's own navigator always claims a Mac)
-  const lines = [`raea ${d?.version ?? "?"}${d?.app ? " (raea.app)" : ""}`, `page: ${WEB ? "web" : "desktop"} on ${{ mac: "macOS", windows: "Windows", linux: "Linux" }[OS]} · ${navigator.userAgent}`]
+  const lines = [`raea ${d?.version ?? "?"}${d?.app ? " (raea.app)" : ""}`, `page: desktop on ${{ mac: "macOS", windows: "Windows", linux: "Linux" }[OS]} · ${navigator.userAgent}`]
   if (!d) return [...lines, `host: unreachable (${error ?? "no answer"})`].join("\n")
   return [
     ...lines,
@@ -112,7 +111,7 @@ export function ReportProblem() {
         )
   const send = () => {
     setBusy(true)
-    host<{ id: string }>("/host/bug", { op: "send", text, diagnostics: attach && !WEB, page: page() }).then(
+    host<{ id: string }>("/host/bug", { op: "send", text, diagnostics: attach, page: page() }).then(
       (r) => (setSent(r), setText(""), setShown(null)),
       (e: Error) => setSent({ error: e.message }),
     ).finally(() => setBusy(false))
@@ -138,21 +137,19 @@ export function ReportProblem() {
           data-testid="bug-text"
         />
       </div>
-      {!WEB && (
-        <Row
-          label={osWords("Include details about this Mac")}
-          hint={
-            <>
-              The last 20 minutes of what raea did.{" "}
-              <button type="button" className="underline" onClick={preview} data-testid="bug-preview">
-                {shown !== null ? "Hide" : "See what's sent"}
-              </button>
-            </>
-          }
-        >
-          <SetSwitch checked={attach} onChange={setAttach} label="Include details" testid="bug-attach" />
-        </Row>
-      )}
+      <Row
+        label={osWords("Include details about this Mac")}
+        hint={
+          <>
+            The last 20 minutes of what raea did.{" "}
+            <button type="button" className="underline" onClick={preview} data-testid="bug-preview">
+              {shown !== null ? "Hide" : "See what's sent"}
+            </button>
+          </>
+        }
+      >
+        <SetSwitch checked={attach} onChange={setAttach} label="Include details" testid="bug-attach" />
+      </Row>
       {shown !== null && (
         <div className="px-4 py-3">
           <pre className="max-h-72 overflow-auto rounded-md bg-hover p-3 font-mono text-2xs leading-4 whitespace-pre-wrap text-ink-3" data-testid="bug-shown">
@@ -229,7 +226,7 @@ export function Troubleshooting() {
         <Row label="Show item ids" hint="On cards and item headers, to name one exactly." q="ids debug">
           <SetSwitch checked={settings.showIds} onChange={(on) => set("showIds", on)} label="Show item ids" testid="debug-ids" />
         </Row>
-        {!WEB && <MoveAgain />}
+        <MoveAgain />
         <Row label="Reset every setting" hint={confirm ? "Reset every setting to its default?" : "Preferences go back to defaults. Account, projects and agents stay."} q="defaults">
           {confirm ? <InlineConfirm ok="Reset" onOk={() => (reset(), setConfirm(false))} onCancel={() => setConfirm(false)} testid="reset-settings-confirm" /> : <Button onClick={() => setConfirm(true)} data-testid="reset-settings">Reset</Button>}
         </Row>
@@ -266,8 +263,8 @@ function MoveAgain() {
 export function Debugging() {
   return (
     <>
-      {!WEB && <ReportProblem />}
-      {!WEB && <ImproveRaea />}
+      <ReportProblem />
+      <ImproveRaea />
       <Troubleshooting />
     </>
   )

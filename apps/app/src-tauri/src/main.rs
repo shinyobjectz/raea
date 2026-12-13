@@ -1,6 +1,6 @@
 //! raea.app as a Tauri app (docs/app-tauri.md): the feed's host (Node, host.mjs) started on a free port of this
 //! computer, and one window whose webview shows the page that host serves: raea cloud's dashboard with the desktop's
-//! own places (v3/build.mjs V3_TARGET=tauri). Closing the window stops the host.
+//! own places (v3/build.mjs). Closing the window stops the host.
 //!
 //! Where things are: beside the app (its resources: feed/, node/, raea/), or named by the environment for a run from
 //! a checkout:

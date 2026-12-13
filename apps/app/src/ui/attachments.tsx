@@ -7,7 +7,6 @@
 import { useEffect, useRef, useState } from "react"
 import Paperclip from "~icons/solar/paperclip-linear"
 import Close from "~icons/solar/close-circle-linear"
-import { hostUrl } from "@/host"
 import { cn } from "@/lib/cn"
 import { pickFiles } from "@/lib/native"
 import { HostImg } from "@/preview/HostImg"
@@ -93,7 +92,7 @@ const IMAGE = /\.(png|jpe?g|gif|webp|avif|svg)$/i
 /** Where the page reads a project's attached file. */
 export function attachmentUrl(project: string, file: Attachment): string {
   const name = file.path.split(/[\\/]/).pop() ?? file.name
-  return hostUrl(`/host/attachment?${new URLSearchParams({ workspace: workspaceNameOf(project), project, name })}`)
+  return `/host/attachment?${new URLSearchParams({ workspace: workspaceNameOf(project), project, name })}`
 }
 
 /** A comment's files under its words: an image as a picture (bigger on a click), anything else as its name. */

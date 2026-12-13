@@ -52,17 +52,6 @@ export async function openLink(url: string): Promise<boolean> {
  *  beside the point (x, y) in the window; true when it opened. raea's window before 0.1.5 has no app.share: false. */
 export const shareFiles = (paths: string[], x: number, y: number) => host("app.share", { paths, x, y }, false)
 
-/** The browser's share sheet for a file it has (app.raea.io on a phone or a Mac); false where it has none. */
-export async function shareBlob(file: File): Promise<boolean> {
-  const nav = navigator as Navigator & { canShare?: (d: { files: File[] }) => boolean }
-  if (!nav.share || !nav.canShare?.({ files: [file] })) return false
-  return nav.share({ files: [file] }).then(
-    () => true,
-    // the person closed it: it did open
-    (e: Error) => e.name === "AbortError",
-  )
-}
-
 /** A notification, if allowed. */
 export async function notify(title: string, body: string): Promise<boolean> {
   if (engine()) return host("notify", { title, body }, false)

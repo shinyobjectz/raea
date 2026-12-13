@@ -4,7 +4,6 @@ import TourIcon from "~icons/solar/play-circle-linear"
 import BugIcon from "~icons/solar/chat-square-question-mark-linear"
 import HeartIcon from "~icons/solar/hand-heart-linear"
 import ToolsIcon from "~icons/solar/settings-minimalistic-linear"
-import { WEB } from "@/host"
 import { useTourReady } from "@/onboarding/Tour"
 import { Button } from "@/ui/primitives"
 import { shareWord, useShare } from "./Debugging"
@@ -23,8 +22,8 @@ export function Help() {
         </Row>
       )}
       <Update />
-      {!WEB && <Row icon={<BugIcon />} label="Report a problem" hint="We reply to your account's email" go="#/settings/report" q="bug report feedback" testid="settings-report" />}
-      {!WEB && <Row icon={<HeartIcon />} label="Help improve raea" value={shareWord(share)} go="#/settings/improve" q="usage statistics crash reports telemetry" testid="settings-improve" />}
+      <Row icon={<BugIcon />} label="Report a problem" hint="We reply to your account's email" go="#/settings/report" q="bug report feedback" testid="settings-report" />
+      <Row icon={<HeartIcon />} label="Help improve raea" value={shareWord(share)} go="#/settings/improve" q="usage statistics crash reports telemetry" testid="settings-improve" />
       <Row icon={<ToolsIcon />} label="Troubleshooting" hint="Details to send us, and resetting settings" go="#/settings/troubleshooting" q="diagnostics log reset ids version" testid="settings-troubleshooting" />
     </div>
   )

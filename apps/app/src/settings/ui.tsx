@@ -8,7 +8,6 @@ import CheckIcon from "~icons/solar/check-circle-linear"
 import CopyIcon from "~icons/solar/copy-linear"
 import WarnIcon from "~icons/solar/danger-triangle-linear"
 import { cn } from "@/lib/cn"
-import { WEB } from "@/host"
 import { inWindow, openLink } from "@/lib/native"
 import { Button } from "@/ui/primitives"
 
@@ -24,14 +23,9 @@ export async function host<T = unknown>(route: string, body: Record<string, unkn
   return r.json() as Promise<T>
 }
 
-/** Text onto the clipboard: the host's on the desktop (raea's window has no clipboard; in Chrome it's the same Mac),
- *  the browser's on the web, where the host may be another machine. */
+/** Text onto the clipboard, the host's (in Chrome it's the same Mac). */
 export async function copy(text: string) {
-  if (!WEB) return void (await host("/host/desk", { op: "copy", text }))
-  if (!navigator.clipboard?.writeText) throw new Error("This browser can't copy from here.")
-  await navigator.clipboard.writeText(text).catch(() => {
-    throw new Error("The browser didn't allow copying.")
-  })
+  await host("/host/desk", { op: "copy", text })
 }
 
 /** A page in the person's browser (lib/native openLink): raea's window's own app.open there, which opens any http(s)

@@ -7,12 +7,13 @@
 (@raea/room|sdk/room)\b	@raea/render/room (sdk/render/src/room.tsx and room/; raea/room to an author)
 (@raea/rune|sdk/rune)\b	nothing: the native target's props are gone; style with CSS on the web target (Blitz on Bevy)
 (@raea/wear|integrations/character/wear)\b	@raea/character/wear (integrations/character/sdk/src/wear; raea/wear to an author)
-(BLITZ_E2E|VITE_RAEA_WEB)\b	nothing: the raea app's e2e window bundle (its specs went 11-23) and its web build (app.raea.io, 11-08) are gone; the iPad's page is VITE_RAEA_DEVICE
+(BLITZ_E2E|VITE_RAEA_WEB)\b	nothing: the raea app's e2e window bundle (its specs went 11-23) and its web build (app.raea.io, 11-08) are gone
 (Live::(changed|clips)|HostCalls::otherwise|raea ci rgba-diff)\b	nothing: no caller was left (raea-page-host's live stage draws whenever it steps; an app registers each call with HostCalls::on; raea ci patches samples a frame's colours)
 (NAMING|SIZES|SOUND)_METHOD	RAEA_METHOD (one paragraph on the loop)
 (RAEA_FEED_(PROVIDER|MODEL)|RAEA_KIMI_MODEL|kimiEndpoints|askText|parseWritten|controlsOf)\b	the raea app's own model calls are zoo prompt functions (zoo/fns.tsv: note.classify, note.answer, taste.propose, piece.revise, game.revise) on a Claude model and the person's OpenRouter key (host/model.ts ask), off without one; no Kimi or GLM path
 (RAEA_RUNE_LAYERS|RuneLayer|RuneSlotsPlugin)\b	nothing: Blitz draws the whole page
 (RAEA_SIGN_IDENTITY|RAEA_IDLE_GATE|RAEA_WINDOW_SCALE|DesktopPlugin|window_pointer|apps/targets/src/(macapp|sign)\.rs|host/src/window/|raea-page-host --(window|chrome))\b	nothing: raea-page-host's desktop window (its chrome, Dock and taskbar badge, colour scheme, idle gate and the OS's accessibility tree) and raea app bundle's signing are gone (cut 12-13); the page host is headless, and raea.app's window is its Tauri shell
+(VITE_RAEA_DEVICE|V3_TARGET|V3_TEST_[A-Z]+|V3_PROBE|V3_CLICK|PolledEventSource|rewriteHas|out-ipad|apps/ipad)\b	nothing: the iPad app (its page, VITE_RAEA_DEVICE's device sign-in) and the Blitz window's page are gone (cut 12-13); v3/build.mjs builds the Tauri app's page only, and the window's check hooks went with v3/check.sh
 (["'`]@?raea/ask["'`]|sdk/raea/src/ask)\b	nothing: raea/ask is gone (a model's opinion is no check; raea check)
 (["'`]raea/(ui|feathers)["'`]|@raea/render/feathers|sdk/raea/src/(ui|feathers)\.ts|bevy3d/(ui(-[a-z-]+)?\.tsx?|feathers/))	nothing: Bevy UI and Feathers authoring is gone (cut 12-13: nothing imported it); a page is HTML and CSS drawn by the page runtime, and Bevy's own Text2d (with its TextSpan) is raea/sprite's
 ([Jj]itless|[Jj][Ii][Tt]-less)	V8 with its JIT (docs/decisions/one-js-engine.md says what would bring an interpreter-only iOS base back)

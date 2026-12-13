@@ -5,7 +5,6 @@ import Folder from "~icons/solar/folder-open-linear"
 import More from "~icons/solar/menu-dots-linear"
 import TimelineIcon from "~icons/solar/clapperboard-edit-linear"
 import Close from "~icons/solar/close-circle-linear"
-import { WEB } from "@/host"
 import { exportSpan, setRange, useRange } from "@/timeline/range"
 import { ExportDialog } from "./ExportDialog"
 import { exportToCapcut } from "@/lib/capcut"
@@ -37,9 +36,8 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padSta
  *  and the button says so, with a × to export the whole film again. `source`: the composition it was rendered from. */
 export function ExportButton({ path, name, item, duration, source }: { path: string; name: string; item?: string; duration?: number; source?: string }) {
   const [open, setOpen] = useState(false)
-  // (with no length known, no range: the whole file; on the web the file downloads whole, cutting a span is the host's)
-  const span = exportSpan(useRange(item), duration ?? 0)
-  const cut = WEB ? undefined : span
+  // (with no length known, no range: the whole file)
+  const cut = exportSpan(useRange(item), duration ?? 0)
   return (
     <span className="flex min-w-0 items-center gap-2">
       <Button onClick={() => setOpen(true)} title={cut ? `Export ${clock(cut[0])} to ${clock(cut[1])} of this video (the range marked on its timeline), post it, or export it again` : "Save, download, post or export this video again"} data-testid="media-export" data-range={cut?.join("-")}>
@@ -56,9 +54,8 @@ export function ExportButton({ path, name, item, duration, source }: { path: str
 }
 
 /** ⋯: the file's other doors. `source`: the composition the video was rendered from, when there is one: CapCut gets
- *  that, as a draft (lib/capcut.ts). Nothing on the web, which has no file manager or CapCut to open. */
+ *  that, as a draft (lib/capcut.ts). */
 export function MoreMenu({ path, name, source }: { path: string; name: string; source?: string }) {
-  if (WEB) return null
   return (
     <DropdownMenu.Root modal={false}>
       <DropdownMenu.Trigger asChild>
@@ -79,9 +76,8 @@ export function MoreMenu({ path, name, source }: { path: string; name: string; s
 export function MoreItems({ path, name, source }: { path: string; name: string; source?: string }) {
   const [fm, setFm] = useState("Finder")
   useEffect(() => {
-    if (!WEB) void managerName().then(setFm)
+    void managerName().then(setFm)
   }, [])
-  if (WEB) return null
   const reveal = () => void post({ path, how: "reveal" }).catch(() => undefined)
   return (
     <>

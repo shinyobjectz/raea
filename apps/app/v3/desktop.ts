@@ -17,9 +17,6 @@ type Desk = Desktop<ShownItem>
 type Workspace = DeskWorkspace
 
 const API = "https://api.raea.cloud"
-// a headless check's build bakes a staff key in (v3/check.sh); a shipped build has none
-declare const __V3_TEST_KEY__: string
-const testKey = (typeof __V3_TEST_KEY__ === "string" && __V3_TEST_KEY__) || ""
 
 /** the host's cloud routes (host/cloud.ts): its /host/* reach the feed's host (RAEA_PAGE_HOST) */
 async function host<T>(b: Record<string, unknown>): Promise<T> {
@@ -41,7 +38,7 @@ const locals: Workspace[] = [{ id: "mac", name: "This Mac", where: "local" }]
 const open = () => {
   const want = localStorage.getItem("board-ws") || ""
   // (a headless check's build has its key, not a session, for the cloud workspace it opens)
-  return sessions[want] || isLocal(want) || (testKey && want) ? want : Object.keys(sessions)[0] || "mac"
+  return sessions[want] || isLocal(want) ? want : Object.keys(sessions)[0] || "mac"
 }
 
 // The desktop's transport (sdk/contract; the dashboard's transport.js sends every request through it): a local
@@ -104,13 +101,12 @@ async function hostAsk(route: string, body?: unknown): Promise<unknown> {
   host: hostAsk,
   fetch: routed,
   settingsSaved: (s) => (tellAgent(s.chatOn), pickScheme(s.scheme as Pick)),
-  // onboarding, v2's (src/onboarding), once the dashboard is up (entry.ts); a check's window (a test key) is left as the
-  // dashboard draws it unless it asks for onboarding (#/welcome)
-  welcome: () => void ((!testKey || location.hash === "#/welcome") && onboarding()),
-  updates: () => void (!testKey && updates()),
+  // onboarding, v2's (src/onboarding), once the dashboard is up (entry.ts)
+  welcome: () => void onboarding(),
+  updates: () => void updates(),
   api: API,
   // a local workspace's key is the host's (it adds it): "Bearer" here only tells the dashboard not to look for a session
-  auth: () => (isLocal(open()) ? "Bearer local" : testKey ? `Bearer ${testKey}` : sessions[open()] ? `Session ${sessions[open()]}` : ""),
+  auth: () => (isLocal(open()) ? "Bearer local" : sessions[open()] ? `Session ${sessions[open()]}` : ""),
   renew: (sealed) => {
     const ws = open()
     if (!ws || sessions[ws] === sealed) return
@@ -218,7 +214,7 @@ async function hostAsk(route: string, body?: unknown): Promise<unknown> {
   },
   // the open workspace's API, for raea.app's own pages (Publishing's finished projects)
   get: async (path) => {
-    const key = testKey ? `Bearer ${testKey}` : sessions[open()] ? `Session ${sessions[open()]}` : ""
+    const key = sessions[open()] ? `Session ${sessions[open()]}` : ""
     const r = await routed(API + path, { headers: { "x-raea-workspace": open(), "x-requested-with": "raea-studio", ...(key && !isLocal(open()) ? { authorization: key } : {}) }, credentials: "omit" })
     if (!r.ok) throw new Error(`the workspace answered ${r.status}`)
     return r.json()
@@ -351,7 +347,7 @@ async function listLocal(tries = 60): Promise<Response> {
 /** settles when the dashboard can start: the cloud workspaces this Mac is signed in to are known (host/cloud.ts), and the
  *  open one is picked (with none signed in, the Mac's own: a cloud one is added from the workspace dropdown) */
 export const ready: Promise<void> = Promise.all([
-  (testKey ? Promise.resolve() : host<{ sessions: Record<string, string> }>({ op: "sessions" }).then((r) => void Object.assign(sessions, r.sessions))).catch(() => {}),
+  host<{ sessions: Record<string, string> }>({ op: "sessions" }).then((r) => void Object.assign(sessions, r.sessions)).catch(() => {}),
   // this Mac's workspaces (the host's local cloud, with v2's moved in on its first start: local-cloud/migrate.ts)
   listLocal()
     .then((r) => (r.ok ? (r.json() as Promise<{ data?: { id: string; name: string }[] }>) : null))
@@ -361,7 +357,7 @@ export const ready: Promise<void> = Promise.all([
     .catch(() => {}),
 ])
   .then(() => {
-    if (!testKey || isLocal(localStorage.getItem("board-ws"))) localStorage.setItem("board-ws", open())
+    localStorage.setItem("board-ws", open())
     // the agent picked before this start (Settings keeps it in the page's storage)
     try {
       tellAgent((JSON.parse(localStorage.getItem("raea.settings") ?? "{}") as { chatOn?: string }).chatOn)
@@ -370,127 +366,3 @@ export const ready: Promise<void> = Promise.all([
     }
   })
 
-// headless checks (v3/check.sh): open at a route, and mark the page once what it waits for has drawn (the window's ui
-// tool lists data-testid elements). Empty in a shipped build.
-declare const __V3_TEST_HASH__: string
-declare const __V3_TEST_READY__: string
-if (typeof __V3_TEST_HASH__ === "string" && __V3_TEST_HASH__) location.hash = __V3_TEST_HASH__
-// V3_TEST_OPEN={"path","name","kind"}: a file of the feed's media opened in the editor, as a review's Open in raea does
-declare const __V3_TEST_OPEN__: string
-if (typeof __V3_TEST_OPEN__ === "string" && __V3_TEST_OPEN__) setTimeout(() => openItem(JSON.parse(__V3_TEST_OPEN__)), 1500)
-if (typeof __V3_TEST_READY__ === "string" && __V3_TEST_READY__) {
-  // the page's errors, readable through the window's ui tool (it lists data-testid values): v3-error:<message>
-  const note = (m: unknown) => {
-    const e = document.createElement("i")
-    e.setAttribute("data-testid", `v3-error:${String(m).replace(/\s+/g, " ").slice(0, 240)}`)
-    e.style.cssText = "position:fixed;left:0;top:0;width:1px;height:1px"
-    document.body.appendChild(e)
-  }
-  addEventListener("error", (e) => note((e as ErrorEvent).error?.stack ?? (e as ErrorEvent).message))
-  addEventListener("unhandledrejection", (e) => note((e as PromiseRejectionEvent).reason?.stack ?? (e as PromiseRejectionEvent).reason))
-  const ce = console.error.bind(console)
-  console.error = (...a: unknown[]) => { note(a.map((x) => (x instanceof Error ? x.stack : x)).join(" ")); ce(...a) }
-  // fetches still waiting, as v3-fetch:<method> <host+path> (gone once answered)
-  const realFetch = globalThis.fetch.bind(globalThis)
-  globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
-    const u = String(input instanceof Request ? input.url : input)
-    const e = document.createElement("i")
-    e.setAttribute("data-testid", `v3-fetch:${init?.method ?? "GET"} ${u.replace(/^https?:\/\//, "").split("?")[0].slice(0, 160)}`)
-    e.style.cssText = "position:fixed;left:0;top:0;width:1px;height:1px"
-    document.body.appendChild(e)
-    return realFetch(input, init).finally(() => e.remove())
-  }) as typeof fetch
-  // V3_CLICK="sel": the first element it matches clicked once, when it draws (a button a check can't reach by name).
-  // Steps in order, split by " >> ", each done once its element draws: "sel" clicks it, "drag sel x1,y1 x2,y2" drags
-  // across it (fractions of its box, as pointer events), "fill sel=text" types into a field, "press sel" clicks as a mouse
-  declare const __V3_CLICK__: string
-  if (typeof __V3_CLICK__ === "string" && __V3_CLICK__) {
-    const steps = __V3_CLICK__.split(" >> ")
-    const pointer = (el: Element, type: string, x: number, y: number) =>
-      el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, composed: true, pointerId: 1, isPrimary: true, button: 0, buttons: type === "pointerup" ? 0 : 1, clientX: x, clientY: y }))
-    const run = (step: string): boolean => {
-      const drag = /^drag (.+) ([\d.]+),([\d.]+) ([\d.]+),([\d.]+)$/.exec(step)
-      if (drag) {
-        const el = document.querySelector(drag[1])
-        if (!el) return false
-        const r = el.getBoundingClientRect()
-        const at = (fx: string, fy: string) => [r.left + r.width * Number(fx), r.top + r.height * Number(fy)] as const
-        const [x1, y1] = at(drag[2], drag[3]), [x2, y2] = at(drag[4], drag[5])
-        // pointer capture needs a pointer the browser knows; a synthetic one may be refused, which a drag survives
-        const cap = (el as HTMLElement).setPointerCapture
-        ;(el as HTMLElement).setPointerCapture = function (id: number) { try { cap.call(this, id) } catch {} }
-        pointer(el, "pointerdown", x1, y1)
-        for (let i = 1; i <= 4; i++) pointer(el, "pointermove", x1 + ((x2 - x1) * i) / 4, y1 + ((y2 - y1) * i) / 4)
-        pointer(el, "pointerup", x2, y2)
-        return true
-      }
-      const fill = /^fill ([^=]+)=(.*)$/.exec(step)
-      if (fill) {
-        const el = document.querySelector<HTMLInputElement | HTMLTextAreaElement>(fill[1])
-        if (!el) return false
-        el.value = fill[2]
-        el.dispatchEvent(new Event("input", { bubbles: true }))
-        return true
-      }
-      // "wait sel": nothing done, the next step waits until it draws (a page's data in, its handlers wired)
-      if (step.startsWith("wait ")) return !!document.querySelector(step.slice(5))
-      // "scroll sel": its scrolling box moved so it's at the top (raea's window has no scrollIntoView)
-      if (step.startsWith("scroll ")) {
-        const el = document.querySelector(step.slice(7))
-        if (!el) return false
-        for (let p = el.parentElement; p; p = p.parentElement) {
-          if (p.scrollHeight > p.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(p).overflowY)) {
-            p.scrollTop += el.getBoundingClientRect().top - p.getBoundingClientRect().top - 16
-            return true
-          }
-        }
-        // the document scrolls
-        window.scrollBy(0, el.getBoundingClientRect().top - 16)
-        return true
-      }
-      // "submit sel": the form the element is in, submitted as its submit button would (a synthetic click on one doesn't
-      // submit in raea's window)
-      if (step.startsWith("submit ")) {
-        const f = document.querySelector(step.slice(7))?.closest("form")
-        if (!f) return false
-        f.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }))
-        return true
-      }
-      // "press sel": a mouse's click (detail 1), for what opens on a pointer's click and not a keyboard's (ui.js dropdown)
-      const press = /^press (.+)$/.exec(step)
-      const el = document.querySelector<HTMLElement>(press ? press[1] : step)
-      if (!el) return false
-      if (press) el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, composed: true, detail: 1, view: window }))
-      else el.click()
-      return true
-    }
-    let n = 0
-    const tick = setInterval(() => {
-      if (n < steps.length && run(steps[n])) n++
-      if (n >= steps.length) clearInterval(tick)
-    }, 250)
-  }
-  // V3_PROBE="sel1|sel2": how many of each, as v3-probe:<sel>=<n> (kept current)
-  declare const __V3_PROBE__: string
-  const probes = typeof __V3_PROBE__ === "string" && __V3_PROBE__ ? __V3_PROBE__.split("|") : []
-  if (probes.length) setInterval(() => {
-    document.querySelectorAll("[data-v3-probe]").forEach((e) => e.remove())
-    for (const sel of probes) {
-      const e = document.createElement("i")
-      e.setAttribute("data-v3-probe", "")
-      let n = -1
-      try { n = document.querySelectorAll(sel).length } catch {}
-      e.setAttribute("data-testid", `v3-probe:${sel}=${n}`)
-      e.style.cssText = "position:fixed;left:0;top:0;width:1px;height:1px"
-      document.body.appendChild(e)
-    }
-  }, 1000)
-  const tick = setInterval(() => {
-    if (!document.querySelector(__V3_TEST_READY__)) return
-    clearInterval(tick)
-    const m = document.createElement("i")
-    m.setAttribute("data-testid", "v3-ready")
-    m.style.cssText = "position:fixed;left:0;top:0;width:1px;height:1px"
-    document.body.appendChild(m)
-  }, 250)
-}

@@ -192,7 +192,7 @@ pub fn resolve(mut docs: NonSendMut<Docs>, pages: Query<(Entity, &Page)>, time: 
     for (e, page) in &pages {
         let Some(doc) = docs.0.get_mut(&e) else { continue };
         let at = clock.0.unwrap_or_else(|| time.elapsed_secs_f64());
-        // a page resized or rescaled (the iPad sets its scale late): its viewport follows, or text lays out off its box
+        // a page resized or rescaled (a host may set its scale late): its viewport follows, or text lays out off its box
         let px = page.px();
         if doc.viewport().window_size != (px.x, px.y) || doc.viewport().hidpi_scale != page.scale || doc.viewport().color_scheme != scheme {
             let mut v = doc.viewport().clone();

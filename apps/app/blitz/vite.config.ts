@@ -1,18 +1,13 @@
-// The Blitz side's bundle config (v3/build.mjs builds the window's page on it; v2's blitz/entry.tsx is retired): as one IIFE for the Blitz page with every asset inlined
-// (Geist's woff2 as data: URLs in style.css), React DOM swapped for @raea/ui's adapter and one React (sdk/react/js's,
-// which its reconciler is built against). `vite build -c blitz/vite.config.ts` writes blitz/out/{app.js,app.css}; with
-// BLITZ_ENTRY=frame it writes the artifact frame's blitz/out/artifact.js beside them (blitz/frame.tsx), and
-// blitz/static's artifact.html is copied in, the page an <iframe> loads there. The frame's own stylesheet is
-// artifact.css, which that page links.
+// The artifact frame's bundle config: `vite build -c blitz/vite.config.ts` writes blitz/out/artifact.js
+// (blitz/frame.tsx) as one IIFE with every asset inlined, React DOM swapped for @raea/ui's adapter and one React
+// (sdk/react/js's, which its reconciler is built against), and copies blitz/static's artifact.html in beside it, the
+// page an <iframe> loads on the Blitz page. The frame's own stylesheet is artifact.css, which that page links.
 import path from "node:path"
 import { defineConfig, mergeConfig } from "vite"
 import base from "../vite.config.ts"
 
 const repo = path.resolve(import.meta.dirname, "../../..")
 const mods = path.join(repo, "sdk/react/js/node_modules")
-const frame = process.env.BLITZ_ENTRY === "frame"
-// VITE_RAEA_DEVICE=1: the iPad app's build (src/host.ts DEVICE), in blitz/out-ipad
-const ipad = process.env.VITE_RAEA_DEVICE === "1"
 
 const config = mergeConfig(base, defineConfig({
   resolve: {
@@ -26,14 +21,11 @@ const config = mergeConfig(base, defineConfig({
   define: { "process.env.NODE_ENV": '"production"' },
   publicDir: path.join(import.meta.dirname, "static"),
   build: {
-    outDir: path.join(import.meta.dirname, ipad ? "out-ipad" : "out"),
-    emptyOutDir: !frame,
+    outDir: path.join(import.meta.dirname, "out"),
+    emptyOutDir: false,
     assetsInlineLimit: () => true,
     cssCodeSplit: false,
-    lib: frame
-      ? { entry: path.join(import.meta.dirname, "frame.tsx"), formats: ["iife"], name: "artifact", fileName: () => "artifact.js", cssFileName: "artifact" }
-      : // the window's page is v3's (v3/build.mjs names its entry on this config); v2's (entry.tsx) retired in phase 4
-        undefined,
+    lib: { entry: path.join(import.meta.dirname, "frame.tsx"), formats: ["iife"], name: "artifact", fileName: () => "artifact.js", cssFileName: "artifact" },
   },
 }))
 // the app's two pages give way to the one entry

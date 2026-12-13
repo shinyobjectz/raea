@@ -1,8 +1,7 @@
-// Onboarding's state, wherever the page runs (raea docs/onboarding.feature OB-0): on the desktop the feed's host keeps
-// it (host/onboard-account.ts: on this computer, and on the account when signed in); on the web, raea-api directly. Every
-// call here resolves; a host or API that can't be reached means no onboarding rather than a broken first screen.
+// Onboarding's state (raea docs/onboarding.feature OB-0): the feed's host keeps it (host/onboard-account.ts: on this
+// computer, and on the account when signed in). Every call here resolves; a host that can't be reached means no
+// onboarding rather than a broken first screen.
 
-import { api, WEB } from "@/host"
 import { host } from "./host"
 
 export type Step = "welcome" | "signin" | "about" | "ai" | "agent" | "machine" | "workspace" | "project" | "connect" | "plan" | "landed" | "done"
@@ -73,11 +72,7 @@ async function hostLoad(tries = 20): Promise<Loaded> {
 
 export async function load(): Promise<Loaded> {
   try {
-    if (!WEB) return await hostLoad()
-    const r = await api("/v1/onboarding")
-    if (!r.ok) return SKIP
-    const j = (await r.json()) as { state: State | null; plan: string; existing: boolean }
-    return { state: j.state ?? {}, firstRun: !j.existing && !j.state?.done_at, signedIn: true, plan: j.plan }
+    return await hostLoad()
   } catch {
     return SKIP
   }
@@ -86,9 +81,7 @@ export async function load(): Promise<Loaded> {
 /** Saves a step's answers; answers merge into what's there. */
 export async function save(patch: State): Promise<State> {
   try {
-    if (!WEB) return (await host<{ state: State }>("/host/onboard", { op: "save", patch })).state
-    const r = await api("/v1/onboarding", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...patch, done: patch.done_at ? true : undefined }) })
-    return r.ok ? ((await r.json()) as { state: State }).state : patch
+    return (await host<{ state: State }>("/host/onboard", { op: "save", patch })).state
   } catch {
     return patch
   }
@@ -97,6 +90,5 @@ export async function save(patch: State): Promise<State> {
 /** One funnel event; never waited on, never fails the screen. */
 export function event(name: string, step?: Step, data?: Record<string, unknown>) {
   const body = { name, step, data }
-  const p = WEB ? api("/v1/onboarding/events", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ events: [body] }) }) : host("/host/onboard", { op: "event", ...body })
-  void Promise.resolve(p).catch(() => {})
+  void host("/host/onboard", { op: "event", ...body }).catch(() => {})
 }

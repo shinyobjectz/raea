@@ -13,7 +13,7 @@ there. Nothing else about the app changes: the page is still raea cloud's dashbo
   the title bar's drag and zoom, light and dark, the dock badge, notifications). It keeps the page's saved state in
   `storage/local.json`, the file raea's window kept it in, because the webview's own store is tied to an address
   whose port is new each start.
-- **The page** (`V3_TARGET=tauri node v3/build.mjs`, into `v3/out-tauri`): the same sources as the window's page, with
+- **The page** (`node v3/build.mjs`, into `v3/out`): the desktop's sources with
   React DOM itself, the dashboard's stylesheets as they are, and `tauri/` standing in for raea's window: `wire.ts`
   (the native calls), `react.tsx` (mounting the desktop's places), `empty.ts` (what a webview already has).
 - **The host** serves the page: `RAEA_FEED_PAGE` names its folder (`host/node.ts`).
@@ -37,9 +37,9 @@ codec, from the stage's own image), which is the next step and an engine change.
 
 ## Run it from a checkout
 
-    V3_TARGET=tauri RAEA_PLATFORM=~/raea-platform node v3/build.mjs
+    RAEA_PLATFORM=~/raea-platform node v3/build.mjs
     (cd src-tauri && cargo build)
-    RAEA_FEED_APP=$PWD RAEA_FEED_PAGE=$PWD/v3/out-tauri src-tauri/target/debug/raea-app
+    RAEA_FEED_APP=$PWD RAEA_FEED_PAGE=$PWD/v3/out src-tauri/target/debug/raea-app
 
 `RAEA_APP_HEADLESS=1` never shows the window, and `RAEA_APP_PROBE=FILE` has the shell write there, twice a second,
 what its page shows: its marks (`data-testid`), its text, and every error and rejected promise. That is how a check

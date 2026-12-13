@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
-import { WEB } from "@/host"
 import { OS } from "@/lib/machine"
 import { ask as library } from "@/library/client"
 import { load, save, event, type Answers, type Loaded, type Path, type State, type Step } from "./state"
@@ -74,8 +73,8 @@ export function Onboarding({ children, v3 = false }: { children: ReactNode; v3?:
   const resume = useCallback((l: Loaded) => {
     answers.current = l.state.answers ?? {}
     let s: Step = l.state.step ?? "welcome"
-    // signed in already (the web, or a Mac signed in before): the way in is behind them
-    if ((l.signedIn || WEB) && (s === "welcome" || s === "signin")) s = "ai"
+    // signed in already: the way in is behind them
+    if (l.signedIn && (s === "welcome" || s === "signin")) s = "ai"
     // a sign-in left unfinished starts again at the way in: how it was begun isn't kept, and the step on its own began
     // GitHub's device sign-in (copying a code and opening GitHub unasked), which the way in no longer offers (11-15)
     else if (s === "signin") s = "welcome"
@@ -83,7 +82,7 @@ export function Onboarding({ children, v3 = false }: { children: ReactNode; v3?:
     if (!BUILT.has(s) && s !== "done") s = nextOf(s)
     // a computer signed in says so, by its system, which moved app.raea.io's page waiting for it on; every
     // computer said "mac" until 0.1.7, so a Windows PC's account read as a Mac's
-    if (l.signedIn && !WEB && answers.current.platform !== OS) void save({ answers: { platform: OS } })
+    if (l.signedIn && answers.current.platform !== OS) void save({ answers: { platform: OS } })
     setStep(s)
     setLoaded(l)
     return s
@@ -109,7 +108,7 @@ export function Onboarding({ children, v3 = false }: { children: ReactNode; v3?:
     void load().then((l) => {
       if (l.firstRun || l.setup) setUpHere.current = true
       const s = resume(l)
-      if (l.firstRun) event("reached", s, { path: l.state.path ?? (WEB ? "web" : "desktop") })
+      if (l.firstRun) event("reached", s, { path: l.state.path ?? "desktop" })
     })
   }, [resume])
 
@@ -130,7 +129,7 @@ export function Onboarding({ children, v3 = false }: { children: ReactNode; v3?:
   // asked for (above), the way in is required until signed in
   const asked: Loaded | null = loaded && wantIn && !loaded.signedIn ? { ...loaded, required: true } : loaded
   // the footage folder that was too big to read during onboarding: read now that the app is here, once
-  const inApp = !!asked && !gatedOf(asked, WEB) && (!asked.firstRun || step === "done" || step === "landed")
+  const inApp = !!asked && !gatedOf(asked) && (!asked.firstRun || step === "done" || step === "landed")
   useEffect(() => {
     const source = answers.current.footageLater
     if (!inApp || !source) return
@@ -153,7 +152,7 @@ export function Onboarding({ children, v3 = false }: { children: ReactNode; v3?:
     welcome()
   }, [inApp])
 
-  const phase = phaseOf(asked, step, WEB)
+  const phase = phaseOf(asked, step)
   return (
     <>
       {/* the phase, for agents and tests (phase.ts): out of sight and out of the accessibility tree, read through its
@@ -263,8 +262,8 @@ export function Onboarding({ children, v3 = false }: { children: ReactNode; v3?:
               pickAI(agent)
               go(nextOf("ai"), { answers: { agent, agents } })
             }}
-            // the first step after the way in: back to it, unless the way in is already behind them (signed in, the web)
-            back={loaded.signedIn || WEB ? undefined : () => go("welcome", {}, "skipped")}
+            // the first step after the way in: back to it, unless the way in is already behind them (signed in)
+            back={loaded.signedIn ? undefined : () => go("welcome", {}, "skipped")}
             skip={() => go(nextOf("ai"), {}, "skipped")}
             picked={answers.current.agent}
           />

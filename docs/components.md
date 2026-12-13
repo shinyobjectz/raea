@@ -16,7 +16,7 @@ Written 11-23.
   can name a component (sdk/goal/examples/checks/no-part.ts).
 - Each registry component has its own P26 row (docs/agents.md, L1).
 - shadcn's own components already run in raea as apps on a Blitz page (`<Screen app>`, app panels:
-  skills/raea/motion/apps.md), and docs/targets.feature T3 holds shadcn-style apps to Chrome.
+  skills/raea/motion/apps.md).
 - `raea brand` reads shadcn-style theme variables (apps/cli/src/scrape.ts).
 
 What's missing: no 3D, material, shader or look items; no registries beyond the one compiled in; no assets with an

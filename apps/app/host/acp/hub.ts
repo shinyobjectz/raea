@@ -34,8 +34,6 @@ interface Link {
   spec: string
   bridge: Bridge
   pages: Set<ServerResponse>
-  /** when a page last long-polled the events (events ?after=N, raea's Blitz window): it's open while it keeps asking */
-  polled: number
   calls: Map<string, { ok: (v: unknown) => void; no: (e: Error) => void }>
   seq: number
   /** the folder its agent works in */
@@ -251,7 +249,7 @@ export async function open(agent: string, project: string, launch: Launch): Prom
     link = (async () => {
       const calls = new Map<string, { ok: (v: unknown) => void; no: (e: Error) => void }>()
       const cwd = launch.cwd ?? (await workdir(project, launch.workspace))
-      const self: Link = { spec, bridge: undefined!, pages: new Set(), polled: 0, calls, seq: 0, cwd, kind: agentKind(launch.registry || launch.command) }
+      const self: Link = { spec, bridge: undefined!, pages: new Set(), calls, seq: 0, cwd, kind: agentKind(launch.registry || launch.command) }
       // a starter's first run is fenced by macOS to its folder (fence.ts), so it needn't ask (raea docs/onboarding.feature OB-8)
       const fence = !!launch.allowFolder && canFence()
       if (fence) mkdirSync(cwd, { recursive: true })
@@ -287,7 +285,7 @@ export async function open(agent: string, project: string, launch: Launch): Prom
             // rule an agent adds lands in the project's file whether or not a page is open
             if (RULES_TOOLS.has(name)) return void rulesTool(name, input, { cwd, agent: launch.registry ?? agent, workspace: launch.workspace, project }).then(ok, no)
             // a tool call with no page to take it fails now rather than holding the agent's turn
-            if (!self.pages.size && Date.now() - self.polled > 30_000) return no(new Error("no feed page is open to take this call"))
+            if (!self.pages.size) return no(new Error("no feed page is open to take this call"))
             const id = `tool-${++self.seq}`
             let ask: Record<string, unknown>
             try {
@@ -329,34 +327,12 @@ function drop(agent: string, link: Link, was: Promise<Link> | undefined) {
 
 const send = (res: ServerResponse, e: BridgeEvent) => res.write(`data: ${JSON.stringify(e)}\n\n`)
 
-/** GET /host/acp/events?agent=ID: the connection's events so far, then each as it comes. With `after=N` (a page with
- *  no streaming fetch: raea's Blitz window), a long poll instead: the events from N on as JSON, once there are any
- *  (or after 25 s with none), so the page asks again from where it got to. */
+/** GET /host/acp/events?agent=ID: the connection's events so far, then each as it comes. */
 export async function events(req: IncomingMessage, res: ServerResponse) {
   const q = new URL(req.url!, "http://host").searchParams
   const agent = q.get("agent") ?? ""
   const link = await links.get(agent)?.catch(() => undefined)
   if (!link) return void ((res.statusCode = 404), res.end("no connection for that agent"))
-  if (q.has("after")) {
-    link.polled = Date.now()
-    const after = Math.max(0, Number(q.get("after")) || 0)
-    const all = link.bridge.events
-    if (all.length <= after) {
-      await new Promise<void>((ok) => {
-        const t = setTimeout(done, 25_000)
-        const off = link.bridge.subscribe(() => done())
-        function done() {
-          clearTimeout(t)
-          off()
-          ok()
-        }
-        req.on("close", done)
-      })
-    }
-    link.polled = Date.now()
-    res.setHeader("content-type", "application/json")
-    return void res.end(JSON.stringify({ events: link.bridge.events.slice(after), next: link.bridge.events.length }))
-  }
   res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-cache", connection: "keep-alive" })
   link.bridge.events.forEach((e) => send(res, e))
   link.pages.add(res)

@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react"
 import UserIcon from "~icons/solar/user-circle-linear"
-import { api, DEVICE, keepToken, WEB } from "@/host"
 import { Button } from "@/ui/primitives"
 import { osWords } from "@/lib/machine"
 import { ComputersRow } from "./Computers"
@@ -22,59 +21,19 @@ const auth = (op: "start" | "status" | "signout" | "cancel") => host<AuthState>(
 /** the person's initial on a tile, for their account's row */
 const Initial = ({ of }: { of: string }) => <b className="text-[12px]">{(of[0] ?? "·").toUpperCase()}</b>
 
-/** The account's three rows: who, the plan, the computers. In the web app (and on the iPad) the account is this
- *  browser's own sign-in with raea-api, not the Mac the page is reaching. */
+/** The account's three rows: who, the plan, the computers. */
 export function AccountPart() {
   const [who, setWho] = useState<string | null | undefined>(undefined)
   return (
     <div className="set" data-testid="settings-account">
-      {WEB ? <WebAccount /> : <HostAccount onWho={setWho} />}
-      {(WEB || who) && <PlanRow />}
-      {!WEB && who && <ComputersRow />}
+      <HostAccount onWho={setWho} />
+      {who && <PlanRow />}
+      {who && <ComputersRow />}
     </div>
   )
 }
 /** the v2 page's Account section */
 export const Account = AccountPart
-
-function WebAccount() {
-  const [me, setMe] = useState<{ email: string } | null | undefined>(undefined)
-  const [busy, setBusy] = useState(false)
-  const [confirm, setConfirm] = useState(false)
-  const [down, setDown] = useState<string>()
-  useEffect(() => {
-    api("/auth/me").then(
-      async (r) => setMe(r.ok ? ((await r.json()) as { user: { email: string } }).user : null),
-      (e: Error) => setDown(e.message),
-    )
-  }, [])
-  const signOut = async () => {
-    setBusy(true)
-    try {
-      const r = await api("/auth/signout", { method: "POST" })
-      if (!r.ok) throw new Error(`raea didn't sign this browser out (${r.status})`)
-      if (DEVICE) keepToken(null)
-      location.assign(location.origin + location.pathname)
-    } catch (e) {
-      setDown((e as Error).message)
-      setBusy(false)
-    }
-  }
-  if (me === undefined && !down) return <Skeleton rows={1} testid="account-loading" />
-  return (
-    <Row
-      icon={<Initial of={me?.email ?? "·"} />}
-      label={me?.email ?? "Signed in"}
-      hint={down ?? (confirm ? "Sign out of raea in this browser? Your computers stay signed in." : "Signed in")}
-      tone={down ? "fail" : undefined}
-      testid="account-signed-in"
-      text={me?.email ?? ""}
-      q="account sign out email"
-    >
-      {confirm ? <InlineConfirm ok="Sign out" busy={busy} onOk={() => void signOut()} onCancel={() => setConfirm(false)} testid="sign-out-confirm" /> : <Button onClick={() => setConfirm(true)} data-testid="sign-out">Sign out</Button>}
-    </Row>
-  )
-}
 
 function HostAccount({ onWho }: { onWho: (email: string | null) => void }) {
   const [now, setNow] = useState<AuthState | null>(null)

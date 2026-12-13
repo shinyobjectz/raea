@@ -3,7 +3,6 @@
 // outline is the layer's own shape on the mask (a mesh's silhouette, not a box); a comment pinned to a layer follows
 // the layer's middle as it moves.
 import { useEffect, useRef, useState } from "react"
-import { hostUrl } from "@/host"
 
 export interface LayerInfo {
   key: string
@@ -37,7 +36,7 @@ export interface Mask {
 }
 
 async function ask<T>(b: object): Promise<T> {
-  const r = await fetch(hostUrl("/host/layers"), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b) })
+  const r = await fetch("/host/layers", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b) })
   if (!r.ok) throw new Error(`layers: ${r.status}`)
   return (await r.json()) as T
 }

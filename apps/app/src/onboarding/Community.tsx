@@ -2,7 +2,6 @@ import { useEffect, useState } from "react"
 import { motion, useReducedMotion } from "motion/react"
 import { Tooltip } from "radix-ui"
 import Close from "~icons/solar/close-linear"
-import { WEB } from "@/host"
 import { Logo } from "@/publish/Logo"
 import { NotOpened, useOpenPage } from "@/settings/ui"
 import { Button, IconButton } from "@/ui/primitives"
@@ -24,7 +23,7 @@ const BLURPLE = "#5865F2"
 
 /** A new install just landed in the app: offer the Discord, unless this computer has been offered it already. */
 export function welcomeToCommunity() {
-  if (WEB || offered()) return
+  if (offered()) return
   window.dispatchEvent(new Event(EVENT))
 }
 

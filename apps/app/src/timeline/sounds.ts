@@ -3,7 +3,6 @@
 // film's own sound taken out onto a sound track is a player of its own, in step with the playhead, at the clip's level and pace. Footage whose sound was taken out
 // plays silent. A composition's sounds are in its draft, so this is for a film cut here.
 import { useEffect, useRef } from "react"
-import { hostUrl } from "@/host"
 import { mediaUrl } from "@/model/data"
 import { hushed } from "@/ui/Volume"
 import { workspaceNameOf } from "@/model/workspace"
@@ -17,7 +16,7 @@ export function recorded(t: Timeline | undefined, film?: string): Clip[] {
 }
 
 /** Where a file of the project's is served from (host/assets.ts). */
-export const fileUrl = (project: string, rel: string) => hostUrl(`/host/asset?${new URLSearchParams({ workspace: workspaceNameOf(project), project, path: rel })}`)
+export const fileUrl = (project: string, rel: string) => `/host/asset?${new URLSearchParams({ workspace: workspaceNameOf(project), project, path: rel })}`
 
 /** Where a clip's own sound is served from, before anything done to it here: the film's (taken out of its footage),
  *  a sound file of the project's, or a recording attached in it; null where it has none this page can play. */
@@ -25,7 +24,7 @@ export function ownSoundUrl(c: Clip, project: string | undefined, film: string |
   if (typeof c.props?.of === "string") return film ? mediaUrl(film) : null
   if (!project) return null
   if (typeof c.props?.path === "string") return fileUrl(project, c.props.path)
-  if (typeof c.props?.attachment === "string") return hostUrl(`/host/attachment?${new URLSearchParams({ workspace: workspaceNameOf(project), project, name: c.props.attachment })}`)
+  if (typeof c.props?.attachment === "string") return `/host/attachment?${new URLSearchParams({ workspace: workspaceNameOf(project), project, name: c.props.attachment })}`
   return null
 }
 

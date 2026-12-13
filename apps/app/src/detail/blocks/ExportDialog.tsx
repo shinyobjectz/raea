@@ -4,8 +4,6 @@ import Download from "~icons/solar/download-minimalistic-linear"
 import Folder from "~icons/solar/folder-open-linear"
 import Save from "~icons/solar/diskette-linear"
 import Close from "~icons/solar/close-circle-linear"
-import { WEB } from "@/host"
-import { mediaUrl } from "@/model/data"
 import { handDraft } from "@/publish/handoff"
 import { Logo } from "@/publish/Logo"
 import { networkTitle } from "@/publish/client"
@@ -85,23 +83,6 @@ function Doors({ path, name, range, say, id }: { path: string; name: string; ran
       (r) => (r.cancelled ? undefined : say(how === "reveal" ? `Shown in ${r.manager ?? "Finder"}` : `${how === "download" ? "Downloaded" : "Saved"} to ${base(r.file ?? "")}`)),
       (e: Error) => say(e.message),
     )
-  const web = () =>
-    void fetch(mediaUrl(path))
-      .then((r) => r.blob())
-      .then((blob) => {
-        const a = document.createElement("a")
-        a.href = URL.createObjectURL(blob)
-        a.download = name + (/\.[a-z0-9]+$/i.exec(path)?.[0] ?? "")
-        a.click()
-        setTimeout(() => URL.revokeObjectURL(a.href), 10_000)
-        say("Downloaded")
-      })
-  if (WEB)
-    return (
-      <Button onClick={web} data-testid={`${id}-download`}>
-        <Download /> Download
-      </Button>
-    )
   return (
     <span className="flex shrink-0 items-center gap-1.5">
       <Button onClick={() => act("export")} title="Save a copy where you choose" data-testid={`${id}-save`}>
@@ -148,7 +129,7 @@ export function ExportDialog({
   const [quality, setQuality] = useState("same")
   const [busy, setBusy] = useState(false)
   useEffect(() => {
-    if (!open || WEB) return
+    if (!open) return
     let live = true
     void host<{ film: Film; exports: Made[] }>("/host/make", { op: "exports", media: path }).then(
       (r) => live && (setFilm(r.film), setMade(r.exports)),
@@ -255,42 +236,40 @@ export function ExportDialog({
               </div>
             </section>
 
-            {!WEB && (
-              <section className="space-y-3" data-testid="export-again">
-                <div className={label}>Export again</div>
-                <div className="grid grid-cols-[72px_1fr] items-center gap-x-3 gap-y-2 text-xs">
-                  <span className="text-ink-3">Size</span>
-                  <Segmented label="Size" value={size} options={sizes} onChange={setSize} testid="export-size" />
-                  {source && (
-                    <>
-                      <span className="text-ink-3">Shape</span>
-                      <Segmented label="Shape" value={shape} options={shapes} onChange={setShape} testid="export-shape" />
-                      <span className="text-ink-3">Quality</span>
-                      <Segmented label="Quality" value={quality} options={qualities} onChange={setQuality} testid="export-quality" />
-                    </>
-                  )}
-                </div>
-                {!source && <p className="text-2xs text-ink-3">This film wasn't made from a composition here, so it can only be made smaller.</p>}
-                <div className="flex justify-end">
-                  <Button variant="primary" disabled={!changed || busy} onClick={again} data-testid="export-again-go">
-                    {busy ? (shape !== "same" || quality !== "same" ? "Rendering…" : "Making…") : "Export again"}
-                  </Button>
-                </div>
-                {made.length > 0 && (
-                  <ul className="divide-y divide-line rounded-lg border border-line" data-testid="export-made">
-                    {made.map((m, i) => (
-                      <li key={m.media} className="flex items-center gap-3 px-3 py-2" data-testid={`export-made-${i}`}>
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-xs">{m.name}</span>
-                          <span className="block text-2xs text-ink-3">{[m.w && m.h ? `${m.w}×${m.h}` : undefined, mb(m.bytes)].filter(Boolean).join(" · ")}</span>
-                        </span>
-                        <Doors path={m.media} name={m.name.replace(/\.mp4$/, "")} say={setSaid} id={`export-made-${i}`} />
-                      </li>
-                    ))}
-                  </ul>
+            <section className="space-y-3" data-testid="export-again">
+              <div className={label}>Export again</div>
+              <div className="grid grid-cols-[72px_1fr] items-center gap-x-3 gap-y-2 text-xs">
+                <span className="text-ink-3">Size</span>
+                <Segmented label="Size" value={size} options={sizes} onChange={setSize} testid="export-size" />
+                {source && (
+                  <>
+                    <span className="text-ink-3">Shape</span>
+                    <Segmented label="Shape" value={shape} options={shapes} onChange={setShape} testid="export-shape" />
+                    <span className="text-ink-3">Quality</span>
+                    <Segmented label="Quality" value={quality} options={qualities} onChange={setQuality} testid="export-quality" />
+                  </>
                 )}
-              </section>
-            )}
+              </div>
+              {!source && <p className="text-2xs text-ink-3">This film wasn't made from a composition here, so it can only be made smaller.</p>}
+              <div className="flex justify-end">
+                <Button variant="primary" disabled={!changed || busy} onClick={again} data-testid="export-again-go">
+                  {busy ? (shape !== "same" || quality !== "same" ? "Rendering…" : "Making…") : "Export again"}
+                </Button>
+              </div>
+              {made.length > 0 && (
+                <ul className="divide-y divide-line rounded-lg border border-line" data-testid="export-made">
+                  {made.map((m, i) => (
+                    <li key={m.media} className="flex items-center gap-3 px-3 py-2" data-testid={`export-made-${i}`}>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-xs">{m.name}</span>
+                        <span className="block text-2xs text-ink-3">{[m.w && m.h ? `${m.w}×${m.h}` : undefined, mb(m.bytes)].filter(Boolean).join(" · ")}</span>
+                      </span>
+                      <Doors path={m.media} name={m.name.replace(/\.mp4$/, "")} say={setSaid} id={`export-made-${i}`} />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
           </div>
           <div className="flex min-h-11 shrink-0 items-center border-t border-line px-5 py-2.5">
             <span className="min-w-0 flex-1 truncate text-xs text-ink-3" role="status" data-testid="export-said">

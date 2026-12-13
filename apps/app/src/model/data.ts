@@ -1,4 +1,3 @@
-import { hostUrl } from "@/host"
 import demo from "virtual:raea-demo"
 import fixtures from "./fixtures.json"
 import type { World } from "./types"
@@ -77,7 +76,7 @@ export function sampleAuthors(w: World) {
 
 /** A media file's URL. raea's dev window (blitz/dev.mjs) loads the page from file://, so a path from the root is put on
  *  the dev server it names; elsewhere it stays as the host gives it. */
-export const mediaUrl = (path: string) => pageUrl(hostUrl(`/media/${path}`))
+export const mediaUrl = (path: string) => pageUrl(`/media/${path}`)
 
 /** A host address as the page loads it: put on the dev server raea's dev window names when it's from the root. */
 export const pageUrl = (url: string) => {

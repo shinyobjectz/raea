@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react"
-import { WEB } from "@/host"
 import { openLink } from "@/lib/native"
 import { host } from "@/settings/ui"
 import CloseIcon from "~icons/solar/close-linear"
@@ -52,7 +51,6 @@ export function promptFor(s: UpdateStatus | null): keyof typeof PROMPT | null {
 function useUpdateStatus(): [UpdateStatus | null, (s: UpdateStatus) => void] {
   const [s, setS] = useState<UpdateStatus | null>(null)
   useEffect(() => {
-    if (WEB) return
     const ask = () => void host<UpdateStatus>("/host/update", { op: "status" }).then(setS, () => {})
     ask()
     const t = setInterval(ask, POLL)

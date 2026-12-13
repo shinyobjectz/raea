@@ -2,7 +2,6 @@
 // React views mounted into the dashboard's #view by @raea/ui's adapter, on the same DOM the dashboard draws on. Their
 // stylesheet (src/index.css) is confined to the .dk-place box by the build (scope.ts) and drawn in the dashboard's light
 // palette (places.css). Each page gets the providers main.tsx gives the whole v2 app.
-import "../blitz/globals"
 import "../src/index.css"
 import "./places.css"
 import { StrictMode, useEffect, useState, type ReactNode } from "react"

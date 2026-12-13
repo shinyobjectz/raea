@@ -1,18 +1,15 @@
-// raea.app v3: raea cloud's dashboard in raea's window (docs/app-v3.md). Order matters: the page runtime, what it
+// raea.app v3: raea cloud's dashboard in the Tauri app's webview (docs/app-v3.md). Order matters: the page runtime, what it
 // lacks, the desktop's settings and the page's markup; then, once the desktop knows which cloud workspaces it's signed
 // in to (desktop.ts ready), the dashboard's own modules, as its index.html loads them. Dynamic imports, not top-level
-// await: the window's JS refuses that, and the build inlines them into the one file.
+// await: the build inlines them into the one file.
 import "@raea/ui/dom-globals"
 import "./engine"
 import "./shims"
 import { ready } from "./desktop"
 import { installLinks } from "./links"
-import { darken } from "./dark"
-import { watch, type HasRule } from "./has"
+import { darkenStyles } from "./dark"
 
-// app.css's :has() rules, numbered by the build; the dashboard's own <style>s join them as they're added (has.ts)
-declare const __V3_HAS_RULES__: HasRule[]
-watch(new Map(__V3_HAS_RULES__.map((r) => [r.test, r])), darken)
+darkenStyles()
 
 void ready
   .then(() => import("/app.js"))

@@ -1,7 +1,7 @@
 // What raea.app ships for v3 (docs/app-v3.md phase 4), into one folder that tools/raea-app/build.sh copies into the
 // bundle (RAEA_APP_PAGE=v3):
-//   page/app.js, page/app.css    the window's page (v3/build.mjs, with no test key, route or probe), and the dashboard's
-//                                static files beside it (its pictures and sprite; its fonts are in app.css)
+//   page/app.js, app.css,        the Tauri app's page (v3/build.mjs), the index.html the host serves, and the dashboard's
+//   index.html                   static files beside it (its pictures and sprite; its fonts are in app.css)
 //   out/worker.mjs               raea cloud's Worker for Node (host/local-cloud/build.mjs: needs a raea-platform
 //                                checkout, RAEA_PLATFORM), read by the host's local cloud (local-cloud/serve.ts)
 //   box.mjs, box-server.mjs,     raea cloud's box server (raea's sdk/cloud/server) bundled, and what keeps it on
@@ -23,12 +23,9 @@ const run = (cmd, args, env = {}) => execFileSync(cmd, args, { cwd: app, stdio: 
 rmSync(out, { recursive: true, force: true })
 mkdirSync(path.join(out, "page"), { recursive: true })
 
-// the page, with none of the checks' hooks (a test key would be baked in: never in a shipped build)
-const none = { V3_TEST_KEY: "", V3_TEST_WS: "", V3_TEST_HASH: "", V3_TEST_READY: "", V3_PROBE: "", V3_CLICK: "" }
-run(process.execPath, ["v3/build.mjs"], none)
-// V3_TARGET=tauri: the page for the Tauri app's webview (v3/out-tauri, with the index.html the host serves)
-const tauri = process.env.V3_TARGET === "tauri"
-for (const f of tauri ? ["app.js", "app.css", "index.html"] : ["app.js", "app.css"]) cpSync(path.join(app, tauri ? "v3/out-tauri" : "v3/out", f), path.join(out, "page", f))
+// the page
+run(process.execPath, ["v3/build.mjs"])
+for (const f of ["app.js", "app.css", "index.html"]) cpSync(path.join(app, "v3/out", f), path.join(out, "page", f))
 // the dashboard's static files, from the same folder build.mjs read its modules from (this checkout's apps/dashboard)
 const cloud = process.env.V3_CLOUD ?? path.join(repo, "apps/dashboard")
 const dist = path.join(cloud, "dist")
@@ -60,6 +57,6 @@ const banner = "import { createRequire as __cr } from 'node:module'; const requi
 run("npx", ["esbuild", path.join(repo, "sdk/cloud/server/main.ts"), "--bundle", "--platform=node", "--format=esm", "--target=node24", "--log-level=warning", `--banner:js=${banner}`, `--outfile=${path.join(out, "box-server.mjs")}`])
 writeFileSync(path.join(out, "box.mjs"), 'import "./box-server.mjs"\n')
 cpSync(path.join(app, "host/local-cloud/loopback.mjs"), path.join(out, "loopback.mjs"))
-// the live stage's page for a webview's app (host/stage): what the engine's page host runs beside the host
-if (tauri) run(process.execPath, ["host/stage/build.mjs", path.join(out, "stage-page.js")])
+// the live stage's page (host/stage): what the engine's page host runs beside the host
+run(process.execPath, ["host/stage/build.mjs", path.join(out, "stage-page.js")])
 console.log(`shipped v3 into ${out}`)

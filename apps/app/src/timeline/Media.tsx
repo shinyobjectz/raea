@@ -8,7 +8,6 @@ import FilmIcon from "~icons/solar/videocamera-record-linear"
 import NoteIcon from "~icons/solar/music-note-linear"
 import Plus from "~icons/solar/add-circle-linear"
 import Close from "~icons/solar/close-circle-linear"
-import { hostUrl } from "@/host"
 import { cn } from "@/lib/cn"
 import { workspaceNameOf } from "@/model/workspace"
 
@@ -72,7 +71,7 @@ export function MediaPanel({ project, onAdd, onClose }: { project: string; onAdd
   }
   const words = find.trim().toLowerCase()
   const shown = (files ?? []).filter((f) => (filter === "all" || f.kind === filter) && (!words || f.path.toLowerCase().includes(words)))
-  const src = (f: MediaFile) => hostUrl(`/host/asset?${new URLSearchParams({ workspace, project, path: f.path })}`)
+  const src = (f: MediaFile) => `/host/asset?${new URLSearchParams({ workspace, project, path: f.path })}`
   return (
     <div
       role="dialog"

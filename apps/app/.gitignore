@@ -27,10 +27,9 @@ public/media/proxies
 public/media/v3
 
 
-# the Tauri shell (src-tauri) and its page (v3/build.mjs V3_TARGET=tauri)
+# the Tauri shell (src-tauri); its page (v3/build.mjs) is v3/.gitignore's
 src-tauri/target
 src-tauri/gen
-v3/out-tauri
 host/stage/out
 
 # No picture, film or sound is kept in this repository: a build lays the app's icons, sprites and fixture media in

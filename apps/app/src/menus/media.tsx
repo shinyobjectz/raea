@@ -4,8 +4,7 @@
 // element plays (host/media-file.ts), so a proxy or a thumbnail stands for its render.
 import Download from "~icons/solar/download-minimalistic-linear"
 import Share from "~icons/solar/share-linear"
-import { WEB } from "@/host"
-import { copyText, inWindow, shareBlob, shareFiles } from "@/lib/native"
+import { copyText, inWindow, shareFiles } from "@/lib/native"
 import type { Acts } from "./ObjectMenu"
 
 export interface MediaHit {
@@ -73,13 +72,6 @@ const post = (b: object) =>
 
 let known = "Finder"
 
-const ext = (src: string) => /\.[a-z0-9]+(?=$|[?#])/i.exec(new URL(src, location.href).pathname)?.[0] ?? ""
-
-async function blobOf(hit: MediaHit) {
-  const blob = await (await fetch(hit.src)).blob()
-  return new File([blob], hit.name + ext(hit.src), { type: blob.type })
-}
-
 /** The rows for what's under the pointer: copy it, show it in the file manager, share it, export a copy. `at`: the
  *  click, where the share menu opens; `say`: the line at the bottom of the window (ObjectMenu's tell). */
 export function mediaActs(hit: MediaHit | null, at: { x: number; y: number }, say: (text: string) => void, fm = known): Acts {
@@ -88,37 +80,6 @@ export function mediaActs(hit: MediaHit | null, at: { x: number; y: number }, sa
   const fail = (e: Error) => say(e.message || "It couldn't be done")
   if (!hit.local) return { "copy-address": { run: () => void copyText(new URL(hit.src, location.href).href).then((ok) => say(ok ? "Copied the address" : "Couldn't copy here")) } }
   const ask = (how: string) => post({ url: hit.src, how, name: hit.name })
-  if (WEB) {
-    const nav = navigator as Navigator & { canShare?: unknown }
-    return {
-      "copy-media": {
-        label: `Copy ${what}`,
-        run: () =>
-          void blobOf(hit)
-            .then(async (f) => {
-              // a browser copies a PNG's pixels and nothing else: the rest, by address
-              if (f.type === "image/png" && typeof ClipboardItem !== "undefined") return navigator.clipboard.write([new ClipboardItem({ [f.type]: f })]).then(() => say(`Copied “${hit.name}”`))
-              return copyText(new URL(hit.src, location.href).href).then((ok) => say(ok ? "Copied the address" : "Couldn't copy here"))
-            })
-            .catch(fail),
-      },
-      share: !!nav.canShare && { icon: <Share />, run: () => void blobOf(hit).then(shareBlob).then((ok) => !ok && say("This browser can't share it")).catch(fail) },
-      save: {
-        icon: <Download />,
-        label: "Download",
-        run: () =>
-          void blobOf(hit)
-            .then((f) => {
-              const a = document.createElement("a")
-              a.href = URL.createObjectURL(f)
-              a.download = f.name
-              a.click()
-              setTimeout(() => URL.revokeObjectURL(a.href), 10_000)
-            })
-            .catch(fail),
-      },
-    }
-  }
   return {
     "copy-media": { label: `Copy ${what}`, run: () => void ask("copy").then(() => say(`Copied “${hit.name}”: paste it anywhere`), fail) },
     reveal: { label: `Show in ${fm}`, run: () => void ask("reveal").catch(fail) },

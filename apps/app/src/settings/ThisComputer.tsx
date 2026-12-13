@@ -4,7 +4,6 @@ import { useCallback, useEffect, useState } from "react"
 import DriveIcon from "~icons/solar/ssd-round-linear"
 import FolderIcon from "~icons/solar/folder-open-linear"
 import GlobeIcon from "~icons/solar/global-linear"
-import { WEB } from "@/host"
 import { Button } from "@/ui/primitives"
 import { osWords } from "@/lib/machine"
 import { size } from "./size"
@@ -20,9 +19,9 @@ export function ThisComputer() {
   return (
     <div className="set" data-testid="settings-computer">
       <StorageRow />
-      {!WEB && <WorkFolder />}
-      {!WEB && <Backup />}
-      {!WEB && <Reach />}
+      <WorkFolder />
+      <Backup />
+      <Reach />
     </div>
   )
 }

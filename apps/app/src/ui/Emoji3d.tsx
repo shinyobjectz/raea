@@ -14,7 +14,6 @@
 // (tint/a<N>/<code>.webp: the body takes the colour, eyes and whites stay), where the index says it has them.
 import { useEffect, useRef, useState, useSyncExternalStore } from "react"
 import { engine } from "@/compositions/live"
-import { hostUrl } from "@/host"
 import { fitOf, FRONT, frontBoxOf, type FrontBox } from "./emoji3dFit"
 
 const COLS = 9
@@ -50,7 +49,7 @@ export function readIndex(j: unknown): Map<string, Row> {
 function ask() {
   if (asked) return
   asked = true
-  fetch(hostUrl("/host/emoji3d/index.json"))
+  fetch("/host/emoji3d/index.json")
     .then((r) => (r.ok ? r.json() : null))
     .then((j) => {
       if (!j) return
@@ -90,9 +89,9 @@ const HEX = /^#[0-9a-f]{6}$/i
  *  library atlas, when a colour made by the host is asked (shown if the host can't make it). */
 function sourceOf(code: string, tint?: Tint): { url: string; host: boolean; plain?: string } {
   const lib = index?.get(code)
-  const plain = hostUrl(`/host/emoji3d/${code}.webp`)
-  if (lib && typeof tint === "string" && HEX.test(tint)) return { url: hostUrl(`/host/emoji3d/tint/x${tint.slice(1).toLowerCase()}/${code}.webp`), host: true, plain }
-  if (lib) return { url: typeof tint === "number" && lib.tints ? hostUrl(`/host/emoji3d/tint/a${((tint % 8) + 8) % 8}/${code}.webp`) : plain, host: true }
+  const plain = `/host/emoji3d/${code}.webp`
+  if (lib && typeof tint === "string" && HEX.test(tint)) return { url: `/host/emoji3d/tint/x${tint.slice(1).toLowerCase()}/${code}.webp`, host: true, plain }
+  if (lib) return { url: typeof tint === "number" && lib.tints ? `/host/emoji3d/tint/a${((tint % 8) + 8) % 8}/${code}.webp` : plain, host: true }
   return { url: `${import.meta.env.BASE_URL}emoji3d/${code}.webp`, host: false }
 }
 

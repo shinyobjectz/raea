@@ -1,10 +1,8 @@
-import { EventEmitter } from "node:events"
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs"
-import type { IncomingMessage, ServerResponse } from "node:http"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { describe, expect, it } from "vitest"
-import { askIndex, cloudDrives, FastIndex, hasRows, indexEvents, indexHome, serveCommand, storedBytes } from "./fast.ts"
+import { askIndex, cloudDrives, FastIndex, hasRows, indexHome, serveCommand, storedBytes } from "./fast.ts"
 
 // a stand-in for `raea index serve`: ready, then each ask answered by id, an add followed by progress
 const fake = `
@@ -127,41 +125,5 @@ describe("cloudDrives", () => {
       { label: "OneDrive", path: path.join(dir, "OneDrive-Personal") },
       { label: "Other", path: path.join(dir, "Other") },
     ])
-  })
-})
-
-describe("indexEvents as a long poll, for raea's window (blitz/globals.ts PolledEventSource)", () => {
-  it("answers a page that just opened each source's latest progress, then the events after its number, waiting for the next one", async () => {
-    const dir = mkdtempSync(path.join(tmpdir(), "raea-fast-"))
-    const script = path.join(dir, "fake.cjs")
-    writeFileSync(script, fake)
-    const ix = new FastIndex(() => ({ cmd: process.execPath, args: [script] }))
-    const poll = async (after: number, hold = 60) => {
-      const out: { status?: number; type?: string; body?: string } = {}
-      const req = Object.assign(new EventEmitter(), { url: `/host/index/events?after=${after}` }) as unknown as IncomingMessage
-      const res = { writeHead: (s: number, h: Record<string, string>) => ((out.status = s), (out.type = h["content-type"])), end: (b: string) => (out.body = b) } as unknown as ServerResponse
-      await indexEvents(req, res, ix, hold)
-      expect(out).toMatchObject({ status: 200, type: "application/json" })
-      return JSON.parse(out.body!) as { events: Record<string, unknown>[]; next: number }
-    }
-    // just opened, nothing going in: it starts the indexer and answers no progress (its ready is counted)
-    const opened = await poll(0)
-    expect(opened.events).toEqual([])
-    // a folder going in: its progress after the page's number
-    await ix.ask({ op: "add", path: "/a" })
-    await expect.poll(() => ix.latest.size).toBe(1)
-    const after = await poll(opened.next)
-    expect(after.events.map((e) => e.ev)).toEqual(["progress"])
-    expect(after.events[0]).toMatchObject({ source: "ixf-1", done: 3, newest: [1, 2, 3] })
-    // nothing new: none once the hold is up, from the same number
-    expect(await poll(after.next)).toEqual({ events: [], next: after.next })
-    // a poll waiting gets the next event as it comes
-    const waiting = poll(after.next, 5_000)
-    await ix.ask({ op: "add", path: "/b" })
-    expect((await waiting).events.map((e) => e.ev)).toEqual(["progress"])
-    // a page that opens now, or asks from a number this host never gave (it restarted), gets the latest per source
-    expect((await poll(0)).events).toEqual([ix.latest.get("ixf-1")])
-    expect((await poll(10_000)).events).toEqual([ix.latest.get("ixf-1")])
-    ix.stop()
   })
 })

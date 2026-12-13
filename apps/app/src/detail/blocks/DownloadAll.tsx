@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react"
 import Download from "~icons/solar/download-minimalistic-linear"
-import { WEB } from "@/host"
 import type { Item } from "@/model/types"
 import { Button } from "@/ui/primitives"
 
@@ -20,7 +19,7 @@ export function DownloadAll({ item }: { item: Item }) {
   const files = DOWNLOADS.has(item.type) ? item.media.filter((m) => m.path) : []
   const [said, setSaid] = useState<string>()
   useEffect(() => setSaid(undefined), [item.id])
-  if (WEB || !files.length) return null
+  if (!files.length) return null
   const many = files.length > 1
   const go = async () => {
     setSaid(many ? `Downloading ${files.length}…` : "Downloading…")

@@ -71,7 +71,6 @@ export async function dataUrl(src: string) {
 
 /** The scene from the item's plan, its text measured in whatever fonts are loaded now. */
 export async function planScene(item: WhiteboardItem): Promise<Scene> {
-  if (item.flow) return (await import("./flowBoard")).flowScene(item)
   const { convertToExcalidrawElements } = await import("@excalidraw/excalidraw")
   if (!item.plan) return { elements: [], files: {} }
   const { skeletons, images } = layout(item.plan, posterOf)

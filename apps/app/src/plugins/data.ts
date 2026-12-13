@@ -12,8 +12,7 @@ import { osWords } from "@/lib/machine"
 export interface Field {
   env: string
   label: string
-  kind: "key" | "url"
-  optional?: boolean
+  kind: "key"
 }
 export interface KeyAccount {
   id: string

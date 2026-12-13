@@ -3,7 +3,7 @@
 //! one with no headers or progress). An error never shows a key: it names the URL without its query (`redact`) and no
 //! header. TLS trusts the roots built in (webpki), not the system's store.
 
-use std::io::{Cursor, Read, Write};
+use std::io::{Read, Write};
 use std::path::Path;
 use std::time::Duration;
 
@@ -35,8 +35,6 @@ pub enum Body<'a> {
     None,
     Json(&'a J),
     File(&'a Path),
-    /// multipart form fields, a value `@PATH` being that file (ComfyUI's /upload/image)
-    Form(&'a [(String, String)]),
 }
 
 /// A URL as an error may show it: no query (signed links carry their signature there).
@@ -61,26 +59,6 @@ fn open(p: &Path) -> Result<(std::fs::File, u64), String> {
     let f = std::fs::File::open(p).and_then(|f| Ok((f.metadata()?.len(), f)));
     f.map(|(len, f)| (f, len)).map_err(|e| format!("{}: {e}", p.display()))
 }
-
-/// A multipart body under `BOUNDARY` and its length: a file is read as it is sent, never held whole.
-fn form(fields: &[(String, String)]) -> Result<(Box<dyn Read>, u64), String> {
-    let (mut body, mut len): (Box<dyn Read>, u64) = (Box::new(std::io::empty()), 0);
-    for (k, v) in fields {
-        let head = format!("--{BOUNDARY}\r\nContent-Disposition: form-data; name=\"{k}\"");
-        let (head, value, n): (String, Box<dyn Read>, u64) = match v.strip_prefix('@').map(Path::new) {
-            Some(p) => {
-                let (name, (f, n)) = (p.file_name().unwrap_or_default().to_string_lossy().replace('"', "%22"), open(p)?);
-                (format!("{head}; filename=\"{name}\"\r\nContent-Type: application/octet-stream\r\n\r\n"), Box::new(f), n)
-            }
-            None => (format!("{head}\r\n\r\n"), Box::new(Cursor::new(v.clone())), v.len() as u64),
-        };
-        len += head.len() as u64 + n + 2;
-        body = Box::new(body.chain(Cursor::new(head)).chain(value).chain(&b"\r\n"[..]));
-    }
-    let tail = format!("--{BOUNDARY}--\r\n");
-    Ok((Box::new(body.chain(Cursor::new(tail.clone()))), len + tail.len() as u64))
-}
-const BOUNDARY: &str = "raea-form-5f1c9a7e03b24d68";
 
 /// One request; any status is an answer. `headers` are `Name: value` lines. `out` takes a 2xx answer's body
 /// (downloads); any other comes back in the reply, and no file is made. `secs` bounds the whole request (0: only how
@@ -108,10 +86,6 @@ fn send(method: &str, url: &str, headers: &[String], body: &Body, out: Option<&P
             Body::None => req.call(),
             Body::Json(j) => req.set("Content-Type", "application/json").send_bytes(j.to_string().as_bytes()),
             Body::File(p) => open(p).map(|(f, len)| req.set("Content-Length", &len.to_string()).send(f))?,
-            Body::Form(fields) => {
-                let (parts, len) = form(fields)?;
-                req.set("Content-Type", &format!("multipart/form-data; boundary={BOUNDARY}")).set("Content-Length", &len.to_string()).send(parts)
-            }
         };
         let resp = match sent {
             Ok(r) | Err(ureq::Error::Status(_, r)) => r,
@@ -249,8 +223,7 @@ mod tests {
         assert_eq!(pinned(&f, &file, 2, sum).err().unwrap(), format!("{url}/f doesn't match its SHA-256; nothing installed (it's in {})", file.display()));
         assert!(t.elapsed() >= Duration::from_secs(3), "a wait before each retry: {:?}", t.elapsed());
         assert_eq!((std::fs::read(&file).unwrap(), part.exists()), (b"hellohello".to_vec(), false));
-                let fields = [("image".to_string(), format!("@{}", file.display())), ("overwrite".to_string(), "true".to_string())];
-        let r = call("POST", &format!("{url}/upload"), &["Authorization: Key K".to_string()], Body::Form(&fields), None, 30).unwrap();
+        let r = call("PUT", &format!("{url}/upload"), &["Authorization: Key K".to_string()], Body::File(&file), None, 30).unwrap();
         assert_eq!((r.code, r.mime.as_str(), r.text(9).as_str()), (500, "text/plain", "hello"));
         assert_eq!(get(&format!("{url}/gone?sig=SECRET"), None, 0).err().unwrap(), format!("{url}/gone: HTTP 404"));
         // a download that fails leaves no file and no part, and its answer is said
@@ -266,10 +239,7 @@ mod tests {
         assert!(sent[2].contains("Range: bytes=5-\r\n") && sent[1].contains("Accept-Encoding: identity\r\n") && !sent[1].contains("Range"), "{sent:?}");
         assert!(sent[8].starts_with("POST /there HTTP/1.1\r\n") && sent[8].contains("Authorization: Key K\r\n") && sent[8].ends_with("{\"a\":1}"), "{}", sent[8]);
         let sent = &sent[3];
-        assert!(sent.starts_with("POST /upload HTTP/1.1\r\n") && sent.contains("Authorization: Key K\r\n"), "{sent}");
-        let name = file.file_name().unwrap().to_str().unwrap();
-        assert!(sent.contains(&format!("name=\"image\"; filename=\"{name}\"\r\nContent-Type: application/octet-stream\r\n\r\nhellohello\r\n--")), "{sent}");
-        assert!(sent.contains("name=\"overwrite\"\r\n\r\ntrue\r\n") && sent.ends_with("--\r\n"), "{sent}");
+        assert!(sent.starts_with("PUT /upload HTTP/1.1\r\n") && sent.contains("Authorization: Key K\r\n") && sent.ends_with("\r\n\r\nhellohello"), "{sent}");
         // the server is gone: no answer
         let e = call("GET", &format!("{url}/x?sig=SECRET"), &["Authorization: Bearer SECRET".to_string()], Body::None, None, 5).err().unwrap();
         assert!(e.starts_with(&format!("GET {url}/x: ")) && !e.contains("SECRET"), "{e}");

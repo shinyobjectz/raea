@@ -1,9 +1,9 @@
 //! Where each step runs. A step that names its model goes there (`made:<id>`, `fal:<endpoint>`,
-//! `replicate:<owner/name>`, `openrouter:<model>`, `modal:<endpoint>`, `fish:<model>`, `tripo:<model>`, `comfy`, `local:<name>`). mesh.generate goes to
+//! `replicate:<owner/name>`, `openrouter:<model>`, `modal:<endpoint>`, `fish:<model>`, `tripo:<model>`, `local:<name>`). mesh.generate goes to
 //! Tripo 3D: through the tripo CLI on the user's own key when this host has both (tripo.rs), else the same Tripo model on fal. text.generate goes to
-//! OpenRouter (RAEA_GEN_TEXT_MODEL, else Claude Sonnet: zoo raea/claude-sonnet-5.5). Otherwise: a `comfy` step on the ComfyUI server; a step with ComfyUI weights on the server too when
-//! the flow asks for the exact weights (`--exact`), else made's model for that op, which is noted as standing in for
-//! them; a local model when the host has one for the op (sao for effects); made for the rest. A picture step on a host
+//! OpenRouter (RAEA_GEN_TEXT_MODEL, else Claude Sonnet: zoo raea/claude-sonnet-5.5). Otherwise: a step that names
+//! weights gets made's model for that op, noted as standing in for them; a local model when the host has one for the op
+//! (sao for effects); made for the rest. A picture step on a host
 //! with no made.app key goes to fal (nano-banana-2), else OpenRouter (Gemini's image model), when it has their key.
 
 use serde_json::{Map, Value as J, json};
@@ -21,7 +21,6 @@ pub enum Backend {
     Fish(String),
     /// Tripo 3D through its own CLI and the user's key (raea_zoo::tripo); the name is Tripo's model id or alias
     Tripo(String),
-    Comfy,
     Local(String),
     Load,
     /// raea itself: native.rs
@@ -38,7 +37,6 @@ impl std::fmt::Display for Backend {
             Backend::Modal(m) => write!(f, "modal:{m}"),
             Backend::Fish(m) => write!(f, "fish:{}", if m.is_empty() { raea_zoo::fish::DEFAULT_MODEL } else { m }),
             Backend::Tripo(m) => write!(f, "tripo:{m}"),
-            Backend::Comfy => write!(f, "comfy"),
             Backend::Local(m) => write!(f, "local:{m}"),
             Backend::Load => write!(f, "load"),
             Backend::Native => write!(f, "raea"),
@@ -80,12 +78,8 @@ pub fn local_default(s: &Step) -> Option<&'static str> {
 /// Settings for routing a whole flow.
 #[derive(Clone, Debug, Default)]
 pub struct Policy {
-    /// steps with ComfyUI weights run those weights (on ComfyUI) rather than made's nearest model
-    pub exact: bool,
     /// the local models the host can run
     pub local: Vec<String>,
-    /// comfy steps go to Replicate's any-comfyui-workflow rather than a ComfyUI server (RAEA_COMFY_URL)
-    pub comfy_on_replicate: bool,
     /// the tripo CLI and a key are on this host (tripo::available), so mesh steps run on Tripo itself
     pub tripo: bool,
     /// which picture services this host has a key for
@@ -148,16 +142,13 @@ pub fn route(s: &Step, p: &Policy) -> Result<(Backend, Option<String>), String> 
             "modal" => Backend::Modal(name.into()),
             "fish" => Backend::Fish(name.into()),
             "tripo" => Backend::Tripo(name.into()),
-            "comfy" => Backend::Comfy,
             "local" => Backend::Local(name.into()),
-            _ => return Err(format!("model `{m}`: say made:<id>, fal:<endpoint>, replicate:<owner/name>, openrouter:<model>, modal:<endpoint>, fish:<model>, tripo:<model>, comfy or local:<name>")),
+            _ => return Err(format!("model `{m}`: say made:<id>, fal:<endpoint>, replicate:<owner/name>, openrouter:<model>, modal:<endpoint>, fish:<model>, tripo:<model> or local:<name>")),
         }, None));
     }
     match s.op.as_str() {
         "media.load" => return Ok((Backend::Load, None)),
         op if crate::native::OPS.contains(&op) => return Ok((Backend::Native, None)),
-        "comfy" if p.comfy_on_replicate => return Ok((Backend::Replicate(raea_zoo::replicate::COMFY.into()), None)),
-        "comfy" => return Ok((Backend::Comfy, None)),
         "text.generate" => return Ok((Backend::OpenRouter(crate::setting("RAEA_GEN_TEXT_MODEL").unwrap_or_else(|| raea_zoo::raea::claude_sonnet_5_5::OPENROUTER.into())), None)),
         "mesh.generate" => {
             // Tripo by default (hunyuan-3d rapid on fal errored three times running, 10-29): its CLI on the user's key when
@@ -171,11 +162,8 @@ pub fn route(s: &Step, p: &Policy) -> Result<(Backend, Option<String>), String> 
         _ => {}
     }
     if let Some(w) = s.inputs.get("weights").filter(|w| !w.is_null()) {
-        if p.exact {
-            return Ok((Backend::Comfy, None));
-        }
         let m = made_default(s).ok_or(format!("{} has no made model", s.op))?;
-        return Ok((Backend::Made(m.into()), Some(format!("made's {m} stands in for {w}{} (--exact runs them on ComfyUI)", if s.inputs.contains_key("loras") { " and its LoRAs" } else { "" }))));
+        return Ok((Backend::Made(m.into()), Some(format!("made's {m} stands in for {w}{} (a model that runs them is named with model:)", if s.inputs.contains_key("loras") { " and its LoRAs" } else { "" }))));
     }
     if let Some(l) = local_default(s).filter(|l| p.local.iter().any(|x| x.as_str() == *l)) {
         return Ok((Backend::Local(l.into()), None));
@@ -185,7 +173,7 @@ pub fn route(s: &Step, p: &Policy) -> Result<(Backend, Option<String>), String> 
             return Ok(r);
         }
     }
-    let m = made_default(s).ok_or(format!("nothing runs {} yet: give it a model (made:<id>, fal:<endpoint>, comfy)", s.op))?;
+    let m = made_default(s).ok_or(format!("nothing runs {} yet: give it a model (made:<id>, fal:<endpoint>, …)", s.op))?;
     Ok((Backend::Made(m.into()), None))
 }
 
@@ -248,7 +236,7 @@ pub fn made_body(s: &Step, model: &J, media: &dyn Fn(&J) -> Result<String, Strin
             _ => b[k.as_str()] = v.clone(),
         }
     }
-    // an aspect the model doesn't offer: ComfyUI's "auto" is made's match_input_image (or the model's default), a
+    // an aspect the model doesn't offer: a word ("auto") is made's match_input_image (or the model's default), a
     // ratio the nearest one offered
     if let (Some(a), Some(offered)) = (b.get("aspect_ratio").and_then(|a| a.as_str()).map(str::to_string), model["aspectRatios"].as_array()) {
         if !offered.iter().any(|o| o == a.as_str()) {

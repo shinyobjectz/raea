@@ -1,11 +1,10 @@
 //! A flow: generation steps by what they make, not by who runs them. Each step is an op from OPS (image.generate,
 //! video.generate, audio.sfx, …) with its inputs, literal or `@step` (another step's output); a step may name a model
-//! (`made:<model>`, `fal:<endpoint>`, `replicate:owner/name`, `openrouter:<model>`, `modal:<endpoint>`, `comfy`,
-//! `local:sao`) or leave it to the router. A step the importer couldn't name keeps its
-//! ComfyUI nodes whole (`comfy`), so nothing is lost and it runs where ComfyUI runs.
+//! (`made:<model>`, `fal:<endpoint>`, `replicate:owner/name`, `openrouter:<model>`, `modal:<endpoint>`, `fish:<model>`,
+//! `tripo:<model>`, `local:sao`) or leave it to the router.
 //!
-//! On disk it's JSON (`{"flow": 1, "steps": {...}, "out": [...]}`); agents write it in TypeScript with raea/gen's
-//! flow(), which prints the same JSON.
+//! On disk it's JSON (`{"flow": 1, "steps": {...}, "out": [...]}`); a TypeScript flow's default export is the same
+//! JSON (tsflow.rs).
 
 use std::collections::BTreeMap;
 
@@ -32,7 +31,7 @@ pub const OPS: &[(&str, Kind, &[&str], &[&str])] = &[
     ("image.upscale", Kind::Image, &["image"], &["factor", "weights"]),
     ("image.remove_background", Kind::Image, &["image"], &[]),
     ("image.expand", Kind::Image, &["image", "aspect_ratio"], &["prompt"]),
-    // run by raea itself (engine/io/gen native.rs), no model: ComfyUI's ImageCrop, ImageScale* and ImageStitch
+    // run by raea itself (engine/io/gen native.rs), no model
     ("image.crop", Kind::Image, &["image", "width", "height"], &["x", "y"]),
     ("image.scale", Kind::Image, &["image"], &["width", "height", "factor", "megapixels", "fit"]),
     ("image.stitch", Kind::Image, &["images"], &["direction"]),
@@ -46,7 +45,6 @@ pub const OPS: &[(&str, Kind, &[&str], &[&str])] = &[
     ("mesh.generate", Kind::Mesh, &[], &["prompt", "image", "refs", "seed", "texture", "size"]),
     ("text.generate", Kind::Text, &["prompt"], &["system", "image", "refs"]),
     ("media.load", Kind::Any, &[], &["path", "url"]),
-    ("comfy", Kind::Any, &["nodes", "output"], &["bind", "slots"]),
 ];
 
 pub fn op(name: &str) -> Option<&'static (&'static str, Kind, &'static [&'static str], &'static [&'static str])> {
@@ -57,9 +55,9 @@ pub fn op(name: &str) -> Option<&'static (&'static str, Kind, &'static [&'static
 pub struct Step {
     pub op: String,
     pub inputs: Map<String, J>,
-    /// `made:<id>`, `comfy`, `replicate`, `local:<name>`, or None for the router's choice
+    /// `made:<id>`, `fal:<endpoint>`, `local:<name>`, …, or None for the router's choice
     pub model: Option<String>,
-    /// how the step came to be (`comfy: KSampler 3 ← CheckpointLoaderSimple 4, …`), for a reader
+    /// how the step came to be, for a reader
     pub from: Option<String>,
 }
 
@@ -96,9 +94,7 @@ impl Step {
 
     pub fn needs(&self) -> Vec<String> {
         let mut out = Vec::new();
-        // a comfy step's own nodes link by [id, slot], never by @; only its bindings point at other steps
-        let inputs: Vec<&J> = if self.op == "comfy" { self.inputs.get("bind").into_iter().collect() } else { self.inputs.values().collect() };
-        inputs.into_iter().for_each(|v| references(v, &mut out));
+        self.inputs.values().for_each(|v| references(v, &mut out));
         out.sort();
         out.dedup();
         out
@@ -146,10 +142,8 @@ impl Flow {
                     return Err(format!("step `{id}` ({}) needs `{r}`", s.op));
                 }
             }
-            if s.op != "comfy" {
-                if let Some(k) = s.inputs.keys().find(|k| !required.contains(&k.as_str()) && !optional.contains(&k.as_str()) && !k.starts_with("x_")) {
-                    return Err(format!("step `{id}` ({}) doesn't take `{k}` (it takes {}; a model's own setting goes in as x_<name>)", s.op, required.iter().chain(optional.iter()).copied().collect::<Vec<_>>().join(", ")));
-                }
+            if let Some(k) = s.inputs.keys().find(|k| !required.contains(&k.as_str()) && !optional.contains(&k.as_str()) && !k.starts_with("x_")) {
+                return Err(format!("step `{id}` ({}) doesn't take `{k}` (it takes {}; a model's own setting goes in as x_<name>)", s.op, required.iter().chain(optional.iter()).copied().collect::<Vec<_>>().join(", ")));
             }
             for n in s.needs() {
                 if !self.steps.contains_key(&n) {

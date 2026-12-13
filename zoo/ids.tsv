@@ -44,7 +44,6 @@ raea/cloud-small	openrouter	-	google/gemini-3.5-flash-lite
 raea/glm-5.3-flash	openrouter	-	z-ai/glm-5.3-flash
 raea/fish-tts	fish	-	s2.1-pro
 raea/fish-tts	fish	drama	drama-3
-raea/any-comfyui-workflow	replicate	-	fofr/any-comfyui-workflow
 raea/story-bench	openrouter	extractor	google/gemini-3.7-flash
 raea/story-bench	openrouter	ranker	openai/gpt-5.4
 raea/story-bench	openrouter	ranker2	google/gemini-3.1-pro-preview

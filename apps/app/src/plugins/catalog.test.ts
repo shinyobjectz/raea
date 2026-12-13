@@ -6,7 +6,7 @@ describe("plugins catalog", () => {
     expect(filter(PLUGINS, "fal", "all").map((p) => p.id)).toEqual(["fal"])
     expect(filter(PLUGINS, "voice", "all").map((p) => p.id)).toEqual(["fish", "elevenlabs"])
     expect(filter(PLUGINS, "google drive", "all").map((p) => p.id)).toEqual(["drive"])
-    expect(filter(PLUGINS, "", "compute").map((p) => p.id)).toEqual(["modal", "comfy"])
+    expect(filter(PLUGINS, "", "compute").map((p) => p.id)).toEqual(["modal"])
     expect(filter(PLUGINS, "drive", "social")).toEqual([])
   })
 

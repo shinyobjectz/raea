@@ -25,6 +25,6 @@ fn a_misspelt_flag_is_refused() {
 #[test]
 fn every_flag_the_usage_names_for_them_is_taken() {
     // reaches the flow file (missing here), so every flag before it was accepted
-    let e = run(&["run", "/nonexistent/flow.json", "-o", "out", "--max-cents", "250", "--exact", "--comfy-on-replicate", "--no-local", "--no-tripo"]).unwrap_err();
+    let e = run(&["run", "/nonexistent/flow.json", "-o", "out", "--max-cents", "250", "--no-local", "--no-tripo"]).unwrap_err();
     assert!(e.contains("/nonexistent/flow.json"), "{e}");
 }

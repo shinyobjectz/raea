@@ -114,8 +114,7 @@ and `RAEA_ZOO=/root/zoo`.
 Hosted models are rows too (Shane 12-06: "all models need to be in zoo and their apis"): every model raea sends a
 request to by default (made.app, fal, OpenRouter, Groq, Fish, Tripo, MiniMax, Replicate, Workers AI) has a row whose
 runtime starts `hosted API, <provider>` and whose `where` is the provider's, and its vendor is a row of
-`providers/providers.tsv`. A catalog the person picks from (`providers/comfy_nodes.rs`, ComfyUI's partner API nodes as
-made, fal and OpenRouter models) is one row naming the file. An agent the person picks and signs in to (Claude Code,
+`providers/providers.tsv`. An agent the person picks and signs in to (Claude Code,
 Codex, Kimi Code, Antigravity, OpenCode on their own key) runs the models it chooses and has no row; the model raea
 starts one on, where it picks (OpenCode's first model, `raea/claude-sonnet-5.5`), does.
 

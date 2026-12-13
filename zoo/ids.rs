@@ -286,17 +286,13 @@ pub mod raea {
     pub mod minimax_m3_1_flash {
         pub const KEY: &str = "raea/minimax-m3.1-flash";
     }
+    pub mod replicate_named {
+        pub const KEY: &str = "raea/replicate-named";
+    }
     pub mod fish_tts {
         pub const KEY: &str = "raea/fish-tts";
         pub const FISH: &str = "s2.1-pro";
         pub const FISH_DRAMA: &str = "drama-3";
-    }
-    pub mod any_comfyui_workflow {
-        pub const KEY: &str = "raea/any-comfyui-workflow";
-        pub const REPLICATE: &str = "fofr/any-comfyui-workflow";
-    }
-    pub mod comfy_api_nodes {
-        pub const KEY: &str = "raea/comfy-api-nodes";
     }
     pub mod clef {
         pub const KEY: &str = "raea/clef";

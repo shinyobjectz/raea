@@ -83,20 +83,16 @@ describe("plugins", () => {
     expect(found.ai.has("made")).toBe(false)
   })
 
-  it("writes every field of a two-part key, and leaves out an optional one left empty", async () => {
+  it("writes every field of a two-part key", async () => {
     const s = setup()
     await s.ask({ op: "add", plugin: "modal", fields: { MODAL_KEY: "ak-0000000000000000", MODAL_SECRET: "as-0000000000000000" } })
     expect(s.read()).toContain("MODAL_KEY=ak-0000000000000000\nMODAL_SECRET=as-0000000000000000")
-    await s.ask({ op: "add", plugin: "comfy", fields: { RAEA_COMFY_URL: "https://me--comfy.modal.run" } })
-    expect(s.read()).toContain("RAEA_COMFY_URL=https://me--comfy.modal.run")
-    expect(s.read()).not.toContain("RAEA_COMFY_TOKEN")
   })
 
   it("refuses a key that isn't one, and a plugin it doesn't key", async () => {
     const s = setup()
     await expect(s.ask({ op: "add", plugin: "fal", fields: { FAL_KEY: "short" } })).rejects.toThrow(/doesn't look right/)
     await expect(s.ask({ op: "add", plugin: "fal", fields: { FAL_KEY: `${FAL}\nEVIL=1` } })).rejects.toThrow(/doesn't look right/)
-    await expect(s.ask({ op: "add", plugin: "comfy", fields: { RAEA_COMFY_URL: "not a url" } })).rejects.toThrow(/whole address/)
     await expect(s.ask({ op: "add", plugin: "nope", fields: {} })).rejects.toThrow(/doesn't keep keys/)
   })
 

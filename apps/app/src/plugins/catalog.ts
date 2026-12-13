@@ -3,7 +3,6 @@
 // account on a network connects through raea-api's sign-in (host/publish.ts, apps/site/api/src/connect); a keyed service
 // keeps its keys in this Mac's Keychain and writes the one in use where `raea gen` reads it (host/plugins.ts); an app on
 // this computer that can't run raea's agents (Grok Bot) gets raea's skill and opens from here (host/grokbot.ts).
-import { osWords } from "../lib/machine.ts"
 
 export type Category = "agents" | "storage" | "social" | "generation" | "compute"
 
@@ -69,8 +68,7 @@ export const PLUGINS: Plugin[] = [
   { id: "tripo", name: "Tripo", category: "generation", line: "3D models from a picture or a line of text.", how: { kind: "key", plugin: "tripo", keysAt: "https://platform.tripo3d.ai/api-keys" }, also: "3d mesh glb" },
   { id: "elevenlabs", name: "ElevenLabs", category: "generation", line: "Voices, sound effects and music.", how: { kind: "soon" }, also: "voice audio" },
 
-  { id: "modal", name: "Modal", category: "compute", line: "Your own GPU code and ComfyUI servers, deployed on Modal.", how: { kind: "key", plugin: "modal", keysAt: "https://modal.com/settings/tokens" }, also: "gpu serverless" },
-  { id: "comfy", name: "ComfyUI", category: "compute", line: osWords("A ComfyUI server of your own: this Mac, a rented GPU or Modal."), how: { kind: "key", plugin: "comfy", keysAt: "https://docs.comfy.org" }, also: "workflow gpu" },
+  { id: "modal", name: "Modal", category: "compute", line: "Your own GPU code, deployed on Modal.", how: { kind: "key", plugin: "modal", keysAt: "https://modal.com/settings/tokens" }, also: "gpu serverless" },
 ]
 /** The ACP agents in the one order every menu lists them: Claude Code first, then the rest as above (Shane). */
 export const AGENT_ORDER: readonly string[] = PLUGINS.flatMap((p) => (p.how.kind === "acp" ? [p.how.preset] : []))

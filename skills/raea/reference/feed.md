@@ -196,40 +196,6 @@ For mapping, not for showing the plan: how ideas, options and references connect
 | `plan` | optional | the whole board |
 | `patch` | optional | changes by id to the board's plan |
 
-## flow_board
-
-Access: PAGE.
-
-Put a ComfyUI workflow (UI or API format JSON, for example one a raea gen flow ran) on a whiteboard in the feed: each node a card with its settings, links as arrows, groups as frames, input and output images beside their nodes. The workflow is copied into the project and stays the source of truth.
-
-| input | | |
-|---|---|---|
-| `workflow` | required | absolute path of the workflow's .json on this machine |
-| `title` | required | the board's title |
-
-## flow_write
-
-Access: PAGE.
-
-Change a flow board's workflow (whiteboard_read shows its nodes and settings by name): settings' values, a node's mode (on, bypass, mute), and notes. The board is laid out again from it.
-
-| input | | |
-|---|---|---|
-| `board` | required | the flow board's item id |
-| `widgets` | optional | settings to change |
-| `modes` | optional | array |
-| `notes` | optional | a Note node's new text, or a new note (no node) |
-
-## flow_run
-
-Access: PAGE.
-
-Run a flow board's workflow as it stands through raea gen (ComfyUI). Its outputs go on the board and into the feed as look items, each a new version of the last run's.
-
-| input | | |
-|---|---|---|
-| `board` | required | the flow board's item id |
-
 ## share_link
 
 Access: PAGE, when the person allows agents to share.

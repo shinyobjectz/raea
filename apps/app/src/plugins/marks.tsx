@@ -1,5 +1,4 @@
 import type { ComponentType, SVGProps } from "react"
-import Comfy from "~icons/lobe/comfyui-color"
 import Eleven from "~icons/lobe/elevenlabs"
 import Fal from "~icons/lobe/fal-color"
 import Fish from "~icons/lobe/fishaudio"
@@ -29,7 +28,6 @@ const LOBE: Record<string, ComponentType<SVGProps<SVGSVGElement>>> = {
   tripo: Tripo,
   openrouter: OpenRouter,
   opencode: OpenCode,
-  comfy: Comfy,
   elevenlabs: Eleven,
   "codex-acp": Codex,
   // Grok Bot's own mark, its app icon's face (LobeHub's grokbot)

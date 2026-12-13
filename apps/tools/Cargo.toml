@@ -10,7 +10,7 @@ description = "The `raea` verbs that run raea's model tools (sao, tokensynth, se
 raea-core-ease = { path = "../../engine/core/ease" }
 dunce = "1"
 raea-io-assets = { path = "../../engine/io/assets" }
-# generation flows: made.app, fal, Replicate, OpenRouter, Modal, ComfyUI (`raea gen`)
+# generation flows: made.app, fal, Replicate, OpenRouter, Modal, Fish, Tripo (`raea gen`)
 raea-io-gen = { path = "../../engine/io/gen" }
 raea-io-home = { path = "../../engine/io/home" }
 # the sample library's downloads (sound/library.rs)

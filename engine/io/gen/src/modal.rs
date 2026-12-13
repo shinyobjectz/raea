@@ -1,8 +1,6 @@
-//! Modal: GPU code of your own, two ways. A ComfyUI server deployed on Modal (tools/comfy/modal.py: `modal deploy`
-//! prints its URL) is a ComfyUI server like any other: RAEA_COMFY_URL points at it and comfy steps run there. And any
-//! web endpoint you deploy that speaks raea's step contract is a backend by `modal:<url>` (or `modal:<name>`, with
-//! RAEA_MODAL_<NAME> holding the URL): it's POSTed {op, inputs} (media inline as data URIs) and answers
-//! {files: [{url} | {data, ext}], cents?}. Modal's proxy auth, when the endpoint asks for it, is MODAL_KEY and
+//! Modal: GPU code of your own. Any web endpoint you deploy that speaks raea's step contract is a backend by
+//! `modal:<url>` (or `modal:<name>`, with RAEA_MODAL_<NAME> holding the URL): it's POSTed {op, inputs} (media inline as
+//! data URIs) and answers {files: [{url} | {data, ext}], cents?}. Modal's proxy auth, when the endpoint asks for it, is MODAL_KEY and
 //! MODAL_SECRET (sent as Modal-Key and Modal-Secret).
 
 use std::path::{Path, PathBuf};

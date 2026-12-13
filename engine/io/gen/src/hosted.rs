@@ -70,30 +70,18 @@ impl Run<'_> {
     }
 
     /// Replicate: the inputs by their own names (x_<name> as <name>; prompt, image, seed as they are), media inline.
-    /// A comfy step on Replicate sends its graph as any-comfyui-workflow's workflow_json.
     pub(crate) fn replicate(&self, model: &str, s: &Step, key: &str, done: &BTreeMap<String, Made1>) -> Result<Made1, String> {
         let rep = raea_zoo::replicate::Replicate::from_settings()?;
-        let input = if s.op == "comfy" {
-            if !s.needs().is_empty() {
-                return Err("a comfy step on Replicate can't read other steps' files yet (any-comfyui-workflow takes one input_file); run it on a ComfyUI server".into());
-            }
-            let mut mini = crate::flow::Flow::default();
-            mini.steps.insert("g".into(), Step { model: None, ..s.clone() });
-            mini.out = vec!["g".into()];
-            json!({"workflow_json": crate::comfy::export(&mini)?.to_string(), "output_format": "png"})
-        } else {
-            let (lit, med) = split(s, done, None)?;
-            let mut b = json!({});
-            for (k, v) in lit {
-                let name = k.strip_prefix("x_").map(str::to_string).unwrap_or(if k == "negative" { "negative_prompt".into() } else { k });
-                b[name.as_str()] = v;
-            }
-            for (k, v) in med {
-                let name = match k.as_str() { "start_image" => "start_image", "end_image" => "end_image", "video" => "video", "mask" => "mask", _ => "image" };
-                b[name] = json!(v);
-            }
-            b
-        };
+        let (lit, med) = split(s, done, None)?;
+        let mut input = json!({});
+        for (k, v) in lit {
+            let name = k.strip_prefix("x_").map(str::to_string).unwrap_or(if k == "negative" { "negative_prompt".into() } else { k });
+            input[name.as_str()] = v;
+        }
+        for (k, v) in med {
+            let name = match k.as_str() { "start_image" => "start_image", "end_image" => "end_image", "video" => "video", "mask" => "mask", _ => "image" };
+            input[name] = json!(v);
+        }
         let out = rep.run(model, &input, self.stall)?;
         let urls = raea_zoo::replicate::urls(&out);
         let files = if urls.is_empty() { vec![] } else { crate::run::save_all(&urls, &self.dir, key)? };

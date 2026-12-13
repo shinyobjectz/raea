@@ -1,5 +1,4 @@
-//! The ops raea runs itself, with no model and no server: image.crop, image.scale and image.stitch (what ComfyUI's
-//! ImageCrop, ImageScale* and ImageStitch do), each writing a PNG.
+//! The ops raea runs itself, with no model and no server: image.crop, image.scale and image.stitch, each writing a PNG.
 
 use std::path::{Path, PathBuf};
 
@@ -22,7 +21,7 @@ pub fn run(s: &Step, file: &dyn Fn(&J) -> Result<PathBuf, String>, dir: &Path, k
         "image.crop" => {
             let img = pic("image")?;
             let (x, y) = (n("x").unwrap_or(0.0).max(0.0) as u32, n("y").unwrap_or(0.0).max(0.0) as u32);
-            // ComfyUI clamps the box to the picture
+            // the box clamped to the picture
             let (x, y) = (x.min(img.width().saturating_sub(1)), y.min(img.height().saturating_sub(1)));
             let w = (n("width").unwrap_or(img.width() as f64) as u32).clamp(1, img.width() - x);
             let h = (n("height").unwrap_or(img.height() as f64) as u32).clamp(1, img.height() - y);

@@ -111,7 +111,7 @@ What a project is made from, each a `raea make TOOL`: components, solids, clothe
 | [`raea make sao`](sao.md) | Make a sound effect from a description with Stable Audio Open, on this machine. |
 | [`raea make tokensynth`](tokensynth.md) | Make an instrument's notes from a description of its timbre with TokenSynth, on this machine. |
 | [`raea make sounds`](sounds.md) | Search open sample libraries for instruments and drums, and fetch one for a Sampler. |
-| [`raea gen`](gen.md) | Generate images, video, music, sound, speech, 3D models and text through made.app, fal, Replicate, OpenRouter, Modal or ComfyUI. |
+| [`raea gen`](gen.md) | Generate images, video, music, sound, speech, 3D models and text through made.app, fal, Replicate, OpenRouter, Modal, Fish or Tripo. |
 | [`raea blender`](blender.md) | Run a Blender Python script headless, with raea's library of mesh scripts: convert, decimate, repair, split, bake, rig, cloth. |
 | [`raea godot`](godot.md) | Run a TypeScript script against Godot's whole API in a headless Godot with GodotJS, record what it draws as frames, or open the editor on the project. |
 | [`raea scene`](scene.md) | Write a composition's 3D out as data other tools build: each part placed with its shape, material or light, and the camera. |

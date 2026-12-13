@@ -6,20 +6,18 @@
 #   MODAL_PROFILE=raea deploy/modal/workspace.sh rotate   all of it, with a new farm token (then deploy/fly/box.sh
 #                                                         latest, or up NAME, takes it to every box)
 #
-# What it makes in the workspace: the secrets raea-farm (its token: the one the workspace's farm already has, a new one
-# only at the first run or with rotate, so running it again changes nothing a box holds) and raea-made (made.app's key
-# from ~/.raea/env); the volume raea-models (zoo/modal/models.sh); TripoSG in raea-headgen-weights, fetched inside Modal
-# (zoo/modal/weights.py); and the apps raea-farm, raea-step and raea-comfy (CPU). Their URLs and the farm's token go in
-# ~/.config/raea-cloud/modal-PROFILE.env (mode 600). On this machine,
-# once each answers, ~/.config/raea-cloud/farm.env names the new farm and ~/.raea/env's RAEA_MODAL_UPSCALE the new
-# raea-step. ComfyUI weights a workflow needs go in with `modal run tools/comfy/modal_comfy.py::needs` (gen.feature).
+# What it makes in the workspace: the secret raea-farm (its token: the one the workspace's farm already has, a new one
+# only at the first run or with rotate, so running it again changes nothing a box holds); the volume raea-models
+# (zoo/modal/models.sh); TripoSG in raea-headgen-weights, fetched inside Modal (zoo/modal/weights.py); and the app
+# raea-farm. Its URL and token go in ~/.config/raea-cloud/modal-PROFILE.env (mode 600). On this machine, once it
+# answers, ~/.config/raea-cloud/farm.env names the new farm. (raea-step and raea-comfy, ComfyUI's apps, were cut with
+# ComfyUI on 12-13.)
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 . deploy/modal/guard.sh
 modal_guard
 P=$MODAL_PROFILE
 ROOT=$(git rev-parse --show-toplevel)
-ENVF=${RAEA_ENV_FILE:-$HOME/.raea/env}
 CONF=$HOME/.config/raea-cloud
 URLS=$CONF/modal-$P.env
 tmp=$(mktemp -d)
@@ -37,21 +35,10 @@ deploy() {
 keep() { (umask 077 && touch "$1" && { grep -v "^$2=" "$1" >"$1.new" || true; } && echo "$2=$3" >>"$1.new" && mv "$1.new" "$1"); }
 
 check() {
-  local ok=0 farm step comfy png
+  local ok=0 farm
   [ -f "$URLS" ] || { say "nothing deployed yet ($URLS)"; return 1; }
   farm=$(sed -n 's/^RAEA_FARM_URL=//p' "$URLS")
-  step=$(sed -n 's/^RAEA_STEP_URL=//p' "$URLS")
-  comfy=$(sed -n 's/^RAEA_COMFY_URL=//p' "$URLS")
   if curl -fsS -m 120 "$farm/healthz" >/dev/null; then say "raea-farm answers at $farm"; else say "raea-farm doesn't answer"; ok=1; fi
-  # a 2x2 PNG through image.upscale: the contract engine/io/gen/src/modal.rs speaks
-  png=$(ffmpeg -loglevel error -f lavfi -i color=c=gray:s=2x2 -frames:v 1 -f image2pipe -vcodec png - | base64 | tr -d '\n')
-  if curl -fsS -m 300 -H 'content-type: application/json' -d "{\"op\":\"image.upscale\",\"inputs\":{\"image\":\"data:image/png;base64,$png\",\"factor\":2}}" "$step" | grep -q '"files"'; then
-    say "raea-step upscales at $step"
-  else
-    say "raea-step doesn't answer"
-    ok=1
-  fi
-  if curl -fsS -m 600 "$comfy/system_stats" | grep -q comfyui_version; then say "raea-comfy answers at $comfy"; else say "raea-comfy doesn't answer"; ok=1; fi
   return $ok
 }
 
@@ -60,9 +47,8 @@ if [ "${1:-}" = check ]; then
   exit $?
 fi
 
-# secrets: the farm's token, kept beside its URL (or, before it was kept there, the one this machine already sends to
-# this workspace's farm), new only at the first run or with rotate; made.app's key from this machine's raea settings,
-# never printed
+# the secret: the farm's token, kept beside its URL (or, before it was kept there, the one this machine already sends to
+# this workspace's farm), new only at the first run or with rotate, never printed
 T=""
 if [ "${1:-}" != rotate ] && [ -f "$URLS" ]; then
   T=$(sed -n 's/^RAEA_FARM_TOKEN=//p' "$URLS" | tail -1)
@@ -75,31 +61,18 @@ fi
 (umask 077 && echo "RAEA_CLOUD_TOKEN=$T" >"$tmp/farm.env")
 modal secret create --force raea-farm --from-dotenv "$tmp/farm.env" >/dev/null
 keep "$URLS" RAEA_FARM_TOKEN "$T"
-# made.app's key variable, by the zoo's name for it (zoo/providers/providers.tsv)
-MADE=$(python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); import zoo_ids; print(zoo_ids.ENV["made"])' "$ROOT/zoo/python")
-K=$(sed -n "s/^$MADE=//p" "$ENVF" 2>/dev/null | tail -1)
-if [ -n "$K" ]; then
-  (umask 077 && echo "$MADE=$K" >"$tmp/made.env")
-  modal secret create --force raea-made --from-dotenv "$tmp/made.env" >/dev/null
-else
-  say "no $MADE in $ENVF, so raea-comfy goes up without made.app's nodes"
-  export RAEA_MADE_SECRET=0
-fi
-say "secrets raea-farm and raea-made set"
+say "secret raea-farm set"
 
 # raea's models (once: models.sh uploads them again on its own), and the head generator's weights (fetched inside Modal)
 if modal volume ls raea-models /raea 2>/dev/null | grep -q .; then say "raea-models already holds raea's models"; else "$ROOT/zoo/modal/models.sh"; fi
 RAEA_WEIGHTS_VOLUME=raea-headgen-weights modal run "$ROOT/zoo/modal/weights.py" --repo VAST-AI/TripoSG --dest TripoSG 2>&1 | grep --line-buffered -E "^weights:|rror"
 
-# the apps
+# the app
 farm=$(deploy deploy/modal/farm.py)
-step=$(deploy "$ROOT/tools/comfy/modal_step.py")
-comfy=$(deploy "$ROOT/tools/comfy/modal_comfy.py")
-for kv in "RAEA_FARM_URL=$farm" "RAEA_STEP_URL=$step" "RAEA_COMFY_URL=$comfy"; do keep "$URLS" "${kv%%=*}" "${kv#*=}"; done
-say "deployed: $farm, $step, $comfy"
+keep "$URLS" RAEA_FARM_URL "$farm"
+say "deployed: $farm"
 
-check || { say "not everything answers, so this machine still points at the old ones"; exit 1; }
+check || { say "the farm doesn't answer, so this machine still points at the old one"; exit 1; }
 keep "$CONF/farm.env" RAEA_CLOUD_GPU_URL "$farm"
 keep "$CONF/farm.env" RAEA_CLOUD_GPU_TOKEN "$T"
-keep "$ENVF" RAEA_MODAL_UPSCALE "$step"
-say "this machine now renders on $farm and upscales on $step"
+say "this machine now renders on $farm"

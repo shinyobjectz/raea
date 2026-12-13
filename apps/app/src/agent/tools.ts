@@ -41,14 +41,11 @@ const GROUPS: (Omit<ToolGroup, "tools"> & { tools: { name: string; label: string
   },
   {
     id: "boards",
-    label: "Whiteboards and flows",
-    does: "Plan on whiteboards and run ComfyUI flows through raea gen",
+    label: "Whiteboards",
+    does: "Plan on whiteboards",
     tools: [
       { name: "whiteboard_read", label: "Read whiteboards" },
       { name: "whiteboard_write", label: "Make and change whiteboards" },
-      { name: "flow_board", label: "Put a workflow on a board" },
-      { name: "flow_write", label: "Change a flow's settings" },
-      { name: "flow_run", label: "Run a flow (raea gen; may spend)" },
     ],
   },
   {

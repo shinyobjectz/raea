@@ -10,7 +10,6 @@ use std::time::Duration;
 
 use serde_json::{Value as J, json};
 
-use crate::comfy::server::Comfy;
 use crate::flow::{Flow, Step, index, reference, substitute};
 use crate::route::{Backend, Policy, made_body, route};
 use raea_zoo::fal::Fal;
@@ -221,7 +220,6 @@ impl<'a> Run<'a> {
                     spent += c;
                     (m1, c)
                 }
-                Backend::Comfy => (self.comfy(&id, s, key, &done)?, 0),
                 Backend::Local(n) => {
                     let l = self.local.filter(|l| l.names().contains(n)).ok_or(format!("step `{id}` wants local:{n}, which this host doesn't run"))?;
                     let resolved = Step { inputs: substitute(&J::Object(s.inputs.clone()), &|r| done.get(r).and_then(|m| m.files.first()).map(|f| f.display().to_string())).as_object().cloned().unwrap_or_default(), ..s.clone() };
@@ -330,45 +328,6 @@ impl<'a> Run<'a> {
             return Err(format!("made.app job {jid} succeeded with no assets"));
         }
         Ok((Made1 { files, job: Some(jid), url: outs.first().map(|o| o.0.clone()) }, fin["costCents"].as_u64().unwrap_or(cents)))
-    }
-
-    /// The step alone as a ComfyUI graph: what it reads uploaded and loaded, the step written as nodes, its output saved.
-    fn comfy(&self, id: &str, s: &Step, key: &str, done: &BTreeMap<String, Made1>) -> Result<Made1, String> {
-        let server = Comfy::from_settings();
-        if !server.wake(std::time::Duration::from_secs(600)) {
-            return Err(format!("step `{id}` runs on ComfyUI, and nothing answers at {} (raea gen comfy setup; or RAEA_COMFY_URL for a hosted one)", server.url));
-        }
-        let mut mini = Flow::default();
-        for need in s.needs() {
-            let up = done.get(&need).ok_or(format!("@{need} isn't made yet"))?;
-            let f = up.files.first().ok_or(format!("@{need} has no file for ComfyUI"))?;
-            let name = server.upload(f)?;
-            mini.steps.insert(need, Step::new("media.load", json!({"path": name})));
-        }
-        let mut me = s.clone();
-        me.model = None;
-        mini.steps.insert(id.to_string(), me);
-        mini.out = vec![id.to_string()];
-        let graph = crate::comfy::export(&mini)?;
-        let pid = server.queue(&graph)?;
-        let entry = server.wait(&pid, self.stall)?;
-        let tmp = self.dir.join(format!(".{key}"));
-        let _ = std::fs::create_dir_all(&tmp);
-        // a step giving several slots saved each as save0, save0.1, …: its files in that order (@step.N)
-        let n = s.inputs.get("slots").and_then(|v| v.as_array()).map(|a| a.len()).unwrap_or(1).max(1);
-        let mut got = server.fetch(&entry, "save0", &tmp)?;
-        for j in 1..n {
-            got.extend(server.fetch(&entry, &format!("save0.{j}"), &tmp)?);
-        }
-        let mut files = Vec::new();
-        for (k, f) in got.into_iter().enumerate() {
-            let ext = f.extension().and_then(|e| e.to_str()).unwrap_or("bin").to_string();
-            let dest = self.dir.join(format!("{}.{ext}", if k == 0 { key.to_string() } else { format!("{key}-{k}") }));
-            std::fs::rename(&f, &dest).map_err(|e| format!("{}: {e}", dest.display()))?;
-            files.push(dest);
-        }
-        let _ = std::fs::remove_dir_all(&tmp);
-        Ok(Made1 { files, ..Default::default() })
     }
 }
 

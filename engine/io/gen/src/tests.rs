@@ -1,124 +1,42 @@
 use serde_json::json;
 
 use raea_zoo::raea::{elevenlabs_sfx_v2, kling_3_pro, nano_banana_2};
-use crate::comfy::{lift::lift, read::read, schema, write::write};
 use crate::flow::{Flow, Step};
 use crate::route::{Backend, Policy, route};
 use crate::run::Local;
 
-/// The classic text-to-image graph in API format, as ComfyUI's own example saves it.
-fn sd_api() -> serde_json::Value {
-    json!({
-        "4": {"class_type": "CheckpointLoaderSimple", "inputs": {"ckpt_name": "sd_xl_base_1.0.safetensors"}},
-        "10": {"class_type": "LoraLoader", "inputs": {"model": ["4", 0], "clip": ["4", 1], "lora_name": "ink.safetensors", "strength_model": 0.8, "strength_clip": 0.8}},
-        "6": {"class_type": "CLIPTextEncode", "inputs": {"clip": ["10", 1], "text": "a lighthouse in fog"}},
-        "7": {"class_type": "CLIPTextEncode", "inputs": {"clip": ["10", 1], "text": "blurry"}},
-        "5": {"class_type": "EmptyLatentImage", "inputs": {"width": 1216, "height": 832, "batch_size": 1}},
-        "3": {"class_type": "KSampler", "inputs": {"model": ["10", 0], "positive": ["6", 0], "negative": ["7", 0], "latent_image": ["5", 0], "seed": 7, "steps": 30, "cfg": 6.5, "sampler_name": "euler", "scheduler": "normal", "denoise": 1.0}},
-        "8": {"class_type": "VAEDecode", "inputs": {"samples": ["3", 0], "vae": ["4", 2]}},
-        "9": {"class_type": "SaveImage", "inputs": {"images": ["8", 0], "filename_prefix": "x"}},
-    })
-}
-
 #[test]
-fn a_sampler_chain_lifts_to_one_generate_step() {
-    let s = schema::load();
-    let l = lift(&read(&sd_api(), &s).unwrap(), &s);
-    assert_eq!(l.flow.out, vec!["n8"]);
-    let st = &l.flow.steps["n8"];
-    assert_eq!(st.op, "image.generate");
-    assert_eq!(st.inputs["prompt"], "a lighthouse in fog");
-    assert_eq!(st.inputs["negative"], "blurry");
-    assert_eq!(st.inputs["weights"], "sd_xl_base_1.0.safetensors");
-    assert_eq!(st.inputs["loras"][0]["name"], "ink.safetensors");
-    assert_eq!((st.inputs["width"].as_u64(), st.inputs["seed"].as_u64()), (Some(1216), Some(7)));
-    l.flow.check().unwrap();
-}
-
-#[test]
-fn weights_route_to_made_unless_exact() {
-    let s = schema::load();
-    let l = lift(&read(&sd_api(), &s).unwrap(), &s);
-    let st = &l.flow.steps["n8"];
-    let (b, note) = route(st, &Policy::default()).unwrap();
+fn weights_route_to_made_standing_in_for_them() {
+    let st = Step::new("image.generate", json!({"prompt": "a lighthouse in fog", "weights": "sd_xl_base_1.0.safetensors", "loras": [{"name": "ink.safetensors"}]}));
+    let (b, note) = route(&st, &Policy::default()).unwrap();
     assert_eq!(b, Backend::Made(nano_banana_2::MADE.into()));
-    assert!(note.unwrap().contains("sd_xl_base"));
-    assert_eq!(route(st, &Policy { exact: true, ..Default::default() }).unwrap().0, Backend::Comfy);
+    let note = note.unwrap();
+    assert!(note.contains("sd_xl_base") && note.contains("LoRAs"), "{note}");
 }
 
 #[test]
-fn a_lifted_chain_writes_back_and_lifts_the_same() {
-    let s = schema::load();
-    let once = lift(&read(&sd_api(), &s).unwrap(), &s).flow;
-    let api = write(&once).unwrap();
-    let twice = lift(&read(&api, &s).unwrap(), &s).flow;
-    assert_eq!(once.steps.values().map(|s| &s.inputs).collect::<Vec<_>>(), twice.steps.values().map(|s| &s.inputs).collect::<Vec<_>>());
-}
-
-#[test]
-fn unknown_nodes_stay_comfy_with_their_media_bound() {
-    let g = json!({
-        "1": {"class_type": "LoadImage", "inputs": {"image": "cat.png"}},
-        "2": {"class_type": "SomePackFilter", "inputs": {"image": ["1", 0], "amount": 3}},
-        "3": {"class_type": "SaveImage", "inputs": {"images": ["2", 0]}},
-    });
-    let s = schema::load();
-    let f = lift(&read(&g, &s).unwrap(), &s).flow;
-    let st = &f.steps["n2"];
-    assert_eq!(st.op, "comfy");
-    assert_eq!(st.inputs["bind"]["2.image"], "@n1");
-    assert_eq!(f.steps["n1"].op, "media.load");
-    // written back, the bound input is a link to the load again
-    let api = write(&f).unwrap();
-    assert_eq!(api["n2.2"]["inputs"]["image"], json!(["n1", 0]));
-}
-
-#[test]
-fn partner_nodes_become_made_steps() {
-    let g = json!({
-        "1": {"class_type": "LoadImage", "inputs": {"image": "a.png"}},
-        "2": {"class_type": "KlingFirstLastFrameNode", "inputs": {"prompt": "a slow push in", "duration": 5, "first_frame": ["1", 0], "end_frame": ["1", 0], "generate_audio": false, "model": "kling-v3", "model.resolution": "1080p", "seed": 1}},
-        "3": {"class_type": "SaveVideo", "inputs": {"video": ["2", 0]}},
-    });
-    let s = schema::load();
-    let f = lift(&read(&g, &s).unwrap(), &s).flow;
-    let st = &f.steps["n2"];
-    assert_eq!((st.op.as_str(), st.model.as_deref()), ("video.generate", Some(format!("made:{}", kling_3_pro::MADE).as_str())));
-    assert_eq!((st.inputs["start_image"].as_str(), st.inputs["end_image"].as_str(), st.inputs["seconds"].as_u64()), (Some("@n1"), Some("@n1"), Some(5)));
+fn image_utilities_run_here() {
+    let dir = std::env::temp_dir().join(format!("raea-gen-native-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    image::RgbImage::from_pixel(64, 32, image::Rgb([200, 30, 30])).save(dir.join("red.png")).unwrap();
+    image::RgbImage::from_pixel(16, 16, image::Rgb([30, 30, 200])).save(dir.join("blue.png")).unwrap();
+    let mut f = Flow::default();
+    f.steps.insert("red".into(), Step::new("media.load", json!({"path": "red.png"})));
+    f.steps.insert("blue".into(), Step::new("media.load", json!({"path": "blue.png"})));
+    f.steps.insert("crop".into(), Step::new("image.crop", json!({"image": "@red", "width": 32, "height": 32, "x": 16, "y": 0})));
+    f.steps.insert("scale".into(), Step::new("image.scale", json!({"image": "@blue", "height": 32})));
+    f.steps.insert("both".into(), Step::new("image.stitch", json!({"images": ["@crop", "@scale"], "direction": "right"})));
+    f.out = vec!["both".into()];
     f.check().unwrap();
-}
-
-#[test]
-fn ui_widgets_are_named_and_subgraphs_inlined() {
-    // a UI-format save: a subgraph holding the prompt encode, a reroute, a muted note
-    let ui = json!({
-        "nodes": [
-            {"id": 4, "type": "CheckpointLoaderSimple", "mode": 0, "inputs": [], "outputs": [{"type": "MODEL"}, {"type": "CLIP"}, {"type": "VAE"}], "widgets_values": ["flux1-dev.safetensors"]},
-            {"id": 20, "type": "sub-1", "mode": 0, "inputs": [{"name": "clip", "type": "CLIP", "link": 1}], "outputs": [{"type": "CONDITIONING"}], "widgets_values": []},
-            {"id": 5, "type": "EmptyLatentImage", "mode": 0, "inputs": [], "widgets_values": [512, 768, 1]},
-            {"id": 3, "type": "KSampler", "mode": 0, "inputs": [{"name": "model", "link": 2}, {"name": "positive", "link": 3}, {"name": "negative", "link": 3}, {"name": "latent_image", "link": 4}], "widgets_values": [42, "randomize", 20, 3.5, "euler", "simple", 1.0]},
-            {"id": 8, "type": "VAEDecode", "mode": 0, "inputs": [{"name": "samples", "link": 5}, {"name": "vae", "link": 6}], "widgets_values": []},
-            {"id": 30, "type": "Reroute", "mode": 0, "inputs": [{"name": "", "link": 7}], "widgets_values": []},
-            {"id": 9, "type": "SaveImage", "mode": 0, "inputs": [{"name": "images", "link": 8}], "widgets_values": ["out"]},
-            {"id": 11, "type": "Note", "mode": 0, "inputs": [], "widgets_values": ["hello"]}
-        ],
-        "links": [[1, 4, 1, 20, 0, "CLIP"], [2, 4, 0, 3, 0, "MODEL"], [3, 20, 0, 3, 1, "CONDITIONING"], [4, 5, 0, 3, 3, "LATENT"], [5, 3, 0, 8, 0, "LATENT"], [6, 4, 2, 8, 1, "VAE"], [7, 8, 0, 30, 0, "IMAGE"], [8, 30, 0, 9, 0, "IMAGE"]],
-        "definitions": {"subgraphs": [{
-            "id": "sub-1", "inputs": [{"name": "clip", "type": "CLIP"}], "outputs": [{"name": "CONDITIONING"}],
-            "nodes": [{"id": 1, "type": "CLIPTextEncode", "mode": 0, "inputs": [{"name": "clip", "link": 10}], "widgets_values": ["a red kite"]}],
-            "links": [{"id": 10, "origin_id": -10, "origin_slot": 0, "target_id": 1, "target_slot": 0}, {"id": 11, "origin_id": 1, "origin_slot": 0, "target_id": -20, "target_slot": 0}]
-        }]}
-    });
-    let s = schema::load();
-    let g = read(&ui, &s).unwrap();
-    assert_eq!(g["3"].inputs["steps"], 20);
-    assert_eq!(g["20:1"].inputs["clip"], json!(["4", 1]));
-    assert_eq!(g["3"].inputs["positive"], json!(["20:1", 0]));
-    assert_eq!(g["9"].inputs["images"], json!(["8", 0]));
-    assert!(!g.contains_key("11"));
-    let f = lift(&g, &s).flow;
-    assert_eq!(f.steps["n8"].inputs["prompt"], "a red kite");
-    assert_eq!(f.steps["n8"].inputs["cfg"], 3.5);
+    // no model, no server: raea runs them
+    let r = crate::run::Run::new(dir.clone(), dir.clone());
+    let out = r.run(&f).unwrap();
+    let file = out["out"]["both"][0].as_str().unwrap().to_string();
+    let pic = image::open(&file).unwrap().to_rgb8();
+    assert_eq!(pic.dimensions(), (64, 32));
+    assert_eq!(pic.get_pixel(5, 5).0, [200, 30, 30]);
+    assert_eq!(pic.get_pixel(50, 5).0, [30, 30, 200]);
+    let _ = std::fs::remove_dir_all(dir);
 }
 
 #[test]
@@ -200,25 +118,6 @@ fn local_models_run_and_cache() {
 }
 
 #[test]
-fn partner_3d_and_chat_nodes_route_to_fal_and_openrouter() {
-    let g = json!({
-        "1": {"class_type": "LoadImage", "inputs": {"image": "toy.png"}},
-        "2": {"class_type": "TripoImageToModelNode", "inputs": {"image": ["1", 0], "seed": 3}},
-        "3": {"class_type": "SaveGLB", "inputs": {"mesh": ["2", 0]}},
-        "4": {"class_type": "ClaudeNode", "inputs": {"prompt": "describe a toy"}},
-        "5": {"class_type": "PreviewAny", "inputs": {"source": ["4", 0]}},
-        "6": {"class_type": "SaveText", "inputs": {"text": ["4", 0]}},
-    });
-    let s = schema::load();
-    let f = lift(&read(&g, &s).unwrap(), &s).flow;
-    assert_eq!((f.steps["n2"].op.as_str(), f.steps["n2"].model.as_deref()), ("mesh.generate", Some(format!("fal:{}", raea_zoo::tripo::fal_twin(raea_zoo::raea::tripo::TRIPO_H3, 1)).as_str())));
-    assert_eq!(f.steps["n2"].inputs["image"], "@n1");
-    assert_eq!(f.steps["n4"].op, "text.generate");
-    assert!(f.steps["n4"].model.as_deref().unwrap().starts_with("openrouter:"));
-    f.check().unwrap();
-}
-
-#[test]
 fn text_steps_feed_prompts_by_reference() {
     let mut f = Flow::default();
     f.steps.insert("idea".into(), Step::new("text.generate", json!({"prompt": "write a prompt"})));
@@ -227,54 +126,6 @@ fn text_steps_feed_prompts_by_reference() {
     f.check().unwrap();
     assert_eq!(f.order().unwrap(), vec!["idea", "pic"]);
     assert!(matches!(route(&f.steps["idea"], &Policy::default()).unwrap().0, Backend::OpenRouter(_)));
-}
-
-#[test]
-fn exported_text_steps_link_their_words() {
-    let mut f = Flow::default();
-    f.steps.insert("idea".into(), Step::new("text.generate", json!({"prompt": "write a prompt"})));
-    f.steps.insert("pic".into(), Step::new("image.generate", json!({"prompt": "@idea"})));
-    f.out = vec!["pic".into(), "idea".into()];
-    let g = crate::comfy::export(&f).unwrap();
-    // RaeaMade's STRING output is slot 4; a text output is shown, not saved as a picture
-    assert_eq!(g["pic"]["inputs"]["prompt"], json!(["idea", 4]));
-    assert_eq!(g["save1"]["class_type"], "PreviewAny");
-}
-
-#[test]
-fn image_utilities_lift_run_here_and_export_as_core_nodes() {
-    let dir = std::env::temp_dir().join(format!("raea-gen-native-{}", std::process::id()));
-    std::fs::create_dir_all(&dir).unwrap();
-    image::RgbImage::from_pixel(64, 32, image::Rgb([200, 30, 30])).save(dir.join("red.png")).unwrap();
-    image::RgbImage::from_pixel(16, 16, image::Rgb([30, 30, 200])).save(dir.join("blue.png")).unwrap();
-    let g = json!({
-        "1": {"class_type": "LoadImage", "inputs": {"image": "red.png"}},
-        "2": {"class_type": "LoadImage", "inputs": {"image": "blue.png"}},
-        "3": {"class_type": "ImageCrop", "inputs": {"image": ["1", 0], "width": 32, "height": 32, "x": 16, "y": 0}},
-        "4": {"class_type": "ImageScale", "inputs": {"image": ["2", 0], "upscale_method": "lanczos", "width": 0, "height": 32, "crop": "disabled"}},
-        "5": {"class_type": "ImageStitch", "inputs": {"image1": ["3", 0], "image2": ["4", 0], "direction": "right", "match_image_size": true, "spacing_width": 0, "spacing_color": "white"}},
-        "6": {"class_type": "SaveImage", "inputs": {"images": ["5", 0], "filename_prefix": "x"}},
-    });
-    let s = schema::load();
-    let f = lift(&read(&g, &s).unwrap(), &s).flow;
-    let ops: Vec<&str> = f.order().unwrap().iter().map(|id| f.steps[id].op.as_str()).collect();
-    assert!(ops.contains(&"image.crop") && ops.contains(&"image.scale") && ops.contains(&"image.stitch"), "{ops:?}");
-    assert!(f.steps.values().all(|s| s.op != "comfy"));
-    // no model, no server: raea runs them
-    let r = crate::run::Run::new(dir.clone(), dir.clone());
-    let out = r.run(&f).unwrap();
-    let file = out["out"][&f.out[0]][0].as_str().unwrap().to_string();
-    let pic = image::open(&file).unwrap().to_rgb8();
-    assert_eq!(pic.dimensions(), (64, 32));
-    assert_eq!(pic.get_pixel(5, 5).0, [200, 30, 30]);
-    assert_eq!(pic.get_pixel(50, 5).0, [30, 30, 200]);
-    // and back out as ComfyUI's own nodes
-    let w = write(&f).unwrap();
-    let classes: Vec<&str> = w.as_object().unwrap().values().filter_map(|n| n["class_type"].as_str()).collect();
-    for c in ["ImageCrop", "ImageScale", "ImageStitch"] {
-        assert!(classes.contains(&c), "{classes:?}");
-    }
-    let _ = std::fs::remove_dir_all(dir);
 }
 
 /// A stand-in for Replicate's predictions API on 127.0.0.1: a model's POST starts a prediction, its urls.get answers
@@ -359,7 +210,7 @@ fn a_batch_reaches_a_model_as_each_of_its_pictures() {
 }
 
 #[test]
-fn comfy_auto_aspect_fits_what_made_offers() {
+fn a_word_aspect_fits_what_made_offers() {
     let model = json!({"id": "nano_banana_pro", "aspectRatios": ["match_input_image", "1:1", "16:9", "9:16"], "mediaRoles": {"image": "image_urls[]"}});
     let s = Step::new("image.edit", json!({"image": "@a", "prompt": "x", "aspect_ratio": "auto"}));
     let (b, notes) = crate::route::made_body(&s, &model, &|_| Ok("https://x/a.png".into())).unwrap();
@@ -367,45 +218,6 @@ fn comfy_auto_aspect_fits_what_made_offers() {
     assert!(notes.iter().any(|n| n.contains("auto")));
     let s = Step::new("image.generate", json!({"prompt": "x", "aspect_ratio": "17:9"}));
     assert_eq!(crate::route::made_body(&s, &model, &|_| Ok(String::new())).unwrap().0["aspect_ratio"], "16:9");
-}
-
-#[test]
-fn a_workflow_says_the_packs_and_weights_it_needs() {
-    // UI format: each node's pack is its properties' registry id (cnr_id) or repo (aux_id); models carry their URLs
-    let wf = json!({"nodes": [
-        {"id": 1, "type": "LoadImage", "properties": {"cnr_id": "comfy-core"}},
-        {"id": 2, "type": "ImageResizeKJv2", "properties": {"cnr_id": "comfyui-kjnodes"}},
-        {"id": 3, "type": "FL_PixelSort", "properties": {"aux_id": "filliptm/ComfyUI_Fill-Nodes"}},
-        {"id": 4, "type": "LoadBackgroundRemovalModel", "properties": {"models": [{"name": "birefnet.safetensors", "url": "https://huggingface.co/x/birefnet.safetensors", "directory": "background_removal"}]}},
-    ], "links": []});
-    let mut s = crate::comfy::schema::Schema::new();
-    s.insert("LoadImage".into(), Default::default());
-    s.insert("LoadBackgroundRemovalModel".into(), Default::default());
-    let n = crate::comfy::needs::needs(&wf, &s);
-    assert_eq!(n["packs"], json!(["comfyui-kjnodes"]));
-    assert_eq!(n["repos"], json!(["https://github.com/filliptm/ComfyUI_Fill-Nodes"]));
-    assert_eq!(n["models"][0]["directory"], "background_removal");
-    assert_eq!(n["unknown"], json!([]));
-}
-
-#[test]
-fn a_kept_node_saved_from_several_outputs_gives_each() {
-    let g = json!({
-        "1": {"class_type": "LoadImage", "inputs": {"image": "a.png"}},
-        "2": {"class_type": "SplitterOfSomePack", "inputs": {"image": ["1", 0]}},
-        "3": {"class_type": "SaveImage", "inputs": {"images": ["2", 0], "filename_prefix": "a"}},
-        "4": {"class_type": "SaveImage", "inputs": {"images": ["2", 2], "filename_prefix": "b"}},
-    });
-    let s = schema::load();
-    let f = lift(&read(&g, &s).unwrap(), &s).flow;
-    let st = f.steps.values().find(|s| s.op == "comfy").unwrap();
-    assert_eq!(st.inputs["slots"], json!([0, 2]));
-    assert_eq!(f.out.len(), 1);
-    let w = write(&f).unwrap();
-    // one Save per slot, in order, which the runner fetches as the step's files (@step.0, @step.1)
-    let src = |save: &str| w[save]["inputs"]["images"].clone();
-    assert_eq!(src("save0")[1], json!(0));
-    assert_eq!(src("save0.1")[1], json!(2));
 }
 
 /// fish:<model> against a stand-in for Fish's /v1/tts: the key, the model header and the step's words, voice and speed

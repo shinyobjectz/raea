@@ -564,7 +564,7 @@ Flags: `--timeout` (1).
 Access: HEADLESS. Its arguments go to a parser of its own: `raea gen` alone lists them.
 
 ```
-raea gen image|video|music|sfx|speech|mesh|text "PROMPT" | gen plan|run FLOW.ts|FLOW.json | gen comfy import|export|run|schema FILE | gen models | gen balance   (generated media through made.app, fal, Replicate, OpenRouter, Modal or ComfyUI; ComfyUI workflows both ways: raea gen alone lists its flags)
+raea gen image|video|music|sfx|speech|mesh|text "PROMPT" | gen plan|run FLOW.ts|FLOW.json | gen models | gen balance   (generated media through made.app, fal, Replicate, OpenRouter, Modal, Fish or Tripo: raea gen alone lists its flags)
 ```
 
 ## raea neural

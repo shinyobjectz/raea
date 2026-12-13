@@ -1,31 +1,21 @@
-//! A TypeScript flow (raea/gen's `flow()` as the default export) read with bun under the SDK's import names. Those are
-//! sdk/tsconfig.base.json's `paths`, but raea/gen itself is the private side's (sdk/gen), so the public file leaves it
-//! out, and since the public-first split (11-06) a flow outside raea's tree couldn't import it: the launch film's flows
-//! imported ~/raea/sdk/gen by its absolute path instead, which the app's lint flags (11-09). So the runner hands bun its
-//! own override: the SDK's file with the SDK's folder as `baseUrl`, and raea/gen added when the SDK has it.
+//! A TypeScript flow (the flow as its default export, or a function giving it) read with bun under the SDK's import
+//! names. Those are sdk/tsconfig.base.json's `paths`, relative to the SDK's folder, so a flow outside raea's tree
+//! couldn't resolve them with that file as it is: the runner hands bun its own override, the SDK's file with the SDK's
+//! folder as `baseUrl`. (raea/gen, the private authoring SDK whose `flow()` these files once imported, was cut 12-13.)
 
 use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use serde_json::{Value as J, json};
 
-/// raea/gen's entry, under the SDK
-const GEN: &str = "gen/src/index.ts";
-
 /// The override bun reads for a flow: the SDK's tsconfig with `baseUrl` the SDK's folder (the override is written
-/// elsewhere, and `paths` are relative) and raea/gen and @raea/gen mapped when sdk/gen is there. None when the SDK's
-/// file can't be read as JSON; the caller then passes that file as it is.
+/// elsewhere, and `paths` are relative). None when the SDK's file can't be read as JSON; the caller then passes that
+/// file as it is.
 pub fn override_for(sdk: &Path) -> Option<J> {
     let text = std::fs::read_to_string(sdk.join(raea_io_home::sdk::LIST)).ok()?;
     let mut j: J = serde_json::from_str(&text).ok()?;
     let opts = j.as_object_mut()?.entry("compilerOptions").or_insert_with(|| json!({})).as_object_mut()?;
     opts.insert("baseUrl".into(), json!(sdk.display().to_string()));
-    if sdk.join(GEN).is_file() {
-        let paths = opts.entry("paths").or_insert_with(|| json!({})).as_object_mut()?;
-        for name in ["raea/gen", "@raea/gen"] {
-            paths.entry(name).or_insert_with(|| json!([format!("./{GEN}")]));
-        }
-    }
     Some(j)
 }
 
@@ -73,30 +63,23 @@ mod tests {
         d
     }
 
-    /// An SDK with one public name, and raea/gen when `with_gen` (a `flow` that hands back what it's given).
-    fn sdk(name: &str, with_gen: bool) -> PathBuf {
+    /// An SDK with one public name, `raea/kit`: a `flow` that hands back what it's given.
+    fn sdk(name: &str) -> PathBuf {
         let d = dir(name);
-        std::fs::write(d.join(raea_io_home::sdk::LIST), r#"{"compilerOptions":{"strict":true,"paths":{"raea":["./raea/src/prelude.ts"]}}}"#).unwrap();
-        if with_gen {
-            std::fs::create_dir_all(d.join("gen/src")).unwrap();
-            std::fs::write(d.join(GEN), "export const flow = (f: () => unknown) => f;\n").unwrap();
-        }
+        std::fs::write(d.join(raea_io_home::sdk::LIST), r#"{"compilerOptions":{"strict":true,"paths":{"raea/kit":["./kit/src/index.ts"]}}}"#).unwrap();
+        std::fs::create_dir_all(d.join("kit/src")).unwrap();
+        std::fs::write(d.join("kit/src/index.ts"), "export const flow = (f: () => unknown) => f;\n").unwrap();
         d
     }
 
     #[test]
-    fn the_override_maps_raea_gen_when_the_sdk_has_it_and_keeps_the_public_names() {
-        let with = sdk("with", true);
-        let o = override_for(&with).unwrap();
+    fn the_override_is_the_sdks_file_with_its_folder_as_base() {
+        let s = sdk("with");
+        let o = override_for(&s).unwrap();
         let opts = &o["compilerOptions"];
-        assert_eq!(opts["baseUrl"], json!(with.display().to_string()));
-        assert_eq!(opts["paths"]["raea/gen"], json!(["./gen/src/index.ts"]));
-        assert_eq!(opts["paths"]["@raea/gen"], json!(["./gen/src/index.ts"]));
-        assert_eq!(opts["paths"]["raea"], json!(["./raea/src/prelude.ts"]));
+        assert_eq!(opts["baseUrl"], json!(s.display().to_string()));
+        assert_eq!(opts["paths"]["raea/kit"], json!(["./kit/src/index.ts"]));
         assert_eq!(opts["strict"], json!(true));
-        // a public install without sdk/gen: no name for a file that isn't there
-        let without = override_for(&sdk("without", false)).unwrap();
-        assert!(without["compilerOptions"]["paths"].get("raea/gen").is_none());
         // a file that isn't JSON: none, and the caller passes it as it is
         let bad = dir("bad");
         std::fs::write(bad.join(raea_io_home::sdk::LIST), "{ not json").unwrap();
@@ -104,15 +87,15 @@ mod tests {
     }
 
     #[test]
-    fn a_flow_outside_raeas_tree_imports_raea_gen() {
+    fn a_flow_outside_raeas_tree_imports_the_sdks_names() {
         if std::process::Command::new("bun").arg("--version").output().is_err() {
             eprintln!("skipped: no bun on this machine");
             return;
         }
-        let s = sdk("run", true);
+        let s = sdk("run");
         let project = dir("project");
         let file = project.join("kite.flow.ts");
-        std::fs::write(&file, "import { flow } from \"raea/gen\";\nexport default flow(() => ({ flow: 1, steps: {}, out: [] }));\n").unwrap();
+        std::fs::write(&file, "import { flow } from \"raea/kit\";\nexport default flow(() => ({ flow: 1, steps: {}, out: [] }));\n").unwrap();
         assert_eq!(run(&file, &s).unwrap(), json!({ "flow": 1, "steps": {}, "out": [] }));
         // an import name the SDK hasn't: bun's own error, said
         std::fs::write(&file, "import { flow } from \"raea/nothing\";\nexport default flow;\n").unwrap();

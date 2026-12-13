@@ -349,31 +349,6 @@ export const FEED_TOOLS = {
       },
     },
   },
-  flow_board: {
-    access: "PAGE",
-    description:
-      "Put a ComfyUI workflow (UI or API format JSON, for example one a raea gen flow ran) on a whiteboard in the feed: each node a card with its settings, links as arrows, groups as frames, input and output images beside their nodes. The workflow is copied into the project and stays the source of truth.",
-    inputSchema: { type: "object", properties: { workflow: str("absolute path of the workflow's .json on this machine"), title: str("the board's title") }, required: ["workflow", "title"] },
-  },
-  flow_write: {
-    access: "PAGE",
-    description: "Change a flow board's workflow (whiteboard_read shows its nodes and settings by name): settings' values, a node's mode (on, bypass, mute), and notes. The board is laid out again from it.",
-    inputSchema: {
-      type: "object",
-      properties: {
-        board: str("the flow board's item id"),
-        widgets: { type: "array", description: "settings to change", items: { type: "object", properties: { node: str("the node's id"), name: str("the setting's name"), value: { description: "its new value" } }, required: ["node", "name", "value"] } },
-        modes: { type: "array", items: { type: "object", properties: { node: str("the node's id"), mode: { type: "string", enum: ["on", "bypass", "mute"] } }, required: ["node", "mode"] } },
-        notes: { type: "array", description: "a Note node's new text, or a new note (no node)", items: { type: "object", properties: { node: str("a Note node's id"), text: str("the note") }, required: ["text"] } },
-      },
-      required: ["board"],
-    },
-  },
-  flow_run: {
-    access: "PAGE",
-    description: "Run a flow board's workflow as it stands through raea gen (ComfyUI). Its outputs go on the board and into the feed as look items, each a new version of the last run's.",
-    inputSchema: { type: "object", properties: { board: str("the flow board's item id") }, required: ["board"] },
-  },
   // review links and collaborators (docs/review.feature R4, R5; host/share.ts): only when the person has let agents
   // share (Settings → Sharing); otherwise each answers that it isn't allowed, and says where the person turns it on
   share_link: {

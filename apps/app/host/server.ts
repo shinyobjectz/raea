@@ -65,7 +65,6 @@ import { desk, LOG } from "./desk.ts"
 import { updater } from "./update.ts"
 import { onboarding } from "./onboard.ts"
 import { commit as commitRepo, create as createRepo } from "./repo.ts"
-import { graph as flowGraph, open as openFlow, run as runFlow, set as setFlow, type Changes } from "./flows.ts"
 import { read as readBoard, write as writeBoard, type Scene } from "./whiteboards.ts"
 import { libraries } from "./library/service.ts"
 import { client as apiClient } from "./library/api.ts"
@@ -313,14 +312,6 @@ export function host(): { handle: (req: IncomingMessage, res: Res) => boolean; l
         : b.op === "commit"
           ? commitRepo(account, dir, `Whiteboard ${file.replace(/^whiteboards\//, "")}`)
           : readBoard(dir, file).then((scene) => ({ scene }))))
-    },
-    // a ComfyUI flow's workflow beside its board (host/flows.ts): open one from this machine, view it, write a
-    // board's edits into it, run it through raea gen
-    "/host/flow": async (req, res) => {
-      const b = (await body(req)) as { op?: string; workspace?: string; project?: string; file?: string; source?: string; changes?: Changes }
-      if (!b.project || !/^[\w-]+$/.test(b.project) || typeof b.file !== "string") return void ((res.statusCode = 400), res.end("project and file are needed"))
-      const file = b.file
-      reply(res, workdir(b.project, b.workspace).then((dir): Promise<unknown> => (b.op === "open" ? openFlow(dir, file, b.source ?? "") : b.op === "set" ? setFlow(dir, file, b.changes ?? {}).then((said) => ({ said })) : b.op === "run" ? runFlow(dir, file) : flowGraph(dir, file))))
     },
     // one of an agent's skills (the agent editor), its SKILL.md fetched for its context (src/agent/sources/skills.ts)
     "/host/skill": async (req, res) => {

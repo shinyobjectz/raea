@@ -25,8 +25,7 @@ import { OS, osWords } from "../src/lib/machine.ts"
 export interface Field {
   env: string
   label: string
-  kind: "key" | "url"
-  optional?: boolean
+  kind: "key"
 }
 export interface Keyed {
   id: string
@@ -48,14 +47,6 @@ export const KEYED: Keyed[] = [
     fields: [
       { env: "MODAL_KEY", label: "Token ID", kind: "key" },
       { env: "MODAL_SECRET", label: "Token secret", kind: "key" },
-    ],
-  },
-  {
-    id: "comfy",
-    store: "env",
-    fields: [
-      { env: "RAEA_COMFY_URL", label: "Server URL", kind: "url" },
-      { env: "RAEA_COMFY_TOKEN", label: "Bearer token", kind: "key", optional: true },
     ],
   },
 ]
@@ -91,7 +82,6 @@ const ENV_FILE = () => process.env.RAEA_ENV_FILE ?? path.join(homedir(), ".raea/
 
 // fal keys are "<key id>:<secret>": the colon is part of the key
 const KEY = /^[A-Za-z0-9_.:-]{16,400}$/
-const URL_RE = /^https?:\/\/[A-Za-z0-9._~:/?&=%+@-]{3,400}$/
 const ID = /^[\w-]{1,64}$/
 
 /** The plugins' keys kept on this computer under raea-plugin-keys (secret-store.ts); a test passes its own map. Values
@@ -101,13 +91,10 @@ export function keychain(memory?: Map<string, string>): Secrets {
   return store(SERVICE())
 }
 
-function check(f: Field, v: string | undefined): string | undefined {
+function check(f: Field, v: string | undefined): string {
   const s = (v ?? "").trim()
-  if (!s) {
-    if (f.optional) return undefined
-    throw new Error(`${f.label} is needed.`)
-  }
-  if (f.kind === "url" ? !URL_RE.test(s) : !KEY.test(s)) throw new Error(f.kind === "url" ? `${f.label} should be a whole address, like https://you--comfy.modal.run.` : `That ${f.label.toLowerCase()} doesn't look right. Copy the whole value from the provider's page and paste it again.`)
+  if (!s) throw new Error(`${f.label} is needed.`)
+  if (!KEY.test(s)) throw new Error(`That ${f.label.toLowerCase()} doesn't look right. Copy the whole value from the provider's page and paste it again.`)
   return s
 }
 

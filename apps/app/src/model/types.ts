@@ -674,11 +674,6 @@ export interface WhiteboardItem extends Base {
   file: string
   /** what the agent wrote: the page lays it out (whiteboard/plan.ts); none once the scene is only the file's */
   plan?: BoardPlan
-  /** a ComfyUI flow's board (CF1): its workflow JSON in the project (whiteboards/NAME.comfy.json), the source of
-   *  truth; the board is laid out from it (whiteboard/flow.ts) */
-  flow?: string
-  /** the feed items its latest run made, by the node that made each (Run again replaces them with new versions) */
-  outputs?: { node: string; item: string }[]
 }
 /** message: what the person wrote (or said) to an agent from a feed's composer, and the agent's reply (Shane 11-12: "as
  *  if we just all of a sudden put iMessage between the cards"). Its `connection` is the chat it went to, which opens at

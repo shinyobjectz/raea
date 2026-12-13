@@ -1,7 +1,7 @@
 //! The verbs that run raea's local tools: sound (`raea make sao`, `tokensynth`, `setup-audio`, `sounds`: foley and an
 //! instrument's notes made by local models, and the open sample libraries), `raea make splat` (footage trained into a
 //! Gaussian splat), `raea song` (a song's energy map, apps/tools/src/song.rs) and `raea gen` (generation flows on
-//! made.app, fal, Replicate, OpenRouter, Modal and ComfyUI, with sao as the local model: apps/tools/src/generate.rs), and an agent's hooks (`raea hook`).
+//! made.app, fal, Replicate, OpenRouter, Modal, Fish and Tripo, with sao as the local model: apps/tools/src/generate.rs), and an agent's hooks (`raea hook`).
 
 pub mod generate;
 pub mod neural;

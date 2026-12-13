@@ -1,8 +1,7 @@
 //! Replicate (api.replicate.com/v1): any model by `replicate:owner/name` (its latest version) or
 //! `replicate:owner/name:version`. A prediction is created and its `urls.get` polled until it succeeds; its output
-//! is a URL or a list of them. Media go as data URIs. ComfyUI on Replicate is the same call on
-//! fofr/any-comfyui-workflow with the API-format graph as `workflow_json`. The key is REPLICATE_API_TOKEN;
-//! RAEA_REPLICATE_API moves the base (a test's stand-in, a proxy).
+//! is a URL or a list of them. Media go as data URIs. The key is REPLICATE_API_TOKEN; RAEA_REPLICATE_API moves the base
+//! (a test's stand-in, a proxy).
 
 use std::time::{Duration, Instant};
 
@@ -10,8 +9,6 @@ use serde_json::{Value as J, json};
 
 use crate::http::{Body, call};
 use crate::setting;
-
-pub const COMFY: &str = crate::raea::any_comfyui_workflow::REPLICATE;
 
 pub struct Replicate {
     token: String,

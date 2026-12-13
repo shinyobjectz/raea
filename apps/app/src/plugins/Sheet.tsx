@@ -251,7 +251,7 @@ function KeyForm({ plugin, fields, first, onSaved, onCancel }: { plugin: Plugin 
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const keys = useOpenPage()
-  const ready = fields.every((f) => f.optional || values[f.env]?.trim())
+  const ready = fields.every((f) => values[f.env]?.trim())
   const save = () => {
     setBusy(true)
     setError(null)
@@ -271,16 +271,15 @@ function KeyForm({ plugin, fields, first, onSaved, onCancel }: { plugin: Plugin 
           <span className="mb-1 flex items-baseline gap-2 text-2xs font-medium text-ink-3">
             {f.label}
             <span className="font-mono font-normal text-ink-4">{f.env}</span>
-            {f.optional && <span className="font-normal text-ink-4">optional</span>}
           </span>
           <input
             autoFocus={i === 0}
-            type={f.kind === "url" ? "url" : "password"}
+            type="password"
             autoComplete="off"
             spellCheck={false}
             value={values[f.env] ?? ""}
             onChange={(e) => setValues((v) => ({ ...v, [f.env]: e.target.value }))}
-            placeholder={f.kind === "url" ? "https://…" : "Paste it here"}
+            placeholder="Paste it here"
             className={cn(input, "font-mono")}
             data-testid={`plugin-key-${f.env}`}
           />

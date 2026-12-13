@@ -53,4 +53,5 @@ dated-comment	577
 # Raised by gi-spans (+24): the traced preset's cache and screen passes timed one by one in the run's pass timings.
 # Raised by gi-side (+1): the traced preset turns any normal facing away from the eye (the trailer's near wall).
 # Raised by B066 (+17): a frame pass, compute or surface shader inside <Camera3d> is the frame's, and its test.
-hand-written-lines	428209
+# Raised by G2b (+94): <FramePass scene> traces raea's scene and reads its radiance cache (framepass SceneGroups, gi publishes rt's groups), a pass's imports first, and its test.
+hand-written-lines	428303

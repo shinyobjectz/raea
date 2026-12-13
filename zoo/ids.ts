@@ -91,6 +91,7 @@ export const raea = {
   claude_sonnet_5_5: { key: "raea/claude-sonnet-5.5", openrouter: "anthropic/claude-sonnet-5.5" },
   app: { key: "raea/app", openrouter: "anthropic/claude-haiku-5.5" },
   cloud_small: { key: "raea/cloud-small", openrouter: "google/gemini-3.5-flash-lite" },
+  cloud_media: { key: "raea/cloud-media", openrouter: "google/gemini-3.8-flash" },
   glm_5_3_flash: { key: "raea/glm-5.3-flash", openrouter: "z-ai/glm-5.3-flash" },
   cartesia: { key: "raea/cartesia" },
   minimax_m3: { key: "raea/minimax-m3" },

@@ -1,0 +1,30 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "fields",
+    "text",
+    "attachments"
+  ],
+  "properties": {
+    "fields": {
+      "type": "string",
+      "description": "the fields still empty, a line each: - key: Label (its kind, a choice's options, what a file field takes): its hint"
+    },
+    "text": {
+      "type": "string",
+      "description": "what arrived (an item's text, an email, a form's free text), up to 12,000 characters, or \"(nothing)\""
+    },
+    "attachments": {
+      "type": "string",
+      "description": "each attachment as --- name, then its text (up to 3,000 characters), or \"(none)\""
+    }
+  },
+  "examples": [
+    {
+      "fields": "- brand: Brand (Short text)\n- length: Length (Choice, one of: 6s | 15s | 30s)\n- deadline: Deadline (Date)\n- brief: Brief (Document, answer with an attachment's name, or the passage of the text that is the document itself)",
+      "text": "Hi team, we need 15s cutdowns for Zembrook Oat's spring launch by March 3.",
+      "attachments": "(none)"
+    }
+  ]
+}

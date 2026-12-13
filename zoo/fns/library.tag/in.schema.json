@@ -1,0 +1,54 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "name",
+    "kind",
+    "folder",
+    "library",
+    "clients",
+    "labels",
+    "words"
+  ],
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "the file's name"
+    },
+    "kind": {
+      "type": "string",
+      "description": "video, image, audio or document"
+    },
+    "folder": {
+      "type": "string",
+      "description": "its folder in the library, or \"(top)\""
+    },
+    "library": {
+      "type": "string",
+      "description": "the library's name"
+    },
+    "clients": {
+      "type": "string",
+      "description": "the workspace's clients, comma-separated, or \"none\""
+    },
+    "labels": {
+      "type": "string",
+      "description": "the index's zero-shot labels, comma-separated, or \"(none)\""
+    },
+    "words": {
+      "type": "string",
+      "description": "what's said or written in it, up to 2,000 characters, or \"(none)\""
+    }
+  },
+  "examples": [
+    {
+      "name": "int_03_street.mp4",
+      "kind": "video",
+      "folder": "Spring 2027 street shoot",
+      "library": "Zembrook Oat",
+      "clients": "Zembrook Oat, Tolvenmarsh Ales",
+      "labels": "person, street, talking, daytime",
+      "words": "Honestly I switched to oat milk last year and my coffee's never been better."
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "type": "object",
+  "required": [
+    "description",
+    "role",
+    "client",
+    "tags"
+  ],
+  "properties": {
+    "description": {
+      "type": "string",
+      "description": "one plain sentence, under 25 words"
+    },
+    "role": {
+      "type": "string",
+      "enum": [
+        "raw",
+        "b-roll",
+        "final",
+        "draft",
+        "brief",
+        "script",
+        "brand-asset",
+        "inspiration",
+        "avoid",
+        "reference",
+        "other"
+      ]
+    },
+    "client": {
+      "type": "string",
+      "description": "one of the clients given, as written, or \"\""
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "tag"
+        ],
+        "properties": {
+          "tag": {
+            "type": "string",
+            "description": "short, lowercase"
+          },
+          "why": {
+            "type": "string",
+            "description": "what shows it"
+          }
+        }
+      }
+    },
+    "brand": {
+      "type": "object",
+      "description": "the company's own brand material only: kind, colors, fonts, voice, rules, about"
+    }
+  }
+}

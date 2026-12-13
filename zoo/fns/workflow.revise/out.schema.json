@@ -1,0 +1,56 @@
+{
+  "type": "object",
+  "required": [
+    "kind",
+    "say"
+  ],
+  "properties": {
+    "kind": {
+      "type": "string",
+      "enum": [
+        "changes",
+        "questions"
+      ],
+      "description": "changes: the patch; questions: ask first"
+    },
+    "say": {
+      "type": "string",
+      "description": "what was changed, or why it asks, in plain sentences"
+    },
+    "patch": {
+      "type": "object",
+      "description": "changes only: each changed field as its whole new value"
+    },
+    "questions": {
+      "type": "array",
+      "description": "questions only: at most 3",
+      "items": {
+        "type": "object",
+        "required": [
+          "label"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "q1, q2, ..."
+          },
+          "label": {
+            "type": "string",
+            "description": "the question"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "2 to 5 real alternatives"
+          },
+          "multi": {
+            "type": "boolean",
+            "description": "several can be picked"
+          }
+        }
+      }
+    }
+  }
+}

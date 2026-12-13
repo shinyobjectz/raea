@@ -1,0 +1,30 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "label",
+    "requirements",
+    "document"
+  ],
+  "properties": {
+    "label": {
+      "type": "string",
+      "description": "the document field's label"
+    },
+    "requirements": {
+      "type": "string",
+      "description": "its requirements, numbered from 1, a line each"
+    },
+    "document": {
+      "type": "string",
+      "description": "the document's text, up to 20,000 characters"
+    }
+  },
+  "examples": [
+    {
+      "label": "Brief",
+      "requirements": "1. names the audience\n2. gives a budget",
+      "document": "Zembrook Oat spring brief.\nObjective: get commuters to try oat milk in their coffee.\nAudience: commuters aged 22 to 35 in large cities.\nKey message: it froths like dairy.\nDeliverables: three 15-second vertical cuts."
+    }
+  ]
+}

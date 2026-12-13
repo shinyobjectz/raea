@@ -87,6 +87,7 @@ IDS = {
     "raea/claude-sonnet-5.5": {"openrouter": "anthropic/claude-sonnet-5.5"},
     "raea/app": {"openrouter": "anthropic/claude-haiku-5.5"},
     "raea/cloud-small": {"openrouter": "google/gemini-3.5-flash-lite"},
+    "raea/cloud-media": {"openrouter": "google/gemini-3.8-flash"},
     "raea/glm-5.3-flash": {"openrouter": "z-ai/glm-5.3-flash"},
     "raea/cartesia": {},
     "raea/minimax-m3": {},

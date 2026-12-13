@@ -30,7 +30,10 @@ The runtimes (`providers/fns.ts`, `providers/fns.rs`) render the request, ask th
 (OpenRouter's structured output when the row says `schema`, from providers that support it), read the answer leniently,
 hold it to `out.schema.json` and the caller's own check, re-ask once with what's wrong, and otherwise throw with the raw
 text: never a default. A caller that asks another model or other request fields than the row's (a bench's override)
-gets the version with `~` and a hash of what it sent instead, so a recorded answer never names a request it wasn't. `fns/<id>/request.snap.json` is the request each example renders to; the TypeScript and Rust
+gets the version with `~` and a hash of what it sent instead, so a recorded answer never names a request it wasn't.
+Two more options are TypeScript's: `attach` (content parts the model looks at beside the user message's text: posters,
+a video, a PDF, a sound) and `send` (who answers in OpenRouter's place, as its chat does: raea cloud asks some of its
+functions of the workspace's own box agent, through `textSender`, which turns an asker of text into one; the caller names it in `model`, so the version says so). `fns/<id>/request.snap.json` is the request each example renders to; the TypeScript and Rust
 tests render the same (`cd zoo && bun test`, `cargo test -p raea-zoo`, both in tools/check or CI). A function may keep
 its known failures beside it (`failures.jsonl`: row ids, their split and what was wrong), from train and val rows only:
 held-out (`test`) rows are for measuring, never for tuning a prompt or choosing its examples, so their failures are never
@@ -40,8 +43,9 @@ A function may also keep a starter eval set beside it (`evals.jsonl`): rows `{id
 the function's own (a `{"$file": path}` value is that file of the repo, read as text) and `expect` what its answer must
 hold (a value equal, `{"$re"}` matching, `{"$lt"}`/`{"$gt"}` bounding a number, an object's fields each holding, an
 array holding each expected element somewhere). The raea app's functions (`note.*`, `taste.propose`, `piece.revise`,
-`game.revise`) keep one each, run offline by `apps/app/host/evals/fns.ts` on the environment's key; in the app they ask
-with the person's own OpenRouter key (`call`'s `key`), and without one the feature is off and says so.
+`game.revise`) and raea cloud's keep one each, run offline by `apps/app/host/evals/fns.ts` on the environment's key (a
+row's `attach` goes with it); in the app they ask with the person's own OpenRouter key (`call`'s `key`), and without one
+the feature is off and says so. Eval rows use made-up companies only, never a client's data or names.
 
 ```ts
 import { storyExtract } from "../../../zoo/fns.ts";

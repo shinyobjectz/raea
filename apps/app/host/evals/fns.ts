@@ -1,5 +1,6 @@
 // The zoo's functions over their eval sets (the raea app's, and raea cloud's) (zoo/fns/<id>/evals.jsonl; zoo/README.md "Prompt functions"): each
-// row's input asked of the function (a {"$file": path} value read from the repo), its answer held to the row's expect.
+// row's input asked of the function (a {"$file": path} value read from the repo), with what it looks at (attach), its
+// answer held to the row's expect.
 // Offline, on the environment's OpenRouter key (never the app's); each call's cost goes to antsy spend.
 //
 //   node apps/app/host/evals/fns.ts note.classify [--split val] [--limit 3]
@@ -12,7 +13,7 @@ import { call, type Fn } from "../../../../zoo/providers/fns.ts"
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../..")
 export const APP_FNS: readonly Fn<Record<string, unknown>, unknown>[] = [noteClassifyFn, noteAnswerFn, tasteProposeFn, pieceReviseFn, gameReviseFn]
-export type Row = { id: string; split: "train" | "val" | "test"; input: Record<string, unknown>; expect: Record<string, unknown> }
+export type Row = { id: string; split: "train" | "val" | "test"; input: Record<string, unknown>; expect: Record<string, unknown>; /** what the model looks at beside the text: call's attach, OpenRouter content parts */ attach?: Record<string, unknown>[] }
 
 const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === "object" && !Array.isArray(x)
 
@@ -26,9 +27,10 @@ export function rows(id: string): Row[] {
     .map((r) => ({ ...r, input: Object.fromEntries(Object.entries(r.input).map(([k, v]) => [k, file(v)])) }))
 }
 
-/** Where an answer misses a row's expect: a value is equal; {"$re"} matches; {"$lt"} or {"$gt"} bounds a number; an
- *  object's fields each hold; an array holds each expected element somewhere. */
+/** Where an answer misses a row's expect: a value is equal; {"$re"} matches; {"$lt"} or {"$gt"} bounds a number;
+ *  {"$absent": true} is a field left out; an object's fields each hold; an array holds each expected element somewhere. */
 export function misses(want: unknown, got: unknown, at = "$"): string[] {
+  if (isObj(want) && "$absent" in want) return got === undefined ? [] : [`${at}: ${JSON.stringify(got)}, not left out`]
   if (Array.isArray(want)) return !Array.isArray(got) ? [`${at}: expected an array`] : want.flatMap((w) => (got.some((g) => !misses(w, g).length) ? [] : [`${at}: nothing like ${JSON.stringify(w)}`]))
   if (!isObj(want)) return want === got ? [] : [`${at}: ${JSON.stringify(got)}, not ${JSON.stringify(want)}`]
   if ("$re" in want) return typeof got === "string" && new RegExp(String(want.$re)).test(got) ? [] : [`${at}: doesn't match /${want.$re}/`]
@@ -45,7 +47,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const todo = rows(fn.id).filter((r) => !rest.includes("--split") || r.split === flag("split")).slice(0, rest.includes("--limit") ? Number(flag("limit")) : undefined)
   let held = 0
   for (const r of todo) {
-    const got = await call(fn, r.input, { title: "raea app evals" }).catch((e: Error) => ({ error: e.message, out: undefined, usd: 0 }))
+    const got = await call(fn, r.input, { title: "raea app evals", ...(r.attach ? { attach: r.attach } : {}) }).catch((e: Error) => ({ error: e.message, out: undefined, usd: 0 }))
     if (got.usd) execFileSync("antsy", ["spend", String(got.usd), `raea app evals ${fn.id} (${fn.model})`])
     const missed = "error" in got ? [got.error] : misses(r.expect, got.out)
     held += missed.length ? 0 : 1

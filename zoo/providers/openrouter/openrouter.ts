@@ -7,10 +7,10 @@ const URL = "https://openrouter.ai/api/v1/chat/completions";
 
 /** One completion's JSON answer, on `o.key`, else the environment's (then ~/.raea/env). A 429, a 5xx or a network failure
  * is asked again (`tries` times, `backoffMs` more each time); any other refusal throws with what OpenRouter said. */
-export async function chat(body: Record<string, unknown>, o: { title: string; key?: string; tries?: number; backoffMs?: number }): Promise<any> {
+export async function chat(body: Record<string, unknown>, o: { title: string; key?: string; tries?: number; backoffMs?: number; fetch?: typeof fetch }): Promise<any> {
   const tries = o.tries ?? 4;
   for (let attempt = 0; attempt < tries; attempt++) {
-    const res = await fetch(URL, {
+    const res = await (o.fetch ?? fetch)(URL, {
       method: "POST",
       headers: { Authorization: `Bearer ${o.key ?? needSetting(env.openrouter, "OpenRouter's key (openrouter.ai/keys)")}`, "Content-Type": "application/json", "X-Title": o.title },
       body: JSON.stringify(body),

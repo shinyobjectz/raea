@@ -1,0 +1,29 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "values"
+  ],
+  "properties": {
+    "values": {
+      "type": "object",
+      "description": "the fields filled, by key",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "value"
+        ],
+        "properties": {
+          "value": {
+            "type": "string",
+            "description": "the field's value: a choice's option as written, a file field's attachment name"
+          },
+          "passage": {
+            "type": "string",
+            "description": "the passage it came from, word for word"
+          }
+        }
+      }
+    }
+  }
+}

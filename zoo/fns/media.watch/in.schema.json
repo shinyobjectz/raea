@@ -1,0 +1,31 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "question"
+  ],
+  "properties": {
+    "kind": {
+      "type": "string",
+      "enum": [
+        "video",
+        "picture",
+        "document",
+        "sound",
+        "text"
+      ],
+      "description": "what the attached media is"
+    },
+    "question": {
+      "type": "string",
+      "description": "what they want to know, or \"(nothing in particular)\""
+    }
+  },
+  "examples": [
+    {
+      "kind": "document",
+      "question": "What are the mandatories?"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+ "max_tokens": 4000,
+ "messages": [
+  {
+   "content": "You read a request for creative work and answer exactly in the format asked, with nothing else.",
+   "role": "system"
+  },
+  {
+   "content": "Fill in a form from what arrived. Use only what is written below: never guess or invent. For each field you can fill, give its value and the exact passage it came from, copied word for word. Leave out any field you can't fill.\n\nFields:\n- brand: Brand (Short text)\n- length: Length (Choice, one of: 6s | 15s | 30s)\n- deadline: Deadline (Date)\n- brief: Brief (Document, answer with an attachment's name, or the passage of the text that is the document itself)\n\nWhat arrived:\nHi team, we need 15s cutdowns for Zembrook Oat's spring launch by March 3.\n\nAttachments:\n(none)\n\nAnswer with JSON only: {\"values\": {\"<field key>\": {\"value\": \"...\", \"passage\": \"...\"}}}",
+   "role": "user"
+  }
+ ],
+ "model": "anthropic/claude-sonnet-5.5",
+ "response_format": {
+  "type": "json_object"
+ },
+ "usage": {
+  "include": true
+ }
+}

@@ -1,0 +1,72 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "reviewer",
+    "job",
+    "project",
+    "brief",
+    "deliver",
+    "stop",
+    "needs",
+    "said",
+    "files",
+    "unmet"
+  ],
+  "properties": {
+    "reviewer": {
+      "type": "string",
+      "description": "the reviewing agent's name"
+    },
+    "job": {
+      "type": "string",
+      "description": "its job as its team set it, or \"(none set)\""
+    },
+    "project": {
+      "type": "string",
+      "description": "the project's title"
+    },
+    "brief": {
+      "type": "string",
+      "description": "the project's brief, up to 6,000 characters"
+    },
+    "deliver": {
+      "type": "string",
+      "description": "what it must deliver, or \"(not said)\""
+    },
+    "stop": {
+      "type": "string",
+      "description": "the stop's name and step"
+    },
+    "needs": {
+      "type": "string",
+      "description": "what the stop must show, comma-separated, or \"(nothing named)\""
+    },
+    "said": {
+      "type": "string",
+      "description": "what the working agent says it did, up to 4,000 characters, or \"(nothing said)\""
+    },
+    "files": {
+      "type": "string",
+      "description": "the links shown at the stop, a line each, or \"(no files were shown)\""
+    },
+    "unmet": {
+      "type": "string",
+      "description": "the brief's rules not met yet, a line each, or \"(none)\""
+    }
+  },
+  "examples": [
+    {
+      "reviewer": "Brand Keeper",
+      "job": "Keep every cut on Zembrook Oat's brand: the carton last, no dairy claims.",
+      "project": "Spring vox pops",
+      "brief": "Three 15-second street interviews about switching to oat milk, 9:16, end on the carton.",
+      "deliver": "three 9:16 videos",
+      "stop": "Approve the first cut (first_cut)",
+      "needs": "a cut",
+      "said": "Made the first 9:16 cut: two answers, then the carton for the last second.",
+      "files": "- https://files.example/cut-1.mp4",
+      "unmet": "(none)"
+    }
+  ]
+}

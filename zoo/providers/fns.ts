@@ -28,6 +28,15 @@ export type CallOptions<O> = {
   check?: (out: O) => string[] | Promise<string[]>;
   /** re-asks after the first answer (1); the OpenRouter key to ask with (the raea app's: the person's own), else the environment's */
   reasks?: number; title?: string; key?: string;
+  /** what the model looks at beside the user message's text: OpenRouter's content parts (image_url, video_url, file,
+   *  input_audio), appended after it. The function's inputs stay text and JSON; the request snapshot has none */
+  attach?: J[];
+  /** who answers in OpenRouter's place (raea cloud's own box agent, a person's own AI): given the request, it answers as
+   *  OpenRouter's chat does ({choices: [{message: {content}}], usage?}). Name what answers in `model` (so the version
+   *  says another model asked); the prompt, the schema, the check and the re-ask stay the function's */
+  send?: (body: J) => Promise<any>;
+  /** the fetch OpenRouter is asked with (a Worker's own, a test's stand-in) */
+  fetch?: typeof fetch;
 };
 export type Called<O> = { out: O; version: string; model: string; raw: string; usd: number; tokensIn: number; tokensOut: number; tries: number; ms: number };
 
@@ -103,12 +112,13 @@ export function lenient(text: string): unknown {
 }
 
 /** The request a call sends first (an input off in.schema.json throws before anything is sent). */
-export function request<I, O>(fn: Fn<I, O>, input: I, o: { model?: string; params?: J } = {}): J {
+export function request<I, O>(fn: Fn<I, O>, input: I, o: { model?: string; params?: J; attach?: J[] } = {}): J {
   const errors = schemaErrors(input, fn.inSchema, "input");
   if (errors.length) throw new FnError("input", fn.version, errors, "", input, 0, 0);
+  const user = fill(fn.user, input as J);
   const body: J = {
     model: o.model ?? fn.model,
-    messages: [{ role: "system", content: fill(fn.system, input as J) }, { role: "user", content: fill(fn.user, input as J) }],
+    messages: [{ role: "system", content: fill(fn.system, input as J) }, { role: "user", content: o.attach?.length ? [{ type: "text", text: user }, ...o.attach] : user }],
     ...fn.params, ...o.params, usage: { include: true },
   };
   if (fn.output === "schema") {
@@ -127,6 +137,18 @@ export function versionOf<I, O>(fn: Fn<I, O>, o: { model?: string; params?: J } 
   return `${fn.version}~${createHash("sha256").update(canon({ model, params })).digest("hex").slice(0, 8)}`;
 }
 
+/** A `send` for an asker that takes one system text and one question and answers in text (a coding agent on a box, a
+ * person's own AI): the conversation so far, re-asks included, goes as the question, and the answer comes back as
+ * OpenRouter's chat shape. */
+export function textSender(ask: (system: string, question: string) => Promise<string>): (body: J) => Promise<any> {
+  const text = (c: unknown) => (typeof c === "string" ? c : Array.isArray(c) ? c.map((p) => (isObj(p) && typeof p.text === "string" ? p.text : "")).join("\n") : "");
+  return async (body) => {
+    const [system, ...rest] = body.messages as J[];
+    const question = rest.map((m) => (m.role === "assistant" ? `Your answer was:\n${text(m.content)}` : text(m.content))).join("\n\n");
+    return { choices: [{ message: { content: await ask(text(system.content), question) } }] };
+  };
+}
+
 /** One call: the answer, held to out.schema.json (and the caller's check), with the version that asked. */
 export async function call<I, O>(fn: Fn<I, O>, input: I, o: CallOptions<O> = {}): Promise<Called<O>> {
   const body = request(fn, input, o), version = versionOf(fn, o);
@@ -134,7 +156,7 @@ export async function call<I, O>(fn: Fn<I, O>, input: I, o: CallOptions<O> = {})
   const t0 = performance.now(), tries = 1 + (o.reasks ?? 1);
   let usd = 0, tokensIn = 0, tokensOut = 0, raw = "", out: unknown, errors: string[] = [], kind: FnError["kind"] = "parse";
   for (let n = 1; n <= tries; n++) {
-    const j = await chat({ ...body, messages }, { title: o.title ?? fn.id, key: o.key });
+    const j = o.send ? await o.send({ ...body, messages }) : await chat({ ...body, messages }, { title: o.title ?? fn.id, key: o.key, fetch: o.fetch });
     usd += j.usage?.cost ?? 0;
     tokensIn += j.usage?.prompt_tokens ?? 0;
     tokensOut += j.usage?.completion_tokens ?? 0;

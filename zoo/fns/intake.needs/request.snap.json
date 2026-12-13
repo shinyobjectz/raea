@@ -1,0 +1,20 @@
+{
+ "max_tokens": 4000,
+ "messages": [
+  {
+   "content": "You read a request for creative work and answer exactly in the format asked, with nothing else.",
+   "role": "system"
+  },
+  {
+   "content": "Check a document, \"Brief\", against requirements. For each requirement, say whether the document meets it, and if it does, copy the one sentence from the document that shows it, word for word.\n\nRequirements:\n1. names the audience\n2. gives a budget\n\nThe document:\nZembrook Oat spring brief.\nObjective: get commuters to try oat milk in their coffee.\nAudience: commuters aged 22 to 35 in large cities.\nKey message: it froths like dairy.\nDeliverables: three 15-second vertical cuts.\n\nAnswer with JSON only: {\"results\": [{\"requirement\": 1, \"met\": true, \"sentence\": \"...\"}]}",
+   "role": "user"
+  }
+ ],
+ "model": "anthropic/claude-sonnet-5.5",
+ "response_format": {
+  "type": "json_object"
+ },
+ "usage": {
+  "include": true
+ }
+}

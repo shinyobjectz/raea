@@ -1,0 +1,22 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "decision",
+    "note"
+  ],
+  "properties": {
+    "decision": {
+      "type": "string",
+      "enum": [
+        "approve",
+        "changes"
+      ],
+      "description": "approve: the work goes on; changes: it goes back"
+    },
+    "note": {
+      "type": "string",
+      "description": "what must change (changes), or a line on why it's approved"
+    }
+  }
+}

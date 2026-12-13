@@ -1,0 +1,97 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "workflow",
+    "field_types",
+    "conversation",
+    "ask",
+    "answers"
+  ],
+  "properties": {
+    "workflow": {
+      "type": "object",
+      "additionalProperties": {},
+      "description": "the workflow's revisable fields as they stand (name, note, input, steps, deliver, at_once, voice, method)"
+    },
+    "field_types": {
+      "type": "string",
+      "description": "the question types a workflow's input may use, comma-separated (brief.ts FIELD_TYPES)"
+    },
+    "conversation": {
+      "type": "string",
+      "description": "the talk so far, a line each (\"They said: ...\" / \"You said: ...\"), or \"(none yet)\""
+    },
+    "ask": {
+      "type": "string",
+      "description": "what they ask for now, or \"(nothing new: see their answers)\""
+    },
+    "answers": {
+      "type": "string",
+      "description": "their answers to your questions, a line each (question id: choice), or \"(none)\""
+    }
+  },
+  "examples": [
+    {
+      "workflow": {
+        "name": "Spring vox pops",
+        "note": "",
+        "input": [
+          {
+            "key": "brief",
+            "label": "What do you need?",
+            "type": "long",
+            "required": true,
+            "hint": "",
+            "options": [],
+            "needs": []
+          }
+        ],
+        "steps": [
+          {
+            "id": "s-1",
+            "kind": "agent",
+            "name": "Cut",
+            "agent": null,
+            "makes": "three 15-second cuts",
+            "checks": [
+              "each is 9:16"
+            ],
+            "onFail": "retry"
+          },
+          {
+            "id": "s-2",
+            "kind": "person",
+            "name": "Approve the first cut",
+            "stop": "first_cut",
+            "who": "assignee",
+            "decides": "approve",
+            "questions": []
+          }
+        ],
+        "deliver": [],
+        "at_once": null,
+        "voice": false,
+        "method": {
+          "text": "Make one size first, then the rest.",
+          "minutes": {
+            "run": 20,
+            "due": 18,
+            "calm": 15
+          },
+          "steps": {
+            "fetch": 4,
+            "render": 6,
+            "check": 3,
+            "deliver": 2,
+            "other": 5
+          }
+        }
+      },
+      "field_types": "text, long, email, url, choice, date, file, document",
+      "conversation": "(none yet)",
+      "ask": "add a legal review before delivery",
+      "answers": "(none)"
+    }
+  ]
+}

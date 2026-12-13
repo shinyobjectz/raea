@@ -362,7 +362,17 @@ def run(cmd, cwd=None, env=None, timeout=6 * 3600):
     r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, env={**os.environ, "HOME": "/tmp/home", **CACHES, **(env or {})}, timeout=timeout)
     u1, s = resource.getrusage(resource.RUSAGE_CHILDREN), time.time() - t
     USED.update(cores=round((u1.ru_utime + u1.ru_stime - u0.ru_utime - u0.ru_stime) / max(s, 0.001), 2), peak_mb=round(u1.ru_maxrss / 1024))
-    return r.returncode, r.stdout + r.stderr, s
+    # stderr, then stdout: raea's verdict is stdout's end, and so the answer's (farm_plan.streams)
+    return r.returncode, planner().streams(r.stdout, r.stderr), s
+
+
+def planner():
+    """the planner's module, found beside this file at a deploy and in the image in a container (as on() finds it)"""
+    if HERE not in sys.path:
+        sys.path.insert(0, HERE)
+    import farm_plan as fp
+
+    return fp
 
 
 def unread(args):
@@ -531,7 +541,7 @@ def raea_proxy(src: str, dest: str, w: int, h: int, matrix: str) -> dict:
         vol.commit()
     elif os.path.exists(part):
         os.remove(part)
-    return {"code": code, "out": out[-1000:], "s": s}
+    return {"code": code, "out": planner().tail(out, 1000), "s": s}
 
 
 def stills_run(args, frames, first, work, env, seg, man):
@@ -849,14 +859,14 @@ def raea_frames(id, args, frames=None, first=0, probe=False, video=False, env=No
         # others, and 14 of a client D cut's parts refused with "couldn't bundle edit.tsx: Unterminated string" (12-05,
         # run 19: the cut was lost). A raea that compiles it into each bundle's own folder leaves nothing to commit here
         vol.commit()
-        return {"code": code, "out": out[-3000:], "s": s, "length": m.get("length"), "fps": m.get("fps"), "w": m.get("width"), "h": m.get("height"), "kind": kind(), "manifest": m, **life()}
+        return {"code": code, "out": planner().tail(out, 3000), "s": s, "length": m.get("length"), "fps": m.get("fps"), "w": m.get("width"), "h": m.get("height"), "kind": kind(), "manifest": m, **life()}
     if frames is None:
         # with the env too (12-06: a one-frame still went this way and NVIDIA still drew it, depth wrong, after #381)
         code, out, s = run(["raea", *args], cwd=work, env=env)
         code, out = lavapipe_failed(code, out, env)
         vol.commit()
         models.commit()  # what raea fetched on first use (RAEA_FEED_MODELS), for every container after
-        return {"code": code, "out": out[-4000:], "s": s}
+        return {"code": code, "out": planner().tail(out, 4000), "s": s}
     dest = f"{JOBS}/{id}/frames"
     os.makedirs(dest, exist_ok=True)
     if video:
@@ -884,7 +894,7 @@ def raea_frames(id, args, frames=None, first=0, probe=False, video=False, env=No
             m = json.load(open(man))
         except Exception:
             m = None
-        return {"code": code, "out": out[-2000:], "s": s, "frames": len(frames), "first": first, "ms": float(ms.group(1)) if ms else None, "work_ms": work_ms(out), "times": [l.strip()[len("raea times: "):] for l in out.splitlines() if l.startswith("raea times: ")][:12], "startup": [re.sub(r"\s+", " ", l.strip()[len("raea startup: "):]).replace(" (gpu -1.0 MB)", "") for l in out.splitlines() if l.startswith("raea startup: ")][:24], "kind": kind(), "manifest": m, "bundle": None if took is None else {"took": took, "made": bundled_here(before)},
+        return {"code": code, "out": planner().tail(out, 2000), "s": s, "frames": len(frames), "first": first, "ms": float(ms.group(1)) if ms else None, "work_ms": work_ms(out), "times": [l.strip()[len("raea times: "):] for l in out.splitlines() if l.startswith("raea times: ")][:12], "startup": [re.sub(r"\s+", " ", l.strip()[len("raea startup: "):]).replace(" (gpu -1.0 MB)", "") for l in out.splitlines() if l.startswith("raea startup: ")][:24], "kind": kind(), "manifest": m, "bundle": None if took is None else {"took": took, "made": bundled_here(before)},
                 "began": began, "reload_s": reload_s, "seg": body, "sigill": HOST_CPU if code == -4 else None, **life()}
     tmp = f"/tmp/{uuid.uuid4().hex}"
     code, out, s = run(["raea", *args, "--at", ",".join(map(str, frames)), "-o", tmp], cwd=work, env=env)
@@ -899,7 +909,7 @@ def raea_frames(id, args, frames=None, first=0, probe=False, video=False, env=No
         if frames[i] >= first:
             shutil.move(os.path.join(tmp, name), f"{dest}/frame-{frames[i]:05d}.png")
     vol.commit()
-    return {"code": code, "out": out[-2000:], "s": s, "frames": len(made), "first": first, "ms": ms, "kind": kind(), **life()}
+    return {"code": code, "out": planner().tail(out, 2000), "s": s, "frames": len(made), "first": first, "ms": ms, "kind": kind(), **life()}
 
 
 BLENDER_SETUP = """
@@ -941,7 +951,7 @@ def blender_run(id: str, blend: str, start: int, end: int, opts: dict) -> dict:
                 os.remove(p)
     vol.commit()
     times = [int(m) * 60 + float(x) for m, x in re.findall(r"Time: (\d+):([\d.]+)", out)]
-    return {"code": code, "out": out[-2000:], "s": s, "frames": end - start + 1, "render_s": times, "kind": kind(), **life()}
+    return {"code": code, "out": planner().tail(out, 2000), "s": s, "frames": end - start + 1, "render_s": times, "kind": kind(), **life()}
 
 
 # 8 cores: the coordinator reads every frame's keys while it mixes the sound, then joins the runs and measures the

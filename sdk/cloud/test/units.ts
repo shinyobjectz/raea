@@ -14,6 +14,7 @@ import { claudeStopHook, jobsOf, lastLine, markedEnd, sessionIn, transcriptOf, t
 import { landedQuery, linkIn, packCredential, unpackCredential } from "../server/google-token.ts"
 import { localSources } from "../server/media.ts"
 import { keepAlive } from "../server/alive.ts"
+import { read as readJob } from "../bench/job.ts"
 import { answerPermission, ask as askCritic, criticFor, register as registerCritic } from "../server/critic.ts"
 
 const L4 = `Devices:
@@ -394,4 +395,18 @@ exit 0
   const farm = readFileSync(new URL("../deploy/modal/farm.py", import.meta.url), "utf8")
   assert.match(farm, /"RAEA_PAGE_GOOGLE_FONTS": "1"/)
   console.log("ok the farm's renders fetch the fonts a cut names")
+}
+
+// a failed farm job's reading says why: the farm's last line (farm_plan.last_word), the step that failed and raea's words
+{
+  const why = "the first run (frames 0-7 on a T4, timed before the rest go out) failed (exit 1): REFUSED  frame 0: no two readbacks with its tag agreed in 240 updates; no frame was written"
+  const o = readJob([
+    [40.1, "raea farm: 12 frames at 1280x720, 30.0 fps; frame 0 on a T4 in 12.9 s"],
+    [47.0, "raea farm: billed about $0.005: 1 GPU containers up 27 s in all; at most 1.5 of 2 cores busy and 1.9 of 8 GB in one process"],
+    [47.0, `raea farm: the job failed, exit 1: ${why}`],
+  ])
+  assert.equal(o.why, why)
+  assert.equal(o.billed_usd, 0.005)
+  assert.equal(readJob([[1, "raea farm: joined out/a.mp4 in 0.2 s"]]).why, undefined)
+  console.log("ok a failed farm job's reading says the step that failed and why")
 }

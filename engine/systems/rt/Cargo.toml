@@ -8,7 +8,7 @@ description = "The scene as the GPU's ray tracer sees it (a BLAS a mesh, a TLAS 
 
 [dependencies]
 # dfg_lut: the BRDF's DFG table (brdf.wesl F_AB). Without it Bevy binds a 1x1 placeholder, every surface's F_ab is the
-# same constant, and the path tracer draws each colour as its complement (B053)
+# same constant, and the path tracer draws each colour as its complement (B054)
 bevy = { version = "=0.20.0", default-features = false, features = ["std", "default_app", "3d_bevy_render", "dfg_lut"] }
 wgpu = "=30.0.1"
 # the scene binder and path tracer (from bevy_solari, PT1)

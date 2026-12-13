@@ -45,7 +45,7 @@ graphs: `--graph NAME` picks one, and the graph is kept from then on in a file o
    more. Meta ads take the Ad Library page id (the digits after `view_all_page_id=` in the brand's Ad Library link).
 
 2. **Pull (HEADLESS).**
-   `swipe pull ollie.json --name "Pet food on TikTok" tiktok:@farmersdog=competitor tiktok:@ollie=competitor tiktok:@chewy=leader tiktok:@dogsofinstagram=creator`
+   `swipe pull petfood.json --name "Pet food on TikTok" tiktok:@kibblecrest=competitor tiktok:@pawlarder=competitor tiktok:@biscuitbarrow=leader tiktok:@corgicouchdiary=creator`
    Each account's recent posts are pulled (paged until 20 are a week old) and each post a week old or more is
    measured: views against the account's usual views, and engagement per view against its usual rate. Ads are
    measured by how long they ran against the brand's other ended ads. Accounts that can't be trusted are left out
@@ -53,42 +53,42 @@ graphs: `--graph NAME` picks one, and the graph is kept from then on in a file o
    it took.
    *Done when it prints `posts` above zero and you've read any `left_out` reasons.*
 
-3. **Fetch what's said (HEADLESS, optional, one call a post).** `swipe words ollie.json`. Labels read from the cover
+3. **Fetch what's said (HEADLESS, optional, one call a post).** `swipe words petfood.json`. Labels read from the cover
    and caption alone are right about 85% of the time; the words help with talking videos. Skip it for ads.
 
-4. **Label every post (you, the agent).** `swipe todo ollie.json --n 20 --covers covers/` gives the next posts with
+4. **Label every post (you, the agent).** `swipe todo petfood.json --n 20 --covers covers/` gives the next posts with
    their caption, words and a local cover image, and the two axes with each label's meaning. Look at each cover,
    read its caption and words, and write one reading a post:
    ```json
    { "tiktok:7301": { "format": "list", "style": "talking-head", "hook": "3 foods vets won't feed their dogs", "summary": "A vet ranks three foods" } }
    ```
-   Then `swipe label ollie.json readings.json`. Repeat until `unread` is 0.
+   Then `swipe label petfood.json readings.json`. Repeat until `unread` is 0.
    Label what the post **is**, never how well it did: the result is already measured and a reading that leans on it
    makes the test circular. A post that fits no label may take a new short label name; past 16 labels it's "other".
    For game ads the axes become Idea and Play shown on their own (chosen when most advertisers are games).
 
-5. **Map (HEADLESS).** `swipe map ollie.json` prints the answer: `rests_on`, `try_first` (at most three, each with
+5. **Map (HEADLESS).** `swipe map petfood.json` prints the answer: `rests_on`, `try_first` (at most three, each with
    posts to watch), `works`, `falls_short`, `most_made`, `left_out`, `read_it_as`, and `health` (seeding, usable or
    proven, and what's missing). Every line carries its count ("14 of 18 beat their account's middle post").
-   `swipe posts ollie.json --format list --style talking-head` lists the posts behind any line, strongest first.
+   `swipe posts petfood.json --format list --style talking-head` lists the posts behind any line, strongest first.
 
 6. **Add what you find, and ours (HEADLESS).** A post that isn't from the graph's accounts goes on the map by hand:
-   - someone else's, seen in the wild: `swipe add ollie.json LINK --found [--maker "Brand"]`;
-   - ours: `swipe add ollie.json LINK_OR_FILE_URL --ours --note "storyboard v2"`.
+   - someone else's, seen in the wild: `swipe add petfood.json LINK --found [--maker "Brand"]`;
+   - ours: `swipe add petfood.json LINK_OR_FILE_URL --ours --note "storyboard v2"`.
    With `--format F --style S --hook H --summary S` it's labelled and placed at once and prints the posts most like
-   it; without, it's unread: `swipe todo` and `swipe label` read it like any post. `swipe remove ollie.json ID` takes
-   one out. Ask the map with `swipe near ollie.json --text "a vet reacting to a pet food ad"` (or `--post ID`): the
+   it; without, it's unread: `swipe todo` and `swipe label` read it like any post. `swipe remove petfood.json ID` takes
+   one out. Ask the map with `swipe near petfood.json --text "a vet reacting to a pet food ad"` (or `--post ID`): the
    read posts nearest it, each marked pulled, found or ours.
 
-7. **Make the artifact (HEADLESS).** `swipe artifact ollie.json --keep-covers` writes:
-   - `ollie.jsx`: one React component with the graph inside. Open it as a Claude artifact, or drop it into any React
+7. **Make the artifact (HEADLESS).** `swipe artifact petfood.json --keep-covers` writes:
+   - `petfood.jsx`: one React component with the graph inside. Open it as a Claude artifact, or drop it into any React
      app (`<SwipeGraph />`, or pass another graph as `graph`).
-   - `ollie.html`: the same map as a page that opens in a browser, with `ollie_covers/` beside it.
+   - `petfood.html`: the same map as a page that opens in a browser, with `petfood_covers/` beside it.
 
 8. **Hand it over (HEADLESS).** The graph file is the hand-over: another agent, or raea cloud (where graphs are kept per
    client), reads the same object. `swipe map` is what a brief quotes: the calls with their counts and posts to watch.
 
-9. **Keep it current.** Run `swipe pull ollie.json` with no accounts to pull every account again: new posts are added,
+9. **Keep it current.** Run `swipe pull petfood.json` with no accounts to pull every account again: new posts are added,
    readings kept, posts over six months old dropped. Label the new ones and map again. Each map records its calls, so
    the graph turns **proven** once a call has held through two refreshes with new posts in them.
 

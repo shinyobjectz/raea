@@ -3,7 +3,7 @@
 //
 //   swipe login                                        sign in to raea (prints a link; one press on raea.io)
 //   swipe pull GRAPH.json --name "TITLE" ACCOUNT...    pull accounts' recent posts and measure each against its account
-//        ACCOUNT is platform:handle[=role], e.g. tiktok:@duolingo=leader instagram:@babbel=competitor
+//        ACCOUNT is platform:handle[=role], e.g. tiktok:@talkfinch=leader instagram:@lexiwren=competitor
 //        platforms: tiktok, instagram, youtube (Shorts), meta_ads (an Ad Library page id); one graph is posts or ads
 //        roles: own, competitor, leader, adjacent, creator
 //        again on an existing graph (no ACCOUNT): refreshes every account; new posts are added, readings kept
@@ -85,7 +85,7 @@ async function main() {
     const now = Date.now()
     const want = args.map((a) => {
       const m = /^(tiktok|instagram|youtube|meta_ads):@?([^=\s]+)(?:=(\w+))?$/.exec(a)
-      if (!m) die(`"${a}" isn't platform:handle[=role] (tiktok:@duolingo=leader)`)
+      if (!m) die(`"${a}" isn't platform:handle[=role] (tiktok:@talkfinch=leader)`)
       if (m[3] && !core.ROLES.includes(m[3])) die(`role "${m[3]}": one of ${core.ROLES.join(", ")}`)
       return { platform: m[1], handle: m[2], role: m[3] }
     })

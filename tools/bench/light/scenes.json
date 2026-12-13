@@ -174,6 +174,22 @@
       "live": false,
       "live_why": "play plays rooms.tsx's first composition, the lightbench room",
       "about": "the same room lit only by the sun through its window: the bounce is the light (renderer R0)"
+    },
+    {
+      "name": "colors",
+      "dir": ".",
+      "file": "colors.tsx",
+      "composition": "colors",
+      "stills": [
+        2
+      ],
+      "spp": 64,
+      "live": false,
+      "live_why": "a material test, not a scene to play",
+      "max": {
+        "raster": 2.0
+      },
+      "about": "each surface its own colour under a sun: the path tracer's materials against raster's: 17 from raster on a Mac build that drew surfaces with others' materials, 0.525 when right"
     }
   ]
 }

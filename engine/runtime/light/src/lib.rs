@@ -10,7 +10,8 @@
 //! path-traced), "spp": N (optional: its reference's samples a pixel, in place of --spp), "reference": false (optional: its
 //! reference can't be made yet, and why, in "why"), "live": true (optional: `raea play FILE` plays this composition,
 //! its file's first, so its live frame time is measured; false with "live_why" says why not), "size": [w, h] (the
-//! live stage, 1920x1080 by default) }.
+//! live stage, 1920x1080 by default), "max": {"PATH": rmse, ...} (optional: the most a path may be from the reference,
+//! so a scene whose paths must agree, such as tools/bench/light's colors, fails the check when one doesn't) }.
 
 pub mod metric;
 mod cost;
@@ -56,6 +57,8 @@ pub struct Scene {
     pub live: Result<(), String>,
     pub size: (i64, i64),
     pub spp: Option<u32>,
+    /// the most each path may be from the reference, by rmse ("max")
+    pub max: Vec<(String, f64)>,
 }
 
 /// How long a live play runs, in seconds, its first second not counted.
@@ -88,10 +91,11 @@ pub fn scenes(path: &Path) -> R<Vec<Scene>> {
             let live = if s["live"] == json!(true) { Ok(()) } else { Err(s["live_why"].as_str().unwrap_or("not asked").to_string()) };
             let size = frames("size").filter(|f| f.len() == 2).map_or((1920, 1080), |f| (f[0], f[1]));
             let spp = s["spp"].as_u64().map(|n| n.max(1) as u32);
+            let max = s["max"].as_object().into_iter().flatten().filter_map(|(k, v)| Some((k.clone(), v.as_f64()?))).collect();
             // a dir that isn't absolute or ~ is the scenes file's own folder's (the built rooms beside it)
             let dir = home(&text("dir")?);
             let dir = if dir.is_relative() { path.parent().unwrap_or(Path::new(".")).join(dir) } else { dir };
-            Ok(Scene { name: text("name")?, dir, file: text("file")?, composition: text("composition")?, stills: frames("stills").unwrap_or_default(), shot, reference, live, size, spp })
+            Ok(Scene { name: text("name")?, dir, file: text("file")?, composition: text("composition")?, stills: frames("stills").unwrap_or_default(), shot, reference, live, size, spp, max })
         })
         .collect()
 }
@@ -379,9 +383,12 @@ pub fn light(args: &[String]) -> R<String> {
     let spp = spp(args)?;
     let fresh = args.iter().any(|a| a == "--fresh");
     let mut reports = Vec::new();
+    let mut over_max = Vec::new();
     for s in list.iter().filter(|s| match &only { Some(o) => *o == s.name, None => true }) {
         eprintln!("raea light: {} ...", s.name);
-        reports.push(check(s, &paths, spp, &out, fresh)?);
+        let r = check(s, &paths, spp, &out, fresh)?;
+        over_max.extend(over(s, &r));
+        reports.push(r);
     }
     if reports.is_empty() {
         return Err(format!("no scene named {}", only.unwrap_or_default()));
@@ -396,12 +403,39 @@ pub fn light(args: &[String]) -> R<String> {
     if !moved.is_empty() {
         return Err(format!("{said}\nthe light boils ({}). {}", moved.join("; "), steady::WHY));
     }
+    if !over_max.is_empty() {
+        return Err(format!("{said}\nfarther from the reference than the scene allows: {}", over_max.join("; ")));
+    }
     Ok(said)
+}
+
+/// A scene's paths farther from its reference than its "max" allows, each said with its rmse and the limit
+fn over(scene: &Scene, report: &Value) -> Vec<String> {
+    scene.max.iter()
+        .filter_map(|(path, most)| {
+            let got = report["paths"][path.as_str()]["rmse"].as_f64()?;
+            (got > *most).then(|| format!("{} on {path}: rmse {got:.3}, at most {most}", scene.name))
+        })
+        .collect()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_path_farther_than_the_scenes_max_is_named() {
+        let dir = std::env::temp_dir().join(format!("raea-light-max-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let f = dir.join("scenes.json");
+        std::fs::write(&f, r#"{"scenes":[{"name":"colors","dir":".","file":"colors.tsx","composition":"colors","stills":[2],"max":{"raster":2.0}}]}"#).unwrap();
+        let scene = &scenes(&f).unwrap()[0];
+        // a surface drawn with another's material: the path tracer 17 from raster
+        let swapped = json!({"paths": {"raster": {"rmse": 17.338}, "gi": {"rmse": 18.0}}});
+        assert_eq!(over(scene, &swapped), vec!["colors on raster: rmse 17.338, at most 2".to_string()]);
+        assert!(over(scene, &json!({"paths": {"raster": {"rmse": 0.525}}})).is_empty());
+        std::fs::remove_dir_all(&dir).ok();
+    }
 
     #[test]
     fn a_frame_that_doesnt_follow_the_one_before_gets_16_drawn_before_it() {

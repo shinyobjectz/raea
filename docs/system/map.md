@@ -9,7 +9,7 @@ Memory notes, prompts and other docs point here instead of restating it. `tools/
 | `facts.tsv` | each fact about a source file, the one module that makes it, and who reads it |
 | `glossary.tsv` | one name per concept, and the names it retired |
 | `broken.tsv` | what is broken now and what was fixed: each row's probe exits 0 when the defect is gone |
-| `census.max` | how many special cases each kind (swallowed errors, sleeps, env reads...) the repo holds; only goes down |
+| `census.max` | how many special cases each kind (swallowed errors, sleeps, env reads...) the repo holds; only goes down. A row `KIND@FOLDER` counts that folder on its own (an imported app), so neither side pays for the other |
 
 ## When something goes wrong (the procedure)
 

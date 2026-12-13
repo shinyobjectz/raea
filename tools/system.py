@@ -85,12 +85,24 @@ def hand_written():
     return [f for f in files if f not in marked]
 
 
+def census_rows():
+    """census.max's rows, {key: ceiling}. A key is KIND, or KIND@FOLDER for a folder counted on its own (a scope)"""
+    if not CENSUS_MAX.exists():
+        return {}
+    return dict(l.split("\t") for l in CENSUS_MAX.read_text().splitlines() if l and not l.startswith("#"))
+
+
 def census():
     # each file read once, every kind's patterns run over it (a pass per pattern read the tree fifteen times)
     rules = [(kind, sufs, re.compile(pat)) for kind, rs in KINDS.items() for sufs, pat in rs]
     out = dict.fromkeys(KINDS, 0)
     out["hand-written-lines"] = 0
+    # the scopes are the folders census.max's rows name (an imported app: its counts never pay for the rest's, nor
+    # the rest's for its); a file counts in the longest scope its path is under, else in the unscoped rows
+    scopes = sorted({k.split("@", 1)[1] for k in census_rows() if "@" in k}, key=len, reverse=True)
+    out.update({f"{k}@{s}": 0 for s in scopes for k in list(out)})
     for f in hand_written():
+        at = next((f"@{s}" for s in scopes if f.startswith(s + "/")), "")
         mine = [(kind, rx) for kind, sufs, rx in rules if f.endswith(sufs)]
         if not mine and not f.endswith(CODE):
             continue
@@ -100,19 +112,17 @@ def census():
             continue  # a submodule or a file deleted in the work tree
         text = raw.decode(errors="ignore").replace("\r\n", "\n").replace("\r", "\n")  # as read_text() reads it
         for kind, rx in mine:
-            out[kind] += len(rx.findall(text))
+            out[kind + at] += len(rx.findall(text))
         if f.endswith(CODE):
-            out["hand-written-lines"] += raw.count(b"\n")
+            out["hand-written-lines" + at] += raw.count(b"\n")
     return out
 
 
 def census_check():
-    if not CENSUS_MAX.exists():
-        return 0
-    allowed = dict(l.split("\t") for l in CENSUS_MAX.read_text().splitlines() if l and not l.startswith("#"))
+    allowed = census_rows()
     bad = 0
     for kind, n in census().items():
-        a = int(allowed.get(kind, n))
+        a = int(allowed.get(kind, 0 if "@" in kind else n))  # a scope holds every kind: one with no row allows none
         if n > a:
             print(f"system: {kind} rose to {n} (allowed {a}; tools/system.sh census says where)", file=sys.stderr)
             bad = 1
@@ -124,15 +134,16 @@ def census_cmd(update):
     for k, v in now.items():
         print(f"{v:7} {k}")
     if update:
-        old = {}
-        if CENSUS_MAX.exists():
-            old = dict(l.split("\t") for l in CENSUS_MAX.read_text().splitlines() if l and not l.startswith("#"))
+        old = census_rows()
         rose = [f"{k}: {old[k]} -> {v}" for k, v in now.items() if k in old and v > int(old[k])]
         if rose:
             print("system: refused, these rose: " + ", ".join(rose), file=sys.stderr)
             return 1
-        CENSUS_MAX.write_text("# special cases per kind (tools/system.sh census): only goes down\n" +
-                              "".join(f"{k}\t{v}\n" for k, v in now.items()))
+        # each row takes today's count where it stands, so the reason lines people wrote stay beside their rows
+        lines = CENSUS_MAX.read_text().splitlines() if CENSUS_MAX.exists() else \
+            ["# special cases per kind (tools/system.sh census): only goes down"]
+        lines = [l if not l or l.startswith("#") else f"{l.split(chr(9))[0]}\t{now[l.split(chr(9))[0]]}" for l in lines]
+        CENSUS_MAX.write_text("\n".join(lines + [f"{k}\t{v}" for k, v in now.items() if k not in old]) + "\n")
     return 0
 
 

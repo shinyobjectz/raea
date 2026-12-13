@@ -362,6 +362,15 @@ Feature: raealism: raea's own real-time realism renderer, measured against raea'
       And `raea light check --paths raster-real` measures the same preset, so the prop draws what the check measured
         (the trailer room 7.68 -> 6.67 RMSE against the path tracer, renderer plan R1)
 
+    Scenario: LT28. A traced camera
+      Given `<Camera3d traced>`
+      Then raea GI (the world radiance cache on hardware rays, raea's soft rays where there are none, the screen's
+        probes reading it) lights that camera's frame, as RAEA_GI=1 does every camera's: the run turns it on before
+        raea's plugins install when any camera asks (raea-sys-post ask_traced), and a camera whose shot doesn't ask
+        stays raster
+      And `raea light check --paths gi` measures the same light, and `realistic` beside it adds the raster preset's AO,
+        bloom and SMAA on top
+
     Scenario: LT5. raea's path tracer, the reference and the film tier
       Then a path tracer on engine/systems/rt takes its first hit from the camera's G-buffer and runs full materials at every
         bounce (D11), its lights as the GI's (D7), converging over RAEA_LIGHT_SPP draws; a white furnace checks it

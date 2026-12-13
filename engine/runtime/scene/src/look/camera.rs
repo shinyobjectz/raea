@@ -142,6 +142,10 @@ pub fn placed(all: &[Vec<Item>], p: &mut Program, row: &mut BTreeMap<String, V>,
         }
         _ => {}
     }
+    // <Camera3d traced>: the traced preset, raea GI's light on it (raea_sys_rt::gi::ask, raea-sys-gi)
+    if first.get("traced").and_then(Value::as_bool) == Some(true) {
+        row.insert("traced".into(), V::N(1.0));
+    }
     // its viewport (Bevy's Viewport: physical px from the target's top left)
     let vp = |k: &str, i: usize| first.get("viewport").and_then(|v| v.get(k)).and_then(|v| v.get(i)).and_then(Value::as_f64);
     for (col, k, i) in [("vp_x", "physical_position", 0), ("vp_y", "physical_position", 1), ("vp_w", "physical_size", 0), ("vp_h", "physical_size", 1)] {

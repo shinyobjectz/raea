@@ -1,14 +1,15 @@
-//! Where the index keeps what it found (docs/index.feature IX1, IX15): a SQLite list of sources and items, and one file
-//! of f16 rows per model, appended as batches finish, so search reads the first pictures while the rest are going.
+//! Where the index keeps what it found (docs/index.feature IX1): a SQLite list of sources and items, and one file of
+//! f16 rows per model, appended as batches finish, so search reads the first pictures while the rest are going.
 //! An item is keyed by where it lives (its source and locator: a path, a Photos asset, a Drive file id); the fast pass
-//! never hashes a whole original, and an item gets its sha256 when the dense pass reads it whole, so its rows can be
-//! asked for by content (rows). A row's number is its place in the model's file; a removed item's rows stay in the file
-//! and are left out of search (compacted later). A model's key ends in its rows' width: `siglip2-p16-224@768`.
+//! never hashes a whole original. A row's number is its place in the model's file; a removed item's rows stay in the
+//! file and are left out of search (compacted later). A model's key ends in its rows' width: `siglip2-p16-224@768`.
+//! An index the dense pass (deleted 12-13) wrote to keeps what it wrote: its `files:` source's items, their sha256, the
+//! `dense` table and the `dense-*` rows stay where they are, out of sources and never renewed away, and nothing reads them.
 
 use anyhow::{Context, Result};
 use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
 use std::fs::OpenOptions;
-use std::io::{Read, Seek, SeekFrom, Write};
+use std::io::Write;
 use std::path::{Path, PathBuf};
 
 /// The fast pass's model, and the name of its rows' file
@@ -24,18 +25,6 @@ pub fn f16s(v: &[f32]) -> Vec<u8> {
     v.iter().flat_map(|x| half::f16::from_f32(*x).to_le_bytes()).collect()
 }
 
-/// Little-endian half floats read back
-pub fn f32s(b: &[u8]) -> Vec<f32> {
-    b.as_chunks::<2>().0.iter().map(|p| f32::from(half::f16::from_le_bytes(*p))).collect()
-}
-
-/// One model's rows of an item, in order: each row's moment, and the rows' values back to back
-#[derive(Debug, Clone, Default, PartialEq)]
-pub struct Vectors {
-    pub t: Vec<f64>,
-    pub v: Vec<f32>,
-}
-
 const SCHEMA: &str = "
 CREATE TABLE IF NOT EXISTS sources (id TEXT PRIMARY KEY, kind TEXT NOT NULL, root TEXT NOT NULL, label TEXT NOT NULL, created INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS items (id INTEGER PRIMARY KEY, source TEXT NOT NULL REFERENCES sources(id) ON DELETE CASCADE, locator TEXT NOT NULL,
@@ -46,7 +35,6 @@ CREATE INDEX IF NOT EXISTS items_sha ON items (sha256);
 CREATE INDEX IF NOT EXISTS items_waiting ON items (source) WHERE state = 0;
 CREATE TABLE IF NOT EXISTS rows (model TEXT NOT NULL, row INTEGER NOT NULL, item INTEGER NOT NULL, t REAL NOT NULL DEFAULT 0, PRIMARY KEY (model, row));
 CREATE INDEX IF NOT EXISTS rows_item ON rows (item);
-CREATE TABLE IF NOT EXISTS dense (item INTEGER PRIMARY KEY REFERENCES items(id) ON DELETE CASCADE, step INTEGER NOT NULL, dur REAL NOT NULL);
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);";
 
 // an item's state: 0 listed, 1 embedded (searchable), 2 failed with its reason in err
@@ -182,13 +170,11 @@ impl Store {
             let mut add = tx.prepare_cached("INSERT INTO items (source, locator, kind, name, size, mtime, taken, w, h, dur) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)")?;
             let mut redo = tx.prepare_cached("UPDATE items SET size = ?2, mtime = ?3, sha256 = NULL, state = 0, err = NULL WHERE id = ?1")?;
             let mut drop = tx.prepare_cached("DELETE FROM rows WHERE item = ?1")?;
-            let mut undense = tx.prepare_cached("DELETE FROM dense WHERE item = ?1")?;
             for f in items {
                 match had.query_row(params![source, f.locator], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?, r.get::<_, i64>(2)?))).optional()? {
                     None => added += add.execute(params![source, f.locator, f.kind, f.name, f.size as i64, f.mtime, f.taken, f.w, f.h, f.dur])?,
                     Some((id, size, mtime)) if size != f.size as i64 || mtime != f.mtime => {
                         drop.execute([id])?;
-                        undense.execute([id])?;
                         changed += redo.execute(params![id, f.size as i64, f.mtime])?;
                     }
                     Some(_) => {}
@@ -220,44 +206,6 @@ impl Store {
         Ok(())
     }
 
-
-    /// One model's rows of an item, in order, those whose moment is in [a, b) when a span is given
-    pub fn item_rows(&self, item: i64, model: &str, span: Option<(f64, f64)>) -> Result<Vectors> {
-        let (a, b) = span.unwrap_or((f64::MIN, f64::MAX));
-        let mut q = self.db.prepare_cached("SELECT row, t FROM rows WHERE item = ?1 AND model = ?2 AND t >= ?3 AND t < ?4 ORDER BY row")?;
-        let found: Vec<(i64, f64)> = q.query_map(params![item, model, a, b], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<rusqlite::Result<_>>()?;
-        let (Some(first), Some(last)) = (found.first(), found.last()) else { return Ok(Vectors::default()) };
-        // an item's rows sit together in the file: one read from its first to its last
-        let row = dim(model)? * 2;
-        let mut raw = vec![0u8; (last.0 - first.0 + 1) as usize * row];
-        let mut f = std::fs::File::open(self.vectors(model))?;
-        f.seek(SeekFrom::Start(first.0 as u64 * row as u64))?;
-        f.read_exact(&mut raw)?;
-        let v = found.iter().flat_map(|(r, _)| f32s(&raw[(r - first.0) as usize * row..(r - first.0 + 1) as usize * row])).collect();
-        Ok(Vectors { t: found.iter().map(|(_, t)| *t).collect(), v })
-    }
-
-    /// One model's rows of the content with this sha256 (docs/index.feature IX15), in order, within [a, b) seconds when
-    /// a span is given. Copies of one file in two places are one content: the first item with rows of the model answers.
-    pub fn rows(&self, sha: &str, model: &str, span: Option<(f64, f64)>) -> Result<Vectors> {
-        let item: Option<i64> = self
-            .db
-            .query_row("SELECT r.item FROM rows r JOIN items i ON i.id = r.item WHERE i.sha256 = ?1 AND r.model = ?2 LIMIT 1", params![sha, model], |r| r.get(0))
-            .optional()?;
-        match item {
-            Some(item) => self.item_rows(item, model, span),
-            None => Ok(Vectors::default()),
-        }
-    }
-
-    /// Where the content with this sha256 is now: the path of an item that has it, still a file of the size it had
-    /// when it was read (rows read by older encoders are read again from it)
-    pub fn locate(&self, sha: &str) -> Result<Option<PathBuf>> {
-        let mut q = self.db.prepare_cached("SELECT locator, size FROM items WHERE sha256 = ?1")?;
-        let found: Vec<(String, i64)> = q.query_map([sha], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<rusqlite::Result<_>>()?;
-        Ok(found.into_iter().map(|(l, n)| (PathBuf::from(l), n)).find(|(p, n)| std::fs::metadata(p).is_ok_and(|m| m.is_file() && m.len() as i64 == *n)).map(|(p, _)| p))
-    }
-
     /// How many items wait for the fast pass, in one source or all: search leaves them out until they're embedded. Every
     /// search asks, so it reads the small items_waiting index (only the waiting items), never the whole list.
     pub fn waiting(&self, source: Option<&str>) -> Result<u64> {
@@ -270,7 +218,7 @@ impl Store {
         Ok(())
     }
 
-    /// Every source a person added, with what it holds, oldest first: the dense pass's own files (dense.rs) aren't one
+    /// Every source a person added, with what it holds, oldest first: the deleted dense pass's `files:` source isn't one
     pub fn sources(&self) -> Result<Vec<Source>> {
         let mut q = self.db.prepare(
             "SELECT s.id, s.kind, s.root, s.label, COUNT(i.id), COALESCE(SUM(i.state = 1), 0), COALESCE(SUM(i.state = 2), 0)

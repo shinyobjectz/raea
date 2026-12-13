@@ -1,16 +1,14 @@
 //! Index (docs/index.feature): every picture and video a person has, searchable in minutes, and the one place raea's
 //! encoders run and keep what they read. The fast pass: sources are listed (walk.rs), each picture's small copy
 //! decoded and embedded by SigLIP 2 base p16-224 (fast.rs) while the next ones decode, its row appended as its batch
-//! finishes (store.rs), and rows searched by words through SigLIP 2's text tower (search.rs). The dense pass (dense.rs):
-//! a file read whole on demand by every encoder (encode/), its rows kept by the file's sha256 (store.rs
-//! rows). Libraries' deep pass (EmbeddingGemma 2 per shot, sound and words) follows in the feed's host.
+//! finishes (store.rs), and rows searched by words through SigLIP 2's text tower (search.rs). Libraries' deep pass
+//! (EmbeddingGemma 2 per shot, sound and words) runs in the app's host (apps/app/host/library).
 
 #[cfg(target_vendor = "apple")]
 pub mod apple;
 pub mod cli;
 #[cfg(target_vendor = "apple")]
 pub mod cloud;
-pub mod dense;
 pub mod encode;
 pub mod export;
 pub mod fast;
@@ -23,7 +21,7 @@ pub mod serve;
 pub mod store;
 pub mod walk;
 
-pub use encode::{CLAP, CLAP_HOP, CLAP_WIN, Columns, Encoders, FPS, SIG, TEXT, YAM, YAM_HOP, look, media, models, pieces, same_encoders};
+pub use encode::{SIG, media, models};
 
 use anyhow::Result;
 use std::path::{Path, PathBuf};

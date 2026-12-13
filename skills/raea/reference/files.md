@@ -70,7 +70,7 @@ that moves each (when there is one) and the files that name them.
 | `~/.raea/inbox/INBOX.jsonl` |  | apps/cli/src/cli.rs |
 | `~/.raea/install.json` |  | apps/app/host/telemetry.ts |
 | `~/.raea/library` | `RAEA_LIBRARY_HOME` | apps/app/host/library/fast.ts, apps/app/host/library/local.ts |
-| `~/.raea/library/fast` | `RAEA_INDEX_HOME` | apps/app/host/library/fast.ts, engine/systems/index/src/cli.rs, engine/systems/index/src/dense.rs, engine/systems/index/src/store.rs |
+| `~/.raea/library/fast` | `RAEA_INDEX_HOME` | apps/app/host/library/fast.ts, engine/systems/index/src/cli.rs, engine/systems/index/src/store.rs |
 | `~/.raea/library/granted.json` | `RAEA_LIBRARY_GRANTS` | apps/app/host/library/service.ts |
 | `~/.raea/library/hashes.json` | `RAEA_LIBRARY_STATE` | apps/app/host/library/scan.ts |
 | `~/.raea/library/requests.json` | `RAEA_LIBRARY_REQUESTS` | apps/app/host/library/service.ts |

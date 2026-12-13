@@ -1,10 +1,9 @@
-//! The index's rows handed out (docs/index.feature IX10, IX15): on Pro and Team the feed copies each fast-pass row (its
+//! The index's rows handed out (docs/index.feature IX10): on Pro and Team the feed copies each fast-pass row (its
 //! vector, the item it is and its thumbnail) to raea's cloud so the account's other Macs search it, and a search hands
-//! back its query's vector so the same words can be asked of the cloud's rows; a file's rows of any model are asked for
-//! by its content (rows_of). Vectors travel as base64 of their f16 bits, little endian, as the rows' file keeps them
-//! (1.5 KB a SigLIP row).
+//! back its query's vector so the same words can be asked of the cloud's rows. Vectors travel as base64 of their f16
+//! bits, little endian, as the rows' file keeps them (1.5 KB a SigLIP row).
 
-use crate::store::{Store, Vectors, dim, f16s};
+use crate::store::{Store, dim, f16s};
 use anyhow::Result;
 use serde_json::{Value, json};
 use std::io::{Read, Seek, SeekFrom};
@@ -26,15 +25,6 @@ pub fn b64(bytes: &[u8]) -> String {
 /// A query's vector as the rows' file would keep it
 pub fn vector_b64(v: &[f32]) -> String {
     b64(f16s(v).as_slice())
-}
-
-/// One content's rows of one model, by its sha256, within [a, b) seconds when a span is given: what raea's cloud
-/// reads of a file the dense pass has read. Empty when the index hasn't read it.
-pub fn rows_of(store: &Store, sha: &str, model: &str, span: Option<(f64, f64)>) -> Result<Value> {
-    let d = dim(model)?;
-    let Vectors { t, v } = store.rows(sha, model, span)?;
-    let rows: Vec<Value> = t.iter().zip(v.chunks_exact(d)).map(|(t, v)| json!({ "t": t, "vector": vector_b64(v) })).collect();
-    Ok(json!({ "sha": sha, "model": model, "rows": rows }))
 }
 
 /// The searchable rows after row `after`, oldest first, at most `limit`: each row's number, its item (kind, name,

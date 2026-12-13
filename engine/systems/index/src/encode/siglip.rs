@@ -1,6 +1,6 @@
-//! SigLIP 2 base p16-224 on ONNX Runtime (fp32, CPU), the one SigLIP raea runs: the image tower's pooled vector and
-//! patch tokens per frame, and the text tower for a search's words (IX3) and picture axes' words (FP2e). Pixels are
-//! scaled to [-1, 1] (mean 0.5, std 0.5), as its processor does; text is lower case, padded to 64 tokens.
+//! SigLIP 2 base p16-224 on ONNX Runtime (fp32, CPU), the one SigLIP raea runs: the image tower's pooled vector per
+//! frame, and the text tower for a search's words (IX3). Pixels are scaled to [-1, 1] (mean 0.5, std 0.5), as its
+//! processor does; text is lower case, padded to 64 tokens.
 
 use super::media::{Rgb, SIDE};
 use anyhow::{Context, Result, anyhow};
@@ -59,16 +59,10 @@ fn pixels(frames: &[Rgb]) -> Vec<f32> {
 impl Vision {
     /// Each frame's pooled vector, L2-normalised: [frames][768]
     pub fn embed(&mut self, frames: &[Rgb]) -> Result<Vec<f32>> {
-        self.tower(frames, "pooler_output")
-    }
-
-    /// The image tower's output `out` for each frame, each row L2-normalised: "pooler_output" one row a frame, or
-    /// "last_hidden_state" its 14 x 14 patch tokens row by row from the top left ([frames][196][768])
-    pub(crate) fn tower(&mut self, frames: &[Rgb], out: &str) -> Result<Vec<f32>> {
         let mut v = Vec::new();
         for b in frames.chunks(BATCH) {
             let shape = vec![b.len() as i64, 3, SIDE as i64, SIDE as i64];
-            v.extend(run(&mut self.0, ("pixel_values", shape, Input::F32(pixels(b))), &[out])?.remove(0));
+            v.extend(run(&mut self.0, ("pixel_values", shape, Input::F32(pixels(b))), &["pooler_output"])?.remove(0));
         }
         super::normalise(&mut v, super::SIG);
         Ok(v)

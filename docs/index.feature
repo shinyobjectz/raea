@@ -71,29 +71,16 @@ Feature: Index: every picture and video you have, searchable in minutes (0.1.5)
         through antsy, never on battery, its own files before claimed jobs (LB6b)
       And a picture needs no deep pass to be found; its EmbeddingGemma 2 row comes when the deep pass reaches it
 
-  Rule: The dense pass
-
-    Scenario: IX15. A file read whole, once, for every reader
-      Given a file a reader asks for whole
-      When the dense pass reads it (dense.rs columns, in the verb's process; or `raea index serve`'s read op,
-        `{"op":"read","path":FILE}`, on encoders the app's server keeps loaded)
-      Then every encoder reads it whole: SigLIP 2 base p16-224 at 4 fps with each frame's look, CLAP per 2 s window
-        every 1 s, YAMNet per 0.48 s, the level per 0.1 s, and EmbeddingGemma 2 per passage of a script, brief or page
-      And its rows go in the index beside the fast pass's, one model a column (dense.rs KEYS), and its item gets the
-        file's sha256, so the same content is never read again wherever it moves; the fast pass's item for the same
-        path, size and time gets the sha256 too
-      And every reader asks for rows by content: Store::rows(sha256, model, span) in Rust, and `raea index serve`'s
-        rows op with a sha (`{"op":"rows","sha":SHA,"model":KEY,"from":A,"to":B}`); there is no second cache
-      And its rows are pinned to the encoders that read them: when one is replaced (or the store is older than the
-        record), every file's dense rows go, said once, and each file is read again when next asked for; an encoder
-        added changes none (dense.rs renew; rows_of_other_encoders_are_read_again)
-      Status: its one reader, the taste heads, was deleted 12-13, so nothing asks for a file whole now (register
-        B092); the old per-file cache those heads kept is removed the first time the default index opens
-      And when the fast pass's model changes, an item counts as done only with rows under the new model's key: opening
-        the index puts every other back in line, drops the old model's rows and their file, and the pass that embeds
+    Scenario: IX16. A new fast-pass model
+      Given an index embedded by an older fast-pass model
+      When it opens
+      Then an item counts as done only with rows under the new model's key: every other goes back in line, drops the old model's rows and their file, and the pass that embeds
         new items (serve's start-up, an add) embeds it again; until then each search answers how many items wait
         (`waiting`), never an empty list alone (store.rs renew; fast.rs's test). Pro and Team then copy the new rows to
         the cloud (IX10)
+      And the per-file cache the deleted taste heads kept is removed the first time the default index opens
+      Status: IX15, the dense pass (a file read whole by every encoder, its rows found by its sha256), was deleted 12-13
+        with its one reader, the taste heads (register B092); an index it wrote to keeps those rows, and nothing reads them
 
   Rule: Sources
 
@@ -198,7 +185,7 @@ Feature: Index: every picture and video you have, searchable in minutes (0.1.5)
     Scenario: IX11. Settings → Index says what's indexed, where, by which model, and lets you change it
       Then per source: found, fast-indexed, deep-indexed, waiting and failed, with its speed while it runs; pause,
         resume, index again, and remove (its rows and thumbnails go; the files are never touched)
-      And per model (siglip2-p16-224@768, the dense pass's dense-*, embeddinggemma-2@768): rows, bytes on disk, bytes in
+      And per model (siglip2-p16-224@768, embeddinggemma-2@768): rows, bytes on disk, bytes in
         the cloud, and its version; a model's vectors can be dropped and made again; a newer model makes its rows
         beside the old ones and search moves over once it is done
       And where it all lives (~/.raea/library), and a button that shows it in Finder

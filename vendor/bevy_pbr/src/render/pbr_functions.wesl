@@ -769,6 +769,14 @@ fn apply_pbr_lighting(
     }
 }
 
+    // raea: the scene's own glossy light where raea GI found its light (RaeaGiSpecular): what the pixel's reflection
+    // meets, as the environment map's specular is taken (its F0 and F_ab); the sky's share stays the environment map's
+    if (raea_gi_found) {
+        let spec_size = vec2<i32>(textureDimensions(view_bindings::raea_gi_specular));
+        let spec = textureLoad(view_bindings::raea_gi_specular, min(vec2<i32>(in.frag_coord.xy), spec_size - 1), 0);
+        indirect_light += spec.rgb * (F0 * F_ab.x + F_ab.y) * specular_occlusion;
+    }
+
     // Ambient light (indirect)
     // If we are lightmapped, disable the ambient contribution if requested.
     // This is to avoid double-counting ambient light. (It might be part of the lightmap)

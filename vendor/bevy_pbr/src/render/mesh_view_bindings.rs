@@ -499,6 +499,8 @@ fn layout_entries(
     ));
     // raea: the view's indirect light from raea GI (RaeaGiScreen)
     entries = entries.extend_with_indices(((41, texture_2d(TextureSampleType::Float { filterable: false })),));
+    // raea: and the glossy light arriving from its reflection (RaeaGiSpecular)
+    entries = entries.extend_with_indices(((42, texture_2d(TextureSampleType::Float { filterable: false })),));
 
     let mut binding_array_entries = DynamicBindGroupLayoutEntries::new(ShaderStages::FRAGMENT);
     if layout_key.contains(MeshPipelineViewLayoutKey::ENVIRONMENT_MAP) {
@@ -562,6 +564,13 @@ pub const RAEA_FAR_SUN_BYTES: u64 = 96;
 /// diffuse and the ambient light where it does. Bound at 41 of every mesh view group; where a view has none, zeros.
 #[derive(Component, Clone)]
 pub struct RaeaGiScreen(pub TextureView);
+
+/// raea: a view's indirect glossy light from raea GI's screen probes (raea-sys-gi), a texel a pixel: the light arriving
+/// from the pixel's reflection, as a rough lobe sees it (rgb, radiance, as the environment map's specular before its
+/// F0 and F_ab), the scene's own surfaces only (the sky's stays the environment map's). Added where RaeaGiScreen's
+/// light is found. Bound at 42 of every mesh view group; where a view has none, zeros.
+#[derive(Component, Clone)]
+pub struct RaeaGiSpecular(pub TextureView);
 
 #[derive(Resource, Clone)]
 pub struct MeshPipelineViewLayouts {
@@ -698,6 +707,7 @@ pub fn prepare_mesh_view_bind_groups(
             Option<&OrderIndependentTransparencySettingsOffset>,
             Has<ScreenSpaceTransmission>,
             Option<&RaeaGiScreen>,
+            Option<&RaeaGiSpecular>,
         ),
     )>,
     (images, fallback_image, fallback_image_zero): (
@@ -778,6 +788,7 @@ pub fn prepare_mesh_view_bind_groups(
                 view_oit_settings_offset,
                 has_transmission,
                 raea_gi,
+                raea_gi_specular,
             ),
         ) in &views
         {
@@ -960,6 +971,7 @@ pub fn prepare_mesh_view_bind_groups(
             entries = entries.extend_with_indices(((39, far_map), (40, far_params.as_entire_binding())));
             // raea: the view's raea GI (RaeaGiScreen), or zeros: none
             entries = entries.extend_with_indices(((41, raea_gi.map_or(&fallback_image_zero.texture_view, |g| &g.0)),));
+            entries = entries.extend_with_indices(((42, raea_gi_specular.map_or(&fallback_image_zero.texture_view, |g| &g.0)),));
 
             let environment_map_bind_group_entries =
                 render_view_environment_maps.map(|render_view_environment_maps| {

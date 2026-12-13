@@ -43,6 +43,10 @@ fn cached(at: vec3<f32>, n: vec3<f32>, seed: ptr<function, u32>) -> vec4<f32> {
 }
 
 var<workgroup> light: array<vec3<f32>, 64>;
+// each ray's share of the glossy sketch (Probe's s0 and s1): a hit's radiance over its cosine, and its luminance times
+// its direction over its cosine (the cosine kept off 0.1, so a grazing ray can't take the sketch)
+var<workgroup> gloss: array<vec3<f32>, 64>;
+var<workgroup> gloss_dir: array<vec3<f32>, 64>;
 var<workgroup> spot: array<vec4<f32>, 4>;
 var<workgroup> facing: array<vec3<f32>, 4>;
 
@@ -79,6 +83,8 @@ fn main(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) l
     let n = facing[local];
     let dist = length(at.xyz - view.world_position);
     var l = vec3(0.0);
+    var g = vec3(0.0);
+    var gd = vec3(0.0);
     if (at.w > 0.0) {
         var seed = hash(probe * 7919u + (li % RAYS) * 104729u + p.run.x);
         let o = at.xyz + n * (0.02 + 0.002 * dist);
@@ -89,15 +95,20 @@ fn main(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) l
         } else {
             let r = records[h.rec];
             l = r.albedo.rgb / PI * irradiance_at(o + d * h.t, normal_of(o, d, h), LIFE, &seed) + r.emission.rgb;
+            let w = 1.0 / max(dot(n, d), 0.1);
+            g = l * w;
+            gd = luma(l) * d * w;
         }
     }
     light[li] = l;
+    gloss[li] = g;
+    gloss_dir[li] = gd;
     workgroupBarrier();
     if (li % RAYS != 0u || !inside) {
         return;
     }
     if (at.w <= 0.0) {
-        now[probe] = Probe(vec4(0.0), vec4(0.0), vec4(0.0));
+        now[probe] = Probe(vec4(0.0), vec4(0.0), vec4(0.0), vec4(0.0), vec4(0.0));
         return;
     }
     // cosine samples' irradiance: pi times the mean radiance they see
@@ -106,6 +117,18 @@ fn main(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) l
         e += light[li + k];
     }
     e *= PI / f32(RAYS);
+    var s0 = vec3(0.0);
+    var s1 = vec3(0.0);
+    for (var k = 0u; k < RAYS; k++) {
+        s0 += gloss[li + k];
+        s1 += gloss_dir[li + k];
+    }
+    s0 /= f32(RAYS);
+    s1 /= f32(RAYS);
+    // the sketch's own history: last frame's probe's, only where it had one (not the cache's seed, which has no direction)
+    var kept_s = 0.0;
+    var old_s0 = vec3(0.0);
+    var old_s1 = vec3(0.0);
     var held = 0.0;
     var old = vec3(0.0);
     var quick = 0.0;
@@ -120,6 +143,9 @@ fn main(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) l
                 if (was.at.w > 0.0 && length(was.at.xyz - at.xyz) < near(dist) && dot(was.n.xyz, n) > 0.8) {
                     held = was.at.w;
                     old = was.e.rgb;
+                    kept_s = was.at.w;
+                    old_s0 = was.s0.rgb;
+                    old_s1 = was.s1.xyz;
                     quick = was.e.w;
                     quick2 = was.n.w;
                 }
@@ -154,12 +180,16 @@ fn main(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) l
         let clipped = clamp(long_y, q - band, q + 2.0 * band);
         if (long_y > 1e-6 && clipped != long_y) {
             old *= clipped / long_y;
+            // the glossy sketch follows the light's level as the mean does
+            old_s0 *= clipped / long_y;
+            old_s1 *= clipped / long_y;
         } else if (long_y <= 1e-6 && clipped > 1e-6) {
             old = e;
         }
     }
     let k = min(held + 1.0, HISTORY);
-    now[probe] = Probe(vec4(at.xyz, k), vec4(n, q2), vec4(mix(old, e, 1.0 / k), q));
+    let ks = min(kept_s + 1.0, HISTORY);
+    now[probe] = Probe(vec4(at.xyz, k), vec4(n, q2), vec4(mix(old, e, 1.0 / k), q), vec4(mix(old_s0, s0, 1.0 / ks), 0.0), vec4(mix(old_s1, s1, 1.0 / ks), 0.0));
 }
 
 // Each probe with the probes up to two tiles around it that stand on its surface (their planes and normals alike), the
@@ -179,6 +209,8 @@ fn pool(@builtin(global_invocation_id) id: vec3<u32>) {
     let t = vec2<i32>(i32(id.x) % tiles.x, i32(id.x) / tiles.x);
     let reach = near(length(c.at.xyz - view.world_position));
     var sum = vec3(0.0);
+    var s0 = vec3(0.0);
+    var s1 = vec3(0.0);
     var weight = 0.0;
     for (var dy = -2; dy <= 2; dy++) {
         for (var dx = -2; dx <= 2; dx++) {
@@ -193,8 +225,10 @@ fn pool(@builtin(global_invocation_id) id: vec3<u32>) {
             let same = pow(max(dot(c.n.xyz, q.n.xyz), 0.0), 8.0) * exp(-abs(dot(c.n.xyz, q.at.xyz - c.at.xyz)) / reach);
             let w = same * exp(-f32(dx * dx + dy * dy) / 4.5) * q.at.w;
             sum += q.e.rgb * w;
+            s0 += q.s0.rgb * w;
+            s1 += q.s1.xyz * w;
             weight += w;
         }
     }
-    soft[id.x] = Probe(c.at, c.n, vec4(sum / weight, 0.0));
+    soft[id.x] = Probe(c.at, c.n, vec4(sum / weight, 0.0), vec4(s0 / weight, 0.0), vec4(s1 / weight, 0.0));
 }

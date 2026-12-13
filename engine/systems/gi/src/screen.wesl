@@ -7,9 +7,25 @@
 // cell is new), which scales the environment map's specular; 0 where the pixel is sky, outside the view, or its cell
 // is new, so the main pass draws Bevy's own light there.
 import raea_sys_rt::cache::{find, hash, radiance, cells, sunlit, lamplit, open, LIFE, NONE};
-import raea_sys_gi::frame::{surface, view, soft, out_tex, p, TILE};
+import raea_sys_gi::frame::{surface, view, soft, out_tex, spec_tex, p, TILE};
 
 const PI: f32 = 3.14159265;
+
+fn luma(c: vec3<f32>) -> f32 {
+    return dot(c, vec3(0.2126, 0.7152, 0.0722));
+}
+
+// The glossy light from a direction: the probes' L1 sketch (frame.wesl Probe s0, s1) read there through a lobe as wide
+// as the cosine's, its first band at 2/3 (exact where the light is the same from every side), never below none. Rough
+// surfaces' reflections, blurred as a lobe of perceptual roughness about 0.6 or more blurs them; a shinier one's is
+// blurrier than it should be but holds its light (the sunroom's walls at 0.6 against the path tracer, renderer step 6).
+fn glossy(s0: vec3<f32>, s1: vec3<f32>, r: vec3<f32>) -> vec3<f32> {
+    let y = luma(s0);
+    if (y <= 1e-6) {
+        return vec3(0.0);
+    }
+    return s0 * 0.25 * max(1.0 + 2.0 * dot(s1, r) / y, 0.0);
+}
 
 @compute @workgroup_size(8, 8, 1)
 fn main(@builtin(global_invocation_id) id: vec3<u32>) {
@@ -19,6 +35,8 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
     }
     let px = vec2<i32>(id.xy);
     let s = surface(px);
+    // none unless the probes find some below
+    textureStore(spec_tex, px, vec4(0.0));
     if (s.at.w <= 0.0) {
         textureStore(out_tex, px, vec4(0.0));
         return;
@@ -57,6 +75,8 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
     let i0 = vec2<i32>(floor(g));
     let f = g - floor(g);
     var sum = vec4(0.0);
+    var s0 = vec3(0.0);
+    var s1 = vec3(0.0);
     var weight = 0.0;
     var best = 0.0;
     for (var k = 0; k < 4; k++) {
@@ -71,11 +91,17 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
         // a little of each probe whatever the distance, so one on another surface can be stood in for by its neighbour
         let w = (b + 0.02) * same;
         sum += q.e * w;
+        s0 += q.s0.rgb * w;
+        s1 += q.s1.xyz * w;
         weight += w;
         best = max(best, same);
     }
     if (best > 0.1) {
         textureStore(out_tex, px, vec4(sum.rgb / weight / PI, 1.0 + vis));
+        // the eye's ray off the surface, as the main pass reflects it (its R)
+        let eye = normalize(view.world_position - at);
+        let r = 2.0 * dot(n, eye) * n - eye;
+        textureStore(spec_tex, px, vec4(glossy(s0 / weight, s1 / weight, r), 1.0));
         return;
     }
     if (c == NONE) {

@@ -26,7 +26,7 @@ use bevy::{
         Core3dSystems,
     },
     diagnostic::FrameCount,
-    pbr::RaeaGiScreen,
+    pbr::{RaeaGiScreen, RaeaGiSpecular},
     platform::collections::HashMap,
     prelude::*,
     render::{
@@ -94,14 +94,16 @@ fn cameras(mut commands: Commands, q: Query<(Entity, Has<raea_sys_rt::gi::Traced
     }
 }
 
-/// pixels a probe, across and down (frame.wesl's TILE); bytes a probe (its Probe: three vec4s)
+/// pixels a probe, across and down (frame.wesl's TILE); bytes a probe (its Probe: five vec4s)
 const TILE: u32 = 16;
-const PROBE_BYTES: u64 = 48;
+const PROBE_BYTES: u64 = 80;
 
 /// a view's screen, its probes (this frame's, last frame's, and this frame's filtered) and this frame's parameters
 #[derive(Component)]
 struct GiFrame {
     screen: CachedTexture,
+    /// the glossy light each pixel's reflection meets (bevy_pbr RaeaGiSpecular)
+    specular: CachedTexture,
     params: Buffer,
     now: Buffer,
     then: Buffer,
@@ -172,7 +174,7 @@ fn textures(
     for (e, camera, view, passes) in &views {
         if passes.is_some_and(|p| p.writes(INDIRECT_LIGHT)) {
             raea_sys_rt::debug_once("gi textures: a view's own pass writes its indirect light");
-            commands.entity(e).remove::<GiFrame>();
+            commands.entity(e).remove::<(GiFrame, RaeaGiSpecular)>();
             continue;
         }
         let Some(size) = camera.physical_target_size else {
@@ -197,21 +199,25 @@ fn textures(
         let mut words = vec![d.x.to_bits(), d.y.to_bits(), d.z.to_bits(), (open as u32 as f32).to_bits(), l.x.to_bits(), l.y.to_bits(), l.z.to_bits(), 0, frame.0.wrapping_mul(0x9e37_79b9), tiles.x, tiles.y, then_clip.is_some() as u32];
         words.extend(then_clip.unwrap_or(clip).to_cols_array().map(f32::to_bits));
         let bytes: Vec<u8> = words.iter().flat_map(|w| w.to_le_bytes()).collect();
-        let screen = cache.get(
-            &device,
-            TextureDescriptor {
-                label: Some("raea_gi_screen"),
-                size: Extent3d { width: size.x, height: size.y, depth_or_array_layers: 1 },
-                mip_level_count: 1,
-                sample_count: 1,
-                dimension: TextureDimension::D2,
-                format: FORMAT,
-                usage: TextureUsages::STORAGE_BINDING | TextureUsages::TEXTURE_BINDING,
-                view_formats: &[],
-            },
-        );
+        // the screen and the glossy light, each a texel a pixel
+        let mut texture = |label: &'static str| {
+            cache.get(
+                &device,
+                TextureDescriptor {
+                    label: Some(label),
+                    size: Extent3d { width: size.x, height: size.y, depth_or_array_layers: 1 },
+                    mip_level_count: 1,
+                    sample_count: 1,
+                    dimension: TextureDimension::D2,
+                    format: FORMAT,
+                    usage: TextureUsages::STORAGE_BINDING | TextureUsages::TEXTURE_BINDING,
+                    view_formats: &[],
+                },
+            )
+        };
+        let (screen, specular) = (texture("raea_gi_screen"), texture("raea_gi_specular"));
         let params = device.create_buffer_with_data(&BufferInitDescriptor { label: Some("raea_gi_screen_params"), contents: &bytes, usage: BufferUsages::UNIFORM });
-        commands.entity(e).insert((RaeaGiScreen(screen.default_view.clone()), GiFrame { screen, params, now, then, soft: kept.soft.clone(), probes: tiles.x * tiles.y }));
+        commands.entity(e).insert((RaeaGiScreen(screen.default_view.clone()), RaeaGiSpecular(specular.default_view.clone()), GiFrame { screen, specular, params, now, then, soft: kept.soft.clone(), probes: tiles.x * tiles.y }));
     }
 }
 
@@ -237,6 +243,7 @@ fn init(mut commands: Commands, assets: Res<AssetServer>, cache: Res<PipelineCac
                 storage_buffer_read_only_sized(false, None),
                 uniform_buffer_sized(false, core::num::NonZero::new(PARAMS_BYTES)),
                 storage_buffer_sized(false, None),
+                texture_storage_2d(FORMAT, StorageTextureAccess::WriteOnly),
             ),
         ),
     );
@@ -297,7 +304,7 @@ fn draw(
         let group = ctx.render_device().create_bind_group(
             "raea_gi_screen",
             &cache.get_bind_group_layout(&p.layout),
-            &BindGroupEntries::sequential((view_binding, depth, normal, &f.screen.default_view, f.now.as_entire_binding(), f.then.as_entire_binding(), f.params.as_entire_binding(), f.soft.as_entire_binding())),
+            &BindGroupEntries::sequential((view_binding, depth, normal, &f.screen.default_view, f.now.as_entire_binding(), f.then.as_entire_binding(), f.params.as_entire_binding(), f.soft.as_entire_binding(), &f.specular.default_view)),
         );
         let size = f.screen.texture.size();
         // timed when the last timed frame's times are read

@@ -10,10 +10,16 @@ import bevy_render::view::View;
 
 // A probe: where it stands (xyz) and how many frames its mean holds (w; 0 where its tile shows only sky), its
 // surface's normal, and the light arriving there (irradiance, lux), less the sun on the probe itself (raster draws it).
+// And which way the light its rays met on the scene's surfaces came from, for the glossy light (screen.wesl `glossy`):
+// an L1 sketch of that radiance over the sphere, the mean of each hit's radiance over its cosine (s0, rgb) and of its
+// luminance times its direction over its cosine (s1, xyz), as cosine samples project it (misses count none: the sky's
+// glossy light is the environment map's).
 struct Probe {
     at: vec4<f32>,
     n: vec4<f32>,
     e: vec4<f32>,
+    s0: vec4<f32>,
+    s1: vec4<f32>,
 }
 @group(2) @binding(4) var<storage, read_write> now: array<Probe>;
 @group(2) @binding(5) var<storage, read> then: array<Probe>;
@@ -32,6 +38,9 @@ struct Params {
 // this frame's probes filtered in probe space (probes.wesl `filter`), which the screen pass reads; `now` keeps each
 // probe's own mean, so the filter doesn't feed back into its history
 @group(2) @binding(7) var<storage, read_write> soft: array<Probe>;
+// the glossy light each pixel's reflection meets (rgb, radiance; bevy_pbr RaeaGiSpecular), which the main pass takes
+// as it takes the environment map's specular
+@group(2) @binding(8) var spec_tex: texture_storage_2d<rgba16float, write>;
 
 /// pixels a probe, across and down
 const TILE: u32 = 16u;

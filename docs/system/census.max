@@ -9,10 +9,12 @@
 # vendored: someone else's code, which leaves every count.
 # Measured again on the main the flip landed on: the renderer's presets and the smoke-test fixes merged in between.
 # Lowered by R9 (12-12): bevy_solari's raea-side code, raytrace's MetalFX, emitter TAA and the denoise bench deleted.
+# hand-written-lines +185 for the farm saying why a job failed (farm_plan.py's answer and step lines, 85 of them tests):
+# new behaviour, nothing to fold it into.
 env-read	666
 swallowed-error	940
 sleep	156
 disabled-test	21
 type-escape	272
 dated-comment	578
-hand-written-lines	427375
+hand-written-lines	427560

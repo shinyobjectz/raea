@@ -1,5 +1,5 @@
 //! What a URL names, read, for every crate that reads one: a `data:` URL decoded in memory, an HTTP(S) request
-//! (`http`: the page's net.fetch, and the request a policy-checked fetch makes each hop), a WebSocket on its own thread
+//! (`http`: the page's net.fetch, the request a policy-checked fetch makes each hop, and raea's own calls and downloads), a WebSocket on its own thread
 //! (`ws`), and raea's URL cache (`cache`: an http(s) URL fetched once into ~/Library/Caches/raea). The page's net.* host
 //! calls over them (fetch, WebSockets, storage) are raea-io-host's `calls`.
 

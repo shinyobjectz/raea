@@ -13528,6 +13528,7 @@ dependencies = [
  "raea-core-scene",
  "raea-core-shape",
  "raea-io-home",
+ "raea-io-net",
  "raea-runtime-bundle",
  "raea-runtime-calls",
  "raea-runtime-export",
@@ -13557,6 +13558,7 @@ name = "raea-app-forma"
 version = "0.2.0"
 dependencies = [
  "raea-io-home",
+ "raea-io-net",
 ]
 
 [[package]]
@@ -13723,6 +13725,7 @@ dependencies = [
  "raea-io-assets",
  "raea-io-gen",
  "raea-io-home",
+ "raea-io-net",
  "raea-runtime-export",
  "serde_json",
 ]
@@ -15347,6 +15350,7 @@ dependencies = [
  "raea-core-ease",
  "raea-io-home",
  "raea-io-media",
+ "raea-io-net",
  "raea-io-trace",
  "rten",
  "rten-tensor",
@@ -15380,6 +15384,7 @@ dependencies = [
  "ort",
  "raea-core-ease",
  "raea-io-home",
+ "raea-io-net",
  "serde_json",
  "ureq 2.12.1",
 ]

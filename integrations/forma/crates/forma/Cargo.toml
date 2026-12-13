@@ -8,3 +8,5 @@ description = "`raea setup forma` and `raea forma`: forma (GPL-3.0-or-later) dow
 
 [dependencies]
 raea-io-home = { path = "../../../../engine/io/home" }
+# forma's download
+raea-io-net = { path = "../../../../engine/io/net" }

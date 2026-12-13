@@ -127,7 +127,7 @@ fn download() -> R<(Forma, String)> {
     let unpacked = tmp.join("unpacked");
     std::fs::create_dir_all(&unpacked).map_err(|e| format!("{}: {e}", unpacked.display()))?;
     let got = tmp.join(file);
-    run(Command::new("curl").args(["-fL", "--retry", "3", "-o"]).arg(&got).arg(&url), "downloading forma")?;
+    raea_io_net::http::get(&url, Some(&got), 3).map_err(|e| format!("downloading forma failed: {e}"))?;
     if digest(&got, bits)? != want {
         return Err(format!("{url} doesn't match its pinned sha{bits}; nothing installed (it's in {})", tmp.display()));
     }

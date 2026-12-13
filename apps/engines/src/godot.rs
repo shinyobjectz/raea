@@ -130,7 +130,7 @@ fn download_one(p: &Pin) -> R<PathBuf> {
     std::fs::create_dir_all(&tmp).map_err(|e| format!("{}: {e}", tmp.display()))?;
     let file = tmp.join(p.asset);
     let url = p.url();
-    if crate::blender::run(Command::new("curl").args(["-fsSL", "--retry", "3", "-o"]).arg(&file).arg(&url), "downloading Godot with GodotJS").is_err() {
+    if raea_io_net::http::get(&url, Some(&file), 3).is_err() {
         return Err(format!("{url} didn't download"));
     }
     let size = std::fs::metadata(&file).map_err(|e| e.to_string())?.len();

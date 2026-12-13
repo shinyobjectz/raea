@@ -13,6 +13,8 @@ raea-io-assets = { path = "../../engine/io/assets" }
 # generation flows: made.app, fal, Replicate, OpenRouter, Modal, ComfyUI (`raea gen`)
 raea-io-gen = { path = "../../engine/io/gen" }
 raea-io-home = { path = "../../engine/io/home" }
+# the sample library's downloads (sound/library.rs)
+raea-io-net = { path = "../../engine/io/net" }
 # `raea hook`: the Stop gate's findings and the hash of what it last said (agent_hooks/make.rs, hook.rs)
 raea-core-facts = { path = "../../engine/core/facts" }
 # the forma version the `forma` MCP server is pinned to (agent_mcp.rs; forma itself is fetched by npx, never linked)

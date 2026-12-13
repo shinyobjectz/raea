@@ -22,6 +22,8 @@ required-features = ["ml"]
 [dependencies]
 raea-core-ease = { path = "../engine/core/ease" }
 raea-io-home = { path = "../engine/io/home" }
+# the hosted vendors' requests (providers/http.rs)
+raea-io-net = { path = "../engine/io/net" }
 serde_json = "1"
 dunce = { version = "1", optional = true }
 # the same ort pin and prebuilt runtime as the legacy app's voice and raea's perception

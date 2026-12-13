@@ -89,10 +89,9 @@ pub(crate) fn fetch(url: &str, cached: &Path) -> R<()> {
     raea_io_home::offline(&format!("the sample library file {url}"))?;
     std::fs::create_dir_all(cached.parent().unwrap()).map_err(|e| e.to_string())?;
     let part = cached.with_extension("part");
-    let o = std::process::Command::new("curl").args(["-fsSL", "--retry", "2", "-o"]).arg(&part).arg(url).output().map_err(|e| format!("curl: {e}"))?;
-    if !o.status.success() {
+    if let Err(e) = raea_io_net::http::get(url, Some(&part), 2) {
         let _ = std::fs::remove_file(&part);
-        return Err(format!("{url}: {}", String::from_utf8_lossy(&o.stderr).trim()));
+        return Err(e);
     }
     std::fs::rename(&part, cached).map_err(|e| e.to_string())
 }

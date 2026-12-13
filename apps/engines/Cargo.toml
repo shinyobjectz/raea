@@ -13,6 +13,8 @@ raea-core-args = { path = "../../engine/core/args" }
 # forma, a headless modeller (GPL-3.0-or-later), downloaded and run as its own program (integrations/forma)
 raea-app-forma = { path = "../../integrations/forma/crates/forma" }
 raea-io-home = { path = "../../engine/io/home" }
+# Blender's and Godot's downloads
+raea-io-net = { path = "../../engine/io/net" }
 # a TypeScript script bundled and run on raea's engine, posting raea/blender's batches to the bridge (blender.post)
 raea-runtime-bundle = { path = "../../engine/runtime/bundle" }
 raea-runtime-export = { path = "../../engine/runtime/export" }

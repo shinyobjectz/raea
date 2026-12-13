@@ -112,7 +112,7 @@ pub fn sha256(file: &Path) -> R<String> {
 /// Downloads the LTS into ~/.raea/tools/blender, checked against blender.org's sha256 list, and returns its binary.
 fn download() -> R<(PathBuf, String)> {
     let base = format!("https://download.blender.org/release/Blender{LTS}/");
-    let listing = run(Command::new("curl").args(["-fsSL", &base]), "curl")?;
+    let listing = raea_io_net::http::get(&base, None, 0)?.text(usize::MAX);
     let v = newest(&listing).ok_or_else(|| format!("no Blender {LTS} release listed at {base}"))?;
     let name = asset(&v)?;
     let dir = own_dir("blender")?;
@@ -120,8 +120,8 @@ fn download() -> R<(PathBuf, String)> {
     let _ = std::fs::remove_dir_all(&tmp);
     std::fs::create_dir_all(&tmp).map_err(|e| format!("{}: {e}", tmp.display()))?;
     let file = tmp.join(&name);
-    run(Command::new("curl").args(["-fL", "--retry", "3", "-o"]).arg(&file).arg(format!("{base}{name}")), "downloading Blender")?;
-    let sums = run(Command::new("curl").args(["-fsSL", &format!("{base}blender-{v}.sha256")]), "curl")?;
+    raea_io_net::http::get(&format!("{base}{name}"), Some(&file), 3).map_err(|e| format!("downloading Blender failed: {e}"))?;
+    let sums = raea_io_net::http::get(&format!("{base}blender-{v}.sha256"), None, 0)?.text(usize::MAX);
     let want = sums.lines().find(|l| l.ends_with(&name)).and_then(|l| l.split_whitespace().next()).ok_or_else(|| format!("blender-{v}.sha256 doesn't list {name}"))?.to_lowercase();
     if sha256(&file)? != want {
         return Err(format!("{name} doesn't match blender.org's sha256; nothing installed (it's in {})", tmp.display()));

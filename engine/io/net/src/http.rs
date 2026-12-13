@@ -2,6 +2,13 @@
 //!
 //!   {url, method, headers: [[k, v]], body: base64 | null, redirect: "follow" | "error" | "manual"}
 //!   -> {status, statusText, headers: [[k, v]], body: base64, url, redirected}; a network failure is an Err
+//!
+//! `call` and `get` (call.rs) are raea's own requests: a hosted model's API, a file fetched once.
+
+#[cfg(not(target_arch = "wasm32"))]
+mod call;
+#[cfg(not(target_arch = "wasm32"))]
+pub use call::*;
 
 #[cfg(not(target_arch = "wasm32"))]
 use std::io::Read;

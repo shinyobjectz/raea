@@ -47,13 +47,8 @@ MakeHuman's game_engine rig before it is refused, not converted.
 
 ## Targets and ports
 
-An app targets the web or native by a setting, with one SDK. Releases build for macOS and Linux. A Windows build is in
+An app runs on the web target, Blitz on Bevy, with one SDK. Releases build for macOS and Linux. A Windows build is in
 progress.
-
-## Rune as a second UI host
-
-raea's React-to-host op wire is not tied to a framework. Rune (a native GPU UI framework in Rust) is being tried as a
-second host beside Blitz, for native apps, video and layers in Bevy.
 
 ## Skills that stay true
 

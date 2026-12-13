@@ -60,37 +60,6 @@ L += ["/ the overlay, premultiplied: o + below * (255 - a) / 255",
       "px:pack[r;g;b;a]"]
 open("kernels/composite.k", "w").write("\n".join(L) + "\n")
 
-# composite_tex.k: the same, with each slot's planes as textures, as VideoToolbox's IOSurface-backed buffers wrap
-# without a copy: Ys an R8 luma plane (texel = y), Us an RG8 chroma plane (texel = u | v << 8), both read as packed words
-import re
-X = []
-for line in L:
-    for s_ in range(SLOTS):
-        P = f"P{s_}"
-        # luma: byte[P;(ay*sw)+ax(+1)] and byte[P;((ay+1)*sw)+ax(+1)]
-        line = re.sub(rf"byte\[{P};\(ay{s_}\*sw{s_}\)\+ax{s_}(\+1)?\]",
-                      lambda m: f"and[tex[Y{s_};ax{s_}{m.group(1) or ''};ay{s_}];255]", line)
-        line = re.sub(rf"byte\[{P};\(\(ay{s_}\+1\)\*sw{s_}\)\+ax{s_}(\+1)?\]",
-                      lambda m: f"and[tex[Y{s_};ax{s_}{m.group(1) or ''};ay{s_}+1];255]", line)
-        # chroma: byte[P;ci+k] for k in 0 1 2 3 sw sw+1 sw+2 sw+3 -> (qx + k%2... ) u/v of texel (qx (+1), qy (+1))
-        def chroma(m, s=s_):
-            k = m.group(1) or ""
-            dx = "+1" if k in ("+2", "+3", "+sw%d+2" % s, "+sw%d+3" % s) else ""
-            dy = "+1" if k.startswith(f"+sw{s}") else ""
-            v = k in ("+1", "+3", f"+sw{s}+1", f"+sw{s}+3")
-            t = f"tex[U{s};qx{s}{dx};qy{s}{dy}]"
-            return f"and[shr[{t};8];255]" if v else f"and[{t};255]"
-        line = re.sub(rf"byte\[{P};ci{s_}((?:\+sw{s_})?(?:\+\d)?)\]", chroma, line)
-    if line.startswith("ci"):
-        continue
-    X.append(line)
-X[0:4] = ["/ composite.k with each clip's NV12 planes as textures (Y0..Y3 R8 luma, U0..U3 RG8 chroma), as VideoToolbox's",
-          "/ buffers wrap without a copy; the camera's target T, the clip parameters C and the overlay O as in composite.k.",
-          "/ The same arithmetic, so the same pixels as composite.k on the same planes."]
-assert not any("byte[P" in l for l in X), [l for l in X if "byte[P" in l]
-open("kernels/composite_tex.k", "w").write("\n".join(X) + "\n")
-
-
 src = open("kernels/nv12.k").read()
 import re
 # pixel reads come from the composite buffer F (w x h words); the frame tag still comes from the target texture

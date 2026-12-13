@@ -42,7 +42,7 @@ transforms/align	-	10,30
 2d/rotate_to_cursor	-	5,10
 movement/smooth_follow	-	30,120
 3d/mesh_ray_cast	-	300,900
-# 3d/rotate_environment_map	-	5,60   (out until raea renders its clearcoat normal map by default: raea-sys-material's multi-layer feature, off as Bevy's three clearcoat samplers pass Metal's 16 for <Material> and froxel glass; with it on, it passes at 0.9993)
+# 3d/rotate_environment_map	-	5,60   (out: raea refuses its clearcoat normal map, as Bevy's three clearcoat samplers would pass Metal's 16 for <Material> and froxel glass; with them on, it passed at 0.9993)
 2d/mesh2d_alpha_mode	-	5,10
 3d/lightmaps	-	5,10
 ui/styling/transparency_ui	-	5,10

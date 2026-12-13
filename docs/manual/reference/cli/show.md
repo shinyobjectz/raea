@@ -75,6 +75,7 @@ Needs the raea app's host running on this machine; then waits for a person's cli
 | `--note` | `LINE` | With `--done`: a line for the person on what settled it, shown under the comment. |
 | `--on` | `ITEM` | The item whose edit comments `--working` and `--done` mark; nothing is shown. |
 | `--open` | – | Brings the window up on the new item. Without it the item is posted quietly with a notice, and the person stays where they are. |
+| `--playable` | – | Export a game's `.tsx` with `raea playable` and show that, played in a phone. |
 | `--preview` | `FILE` | A still, video, sound, script or `.md` the person can play or read while answering. After a `--choice` it is that choice's preview, otherwise the question's. |
 | `--project` | `P` | The project to post to: its id, title or `Workspace/project`. The project this folder is in when left out. |
 | `--question` | `Q` | Ask the person this, with `--choice` answers or stills to pick from. |

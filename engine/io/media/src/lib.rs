@@ -59,6 +59,25 @@ pub fn probe_seconds(path: &Path) -> Option<f64> {
     soft::probe_seconds_symphonia(path)
 }
 
+/// Straight RGBA8 as a PNG at `path`: the default deflate, or with `fast` no filtering and the fastest deflate, for a PNG
+/// written to be read straight back (video stills, pages: the default spent 12 ms a page and as long again on every video
+/// still, for files that live a few seconds).
+pub fn write_png(path: &Path, rgba: &[u8], w: u32, h: u32, fast: bool) -> R<()> {
+    let f = std::fs::File::create(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    png_to(std::io::BufWriter::new(f), rgba, w, h, fast).map_err(|e| format!("{}: {e}", path.display()))
+}
+
+/// Straight RGBA8 as PNG into `out` (write_png).
+pub fn png_to(out: impl std::io::Write, rgba: &[u8], w: u32, h: u32, fast: bool) -> R<()> {
+    use image::ImageEncoder;
+    use image::codecs::png::{CompressionType, FilterType, PngEncoder};
+    if rgba.len() as u64 != w as u64 * h as u64 * 4 {
+        return Err(format!("{} bytes are not a {w}x{h} RGBA picture", rgba.len()));
+    }
+    let enc = if fast { PngEncoder::new_with_quality(out, CompressionType::Fast, FilterType::NoFilter) } else { PngEncoder::new(out) };
+    enc.write_image(rgba, w, h, image::ExtendedColorType::Rgba8).map_err(|e| e.to_string())
+}
+
 /// The backends compiled into this build, by name.
 pub fn backends() -> Vec<Box<dyn Backend>> {
     #[allow(unused_mut)] // with no backend features, nothing is pushed

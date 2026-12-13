@@ -23,7 +23,7 @@ holding a `brief.ts` as a project. `raea workspace init` inside a cloned workspa
 ## Usage
 
 ```sh
-raea workspace init [NAME] [--layout LAYOUT] | raea workspace adopt DIR [--name NAME] | raea workspace [--json]   (a workspace: a git repo of projects under raea.root, ~/Documents/raea unless git config says)
+raea workspace init [NAME] [--layout monorepo|submodules] | raea workspace adopt DIR [--name NAME] [--layout monorepo|submodules] | raea workspace [--json]   (a workspace: a git repo of projects under raea.root, ~/Documents/raea unless git config says)
 ```
 
 Headless: it needs nothing running and opens no window. Takes up to 2 arguments besides its flags.
@@ -33,7 +33,7 @@ Headless: it needs nothing running and opens no window. Takes up to 2 arguments 
 | Flag | Takes | What it does |
 | --- | --- | --- |
 | `--json` | – | Print the workspace as JSON: its name, layout, projects and their paths. |
-| `--layout` | `LAYOUT` | How its projects are stored: `monorepo` (folders in the workspace's own history, the default) or `submodules` (each project a repository of its own). |
+| `--layout` | `monorepo\|submodules` | How its projects are stored: `monorepo` (folders in the workspace's own history, the default) or `submodules` (each project a repository of its own). |
 | `--name` | `NAME` | With `adopt`: the workspace's name, in place of the folder's. |
 
 <!-- generated:end -->

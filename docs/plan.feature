@@ -296,10 +296,10 @@ Feature: Plans: a project's plan, the brief's `plan`, kept by its agents
 
     @done
     Scenario: PL8a. The brief's plan is the one list
-      # engine/core/facts/src/brief (brief.rs, parts.rs, tests.rs), apps/workspace doctor.rs, the app's src/brief/spec.ts and format.ts
+      # engine/core/facts/src/brief (brief.rs, parts.rs, tests.rs), the app's src/brief/spec.ts and format.ts
       Then a project's tasks are in its brief's `plan` and nowhere else: the rest of brief.ts says what to make, and a
-        brief that still has old stages or a ## Tasks reads, those unread, with `raea doctor` saying they belong in
-        the plan
+        brief that still has old stages or a ## Tasks reads, those unread (`raea doctor` pointed them to the plan
+        until 0.1.16)
       And a goal's rules (docs/goal.feature) are never copied into it: the to-do list shows them and their
         state from review/goal.json beside the plan's own tasks
       And the app's brief writer (src/brief/spec.ts) writes no stages, its starter brief has no ## Tasks, and a brief

@@ -222,7 +222,7 @@ pub struct Shot {
     pub handheld: Option<String>,
     /// a still rather than a move
     pub still: Option<bool>,
-    /// the composition that renders it (relative to the brief): `raea make shots` draws its framing sheet and lens chart
+    /// the composition that renders it (relative to the brief): `raea make framing` draws its framing sheet, `raea make lenschart` its lens chart
     pub composition: Option<String>,
     /// its frame rate, for the frames `seconds` spans (30 when left out)
     pub fps: Option<f64>,

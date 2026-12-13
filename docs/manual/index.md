@@ -42,7 +42,7 @@ The raea skill (`raea skill` prints it) is the short version of the same loop; t
 
 - [Captions and cues on words](guides/words.md): cue anything on the moment a phrase is said, and build captions.
 - [3D scenes](guides/3d.md): cameras, lights, meshes and materials in TSX, drawn by Bevy.
-- [Apps on the web target or native](guides/apps.md): a React file that runs as a desktop app.
+- [Apps on the web target](guides/apps.md): a React file that runs as a desktop app.
 
 ## Fingerprint
 

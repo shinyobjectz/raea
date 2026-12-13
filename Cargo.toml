@@ -28,9 +28,6 @@ members = [
     "engine/io/npm",
     "engine/runtime/blitz",
     "engine/runtime/blitz/host",
-    "engine/runtime/rune",
-    "engine/runtime/rune/page",
-    "engine/runtime/rune/bevy",
     "engine/io/trace",
     "engine/io/media",
     "engine/io/assets",
@@ -133,9 +130,6 @@ exclude = [
 
 # engine/io/npm's reqwest = { workspace = true }
 [workspace.dependencies]
-# Rune (MIT, the native target: engine/runtime/rune) by a pinned rev of `dev`, never rewritten upstream; bump on purpose, in a commit of its own
-rune = { git = "https://github.com/anomalyco/rune", rev = "7ead7d63fcf6f9dd9669385a8b90e2ae80015d7b" }
-rune-kit = { git = "https://github.com/anomalyco/rune", rev = "7ead7d63fcf6f9dd9669385a8b90e2ae80015d7b" }
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "stream"] }
 
 [profile.release]
@@ -291,7 +285,7 @@ vello_encoding = { path = "vendor/vello_encoding" }
 # (changes marked "raea:"): raea-page blends a bevy_ui page as Bevy does (bevy_ui on Blitz). No upstream
 # equivalent yet (linebender/vello blends the encoded values).
 vello_shaders = { path = "vendor/vello_shaders" }
-# taffy 0.15.0 (Blitz's, Bevy UI's, rune-taffy's) with a flex line whose items overflow its container by less than
+# taffy 0.15.0 (Blitz's and Bevy UI's) with a flex line whose items overflow its container by less than
 # Chrome's layout unit, 1/64 px, kept on one line: f32 rounding wrapped items that add up to the container's width
 # (changes marked "raea:", raea #252). Back to upstream once Taffy breaks flex lines with a tolerance.
 taffy = { path = "vendor/taffy" }
@@ -301,12 +295,6 @@ firewheel-core = { path = "vendor/firewheel-core" }
 firewheel-graph = { path = "vendor/firewheel-graph" }
 firewheel-macros = { path = "vendor/firewheel-macros" }
 firewheel-nodes = { path = "vendor/firewheel-nodes" }
-
-[patch."https://github.com/anomalyco/rune"]
-# rune-taffy at the rev above with encode_wrap covering taffy's flexbox_balance modes, which Blitz turns on: a crate
-# with Rune and Blitz in one build (raea-rune-bevy's slots) doesn't compile without it (changes marked "raea:"). Back to
-# upstream once Rune has it.
-rune-taffy = { path = "vendor/rune-taffy" }
 
 [patch."https://github.com/djeedai/bevy_hanabi"]
 # bevy_hanabi at engine/runtime/bevy-plugins' rev with frame-pure particles: a new particle seeded by its spawn index, not the

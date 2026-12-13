@@ -130,7 +130,6 @@
       "@raea/room/*": ["./room/src/*"],
       "@raea/wear": ["../integrations/character/wear/src/index.ts"],
       "@raea/wear/*": ["../integrations/character/wear/src/*"],
-      "@raea/rune": ["./rune/src/index.ts"],
       "@raea/plugins": ["./plugins/src/index.ts"],
       "@raea/plugins/*": ["./plugins/src/*"]
     }

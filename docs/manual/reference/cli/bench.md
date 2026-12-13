@@ -1,7 +1,7 @@
 ---
 title: "raea bench"
 summary: "Each case on each denoiser against its converged truth: FLIP, RMSE, bias, flicker, blotches, lag after a disocclusion or a light going out, a frame's cost, and how many of MetalFX's numbers each meets."
-order: 49
+order: 46
 sources: ["apps/cli/src/cli.rs", "engine/runtime/render/denoise/bench/src/lib.rs", "engine/runtime/render/denoise/bench/src/metrics.rs", "engine/runtime/render/denoise/bench/src/report.rs"]
 ---
 

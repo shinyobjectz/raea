@@ -15,7 +15,7 @@ use raea_sys_frame::camera::{Group, remove};
 type Vals = BTreeMap<String, V>;
 
 /// The camera row's post-processing by group (raea_sys_frame::camera::Group), in the order `apply` puts them on.
-const GROUPS: [Group; 13] = [
+const GROUPS: [Group; 14] = [
     Group { keys: |k| k.starts_with("shadow_"), on: on::shadows, off: |_, _| {} },
     Group { keys: |k| k == "atmosphere" || k.starts_with("atmo_"), on: on::atmosphere, off: on::atmosphere_off },
     Group { keys: |k| k.starts_with("bloom"), on: on::bloom, off: remove::<bevy::post_process::bloom::Bloom> },
@@ -37,6 +37,8 @@ const GROUPS: [Group; 13] = [
     Group { keys: |k| k == "realistic", on: crate::realistic::camera_on, off: crate::realistic::camera_off },
     // <Camera3d traced>: raea GI's light on this camera (raea-sys-gi, which raea_sys_rt::gi::ask turned on for the run)
     Group { keys: |k| k == "traced", on: |w, e, v| { if v.contains_key("traced") && !crate::forced_off() { w.entity_mut(e).insert(raea_sys_rt::gi::Traced); } }, off: remove::<raea_sys_rt::gi::Traced> },
+    // <Camera3d passes>: the built-ins it keeps (passes.rs); a change re-runs the groups' removal after them in `sync`
+    Group { keys: |k| k == "builtins", on: crate::passes::keep, off: |_, _| {} },
 ];
 
 /// What each group last put on a camera (its columns as they were), the multisampling the camera was made with, which a
@@ -94,6 +96,7 @@ pub fn apply(world: &mut World, e: Entity, vals: &Vals, extra: &[Group]) {
     for g in GROUPS.iter().chain(extra) {
         (g.on)(world, e, vals);
     }
+    crate::passes::keep(world, e, vals);
     let now = brought(world, e);
     let msaa = world.get::<Msaa>(e).copied().unwrap_or_default();
     world.entity_mut(e).insert(Applied { sets: sets(vals, extra), msaa, brought: [0, 1, 2].map(|i| now[i] && !had[i]) });
@@ -126,6 +129,7 @@ pub fn sync(world: &mut World, extra: &[Group]) {
             (groups[i].on)(world, e, &vals);
         }
         crate::realistic::refill(world, e);
+        crate::passes::keep(world, e, &vals);
         let now = brought(world, e);
         for i in 0..3 {
             by[i] |= now[i] && !had[i];

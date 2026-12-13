@@ -13,6 +13,7 @@ use raea_sys_frame::*;
 use raea_sys_frame::bevy_api;
 
 pub mod camera;
+pub mod passes;
 pub mod lens;
 pub mod views;
 pub mod motion_blur;

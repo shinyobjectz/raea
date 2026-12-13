@@ -252,9 +252,19 @@ export interface Camera3dProps {
    *  (the cache's update and the screen's probes; `raea light check` reports its GPU ms); combine with `realistic`
    *  for its ambient occlusion and bloom on top */
   traced?: boolean;
+  /** the built-in passes this camera keeps, by name: one left out is off whatever the preset or the camera's own
+   *  components put on (raea-sys-post passes.rs). Your own passes (<FramePass>, <Compute>) always run, so a built-in is
+   *  replaced by leaving it out and adding yours at its slot: `passes={["bloom", "tonemap"]}` with your own AO pass
+   *  `at="after-main"` drops raea's SSAO for it. The main pass and the prepasses a pass reads always run; the camera's
+   *  pass list (printed once a render) shows the result */
+  passes?: BuiltinPass[];
   /** components on the camera: post effects, tone mapping, a skybox */
   children?: ReactNode;
 }
+
+/** A built-in pass a camera can keep (raea-sys-post passes.rs BUILTINS) */
+export type BuiltinPass = "ssao" | "contact" | "ssr" | "bloom" | "taa" | "smaa" | "fxaa" | "dof" | "fog" | "gi" | "tonemap";
+const BUILTIN_PASSES: BuiltinPass[] = ["ssao", "contact", "ssr", "bloom", "taa", "smaa", "fxaa", "dof", "fog", "gi", "tonemap"];
 
 /** A part of the realistic raster preset (raea-sys-post realistic.rs PARTS) */
 export type RealisticPart = "ssao" | "contact" | "ssr" | "bloom" | "taa" | "smaa";
@@ -275,10 +285,12 @@ export type ClearColorConfig = "Default" | "None" | { Custom: Srgba | LinearRgba
  * @bevy bevy_camera::components::Camera3d
  * @bevy bevy_camera::camera::Camera
  * @bevy bevy_camera::projection::Projection */
-export function Camera3d({ transform, projection = { Perspective: {} }, layers, order, clear_color, viewport, is_active, realistic, traced, children: kids }: Camera3dProps) {
+export function Camera3d({ transform, projection = { Perspective: {} }, layers, order, clear_color, viewport, is_active, realistic, traced, passes, children: kids }: Camera3dProps) {
   if (traced !== undefined && typeof traced !== "boolean") throw new TypeError(`Camera3d: traced is true or false, got ${JSON.stringify(traced)}`);
   if (realistic !== undefined && typeof realistic !== "boolean" && !(Array.isArray(realistic) && realistic.length > 0 && realistic.every((p) => REALISTIC_PARTS.includes(p))))
     throw new TypeError(`Camera3d: realistic is true, false or a list of its parts (${REALISTIC_PARTS.join(", ")}), got ${JSON.stringify(realistic)}`);
+  if (passes !== undefined && !(Array.isArray(passes) && passes.every((p) => BUILTIN_PASSES.includes(p))))
+    throw new TypeError(`Camera3d: passes is a list of built-in passes (${BUILTIN_PASSES.join(", ")}), got ${JSON.stringify(passes)}`);
   if (order !== undefined && !Number.isInteger(order)) throw new TypeError(`Camera3d: order is a whole number, got ${order}`);
   const clear = clearOf(clear_color);
   if (viewport !== undefined) {
@@ -314,7 +326,7 @@ export function Camera3d({ transform, projection = { Perspective: {} }, layers, 
   const lookAt: Vec3 = [eye[0] + f[0], eye[1] + f[1], eye[2] + f[2]];
   // its rotation as its Transform holds it, which the engine places it by (rolled or not), exactly; the look-at point
   // is for what reads a camera by where it looks (its lens's focus, picking, sound)
-  const look = { position: eye, lookAt, rotation: q, ...(layers ? { layers } : {}), ...(order ? { order } : {}), ...clear, ...(viewport ? { viewport } : {}), ...(realistic ? { realistic: realistic === true ? true : realistic.join("+") } : {}), ...(traced ? { traced: true } : {}) };
+  const look = { position: eye, lookAt, rotation: q, ...(layers ? { layers } : {}), ...(order ? { order } : {}), ...clear, ...(viewport ? { viewport } : {}), ...(realistic ? { realistic: realistic === true ? true : realistic.join("+") } : {}), ...(traced ? { traced: true } : {}), ...(passes ? { builtins: passes.join("+") || "none" } : {}) };
   // not drawing this frame: the camera alone, marked, so the scene knows which of its cameras is (a cut, RR2)
   const off = is_active === false;
   if ("Orthographic" in projection) {

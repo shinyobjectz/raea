@@ -17,7 +17,7 @@ running on this machine (its host answers). **PAGE**: needs the person's feed op
 person can do it. Every PAGE step says what a headless agent does instead.
 
 ## 0. First, every time: which workspace, which project — HEADLESS
-<!-- sources: apps/workspace/src engine/cli/src -->
+<!-- sources: apps/workspace/src apps/cli/src -->
 
 A one-off test in a bare folder (a scene to try something, kept nowhere) needs none of this: `raea add` and `raea
 render` work there, and `raea workspace --json` refusing ("not in a workspace") is expected. Before you write,
@@ -65,7 +65,7 @@ In the raea app, a chat opened from a project's feed is already in its workspace
 person's request turns out to be for another project partway through, stop, say so, and move to it before going on.
 
 ## 1. Install (once) — HEADLESS
-<!-- sources: tools/release.sh engine/cli/src/skill.rs -->
+<!-- sources: tools/release.sh apps/cli/src/skill.rs -->
 
 - macOS (Apple Silicon) or Linux (x86_64): `curl -fsSL https://raea.io/install | sh`. Windows 10 or 11, in
   PowerShell: `irm https://raea.io/install.ps1 | iex`. Either puts `raea` under `~/.raea`, puts it on your PATH, and
@@ -147,7 +147,7 @@ its client's board.
   layout), renders in `out/`.
 
 ## 3. Read before you make — HEADLESS
-<!-- sources: engine/cli/src/guide.rs apps/workspace/src engine/core/facts/src/brief -->
+<!-- sources: apps/cli/src/guide.rs apps/workspace/src engine/core/facts/src/brief -->
 
 - `raea context .` in the project prints everything to read first, in order: the person's taste
   (`~/.raea/taste/taste.ts`; a line there beats any guide's default), the workspace's taste, the brief, the look, the
@@ -188,7 +188,7 @@ its client's board.
   `raea guide router` once for the order of work.
 
 ## 4. Make an item — HEADLESS
-<!-- sources: sdk/raea/src/index.tsx sdk/raea/src/3d.tsx apps/direction/src/findings.rs apps/fingerprint/src engine/systems/fingerprint/src -->
+<!-- sources: sdk/raea/src/index.tsx sdk/raea/src/3d.tsx apps/direction/src/check.rs apps/fingerprint/src engine/systems/fingerprint/src -->
 
 One `.tsx` file whose root registers compositions (`raea init` in a footage project writes the files to start from):
 
@@ -268,7 +268,7 @@ come from community skills and docs and weren't checked in raea, so confirm the 
 `raea guide rendering` covers stills, the check, bitrate and quality; `raea guide critique` covers judging the rest.
 
 ## 5. Show it and read the notes — PAGE, PERSON
-<!-- sources: skills/skills/raea/reference/feed.md -->
+<!-- sources: skills/raea/reference/feed.md -->
 
 - In the raea app, post the render to the project's feed with `feed_post` (a watch, look, listen or play item); the
   person watches, plays and leaves notes on it there (PERSON). `feed_items` reads the items and their notes.
@@ -353,7 +353,7 @@ come from community skills and docs and weren't checked in raea, so confirm the 
   before you touch the composition. Answer in their words, and never name the move to them.
 
 ## 6. The next version — HEADLESS, then PAGE
-<!-- sources: skills/skills/raea/reference/feed.md -->
+<!-- sources: skills/raea/reference/feed.md -->
 
 - Change the composition under the person's hand edits (the `edit` segments and `<Nudge>` props the app writes; see
   `raea guide rendering`), render again and check again.
@@ -368,7 +368,7 @@ come from community skills and docs and weren't checked in raea, so confirm the 
   new edit.
 
 ## 7. Deliver — HEADLESS
-<!-- sources: runtime/export/src -->
+<!-- sources: engine/runtime/export/src -->
 
 - The delivered file: `--quality master` for motion graphics and type, `--quality high` for a film. A version made
   for notes takes no `--quality` flag (a fifth of the bytes for the same picture: `raea guide rendering`). Name files

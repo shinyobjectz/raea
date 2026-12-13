@@ -108,9 +108,9 @@ tasks:
     outputs: ["target/check/tsc.json"]
     deps: ["sdk-packages"]
   skill-refs:
-    description: "the skill's sdk.md and app.md are what tools/skills.sh makes of this tree"
+    description: "the skill's sdk.md and app.md are what tools/skills.sh makes of this tree, and each section's sources exist"
     command: "tools/check --gate skill-refs -- bash tools/skills.sh check-gen"
-    inputs: ["skills/**/*", "sdk/**/*", "apps/**/*", "integrations/**/*", "engine/runtime/blitz/host/src/mcp.rs", "tools/skills.sh", "tools/skills-app.sh"]
+    inputs: ["skills/**/*", "sdk/**/*", "apps/**/*", "integrations/**/*", "engine/**/*", "tools/release.sh", "tools/skills.sh", "tools/skills-app.sh", "tools/skills-sections.sh"]
     outputs: ["target/check/skill-refs.json"]
   skills:
     description: "every skill loads, the plugin lists each, and none prescribes taste (docs/skills/RULES.md)"

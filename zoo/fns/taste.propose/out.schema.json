@@ -1,0 +1,52 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "repeats",
+    "of",
+    "line",
+    "file",
+    "section",
+    "check",
+    "axis",
+    "ask"
+  ],
+  "properties": {
+    "repeats": {
+      "type": "boolean"
+    },
+    "of": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "line": {
+      "type": "string"
+    },
+    "file": {
+      "type": "string",
+      "enum": [
+        "motion",
+        "games",
+        "sound",
+        "ui",
+        "taste"
+      ]
+    },
+    "section": {
+      "type": "string"
+    },
+    "check": {
+      "type": "string",
+      "description": "a form and its number, or empty"
+    },
+    "axis": {
+      "type": "string",
+      "description": "an axis's name, or empty"
+    },
+    "ask": {
+      "type": "string"
+    }
+  }
+}

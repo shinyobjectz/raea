@@ -1,0 +1,39 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "verb",
+    "part"
+  ],
+  "properties": {
+    "verb": {
+      "type": "string",
+      "enum": [
+        "quieter",
+        "bolder",
+        "distill",
+        "clarify",
+        "retime",
+        "recut",
+        "regrade",
+        "remix",
+        "harden",
+        "layout",
+        "typeset",
+        "animate",
+        "delight",
+        "adapt",
+        "optimize",
+        "extract",
+        "generate",
+        "polish",
+        "critique"
+      ],
+      "description": "the move the note asks for"
+    },
+    "part": {
+      "type": "string",
+      "description": "the part it's about, empty when none"
+    }
+  }
+}

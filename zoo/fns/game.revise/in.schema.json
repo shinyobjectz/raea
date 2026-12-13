@@ -1,0 +1,61 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "context",
+    "file",
+    "game",
+    "issues"
+  ],
+  "properties": {
+    "context": {
+      "type": "string",
+      "description": "`raea context` for the project's brief"
+    },
+    "file": {
+      "type": "string",
+      "description": "the game's file name"
+    },
+    "game": {
+      "type": "string",
+      "description": "the .tsx as it stands"
+    },
+    "issues": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "said"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "said": {
+            "type": "string",
+            "description": "its cause in words, never the measure's numbers"
+          },
+          "fix": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "context": "Project catch: a one-minute arcade game, catch the falling fruit.",
+      "file": "catch.tsx",
+      "game": "import { registerRoot } from \"raea\";\nconst Catch = () => null;\nregisterRoot(Catch, { id: \"catch\", width: 1600, height: 900, fps: 30, durationInFrames: 1800 });\n",
+      "issues": [
+        {
+          "id": "m-answers",
+          "said": "the basket didn't move when the arrow keys were held",
+          "fix": "move the basket in the step while ArrowLeft or ArrowRight is down"
+        }
+      ]
+    }
+  ]
+}

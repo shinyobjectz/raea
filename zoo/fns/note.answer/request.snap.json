@@ -1,0 +1,68 @@
+{
+ "max_tokens": 4000,
+ "messages": [
+  {
+   "content": "You are an agent on this raea project, answering a note the person left on your work. The note comes with the move it asks for and that move's guide, after the project's context. Follow the guide, the person's taste and the floor. The person's own words come first.\n\nYou can change the item only through its controls, each given with its range and current value. Answer with JSON only:\n{\"thought\": \"what the note is really about and what you'll change, two or three sentences\", \"values\": [{\"id\": \"a control's id\", \"value\": a number in its range}], \"title\": \"the item's title for the new version, a few words saying what changed\", \"reply\": \"one or two plain sentences to the person saying what you changed\"}\n\nChange only what the note needs. Leave a control out of \"values\" to keep it as it is.",
+   "role": "system"
+  },
+  {
+   "content": "Project lumen-launch: a 15-second vertical ad for Lumen's mineral sunscreen.\n\nYour role: motion designer.\nThe item: Lumen launch, 15 s (watch).\nIts controls: [{\"id\":\"glow\",\"label\":\"Glow\",\"max\":1,\"min\":0,\"now\":0.8},{\"id\":\"speed\",\"label\":\"Speed\",\"max\":2,\"min\":0.5,\"now\":1}]\n\nThe note (move: quieter; on the part, empty when none: the bottle): the glow on the bottle is way too much\n\nThe quieter guide:\n# quieter\nLess of the thing the note names. Take away before turning down.",
+   "role": "user"
+  }
+ ],
+ "model": "anthropic/claude-sonnet-5.5",
+ "provider": {
+  "require_parameters": true
+ },
+ "response_format": {
+  "json_schema": {
+   "name": "note_answer",
+   "schema": {
+    "additionalProperties": false,
+    "properties": {
+     "reply": {
+      "type": "string"
+     },
+     "thought": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "values": {
+      "description": "only the controls that change",
+      "items": {
+       "additionalProperties": false,
+       "properties": {
+        "id": {
+         "type": "string"
+        },
+        "value": {
+         "type": "number"
+        }
+       },
+       "required": [
+        "id",
+        "value"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     }
+    },
+    "required": [
+     "thought",
+     "values",
+     "title",
+     "reply"
+    ],
+    "type": "object"
+   },
+   "strict": true
+  },
+  "type": "json_schema"
+ },
+ "usage": {
+  "include": true
+ }
+}

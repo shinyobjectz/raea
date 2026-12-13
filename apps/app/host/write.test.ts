@@ -1,10 +1,24 @@
-import { describe, expect, it } from "vitest"
-import { parseWritten, syntaxErrors, topLevelHooks, withImports } from "./write"
+import { mkdtempSync, readFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import path from "node:path"
+import { describe, expect, it, vi } from "vitest"
+import { syntaxErrors, topLevelHooks, withImports, written } from "./write"
 
 describe("a composition the model writes", () => {
-  it("reads the header lines and the fenced file", () => {
-    const out = parseWritten("THOUGHT: six scenes.\nREPLY: Here's the first cut.\nENCODE: x264\n```tsx\nregisterRoot(() => null);\n```\n")
-    expect(out).toEqual({ head: { thought: "six scenes.", reply: "Here's the first cut.", encode: "x264" }, source: "registerRoot(() => null);" })
+  it("is sent back until it renders: no registerRoot, a syntax error, raea's refusal; its imports filled in", async () => {
+    const tsx = path.join(mkdtempSync(path.join(tmpdir(), "raea-write-")), "piece-v2.tsx")
+    const render = vi.fn(async () => {})
+    expect(await written({ source: "const a = 1;" }, tsx, render)).toEqual(["source: the file has no composition with a registerRoot"])
+    const [syntax] = await written({ source: "const s = { width: 100% };\nregisterRoot(A);\n" }, tsx, render)
+    expect(syntax).toMatch(/^source doesn't parse:\nline 1, column \d+: Expression expected/)
+    expect(render).not.toHaveBeenCalled()
+    const refused = await written({ source: "registerRoot(A);\n" }, tsx, async () => Promise.reject(new Error("Invalid hook call")))
+    expect(refused[0]).toMatch(/^raea refused it: Invalid hook call\nWhat it means: a hook/)
+    const out = { source: `import { registerRoot } from "raea";\nregisterRoot(() => <AbsoluteFill />);\n` }
+    expect(await written(out, tsx, render)).toEqual([])
+    expect(render).toHaveBeenCalledOnce()
+    expect(readFileSync(tsx, "utf8")).toBe(out.source)
+    expect(out.source.split("\n")[0]).toBe(`import { registerRoot, AbsoluteFill } from "raea";`)
   })
 
   it("names a syntax error's line before raea bundles it", () => {

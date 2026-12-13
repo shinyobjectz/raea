@@ -1,0 +1,20 @@
+{
+ "max_tokens": 32000,
+ "messages": [
+  {
+   "content": "You are the agent who wrote this raea composition (TypeScript and React, raea). The person will see the next version. Revise it with the polish guide in hand: work down the critique's open issues from P0, each with the move it names, and change nothing the issues don't need. Keep the strongest moment the critique named.\n\nAnswer with JSON only, in exactly this form:\n{\"thought\": \"what you'll change and why, two or three sentences\", \"fixed\": [\"the ids of the issues you fixed\"], \"kept\": [{\"id\": \"an issue you leave\", \"why\": \"why you leave it\"}], \"encode\": \"vt or x264\", \"reply\": \"one or two plain sentences to the person saying what changed\", \"source\": \"the whole revised .tsx file\"}\n\nRules: keep the composition's registerRoot, id, size, fps and duration unless an issue is about them. Time captions from the transcript with word(\"phrase\") when words.json exists, never with guessed frame numbers. A part comes on at its say phrase and shows all its lines at once, so its say is the words its first line starts with. A cue issue on a part's later line (\"comes on before the voice says\" a word further on) is the part leading the voice: leave it, since moving say later only makes the first line late. A part that comes on after its words gets its say moved back to the words its first line starts with. Blotching in dark areas is an encoder fault, not the composition's: answer it with \"encode\": \"x264\" and leave the picture alone. Every animated style stays present on every frame. Whatever you add holds to the floor too: new text, signs and labels included, stays inside the frame and clear of the app's UI zones (keep 120 px top and bottom, 60 left and right at 16:9; 220 top, 420 bottom, 60 left, 140 right at 9:16).\n\nA piece dressed with raea's parts (it imports ./components/reel, and the parts guide is given) is polished with them: answer issues by moving (place), swapping, retiming (say/until) or rewording parts, never by building layouts by hand, and keep ./take.gen's imports as they are.\n\nWhen your answer comes back with problems (the file doesn't parse, or raea refused it), fix what they name and change nothing else.",
+   "role": "system"
+  },
+  {
+   "content": "Project lumen-launch: a 15-second vertical ad for Lumen's mineral sunscreen.\n\nThe composition (lumen.tsx):\n```tsx\nimport { AbsoluteFill, registerRoot } from \"raea\";\nconst Lumen = () => <AbsoluteFill style={{ background: \"#f6efe4\" }} />;\nregisterRoot(Lumen, { id: \"lumen\", width: 1080, height: 1920, fps: 30, durationInFrames: 450 });\n\n```\n\nIts transcript (words.json; empty when it has none):\n\n\nThe parts guide (empty when it isn't dressed with raea's parts):\n\n\nThe latest critique's open issues:\n[{\"at\":2.5,\"fix\":\"keep 60 px from each edge\",\"id\":\"t-margin\",\"name\":\"the title touches the right edge\",\"rank\":\"P1\",\"verb\":\"layout\"}]\n\nKeep (empty when the critique named nothing): \n\nThe polish guide:\n# polish\nSmall finishing fixes across the piece.",
+   "role": "user"
+  }
+ ],
+ "model": "anthropic/claude-sonnet-5.5",
+ "response_format": {
+  "type": "json_object"
+ },
+ "usage": {
+  "include": true
+ }
+}

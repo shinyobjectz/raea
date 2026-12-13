@@ -35,6 +35,13 @@ its known failures beside it (`failures.jsonl`: row ids, their split and what wa
 held-out (`test`) rows are for measuring, never for tuning a prompt or choosing its examples, so their failures are never
 committed where an optimizer could read them (zoo/fns/fns.test.ts fails a test row in any failures.jsonl).
 
+A function may also keep a starter eval set beside it (`evals.jsonl`): rows `{id, split, input, expect}`, each input
+the function's own (a `{"$file": path}` value is that file of the repo, read as text) and `expect` what its answer must
+hold (a value equal, `{"$re"}` matching, `{"$lt"}`/`{"$gt"}` bounding a number, an object's fields each holding, an
+array holding each expected element somewhere). The raea app's functions (`note.*`, `taste.propose`, `piece.revise`,
+`game.revise`) keep one each, run offline by `apps/app/host/evals/fns.ts` on the environment's key; in the app they ask
+with the person's own OpenRouter key (`call`'s `key`), and without one the feature is off and says so.
+
 ```ts
 import { storyExtract } from "../../../zoo/fns.ts";
 const { out, version } = await storyExtract({ script });   // version: "story.extract@<hash>"
@@ -104,10 +111,12 @@ A Modal image that runs zoo-managed code adds the folder: `.add_local_dir(Path.h
 and `RAEA_ZOO=/root/zoo`.
 
 Hosted models are rows too (Shane 12-06: "all models need to be in zoo and their apis"): every model raea sends a
-request to by default (made.app, fal, OpenRouter, Groq, Fish, Tripo, MiniMax, kimi.com, Replicate, Workers AI) has a row whose
+request to by default (made.app, fal, OpenRouter, Groq, Fish, Tripo, MiniMax, Replicate, Workers AI) has a row whose
 runtime starts `hosted API, <provider>` and whose `where` is the provider's, and its vendor is a row of
 `providers/providers.tsv`. A catalog the person picks from (`providers/comfy_nodes.rs`, ComfyUI's partner API nodes as
-made, fal and OpenRouter models) is one row naming the file.
+made, fal and OpenRouter models) is one row naming the file. An agent the person picks and signs in to (Claude Code,
+Codex, Kimi Code, Antigravity, OpenCode on their own key) runs the models it chooses and has no row; the model raea
+starts one on, where it picks (OpenCode's first model, `raea/claude-sonnet-5.5`), does.
 
 Not models, so not here: data files that ship beside them (`fixes/fixes-library.db`, packed by the release), and
 usage-report APIs (apps/site/cloud harness/coding.ts reads Anthropic's and OpenAI's billing, not a model).

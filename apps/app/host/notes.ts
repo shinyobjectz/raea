@@ -1,5 +1,6 @@
 // Notes on the feed's host (docs/craft-system.md, H): a person's note on an item, mapped to the craft verb it asks for,
-// and the item's agent answering it with the move's guide in hand, on the host's model (model.ts).
+// and the item's agent answering it with the move's guide in hand: the zoo's note.classify and note.answer (model.ts).
+import { noteAnswerFn, type NoteAnswerIn, noteClassifyFn, type NoteClassifyIn } from "../../../zoo/fns.ts"
 import { ask, context, run } from "./model.ts"
 
 export const VERBS = {
@@ -24,17 +25,11 @@ export const VERBS = {
   critique: "asks whether it's good, or for a review",
 } as const
 
-const CLASSIFY = `Map a person's note on a piece of work to the one move it asks for. The moves:
-${Object.entries(VERBS)
-  .map(([v, d]) => `- ${v}: ${d}`)
-  .join("\n")}
-
-Answer with JSON only: {"verb": "quieter", "part": "the part it's about, or null"}. Use the pinned part's name when the note gives one; otherwise name the part from the words, or null.`
+export const classifyInput = (words: string, part: string | undefined, item: string): NoteClassifyIn => ({ moves: VERBS, item, pinned: part ?? "", words })
 
 export async function classify(words: string, part: string | undefined, item: string): Promise<{ verb: string; part?: string }> {
-  const out = (await ask(CLASSIFY, "", `The item: ${item}.\nPinned to: ${part ?? "nothing"}.\nThe note: ${words}`, "note → verb")) as { verb?: string; part?: string | null }
-  const verb = out.verb && out.verb in VERBS ? out.verb : "polish"
-  return { verb, part: part ?? out.part ?? undefined }
+  const { out } = await ask(noteClassifyFn, classifyInput(words, part, item), { what: "Reading a note as the move it asks for" })
+  return { verb: out.verb, part: part ?? (out.part || undefined) }
 }
 
 export interface Control {
@@ -45,16 +40,22 @@ export interface Control {
   default: number
 }
 
-const ANSWER = `You are an agent on this raea project, answering a note the person left on your work. The note comes with the move it asks for and that move's guide, below the project context. Follow the guide, the person's taste and the floor. The person's own words come first.
+export type NoteAsk = { project: string; brief: string; role: string; item: string; note: { verb: string; part?: string; words: string }; controls: Control[]; values: Record<string, number> }
 
-You can change the item only through its controls (listed with their ranges and current values). Answer with JSON only:
-{"thought": "what the note is really about and what you'll change, two or three sentences", "values": {"controlId": number}, "title": "the item's title for the new version, a few words saying what changed", "reply": "one or two plain sentences to the person saying what you changed"}
+export const answerInput = (a: NoteAsk, context: string, guide: string): NoteAnswerIn => ({
+  context,
+  role: a.role,
+  item: a.item,
+  controls: a.controls.map((c) => ({ id: c.id, label: c.label, min: c.min, max: c.max, now: a.values[c.id] ?? c.default })),
+  verb: a.note.verb,
+  part: a.note.part ?? "",
+  words: a.note.words,
+  guide,
+})
 
-Change only what the note needs. Leave a control out of "values" to keep it as it is.`
-
-export async function answer(a: { project: string; brief: string; role: string; item: string; note: { verb: string; part?: string; words: string }; controls: Control[]; values: Record<string, number> }) {
-  const [ctx, moveGuide] = await Promise.all([context(a.project, a.brief), run(process.env.RAEA_BIN ?? "raea", ["guide", a.note.verb])])
-  const controls = a.controls.map((c) => `- ${c.id} (${c.label}): ${c.min} to ${c.max}, now ${a.values[c.id] ?? c.default}`).join("\n")
-  const user = `Your role: ${a.role}.\nThe item: ${a.item}.\nIts controls:\n${controls}\n\nThe note (move: ${a.note.verb}${a.note.part ? `, on: ${a.note.part}` : ""}): ${a.note.words}\n\nThe ${a.note.verb} guide:\n${moveGuide}`
-  return ask(ANSWER, ctx, user, `answer a ${a.note.verb} note`)
+/** The item's agent answering a note through its controls: the values it changes, by control id. */
+export async function answer(a: NoteAsk) {
+  const [ctx, guide] = await Promise.all([context(a.project, a.brief), run(process.env.RAEA_BIN ?? "raea", ["guide", a.note.verb])])
+  const { out } = await ask(noteAnswerFn, answerInput(a, ctx, guide), { what: "Answering a note" })
+  return { thought: out.thought, values: Object.fromEntries(out.values.map((v) => [v.id, v.value])), title: out.title, reply: out.reply }
 }

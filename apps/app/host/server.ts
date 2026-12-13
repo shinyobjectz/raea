@@ -4,7 +4,7 @@ import type { IncomingMessage, ServerResponse } from "node:http"
 import os from "node:os"
 import path from "node:path"
 import { context } from "./model.ts"
-import { answer, classify } from "./notes.ts"
+import { answer, classify, type NoteAsk } from "./notes.ts"
 import { critique } from "./critique.ts"
 import { critiquePlay } from "./playcheck.ts"
 import { discardSitting, editAndRender, peaks, scenes, tunables, writeSitting } from "./edit.ts"
@@ -676,7 +676,7 @@ export function host(): { handle: (req: IncomingMessage, res: Res) => boolean; l
     "/host/playable": (req, res) => servePlayable(req, res, MEDIA),
     "/host/note": async (req, res) => {
       const b = (await body(req)) as Record<string, never>
-      reply(res, b.op === "answer" ? answer(b as unknown as Parameters<typeof answer>[0]) : classify(b.words, b.part, b.item))
+      reply(res, b.op === "answer" ? answer(b as unknown as NoteAsk) : classify(b.words, b.part, b.item))
     },
   }
   return {

@@ -73,7 +73,8 @@ Feature: Agents in the raea app: chats run on a provider, agents are optional te
     # (raeaAgent, provider "raea"), tasks for it say @raea and an old brief's @director reads as raea. The built app's
     # sample world keeps its agents as `by` authors only (model/data.ts sampleAuthors); the dev page keeps them as
     # templates for the e2e suite. Status 12-13: the feed's planner itself (its shaping, storyboards, directions and
-    # first version) is deleted; the host's model (host/model.ts) answers notes, taste and polish only.
+    # first version) is deleted; the host's model calls (host/model.ts) answer notes, taste and polish only, each a zoo
+    # prompt function on a Claude model and the person's own OpenRouter key, off (and saying so) without one.
     # e2e "raea ships no agents".
     Scenario: A2a. A new workspace has no agents
       Given a new install, or a workspace made in the app

@@ -1,0 +1,66 @@
+{
+ "max_tokens": 300,
+ "messages": [
+  {
+   "content": "Map a person's note on a piece of work to the one move it asks for. The moves, each with the notes it answers:\n{\"critique\":\"asks whether it's good, or for a review\",\"polish\":\"small finishing fixes across the piece\",\"quieter\":\"less of something: glow, motion, colour, sound, busyness\"}\n\nAnswer with JSON only: {\"verb\": \"one of the moves\", \"part\": \"the part the note is about, or an empty string\"}. When the note is pinned to a part, use that part's name; otherwise name the part from the note's words, or leave it empty.",
+   "role": "system"
+  },
+  {
+   "content": "The item: Lumen launch, 15 s (watch).\nPinned to (empty when it isn't): \nThe note: the glow on the bottle is way too much",
+   "role": "user"
+  }
+ ],
+ "model": "anthropic/claude-haiku-5.5",
+ "provider": {
+  "require_parameters": true
+ },
+ "response_format": {
+  "json_schema": {
+   "name": "note_classify",
+   "schema": {
+    "additionalProperties": false,
+    "properties": {
+     "part": {
+      "description": "the part it's about, empty when none",
+      "type": "string"
+     },
+     "verb": {
+      "description": "the move the note asks for",
+      "enum": [
+       "quieter",
+       "bolder",
+       "distill",
+       "clarify",
+       "retime",
+       "recut",
+       "regrade",
+       "remix",
+       "harden",
+       "layout",
+       "typeset",
+       "animate",
+       "delight",
+       "adapt",
+       "optimize",
+       "extract",
+       "generate",
+       "polish",
+       "critique"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "verb",
+     "part"
+    ],
+    "type": "object"
+   },
+   "strict": true
+  },
+  "type": "json_schema"
+ },
+ "usage": {
+  "include": true
+ }
+}

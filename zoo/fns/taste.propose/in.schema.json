@@ -1,0 +1,145 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "forms",
+    "sections",
+    "axes",
+    "corrections"
+  ],
+  "properties": {
+    "forms": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "the checks raea check measures, by form (apps/app/host/taste.ts FORMS)"
+    },
+    "sections": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "description": "each taste file's section headings, empty before the file is made"
+    },
+    "axes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "words"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "words": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "corrections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "when",
+          "project",
+          "kind",
+          "item",
+          "by",
+          "said"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "when": {
+            "type": "string"
+          },
+          "project": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "description": "the kind of work it was made on (watch, play, board...)"
+          },
+          "item": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string",
+            "enum": [
+              "note",
+              "edit"
+            ]
+          },
+          "said": {
+            "type": "string",
+            "description": "the person's words, or what the hand edit did, in words"
+          },
+          "verb": {
+            "type": "string"
+          },
+          "part": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "forms": {
+        "text-above": "P%: every text's bottom edge sits above P% of the frame's height",
+        "text-hold": "S: every text holds at least S seconds"
+      },
+      "sections": {
+        "taste": [],
+        "motion": [
+          "Always",
+          "Camera"
+        ],
+        "games": [],
+        "sound": [],
+        "ui": []
+      },
+      "axes": [
+        {
+          "name": "dark",
+          "words": "murky"
+        }
+      ],
+      "corrections": [
+        {
+          "id": "c-1",
+          "when": "2026-10-20",
+          "project": "lumen-launch",
+          "kind": "watch",
+          "item": "lumen-v2",
+          "by": "note",
+          "said": "move the caption up, it's sitting on the app's buttons",
+          "verb": "layout",
+          "part": "caption"
+        },
+        {
+          "id": "c-2",
+          "when": "2026-10-24",
+          "project": "pong",
+          "kind": "watch",
+          "item": "pong-trailer",
+          "by": "edit",
+          "said": "moved the text \"Serve!\" 120 px up (its bottom edge from 92% to 81% of the frame's height)"
+        }
+      ]
+    }
+  ]
+}

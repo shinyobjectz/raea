@@ -1,0 +1,102 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "context",
+    "role",
+    "item",
+    "controls",
+    "verb",
+    "part",
+    "words",
+    "guide"
+  ],
+  "properties": {
+    "context": {
+      "type": "string",
+      "description": "`raea context` for the project's brief"
+    },
+    "role": {
+      "type": "string",
+      "description": "the answering agent's role"
+    },
+    "item": {
+      "type": "string",
+      "description": "the item's title and its kind of work"
+    },
+    "controls": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "label",
+          "min",
+          "max",
+          "now"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "min": {
+            "type": "number"
+          },
+          "max": {
+            "type": "number"
+          },
+          "now": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "verb": {
+      "type": "string",
+      "description": "the move the note was read as (note.classify)"
+    },
+    "part": {
+      "type": "string",
+      "description": "the part it's about, empty when none"
+    },
+    "words": {
+      "type": "string",
+      "description": "the person's note"
+    },
+    "guide": {
+      "type": "string",
+      "description": "the move's guide, as `raea guide VERB` prints it"
+    }
+  },
+  "examples": [
+    {
+      "context": "Project lumen-launch: a 15-second vertical ad for Lumen's mineral sunscreen.",
+      "role": "motion designer",
+      "item": "Lumen launch, 15 s (watch)",
+      "controls": [
+        {
+          "id": "glow",
+          "label": "Glow",
+          "min": 0,
+          "max": 1,
+          "now": 0.8
+        },
+        {
+          "id": "speed",
+          "label": "Speed",
+          "min": 0.5,
+          "max": 2,
+          "now": 1
+        }
+      ],
+      "verb": "quieter",
+      "part": "the bottle",
+      "words": "the glow on the bottle is way too much",
+      "guide": "# quieter\nLess of the thing the note names. Take away before turning down."
+    }
+  ]
+}

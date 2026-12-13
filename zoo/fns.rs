@@ -45,4 +45,292 @@ Fix every one and answer with the whole corrected JSON object only."#,
     }
 }
 
-pub const ALL: &[&Fn] = &[&story_extract::FN];
+/// note.classify (apps/app: host/notes.ts classify, a person's note read as the craft move it asks for)
+pub mod note_classify {
+    use super::*;
+
+    pub const FN: Fn = Fn {
+        id: "note.classify",
+        version: "note.classify@11b53967888a",
+        key: "raea/app",
+        model: "anthropic/claude-haiku-5.5",
+        output: Output::Schema,
+        params: r#"{"max_tokens":300}"#,
+        system: r#"Map a person's note on a piece of work to the one move it asks for. The moves, each with the notes it answers:
+{{moves}}
+
+Answer with JSON only: {"verb": "one of the moves", "part": "the part the note is about, or an empty string"}. When the note is pinned to a part, use that part's name; otherwise name the part from the note's words, or leave it empty."#,
+        user: r#"The item: {{item}}.
+Pinned to (empty when it isn't): {{pinned}}
+The note: {{words}}"#,
+        reask: r#"That answer has problems:
+{{errors}}
+Fix every one and answer with the whole corrected JSON object only."#,
+        in_schema: r#"{"additionalProperties":false,"properties":{"item":{"description":"the item's title and its kind of work","type":"string"},"moves":{"additionalProperties":{"type":"string"},"description":"each move the note can ask for, with what it's for (apps/app/host/notes.ts VERBS)","type":"object"},"pinned":{"description":"the part the note is pinned to, empty when none","type":"string"},"words":{"description":"the person's note","type":"string"}},"required":["moves","item","pinned","words"],"type":"object"}"#,
+        out_schema: r#"{"additionalProperties":false,"properties":{"part":{"description":"the part it's about, empty when none","type":"string"},"verb":{"description":"the move the note asks for","enum":["quieter","bolder","distill","clarify","retime","recut","regrade","remix","harden","layout","typeset","animate","delight","adapt","optimize","extract","generate","polish","critique"],"type":"string"}},"required":["verb","part"],"type":"object"}"#,
+        example: r#"{"item":"Lumen launch, 15 s (watch)","moves":{"critique":"asks whether it's good, or for a review","polish":"small finishing fixes across the piece","quieter":"less of something: glow, motion, colour, sound, busyness"},"pinned":"","words":"the glow on the bottle is way too much"}"#,
+    };
+
+    /// note.classify's input (in.schema.json)
+    pub struct In<'a> {
+        pub moves: &'a serde_json::Value,
+        pub item: &'a str,
+        pub pinned: &'a str,
+        pub words: &'a str,
+    }
+
+    impl Input for In<'_> {
+        const FN: &'static Fn = &FN;
+
+        fn json(&self) -> serde_json::Value {
+            serde_json::json!({ "moves": self.moves, "item": self.item, "pinned": self.pinned, "words": self.words })
+        }
+    }
+}
+
+/// note.answer (apps/app: host/notes.ts answer, the item's agent answering a note through its controls)
+pub mod note_answer {
+    use super::*;
+
+    pub const FN: Fn = Fn {
+        id: "note.answer",
+        version: "note.answer@2d552942a477",
+        key: "raea/claude-sonnet-5.5",
+        model: "anthropic/claude-sonnet-5.5",
+        output: Output::Schema,
+        params: r#"{"max_tokens":4000}"#,
+        system: r#"You are an agent on this raea project, answering a note the person left on your work. The note comes with the move it asks for and that move's guide, after the project's context. Follow the guide, the person's taste and the floor. The person's own words come first.
+
+You can change the item only through its controls, each given with its range and current value. Answer with JSON only:
+{"thought": "what the note is really about and what you'll change, two or three sentences", "values": [{"id": "a control's id", "value": a number in its range}], "title": "the item's title for the new version, a few words saying what changed", "reply": "one or two plain sentences to the person saying what you changed"}
+
+Change only what the note needs. Leave a control out of "values" to keep it as it is."#,
+        user: r#"{{context}}
+
+Your role: {{role}}.
+The item: {{item}}.
+Its controls: {{controls}}
+
+The note (move: {{verb}}; on the part, empty when none: {{part}}): {{words}}
+
+The {{verb}} guide:
+{{guide}}"#,
+        reask: r#"That answer has problems:
+{{errors}}
+Fix every one and answer with the whole corrected JSON object only."#,
+        in_schema: r#"{"additionalProperties":false,"properties":{"context":{"description":"`raea context` for the project's brief","type":"string"},"controls":{"items":{"additionalProperties":false,"properties":{"id":{"type":"string"},"label":{"type":"string"},"max":{"type":"number"},"min":{"type":"number"},"now":{"type":"number"}},"required":["id","label","min","max","now"],"type":"object"},"type":"array"},"guide":{"description":"the move's guide, as `raea guide VERB` prints it","type":"string"},"item":{"description":"the item's title and its kind of work","type":"string"},"part":{"description":"the part it's about, empty when none","type":"string"},"role":{"description":"the answering agent's role","type":"string"},"verb":{"description":"the move the note was read as (note.classify)","type":"string"},"words":{"description":"the person's note","type":"string"}},"required":["context","role","item","controls","verb","part","words","guide"],"type":"object"}"#,
+        out_schema: r#"{"additionalProperties":false,"properties":{"reply":{"type":"string"},"thought":{"type":"string"},"title":{"type":"string"},"values":{"description":"only the controls that change","items":{"additionalProperties":false,"properties":{"id":{"type":"string"},"value":{"type":"number"}},"required":["id","value"],"type":"object"},"type":"array"}},"required":["thought","values","title","reply"],"type":"object"}"#,
+        example: r##"{"context":"Project lumen-launch: a 15-second vertical ad for Lumen's mineral sunscreen.","controls":[{"id":"glow","label":"Glow","max":1,"min":0,"now":0.8},{"id":"speed","label":"Speed","max":2,"min":0.5,"now":1}],"guide":"# quieter\nLess of the thing the note names. Take away before turning down.","item":"Lumen launch, 15 s (watch)","part":"the bottle","role":"motion designer","verb":"quieter","words":"the glow on the bottle is way too much"}"##,
+    };
+
+    /// note.answer's input (in.schema.json)
+    pub struct In<'a> {
+        pub context: &'a str,
+        pub role: &'a str,
+        pub item: &'a str,
+        pub controls: &'a serde_json::Value,
+        pub verb: &'a str,
+        pub part: &'a str,
+        pub words: &'a str,
+        pub guide: &'a str,
+    }
+
+    impl Input for In<'_> {
+        const FN: &'static Fn = &FN;
+
+        fn json(&self) -> serde_json::Value {
+            serde_json::json!({ "context": self.context, "role": self.role, "item": self.item, "controls": self.controls, "verb": self.verb, "part": self.part, "words": self.words, "guide": self.guide })
+        }
+    }
+}
+
+/// taste.propose (apps/app: host/taste.ts record, whether the newest correction repeats one and the standing rule it proposes)
+pub mod taste_propose {
+    use super::*;
+
+    pub const FN: Fn = Fn {
+        id: "taste.propose",
+        version: "taste.propose@230596237eb3",
+        key: "raea/claude-sonnet-5.5",
+        model: "anthropic/claude-sonnet-5.5",
+        output: Output::Schema,
+        params: r#"{"max_tokens":3000}"#,
+        system: r#"You are raea, keeping the person's taste: standing corrections they've made across their work. You get the corrections they've made that no rule covers yet, oldest first; the last is the newest.
+
+Decide whether the newest correction repeats an earlier one: the same kind of change asked for again (on another item, version or project, by note or by a hand edit), not merely the same topic. "Move the caption up" and a hand edit that dragged a caption up are the same; "slower" on a game and "less glow" are not.
+
+If it repeats, propose one standing rule. Answer with JSON only:
+{"repeats": true, "of": ["ids of every correction it covers, the newest included"], "line": "the rule as the person would say it, one plain sentence that holds for their future work, not tied to one item (\"Captions sit well clear of the bottom of the frame.\", not \"The caption under the logo should be higher.\")", "file": "motion|games|sound|ui|taste", "section": "one of that file's sections, listed below, or Always or Never", "check": "a mechanical check, or an empty string", "axis": "the fingerprint axis, listed below, that names what the rule guards against, or an empty string", "ask": "one or two plain sentences to the person: what you noticed (how many times, where) and the rule, ending with a question"}
+Otherwise: {"repeats": false, "of": [], "line": "", "file": "taste", "section": "", "check": "", "axis": "", "ask": ""}
+
+The axis is for a rule about something seen or heard at a moment that one of the person's fingerprint axes already names (a rule against clipping sound is "clip", against murky pictures "dark"); a rule about feel, story or layout has none.
+
+The file is the kind of work the rule is about: motion for video and motion graphics (captions, titles, cuts, camera, pacing), games for games, sound for voice, music and mix, ui for app and tool interfaces, taste only for a rule about every kind of work.
+
+A check is only for a rule a measurement can hold; it is one of these forms (each form's name, then what its number means), written as the form's name and a number:
+{{forms}}
+Take the value from what the corrections did, so the check would have caught the work as it was before the correction and passes it after: if a caption's bottom edge was moved from 63% to 49% of the frame's height, "text-above 55%"; if text was held 0.8 s and the person wanted it longer, "text-hold 1.5". Rules about feel, taste or content get no check. Write in plain, specific words. Never invent a correction."#,
+        user: r#"The taste files and their sections:
+{{sections}}
+
+The fingerprint's axes, each with its first words:
+{{axes}}
+
+Open corrections, oldest first:
+{{corrections}}"#,
+        reask: r#"That answer has problems:
+{{errors}}
+Fix every one and answer with the whole corrected JSON object only."#,
+        in_schema: r#"{"additionalProperties":false,"properties":{"axes":{"items":{"additionalProperties":false,"properties":{"name":{"type":"string"},"words":{"type":"string"}},"required":["name","words"],"type":"object"},"type":"array"},"corrections":{"items":{"additionalProperties":false,"properties":{"by":{"enum":["note","edit"],"type":"string"},"id":{"type":"string"},"item":{"type":"string"},"kind":{"description":"the kind of work it was made on (watch, play, board...)","type":"string"},"part":{"type":"string"},"project":{"type":"string"},"said":{"description":"the person's words, or what the hand edit did, in words","type":"string"},"verb":{"type":"string"},"when":{"type":"string"}},"required":["id","when","project","kind","item","by","said"],"type":"object"},"type":"array"},"forms":{"additionalProperties":{"type":"string"},"description":"the checks raea check measures, by form (apps/app/host/taste.ts FORMS)","type":"object"},"sections":{"additionalProperties":{"items":{"type":"string"},"type":"array"},"description":"each taste file's section headings, empty before the file is made","type":"object"}},"required":["forms","sections","axes","corrections"],"type":"object"}"#,
+        out_schema: r#"{"additionalProperties":false,"properties":{"ask":{"type":"string"},"axis":{"description":"an axis's name, or empty","type":"string"},"check":{"description":"a form and its number, or empty","type":"string"},"file":{"enum":["motion","games","sound","ui","taste"],"type":"string"},"line":{"type":"string"},"of":{"items":{"type":"string"},"type":"array"},"repeats":{"type":"boolean"},"section":{"type":"string"}},"required":["repeats","of","line","file","section","check","axis","ask"],"type":"object"}"#,
+        example: r#"{"axes":[{"name":"dark","words":"murky"}],"corrections":[{"by":"note","id":"c-1","item":"lumen-v2","kind":"watch","part":"caption","project":"lumen-launch","said":"move the caption up, it's sitting on the app's buttons","verb":"layout","when":"2026-10-20"},{"by":"edit","id":"c-2","item":"pong-trailer","kind":"watch","project":"pong","said":"moved the text \"Serve!\" 120 px up (its bottom edge from 92% to 81% of the frame's height)","when":"2026-10-24"}],"forms":{"text-above":"P%: every text's bottom edge sits above P% of the frame's height","text-hold":"S: every text holds at least S seconds"},"sections":{"games":[],"motion":["Always","Camera"],"sound":[],"taste":[],"ui":[]}}"#,
+    };
+
+    /// taste.propose's input (in.schema.json)
+    pub struct In<'a> {
+        pub forms: &'a serde_json::Value,
+        pub sections: &'a serde_json::Value,
+        pub axes: &'a serde_json::Value,
+        pub corrections: &'a serde_json::Value,
+    }
+
+    impl Input for In<'_> {
+        const FN: &'static Fn = &FN;
+
+        fn json(&self) -> serde_json::Value {
+            serde_json::json!({ "forms": self.forms, "sections": self.sections, "axes": self.axes, "corrections": self.corrections })
+        }
+    }
+}
+
+/// piece.revise (apps/app: host/make.ts revise, a composition revised from its critique (write.ts renders each answer and sends back what fails))
+pub mod piece_revise {
+    use super::*;
+
+    pub const FN: Fn = Fn {
+        id: "piece.revise",
+        version: "piece.revise@74eba92f1542",
+        key: "raea/claude-sonnet-5.5",
+        model: "anthropic/claude-sonnet-5.5",
+        output: Output::Json,
+        params: r#"{"max_tokens":32000}"#,
+        system: r#"You are the agent who wrote this raea composition (TypeScript and React, raea). The person will see the next version. Revise it with the polish guide in hand: work down the critique's open issues from P0, each with the move it names, and change nothing the issues don't need. Keep the strongest moment the critique named.
+
+Answer with JSON only, in exactly this form:
+{"thought": "what you'll change and why, two or three sentences", "fixed": ["the ids of the issues you fixed"], "kept": [{"id": "an issue you leave", "why": "why you leave it"}], "encode": "vt or x264", "reply": "one or two plain sentences to the person saying what changed", "source": "the whole revised .tsx file"}
+
+Rules: keep the composition's registerRoot, id, size, fps and duration unless an issue is about them. Time captions from the transcript with word("phrase") when words.json exists, never with guessed frame numbers. A part comes on at its say phrase and shows all its lines at once, so its say is the words its first line starts with. A cue issue on a part's later line ("comes on before the voice says" a word further on) is the part leading the voice: leave it, since moving say later only makes the first line late. A part that comes on after its words gets its say moved back to the words its first line starts with. Blotching in dark areas is an encoder fault, not the composition's: answer it with "encode": "x264" and leave the picture alone. Every animated style stays present on every frame. Whatever you add holds to the floor too: new text, signs and labels included, stays inside the frame and clear of the app's UI zones (keep 120 px top and bottom, 60 left and right at 16:9; 220 top, 420 bottom, 60 left, 140 right at 9:16).
+
+A piece dressed with raea's parts (it imports ./components/reel, and the parts guide is given) is polished with them: answer issues by moving (place), swapping, retiming (say/until) or rewording parts, never by building layouts by hand, and keep ./take.gen's imports as they are.
+
+When your answer comes back with problems (the file doesn't parse, or raea refused it), fix what they name and change nothing else."#,
+        user: r#"{{context}}
+
+The composition ({{file}}):
+```tsx
+{{composition}}
+```
+
+Its transcript (words.json; empty when it has none):
+{{transcript}}
+
+The parts guide (empty when it isn't dressed with raea's parts):
+{{parts}}
+
+The latest critique's open issues:
+{{issues}}
+
+Keep (empty when the critique named nothing): {{strongest}}
+
+The polish guide:
+{{guide}}"#,
+        reask: r#"That answer has problems:
+{{errors}}
+Fix every one and answer with the whole corrected JSON object only."#,
+        in_schema: r#"{"additionalProperties":false,"properties":{"composition":{"description":"the .tsx as it stands","type":"string"},"context":{"description":"`raea context` for the project's brief","type":"string"},"file":{"description":"the composition's file name","type":"string"},"guide":{"description":"`raea guide polish`","type":"string"},"issues":{"items":{"additionalProperties":false,"properties":{"at":{"description":"the second it's at","type":"number"},"fix":{"type":"string"},"id":{"type":"string"},"name":{"description":"what's wrong","type":"string"},"rank":{"description":"P0, P1, P2","type":"string"},"verb":{"description":"the move it names","type":"string"}},"required":["id","name"],"type":"object"},"type":"array"},"parts":{"description":"`raea guide parts` when the piece imports ./components/reel; else empty","type":"string"},"strongest":{"description":"the strongest moment the critique named; empty when none","type":"string"},"transcript":{"description":"its words.json, cut to 6000 characters; empty when none","type":"string"}},"required":["context","file","composition","transcript","parts","issues","strongest","guide"],"type":"object"}"#,
+        out_schema: r#"{"additionalProperties":false,"properties":{"encode":{"enum":["vt","x264"],"type":"string"},"fixed":{"items":{"type":"string"},"type":"array"},"kept":{"items":{"additionalProperties":false,"properties":{"id":{"type":"string"},"why":{"type":"string"}},"required":["id","why"],"type":"object"},"type":"array"},"reply":{"type":"string"},"source":{"description":"the whole revised .tsx file","type":"string"},"thought":{"type":"string"}},"required":["thought","fixed","kept","encode","reply","source"],"type":"object"}"#,
+        example: r##"{"composition":"import { AbsoluteFill, registerRoot } from \"raea\";\nconst Lumen = () => <AbsoluteFill style={{ background: \"#f6efe4\" }} />;\nregisterRoot(Lumen, { id: \"lumen\", width: 1080, height: 1920, fps: 30, durationInFrames: 450 });\n","context":"Project lumen-launch: a 15-second vertical ad for Lumen's mineral sunscreen.","file":"lumen.tsx","guide":"# polish\nSmall finishing fixes across the piece.","issues":[{"at":2.5,"fix":"keep 60 px from each edge","id":"t-margin","name":"the title touches the right edge","rank":"P1","verb":"layout"}],"parts":"","strongest":"","transcript":""}"##,
+    };
+
+    /// piece.revise's input (in.schema.json)
+    pub struct In<'a> {
+        pub context: &'a str,
+        pub file: &'a str,
+        pub composition: &'a str,
+        pub transcript: &'a str,
+        pub parts: &'a str,
+        pub issues: &'a serde_json::Value,
+        pub strongest: &'a str,
+        pub guide: &'a str,
+    }
+
+    impl Input for In<'_> {
+        const FN: &'static Fn = &FN;
+
+        fn json(&self) -> serde_json::Value {
+            serde_json::json!({ "context": self.context, "file": self.file, "composition": self.composition, "transcript": self.transcript, "parts": self.parts, "issues": self.issues, "strongest": self.strongest, "guide": self.guide })
+        }
+    }
+}
+
+/// game.revise (apps/app: host/revise-play.ts, a game revised from its play critique's P1s (write.ts plays each answer and sends back what fails))
+pub mod game_revise {
+    use super::*;
+
+    pub const FN: Fn = Fn {
+        id: "game.revise",
+        version: "game.revise@5b7aa149a7be",
+        key: "raea/claude-sonnet-5.5",
+        model: "anthropic/claude-sonnet-5.5",
+        output: Output::Json,
+        params: r#"{"max_tokens":32000}"#,
+        system: r#"You are the agent who wrote this raea game (TypeScript and React with raea). It was played live and measured, and the critique's P1s are given: each a rule it broke, what the play showed, and the fix. Revise it: fix every P1 the way its fix says, and change nothing else, so what already plays well keeps playing the same.
+
+Answer with JSON only, in exactly this form:
+{"thought": "what each P1 comes from in the code and what you'll change, two or three sentences", "fixed": ["the ids of the P1s you fixed"], "reply": "one or two plain sentences to the person saying what changed", "controls": [{"keys": "the keys, as the Hint shows them", "does": "what they do"}], "source": "the whole revised .tsx file"}
+
+Rules: keep the registerRoot, the composition's id, size, fps and duration, the fonts.gen import, and useGameState with a pure step. Hooks only inside a component's body. A P1 about how the game answers or plays (answers, plays-itself, keys, live, deterministic, idle) is fixed in how it plays: its step, or a constant its step reads. A hop, a flash or a bigger drawn offset changes only how it's drawn, and doesn't fix it.
+
+How a 2D game is built here, in this order, each step on the one before:
+
+1. The core move. One thing the player does (move, jump, swing), with its speed and weight, and the frame it lands on. Get that right before a second move. The player, the goal and the danger read at a glance by shape and contrast.
+2. The frame and its words. Draw the game in <Arena width={FW} height={FH}> from raea/arena, every child and the whole state in those field units (0..FW across, 0..FH down), never stage pixels or useVideoConfig. The Arena scales the field whole and clips what's past its edges, so a level wider than the field scrolls by an offset you keep in the state. All words go in its parts: score={<Score items={[...]} />} (the top band), banner={... ? <Banner text="..." sub="..." /> : null} (one message over the middle, or none), hint={<Hint keys={[{ keys, does }]} />} (the bottom band). No other text over the field. Colours from the brand vars, each with a fallback colour (var(--brand-accent, #ff5a36)): a project without a brand defines none, and a bare var() draws nothing.
+3. The step. step(state, input, frame) returns a new state object: plain arithmetic, no mutation, no Math.random (seed from the frame). useGameState(INITIAL, step) reads it. input.keys holds the keys down as the keyboard sends them: "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " " for the space bar, "Enter", "Shift", "Escape", and letters as typed ("w"); never "Space" or "KeyW", which no key sends (the Hint and the controls may still say Space). When input.keys is empty nobody is playing: the step does in a few lines all a player would (moves toward the next coin, jumps when a gap is close, serves, restarts), so no phase waits on a key and the stage is never idle; never a planner or a second copy of the step. A round ends visibly (a Banner says why) and the next starts in a moment by itself or on a key.
+4. The sounds. Keep each contact as a flag on the state for its one frame (caught, landed, hit), cue it with useGameEvents(INITIAL, step, (before, after) => after.flag && !before.flag), and place one sao sound per event: {hits.map((f) => <Sequence key={f} from={f} layout="none"><Audio src={SOUND} /></Sequence>)}. The first input answers with one.
+
+When your answer comes back with problems (the file doesn't parse, it doesn't play, or a play P1 it says it fixed left how the game plays unchanged), fix what they name and change nothing else."#,
+        user: r#"{{context}}
+
+The game ({{file}}):
+```tsx
+{{game}}
+```
+
+The critique's P1s:
+{{issues}}"#,
+        reask: r#"That answer has problems:
+{{errors}}
+Fix every one and answer with the whole corrected JSON object only."#,
+        in_schema: r#"{"additionalProperties":false,"properties":{"context":{"description":"`raea context` for the project's brief","type":"string"},"file":{"description":"the game's file name","type":"string"},"game":{"description":"the .tsx as it stands","type":"string"},"issues":{"items":{"additionalProperties":false,"properties":{"fix":{"type":"string"},"id":{"type":"string"},"said":{"description":"its cause in words, never the measure's numbers","type":"string"}},"required":["id","said"],"type":"object"},"type":"array"}},"required":["context","file","game","issues"],"type":"object"}"#,
+        out_schema: r#"{"additionalProperties":false,"properties":{"controls":{"items":{"additionalProperties":false,"properties":{"does":{"type":"string"},"keys":{"type":"string"}},"required":["keys","does"],"type":"object"},"type":"array"},"fixed":{"items":{"type":"string"},"type":"array"},"reply":{"type":"string"},"source":{"description":"the whole revised .tsx file","type":"string"},"thought":{"type":"string"}},"required":["thought","fixed","reply","controls","source"],"type":"object"}"#,
+        example: r#"{"context":"Project catch: a one-minute arcade game, catch the falling fruit.","file":"catch.tsx","game":"import { registerRoot } from \"raea\";\nconst Catch = () => null;\nregisterRoot(Catch, { id: \"catch\", width: 1600, height: 900, fps: 30, durationInFrames: 1800 });\n","issues":[{"fix":"move the basket in the step while ArrowLeft or ArrowRight is down","id":"m-answers","said":"the basket didn't move when the arrow keys were held"}]}"#,
+    };
+
+    /// game.revise's input (in.schema.json)
+    pub struct In<'a> {
+        pub context: &'a str,
+        pub file: &'a str,
+        pub game: &'a str,
+        pub issues: &'a serde_json::Value,
+    }
+
+    impl Input for In<'_> {
+        const FN: &'static Fn = &FN;
+
+        fn json(&self) -> serde_json::Value {
+            serde_json::json!({ "context": self.context, "file": self.file, "game": self.game, "issues": self.issues })
+        }
+    }
+}
+
+pub const ALL: &[&Fn] = &[&story_extract::FN, &note_classify::FN, &note_answer::FN, &taste_propose::FN, &piece_revise::FN, &game_revise::FN];

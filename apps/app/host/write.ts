@@ -1,16 +1,10 @@
-// An agent writing a whole composition on the feed's host: the model answers with a few header lines and the file in a
-// fenced block (a long file reads better there than escaped inside JSON), the source is parsed before raea bundles it,
-// and a file that doesn't parse or that raea refuses goes back to the model with the error and its line.
+// An agent writing a whole composition on the feed's host: a zoo function whose answer carries the file (`source`), its
+// source parsed before raea bundles it, and a file that doesn't parse or that raea refuses sent back through the
+// function's own re-ask with the error and its line.
 import { writeFileSync } from "node:fs"
 import ts from "typescript"
-import { askText } from "./model.ts"
-
-/** The model's answer: `KEY: value` header lines (THOUGHT, REPLY, ...), then the file in a fenced block. */
-export function parseWritten(text: string): { head: Record<string, string>; source?: string } {
-  const head: Record<string, string> = {}
-  for (const [, key, value] of text.split("```")[0].matchAll(/^([A-Z]+):\s*(.+)$/gm)) head[key.toLowerCase()] = value.trim()
-  return { head, source: text.match(/```[\w-]*\n([\s\S]*?)\n```/)?.[1] }
-}
+import type { Fn } from "../../../zoo/providers/fns.ts"
+import { ask } from "./model.ts"
 
 /** Syntax errors in a TSX source, with their lines, before raea is asked to bundle it. */
 export function syntaxErrors(source: string): string[] {
@@ -86,35 +80,38 @@ export function withImports(source: string): string {
 // raea's errors that don't say what to change, with what they mean
 const HINTS: [RegExp, string][] = [[/ReactSharedInternals\.H\.useContext|Invalid hook call/, "a hook (useCurrentFrame, useVideoConfig, ...) is called outside a component's body; move it inside the component that uses it"]]
 
-const FIX = `The composition you wrote doesn't run. Fix what the error names and change nothing else. Answer in the same form.`
+/** Asks `fn` for the file, writes each answer's source to `tsx` and hands it to `render` (raea); what fails (no
+ *  registerRoot, a syntax error, a hook outside a component, raea's refusal, then the caller's own `more`) goes back as
+ *  the answer's problems, eight answers at most. */
+export async function writeUntilItRenders<I, O extends { source: string }, R>(fn: Fn<I, O>, input: I, a: { what: string; tsx: string; render: (tsx: string, out: O) => Promise<R>; more?: (out: O) => string[] }) {
+  let rendered: R | undefined
+  let attempt = 0
+  const check = async (out: O): Promise<string[]> => {
+    attempt++
+    const errors = await written(out, a.tsx, async () => void (rendered = await a.render(a.tsx, out)))
+    const all = errors.length ? errors : (a.more?.(out) ?? [])
+    if (all.length) console.log(`[write] ${a.what}, attempt ${attempt} failed: ${all.join(" | ").replace(/\n/g, " | ").slice(0, 400)}`)
+    return all
+  }
+  const { out } = await ask(fn, input, { what: a.what, check, reasks: 7 })
+  return { out, rendered: rendered as R }
+}
 
-/** Asks for the file, writes it to `tsx`, and hands it to `render` (raea), eight tries at most. */
-export async function writeUntilItRenders<R>(a: { system: string; ctx: string; user: string; purpose: string; tsx: string; render: (tsx: string, head: Record<string, string>) => Promise<R> }) {
-  // a little cooler than the default: long files come back with fewer slips
-  const T = 0.4
-  let out = parseWritten(await askText(a.system, a.ctx, a.user, a.purpose, false, T))
-  for (let attempt = 0; ; attempt++) {
-    let error: string
-    if (!out.source?.includes("registerRoot")) error = "the answer had no composition with a registerRoot in a ```tsx block"
-    else {
-      const syntax = syntaxErrors(out.source)
-      if (!syntax.length) out.source = withImports(out.source)
-      writeFileSync(a.tsx, out.source)
-      const hooks = syntax.length ? [] : topLevelHooks(out.source)
-      if (syntax.length) error = `it doesn't parse:\n${syntax.slice(0, 5).join("\n")}`
-      else if (hooks.length) error = hooks.join("\n")
-      else {
-        try {
-          return { head: out.head, rendered: await a.render(a.tsx, out.head) }
-        } catch (e) {
-          const msg = (e as Error).message
-          const hint = HINTS.find(([re]) => re.test(msg))?.[1]
-          error = `raea refused it: ${msg}${hint ? `\nWhat it means: ${hint}` : ""}`
-        }
-      }
-    }
-    console.log(`[write] ${a.purpose}, attempt ${attempt + 1} failed: ${error.replace(/\n/g, " | ").slice(0, 400)}`)
-    if (attempt >= 7) throw new Error(`the composition didn't render after ${attempt + 1} tries: ${error.slice(0, 400)}`)
-    out = parseWritten(await askText(a.system, a.ctx, `${a.user}\n\nYour composition:\n\`\`\`tsx\n${out.source ?? ""}\n\`\`\`\n\n${FIX}\nThe error: ${error}`, `${a.purpose}, fix ${attempt + 1}`, false, T))
+/** What's wrong with an answer's file, after writing it (its SDK imports filled in) and rendering it; none once it renders. */
+export async function written(out: { source: string }, tsx: string, render: () => Promise<void>): Promise<string[]> {
+  if (!out.source.includes("registerRoot")) return ["source: the file has no composition with a registerRoot"]
+  const syntax = syntaxErrors(out.source)
+  if (!syntax.length) out.source = withImports(out.source)
+  writeFileSync(tsx, out.source)
+  if (syntax.length) return [`source doesn't parse:\n${syntax.slice(0, 5).join("\n")}`]
+  const hooks = topLevelHooks(out.source)
+  if (hooks.length) return hooks
+  try {
+    await render()
+    return []
+  } catch (e) {
+    const msg = (e as Error).message
+    const hint = HINTS.find(([re]) => re.test(msg))?.[1]
+    return [`raea refused it: ${msg}${hint ? `\nWhat it means: ${hint}` : ""}`]
   }
 }

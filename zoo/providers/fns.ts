@@ -24,19 +24,21 @@ export type Fn<I, O> = {
 export type CallOptions<O> = {
   /** another model or request fields than the row's (a bench's override): the call reports `id@hash~override` */
   model?: string; params?: J;
-  /** the caller's own check of a well-shaped answer: what it says is wrong is re-asked like a schema error */
-  check?: (out: O) => string[];
-  /** re-asks after the first answer (1) */
-  reasks?: number; title?: string;
+  /** the caller's own check of a well-shaped answer (it may render it): what it says is wrong is re-asked like a schema error */
+  check?: (out: O) => string[] | Promise<string[]>;
+  /** re-asks after the first answer (1); the OpenRouter key to ask with (the raea app's: the person's own), else the environment's */
+  reasks?: number; title?: string; key?: string;
 };
 export type Called<O> = { out: O; version: string; model: string; raw: string; usd: number; tokensIn: number; tokensOut: number; tries: number; ms: number };
 
 /** Why a call gave no answer: its input, an answer that isn't JSON, one off the schema, one the check refused, or one
- * cut off. It keeps the last raw text and what it spent. */
+ * cut off. It keeps the last raw text and what it spent (as fields: the raea app's host runs this under type stripping). */
 export class FnError extends Error {
-  constructor(readonly kind: "input" | "parse" | "schema" | "check" | "finish", readonly version: string, readonly errors: string[],
-    readonly raw: string, readonly out: unknown, readonly usd: number, readonly tries: number) {
+  declare readonly kind: "input" | "parse" | "schema" | "check" | "finish"; declare readonly version: string; declare readonly errors: string[];
+  declare readonly raw: string; declare readonly out: unknown; declare readonly usd: number; declare readonly tries: number;
+  constructor(kind: FnError["kind"], version: string, errors: string[], raw: string, out: unknown, usd: number, tries: number) {
     super(`${version} ${kind}: ${errors.slice(0, 5).join("; ")}${raw ? ` (answer began: ${raw.slice(0, 160)})` : ""}`);
+    Object.assign(this, { kind, version, errors, raw, out, usd, tries });
   }
 }
 
@@ -132,7 +134,7 @@ export async function call<I, O>(fn: Fn<I, O>, input: I, o: CallOptions<O> = {})
   const t0 = performance.now(), tries = 1 + (o.reasks ?? 1);
   let usd = 0, tokensIn = 0, tokensOut = 0, raw = "", out: unknown, errors: string[] = [], kind: FnError["kind"] = "parse";
   for (let n = 1; n <= tries; n++) {
-    const j = await chat({ ...body, messages }, { title: o.title ?? fn.id });
+    const j = await chat({ ...body, messages }, { title: o.title ?? fn.id, key: o.key });
     usd += j.usage?.cost ?? 0;
     tokensIn += j.usage?.prompt_tokens ?? 0;
     tokensOut += j.usage?.completion_tokens ?? 0;
@@ -140,7 +142,7 @@ export async function call<I, O>(fn: Fn<I, O>, input: I, o: CallOptions<O> = {})
     if (j.choices?.[0]?.finish_reason === "length") throw new FnError("finish", version, [`cut off at max_tokens ${body.max_tokens}`], raw, undefined, usd, n);
     out = lenient(raw);
     [kind, errors] = out === undefined ? ["parse", ["the answer isn't one JSON object"]] : ["schema", schemaErrors(out, fn.outSchema)];
-    if (!errors.length && o.check) [kind, errors] = ["check", o.check(out as O)];
+    if (!errors.length && o.check) [kind, errors] = ["check", await o.check(out as O)];
     if (!errors.length) return { out: out as O, version, model: body.model as string, raw, usd, tokensIn, tokensOut, tries: n, ms: performance.now() - t0 };
     messages.push({ role: "assistant", content: raw }, { role: "user", content: fill(fn.reask, { errors: errors.slice(0, 20).map((e) => `- ${e}`).join("\n") }) });
   }

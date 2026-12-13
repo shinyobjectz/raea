@@ -1,0 +1,41 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "thought",
+    "values",
+    "title",
+    "reply"
+  ],
+  "properties": {
+    "thought": {
+      "type": "string"
+    },
+    "values": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "value"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "value": {
+            "type": "number"
+          }
+        }
+      },
+      "description": "only the controls that change"
+    },
+    "title": {
+      "type": "string"
+    },
+    "reply": {
+      "type": "string"
+    }
+  }
+}

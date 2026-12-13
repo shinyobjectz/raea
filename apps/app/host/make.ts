@@ -7,6 +7,7 @@ import { execFile } from "node:child_process"
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { homedir } from "node:os"
 import path from "node:path"
+import { pieceReviseFn, type PieceReviseIn } from "../../../zoo/fns.ts"
 import { context, run } from "./model.ts"
 import { writeUntilItRenders } from "./write.ts"
 import { knowsLayers, layersOn } from "./render-layers.ts"
@@ -105,20 +106,6 @@ export function nextName(tsx: string): string {
   return `${m[1]}-v${Number(m[2] ?? 1) + 1}.tsx`
 }
 
-const REVISE = `You are the agent who wrote this raea composition (TypeScript and React, raea). The person will see the next version. Revise it with the guide below in hand: work down the critique's open issues from P0, each with the move it names, and change nothing the issues don't need. Keep the strongest moment the critique named.
-
-Answer in exactly this form:
-THOUGHT: what you'll change and why, two or three sentences
-FIXED: the issue ids you fixed, comma-separated
-KEPT: each issue you leave, as "id: why", separated by semicolons (or "none")
-ENCODE: vt or x264
-REPLY: one or two plain sentences to the person saying what changed
-\`\`\`tsx
-the whole revised .tsx file
-\`\`\`
-
-Rules: keep the composition's registerRoot, id, size, fps and duration unless an issue is about them. Time captions from the transcript with word("phrase") when words.json exists, never with guessed frame numbers. A part comes on at its say phrase and shows all its lines at once, so its say is the words its first line starts with. A cue issue on a part's later line ("comes on before the voice says" a word further on) is the part leading the voice: leave it, since moving say later only makes the first line late. A part that comes on after its words gets its say moved back to the words its first line starts with. Blotching in dark areas is an encoder fault, not the composition's: answer it with "encode": "x264" and leave the picture alone. Every animated style stays present on every frame. Whatever you add holds to the floor too: new text, signs and labels included, stays inside the frame and clear of the app's UI zones (keep 120 px top and bottom, 60 left and right at 16:9; 220 top, 420 bottom, 60 left, 140 right at 9:16).`
-
 export interface Issue {
   id: string
   name: string
@@ -128,19 +115,31 @@ export interface Issue {
   verb?: string
 }
 
-/** The polish pass: the composition revised from the critique's open issues, written as the next version's file. */
+/** An issue as piece.revise reads it: only the fields the critique set. */
+const issueIn = (i: Issue) => ({ id: i.id, name: i.name, ...(i.rank ? { rank: i.rank } : {}), ...(typeof i.at === "number" ? { at: i.at } : {}), ...(i.fix ? { fix: i.fix } : {}), ...(i.verb ? { verb: i.verb } : {}) })
+
+export const reviseInput = (a: { tsx: string; issues: Issue[]; strongest?: string }, got: { context: string; source: string; transcript: string; parts: string; guide: string }): PieceReviseIn => ({
+  context: got.context,
+  file: path.basename(a.tsx),
+  composition: got.source,
+  transcript: got.transcript,
+  parts: got.parts,
+  issues: a.issues.map(issueIn),
+  strongest: a.strongest ?? "",
+  guide: got.guide,
+})
+
+/** The polish pass: the composition revised from the critique's open issues by piece.revise, written as the next
+ *  version's file. A piece dressed with parts is polished with them (the parts guide goes with it). */
 export async function revise(a: { project: string; brief: string; tsx: string; issues: Issue[]; strongest?: string; words?: string }) {
   const tsx = resolve(a.tsx)
-  const [ctx, moveGuide, source] = await Promise.all([context(a.project, a.brief), run(RAEA(), ["guide", "polish"]), Promise.resolve(readFileSync(tsx, "utf8"))])
-  const transcript = a.words && existsSync(a.words) ? `\nIts transcript (words.json):\n${readFileSync(a.words, "utf8").slice(0, 6000)}\n` : ""
-  // a piece dressed with parts is polished with them: the catalogue, and the rule to move or swap parts, not hand-build
-  const parts = source.includes("./components/reel") ? `\nIt is dressed with raea's parts: answer issues by moving (place), swapping, retiming (say/until) or rewording parts, never by building layouts by hand, and keep ./take.gen's imports as they are.\n${await run(RAEA(), ["guide", "parts"])}\n` : ""
-  const user = `The composition (${path.basename(tsx)}):\n\`\`\`tsx\n${source}\n\`\`\`\n${transcript}${parts}\nThe latest critique's open issues:\n${a.issues.map((i) => `- ${i.id} ${i.rank ?? ""} at ${i.at ?? "-"} s: ${i.name}${i.fix ? `. Fix: ${i.fix}` : ""}${i.verb ? ` (${i.verb})` : ""}`).join("\n")}\n${a.strongest ? `\nKeep: ${a.strongest}\n` : ""}\nThe polish guide:\n${moveGuide}`
+  const source = readFileSync(tsx, "utf8")
+  const [ctx, guide, parts] = await Promise.all([context(a.project, a.brief), run(RAEA(), ["guide", "polish"]), source.includes("./components/reel") ? run(RAEA(), ["guide", "parts"]) : ""])
+  const transcript = a.words && existsSync(a.words) ? readFileSync(a.words, "utf8").slice(0, 6000) : ""
   console.log(`[make] revising ${path.basename(tsx)} from ${a.issues.length} issues`)
   const next = nextName(tsx)
-  const { head, rendered } = await writeUntilItRenders({ system: REVISE, ctx, user, purpose: "polish from the critique", tsx: next, render: (f, h) => render(f, { x264: h.encode === "x264" }) })
-  const list = (s: string | undefined, by: RegExp) => (s && !/^none$/i.test(s) ? s.split(by).map((x) => x.trim()).filter(Boolean) : [])
-  const kept = list(head.kept, /;/).map((k) => ({ id: k.split(":")[0].trim(), why: k.split(":").slice(1).join(":").trim() }))
-  console.log(`[make] wrote ${path.basename(next)} (encode: ${head.encode ?? "vt"}; fixed ${head.fixed ?? "nothing"})`)
-  return { tsx: next, thought: head.thought, fixed: list(head.fixed, /,/), kept, x264: head.encode === "x264", reply: head.reply, render: rendered }
+  const input = reviseInput({ ...a, tsx }, { context: ctx, source, transcript, parts, guide })
+  const { out, rendered } = await writeUntilItRenders(pieceReviseFn, input, { what: "Polishing from the critique", tsx: next, render: (f, o) => render(f, { x264: o.encode === "x264" }) })
+  console.log(`[make] wrote ${path.basename(next)} (encode: ${out.encode}; fixed ${out.fixed.join(", ") || "nothing"})`)
+  return { tsx: next, thought: out.thought, fixed: out.fixed, kept: out.kept, x264: out.encode === "x264", reply: out.reply, render: rendered }
 }

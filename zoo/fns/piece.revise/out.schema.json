@@ -1,0 +1,56 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "thought",
+    "fixed",
+    "kept",
+    "encode",
+    "reply",
+    "source"
+  ],
+  "properties": {
+    "thought": {
+      "type": "string"
+    },
+    "fixed": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "kept": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "why"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "why": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "encode": {
+      "type": "string",
+      "enum": [
+        "vt",
+        "x264"
+      ]
+    },
+    "reply": {
+      "type": "string"
+    },
+    "source": {
+      "type": "string",
+      "description": "the whole revised .tsx file"
+    }
+  }
+}

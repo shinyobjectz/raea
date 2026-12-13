@@ -20,8 +20,6 @@ export interface KimiConfig {
   baseUrl?: string
   /** where its login gets and refreshes tokens: https://auth.kimi.ai or https://auth.kimi.com */
   oauthHost?: string
-  /** the name its token is kept under (oauth/kimi-code, oauth/kimi-code-env-…) */
-  oauthKey?: string
   /** a login finished once: Kimi keeps signing in at the system its provider names */
   pinned: boolean
 }
@@ -39,7 +37,7 @@ export function kimiConfig(home = kimiHome()): KimiConfig {
   const t = tables(text)
   const p = t.get(PROVIDER) ?? {}
   const o = t.get(`${PROVIDER}/oauth`)
-  return { baseUrl: p.base_url || undefined, oauthHost: o?.oauth_host || undefined, oauthKey: o?.key || undefined, pinned: !!o }
+  return { baseUrl: p.base_url || undefined, oauthHost: o?.oauth_host || undefined, pinned: !!o }
 }
 
 /** The string values of a TOML file's tables, by their dotted name with its parts joined by "/" (quotes taken off):

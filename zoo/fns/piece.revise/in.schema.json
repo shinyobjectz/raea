@@ -1,0 +1,100 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "context",
+    "file",
+    "composition",
+    "transcript",
+    "parts",
+    "issues",
+    "strongest",
+    "guide"
+  ],
+  "properties": {
+    "context": {
+      "type": "string",
+      "description": "`raea context` for the project's brief"
+    },
+    "file": {
+      "type": "string",
+      "description": "the composition's file name"
+    },
+    "composition": {
+      "type": "string",
+      "description": "the .tsx as it stands"
+    },
+    "transcript": {
+      "type": "string",
+      "description": "its words.json, cut to 6000 characters; empty when none"
+    },
+    "parts": {
+      "type": "string",
+      "description": "`raea guide parts` when the piece imports ./components/reel; else empty"
+    },
+    "issues": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "description": "what's wrong"
+          },
+          "rank": {
+            "type": "string",
+            "description": "P0, P1, P2"
+          },
+          "at": {
+            "type": "number",
+            "description": "the second it's at"
+          },
+          "fix": {
+            "type": "string"
+          },
+          "verb": {
+            "type": "string",
+            "description": "the move it names"
+          }
+        }
+      }
+    },
+    "strongest": {
+      "type": "string",
+      "description": "the strongest moment the critique named; empty when none"
+    },
+    "guide": {
+      "type": "string",
+      "description": "`raea guide polish`"
+    }
+  },
+  "examples": [
+    {
+      "context": "Project lumen-launch: a 15-second vertical ad for Lumen's mineral sunscreen.",
+      "file": "lumen.tsx",
+      "composition": "import { AbsoluteFill, registerRoot } from \"raea\";\nconst Lumen = () => <AbsoluteFill style={{ background: \"#f6efe4\" }} />;\nregisterRoot(Lumen, { id: \"lumen\", width: 1080, height: 1920, fps: 30, durationInFrames: 450 });\n",
+      "transcript": "",
+      "parts": "",
+      "issues": [
+        {
+          "id": "t-margin",
+          "name": "the title touches the right edge",
+          "rank": "P1",
+          "at": 2.5,
+          "fix": "keep 60 px from each edge",
+          "verb": "layout"
+        }
+      ],
+      "strongest": "",
+      "guide": "# polish\nSmall finishing fixes across the piece."
+    }
+  ]
+}

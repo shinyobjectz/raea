@@ -1,11 +1,12 @@
 // The taste loop on the feed's host (docs/craft-system.md, J): every correction the person makes, by note or by hand, is
-// kept in ~/.raea/taste/corrections.jsonl. After each one the host's model (model.ts) reads the open ones and says whether the newest
-// repeats an earlier correction; if it does, it proposes one standing rule. Accepted, the rule joins a section of the
+// kept in ~/.raea/taste/corrections.jsonl. After each one the zoo's taste.propose (model.ts) reads the open ones and says whether the
+// newest repeats an earlier correction; if it does, it proposes one standing rule. Accepted, the rule joins a section of the
 // person's taste (~/.raea/taste/<file>.ts, `export default taste({...})` from "raea/brief") and, where it's mechanical,
 // carries a check that `raea check` measures.
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { homedir } from "node:os"
 import path from "node:path"
+import { tasteProposeFn, type TasteProposeIn, type TasteProposeOut } from "../../../zoo/fns.ts"
 import { ask, run } from "./model.ts"
 import { aboutOf, headerOf, rulesModule } from "./rules-file.ts"
 
@@ -86,51 +87,42 @@ export function validCheck(check: unknown): string | undefined {
   return m && m[1].toLowerCase() in FORMS ? `${m[1].toLowerCase()} ${m[2]}${m[3] ? (m[3] === "%" ? "%" : ` ${m[3]}`) : ""}` : undefined
 }
 
-const PROPOSE = `You are raea, keeping the person's taste: standing corrections they've made across their work. Below are corrections they've made that no rule covers yet, oldest first; the last is the newest.
+/** What taste.propose reads: the forms a check can take, each taste file's sections, the fingerprint's axes and the open
+ *  corrections, oldest first. */
+export function proposeInput(open: Correction[], sections: Record<string, string[]>, axes: { name: string; words: string }[]): TasteProposeIn {
+  const corrections = open.map(({ id, when, project, kind, item, by, said, verb, part }) => ({ id, when: when.slice(0, 10), project, kind, item, by, said, ...(verb ? { verb } : {}), ...(part ? { part } : {}) }))
+  return { forms: FORMS, sections, axes, corrections }
+}
 
-Decide whether the newest correction repeats an earlier one: the same kind of change asked for again (on another item, version or project, by note or by a hand edit), not merely the same topic. "Move the caption up" and a hand edit that dragged a caption up are the same; "slower" on a game and "less glow" are not.
+/** taste.propose's answer as a proposal for the newest correction, or none: it must repeat at least one open correction,
+ *  and its file, section, check and axis are held to what raea keeps. */
+export function proposalOf(out: TasteProposeOut, open: Correction[], newest: Correction, axes: { name: string }[]): Proposal | undefined {
+  if (!out.repeats || !out.line.trim() || !out.ask.trim()) return undefined
+  const ids = new Set(open.map((x) => x.id))
+  const of = out.of.filter((id) => ids.has(id))
+  if (!of.includes(newest.id)) of.push(newest.id)
+  if (of.length < 2) return undefined
+  return {
+    line: out.line.trim(),
+    file: fileFor(out.file, newest.kind),
+    section: /^[\w ,&'-]{2,40}$/.test(out.section.trim()) ? out.section.trim() : "Always",
+    check: validCheck(out.check),
+    ...(axes.some((a) => a.name === out.axis) ? { axis: out.axis } : {}),
+    ask: out.ask.trim(),
+    of,
+  }
+}
 
-If it repeats, propose one standing rule. Answer with JSON only:
-{"repeats": true, "of": ["ids of every correction it covers, the newest included"], "line": "the rule as the person would say it, one plain sentence that holds for their future work, not tied to one item ("Captions sit well clear of the bottom of the frame.", not "The caption under the logo should be higher.")", "file": "motion|games|sound|ui|taste", "section": "one of that file's sections, listed below, or Always or Never", "check": "a mechanical check, or null", "axis": "the fingerprint axis, listed below, that names what the rule guards against, or null", "ask": "one or two plain sentences to the person: what you noticed (how many times, where) and the rule, ending with a question"}
-Otherwise: {"repeats": false}
-
-The axis is for a rule about something seen or heard at a moment that one of the person's fingerprint axes already names (a rule against clipping sound is "clip", against murky pictures "dark"); a rule about feel, story or layout has none ("axis": null).
-
-The file is the kind of work the rule is about: motion for video and motion graphics (captions, titles, cuts, camera, pacing), games for games, sound for voice, music and mix, ui for app and tool interfaces, taste only for a rule about every kind of work.
-
-A check is only for a rule a measurement can hold; it must be one of these forms with a number:
-${Object.entries(FORMS)
-  .map(([f, d]) => `- ${f} ${d}`)
-  .join("\n")}
-Take the value from what the corrections did, so the check would have caught the work as it was before the correction and passes it after: if a caption's bottom edge was moved from 63% to 49% of the frame's height, "text-above 55%"; if text was held 0.8 s and the person wanted it longer, "text-hold 1.5". Rules about feel, taste or content get no check ("check": null). Write in plain, specific words. Never invent a correction.`
-
-/** Records a correction and asks the model whether it repeats an earlier one. */
+/** Records a correction and asks taste.propose whether it repeats an earlier one. */
 export async function record(c: Omit<Correction, "id" | "when">): Promise<{ correction: Correction; proposal?: Proposal }> {
   mkdirSync(TASTE(), { recursive: true })
   const correction: Correction = { ...c, id: `c-${Date.now().toString(36)}`, when: new Date().toISOString() }
   appendFileSync(LEDGER(), JSON.stringify(correction) + "\n")
   const open = ledger().filter((x) => !x.settled)
   if (open.length < 2) return { correction }
-  const list = open.map((x) => `- ${x.id} · ${x.when.slice(0, 10)} · ${x.project} · ${x.kind} ${x.item} · by ${x.by}${x.verb ? ` (${x.verb})` : ""}${x.part ? ` on ${x.part}` : ""}: ${x.said}`).join("\n")
   const axes = axesNow()
-  const out = (await ask(PROPOSE, "", `The taste files and their sections:\n${await sections()}\n\nThe fingerprint's axes:\n${axes.map((a) => `- ${a.name}: ${a.words}`).join("\n") || "(none)"}\n\nOpen corrections:\n${list}`, "taste: does it repeat?")) as Partial<Proposal> & { repeats?: boolean }
-  if (!out.repeats || !out.line || !out.ask) return { correction }
-  const ids = new Set(open.map((x) => x.id))
-  const of = (out.of ?? []).filter((id) => ids.has(id))
-  if (!of.includes(correction.id)) of.push(correction.id)
-  if (of.length < 2) return { correction }
-  return {
-    correction,
-    proposal: {
-      line: out.line.trim(),
-      file: fileFor(out.file, correction.kind),
-      section: typeof out.section === "string" && /^[\w ,&'-]{2,40}$/.test(out.section.trim()) ? out.section.trim() : "Always",
-      check: validCheck(out.check),
-      ...(typeof out.axis === "string" && axes.some((a) => a.name === out.axis) ? { axis: out.axis } : {}),
-      ask: out.ask.trim(),
-      of,
-    },
-  }
+  const { out } = await ask(tasteProposeFn, proposeInput(open, await sections(), axes), { what: "The taste loop" })
+  return { correction, proposal: proposalOf(out, open, correction, axes) }
 }
 
 /** The default fingerprint's axes and their first words (~/.raea/fingerprints/<default>/fingerprint.json), for a
@@ -162,10 +154,10 @@ export async function readTaste(file: string): Promise<TasteSpec | undefined> {
   return JSON.parse(await run(process.env.RAEA_BIN ?? "raea", ["spec", file, "--as", "taste"])) as TasteSpec
 }
 
-/** Each taste file's sections, so a rule goes under the topic it belongs to. */
-async function sections(read = readTaste): Promise<string> {
+/** Each taste file's section headings, so a rule goes under the topic it belongs to (none before the file is made). */
+async function sections(read = readTaste): Promise<Record<string, string[]>> {
   const heads = await Promise.all(FILES.map((f) => read(tasteFile(f)).catch(() => undefined)))
-  return FILES.map((f, i) => `- ${f}: ${heads[i]?.sections.map((s) => s.heading).join(", ") || "(none yet)"}`).join("\n")
+  return Object.fromEntries(FILES.map((f, i) => [f, heads[i]?.sections.map((s) => s.heading) ?? []]))
 }
 
 /** A rule added at the end of its section, making the section when it's missing. */

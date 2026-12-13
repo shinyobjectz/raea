@@ -1,0 +1,48 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "thought",
+    "fixed",
+    "reply",
+    "controls",
+    "source"
+  ],
+  "properties": {
+    "thought": {
+      "type": "string"
+    },
+    "fixed": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "reply": {
+      "type": "string"
+    },
+    "controls": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "keys",
+          "does"
+        ],
+        "properties": {
+          "keys": {
+            "type": "string"
+          },
+          "does": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "source": {
+      "type": "string",
+      "description": "the whole revised .tsx file"
+    }
+  }
+}

@@ -1,0 +1,79 @@
+{
+ "max_tokens": 3000,
+ "messages": [
+  {
+   "content": "You are raea, keeping the person's taste: standing corrections they've made across their work. You get the corrections they've made that no rule covers yet, oldest first; the last is the newest.\n\nDecide whether the newest correction repeats an earlier one: the same kind of change asked for again (on another item, version or project, by note or by a hand edit), not merely the same topic. \"Move the caption up\" and a hand edit that dragged a caption up are the same; \"slower\" on a game and \"less glow\" are not.\n\nIf it repeats, propose one standing rule. Answer with JSON only:\n{\"repeats\": true, \"of\": [\"ids of every correction it covers, the newest included\"], \"line\": \"the rule as the person would say it, one plain sentence that holds for their future work, not tied to one item (\\\"Captions sit well clear of the bottom of the frame.\\\", not \\\"The caption under the logo should be higher.\\\")\", \"file\": \"motion|games|sound|ui|taste\", \"section\": \"one of that file's sections, listed below, or Always or Never\", \"check\": \"a mechanical check, or an empty string\", \"axis\": \"the fingerprint axis, listed below, that names what the rule guards against, or an empty string\", \"ask\": \"one or two plain sentences to the person: what you noticed (how many times, where) and the rule, ending with a question\"}\nOtherwise: {\"repeats\": false, \"of\": [], \"line\": \"\", \"file\": \"taste\", \"section\": \"\", \"check\": \"\", \"axis\": \"\", \"ask\": \"\"}\n\nThe axis is for a rule about something seen or heard at a moment that one of the person's fingerprint axes already names (a rule against clipping sound is \"clip\", against murky pictures \"dark\"); a rule about feel, story or layout has none.\n\nThe file is the kind of work the rule is about: motion for video and motion graphics (captions, titles, cuts, camera, pacing), games for games, sound for voice, music and mix, ui for app and tool interfaces, taste only for a rule about every kind of work.\n\nA check is only for a rule a measurement can hold; it is one of these forms (each form's name, then what its number means), written as the form's name and a number:\n{\"text-above\":\"P%: every text's bottom edge sits above P% of the frame's height\",\"text-hold\":\"S: every text holds at least S seconds\"}\nTake the value from what the corrections did, so the check would have caught the work as it was before the correction and passes it after: if a caption's bottom edge was moved from 63% to 49% of the frame's height, \"text-above 55%\"; if text was held 0.8 s and the person wanted it longer, \"text-hold 1.5\". Rules about feel, taste or content get no check. Write in plain, specific words. Never invent a correction.",
+   "role": "system"
+  },
+  {
+   "content": "The taste files and their sections:\n{\"games\":[],\"motion\":[\"Always\",\"Camera\"],\"sound\":[],\"taste\":[],\"ui\":[]}\n\nThe fingerprint's axes, each with its first words:\n[{\"name\":\"dark\",\"words\":\"murky\"}]\n\nOpen corrections, oldest first:\n[{\"by\":\"note\",\"id\":\"c-1\",\"item\":\"lumen-v2\",\"kind\":\"watch\",\"part\":\"caption\",\"project\":\"lumen-launch\",\"said\":\"move the caption up, it's sitting on the app's buttons\",\"verb\":\"layout\",\"when\":\"2026-10-20\"},{\"by\":\"edit\",\"id\":\"c-2\",\"item\":\"pong-trailer\",\"kind\":\"watch\",\"project\":\"pong\",\"said\":\"moved the text \\\"Serve!\\\" 120 px up (its bottom edge from 92% to 81% of the frame's height)\",\"when\":\"2026-10-24\"}]",
+   "role": "user"
+  }
+ ],
+ "model": "anthropic/claude-sonnet-5.5",
+ "provider": {
+  "require_parameters": true
+ },
+ "response_format": {
+  "json_schema": {
+   "name": "taste_propose",
+   "schema": {
+    "additionalProperties": false,
+    "properties": {
+     "ask": {
+      "type": "string"
+     },
+     "axis": {
+      "description": "an axis's name, or empty",
+      "type": "string"
+     },
+     "check": {
+      "description": "a form and its number, or empty",
+      "type": "string"
+     },
+     "file": {
+      "enum": [
+       "motion",
+       "games",
+       "sound",
+       "ui",
+       "taste"
+      ],
+      "type": "string"
+     },
+     "line": {
+      "type": "string"
+     },
+     "of": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "repeats": {
+      "type": "boolean"
+     },
+     "section": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "repeats",
+     "of",
+     "line",
+     "file",
+     "section",
+     "check",
+     "axis",
+     "ask"
+    ],
+    "type": "object"
+   },
+   "strict": true
+  },
+  "type": "json_schema"
+ },
+ "usage": {
+  "include": true
+ }
+}

@@ -238,7 +238,7 @@ pub fn paint(mut docs: NonSendMut<Docs>, pages: Query<(Entity, &Page, &PageImage
         blitz_paint::paint_scene(&mut painter, doc, page.scale as f64, px.x, px.y, 0, 0);
         let (layers, print) = (std::mem::take(&mut painter.layers), painter.print());
         TIMES.add_encode(t1.elapsed());
-        // a page with a bevy_ui node (sdk/render bevy3d/ui.tsx marks each root Node) blends in linear light, as
+        // a page with a bevy_ui node (its root marked data-raea-blend="linear") blends in linear light, as
         // Bevy's UI does on its sRGB target; the rest blend the encoded values, as Chrome does
         let linear = doc.query_selector("[data-raea-blend=linear]").ok().flatten().is_some();
         out.push((image.0.clone(), px, scene, layers, print ^ ((linear as u64) << 63), straight, linear));

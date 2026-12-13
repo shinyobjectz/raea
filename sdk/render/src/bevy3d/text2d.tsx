@@ -1,10 +1,10 @@
 // A <Text2d> inside a <Canvas3D>: Bevy's own Text2d (raea-sys-sprite's text2d.rs), laid out, rasterised and ordered
 // among the sprites by bevy_text and bevy_sprite_render, so TextBounds, FontSmoothing::None, a Text2dShadow, its
 // spans and a z under a sprite are Bevy's. Sent as a Shape2D row with its `text` spec.
-import { Children, isValidElement, type ReactNode } from "react";
+import { Children, isValidElement, useContext, type ReactNode } from "react";
 import { node3d } from "../3d/core";
+import { InCanvas3D } from "../3d/model";
 import { LinearRgba, Srgba } from "./colors";
-import type { TextStyleProps, TextRunProps } from "./ui";
 import type { TransformValue } from "./core";
 import { useVideoConfig } from "@raea/app/clock";
 
@@ -15,20 +15,53 @@ export interface Text2dShadow {
   color?: unknown;
 }
 
+/** bevy_text's TextFont and TextColor, on a Text2d or one of its TextSpans. @bevy bevy_text::TextFont */
+export interface TextStyleProps {
+  /** a font file (staticFile("fonts/FiraSans-Bold.ttf")); Bevy's default font when left out */
+  font?: string;
+  /** Bevy's FontSize in px: a number, or { Px } (20 by default) */
+  font_size?: number | { Px: number };
+  /** FontWeight: 100 to 900 (400 by default) */
+  weight?: number;
+  /** TextColor (an Srgba, a LinearRgba or a CSS colour): white by default */
+  color?: unknown;
+  /** TextFont's FontSmoothing: "None" draws the glyphs unantialiased */
+  font_smoothing?: "AntiAliased" | "None";
+}
+
+/** What bevy_text draws with a section's own glyphs (a Text2d's string, not its spans; a TextSpan's run). */
+export interface TextRunProps {
+  /** Underline: a line under the run, as thick as the font says */
+  underline?: boolean;
+  /** TextBackgroundColor: a box behind the run, line by line */
+  text_background_color?: unknown;
+}
+
+export interface TextSpanProps extends TextStyleProps, TextRunProps {
+  /** the run's text */
+  children?: ReactNode;
+}
+
+/** A run of a <Text2d> in a style of its own (Bevy's defaults, not its Text2d's, where left out). The Text2d reads
+ *  it; on its own it draws nothing. @bevy bevy_text::text::TextSpan */
+export function TextSpan(_: TextSpanProps): null {
+  return null;
+}
+
 export interface Text2dProps extends TextStyleProps, TextRunProps {
   /** its place in Bevy's 2D world: the frame's centre the origin, +Y up, a unit a pixel, turns counterclockwise */
   transform?: TransformValue;
   /** how its lines line up with each other (TextLayout's Justify, Left by default) */
   justify?: "Left" | "Center" | "Right" | "Justified" | "Start" | "End";
-  /** TextLayout's LineBreak (WordBoundary by default); inside a Canvas3D */
+  /** TextLayout's LineBreak (WordBoundary by default) */
   linebreak?: "WordBoundary" | "AnyCharacter" | "WordOrCharacter" | "NoWrap";
   /** Bevy's Anchor, as its Vec2: which point of the block sits at its Transform, [-0.5, -0.5] its bottom left to
    * [0.5, 0.5] its top right ([0, 0], the centre, by default; Anchor::TOP_CENTER is [0, 0.5]) */
   anchor?: [number, number];
   /** TextBounds: the box its lines wrap in, [width, height] px (either null, unbounded), the anchor then the box's
-   *  point; inside a Canvas3D */
+   *  point */
   bounds?: [number | null, number | null];
-  /** Text2dShadow (true for its default); inside a Canvas3D */
+  /** Text2dShadow (true for its default) */
   shadow?: Text2dShadow | true;
   /** the text, and TextSpan runs */
   children?: ReactNode;
@@ -55,27 +88,29 @@ function sectionOf(who: string, text: string, p: TextStyleProps & TextRunProps) 
 }
 
 /** The Text2d's sections: its own leading text, then each <TextSpan> child in its own style (Bevy's defaults where
- *  left out, as a TextSpan's). `span` is ui.tsx's TextSpan, which marks a span child. */
-function sectionsOf(p: Text2dProps, span: unknown) {
+ *  left out, as a TextSpan's). */
+function sectionsOf(children: ReactNode, style: TextStyleProps & TextRunProps) {
   let own = "";
   const spans: ReturnType<typeof sectionOf>[] = [];
-  for (const c of Children.toArray(p.children)) {
+  for (const c of Children.toArray(children)) {
     if (typeof c === "string" || typeof c === "number") {
       if (spans.length) throw new TypeError("Text2d: inside a Canvas3D its own text comes before its <TextSpan>s");
       own += String(c);
-    } else if (isValidElement(c) && c.type === span) {
+    } else if (isValidElement(c) && c.type === TextSpan) {
       const sp = c.props as TextStyleProps & TextRunProps & { children?: ReactNode };
       spans.push(sectionOf("TextSpan", Children.toArray(sp.children).map(String).join(""), sp));
     } else throw new TypeError("Text2d: inside a Canvas3D its children are text and <TextSpan>s");
   }
-  return [sectionOf("Text2d", own, p), ...spans];
+  return [sectionOf("Text2d", own, style), ...spans];
 }
 
 const JUSTIFY = ["Left", "Center", "Right", "Justified", "Start", "End"];
 const BREAKS = ["WordBoundary", "AnyCharacter", "WordOrCharacter", "NoWrap"];
 
-/** Bevy's Text2d in the Canvas3D's 2D world: its place the frame's centre the origin, +Y up, a unit a pixel. */
-export function NativeText2d({ span, ...p }: Text2dProps & { span: unknown }) {
+/** Bevy's Text2d in the Canvas3D's 2D world: its place the frame's centre the origin, +Y up, a unit a pixel, ordered
+ *  with the 2D parts by z. @bevy bevy_sprite::text2d::Text2d */
+export function Text2d(p: Text2dProps) {
+  if (!useContext(InCanvas3D)) throw new TypeError("Text2d: it is Bevy's own Text2d, a 2D part: put it inside the <Canvas3D>");
   const { width, height } = useVideoConfig();
   if (p.justify !== undefined && !JUSTIFY.includes(p.justify)) throw new TypeError(`Text2d: justify is ${JUSTIFY.join(", ")}, got ${JSON.stringify(p.justify)}`);
   if (p.linebreak !== undefined && !BREAKS.includes(p.linebreak)) throw new TypeError(`Text2d: linebreak is ${BREAKS.join(", ")}, got ${JSON.stringify(p.linebreak)}`);
@@ -83,7 +118,9 @@ export function NativeText2d({ span, ...p }: Text2dProps & { span: unknown }) {
   if (b !== undefined && !(Array.isArray(b) && b.length === 2 && b.every((x) => x === null || (Number.isFinite(x) && x > 0)))) throw new TypeError(`Text2d: bounds is TextBounds' [width, height] in px (either null, unbounded), got ${JSON.stringify(b)}`);
   const sh = p.shadow === true ? {} : p.shadow;
   const shadow = sh && { offset: sh.offset ?? [4, -4], color: rgba("Text2d shadow", sh.color) ?? [0, 0, 0, 1] };
-  const text = { sections: sectionsOf(p, span), justify: p.justify ?? "Left", linebreak: p.linebreak ?? "WordBoundary", bounds: b ?? null, anchor: p.anchor ?? [0, 0], shadow: shadow ?? null };
+  const { font, font_size, weight, color, font_smoothing, underline, text_background_color } = p;
+  const sections = sectionsOf(p.children, { font, font_size, weight, color, font_smoothing, underline, text_background_color });
+  const text = { sections, justify: p.justify ?? "Left", linebreak: p.linebreak ?? "WordBoundary", bounds: b ?? null, anchor: p.anchor ?? [0, 0], shadow: shadow ?? null };
   const [tx, ty, tz] = p.transform?.translation ?? [0, 0, 0];
   const [sx, sy] = p.transform?.scale ?? [1, 1, 1];
   const quat = p.transform?.rotation;

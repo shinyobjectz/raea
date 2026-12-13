@@ -11,7 +11,6 @@ raea-sys-material = { path = "../material" }
 # a shader that does not compile refuses the render (failed.rs)
 raea-gpu-device = { path = "../../gpu/device" }
 bevy = { version = "=0.20.0", default-features = false, features = ["std", "default_app", "3d_bevy_render", "bevy_ui", "bevy_ui_render"] }
-wgpu = "=30.0.1"
 serde_json = "1"
 # three: a camera drawing into an image (IntoImage) isn't the scene camera whose tone mapping the shaders follow
 raea-sys-frame = { path = "../frame" }

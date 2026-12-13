@@ -1,5 +1,5 @@
 //! fontique's own generic families under names of their own (`raea-bevy sans-serif`, ...), for bevy_ui's generic
-//! FontSources on a page (sdk/render bevy3d/ui-font.ts): Bevy resolves a generic family with fontique as it is, where a
+//! FontSources on a page: Bevy resolves a generic family with fontique as it is, where a
 //! page's CSS generics are mapped as Chrome's (sans-serif Inter, monospace Menlo) and Times, Helvetica and Courier get
 //! Chrome's taller ascent.
 

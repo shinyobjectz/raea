@@ -13,7 +13,7 @@ import { Canvas3D } from "raea/3d";
 import { Shape2D } from "raea/sprite";
 import { Srgba } from "raea/color";
 import { Quat, Transform } from "raea/transform";
-import { Text2d, TextSpan } from "raea/ui";
+import { Text2d, TextSpan } from "raea/sprite";
 
 const f = Math.fround;
 const FONT = staticFile("fonts/FiraSans-Bold.ttf");

@@ -9,7 +9,7 @@ import { AbsoluteFill, Composition, registerRoot, staticFile } from "raea";
 import { Canvas3D, Sprite } from "raea/3d";
 import { TextureAtlasBuilder } from "raea/sprite";
 import { Transform } from "raea/transform";
-import { Text2d } from "raea/ui";
+import { Text2d } from "raea/sprite";
 
 const RPG = [
   "textures/rpg/ui/generic-rpg-ui-inventario.png",

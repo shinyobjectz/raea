@@ -1,4 +1,4 @@
-//! Text in the 2D world drawn by Bevy's own Text2d (`<Text2d>` inside a <Canvas3D>, sdk/render's bevy3d/ui.tsx): its
+//! Text in the 2D world drawn by Bevy's own Text2d (`<Text2d>` inside a <Canvas3D>, sdk/render's bevy3d/text2d.tsx): its
 //! layout, glyphs and draw order among the sprites are bevy_text's and bevy_sprite_render's, so TextBounds,
 //! FontSmoothing::None, a Text2dShadow, spans and a z under a sprite are as Bevy draws them. The row is a shape2d's
 //! with a `text` column, JSON:

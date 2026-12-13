@@ -93,7 +93,6 @@ raea Field           a signed distance field as text (raea_core_shape::sdf), mes
 raea BevyApp         Bevy's App as a TypeScript object for programs (App is its Bevy name, also exported)
 raea BevyComponent   any reflected Bevy component on an entity by its type path (the TypeRegistry)
 raea BevyResource    any reflected Bevy resource by its type path (the TypeRegistry)
-raea UiTexture       the UI roots a Camera2d with RenderTarget::Image draws into a named image (Bevy spreads it over camera, target and UiTargetCamera)
 raea Captions         raea's own: a cut's spoken words as captions, one line, in the brand's caption style and the safe area; the check reads them from the manifest
 raea Clip             raea's own: a take's clip whose edges take() moved off the words, played with its words given to what's inside
 raea ClipWordsContext raea's own: the words a <Clip> gives useWords and <Captions> under it

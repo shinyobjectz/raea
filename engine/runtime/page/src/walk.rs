@@ -252,8 +252,6 @@ thread_local! {
     pub(crate) static REFUSED: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(Vec::new()) };
     /// the texture elements (`data-raea-texture`) the last walk met: each one's texture id and its page id
     pub(crate) static TEXTURE_SLOTS: std::cell::RefCell<Vec<(u64, u64)>> = const { std::cell::RefCell::new(Vec::new()) };
-    /// the UiMaterial elements (`data-raea-ui-material`) the last walk met: each one's page id and its spec (JSON)
-    pub(crate) static UI_MATERIALS: std::cell::RefCell<Vec<(u64, String)>> = const { std::cell::RefCell::new(Vec::new()) };
 }
 
 /// Kinds that never draw on the page (3D, sound, scripts and the page's own root).

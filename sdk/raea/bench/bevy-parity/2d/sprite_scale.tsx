@@ -6,7 +6,7 @@
 import { AbsoluteFill, Composition, registerRoot, staticFile, useCurrentFrame } from "raea";
 import { Canvas3D, Sprite } from "raea/3d";
 import { Transform } from "raea/transform";
-import { Text2d } from "raea/ui";
+import { Text2d } from "raea/sprite";
 
 type Mode = "Auto" | "FillCenter" | "FillStart" | "FillEnd" | "FitCenter" | "FitStart" | "FitEnd";
 // [width, height, label, x, y, picture, mode], in Bevy's order (the sprites, then the sheets)
@@ -69,12 +69,12 @@ function Shot() {
             y={360 - y}
           />
         ))}
+        {RECTS.map(([, h, label, x, y], i) => (
+          <Text2d key={i} transform={Transform.fromXyz(x, y - 0.5 * h - 10, 0)} anchor={[0, 0.5]} justify="Center" font_size={15}>
+            {label}
+          </Text2d>
+        ))}
       </Canvas3D>
-      {RECTS.map(([, h, label, x, y], i) => (
-        <Text2d key={i} transform={Transform.fromXyz(x, y - 0.5 * h - 10, 0)} anchor={[0, 0.5]} justify="Center" font_size={15}>
-          {label}
-        </Text2d>
-      ))}
     </AbsoluteFill>
   );
 }

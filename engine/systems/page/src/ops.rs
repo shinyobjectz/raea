@@ -92,7 +92,7 @@ pub fn apply(doc: &mut BaseDocument, nodes: &mut Nodes, ops: Vec<Op>) {
         if props.get("scrollEnd").is_some_and(|v| !v.is_null()) {
             out.push((id, "scrollEnd", 0.0));
         }
-        // a bevy_ui Scrollbar track (sdk/render's Scrollbar), whose thumbs blitz-dom places after layout
+        // a bevy_ui Scrollbar track, whose thumbs blitz-dom places after layout
         if props.contains_key("data-raea-bevy-scrollbar") {
             out.push((id, "scrollbar", 0.0));
         }

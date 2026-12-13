@@ -1,13 +1,12 @@
 // Bevy v0.20.0 examples/2d/rotation.rs in raea's TSX (docs/control.feature FC2): the ship
 // (textures/simplespace/ship_C.png) at the origin, which moves only under the arrow keys, so it stays there; two
 // enemy_A sprites at (-300, 0) and (0, -160) snapped each fixed update to face it (Quat::from_rotation_arc from +Y), and
-// two enemy_B at (300, 0) and (0, 160) turning towards it at 45 and 90 degrees a second; "Up Arrow: Move Forward\nLeft
-// / Right Arrow: Turn" 12 px from the top left. FixedUpdate at 60 Hz under the harness's 60 fps clock runs once each
+// two enemy_B at (300, 0) and (0, 160) turning towards it at 45 and 90 degrees a second. The example's bevy_ui text
+// ("Up Arrow: Move Forward\nLeft / Right Arrow: Turn", 12 px from the top left) is not drawn. FixedUpdate at 60 Hz under the harness's 60 fps clock runs once each
 // frame after the first, its delta 16_666_667 ns as f32 seconds; the turns are glam's in f32.
 import { AbsoluteFill, Composition, registerRoot, staticFile, useCurrentFrame } from "raea";
 import { Canvas3D, Sprite } from "raea/3d";
 import { Quat } from "raea/transform";
-import { Text, px } from "raea/ui";
 
 const f = Math.fround;
 const DT = f(16_666_667e-9);
@@ -71,7 +70,6 @@ function Shot() {
         {([[-300, 0], [0, -160]] as V2[]).map((p) => <Sprite key={`a${p}`} src={staticFile("textures/simplespace/enemy_A.png")} {...at(p)} quat={steps === 0 ? [0, 0, 0, 1] : snapped(p)} />)}
         {([[[300, 0], 45], [[0, 160], 90]] as [V2, number][]).map(([p, deg]) => <Sprite key={`b${p}`} src={staticFile("textures/simplespace/enemy_B.png")} {...at(p)} quat={turned(p, rad(deg), steps)} />)}
       </Canvas3D>
-      <Text position_type="Absolute" top={px(12)} left={px(12)}>{"Up Arrow: Move Forward\nLeft / Right Arrow: Turn"}</Text>
     </AbsoluteFill>
   );
 }

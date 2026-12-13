@@ -8,8 +8,7 @@ import { AbsoluteFill, Composition, registerRoot, staticFile } from "raea";
 import { Canvas3D } from "raea/3d";
 import { Transform } from "raea/transform";
 import { Affine2 } from "raea/math";
-import { ColorMaterial, Mesh2d, Rectangle } from "raea/sprite";
-import { Text2d } from "raea/ui";
+import { ColorMaterial, Mesh2d, Rectangle, Text2d } from "raea/sprite";
 
 const SIDE = 200, OFFSET = 250, LABEL = SIDE / 2 + 25;
 const PLAIN = staticFile("textures/fantasy_ui_borders/panel-border-010.png");
@@ -31,8 +30,8 @@ function Shot() {
             <ColorMaterial texture={p.texture} uv_transform={p.uv} />
           </Mesh2d>
         ))}
+        {PANELS.map((p) => <Text2d key={p.label} transform={Transform.fromXyz(p.x, LABEL, 0)}>{p.label}</Text2d>)}
       </Canvas3D>
-      {PANELS.map((p) => <Text2d key={p.label} transform={Transform.fromXyz(p.x, LABEL, 0)}>{p.label}</Text2d>)}
     </AbsoluteFill>
   );
 }

@@ -119,6 +119,8 @@ NAMES=(
   '\bdocs/(blender|capcut|character|creatures|drawn-characters|forma|godot|hands|layers|playables|wear)\.feature => the integration'"'"'s own specs folder (integrations/NAME/specs/; character, creatures, drawn-characters, hands and wear under integrations/character/specs/)'
   '\b((apps|sdk)/playable|engine/bevy-plugins|engine/io/provenance)([^[:alnum:]_-]|$) => integrations/playable (crates/playable, sdk); engine/runtime/bevy-plugins; nothing for provenance (no export is signed until Adobe approves raea'"'"'s signing)'
   'tools/(gate\.sh|no-void\.sh|bench/tsc([^[:alnum:]_]|$)) => tools/check (every gate a moon task): the names gate is tools/names.sh, the tsc ratchet tools/tsc.sh'
+  # the Bevy UI and Feathers authoring surface is cut (12-13): no project, skill, example or app imported it
+  '(["'"'"'`]raea/(ui|feathers)["'"'"'`]|@raea/render/feathers|sdk/raea/src/(ui|feathers)\.ts|bevy3d/(ui(-[a-z-]+)?\.tsx?|feathers/)) => nothing: Bevy UI and Feathers authoring is gone; a page is HTML and CSS drawn by the page runtime, and Bevy'"'"'s own Text2d (with its TextSpan) is raea/sprite'"'"'s'
 )
 SKIP=(':!tools/legacy-names.sh' ':!docs/denoise.feature' ':!docs/decisions/one-js-engine.md' ':!docs/system/broken.tsv' ':!docs/system/glossary.tsv' ':!docs/system/baseline.md' ':!docs/system/census.max' ':!tools/dupes.max' ':!docs/goal.feature' ':!docs/layout.feature' ':!docs/manual/whats-new/**' ':!**/CHANGELOG*' ':!target/**'
   # the raea app's window shell: the system web view's own library (Tauri's lock file and its Linux packages), not a JS engine of raea's

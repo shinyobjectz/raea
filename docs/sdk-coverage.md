@@ -14,16 +14,16 @@ reaches it yet).
 | area | kind | tier 1 | tier 2 | tier 3 | not rendered | SVG attribute only | blocked upstream | excluded | unmapped | total |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | bevy | asset | 9 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 9 |
-| bevy | component | 67 | 889 | 0 | 0 | 0 | 0 | 1 | 9 | 966 |
+| bevy | component | 56 | 900 | 0 | 0 | 0 | 0 | 1 | 9 | 966 |
 | bevy | event | 0 | 13 | 0 | 0 | 0 | 0 | 0 | 0 | 13 |
 | bevy | message | 0 | 40 | 0 | 0 | 0 | 0 | 0 | 0 | 40 |
-| bevy | resource | 4 | 86 | 0 | 0 | 0 | 0 | 1 | 0 | 91 |
+| bevy | resource | 2 | 88 | 0 | 0 | 0 | 0 | 1 | 0 | 91 |
 | bevy | state | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
 | css | longhand | 248 | 0 | 0 | 44 | 14 | 0 | 1 | 0 | 307 |
 | css | shorthand | 60 | 0 | 0 | 11 | 0 | 0 | 0 | 0 | 71 |
 | element | html | 113 | 0 | 0 | 0 | 0 | 0 | 18 | 0 | 131 |
 | plugin | declared | 0 | 0 | 56 | 0 | 0 | 21 | 0 | 0 | 77 |
-| **all** | | **501** | **1029** | **56** | **55** | **14** | **21** | **21** | **9** | **1706** |
+| **all** | | **488** | **1042** | **56** | **55** | **14** | **21** | **21** | **9** | **1706** |
 
 Reached (tiers 1-3): **1586**. The ratchet (`tools/sdk-coverage --check`, in tools/check) keeps it from dropping.
 
@@ -474,11 +474,11 @@ Reached (tiers 1-3): **1586**. The ratchet (`tools/sdk-coverage --check`, in too
 | `bevy_feathers::focus::FocusWithinIndicator` | component | 2 | bevy.FocusWithinIndicator (raea/plugins/bevy) |
 | `bevy_feathers::font_styles::InheritableFont` | component | 2 | bevy.InheritableFont (raea/plugins/bevy) |
 | `bevy_feathers::theme::InheritableThemeTextColor` | component | 2 | bevy.InheritableThemeTextColor (raea/plugins/bevy) |
-| `bevy_feathers::theme::ThemeBackgroundColor` | component | 1 | ThemeBackgroundColor (sdk/render/src/bevy3d/feathers/display.tsx) |
-| `bevy_feathers::theme::ThemeBorderColor` | component | 1 | ThemeBorderColor (sdk/render/src/bevy3d/feathers/display.tsx) |
-| `bevy_feathers::theme::ThemeTextColor` | component | 1 | ThemeTextColor (sdk/render/src/bevy3d/feathers/display.tsx) |
-| `bevy_feathers::theme::ThemedText` | component | 1 | ThemedText (sdk/render/src/bevy3d/feathers/theme.tsx) |
-| `bevy_feathers::theme::UiTheme` | resource | 1 | UiTheme (sdk/render/src/bevy3d/feathers/theme.tsx) |
+| `bevy_feathers::theme::ThemeBackgroundColor` | component | 2 | bevy.ThemeBackgroundColor (raea/plugins/bevy) |
+| `bevy_feathers::theme::ThemeBorderColor` | component | 2 | bevy.ThemeBorderColor (raea/plugins/bevy) |
+| `bevy_feathers::theme::ThemeTextColor` | component | 2 | bevy.ThemeTextColor (raea/plugins/bevy) |
+| `bevy_feathers::theme::ThemedText` | component | 2 | bevy.ThemedText (raea/plugins/bevy) |
+| `bevy_feathers::theme::UiTheme` | resource | 2 | bevy.UiTheme (raea/plugins/bevy) |
 | `bevy_flair_core::helper_components::text::TextDecoration` | component | 2 | flair.TextDecoration (raea/plugins/flair) |
 | `bevy_flair_core::helper_components::text::TextDecorationLine` | component | 2 | flair.TextDecorationLine (raea/plugins/flair) |
 | `bevy_flair_style::components::AttributeList` | component | 2 | flair.AttributeList (raea/plugins/flair) |
@@ -838,7 +838,7 @@ Reached (tiers 1-3): **1586**. The ratchet (`tools/sdk-coverage --check`, in too
 | `bevy_sprite::picking_backend::SpritePickingSettings` | resource | 2 | bevy.SpritePickingSettings (raea/plugins/bevy) |
 | `bevy_sprite::sprite::Anchor` | component | 2 | bevy.Anchor (raea/plugins/bevy) |
 | `bevy_sprite::sprite::Sprite` | component | 1 | Sprite (sdk/render/src/3d/sprite.tsx) |
-| `bevy_sprite::text2d::Text2d` | component | 1 | Text2d (sdk/render/src/bevy3d/ui.tsx) |
+| `bevy_sprite::text2d::Text2d` | component | 1 | Text2d (sdk/render/src/bevy3d/text2d.tsx) |
 | `bevy_sprite::text2d::Text2dShadow` | component | 1 | Text2dShadow (sdk/render/src/bevy3d/text2d.tsx) |
 | `bevy_sprite_render::mesh2d::color_material::ColorMaterial` | asset | 1 | Shape2D (sdk/render/src/3d/sprite.tsx) |
 | `bevy_sprite_render::mesh2d::material::MeshMaterial2d<bevy_smud::render::SmudMaterial>` | component | 2 | bevy.MeshMaterial2dSmudMaterial (raea/plugins/bevy) |
@@ -873,7 +873,7 @@ Reached (tiers 1-3): **1586**. The ratchet (`tools/sdk-coverage --check`, in too
 | `bevy_text::text::TextColor` | component | 2 | bevy.TextColor (raea/plugins/bevy) |
 | `bevy_text::text::TextFont` | component | 2 | bevy.TextFont (raea/plugins/bevy) |
 | `bevy_text::text::TextLayout` | component | 2 | bevy.TextLayout (raea/plugins/bevy) |
-| `bevy_text::text::TextSpan` | component | 1 | TextSpan (sdk/render/src/bevy3d/ui.tsx) |
+| `bevy_text::text::TextSpan` | component | 1 | TextSpan (sdk/render/src/bevy3d/text2d.tsx) |
 | `bevy_text::text::UnderlineColor` | component | 2 | bevy.UnderlineColor (raea/plugins/bevy) |
 | `bevy_time::delayed_commands::DelayedCommandQueue` | component | 2 | bevy.DelayedCommandQueue (raea/plugins/bevy) |
 | `bevy_time::time::Time<()>` | resource | 2 | bevy.Time (raea/plugins/bevy) |
@@ -938,7 +938,7 @@ Reached (tiers 1-3): **1586**. The ratchet (`tools/sdk-coverage --check`, in too
 | `bevy_tween::tween::TweenInterpolationValue` | component | 2 | tween.TweenInterpolationValue (raea/plugins/tween) |
 | `bevy_tween::tween::TweenPreviousValue` | component | 2 | tween.TweenPreviousValue (raea/plugins/tween) |
 | `bevy_tween::tween_event::EventEmittingTween` | component | 2 | tween.EventEmittingTween (raea/plugins/tween) |
-| `bevy_ui::UiScale` | resource | 1 | UiScale (sdk/render/src/bevy3d/ui-roots.tsx) |
+| `bevy_ui::UiScale` | resource | 2 | bevy.UiScale (raea/plugins/bevy) |
 | `bevy_ui::accessibility::AccessibleLabel` | component | 2 | bevy.AccessibleLabel (raea/plugins/bevy) |
 | `bevy_ui::auto_directional_navigation::AutoDirectionalNavigation` | component | 2 | bevy.AutoDirectionalNavigation (raea/plugins/bevy) |
 | `bevy_ui::experimental::ghost_hierarchy::GhostNode` | component | 2 | bevy.GhostNode (raea/plugins/bevy) |
@@ -968,7 +968,7 @@ Reached (tiers 1-3): **1586**. The ratchet (`tools/sdk-coverage --check`, in too
 | `bevy_ui::ui_node::IgnoreScroll` | component | 2 | bevy.IgnoreScroll (raea/plugins/bevy) |
 | `bevy_ui::ui_node::IsDefaultUiCamera` | component | 2 | bevy.IsDefaultUiCamera (raea/plugins/bevy) |
 | `bevy_ui::ui_node::LayoutConfig` | component | 2 | bevy.LayoutConfig (raea/plugins/bevy) |
-| `bevy_ui::ui_node::Node` | component | 1 | Node (sdk/render/src/bevy3d/ui.tsx) |
+| `bevy_ui::ui_node::Node` | component | 2 | bevy.Node (raea/plugins/bevy) |
 | `bevy_ui::ui_node::OuterColor` | component | 2 | bevy.OuterColor (raea/plugins/bevy) |
 | `bevy_ui::ui_node::Outline` | component | 2 | bevy.Outline (raea/plugins/bevy) |
 | `bevy_ui::ui_node::OverrideClip` | component | 2 | bevy.OverrideClip (raea/plugins/bevy) |
@@ -976,17 +976,17 @@ Reached (tiers 1-3): **1586**. The ratchet (`tools/sdk-coverage --check`, in too
 | `bevy_ui::ui_node::UiTargetCamera` | component | 2 | bevy.UiTargetCamera (raea/plugins/bevy) |
 | `bevy_ui::ui_node::ZIndex` | component | 2 | bevy.ZIndex (raea/plugins/bevy) |
 | `bevy_ui::ui_transform::UiGlobalTransform` | component | 2 | bevy.UiGlobalTransform (raea/plugins/bevy) |
-| `bevy_ui::ui_transform::UiTransform` | component | 1 | UiTransform (sdk/render/src/bevy3d/ui-transform.ts) |
+| `bevy_ui::ui_transform::UiTransform` | component | 2 | bevy.UiTransform (raea/plugins/bevy) |
 | `bevy_ui::widget::button::DeprecatedButton` | component | 2 | bevy.DeprecatedButton (raea/plugins/bevy) |
-| `bevy_ui::widget::image::ImageNode` | component | 1 | ImageNode (sdk/render/src/bevy3d/ui-image.tsx) |
+| `bevy_ui::widget::image::ImageNode` | component | 2 | bevy.ImageNode (raea/plugins/bevy) |
 | `bevy_ui::widget::image::ImageNodeSize` | component | 2 | bevy.ImageNodeSize (raea/plugins/bevy) |
 | `bevy_ui::widget::inline_image::InlineImage` | component | 2 | bevy.InlineImage (raea/plugins/bevy) |
 | `bevy_ui::widget::label::Label` | component | 2 | bevy.Label (raea/plugins/bevy) |
-| `bevy_ui::widget::text::Text` | component | 1 | Text (sdk/render/src/bevy3d/ui.tsx) |
+| `bevy_ui::widget::text::Text` | component | 2 | bevy.Text (raea/plugins/bevy) |
 | `bevy_ui::widget::text::TextNodeFlags` | component | 2 | bevy.TextNodeFlags (raea/plugins/bevy) |
-| `bevy_ui::widget::text::TextShadow` | component | 1 | TextShadow (sdk/render/src/bevy3d/ui.tsx) |
+| `bevy_ui::widget::text::TextShadow` | component | 2 | bevy.TextShadow (raea/plugins/bevy) |
 | `bevy_ui::widget::viewport::ViewportNode` | component | 2 | bevy.ViewportNode (raea/plugins/bevy) |
-| `bevy_ui_render::BoxShadowSamples` | component | 1 | BoxShadowSamples (sdk/render/src/bevy3d/ui-transform.ts) |
+| `bevy_ui_render::BoxShadowSamples` | component | 2 | bevy.BoxShadowSamples (raea/plugins/bevy) |
 | `bevy_ui_render::UiAntiAlias` | component | 2 | bevy.UiAntiAlias (raea/plugins/bevy) |
 | `bevy_ui_render::debug_overlay::GlobalUiDebugOptions` | resource | 2 | bevy.GlobalUiDebugOptions (raea/plugins/bevy) |
 | `bevy_ui_render::debug_overlay::UiDebugOptions` | component | 2 | bevy.UiDebugOptions (raea/plugins/bevy) |
@@ -1013,7 +1013,7 @@ Reached (tiers 1-3): **1586**. The ratchet (`tools/sdk-coverage --check`, in too
 | `bevy_ui_widgets::menu::MenuPopup` | component | 2 | bevy.MenuPopup (raea/plugins/bevy) |
 | `bevy_ui_widgets::modal::ModalDialog` | component | 2 | bevy.ModalDialog (raea/plugins/bevy) |
 | `bevy_ui_widgets::modal::ModalDialogBarrier` | component | 2 | bevy.ModalDialogBarrier (raea/plugins/bevy) |
-| `bevy_ui_widgets::popover::Popover` | component | 1 | Popover (sdk/render/src/bevy3d/ui-pick.ts) |
+| `bevy_ui_widgets::popover::Popover` | component | 2 | bevy.Popover (raea/plugins/bevy) |
 | `bevy_ui_widgets::radio::RadioButton` | component | 2 | bevy.RadioButton (raea/plugins/bevy) |
 | `bevy_ui_widgets::radio::RadioGroup` | component | 2 | bevy.RadioGroup (raea/plugins/bevy) |
 | `bevy_ui_widgets::scrollarea::ScrollArea` | component | 2 | bevy.ScrollArea (raea/plugins/bevy) |

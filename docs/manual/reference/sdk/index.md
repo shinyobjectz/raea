@@ -19,7 +19,7 @@ mirrors a Bevy type and has no comment of its own, the page shows Bevy's doc for
 - `raea` holds what nearly every composition needs: `Composition`, `registerRoot`, `Sequence`, `AbsoluteFill`,
   `useCurrentFrame`, `interpolate`, `spring`, `Video`, `Audio` and the word and song helpers.
 - The sub-paths follow Bevy's crates: `raea/camera`, `raea/light`, `raea/pbr`, `raea/mesh`, `raea/transform`,
-  `raea/post_process`, `raea/sprite`, `raea/ui` and the rest, so a Bevy example's imports map onto them.
+  `raea/post_process`, `raea/sprite` and the rest, so a Bevy example's imports map onto them.
 - `raea/3d` holds raea's scene layer: models, physics, splats, matchmoves and custom shader passes.
 - `raea/brief` holds the specs: `brief`, `script`, `taste` and `plan`.
 
@@ -79,15 +79,13 @@ Bevy's 3D: cameras, lights, materials, meshes and the frame after it's drawn.
 | [`raea/picking`](picking.md) | What the pointer is over: the nearest part under it, and the ray it casts. | 2 functions, 3 types |
 | [`raea/gizmos`](gizmos.md) | Lines drawn for looking: Bevy's gizmos and debug overlays. | 2 components, 1 function, 3 types |
 
-## 2D and UI
+## 2D
 
-Sprites and flat shapes, bevy_ui and Bevy's widgets.
+Sprites, flat shapes and text among them.
 
 | Import | What it's for | Exports |
 | --- | --- | --- |
-| [`raea/sprite`](sprite.md) | 2D pictures and flat shapes, drawn by Bevy's 2D renderer inside a Canvas3D. | 17 components, 1 class, 20 types |
-| [`raea/ui`](ui.md) | bevy_ui: Node and its layout fields, Text, images, scrolling, gradients and units. | 20 components, 1 hook, 12 functions, 30 values, 37 types |
-| [`raea/feathers`](feathers.md) | Bevy's feathers widgets: buttons, sliders, checkboxes, menus, inputs and colour pickers, in its dark theme. | 33 components, 2 hooks, 24 functions, 11 values, 27 types |
+| [`raea/sprite`](sprite.md) | 2D pictures and flat shapes, drawn by Bevy's 2D renderer inside a Canvas3D. | 19 components, 1 class, 23 types |
 
 ## Tools
 

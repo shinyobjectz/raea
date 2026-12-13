@@ -23,8 +23,6 @@ pub struct BevyPage {
     pub(crate) walk: Walk,
     /// the composition's surface, as the last sync found it
     pub(crate) surf: Option<Entity>,
-    /// the UiMaterial elements the last sync met: page id and spec (JSON)
-    pub(crate) ui_mats: Vec<(u64, String)>,
     /// `render --keys`: a sync leaves the page's key here (raea_core_wire::tree::key) and reads no video's frame
     pub keyed: Option<u64>,
     /// `render --keys`: the largest each clip was drawn, [w, h] in page px over the frames synced (infinite where
@@ -39,7 +37,7 @@ impl BevyPage {
         // they draw as it is
         let fonts = raea_io_home::home().join("engine/core/fonts");
         let page = raea_page::motion::BlitzPage::new_on(w, h, Some(&fonts), Some(raea_runtime_view::render_creation()))?;
-        Ok(BevyPage { page, w, h, dir: dir.to_path_buf(), slot: None, view: None, in_box: false, under: false, app_screens: Vec::new(), apps: Default::default(), walk: Walk::default(), surf: None, ui_mats: Vec::new(), keyed: None, drawn: HashMap::new() })
+        Ok(BevyPage { page, w, h, dir: dir.to_path_buf(), slot: None, view: None, in_box: false, under: false, app_screens: Vec::new(), apps: Default::default(), walk: Walk::default(), surf: None, keyed: None, drawn: HashMap::new() })
     }
 
     /// The page made to match the React tree in `react` (the composition's App's World). `holders`: the props elements
@@ -62,7 +60,6 @@ impl BevyPage {
         IN_SVG.with(|c| c.set(false));
         APP_SCREENS.with(|c| c.borrow_mut().clear());
         TEXTURE_SLOTS.with(|c| c.borrow_mut().clear());
-        UI_MATERIALS.with(|c| c.borrow_mut().clear());
         REFUSED.with(|c| c.borrow_mut().clear());
         self.walk.begin(self.w, self.h, brand, self.under);
         walk(react, surf, BODY, At::Str(""), &self.dir, holders, &mut self.walk, &mut videos, &mut screens);
@@ -98,7 +95,6 @@ impl BevyPage {
         }
         self.view = view;
         self.app_screens = APP_SCREENS.with(|c| std::mem::take(&mut *c.borrow_mut()));
-        self.ui_mats = UI_MATERIALS.with(|c| std::mem::take(&mut *c.borrow_mut()));
         crate::screen::retire(&mut self.apps, &self.app_screens);
         crate::screen::step_all(&mut self.apps, &self.app_screens, &self.dir);
         if key.is_some() {

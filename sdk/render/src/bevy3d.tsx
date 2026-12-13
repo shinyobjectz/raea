@@ -29,20 +29,5 @@ export { FogFalloff } from "./bevy3d/fog";
 export { Hdr } from "./bevy3d/core";
 // Lightmap (bevy_pbr::lightmap): a bake on a <Model>'s glTF meshes by name (docs/control.feature FC0a)
 export { Lightmap, type LightmapProps } from "./bevy3d/lightmap";
-// bevy_ui's Node, Text and TextSpan, and their values, drawn by the page
-export { Node, GhostNode, Text, TextSpan, TextShadow, Text2d, FontVariationTag, type NodeProps, type TextProps, type TextStyleProps, type TextRunProps, type Text2dProps } from "./bevy3d/ui";
-export { UiScale, Viewport, UiTargetCamera, type UiScaleProps, type ViewportProps, type UiTargetCameraProps } from "./bevy3d/ui-roots";
-export { UiTexture, targetImage } from "./bevy3d/ui-texture";
-export { EditableText, type EditableTextProps, type TextCursorStyle } from "./bevy3d/ui-edit";
-export { ImageNode, InlineImage, ImagePlugin, TextureAtlasLayout, type TextureSlicer, type SliceScaleMode, type ImageNodeProps } from "./bevy3d/ui-image";
-export { px, percent, vw, vh, vmin, vmax, auto, UiRect, BorderRadius, CornerRadius, Overflow, OverflowClipMargin, type Val } from "./bevy3d/ui-val";
-export { LinearGradient, RadialGradient, ConicGradient, ColorStop, AngularColorStop, UiPosition, type Gradient, type RadialGradientShape, type InterpolationColorSpace } from "./bevy3d/ui-gradient";
-export { GridTrack, RepeatedGridTrack, GridPlacement, type GridTrackRepetition, type GridAutoFlow, type MinTrackSizingFunction, type MaxTrackSizingFunction } from "./bevy3d/ui-grid";
-export { Rot2, Val2, UiTransform, BoxShadow, BoxShadowSamples, type ShadowStyle } from "./bevy3d/ui-transform";
-export { MaterialNode, type MaterialNodeProps } from "./bevy3d/ui-material";
-export type { Popover, PopoverPlacement } from "./bevy3d/ui-pick";
-export { FontFeatureTag, FontWidth } from "./bevy3d/ui-features";
-export { GlobalUiDebugOptions, type UiDebugOptions } from "./bevy3d/ui-debug";
-export type { IgnoreScroll } from "./bevy3d/ui-scroll";
-export { Scrollbar, ScrollbarThumb, type ScrollbarProps, type ScrollbarThumbProps, type ControlOrientation } from "./bevy3d/ui-scrollbar";
-export { FontAtlasSet, type FontAtlas, FontCx, FontSource, type GenericFontFamily } from "./bevy3d/ui-font";
+// bevy_sprite's Text2d and its TextSpan runs, a 2D part of a Canvas3D
+export { Text2d, TextSpan, type Text2dProps, type Text2dShadow, type TextSpanProps, type TextStyleProps, type TextRunProps } from "./bevy3d/text2d";

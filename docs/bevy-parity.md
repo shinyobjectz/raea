@@ -4,10 +4,11 @@ Bevy v0.20.0's examples against their raea TSX ports (docs/control.feature FC0a)
 don't edit. An example passes when every probed frame passes pixels (SSIM 0.98 and no 32 px tile off by more than 24 of 255) and cost (batch keys and
 frame time at most 1.25x the example's). Wall time is one machine's, measured in the same run.
 
-Examples: **438**, ported **155**, passing **155**, excluded **17** (docs/bevy-parity/excluded.tsv), left **266**.
+Examples: **438**, ported **81**, passing **81**, excluded **82** (docs/bevy-parity/excluded.tsv), left **275**.
 
-raea's frame ms is its update's plus the time React takes to step a frame for its 3D (step), which the example
-doesn't pay.
+Frame ms on both sides is the probe's (engine/systems/parity): the median update after the App's first five, so
+neither side's load or screenshot readback counts. raea's is its update's plus the time React takes to step a
+frame for its 3D (step), which the example doesn't pay.
 
 | example | frame | ssim | worst tile | batch keys (bevy / raea) | entities (bevy / raea) | meshes (bevy / raea) | materials (bevy / raea) | frame ms (bevy / raea = update + step) | pass | why |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---|---|
@@ -78,83 +79,7 @@ doesn't pay.
 | 3d/mesh_ray_cast | 900 | 0.999766 | 1 | 1 / 1 | 447 / 801 | 6 / 8 | 2 / 2 | 1.805 / 1.146 = 1.146 + 0 | yes |  |
 | 3d/lightmaps | 10 | 1.000000 | 0 | 6 / 6 | 453 / 543 | 11 / 13 | 6 / 10 | 2.099 / 2.391 = 2.391 + 0 | yes |  |
 | 3d/lightmaps | 5 | 1.000000 | 0 | 6 / 6 | 453 / 543 | 11 / 13 | 6 / 10 | 42.641 / 2.697 = 2.697 + 0 | yes |  |
-| ui/styling/transparency_ui | 10 | 0.999725 | 3 | 0 / 0 | 445 / 529 | 5 / 7 | 1 / 1 | 1.536 / 0.803 = 0.803 + 0 | yes |  |
-| ui/styling/transparency_ui | 5 | 0.999725 | 3 | 0 / 0 | 445 / 529 | 5 / 7 | 1 / 1 | 33.124 / 2.228 = 2.228 + 0 | yes |  |
-| ui/layout/fixed_node | 10 | 1.000000 | 0 | 0 / 0 | 444 / 529 | 5 / 7 | 1 / 1 | 2.108 / 0.862 = 0.862 + 0 | yes |  |
-| ui/layout/fixed_node | 5 | 1.000000 | 0 | 0 / 0 | 444 / 529 | 5 / 7 | 1 / 1 | 37.732 / 2.223 = 2.223 + 0 | yes |  |
-| ui/images/image_node | 10 | 0.999965 | 0 | 0 / 0 | 442 / 529 | 5 / 7 | 1 / 1 | 1.575 / 1.398 = 1.398 + 0 | yes |  |
-| ui/images/image_node | 5 | 0.999965 | 0 | 0 / 0 | 442 / 529 | 5 / 7 | 1 / 1 | 36.794 / 2.38 = 2.38 + 0 | yes |  |
-| ui/text/font_weights | 10 | 0.991888 | 17 | 0 / 0 | 454 / 529 | 5 / 7 | 1 / 1 | 1.958 / 1.263 = 1.263 + 0 | yes |  |
-| ui/text/font_weights | 5 | 0.991888 | 17 | 0 / 0 | 454 / 529 | 5 / 7 | 1 / 1 | 39.935 / 3.034 = 3.034 + 0 | yes |  |
-| ui/text/font_variations | 10 | 0.994047 | 20 | 0 / 0 | 452 / 529 | 5 / 7 | 1 / 1 | 1.787 / 0.883 = 0.883 + 0 | yes |  |
-| ui/text/font_variations | 5 | 0.994047 | 20 | 0 / 0 | 452 / 529 | 5 / 7 | 1 / 1 | 42.782 / 2.438 = 2.438 + 0 | yes |  |
-| ui/text/text_background_colors | 10 | 0.998935 | 6 | 0 / 0 | 505 / 529 | 5 / 7 | 1 / 1 | 1.602 / 1.166 = 1.166 + 0 | yes |  |
-| ui/text/text_background_colors | 5 | 0.998935 | 6 | 0 / 0 | 505 / 529 | 5 / 7 | 1 / 1 | 38.74 / 2.435 = 2.435 + 0 | yes |  |
-| ui/text/strikethrough_and_underline | 10 | 0.990854 | 15 | 0 / 0 | 454 / 529 | 5 / 7 | 1 / 1 | 1.787 / 0.874 = 0.874 + 0 | yes |  |
-| ui/text/strikethrough_and_underline | 5 | 0.990854 | 15 | 0 / 0 | 454 / 529 | 5 / 7 | 1 / 1 | 43.937 / 2.378 = 2.378 + 0 | yes |  |
-| ui/scroll_and_overflow/overflow | 10 | 0.998778 | 4 | 0 / 0 | 461 / 529 | 5 / 7 | 1 / 1 | 1.981 / 1.326 = 1.326 + 0 | yes |  |
-| ui/scroll_and_overflow/overflow | 5 | 0.998778 | 4 | 0 / 0 | 461 / 529 | 5 / 7 | 1 / 1 | 38.475 / 2.342 = 2.342 + 0 | yes |  |
-| ui/images/ui_texture_atlas | 10 | 0.999781 | 5 | 0 / 0 | 445 / 529 | 5 / 7 | 1 / 1 | 1.724 / 1.193 = 1.193 + 0 | yes |  |
-| ui/images/ui_texture_atlas | 5 | 0.999781 | 5 | 0 / 0 | 445 / 529 | 5 / 7 | 1 / 1 | 39.872 / 2.759 = 2.759 + 0 | yes |  |
-| ui/layout/flex_layout | 10 | 0.992175 | 8 | 0 / 0 | 602 / 529 | 5 / 7 | 1 / 1 | 22.579 / 1.108 = 1.108 + 0 | yes |  |
-| ui/scroll_and_overflow/overflow_clip_margin | 10 | 0.997330 | 7 | 0 / 0 | 465 / 529 | 5 / 7 | 1 / 1 | 21.59 / 0.867 = 0.867 + 0 | yes |  |
-| ui/images/ui_texture_slice | 10 | 0.998933 | 8 | 0 / 0 | 447 / 529 | 5 / 7 | 1 / 1 | 21.761 / 0.952 = 0.952 + 0 | yes |  |
-| ui/images/ui_texture_slice_flip_and_tile | 10 | 1.000000 | 0 | 0 / 0 | 461 / 529 | 5 / 7 | 1 / 1 | 22.741 / 0.951 = 0.951 + 0 | yes |  |
-| ui/images/ui_texture_atlas_slice | 10 | 0.990805 | 16 | 0 / 0 | 447 / 529 | 5 / 7 | 1 / 1 | 23.317 / 1.339 = 1.339 + 0 | yes |  |
-| ui/widgets/button | 10 | 0.999667 | 8 | 0 / 0 | 444 / 529 | 5 / 7 | 1 / 1 | 22.301 / 1.025 = 1.025 + 0 | yes |  |
-| ui/text/letter_spacing | 10 | 0.996228 | 13 | 0 / 0 | 455 / 529 | 5 / 7 | 1 / 1 | 22.744 / 1.057 = 1.057 + 0 | yes |  |
-| ui/styling/borders | 10 | 0.993389 | 9 | 0 / 0 | 591 / 529 | 5 / 7 | 1 / 1 | 23.195 / 0.875 = 0.875 + 0 | yes |  |
-| ui/window_fallthrough | 10 | 0.992226 | 16 | 0 / 0 | 441 / 529 | 5 / 7 | 1 / 1 | 21.34 / 0.878 = 0.878 + 0 | yes |  |
-| ui/text/inline_image | 10 | 0.998400 | 7 | 0 / 0 | 446 / 529 | 5 / 7 | 1 / 1 | 21.693 / 0.914 = 0.914 + 0 | yes |  |
-| ui/layout/z_index | 10 | 1.000000 | 0 | 0 / 0 | 447 / 529 | 5 / 7 | 1 / 1 | 20.365 / 0.889 = 0.889 + 0 | yes |  |
-| ui/styling/stacked_gradients | 10 | 0.994550 | 1 | 0 / 0 | 442 / 529 | 5 / 7 | 1 / 1 | 23.415 / 0.859 = 0.859 + 0 | yes |  |
-| ui/styling/gradients | 10 | 0.990467 | 13 | 0 / 0 | 553 / 529 | 5 / 7 | 1 / 1 | 22.679 / 1.166 = 1.166 + 0 | yes |  |
-| ui/text/generic_font_families | 10 | 0.990143 | 19 | 0 / 0 | 457 / 529 | 5 / 7 | 1 / 1 | 22.251 / 1.174 = 1.174 + 0 | yes |  |
-| ui/layout/ghost_nodes | 10 | 0.998540 | 9 | 0 / 0 | 455 / 529 | 5 / 7 | 1 / 1 | 22.461 / 0.857 = 0.857 + 0 | yes |  |
-| ui/relative_cursor_position | 10 | 0.999899 | 2 | 0 / 0 | 443 / 529 | 5 / 7 | 1 / 1 | 21.207 / 0.981 = 0.981 + 0 | yes |  |
-| ui/ui_target_camera | 10 | 0.998726 | 7 | 0 / 0 | 452 / 529 | 5 / 7 | 1 / 1 | 23.499 / 0.995 = 0.995 + 0 | yes |  |
-| ui/text/text_wrap_debug | 10 | 0.985334 | 15 | 0 / 0 | 589 / 529 | 5 / 7 | 1 / 1 | 22.043 / 0.825 = 0.825 + 0 | yes |  |
-| ui/layout/grid | 10 | 0.994691 | 14 | 0 / 0 | 482 / 529 | 5 / 7 | 1 / 1 | 21.059 / 0.756 = 0.756 + 0 | yes |  |
-| ui/ui_scaling | 10 | 0.999855 | 5 | 0 / 0 | 446 / 529 | 5 / 7 | 1 / 1 | 20.629 / 0.873 = 0.873 + 0 | yes |  |
-| ui/layout/anchor_layout | 10 | 0.997324 | 9 | 0 / 0 | 468 / 529 | 5 / 7 | 1 / 1 | 21.741 / 1.819 = 1.819 + 0 | yes |  |
-| ui/layout/size_constraints | 10 | 0.991720 | 19 | 0 / 0 | 608 / 529 | 5 / 7 | 1 / 1 | 24.024 / 1.037 = 1.037 + 0 | yes |  |
-| ui/scroll_and_overflow/overflow_transform | 10 | 0.995426 | 12 | 0 / 0 | 447 / 529 | 5 / 7 | 1 / 1 | 22.744 / 1.289 = 1.289 + 0 | yes |  |
-| ui/text/text | 10 | 0.990695 | 8 | 0 / 0 | 459 / 529 | 5 / 7 | 1 / 1 | 22.03 / 0.955 = 0.955 + 0 | yes |  |
-| ui/text/text_debug | 10 | 0.983961 | 18 | 0 / 0 | 458 / 529 | 5 / 7 | 1 / 1 | 23.412 / 1.29 = 1.29 + 0 | yes |  |
-| ui/ui_transform | 10 | 0.999110 | 6 | 0 / 0 | 463 / 529 | 5 / 7 | 1 / 1 | 24.01 / 1.059 = 1.059 + 0 | yes |  |
-| ui/scroll_and_overflow/scroll | 10 | 0.997043 | 14 | 0 / 0 | 1988 / 529 | 5 / 7 | 1 / 1 | 27.679 / 1.934 = 1.934 + 0 | yes |  |
-| ui/scroll_and_overflow/drag_to_scroll | 10 | 0.999993 | 1 | 0 / 0 | 7644 / 529 | 5 / 7 | 1 / 1 | 21.197 / 1.006 = 1.006 + 0 | yes |  |
-| ui/scroll_and_overflow/scrollbars | 10 | 0.994530 | 21 | 0 / 0 | 462 / 529 | 5 / 7 | 1 / 1 | 20.574 / 0.943 = 0.943 + 0 | yes |  |
-| ui/scroll_and_overflow/overflow_debug | 10 | 0.996609 | 9 | 0 / 0 | 463 / 529 | 5 / 7 | 1 / 1 | 21.001 / 0.919 = 0.919 + 0 | yes |  |
-| ui/text/font_query | 10 | 0.993893 | 19 | 0 / 0 | 467 / 529 | 5 / 7 | 1 / 1 | 20.181 / 1.02 = 1.02 + 0 | yes |  |
-| ui/images/image_node_resizing | 10 | 0.998153 | 8 | 0 / 0 | 455 / 529 | 5 / 7 | 1 / 1 | 19.11 / 0.829 = 0.829 + 0 | yes |  |
-| ui/render_ui_to_texture | 10 | 0.999986 | 1 | 1 / 1 | 450 / 532 | 6 / 8 | 2 / 2 | 21.802 / 0.812 = 0.812 + 0 | yes |  |
-| ui/ui_drag_and_drop | 10 | 0.999036 | 3 | 0 / 0 | 1241 / 529 | 5 / 7 | 1 / 1 | 18.839 / 0.882 = 0.882 + 0 | yes |  |
-| ui/navigation/directional_navigation | 10 | 0.998119 | 8 | 0 / 0 | 471 / 529 | 5 / 7 | 1 / 1 | 19.224 / 0.731 = 0.731 + 0 | yes |  |
-| ui/navigation/directional_navigation_overrides | 10 | 0.996079 | 10 | 0 / 0 | 564 / 529 | 5 / 7 | 1 / 1 | 21.572 / 0.689 = 0.689 + 0 | yes |  |
-| ui/widgets/headless_tabs | 10 | 0.992422 | 11 | 0 / 0 | 478 / 529 | 5 / 7 | 1 / 1 | 20.922 / 0.935 = 0.935 + 0 | yes |  |
-| ui/widgets/tab_navigation | 10 | 0.997861 | 4 | 0 / 0 | 500 / 529 | 5 / 7 | 1 / 1 | 20.916 / 1.124 = 1.124 + 0 | yes |  |
-| ui/widgets/viewport_node | 10 | 0.999871 | 0 | 1 / 1 | 446 / 534 | 6 / 8 | 2 / 2 | 23.169 / 1.097 = 1.097 + 0 | yes |  |
-| ui/widgets/vertical_slider | 10 | 0.999004 | 11 | 0 / 0 | 459 / 529 | 5 / 7 | 1 / 1 | 21.533 / 0.821 = 0.821 + 0 | yes |  |
-| ui/widgets/virtual_keyboard | 10 | 0.993705 | 13 | 0 / 0 | 646 / 529 | 5 / 7 | 1 / 1 | 21.26 / 0.861 = 0.861 + 0 | yes |  |
-| ui/widgets/standard_widgets_observers | 10 | 0.998736 | 14 | 0 / 0 | 473 / 529 | 5 / 7 | 1 / 1 | 21.411 / 1.014 = 1.014 + 0 | yes |  |
-| ui/widgets/standard_widgets | 10 | 0.994691 | 17 | 0 / 0 | 487 / 529 | 5 / 7 | 1 / 1 | 22.415 / 0.806 = 0.806 + 0 | yes |  |
-| ui/widgets/feathers_counter | 10 | 0.999941 | 1 | 0 / 0 | 493 / 529 | 5 / 7 | 1 / 1 | 20.977 / 0.774 = 0.774 + 0 | yes |  |
-| ui/widgets/feathers_number_input | 10 | 0.997483 | 6 | 0 / 0 | 972 / 529 | 5 / 7 | 1 / 1 | 22.791 / 0.74 = 0.74 + 0 | yes |  |
-| ui/widgets/feathers_gallery | 10 | 0.995606 | 9 | 0 / 0 | 1060 / 529 | 5 / 7 | 1 / 1 | 26.187 / 0.76 = 0.76 + 0 | yes |  |
-| ui/styling/box_shadow | 10 | 0.998804 | 6 | 0 / 0 | 667 / 529 | 5 / 7 | 1 / 1 | 22.737 / 0.937 = 0.937 + 0 | yes |  |
-| ui/text/editable_text_filter | 10 | 1.000000 | 0 | 0 / 0 | 442 / 529 | 5 / 7 | 1 / 1 | 20.622 / 0.807 = 0.807 + 0 | yes |  |
-| ui/text/ime_support | 10 | 0.998220 | 12 | 0 / 0 | 446 / 529 | 5 / 7 | 1 / 1 | 20.831 / 1.264 = 1.264 + 0 | yes |  |
-| ui/text/multiline_text_input | 10 | 0.998036 | 6 | 0 / 0 | 487 / 529 | 5 / 7 | 1 / 1 | 21.97 / 0.775 = 0.775 + 0 | yes |  |
-| ui/text/multiple_text_inputs | 10 | 0.992332 | 12 | 0 / 0 | 517 / 529 | 5 / 7 | 1 / 1 | 21.34 / 1.181 = 1.181 + 0 | yes |  |
-| ui/text/text_input | 10 | 0.999094 | 12 | 0 / 0 | 448 / 529 | 5 / 7 | 1 / 1 | 20.762 / 1.013 = 1.013 + 0 | yes |  |
-| ui/ui_material | 10 | 0.999993 | 0 | 0 / 0 | 446 / 531 | 5 / 7 | 1 / 1 | 20.788 / 0.873 = 0.873 + 0 | yes |  |
-| ui/text/system_fonts | 10 | 0.987943 | 18 | 0 / 0 | 1992 / 529 | 5 / 7 | 1 / 1 | 74.028 / 0.796 = 0.796 + 0 | yes |  |
-| ui/text/font_atlas_debug | 10 | 0.999660 | 6 | 0 / 0 | 445 / 529 | 5 / 7 | 1 / 1 | 20.458 / 1.63 = 1.63 + 0 | yes |  |
 | 3d/two_passes | 10 | 0.999026 | 0 | 2 / 2 | 444 / 534 | 7 / 9 | 3 / 3 | 25.584 / 2.446 = 2.446 + 0 | yes |  |
-| 3d/split_screen | 10 | 0.998978 | 5 | 2 / 2 | 546 / 566 | 7 / 9 | 3 / 3 | 28.303 / 3.995 = 3.995 + 0 | yes |  |
-| camera/2d_on_ui | 5 | 0.997344 | 10 | 0 / 0 | 444 / 531 | 5 / 7 | 1 / 1 | 39.748 / 4.764 = 4.764 + 0 | yes |  |
-| camera/2d_on_ui | 60 | 0.997496 | 10 | 0 / 0 | 444 / 531 | 5 / 7 | 1 / 1 | 1.129 / 0.82 = 0.82 + 0 | yes |  |
 | gltf/load_gltf | 5 | 0.999727 | 2 | 6 / 6 | 455 / 546 | 11 / 13 | 7 / 7 | 44.041 / 2.96 = 2.96 + 0 | yes |  |
 | gltf/load_gltf | 60 | 0.999705 | 2 | 6 / 6 | 455 / 546 | 11 / 13 | 7 / 7 | 2.418 / 1.361 = 1.361 + 0 | yes |  |
 | gltf/gltf_skinned_mesh | 10 | 1.000000 | 0 | 1 / 1 | 446 / 537 | 6 / 8 | 2 / 2 | 25.228 / 2.467 = 2.467 + 0 | yes |  |
@@ -206,9 +131,6 @@ doesn't pay.
 | shader_advanced/custom_post_processing | 60 | 0.999954 | 0 | 1 / 1 | 443 / 533 | 6 / 8 | 2 / 2 | 1.792 / 0.682 = 0.682 + 0 | yes |  |
 | shader_advanced/custom_vertex_attribute | 10 | 1.000000 | 0 | 0 / 0 | 447 / 534 | 6 / 8 | 1 / 2 | 2.623 / 1.395 = 1.395 + 0 | yes |  |
 | shader_advanced/custom_vertex_attribute | 5 | 1.000000 | 0 | 0 / 0 | 447 / 534 | 6 / 8 | 1 / 2 | 41.307 / 2.741 = 2.741 + 0 | yes |  |
-| shader_advanced/fullscreen_material | 10 | 0.999748 | 6 | 1 / 1 | 444 / 533 | 6 / 8 | 2 / 2 | 25.209 / 0.998 = 0.998 + 0 | yes |  |
-| shader_advanced/fullscreen_material | 30 | 0.999749 | 6 | 1 / 1 | 444 / 533 | 6 / 8 | 2 / 2 | 1.753 / 0.796 = 0.796 + 0 | yes |  |
-| shader_advanced/fullscreen_material | 60 | 0.999749 | 6 | 1 / 1 | 444 / 533 | 6 / 8 | 2 / 2 | 1.349 / 0.784 = 0.784 + 0 | yes |  |
 | shader_advanced/custom_render_phase | 10 | 1.000000 | 0 | 3 / 3 | 445 / 539 | 8 / 10 | 4 / 4 | 2.677 / 1.654 = 1.654 + 0 | yes |  |
 | shader_advanced/custom_render_phase | 5 | 1.000000 | 0 | 3 / 3 | 445 / 539 | 8 / 10 | 4 / 4 | 47.441 / 3.488 = 3.488 + 0 | yes |  |
 | shader_advanced/custom_shader_instancing | 10 | 1.000000 | 0 | 0 / 0 | 442 / 533 | 6 / 8 | 1 / 1 | 1.826 / 1.319 = 1.319 + 0 | yes |  |
@@ -226,10 +148,6 @@ doesn't pay.
 | shader_advanced/mesh_shader_intro | 300 | 1.000000 | 0 | 1 / 1 | 442 / 534 | 6 / 8 | 2 / 2 | 2.192 / 1.224 = 1.224 + 0 | yes |  |
 | shader_advanced/mesh_shader_intro | 5 | 1.000000 | 0 | 1 / 1 | 442 / 534 | 6 / 8 | 2 / 2 | 40.992 / 3.5 = 3.5 + 0 | yes |  |
 | shader_advanced/mesh_shader_intro | 60 | 1.000000 | 0 | 1 / 1 | 442 / 534 | 6 / 8 | 2 / 2 | 2.051 / 1.225 = 1.225 + 0 | yes |  |
-| shader_advanced/render_depth_to_texture | 10 | 0.999617 | 6 | 1 / 1 | 452 / 543 | 7 / 9 | 2 / 3 | 2.556 / 2.514 = 2.514 + 0 | yes |  |
-| shader_advanced/render_depth_to_texture | 30 | 0.999617 | 6 | 1 / 1 | 452 / 543 | 7 / 9 | 2 / 3 | 1.842 / 1.461 = 1.461 + 0 | yes |  |
-| shader_advanced/render_depth_to_texture | 5 | 0.999617 | 6 | 1 / 1 | 452 / 543 | 7 / 9 | 2 / 3 | 46.357 / 3.11 = 3.11 + 0 | yes |  |
-| shader_advanced/render_depth_to_texture | 60 | 0.999617 | 6 | 1 / 1 | 452 / 543 | 7 / 9 | 2 / 3 | 1.801 / 1.236 = 1.236 + 0 | yes |  |
 | shader_advanced/specialized_mesh_pipeline | 10 | 1.000000 | 0 | 0 / 0 | 445 / 538 | 9 / 9 | 1 / 1 | 2.172 / 1.067 = 1.067 + 0 | yes |  |
 | shader_advanced/specialized_mesh_pipeline | 5 | 1.000000 | 0 | 0 / 0 | 445 / 538 | 9 / 9 | 1 / 1 | 39.37 / 2.608 = 2.608 + 0 | yes |  |
 | shader_advanced/texture_binding_array | 10 | 1.000000 | 0 | 0 / 0 | 447 / 535 | 6 / 8 | 1 / 2 | 1.886 / 1.076 = 1.076 + 0 | yes |  |
@@ -252,15 +170,6 @@ doesn't pay.
 | 2d/mesh2d_alpha_mode | 10 | 1.000000 | 0 | 0 / 0 | 446 / 536 | 6 / 13 | 1 / 1 | 2.964 / 2.391 = 2.391 + 0 | yes |  |
 | 2d/mesh2d_alpha_mode | 5 | 1.000000 | 0 | 0 / 0 | 446 / 536 | 6 / 13 | 1 / 1 | 45.605 / 3.875 = 3.875 + 0 | yes |  |
 | 2d/mesh2d_vertex_color_texture | 10 | 1.000000 | 0 | 0 / 0 | 442 / 532 | 6 / 9 | 1 / 1 | 25.697 / 2.621 = 2.621 + 0 | yes |  |
-| 2d/mesh2d_repeated_texture | 10 | 0.999749 | 6 | 0 / 0 | 437 / 533 | 8 / 10 | 1 / 1 | 18.705 / 1.848 = 1.848 + 0 | yes |  |
-| 2d/sprite_scale | 10 | 0.992293 | 11 | 0 / 0 | 486 / 553 | 5 / 7 | 1 / 1 | 24.227 / 1.982 = 1.982 + 0 | yes |  |
-| 2d/sprite_scale | 60 | 0.992293 | 11 | 0 / 0 | 486 / 553 | 5 / 7 | 1 / 1 | 1.751 / 1.391 = 1.391 + 0 | yes |  |
-| 2d/sprite_slice | 10 | 0.997293 | 11 | 0 / 0 | 464 / 542 | 5 / 7 | 1 / 1 | 24.925 / 1.495 = 1.495 + 0 | yes |  |
-| shader/pipeline_constants | 10 | 0.999666 | 2 | 0 / 0 | 452 / 535 | 6 / 10 | 1 / 1 | 26.406 / 1.819 = 1.819 + 0 | yes |  |
-| 2d/2d_shapes | 10 | 0.999866 | 6 | 0 / 0 | 530 / 552 | 27 / 29 | 1 / 1 | 2.158 / 1.279 = 1.279 + 0 | yes |  |
-| 2d/2d_shapes | 5 | 0.999866 | 6 | 0 / 0 | 530 / 552 | 27 / 29 | 1 / 1 | 55.532 / 2.607 = 2.607 + 0 | yes |  |
-| 2d/rotation | 10 | 0.999751 | 5 | 0 / 0 | 446 / 535 | 5 / 7 | 1 / 1 | 21.618 / 1.46 = 1.46 + 0 | yes |  |
-| 2d/rotation | 60 | 0.999751 | 5 | 0 / 0 | 446 / 535 | 5 / 7 | 1 / 1 | 1.053 / 0.712 = 0.712 + 0 | yes |  |
 | 2d/text2d | 10 | 1.000000 | 0 | 0 / 0 | 461 / 552 | 5 / 10 | 1 / 1 | 20.82 / 1.394 = 1.394 + 0 | yes |  |
 | 2d/text2d | 60 | 1.000000 | 0 | 0 / 0 | 461 / 552 | 5 / 10 | 1 / 1 | 1.055 / 0.751 = 0.751 + 0 | yes |  |
 | 2d/texture_atlas | 10 | 0.998551 | 14 | 0 / 0 | 457 / 544 | 5 / 7 | 1 / 1 | 27.71 / 1.438 = 1.438 + 0 | yes |  |
@@ -287,3 +196,68 @@ doesn't pay.
 | window/resizing | (a test) the OS resizing the window: window-manager-only |
 | window/minimizing | (a test) the OS minimizing the window: window-manager-only |
 | window/desktop_request_redraw | (a test) the OS asking for redraws: window-manager-only |
+| camera/2d_on_ui | bevy_ui authoring: raea's SDK has none (a page is HTML, drawn by the page runtime) |
+| ui/images/image_node | bevy_ui authoring: raea's SDK has none (a page is HTML, drawn by the page runtime) |
+| ui/images/image_node_resizing | bevy_ui authoring: raea's SDK has none (a page is HTML, drawn by the page runtime) |
+| ui/images/ui_texture_atlas | bevy_ui authoring: raea's SDK has none (a page is HTML, drawn by the page runtime) |
+| ui/images/ui_texture_atlas_slice | bevy_ui authoring: raea's SDK has none (a page is HTML, drawn by the page runtime) |
+| ui/images/ui_texture_slice | bevy_ui authoring: raea's SDK has none (a page is HTML, drawn by the page runtime) |
+| ui/images/ui_texture_slice_flip_and_tile | bevy_ui authoring: raea's SDK has none (a page is HTML, drawn by the page runtime) |
+| ui/layout/anchor_layout | bevy_ui authoring: raea's SDK has none (a page is HTML, drawn by the page runtime) |
+| ui/layout/fixed_node | bevy_ui authoring: raea's SDK has none (a page is HTML, drawn by the page runtime) |
+| ui/layout/flex_layout | bevy_ui authoring: raea's SDK has none (a page is HTML, drawn by the page runtime) |
+| ui/layout/ghost_nodes | bevy_ui authoring: raea's SDK has none (a page is HTML, drawn by the page runtime) |
+| ui/layout/grid | bevy_ui authoring: raea's SDK has none (a page is HTML, drawn by the page runtime) |
+| ui/layout/size_constraints | bevy_ui authoring: raea's SDK has none (a page is HTML, drawn by the page runtime) |
+| ui/layout/z_index | bevy_ui authoring: raea's SDK has none (a page is HTML, drawn by the page runtime) |
+| ui/navigation/directional_navigation | bevy_ui authoring: raea's SDK has none (a page is HTML, drawn by the page runtime) |
+| ui/navigation/directional_navigation_overrides | bevy_ui authoring: raea's SDK has none (a page is HTML, drawn by the page runtime) |
+| ui/relative_cursor_position | bevy_ui authoring: raea's SDK has none (a page is HTML, drawn by the page runtime) |
+| ui/render_ui_to_texture | bevy_ui authoring: raea's SDK has none (a page is HTML, drawn by the page runtime) |
+| ui/scroll_and_overflow/drag_to_scroll | bevy_ui authoring: raea's SDK has none (a page is HTML, drawn by the page runtime) |
+| ui/scroll_and_overflow/overflow | bevy_ui authoring: raea's SDK has none (a page is HTML, drawn by the page runtime) |
+| ui/scroll_and_overflow/overflow_clip_margin | bevy_ui authoring: raea's SDK has none (a page is HTML, drawn by the page runtime) |
+| ui/scroll_and_overflow/overflow_debug | bevy_ui authoring: raea's SDK has none (a page is HTML, drawn by the page runtime) |
+| ui/scroll_and_overflow/overflow_transform | bevy_ui authoring: raea's SDK has none (a page is HTML, drawn by the page runtime) |
+| ui/scroll_and_overflow/scroll | bevy_ui authoring: raea's SDK has none (a page is HTML, drawn by the page runtime) |
+| ui/scroll_and_overflow/scrollbars | bevy_ui authoring: raea's SDK has none (a page is HTML, drawn by the page runtime) |
+| ui/styling/borders | bevy_ui authoring: raea's SDK has none (a page is HTML, drawn by the page runtime) |
+| ui/styling/box_shadow | bevy_ui authoring: raea's SDK has none (a page is HTML, drawn by the page runtime) |
+| ui/styling/gradients | bevy_ui authoring: raea's SDK has none (a page is HTML, drawn by the page runtime) |
+| ui/styling/stacked_gradients | bevy_ui authoring: raea's SDK has none (a page is HTML, drawn by the page runtime) |
+| ui/styling/transparency_ui | bevy_ui authoring: raea's SDK has none (a page is HTML, drawn by the page runtime) |
+| ui/text/editable_text_filter | bevy_ui authoring: raea's SDK has none (a page is HTML, drawn by the page runtime) |
+| ui/text/font_atlas_debug | bevy_ui authoring: raea's SDK has none (a page is HTML, drawn by the page runtime) |
+| ui/text/font_query | bevy_ui authoring: raea's SDK has none (a page is HTML, drawn by the page runtime) |
+| ui/text/font_variations | bevy_ui authoring: raea's SDK has none (a page is HTML, drawn by the page runtime) |
+| ui/text/font_weights | bevy_ui authoring: raea's SDK has none (a page is HTML, drawn by the page runtime) |
+| ui/text/generic_font_families | bevy_ui authoring: raea's SDK has none (a page is HTML, drawn by the page runtime) |
+| ui/text/ime_support | bevy_ui authoring: raea's SDK has none (a page is HTML, drawn by the page runtime) |
+| ui/text/inline_image | bevy_ui authoring: raea's SDK has none (a page is HTML, drawn by the page runtime) |
+| ui/text/letter_spacing | bevy_ui authoring: raea's SDK has none (a page is HTML, drawn by the page runtime) |
+| ui/text/multiline_text_input | bevy_ui authoring: raea's SDK has none (a page is HTML, drawn by the page runtime) |
+| ui/text/multiple_text_inputs | bevy_ui authoring: raea's SDK has none (a page is HTML, drawn by the page runtime) |
+| ui/text/strikethrough_and_underline | bevy_ui authoring: raea's SDK has none (a page is HTML, drawn by the page runtime) |
+| ui/text/system_fonts | bevy_ui authoring: raea's SDK has none (a page is HTML, drawn by the page runtime) |
+| ui/text/text | bevy_ui authoring: raea's SDK has none (a page is HTML, drawn by the page runtime) |
+| ui/text/text_background_colors | bevy_ui authoring: raea's SDK has none (a page is HTML, drawn by the page runtime) |
+| ui/text/text_debug | bevy_ui authoring: raea's SDK has none (a page is HTML, drawn by the page runtime) |
+| ui/text/text_input | bevy_ui authoring: raea's SDK has none (a page is HTML, drawn by the page runtime) |
+| ui/text/text_wrap_debug | bevy_ui authoring: raea's SDK has none (a page is HTML, drawn by the page runtime) |
+| ui/ui_drag_and_drop | bevy_ui authoring: raea's SDK has none (a page is HTML, drawn by the page runtime) |
+| ui/ui_material | bevy_ui authoring: raea's SDK has none (a page is HTML, drawn by the page runtime) |
+| ui/ui_scaling | bevy_ui authoring: raea's SDK has none (a page is HTML, drawn by the page runtime) |
+| ui/ui_target_camera | bevy_ui authoring: raea's SDK has none (a page is HTML, drawn by the page runtime) |
+| ui/ui_transform | bevy_ui authoring: raea's SDK has none (a page is HTML, drawn by the page runtime) |
+| ui/widgets/button | bevy_ui authoring: raea's SDK has none (a page is HTML, drawn by the page runtime) |
+| ui/widgets/feathers_counter | bevy_ui authoring: raea's SDK has none (a page is HTML, drawn by the page runtime) |
+| ui/widgets/feathers_gallery | bevy_ui authoring: raea's SDK has none (a page is HTML, drawn by the page runtime) |
+| ui/widgets/feathers_number_input | bevy_ui authoring: raea's SDK has none (a page is HTML, drawn by the page runtime) |
+| ui/widgets/headless_tabs | bevy_ui authoring: raea's SDK has none (a page is HTML, drawn by the page runtime) |
+| ui/widgets/standard_widgets | bevy_ui authoring: raea's SDK has none (a page is HTML, drawn by the page runtime) |
+| ui/widgets/standard_widgets_observers | bevy_ui authoring: raea's SDK has none (a page is HTML, drawn by the page runtime) |
+| ui/widgets/tab_navigation | bevy_ui authoring: raea's SDK has none (a page is HTML, drawn by the page runtime) |
+| ui/widgets/vertical_slider | bevy_ui authoring: raea's SDK has none (a page is HTML, drawn by the page runtime) |
+| ui/widgets/viewport_node | bevy_ui authoring: raea's SDK has none (a page is HTML, drawn by the page runtime) |
+| ui/widgets/virtual_keyboard | bevy_ui authoring: raea's SDK has none (a page is HTML, drawn by the page runtime) |
+| ui/window_fallthrough | bevy_ui authoring: raea's SDK has none (a page is HTML, drawn by the page runtime) |

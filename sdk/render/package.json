@@ -19,7 +19,6 @@
     "./three": "./src/three.tsx",
     "./room": "./src/room.tsx",
     "./bevy-own": "./src/bevy-own.gen.tsx",
-    "./feathers": "./src/feathers.ts",
     "./camera/path": "./src/camera/path.ts",
     "./camera/moves": "./src/camera/moves.ts",
     "./3d/line": "./src/3d/line.tsx",

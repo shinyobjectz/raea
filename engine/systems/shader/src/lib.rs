@@ -51,7 +51,6 @@ pub mod own_live;
 /// Storage buffers shared by key between three's computes and its node materials (docs/r3f.feature R3F22).
 pub mod shared;
 mod failed;
-pub mod ui;
 
 /// The fragment shader every ShaderExt pipeline starts from, swapped in `specialize` for the material's own. It is a
 /// whole lit surface by itself (no hooks), so a material whose module is missing still draws as standard.
@@ -64,7 +63,6 @@ pub fn install(app: &mut App) {
     let _ = app.world_mut().resource_mut::<Assets<Shader>>().insert(&PLACEHOLDER, Shader::from_wesl(stub, "embedded://raea_sys_shader/placeholder.wesl"));
     app.add_plugins(MaterialPlugin::<ShadedMaterial>::default());
     own::install(app);
-    ui::install(app);
     failed::install(app);
 }
 

@@ -3,10 +3,9 @@
 // set_camera_viewports system sets them on the window's first WindowResized), all looking at the origin from (0, 200,
 // -150), (150, 150, 50), (100, 150, -150) and (-100, 80, 150). The scene: a 100 m plane of srgb(0.3, 0.5, 0.3), the
 // fox (models/animated/Fox.glb's scene, unanimated) and a shadow-casting DirectionalLight turned by euler ZYX (0, 1,
-// -PI/4), its CascadeShadowConfigBuilder's 2 cascades, the first to 200 m, out to 280 m. Each camera's own UI
-// (UiTargetCamera, laid out in its viewport): "Player N" in Bevy's default font with 12 px margins, and a row of two
-// 40 px FeathersButtons "<" and ">" spread apart (SpaceBetween) inside 20 px padding, under feathers' dark UiTheme.
-// The buttons turn their camera only under input. In Bevy's default 1280 x 720 window.
+// -PI/4), its CascadeShadowConfigBuilder's 2 cascades, the first to 200 m, out to 280 m. Each camera's own bevy_ui
+// ("Player N" and its two bevy_feathers buttons, which turn the camera only under input) is not drawn: raea has no
+// bevy_ui authoring. In Bevy's default 1280 x 720 window.
 import { Composition, registerRoot, staticFile } from "raea";
 import { Model } from "raea/3d";
 import { Quat, Transform } from "raea/transform";
@@ -14,14 +13,12 @@ import { Camera3d } from "raea/camera";
 import { Mesh3d, Plane3d } from "raea/mesh";
 import { StandardMaterial } from "raea/pbr";
 import { DirectionalLight, Shadows } from "raea/light";
-import { Node, Text, UiRect, UiTargetCamera, Viewport, percent, px } from "raea/ui";
-import { FeathersButton, UiTheme, caption, create_dark_theme } from "raea/feathers";
 
-const PLAYERS: [string, [number, number, number]][] = [
-  ["Player 1", [0, 200, -150]],
-  ["Player 2", [150, 150, 50]],
-  ["Player 3", [100, 150, -150]],
-  ["Player 4", [-100, 80, 150]],
+const PLAYERS: [number, number, number][] = [
+  [0, 200, -150],
+  [150, 150, 50],
+  [100, 150, -150],
+  [-100, 80, 150],
 ];
 // the window's physical size / 2
 const SIZE: [number, number] = [640, 360];
@@ -37,24 +34,9 @@ function Shot() {
       <Model src={staticFile("models/animated/Fox.glb")} />
       <Shadows mapSize={2048} cascades={2} firstCascade={200} distance={280} overlap={0.2} />
       <DirectionalLight shadow_maps_enabled transform={{ translation: [0, 0, 0], rotation: Quat.fromEuler("ZYX", 0, 1, -Math.PI / 4), scale: [1, 1, 1] }} />
-      {PLAYERS.map(([, at], i) => (
+      {PLAYERS.map((at, i) => (
         <Camera3d key={i} order={i} viewport={{ physical_position: placeOf(i), physical_size: SIZE }} transform={Transform.fromXyz(...at).lookingAt([0, 0, 0])} />
       ))}
-      <UiTheme theme={create_dark_theme()}>
-        {PLAYERS.map(([name], i) => (
-          <UiTargetCamera key={i} order={i}>
-            <Viewport physical_position={placeOf(i)} physical_size={SIZE}>
-              <Node width={percent(100)} height={percent(100)}>
-                <Text margin={UiRect.all(px(12))}>{name}</Text>
-                <Node position_type="Absolute" width={percent(100)} height={percent(100)} display="Flex" flex_direction="Row" justify_content="SpaceBetween" align_items="Center" padding={UiRect.all(px(20))}>
-                  <FeathersButton width={px(40)}>{caption("<")}</FeathersButton>
-                  <FeathersButton width={px(40)}>{caption(">")}</FeathersButton>
-                </Node>
-              </Node>
-            </Viewport>
-          </UiTargetCamera>
-        ))}
-      </UiTheme>
     </>
   );
 }

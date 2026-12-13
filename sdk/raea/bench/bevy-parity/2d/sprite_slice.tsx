@@ -5,9 +5,8 @@
 // Text2d centred under it (Anchor::TOP_CENTER, 10 px below). Camera2d, Bevy's default clear colour and 1280 x 720 window.
 import { AbsoluteFill, Composition, registerRoot, staticFile } from "raea";
 import { Canvas3D, Sprite } from "raea/3d";
-import type { SpriteImageMode } from "raea/sprite";
+import { Text2d, type SpriteImageMode } from "raea/sprite";
 import { Transform } from "raea/transform";
-import { Text2d } from "raea/ui";
 
 const tile = (stretch_value: number) => ({ Tile: { stretch_value } });
 function cases(border: number): [string, number, number, SpriteImageMode][] {
@@ -40,12 +39,12 @@ function Shot() {
         {SPRITES.map((s, i) => (
           <Sprite key={i} src={staticFile(s.src)} width={s.w} height={s.h} image_mode={s.mode} x={640 + s.x} y={360 - s.y} />
         ))}
+        {SPRITES.map((s, i) => (
+          <Text2d key={i} transform={Transform.fromXyz(s.x, s.y - 0.5 * s.h - 10, 0)} anchor={[0, 0.5]} justify="Center" font={staticFile("fonts/FiraSans-Bold.ttf")}>
+            {s.label}
+          </Text2d>
+        ))}
       </Canvas3D>
-      {SPRITES.map((s, i) => (
-        <Text2d key={i} transform={Transform.fromXyz(s.x, s.y - 0.5 * s.h - 10, 0)} anchor={[0, 0.5]} justify="Center" font={staticFile("fonts/FiraSans-Bold.ttf")}>
-          {s.label}
-        </Text2d>
-      ))}
     </AbsoluteFill>
   );
 }

@@ -15,8 +15,6 @@ raea-render = { path = "../render", default-features = false, features = ["nativ
 # a <Screen> panel in Bevy's picking (world_input.rs)
 raea-sys-screen = { path = "../../systems/screen" }
 raea-page = { path = "../blitz" }
-raea-sys-shader = { path = "../../systems/shader" }
-raea-core-scene = { path = "../../core/scene" }
 raea-sys-page = { path = "../../systems/page" }
 raea-core-wire = { path = "../../core/wire" }
 bevy = { version = "=0.20.0", default-features = false, features = ["std", "default_app", "bevy_render", "bevy_window"] }

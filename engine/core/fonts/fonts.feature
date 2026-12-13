@@ -4,7 +4,7 @@ Feature: Bundled fonts for deterministic font aliasing
   src/fonts.rs). They are Fontsource latin subsets
   (`packages/core/src/fonts/fontData.generated.ts`), extracted to woff2 files. Fira Sans (Regular, Bold, Italic,
   Bold Italic) and Fira Mono Medium are bevy_feathers 0.20.0's own files (src/assets/fonts), whole, as woff2: feathers'
-  fonts::REGULAR and the rest, which raea/feathers names by family and weight.
+  fonts::REGULAR and the rest, which a page names by family and weight.
 
   Each family is licensed under the SIL Open Font License 1.1, and the license texts are in licenses/.
 

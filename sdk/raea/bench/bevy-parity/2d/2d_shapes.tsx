@@ -2,17 +2,15 @@
 // primitives in a row at y 75 (Circle, CircularSector, CircularSegment, Ellipse, Annulus, Capsule2d, Rhombus,
 // Rectangle, RegularPolygon, Triangle2d, Segment2d, Polyline2d), x spread from -500 to 500, each a ColorMaterial of
 // Color::hsl(360 i / 12, 0.95, 0.7); below them at y -75 ten rings (to_ring(5) or a Ring of two shapes), spread as
-// twelve would be, coloured by i / 12. In the bottom left the ROTATE and WIREFRAME feathers checkboxes, unchecked,
-// under helpers/theme.rs basic_example_theme(WHITE), so nothing turns and no wireframe draws; Bevy's default 1280 x 720
+// twelve would be, coloured by i / 12. The example's ROTATE and WIREFRAME checkboxes (bevy_feathers, unchecked, so
+// nothing turns and no wireframe draws) are not drawn: raea has no bevy_ui authoring. Bevy's default 1280 x 720
 // window and clear colour.
 import type { ReactElement } from "react";
 import { AbsoluteFill, Composition, registerRoot } from "raea";
 import { Canvas3D } from "raea/3d";
-import { Hsla, Srgba } from "raea/color";
-import { UiTheme } from "raea/feathers";
+import { Hsla } from "raea/color";
 import { Annulus, Capsule2d, Circle, CircularSector, CircularSegment, ColorMaterial, Ellipse, Mesh2d, Polyline2d, Rectangle, RegularPolygon, Rhombus, Segment2d, Triangle2d } from "raea/sprite";
 import { Transform } from "raea/transform";
-import { BottomLeft, OptionCheckbox, basic_example_theme } from "../helpers/theme";
 
 const X_EXTENT = 1000, Y_EXTENT = 150, THICKNESS = 5;
 const TRIANGLE: [number, number][] = [[0, 50], [-50, -50], [50, -50]];
@@ -63,12 +61,6 @@ function Shot() {
         {row(SHAPES, SHAPES.length, Y_EXTENT / 2)}
         {row(RINGS, RINGS.length + 2, -Y_EXTENT / 2)}
       </Canvas3D>
-      <UiTheme theme={basic_example_theme(new Srgba(1, 1, 1, 1))}>
-        <BottomLeft>
-          <OptionCheckbox name="ROTATE" />
-          <OptionCheckbox name="WIREFRAME" />
-        </BottomLeft>
-      </UiTheme>
     </AbsoluteFill>
   );
 }

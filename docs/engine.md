@@ -22,7 +22,7 @@ case renders correctly. Work in progress:
 
 ## One SDK, laid out like Bevy and written like React
 
-The SDK follows Bevy's taxonomy (`raea/3d`, `raea/ui` and so on), so people and agents who know Bevy find things where
+The SDK follows Bevy's taxonomy (`raea/3d`, `raea/sprite` and so on), so people and agents who know Bevy find things where
 they expect them. Authoring has no split between 2D and 3D, or between CPU and GPU. Recipes such as paint looks and
 retro shaders live in `examples/`, not in the engine, and import only `raea` and `raea/<part>`.
 

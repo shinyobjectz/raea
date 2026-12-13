@@ -6,8 +6,7 @@
 import { AbsoluteFill, Composition, registerRoot, staticFile } from "raea";
 import { Canvas3D } from "raea/3d";
 import { Transform } from "raea/transform";
-import { Mesh2d, Rectangle } from "raea/sprite";
-import { Text2d } from "raea/ui";
+import { Mesh2d, Rectangle, Text2d } from "raea/sprite";
 import { Material } from "@raea/render/bevy3d"; // raea/pbr once scene-loop lands (its pbr.ts commit)
 
 const SHADER = staticFile("shaders/pipeline_constants.wesl");
@@ -22,12 +21,12 @@ function Shot() {
             <Material fragment={SHADER} constants={{ LEVELS: levels }} />
           </Mesh2d>
         ))}
+        {[2, 4, 8].map((levels, i) => (
+          <Text2d key={`t${i}`} transform={Transform.fromXyz((i - 1) * 220, -65, 0)}>
+            {`${levels} levels`}
+          </Text2d>
+        ))}
       </Canvas3D>
-      {[2, 4, 8].map((levels, i) => (
-        <Text2d key={`t${i}`} transform={Transform.fromXyz((i - 1) * 220, -65, 0)}>
-          {`${levels} levels`}
-        </Text2d>
-      ))}
     </AbsoluteFill>
   );
 }

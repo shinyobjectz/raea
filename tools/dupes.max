@@ -39,5 +39,6 @@
 # shape went with them.
 # Down to 269 after Blitz's PageCommands kept set_style alone and raea-sys-material dropped its multi-layer feature.
 # Down to 262, 12-12, measured when the baked preset landed (copies folded on main since the last line).
-exact=262
+# Down to 261, 12-13: the Bevy UI and Feathers authoring surface is cut from the SDK.
+exact=261
 near=50

@@ -49,10 +49,6 @@ with a capital, hooks with `use`. A component's props are in its file.
 
 `ADJUSTS`, `ADJUST_KINDS`, `ADJUST_PROPS`, `ADJUST_PROP_LIST`, `BLENDS`, `BLEND_KINDS`, `CODE_KINDS`, `COMBOS`, `COMBO_KINDS`, `CURVES`, `CUTOUT_PROPS`, `EASES`, `EFFECTS`, `FASTEST`, `KEYABLE`, `KEYED`, `KEY_NAMES`, `KEY_PROPS`, `MASK_KINDS`, `MASK_PROPS`, `ORDER`, `PRESET_PROPS`, `SLOWEST`, `TEXTS`, `TEXT_PROPS`, `TRACKS`, `TRANSITIONS`, `adjustError`, `adjustLook`, `adjustOf`, `adjustProps`, `ahead`, `animStyle`, `apply`, `applyAll`, `bezier`, `captionLines`, `changed`, `clipEdits`, `clips`, `cut`, `cutoutError`, `cutoutLook`, `cutoutOf`, `cutoutProps`, `eased`, `effectFilter`, `effectParts`, `empty`, `end`, `evict`, `find`, `fits`, `frameOf`, `fromRender`, `fromSequences`, `fromTracks`, `gridFrames`, `heard`, `joined`, `keyOf`, `length`, `maskPlain`, `next`, `palette`, `partsFilter`, `playLength`, `played`, `points`, `presetError`, `profile`, `propsAt`, `readAdds`, `readTimeline`, `ready`, `segmentsOf`, `seqEdits`, `showing`, `slot`, `snap`, `snapMove`, `sorted`, `sourceAt`, `speedOf`, `targets`, `textStyleError`, `textStyleOf`, `timecode`, `under`, `valueAt`, `without`
 
-## `raea/feathers` (sdk/raea/src/feathers.ts)
-
-`AngleDegrees`, `Dimensionless`, `FeathersButton`, `FeathersCheckbox`, `FeathersColorInput`, `FeathersColorPlane`, `FeathersColorSlider`, `FeathersColorSwatch`, `FeathersDisclosureToggle`, `FeathersLazyMenu`, `FeathersListRow`, `FeathersListView`, `FeathersMenu`, `FeathersMenuButton`, `FeathersMenuDivider`, `FeathersMenuItem`, `FeathersMenuPopup`, `FeathersMenuToolButton`, `FeathersNumberInput`, `FeathersRadio`, `FeathersScrollbar`, `FeathersSelect`, `FeathersSlider`, `FeathersTextInput`, `FeathersTextInputContainer`, `FeathersToggleSwitch`, `FeathersToolButton`, `LengthMeters`, `NumberInputRange`, `NumberInputValue`, `StandardUnitKind`, `ThemeBackgroundColor`, `ThemeBorderColor`, `ThemeContext`, `ThemeTextColor`, `ThemedText`, `TimeSeconds`, `UiTheme`, `VirtualKeyboard`, `caption`, `channel_range`, `context_color`, `create_dark_theme`, `flex_spacer`, `fonts`, `gradient_ends`, `group`, `group_body`, `group_header`, `icon`, `icon_untinted`, `icons`, `label`, `label_dim`, `label_small`, `list_rows_from_strings`, `palette`, `pane`, `pane_body`, `pane_header`, `pane_header_divider`, `size`, `slider_label`, `subpane`, `subpane_body`, `subpane_header`, `to_border_radius`, `tokens`, `useInheritedColor`, `useThemeColor`
-
 ## `raea/fingerprint` (sdk/raea/src/fingerprint.ts)
 
 `fingerprint`
@@ -115,7 +111,7 @@ with a capital, hooks with `use`. A component's props are in its file.
 
 ## `raea/sprite` (sdk/raea/src/sprite.ts)
 
-`Annulus`, `Capsule2d`, `Circle`, `CircularSector`, `CircularSegment`, `ColorMaterial`, `ConvexPolygon`, `Ellipse`, `Mesh2d`, `Polyline2d`, `Rectangle`, `RegularPolygon`, `Rhombus`, `Segment2d`, `Shape2D`, `Sprite`, `TextureAtlasBuilder`, `Triangle2d`
+`Annulus`, `Capsule2d`, `Circle`, `CircularSector`, `CircularSegment`, `ColorMaterial`, `ConvexPolygon`, `Ellipse`, `Mesh2d`, `Polyline2d`, `Rectangle`, `RegularPolygon`, `Rhombus`, `Segment2d`, `Shape2D`, `Sprite`, `Text2d`, `TextSpan`, `TextureAtlasBuilder`, `Triangle2d`
 
 ## `raea/state` (sdk/raea/src/state.ts)
 
@@ -132,10 +128,6 @@ with a capital, hooks with `use`. A component's props are in its file.
 ## `raea/transform` (sdk/raea/src/transform.ts)
 
 `Quat`, `Transform`, `eulerOf`, `surfaceTurn`
-
-## `raea/ui` (sdk/raea/src/ui.ts)
-
-`ACTION_KEY`, `AbsoluteFill`, `AngularColorStop`, `BorderRadius`, `BoxShadow`, `BoxShadowSamples`, `ColorStop`, `ConicGradient`, `CornerRadius`, `EditableText`, `FEED_KEY`, `FontAtlasSet`, `FontCx`, `FontFeatureTag`, `FontSource`, `FontVariationTag`, `FontWidth`, `GhostNode`, `GlobalUiDebugOptions`, `GridPlacement`, `GridTrack`, `ImageNode`, `ImagePlugin`, `InlineImage`, `LinearGradient`, `MaterialNode`, `Node`, `Overflow`, `OverflowClipMargin`, `RadialGradient`, `Region`, `RepeatedGridTrack`, `Rot2`, `SPACE_KEY`, `Scrollbar`, `ScrollbarThumb`, `Text`, `Text2d`, `TextShadow`, `TextSpan`, `TextureAtlasLayout`, `UiPosition`, `UiRect`, `UiScale`, `UiTargetCamera`, `UiTexture`, `UiTransform`, `Val2`, `Viewport`, `ZONE_INSET`, `actionsIn`, `applyActions`, `auto`, `feedIn`, `percent`, `proofBoxes`, `px`, `regionBand`, `targetImage`, `useRegion`, `vh`, `vmax`, `vmin`, `vw`
 
 ## `raea/video` (sdk/raea/src/video.ts)
 

@@ -17,7 +17,7 @@ export interface Place2dProps extends PointerHandlers3d {
   /** radians, clockwise (as CSS rotate) */
   rotation?: number;
   /** Bevy's rotation as it is, a quaternion [x, y, z, w] in Bevy's axes (y up, z toward the viewer), in place of
-   * `rotation`: a turn out of the frame's plane too, as a Sprite's Transform takes it (camera/2d_on_ui) */
+   * `rotation`: a turn out of the frame's plane too, as a Sprite's Transform takes it */
   quat?: Quat;
   /** 1 by default; [x, y] to stretch */
   scale?: number | [number, number];

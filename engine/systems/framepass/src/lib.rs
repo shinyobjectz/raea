@@ -55,7 +55,7 @@ pub mod written;
 pub use targets::{Out, PassTargets};
 use render::{draw, init_pipelines, queue, AFTER_MAIN, AFTER_TONEMAP, BEFORE_MAIN, BEFORE_TONEMAP};
 #[cfg(test)]
-use render::{deep, rect};
+use render::{deep, rect, UNIFORM_BYTES};
 use targets::{check_targets, prepare_targets};
 
 /// Where in the frame a pass runs.
@@ -152,7 +152,8 @@ pub fn module(source: &str, uniforms: &[(String, &'static str)], textures: &[Str
         "import bevy_core_pipeline::fullscreen_vertex_shader::FullscreenVertexOutput;\n\n\
          @group(0) @binding(0) var raea_frame: texture_2d<f32>;\n\
          @group(0) @binding(1) var raea_frame_sampler: sampler;\n\
-         struct RaeaPass { near: vec4<f32>, view: vec4<f32>, s: array<vec4<f32>, 16> };\n\
+         // lens: the projection's 1 / P00 and 1 / P11; world_from_view: the camera's transform\n\
+         struct RaeaPass { near: vec4<f32>, view: vec4<f32>, lens: vec4<f32>, world_from_view: mat4x4<f32>, s: array<vec4<f32>, 16> };\n\
          @group(0) @binding(2) var<uniform> raea_pass: RaeaPass;\n\
          // a uv over the camera's Viewport as one over the frame's texture (view: its size, then its corner, over the texture's)\n\
          fn raea_view_uv(uv: vec2<f32>) -> vec2<f32> { return raea_pass.view.zw + uv * raea_pass.view.xy; }\n\
@@ -180,7 +181,10 @@ pub fn module(source: &str, uniforms: &[(String, &'static str)], textures: &[Str
               \x20   if d <= 0.0 { return 1e30; }\n\
               \x20   return raea_pass.near.x / d;\n\
               }\n\
-              fn normal(uv: vec2<f32>) -> vec3<f32> { return normalize(textureLoad(raea_normal, raea_texel(uv, textureDimensions(raea_normal)), 0).xyz * 2.0 - 1.0); }\n";
+              fn normal(uv: vec2<f32>) -> vec3<f32> { return normalize(textureLoad(raea_normal, raea_texel(uv, textureDimensions(raea_normal)), 0).xyz * 2.0 - 1.0); }\n\
+              // what was drawn at uv, in the camera's space (it looks down -z) and in the world's\n\
+              fn view_position(uv: vec2<f32>) -> vec3<f32> { let d = depth(uv); return vec3<f32>((uv.x * 2.0 - 1.0) * raea_pass.lens.x * d, (1.0 - uv.y * 2.0) * raea_pass.lens.y * d, -d); }\n\
+              fn world_position(uv: vec2<f32>) -> vec3<f32> { return (raea_pass.world_from_view * vec4<f32>(view_position(uv), 1.0)).xyz; }\n";
     }
     m += &accessors(uniforms, "raea_pass");
     m += "\n";

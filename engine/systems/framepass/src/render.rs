@@ -27,7 +27,8 @@ impl Pipelines {
     }
 }
 
-pub(crate) const UNIFORM_BYTES: u64 = (16 * (2 + SLOTS)) as u64;
+/// near, view, lens, world_from_view's four columns, then the slots (RaeaPass in module())
+pub(crate) const UNIFORM_BYTES: u64 = (16 * (7 + SLOTS)) as u64;
 
 pub(crate) fn init_pipelines(mut commands: Commands, device: Res<RenderDevice>, adapter: Res<bevy::render::renderer::RenderAdapter>) {
     let tex = || texture_2d(TextureSampleType::Float { filterable: true });
@@ -172,7 +173,10 @@ pub(crate) fn draw<const AT: u8>(view: Views<'_, '_>, p: Option<Res<Pipelines>>,
                 continue;
             }
             let mut bytes: Vec<u8> = Vec::with_capacity(UNIFORM_BYTES as usize);
-            for v in [Vec4::new(near, deep.x, deep.y, deep.z), view_uv].into_iter().chain(pass.slots.iter().copied()) {
+            let proj = extracted.clip_from_view;
+            let lens = Vec4::new(1.0 / proj.x_axis.x, 1.0 / proj.y_axis.y, 0.0, 0.0);
+            let w = extracted.world_from_view.to_matrix();
+            for v in [Vec4::new(near, deep.x, deep.y, deep.z), view_uv, lens, w.x_axis, w.y_axis, w.z_axis, w.w_axis].into_iter().chain(pass.slots.iter().copied()) {
                 for f in v.to_array() {
                     bytes.extend_from_slice(&f.to_ne_bytes());
                 }

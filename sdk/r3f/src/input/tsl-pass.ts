@@ -10,6 +10,7 @@
 //   frame(uv)        the frame as drawn so far at uv (linear HDR before tone mapping, display colour after)
 //   sceneDepth(uv)   metres from the camera to what was drawn there (1e30 where nothing was): the depth prepass
 //   sceneNormal(uv)  the world-space normal there: the normal prepass
+//   scenePosition(uv)  the world-space position there, from the depth prepass and the camera
 //   passTexture(name, uv)  an earlier pass's own texture (its `out`), read at uv: tslPass(node, { out: { name } })
 //                    writes one in place of the frame, so a pass can be split in two (an AO term, then its apply)
 // At "before-main" the frame isn't drawn yet: the pass writes a target from depth and normals, and the target
@@ -30,6 +31,7 @@ type FramePassAt = "before-main" | "after-main" | "before-tonemap" | "after-tone
 const frameFn = wgslFn("fn raea_tsl_frame(at: vec2<f32>) -> vec4<f32> { return frame(at); }");
 const depthFn = wgslFn("fn raea_tsl_depth(at: vec2<f32>) -> f32 { return depth(at); }");
 const normalFn = wgslFn("fn raea_tsl_normal(at: vec2<f32>) -> vec3<f32> { return normal(at); }");
+const positionFn = wgslFn("fn raea_tsl_position(at: vec2<f32>) -> vec3<f32> { return world_position(at); }");
 
 // one reader per target name, so the builder writes each once
 const passFns = new Map<string, ReturnType<typeof wgslFn>>();
@@ -46,6 +48,8 @@ export const passTexture = (name: string, at: unknown): Node => {
 export const frame = (at: unknown): Node => frameFn({ at }) as unknown as Node;
 /** metres from the camera to what was drawn at `at` (1e30 where nothing was); turns the depth prepass on */
 export const sceneDepth = (at: unknown): Node => depthFn({ at }) as unknown as Node;
+/** the world-space position of what was drawn at `at` (from the depth and the camera); turns the depth prepass on */
+export const scenePosition = (at: unknown): Node => positionFn({ at }) as unknown as Node;
 /** the world-space normal of what was drawn at `at`; turns the normal prepass on */
 export const sceneNormal = (at: unknown): Node => normalFn({ at }) as unknown as Node;
 
@@ -96,7 +100,7 @@ export function tslPass(node: Node, opts: { at?: FramePassAt; name?: string; out
   if (read.length > 16) throw new Unsupported(`tslPass: ${read.length} uniforms, and a frame pass has 16`);
   const big = read.find((u) => u.value.length > 4 || u.array);
   if (big) throw new Unsupported(`tslPass: uniform ${big.name} is a ${big.type}: a frame pass's uniforms are numbers and vectors (up to vec4)`);
-  const depth = /\braea_tsl_depth\s*\(/.test(s.fragment.replace(/fn raea_tsl_depth/, ""));
+  const depth = /\braea_tsl_(depth|position)\s*\(/.test(s.fragment.replace(/fn raea_tsl_(depth|position)/g, ""));
   const normal = /\braea_tsl_normal\s*\(/.test(s.fragment.replace(/fn raea_tsl_normal/, ""));
   const targets = [...new Set([...s.fragment.matchAll(/fn raea_tsl_pass_(\w+)\s*\(/g)].map((m) => m[1]))];
   return {

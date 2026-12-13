@@ -20,11 +20,11 @@ export function assembled(p: TslPass): string {
     "struct FullscreenVertexOutput { @builtin(position) position: vec4<f32>, @location(0) uv: vec2<f32> };",
     "@group(0) @binding(0) var raea_frame: texture_2d<f32>;",
     "@group(0) @binding(1) var raea_frame_sampler: sampler;",
-    "struct RaeaPass { near: vec4<f32>, view: vec4<f32>, s: array<vec4<f32>, 16> };",
+    "struct RaeaPass { near: vec4<f32>, view: vec4<f32>, lens: vec4<f32>, world_from_view: mat4x4<f32>, s: array<vec4<f32>, 16> };",
     "@group(0) @binding(2) var<uniform> raea_pass: RaeaPass;",
     "fn frame(uv: vec2<f32>) -> vec4<f32> { return textureSampleLevel(raea_frame, raea_frame_sampler, uv, 0.0); }",
     ...(p.prepass
-      ? ["@group(0) @binding(13) var raea_depth: texture_depth_2d;", "@group(0) @binding(14) var raea_normal: texture_2d<f32>;", "fn depth(uv: vec2<f32>) -> f32 { return raea_pass.near.x / textureLoad(raea_depth, vec2<i32>(uv * 64.0), 0); }", "fn normal(uv: vec2<f32>) -> vec3<f32> { return textureLoad(raea_normal, vec2<i32>(uv * 64.0), 0).xyz; }"]
+      ? ["@group(0) @binding(13) var raea_depth: texture_depth_2d;", "@group(0) @binding(14) var raea_normal: texture_2d<f32>;", "fn depth(uv: vec2<f32>) -> f32 { return raea_pass.near.x / textureLoad(raea_depth, vec2<i32>(uv * 64.0), 0); }", "fn normal(uv: vec2<f32>) -> vec3<f32> { return textureLoad(raea_normal, vec2<i32>(uv * 64.0), 0).xyz; }", "fn view_position(uv: vec2<f32>) -> vec3<f32> { let d = depth(uv); return vec3<f32>((uv.x * 2.0 - 1.0) * raea_pass.lens.x * d, (1.0 - uv.y * 2.0) * raea_pass.lens.y * d, -d); }", "fn world_position(uv: vec2<f32>) -> vec3<f32> { return (raea_pass.world_from_view * vec4<f32>(view_position(uv), 1.0)).xyz; }"]
       : []),
     ...accessors,
     // its textures, the earlier passes' targets among them, at module()'s bindings 3 + 2i and 4 + 2i

@@ -9,6 +9,9 @@ fn the_module_has_what_the_pass_asks_for() {
     assert!(!m.contains("fn depth(") && m.contains("return shade(in);"));
     let d = module("@fragment fn f(in: FullscreenVertexOutput) -> @location(0) vec4<f32> { return vec4(depth(in.uv)); }", &[], &[], None, true);
     assert!(d.contains("fn depth(") && d.contains("fn normal(") && !d.contains("raea_frame_pass("));
+    // what was drawn, in the camera's space and the world's, from the depth and the camera's lens and transform
+    assert!(d.contains("fn view_position(uv: vec2<f32>) -> vec3<f32>") && d.contains("raea_pass.world_from_view * vec4<f32>(view_position(uv), 1.0)"));
+    assert!(m.contains("lens: vec4<f32>, world_from_view: mat4x4<f32>, s: array<vec4<f32>, 16>") && UNIFORM_BYTES == 16 * (7 + SLOTS as u64));
     // the frame, the depth and the normals are read at the Viewport's uv mapped onto their textures
     assert!(m.contains("textureSampleLevel(raea_frame, raea_frame_sampler, raea_view_uv(clamp(uv, h, 1.0 - h)), 0.0)"));
     assert!(d.contains("(raea_pass.view.zw + (clamp(uv, vec2<f32>(0.0), vec2<f32>(0.99999)) + raea_pass.near.w) * raea_pass.near.yz * raea_pass.view.xy) * vec2<f32>(size)"));

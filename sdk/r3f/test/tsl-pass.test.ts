@@ -5,7 +5,7 @@ import { describe, expect, test } from "bun:test";
 import { valid } from "./wgsl-pass";
 import { Fn, uv, vec3, vec4, uniform, mix, float, positionWorld, mat4 } from "three/tsl";
 import * as THREE from "three";
-import { tslPass, frame, sceneDepth, sceneNormal, passTexture } from "../src";
+import { tslPass, frame, sceneDepth, sceneNormal, scenePosition, passTexture } from "../src";
 import { FramePass } from "../../render/src/3d/framepass";
 
 describe("tslPass", () => {
@@ -23,6 +23,13 @@ describe("tslPass", () => {
     expect(JSON.parse(el.props["data-props"]).shader.textures).toEqual({ ao: { pass: "ao" } });
     expect(() => FramePass({ ...term, out: { name: "a b" } })).toThrow(/out is/);
     expect(() => passTexture("a-b", uv())).toThrow(/letters, digits/);
+  });
+
+  test("a pass reads the world position of what was drawn (the depth prepass and the camera)", () => {
+    const p = tslPass(Fn(() => vec4(frame(uv()).rgb.mul(scenePosition(uv()).y.mul(0.1).clamp(0, 1)), 1))(), { at: "after-main" });
+    expect(p.prepass).toEqual({ depth: true });
+    expect(p.wgsl).toContain("world_position(");
+    valid(p);
   });
 
   test("the main pass's ambient occlusion as a before-main pass (renderer step 2, G-c)", () => {

@@ -1,0 +1,34 @@
+{
+  "search": {
+    "keys": [
+      "raea/embeddinggemma-2",
+      "raea/siglip2-224",
+      "raea/clap"
+    ],
+    "calls": [
+      "/v1/search",
+      "/search"
+    ],
+    "targets": [
+      "cloud",
+      "linux",
+      "mac",
+      "windows"
+    ]
+  },
+  "transcribe": {
+    "keys": [
+      "raea/whisper-hosted",
+      "raea/parakeet"
+    ],
+    "calls": [
+      "/v1/words"
+    ],
+    "targets": [
+      "cloud",
+      "linux",
+      "mac",
+      "windows"
+    ]
+  }
+}

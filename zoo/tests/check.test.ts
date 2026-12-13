@@ -18,13 +18,17 @@ const PLANTED: Record<string, string> = {
 };
 const CLEAN = { "tools/keys.ts": 'import { raea } from "../zoo/ids.ts";\nconst models = [raea.clef.cloudflare_omni, raea.tripo.tripo_h3];\n' };
 
-function repo(files: Record<string, string>): { code: number; out: string } {
+function repo(files: Record<string, string>, caps = ""): { code: number; out: string } {
   const dir = mkdtempSync(join(tmpdir(), "zoo-check-"));
   try {
     cpSync(ZOO, join(dir, "zoo"), { recursive: true, filter: (p) => !p.includes("node_modules") });
     for (const [path, text] of Object.entries(files)) {
       mkdirSync(join(dir, path, ".."), { recursive: true });
       writeFileSync(join(dir, path), text);
+    }
+    if (caps) {
+      writeFileSync(join(dir, "zoo/capabilities.tsv"), caps, { flag: "a" });
+      Bun.spawnSync(["python3", join(dir, "zoo/gen.py")], { stdout: "ignore" });
     }
     const git = (...a: string[]) => Bun.spawnSync(["git", "-C", dir, ...a], { stdout: "ignore", stderr: "ignore" });
     git("init", "-q");
@@ -47,4 +51,11 @@ test("a file that names models by zoo key passes", () => {
   const { code, out } = repo(CLEAN);
   expect(out).toContain("nothing outside zoo/ names");
   expect(code).toBe(0);
+}, 120_000);
+
+test("a dashboard call to a capability no target answers fails, by file", () => {
+  // raea/nomic-embed ships nowhere (found), so a capability of it alone has no route
+  const { code, out } = repo({ ...CLEAN, "apps/dashboard/x.js": 'await api(`/v1/planted?q=${q}`);\n' }, "planted\traea/nomic-embed\t/v1/planted\tno target ships it\n");
+  expect(code).toBe(1);
+  expect(out).toContain("apps/dashboard/x.js:1:");
 }, 120_000);

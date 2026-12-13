@@ -3,7 +3,8 @@
 written as Rust (zoo/ids.rs, raea_zoo's `raea::clap::HF`), TypeScript (zoo/ids.ts, `raea.clap.hf`) and Python
 (zoo/python/zoo_ids.py, `IDS["raea/clap"]["hf"]`), so code names a zoo key and a typo fails to compile. And the typed
 prompt functions (zoo/fns.tsv, zoo/fns/<id>/; gen_fns.py writes them): zoo/fns.ts, zoo/fns.rs, zoo/python/zoo_fns.py and
-each function's request snapshot.
+each function's request snapshot. And zoo/routes.json from zoo/capabilities.tsv: each capability's keys, the API
+paths that ask for it, and the targets that answer it (those where one of its keys ships).
 
     python3 zoo/gen.py           write the files
     python3 zoo/gen.py --check   fail when one differs from what it would write (zoo/check.sh runs this)
@@ -11,6 +12,7 @@ each function's request snapshot.
 ids.tsv's rules, checked here: each row's key is a zoo.tsv key, its vendor is `hf` (weights fetched from Hugging Face)
 or a vendor of providers.tsv, and its id is written in that key's weights column, so the two files can't disagree.
 """
+import json
 import re
 import sys
 from pathlib import Path
@@ -75,6 +77,23 @@ def read():
     return order, ids, vendors
 
 
+def routes():
+    ships, bad, out = {}, [], {}
+    for _, f in table(ZOO / "zoo.tsv", 9):
+        ts = f[1].replace("desktop", "mac+windows+linux").split("+")
+        ships.setdefault(f[0], set()).update(ts if f[2] == "ships" else [])
+    for n, (cap, keys, calls, _) in table(ZOO / "capabilities.tsv", 4):
+        keys = keys.split("+")
+        bad += [f"capabilities.tsv line {n}: {k} isn't a zoo.tsv key" for k in keys if k not in ships]
+        if cap in out:
+            bad.append(f"capabilities.tsv line {n}: {cap} twice")
+        targets = sorted(set().union(*(ships.get(k, set()) for k in keys)))
+        out[cap] = {"keys": keys, "calls": calls.split("+"), "targets": targets}
+    if bad:
+        sys.exit("zoo/gen.py:\n  " + "\n  ".join(bad))
+    return json.dumps(dict(sorted(out.items())), indent=2) + "\n"
+
+
 def q(s):
     return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
@@ -135,7 +154,7 @@ def py(order, ids, vendors):
 def main():
     order, ids, vendors = read()
     out = {ZOO / "ids.rs": rust(order, ids, vendors), ZOO / "ids.ts": ts(order, ids, vendors),
-           ZOO / "python" / "zoo_ids.py": py(order, ids, vendors), **gen_fns.files(ZOO, table, ids)}
+           ZOO / "python" / "zoo_ids.py": py(order, ids, vendors), ZOO / "routes.json": routes(), **gen_fns.files(ZOO, table, ids)}
     stale = [p for p, text in out.items() if not p.exists() or p.read_text() != text]
     if "--check" in sys.argv[1:]:
         if stale:

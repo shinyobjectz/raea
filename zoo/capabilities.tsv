@@ -1,0 +1,9 @@
+# The zoo's capabilities: what the dashboard and the Workers ask for, by the zoo keys that answer it (zoo/README.md).
+# gen.py writes zoo/routes.json from it: a capability's targets are those where one of its keys ships (zoo.tsv), so
+# the desktop's local Worker answers what its machine's target has and forwards the rest to raea cloud, and the
+# dashboard shows a capability only where it has a route. zoo/check.sh --code fails a call to one with no route.
+# Columns, tab-separated: capability  keys  calls  note
+#   keys   zoo.tsv keys joined with +
+#   calls  the API paths that ask for it, joined with + (a call is the path at the start of a quoted string)
+search	raea/embeddinggemma-2+raea/siglip2-224+raea/clap	/v1/search+/search	by meaning, over projects, library items and references (text, pictures, sound)
+transcribe	raea/whisper-hosted+raea/parakeet	/v1/words	a clip's words: Groq Whisper in the cloud (only), Parakeet on the desktop beside it

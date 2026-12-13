@@ -4,7 +4,8 @@
 #   zoo/check.sh            the rules, and the typed keys (gen.py) up to date: fails on a broken one
 #   zoo/check.sh --code     also fails a vendor's host, its key's variable or a model id written in raea's files outside
 #                           zoo/ (code names a zoo key and calls the zoo's client), and lists model ids found in code
-#                           (raea, and projects/unrender when it's here) that no row names; --strict fails those too
+#                           (raea, and projects/unrender when it's here) that no row names; --strict fails those too;
+#                           and fails a dashboard or Worker call to a capability (capabilities.tsv) that no target answers
 #
 # Rules: every row has 9 columns, known targets and a known state; each key's rows (with its project's project/* row
 # for the targets they leave) cover cloud, mac, windows and linux once each; all of a key's own rows carry the same
@@ -96,6 +97,20 @@ if [ -n "$outside" ]; then
   exit 1
 fi
 echo "zoo: nothing outside zoo/ names a vendor's host, key variable or model id"
+
+# a call to a capability with no route (routes.json: no target where one of its keys ships) fails: the dashboard (and the
+# app that bundles it) and the Workers' code in raea (sdk/cloud) may only ask for what some target answers
+unrouted=$(python3 -c 'import json,sys; [print(c) for r in json.load(open(sys.argv[1])).values() if not r["targets"] for c in r["calls"]]' "$here/routes.json")
+if [ -n "$unrouted" ]; then
+  pat=$(sed 's/[.+]/\\&/g' <<<"$unrouted" | paste -sd'|' -)
+  calls=$(git -C "$raea" grep -n -I -E "[\"'\`]($pat)([?/\"'\`]|$)" -- apps/dashboard apps/app sdk/cloud) || [ $? = 1 ] || { echo "zoo: git grep failed"; exit 1; }
+  if [ -n "$calls" ]; then
+    echo "zoo: a call to a capability no target answers (zoo/capabilities.tsv: give it a key that ships, or drop the call):"
+    sed 's/^/  /' <<<"$calls"
+    exit 1
+  fi
+fi
+echo "zoo: every capability called has a route"
 
 # model ids in code that no row's weights column names: Hugging Face repo ids, and folders of the perception store
 listed=$(awk -F'\t' '!/^#/ && NF { print $5 " " $6 }' "$tsv")

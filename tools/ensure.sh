@@ -46,7 +46,7 @@ lock() {
 path_git() {
   local g
   g=$(command -v git 2>/dev/null) || return 1
-  if [ "$g" = /usr/bin/git ]; then xcode-select -p >/dev/null 2>&1 || return 1; fi
+  if [ "$g" = /usr/bin/git ] && [ "$(uname)" = Darwin ]; then xcode-select -p >/dev/null 2>&1 || return 1; fi
   "$g" --version >/dev/null 2>&1 && "$g" lfs version >/dev/null 2>&1 || return 1
   echo "$g"
 }

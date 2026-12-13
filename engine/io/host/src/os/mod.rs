@@ -74,19 +74,6 @@ fn opened_list() -> &'static Mutex<Vec<String>> {
     O.get_or_init(Mutex::default)
 }
 
-/// Why `name` will be refused here, when it's a headless pick, save or dialog with no step queued for it: a host
-/// lists it with the calls it didn't answer.
-pub fn unscripted(name: &str) -> Option<String> {
-    let kind = match name {
-        "fs.pick" => "pick",
-        "fs.save" => "save",
-        "dialog.message" => "dialog",
-        _ => return None,
-    };
-    let queued = queue().lock().unwrap().iter().any(|s| matches!((s, kind), (Scripted::Pick(_), "pick") | (Scripted::Save(_), "save") | (Scripted::Dialog(_), "dialog")));
-    (headless() && !queued).then(|| format!("{name}: headless, and no {kind} step answers it"))
-}
-
 /// The URLs os.open was asked for while headless, in order.
 pub fn opened() -> Vec<String> {
     opened_list().lock().unwrap().clone()

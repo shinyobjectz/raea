@@ -85,7 +85,7 @@ fn the_master_ceiling_holds_between_samples() {
     let n = 3 * RATE as usize;
     let ch: Vec<f32> = (0..n).map(|i| 0.5 * (std::f32::consts::FRAC_PI_2 * i as f32 + std::f32::consts::FRAC_PI_4).sin()).collect();
     let a = Audio { rate: RATE, channels: vec![ch.clone(), ch] };
-    let out = master(&a, 6.0, -1.0);
+    let out = master_gained(&a, 6.0, -1.0).0;
     let (tp, sp) = (true_peak_db(&out), peak_db(&out));
     assert!(tp <= -1.0, "true peak {tp:.2} dBTP over the -1 ceiling (sample peak {sp:.2})");
     assert!(tp > -2.0, "limited far below the ceiling: {tp:.2} dBTP");
@@ -95,7 +95,7 @@ fn the_master_ceiling_holds_between_samples() {
 /// over its loudness, so reaching -14 LUFS under a -1.5 dBTP ceiling takes limiting that eats most of the gain (a
 /// gambit range demo, made up a dB for a dB in three passes, came out at -15.8). Mastered, it reaches the target
 /// (made up the old way it stops 0.25 short). Its true peak isn't held here: limited 10 dB, noise like this comes
-/// out up to a dB over the ceiling between samples, which `master_for` takes off after the encoder.
+/// out up to a dB over the ceiling between samples, which raea-sys-mix's master_mix takes off after the encoder.
 #[test]
 fn a_percussive_master_reaches_its_loudness() {
     let n = 9 * RATE as usize;

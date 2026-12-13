@@ -28,7 +28,7 @@ pub(crate) fn offscreen(mut run: Run, json: Option<String>, flat_out: bool, snap
     // --master: a timeline's sound mastered as its render's (what the legacy app's stage does for an edit)
     if std::env::args().any(|a| a == "--master") {
         live.master_sound();
-    } else if std::env::var("RAEA_GAME_MASTER").as_deref() != Ok("0") {
+    } else {
         // its voices mastered as its render masters its sound: a game live (void's stage does the same), and a baked
         // timeline too, so its play is its render's bounce
         live.game_master();
@@ -137,11 +137,8 @@ pub(crate) fn offscreen(mut run: Run, json: Option<String>, flat_out: bool, snap
     // from frame 0 (sdk/react/bench/games/audio.sh, sdk/react/bench/tone/check.sh)
     // frame 0 shown now, while the sound is readied below (its picture doesn't wait on the mixer: the master, the
     // device and the core's clock took ~190 ms before it, lightspeed F5); the clock still starts once the sound is in.
-    // RAEA_PLAY_EARLY_FRAME=0 presents it with the clock, as before
-    if std::env::var("RAEA_PLAY_EARLY_FRAME").as_deref() != Ok("0") {
-        live.present(&mut stage, true)?;
-        first_frame();
-    }
+    live.present(&mut stage, true)?;
+    first_frame();
     live.wait_master(std::env::var("RAEA_PLAY_WAIT_MASTER").ok().and_then(|v| v.parse().ok()).unwrap_or(0.08));
     raea_runtime_react::startup_mark("master in");
     live.open_mixer();

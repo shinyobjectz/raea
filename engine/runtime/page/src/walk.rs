@@ -254,14 +254,6 @@ thread_local! {
     pub(crate) static TEXTURE_SLOTS: std::cell::RefCell<Vec<(u64, u64)>> = const { std::cell::RefCell::new(Vec::new()) };
     /// the UiMaterial elements (`data-raea-ui-material`) the last walk met: each one's page id and its spec (JSON)
     pub(crate) static UI_MATERIALS: std::cell::RefCell<Vec<(u64, String)>> = const { std::cell::RefCell::new(Vec::new()) };
-    /// the textures shared for texture elements to show (`share_texture`), by id: each one's texture and size
-    pub(crate) static SHARED: std::cell::RefCell<HashMap<u64, (wgpu::Texture, u32, u32)>> = std::cell::RefCell::new(HashMap::new());
-}
-
-/// Texture `id` (`w` x `h`, on the shared device) shown by every `<img data-raea-texture={id}>` on a page synced on this
-/// thread after it: a window's chrome drawing the stage in its own frame (the old shell's stage).
-pub fn share_texture(id: u64, t: wgpu::Texture, w: u32, h: u32) {
-    SHARED.with(|s| s.borrow_mut().insert(id, (t, w, h)));
 }
 
 /// Kinds that never draw on the page (3D, sound, scripts and the page's own root).

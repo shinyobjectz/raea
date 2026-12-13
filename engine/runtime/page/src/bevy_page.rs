@@ -99,11 +99,6 @@ impl BevyPage {
         self.view = view;
         self.app_screens = APP_SCREENS.with(|c| std::mem::take(&mut *c.borrow_mut()));
         self.ui_mats = UI_MATERIALS.with(|c| std::mem::take(&mut *c.borrow_mut()));
-        for (tex, id) in TEXTURE_SLOTS.with(|c| std::mem::take(&mut *c.borrow_mut())) {
-            if let Some((t, w, h)) = SHARED.with(|s| s.borrow().get(&tex).cloned()) {
-                self.page.place_texture(id, &t.into(), w, h);
-            }
-        }
         crate::screen::retire(&mut self.apps, &self.app_screens);
         crate::screen::step_all(&mut self.apps, &self.app_screens, &self.dir);
         if key.is_some() {

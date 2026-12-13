@@ -158,21 +158,16 @@ impl BlitzPage {
         node.mark_ancestors_dirty();
     }
 
-    /// Element `id`'s picture is the top left `w` x `h` of `src` (a texture on the page's device: live play's 3D under
-    /// the page or in its layered slot), copied by Vello on the GPU each frame the page is drawn; no readback (H7).
-    pub fn place_texture(&mut self, id: u64, src: &bevy::render::render_resource::Texture, w: u32, h: u32) {
-        self.place_texture_at(id, src, (0, 0), w, h, false)
-    }
-
-    /// `place_texture` drawn opaque: the 3D under a whole page (live play's), whose alpha a window would ignore (a
-    /// Material's own shader may write any, shader/shader_prepass's custom_material 0.5).
+    /// `place_texture_at`'s top left `w` x `h`, drawn opaque: the 3D under a whole page (live play's), whose alpha a
+    /// window would ignore (a Material's own shader may write any, shader/shader_prepass's custom_material 0.5).
     pub fn place_under(&mut self, id: u64, src: &bevy::render::render_resource::Texture, w: u32, h: u32) {
         self.placed(id, src, (0, 0), w, h, (false, true))
     }
 
-    /// `place_texture` for the box of `src` at `origin` (a camera's view in its element's box: docs/sdk.feature S3a),
-    /// and for a camera's picture, premultiplied in its stored values, made straight on the way as raea_page::js's page
-    /// makes it (B5: `place_premultiplied`). The box is kept inside the texture.
+    /// Element `id`'s picture is the `w` x `h` box of `src` at `origin` (a texture on the page's device: a camera's view
+    /// in its element's box, docs/sdk.feature S3a), copied by Vello on the GPU each frame the page is drawn; no readback
+    /// (H7). A camera's picture, premultiplied in its stored values, is made straight on the way as raea_page::js's
+    /// page makes it (B5: `place_premultiplied`). The box is kept inside the texture.
     pub fn place_texture_at(&mut self, id: u64, src: &bevy::render::render_resource::Texture, origin: (u32, u32), w: u32, h: u32, premultiplied: bool) {
         self.placed(id, src, origin, w, h, (premultiplied, false))
     }

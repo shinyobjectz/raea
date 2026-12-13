@@ -33,12 +33,12 @@
 # Lowered by 16 lines, 5 env-reads, 6 swallowed errors and 3 sleeps (reduce-batch11-http): raea's own requests go through one ureq client in
 # raea-io-net (http/call.rs: download, pinned, the one wait before another try) with no curl, shasum or certutil run;
 # one sha_file, on_path and tools_dir in raea-io-home replace their copies, and offline() reads its setting as any other.
-env-read	658
-swallowed-error	932
+env-read	654
+swallowed-error	931
 sleep	153
 disabled-test	21
 type-escape	272
-dated-comment	577
+dated-comment	576
 # Raised by 625 (pass-camera): a frame pass knows the camera (view_position, world_position, scenePosition), and the realistic preset's ambient occlusion is raea's own GTAO passes (builtin.rs, ssao.wgsl, ssao_denoise.wgsl) with their test and guide.
 # hand-written-lines -200 (traced-ao-out): traced AO (rt traced_ao.rs, .wesl) and the light check's traced-ao path are gone.
 # Raised by bloom-pass: the realistic preset's bloom as raea's own frame passes (builtin.rs, bloom_down_first/bloom_down/bloom_up.wgsl), pass targets sized in pixels and in rg11b10ufloat, with their test and guide.
@@ -58,4 +58,5 @@ dated-comment	577
 # Raised by B071 (+180, 98 of them its test): the farm's token stays with a box's server, and what it starts reaches the farm through the server's own door (sdk/cloud server/farm-door.ts).
 # Raised by B072 (+17, after folding the roll's two box-listing scripts and its commit default): a box that does not answer is its own state in the roll (asked again, left, a finding); a scan for code nothing names found none to pay with.
 # Raised by 30 (box-sudo-cwd, B068): a box's agent starts in the folder its session names (agent-env.ts socketDir), its user is no sudoer, and their test.
-hand-written-lines	428645
+# Lowered by 104 lines, 4 env-reads, a swallowed error and a dated comment (census-pay, B073): what reduce batches 2 and 4 left in files then off limits (Live's screen_at, element_at and paint_texture_fit; the switches RAEA_LIVE_3D, RAEA_GAME_MASTER, RAEA_PLAY_EARLY_FRAME and draw.rs's RAEA_SHARED_DEVICE refusal, set by nothing) and what nothing called once they went (the page's share_texture and its store, Blitz's place_texture), with master_for and master (raea-sys-mix's master_mix does the job), os::unscripted, the shell's unused InMemoryFs stand-in and an unread local in feet.ts.
+hand-written-lines	428541

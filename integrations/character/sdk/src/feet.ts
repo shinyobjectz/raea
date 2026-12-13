@@ -376,7 +376,6 @@ export interface Drift {
 
 /** How well a performance's feet stay put while they stand (see the head of the file). */
 export function footDrift(skel: Skeleton, poseAt: (f: number) => Pose, frames: number, fps = 30): Drift {
-  const r = rests(skel);
   const feet: FootFrame[][] = [], knees: number[][] = [];
   for (let f = 0; f < frames; f++) {
     const p = poseAt(f), w = pose(skel, p);

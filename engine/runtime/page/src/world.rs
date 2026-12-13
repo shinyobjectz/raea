@@ -42,7 +42,7 @@ pub struct WorldPage {
 }
 
 /// Textures a plain App's page shows by id: every `<img data-raea-texture={id}>` shows image `id` (a camera's target,
-/// any Bevy Image), GPU to GPU, as live play's share_texture does on its page.
+/// any Bevy Image), GPU to GPU.
 #[derive(Resource, Default)]
 pub struct PageTextures(pub HashMap<u64, Handle<Image>>);
 

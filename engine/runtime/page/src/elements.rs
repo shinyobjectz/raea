@@ -22,7 +22,7 @@ pub(crate) fn walk(react: &World, e: Entity, parent: u64, at: At, dir: &Path, ho
         let has = |key: &str| props.is_some_and(|p| p.contains_key(key));
         // a layered Canvas3D's element: the 3D's picture in the page's paint order (BevyPage::set_scene), its parts
         // not on the page
-        // a texture element: a texture shared on this thread (share_texture), copied in on the GPU after the sync
+        // a texture element: an image a plain App lists (PageTextures), copied in on the GPU after the sync
         if let Some(tex) = props.and_then(|p| p.get("data-raea-texture")).and_then(|v| v.as_u64().or_else(|| v.as_str().and_then(|s| s.parse().ok()))) {
             let me = Tail::N(n).path(out.base(at));
             n += 1;

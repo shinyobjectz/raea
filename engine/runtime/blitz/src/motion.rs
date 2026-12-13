@@ -36,7 +36,7 @@ pub struct BlitzPage {
     fonts: Option<blitz_dom::FontContext>,
     /// each video's decoder and the frame each video element shows
     videos: Videos,
-    /// elements whose picture is a texture (place_texture): the placeholder each holds
+    /// elements whose picture is a texture (place_texture_at): the placeholder each holds
     views: HashMap<u64, vello::peniko::ImageData>,
     /// each video element's frame texture (place_frame_in), written again as its frame changes
     frames: HashMap<u64, bevy::render::render_resource::Texture>,

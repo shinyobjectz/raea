@@ -232,11 +232,7 @@ pub fn lufs(a: &Audio) -> f64 {
 /// its floor before the peak arrives; 80 ms release). Column scans, deterministic.
 /// The ceiling is a true-peak ceiling (dBTP, BS.1770): the limiter works from the 4x-oversampled peaks, not the
 /// samples, since a master whose samples stopped at -1 dBFS still reached -0.9 dBTP between them.
-pub fn master(a: &Audio, target: f64, ceiling: f64) -> Audio {
-    master_gained(a, target, ceiling).0
-}
-
-/// `master`, with the gain it puts on the sound before the limiter (dB): what live play gives a game's voices ahead
+/// With the sound comes the gain put on it before the limiter (dB): what live play gives a game's voices ahead
 /// of its own limiter at the same ceiling, so the limiter's reduction counts once, as in the render (the loudness
 /// change after limiting, given instead, counted it twice: a game played 1 LU under its render).
 pub fn master_gained(a: &Audio, target: f64, ceiling: f64) -> (Audio, f64) {
@@ -268,24 +264,6 @@ pub fn master_gained(a: &Audio, target: f64, ceiling: f64) -> (Audio, f64) {
         out = limit(a, gain, ceiling - over - 0.02, &tp);
     }
     (out, gain)
-}
-
-/// `master`, held to its ceiling after the encoder: the mastered sound is put through `encode` (an AAC round trip) and,
-/// if its true peak comes back over the ceiling, mastered again with the ceiling lowered by the overshoot (twice at
-/// most). AAC adds a few tenths of a dB to a limited true peak (a -1.5 ceiling gave -1.1 to -1.4 in the file).
-pub fn master_for(a: &Audio, target: f64, ceiling: f64, encode: &dyn Fn(&Audio) -> crate::codec::R<Audio>) -> Audio {
-    let mut c = ceiling;
-    let mut out = master(a, target, c);
-    for _ in 0..2 {
-        let Ok(rt) = encode(&out) else { break };
-        let over = true_peak_db(&rt) - ceiling;
-        if over <= 0.0 {
-            break;
-        }
-        c -= over + 0.05;
-        out = master(a, target, c);
-    }
-    out
 }
 
 /// The true peak (dBTP): the peak of the signal oversampled 4x.

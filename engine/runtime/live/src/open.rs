@@ -11,7 +11,7 @@ impl Live {
     /// `open`, laid out at the stage's size only when `may_respond` and the composition lays out from useVideoConfig.
     /// The rule (the user, 2026-10-18): only games may be responsive. Video and everything played like it (timelines,
     /// motion, decks, scenes; open_baked too) keep the composition's own layout at its own size, never re-flowed to the
-    /// window's box; the legacy app's stage only scales that page uniformly (paint_texture_fit). Don't flip this per kind.
+    /// window's box; the legacy app's stage only scales that page uniformly. Don't flip this per kind.
     pub fn open_with(tsx: &Path, stage: (u32, u32), may_respond: bool) -> R<Live> {
         Self::open_as(tsx, stage, may_respond, false)
     }
@@ -84,8 +84,7 @@ impl Live {
         }
         // 3D (raea/3d in the bundle): drawn from each frame's own state, as it's played. Frame 0 (the game's
         // initial state, whatever the input) stepped now, so its scene's engine opens before the clock starts.
-        // RAEA_LIVE_3D=0: no 3D played live (as before 2026-10-18)
-        if std::env::var("RAEA_LIVE_3D").as_deref() != Ok("0") && std::fs::read_to_string(&live.js).is_ok_and(|t| t.contains("data-3d")) {
+        if std::fs::read_to_string(&live.js).is_ok_and(|t| t.contains("data-3d")) {
             live.live3d = Some(Default::default());
             live.step_world(0, &[], None, 0.0)?;
             live.live3d.as_mut().unwrap().warm = true;

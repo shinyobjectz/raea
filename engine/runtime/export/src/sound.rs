@@ -46,7 +46,7 @@ pub(crate) fn core_sound(s: &Sound) -> raea_sys_mix::Sound {
 }
 
 /// The one mixer core's master for these frames, and their bounce through it: with a <Mix>, the gain raea-render works out
-/// for it and its ceiling, held after AAC on Apple as the render's master is (master_for): where the encoder lifts the
+/// for it and its ceiling, held after AAC on Apple (raea_sys_mix::offline::master_mix): where the encoder lifts the
 /// true peak over the ceiling, the limiter's ceiling goes down by the overshoot and the frames are bounced again (twice
 /// at most). Live play is given the same (master-gain), so its tap is still the bounce.
 pub(crate) fn core_master(cues: &[raea_sys_mix::offline::Cue], fps: f64, mix: Option<(f64, f64)>, _p: &raea_core_program::ir::Program, _rows: &[raea_core_program::eval::Tup], _dir: &Path) -> R<(Option<(f64, f64)>, raea_io_media::Audio)> {

@@ -161,8 +161,6 @@ impl Live {
             self.page.draw();
         }
         let target = match self.scene.as_mut() {
-            // RAEA_SHARED_DEVICE=0 puts Bevy's 3D on a device of its own, whose texture the page can't draw
-            Some(_) if std::env::var("RAEA_SHARED_DEVICE").as_deref() == Ok("0") => return Err("live 3D draws under the page on the one shared GPU device; RAEA_SHARED_DEVICE=0 gives Bevy a device of its own, which the page can't draw over (unset it)".into()),
             Some(e) => {
                 for (name, t) in self.page.screen_textures() {
                     e.copy_screen(&name, &t);
@@ -228,17 +226,6 @@ impl Live {
             return Ok(false);
         }
         stage.show(&t, self.w, self.h)
-    }
-
-    /// The page drawn and shared as texture `id` for a window's chrome to draw the stage in its own frame
-    /// (`<img data-raea-texture=id>`, page.rs share_texture). `fit` is the box it's shown in: the page keeps its own
-    /// size and layout (video is fixed scale) and the chrome scales it. The texture's size.
-    pub fn paint_texture_fit(&mut self, id: u64, fit: (u32, u32)) -> R<(u32, u32)> {
-        let _ = fit;
-        self.draw()?;
-        let t = self.texture().ok_or("the stage's page has no picture")?;
-        raea_runtime_page::share_texture(id, t, self.w, self.h);
-        Ok((self.w, self.h))
     }
 
     /// The page's picture as last drawn (`draw`): a texture on the shared device, `w` x `h`, premultiplied.

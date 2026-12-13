@@ -157,21 +157,6 @@ impl Live {
         }
     }
 
-    /// Frame `f` with this moment's input: React renders it and its commit lands in the page.
-    /// Where the point (`x`, `y`, the stage's pixels) lands on a screen in the 3D, as the pointer reaches an app screen
-    /// (engine/runtime/page/src/screen.rs route): the screen's name and the point on its picture, 0..1 across and down.
-    pub fn screen_at(&mut self, x: f64, y: f64) -> Option<(String, f64, f64)> {
-        let (w, h) = (self.w.max(1) as f64, self.h.max(1) as f64);
-        self.scene.as_mut()?.screen_at(x / w, y / h)
-    }
-
-    /// The element under the point (`x`, `y` in page px) as the frame was last drawn, by the page's hit test, as
-    /// `element` describes it. What the feed's play stage picks (engine/runtime/blitz/host/src/stage.rs).
-    pub fn element_at(&mut self, x: f64, y: f64) -> Option<Value> {
-        let id = self.page.hit(x as f32, y as f32)?;
-        self.element(id)
-    }
-
     /// An element of the page as it is now: its id, kind, the components it was rendered in (`owner`, nearest first,
     /// from live play's runtime), its box in page px as drawn, its props (handlers and children left out) and its text.
     pub fn element(&mut self, id: u64) -> Option<Value> {

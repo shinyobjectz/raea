@@ -8,7 +8,8 @@
 //
 // Until hits know their surface (LT4) a cell is keyed by the side a ray meets it from: its normal faces the ray.
 
-/// where a cell was claimed, and the normal it was claimed with (w unused)
+/// where a cell was claimed (the surface point read, not the jittered place that keys it), and the normal it was
+/// claimed with (w unused)
 struct Cell {
     at: vec4<f32>,
     n: vec4<f32>,
@@ -141,7 +142,11 @@ fn find(at_in: vec3<f32>, n: vec3<f32>, keep: u32, seed: ptr<function, u32>) -> 
             let cas = atomicCompareExchangeWeak(&checksums[key], EMPTY, kc.y);
             if (cas.exchanged) {
                 atomicMax(&life[key], keep);
-                cells[key] = Cell(vec4(at, 0.0), vec4(n, 0.0));
+                // where the read was, on the surface: the jittered place keys the cell, but it lies on the surface's
+                // tangent plane, which on a curved wall seen from inside or by a corner is behind it, and the cell's
+                // bounce rays (from here) started in the wall and learned the day outside (Whiteout's trailer room
+                // 0.9 stops over its reference, its walls "open to the sky")
+                cells[key] = Cell(vec4(at_in, 0.0), vec4(n, 0.0));
                 return NONE;
             }
             if (cas.old_value == kc.y) {

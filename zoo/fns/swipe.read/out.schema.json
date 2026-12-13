@@ -1,0 +1,11 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["labels", "why", "hook", "summary"],
+  "properties": {
+    "labels": { "type": "object", "additionalProperties": { "type": "string" }, "description": "each axis's id, the id of the label that fits (or a new one of one to three words)" },
+    "why": { "type": "object", "additionalProperties": { "type": "string" }, "description": "each axis's id, what decided it" },
+    "hook": { "type": "string", "description": "its first line, said or shown" },
+    "summary": { "type": "string", "description": "one sentence on what the video is and does" }
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["looked", "axes", "by", "platform", "length", "caption", "words"],
+  "properties": {
+    "looked": { "type": "string", "enum": ["video", "cover", "words"], "description": "what the model is given beside the post's words: the video, its cover picture (both through call's attach), or its words alone" },
+    "axes": { "type": "string", "description": "the graph's axes, each as Axis \"ID\" (NAME: WHAT): and a line per label, - LABEL_ID: what it is" },
+    "by": { "type": "string", "description": "the account's handle, or \"unknown\"" },
+    "platform": { "type": "string", "description": "tiktok, instagram, youtube or meta_ads" },
+    "length": { "type": "string", "description": "its running time, as \"34s\", or \"length unknown\"" },
+    "caption": { "type": "string", "description": "its caption, or \"(none)\"" },
+    "words": { "type": "string", "description": "its transcript (up to 2,500 characters), \"(in the video)\" when the video is given, or \"(no transcript)\"" }
+  },
+  "examples": [
+    {
+      "looked": "words",
+      "axes": "Axis \"format\" (Format: how the video is made):\n- talking-head: one person talking to camera\n- skit: a scripted scene with characters\n- product-demo: the product shown working\n\nAxis \"hook\" (Hook: how it opens):\n- question: opens on a question to the viewer\n- bold-claim: opens on a strong claim\n- problem: opens on a pain the viewer has",
+      "by": "@quorvellecoffee",
+      "platform": "tiktok",
+      "length": "28s",
+      "caption": "3 mistakes you make with your pour-over",
+      "words": "Are you making these three mistakes with your pour-over? One: your water's too hot. Two: you skip the bloom. Three: your grind is uneven. Quorvelle's burr grinder fixes the last one."
+    }
+  ]
+}

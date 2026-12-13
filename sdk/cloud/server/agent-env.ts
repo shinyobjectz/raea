@@ -42,16 +42,27 @@ function linkSkills(env: Record<string, string>, home: string) {
   }
 }
 
-/** a socket's own sign-in (its headers), or null to run on the container's environment */
-export function socketEnv(headers: Record<string, string | string[] | undefined>, home = process.env.HOME ?? "/root"): Record<string, string> | null {
+/** what a socket's x-raea-agent-env names, or null when it names nothing */
+function givenOf(headers: Record<string, string | string[] | undefined>): Record<string, unknown> | null {
   const raw = headers["x-raea-agent-env"]
   if (typeof raw !== "string" || !raw) return null
-  let given: Record<string, unknown>
   try {
-    given = JSON.parse(raw)
+    return JSON.parse(raw)
   } catch {
     throw new Error("x-raea-agent-env isn't JSON")
   }
+}
+
+/** the ChatGPT sign-in a socket was given (codex-token.ts), or "": what its renewals are measured against */
+export function codexGiven(headers: Record<string, string | string[] | undefined>): string {
+  const v = givenOf(headers)?.[CODEX_CREDENTIAL]
+  return typeof v === "string" ? v : ""
+}
+
+/** a socket's own sign-in (its headers), or null to run on the container's environment */
+export function socketEnv(headers: Record<string, string | string[] | undefined>, home = process.env.HOME ?? "/root"): Record<string, string> | null {
+  const given = givenOf(headers)
+  if (!given) return null
   const env: Record<string, string> = {}
   for (const k of AGENT_KEYS) {
     const v = given[k]

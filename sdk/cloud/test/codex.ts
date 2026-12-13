@@ -6,9 +6,9 @@ import assert from "node:assert/strict"
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import os from "node:os"
 import path from "node:path"
-import { socketEnv } from "../server/agent-env.ts"
+import { codexGiven, socketEnv } from "../server/agent-env.ts"
 import { pin, pinned } from "../server/agents.ts"
-import { emailIn, OPENAI_KEY, packCredential, unpackCredential, deviceIn } from "../server/codex-token.ts"
+import { emailIn, OPENAI_KEY, packCredential, renewals, unpackCredential, deviceIn } from "../server/codex-token.ts"
 
 // what Codex 0.177 prints, escapes and all
 {
@@ -58,6 +58,35 @@ const auth = (account: string, refreshed: string, access: string) => JSON.string
   assert.ok(!existsSync(path.join(k.CODEX_HOME, "auth.json")))
   rmSync(dir, { recursive: true, force: true })
   console.log("ok codex sign-in per run")
+}
+
+// a renewal Codex writes in a run's folder goes back once (each renewal retires the one before, so raea cloud keeps the
+// new one); a folder that kept a later renewal than the socket was given hands it back as the socket opens
+{
+  const dir = mkdtempSync(path.join(os.tmpdir(), "units-codex-renew-"))
+  const from = path.join(dir, "signin")
+  mkdirSync(from)
+  writeFileSync(path.join(from, "auth.json"), auth("acct-1", "2026-12-01T00:00:00Z", "old"))
+  const given = packCredential(from)!
+  const headers = { "x-raea-agent-env": JSON.stringify({ RAEA_CODEX_CREDENTIAL: given }), "x-raea-agent-home": "r1" }
+  assert.equal(codexGiven(headers), given)
+  assert.equal(codexGiven({ "x-raea-agent-env": JSON.stringify({ OPENAI_API_KEY: "sk-proj-" + "a".repeat(40) }) }), "", "an API key's socket has none to hand back")
+  const env = socketEnv(headers, dir)!
+  const next = renewals(env.CODEX_HOME, given)
+  assert.equal(next(), undefined, "unchanged: nothing goes back")
+  writeFileSync(path.join(env.CODEX_HOME, "auth.json"), auth("acct-1", "2026-12-09T00:00:00Z", "renewed"))
+  const back = next()!
+  assert.match(back, /^cdx1:/)
+  assert.equal(JSON.parse(Buffer.from(back.slice(5), "base64").toString("utf8")).tokens.access_token, "renewed")
+  assert.equal(next(), undefined, "handed back once")
+
+  // the socket closed before it went back: the next socket on this folder, given the old one, hands it back at once
+  const again = socketEnv(headers, dir)!
+  assert.equal(JSON.parse(readFileSync(path.join(again.CODEX_HOME, "auth.json"), "utf8")).tokens.access_token, "renewed", "the folder's later renewal is kept")
+  assert.equal(renewals(again.CODEX_HOME, given)(), back)
+  assert.equal(renewals(again.CODEX_HOME, back)(), undefined, "given the renewed one: nothing to hand back")
+  rmSync(dir, { recursive: true, force: true })
+  console.log("ok codex renewal handed back")
 }
 
 // the image installs codex-acp at its pin, and the Codex CLI it drives at an exact version (its package names a range);

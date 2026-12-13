@@ -7,7 +7,10 @@
 // That file goes back to the caller once, as one string (cdx1:BASE64 of auth.json), and is never kept here: each
 // sign-in runs in a folder of its own that's removed when it ends, and one left waiting is stopped after 15 minutes
 // (the code's own life). An agent socket that's given the string (x-raea-agent-env RAEA_CODEX_CREDENTIAL, main.ts) has
-// it written into its own CODEX_HOME before Codex starts. An OpenAI API key needs none of this: it goes to the socket
+// it written into its own CODEX_HOME before Codex starts. Codex renews that sign-in about every 8 days, and each renewal
+// retires the one before, so the socket hands a renewed one back (_raea/codex_credential, renewals below, main.ts) and
+// raea cloud keeps it in place of the one it gave; otherwise the next run handed the old one fails with "refresh token
+// already used". An OpenAI API key needs none of this: it goes to the socket
 // as OPENAI_API_KEY, and codex-acp signs in with it when it's asked to (ACP authenticate, method api-key).
 //   POST /v1/codex-token                     {id, url, code}: a sign-in started, the link to open and the code to type
 //   POST /v1/codex-token/ID                  {credential, email?} once the person has signed in; {pending: true} while
@@ -15,7 +18,7 @@
 //   POST /v1/codex-token/check {credential}  {ok, said}: one short Codex turn on a sign-in or an OpenAI API key (sk-…)
 import { type ChildProcess, spawn } from "node:child_process"
 import { randomBytes } from "node:crypto"
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { installed } from "./agents.ts"
@@ -94,6 +97,31 @@ export function unpackCredential(credential: string, home: string): void {
   const same = have?.tokens?.account_id && have.tokens.account_id === given.tokens.account_id
   if (same && Date.parse(have.last_refresh ?? "") > Date.parse(given.last_refresh ?? "")) return
   writeFileSync(f, text, { mode: 0o600 })
+}
+
+/** a socket's Codex folder watched for a renewed sign-in: each call (as often as you like: auth.json is read only when
+ *  it changed) answers the folder's sign-in once when it isn't the one the socket was given or last handed back. The
+ *  first call answers at once when the folder kept a later renewal of its own (unpackCredential): a socket that closed
+ *  before its renewal went back hands it back on the next socket with this folder */
+export function renewals(home: string, given: string): () => string | undefined {
+  const f = path.join(home, "auth.json")
+  let last = given
+  let seen = ""
+  return () => {
+    let m: string
+    try {
+      const st = statSync(f)
+      m = `${st.mtimeMs}:${st.size}:${st.ino}`
+    } catch {
+      return undefined
+    }
+    if (m === seen) return undefined
+    seen = m
+    const now = packCredential(home)
+    if (!now || now === last) return undefined
+    last = now
+    return now
+  }
 }
 
 /** the email a sign-in's id_token names, for the dashboard's hint */

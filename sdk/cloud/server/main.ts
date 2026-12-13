@@ -27,9 +27,11 @@
 //                                       its own clients (raea cloud, per workspace) sends x-raea-agent-env: JSON of the
 //                                       model keys below, and x-raea-agent-home: a short name. That socket's agent gets
 //                                       only those keys (never the container's) and its own config folder under
-//                                       ~/.agent-homes/NAME, so one client's sign-in never runs another's work. A
-//                                       Google sign-in (RAEA_GOOGLE_CREDENTIAL) is the one thing written: its token
-//                                       file, into that socket's own GEMINI_HOME, where Antigravity reads it.
+//                                       ~/.agent-homes/NAME, so one client's sign-in never runs another's work. Two
+//                                       sign-ins are written instead: a Google one (RAEA_GOOGLE_CREDENTIAL), its token
+//                                       file into that socket's own GEMINI_HOME, where Antigravity reads it; and a
+//                                       ChatGPT one (RAEA_CODEX_CREDENTIAL), into its CODEX_HOME, handed back as
+//                                       _raea/codex_credential {credential} each time Codex renews it there.
 //                                       x-raea-agent-cwd names the folder the agent starts in (its session's own,
 //                                       in the workspace); without it, the work folder.
 //   POST /v1/jobs?args=JSON             a render job: a folder in (tar.zst), `raea ARGS` on it, followed with
@@ -57,13 +59,13 @@ import { guard, keepRoom } from "./memguard.ts"
 import { device } from "./gpu.ts"
 import * as jobs from "./jobs.ts"
 import { checkClaude, finishClaudeSignIn, startClaudeSignIn } from "./claude-token.ts"
-import { checkCodex, finishCodexSignIn, startCodexSignIn } from "./codex-token.ts"
+import { checkCodex, finishCodexSignIn, renewals, startCodexSignIn } from "./codex-token.ts"
 import { checkGoogle, finishGoogleSignIn, screenPort, startGoogleSignIn } from "./google-token.ts"
 import { connect as tcp } from "node:net"
 import { login, loginState } from "./login.ts"
 import { Outside, resolve, WORK } from "./workspace.ts"
 import { DOOR, farmDoor } from "./farm-door.ts"
-import { RUN_DEFAULTS, socketDir, socketEnv, withoutKeys } from "./agent-env.ts"
+import { codexGiven, RUN_DEFAULTS, socketDir, socketEnv, withoutKeys } from "./agent-env.ts"
 import { agentArgs, GOOGLE_AGENT } from "./antigravity.ts"
 
 const TOKEN = process.env.RAEA_CLOUD_TOKEN ?? ""
@@ -323,6 +325,9 @@ server.on("upgrade", (req, socket, head) => {
     return socket.end(`HTTP/1.1 400 Bad Request\r\ncontent-type: text/plain\r\n\r\n${(e as Error).message}`)
   }
   const env = own ? { ...withoutKeys(childEnv()), ...agent.env, ...RUN_DEFAULTS, ...own } : { ...childEnv(), ...agent.env }
+  // a ChatGPT sign-in Codex renewed in the socket's own folder goes back along it (codex-token.ts renewals)
+  const given = own?.CODEX_HOME ? codexGiven(req.headers) : ""
+  const renewed = given ? renewals(own!.CODEX_HOME, given) : undefined
   // its folder named on its command line where it reads no variable for it (Antigravity, antigravity.ts)
   const args = agentArgs(agent, env.GEMINI_HOME)
   wss.handleUpgrade(req, socket, head, (ws) => {
@@ -342,6 +347,13 @@ server.on("upgrade", (req, socket, head) => {
     }
     running.add(child)
     agentSockets.add(ws)
+    // before the agent's next line (its answer to session/prompt among them), so raea cloud has it before it ends the
+    // run; at the socket's open, a renewal an earlier socket closed before handing back
+    const tellRenewed = () => {
+      const credential = renewed?.()
+      if (credential && ws.readyState === ws.OPEN) ws.send(JSON.stringify({ jsonrpc: "2.0", method: "_raea/codex_credential", params: { credential } }))
+    }
+    tellRenewed()
     const beat = keepAlive(ws, agent.id)
     // an agent that has said nothing and been sent nothing for IDLE_AGENT_MS is ended: raea cloud ends a turn whose
     // agent is quiet 30 min (acp-run.ts QUIET_TOOL_MS), and a socket whose caller went away without closing it (an API
@@ -371,6 +383,7 @@ server.on("upgrade", (req, socket, head) => {
         if (i <= 0) continue
         const line = buf.slice(0, i)
         if (!acpSession || !line.includes(acpSession)) acpSession = sessionIn(line) ?? acpSession
+        tellRenewed()
         ws.send(line)
       }
     })
@@ -409,7 +422,7 @@ server.on("upgrade", (req, socket, head) => {
     }
     ws.on("close", stopAll)
     child.on("error", (e) => ws.close(1011, `couldn't start ${agent.id}: ${e.message}`.slice(0, 120)))
-    child.on("exit", (code) => (ws.close(1011, `${agent.id} exited ${code}`), stopAll()))
+    child.on("exit", (code) => (tellRenewed(), ws.close(1011, `${agent.id} exited ${code}`), stopAll()))
   })
 })
 

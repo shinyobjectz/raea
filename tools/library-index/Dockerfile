@@ -1,9 +1,10 @@
-# raea's cloud indexer image (docs/libraries.feature LB6): Node, ffmpeg (raea-media.sh's media verbs), EmbeddingGemma
-# 2's weights and Whisper's (transcripts, apps/app host/library/words.ts), with the desktop's indexer (apps/app host/library/job.ts, bundled by deploy.sh into build/) behind a
-# small job server. Built by `wrangler deploy` in this folder for Cloudflare Containers (linux/amd64).
+# raea's cloud indexer image (sdk/cloud/deploy/modal/ingest.py, the one indexer): Node, ffmpeg (raea-media.sh's media
+# verbs) and EmbeddingGemma 2's weights, with the desktop's indexer bundled by cloud-build.sh into build/ (job.mjs:
+# apps/app host/library/job.ts, raea-api's library jobs; cloud-cli.mjs and cloud-server.mjs: raea cloud's). What's said
+# is Whisper large-v3 on Groq and nothing else (RAEA_LIBRARY_WORDS=groq: a container without GROQ_API_KEY fails the job).
 # BASE: the image under it, a CUDA one for a GPU; WARM_DTYPES: the precisions of EmbeddingGemma 2's weights baked in
 # (q8 for a CPU, fp16 for a GPU). Modal's builds don't read a build argument in FROM, so cloud-build.sh writes both
-# into build/Dockerfile.gpu for raea cloud's index jobs (sdk/cloud/deploy/modal/ingest.py)
+# into build/Dockerfile.gpu
 ARG BASE=ubuntu:24.04
 FROM ${BASE}
 ARG WARM_DTYPES=q8
@@ -17,7 +18,5 @@ RUN npm install --omit=dev --no-audit --no-fund
 # the weights in the image, so a job starts in seconds rather than downloading ~1 GB
 COPY build/warm.mjs ./
 RUN RAEA_MODELS=/models WARM_DTYPES=$WARM_DTYPES node warm.mjs
-COPY raea-media.sh server.mjs build/job.mjs ./
-ENV RAEA_MODELS=/models RAEA_LIBRARY_WORDS=whisper RAEA_BIN=/app/raea-media.sh HOME=/tmp
-EXPOSE 8080
-CMD ["node", "server.mjs"]
+COPY raea-media.sh build/job.mjs ./
+ENV RAEA_MODELS=/models RAEA_LIBRARY_WORDS=groq RAEA_BIN=/app/raea-media.sh HOME=/tmp

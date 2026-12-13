@@ -1,5 +1,5 @@
 // One cloud index job (raea docs/libraries.feature LB6), run by one of the person's own computers that claimed it
-// (service.ts claimJobs, LB6b), or for raea's admins by the cloud indexer (tools/library-index on Cloudflare Containers,
+// (service.ts claimJobs, LB6b), or for raea's admins by the cloud indexer (sdk/cloud/deploy/modal/ingest.py library_job,
 // or apps/site/api test/fake-indexer.mts on this computer): the file a cloud or drive source holds, fetched with the job's own
 // token, indexed by the same indexFile the desktop runs, its thumbnails and fragment handed to raea-api with that token,
 // and the job reported done or failed with the seconds it took.

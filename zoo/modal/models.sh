@@ -8,7 +8,7 @@
 #
 # /raea     perception's folder (RAEA_MODELS): the ONNX and data files no public source serves as raea runs them;
 #           Core ML and MLX ports stay on the Mac
-# /library  the app library's (RAEA_LIBRARY_MODELS): with --all, its embedder and Whisper
+# /library  the app library's (RAEA_LIBRARY_MODELS): with --all, its embedder (the cloud has no Whisper: Groq only)
 # /feed     raea's model cache (RAEA_FEED_MODELS), left to raea: it fetches each model from Hugging Face on first use
 #           (CLAP, SigLIP 2, EmbeddingGemma 2, Parakeet, Pocket TTS, ...) and the farm keeps what it fetched; SigLIP 2 is
 #           base p16-224 everywhere (zoo raea/siglip2-224), so B/16-256 isn't sent: only the Mac's garment model reads it
@@ -52,7 +52,7 @@ done
   [ -d "$feed/$name" ] && { mkdir -p "$stage/feed"; cp -cR "$feed/$name" "$stage/feed/"; } || echo "models: $feed/$name isn't here, left out"
 done
 library_sets=()
-[ "$dry" = --all ] && library_sets+=(onnx-community/embeddinggemma-2-ONNX onnx-community/whisper-base)
+[ "$dry" = --all ] && library_sets+=(onnx-community/embeddinggemma-2-ONNX)
 for name in ${library_sets[@]+"${library_sets[@]}"}; do
   [ -d "$library/$name" ] && { mkdir -p "$stage/library/$(dirname "$name")"; cp -cR "$library/$name" "$stage/library/$(dirname "$name")/"; } || echo "models: $library/$name isn't here, left out"
 done

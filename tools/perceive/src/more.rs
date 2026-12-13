@@ -188,7 +188,7 @@ pub(crate) fn run(args: &[String], flag: &dyn Fn(&str) -> Option<String>) -> Res
             // --store DIR (or $RAEA_INGEST): kept as vad.json beside the source's other ingest tracks
             if args.iter().any(|a| a == "--store") || std::env::var_os("RAEA_INGEST").is_some() {
                 let store = flag("--store").map(std::path::PathBuf::from).unwrap_or_else(raea_sys_vision::store::store);
-                let dir = store.join(&raea_sys_vision::store::content_hash(path)?[..16]);
+                let dir = store.join(&raea_sys_vision::store::sha_file(path, 256)?[..16]);
                 std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
                 std::fs::write(dir.join("vad.json"), j.to_string()).map_err(|e| e.to_string())?;
             }
@@ -212,7 +212,7 @@ pub(crate) fn run(args: &[String], flag: &dyn Fn(&str) -> Option<String>) -> Res
             // --store DIR (or $RAEA_INGEST): kept as beats.json beside the source's other ingest tracks
             if args.iter().any(|a| a == "--store") || std::env::var_os("RAEA_INGEST").is_some() {
                 let store = flag("--store").map(std::path::PathBuf::from).unwrap_or_else(raea_sys_vision::store::store);
-                let dir = store.join(&raea_sys_vision::store::content_hash(path)?[..16]);
+                let dir = store.join(&raea_sys_vision::store::sha_file(path, 256)?[..16]);
                 std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
                 std::fs::write(dir.join("beats.json"), j.to_string()).map_err(|e| e.to_string())?;
             }

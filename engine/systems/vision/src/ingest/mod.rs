@@ -272,12 +272,12 @@ pub struct Manifest {
 pub const INGEST_VERSION: u32 = 1;
 
 // (the store and a clip's content hash, store.rs, here as before)
-pub use crate::store::{content_hash, store};
+pub use crate::store::store;
 
 /// Ingest a clip once: facts (with what's heard) and the performance when a face is on camera, into `store/<hash>/`; a
 /// step whose output is already there for this version is skipped.
 pub fn ingest(path: &Path, store: &Path, backend: &str, v: &dyn Vision) -> Result<(std::path::PathBuf, Manifest), String> {
-    let hash = content_hash(path)?;
+    let hash = raea_io_home::sha_file(path, 256)?;
     let dir = store.join(&hash[..16]);
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let mpath = dir.join("manifest.json");

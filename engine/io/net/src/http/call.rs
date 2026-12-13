@@ -125,7 +125,7 @@ fn send(method: &str, url: &str, headers: &[String], body: &Body, out: Option<&P
     };
     let (code, mime) = (resp.status(), resp.header("content-type").unwrap_or("").to_string());
     let (mut body, mut from) = (Vec::new(), resp.into_reader());
-    let Some(p) = out.filter(|_| (200..300).contains(&code)) else {
+    let (Some(p), 200..=299) = (out, code) else {
         from.read_to_end(&mut body).map_err(|e| err(e.to_string()))?;
         return Ok(Reply { code, mime, body });
     };

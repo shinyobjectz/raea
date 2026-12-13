@@ -165,6 +165,47 @@ The light is in the units Bevy's lights use. The default exposure takes a sunlit
 about 3, so a fill of a few hundred is a soft sky. On the A10 this fill costs 0.013 ms a frame; the traced preset's
 probes, which it replaces, cost 0.29 ms in the same room.
 
+## Trace the scene yourself
+
+`<FramePass scene>` traces raea's scene and reads its radiance cache, as the traced preset's own passes do: hardware
+rays where the GPU has them, raea's own where it doesn't. Write it in WESL and import what it needs:
+`raea_sys_rt::gi`'s `first_hit(o, d)` (a `Hit`: `t` < 0 for a miss, `rec` the surface, read as `records[h.rec]` with
+`albedo` and `emission`), `normal_of(o, d, h)`, `irradiance_at(at, n, LIFE, &seed)` (the light the cache has learned
+arriving there), `sky_radiance(d)` and `cosine(n, &seed)`, and `raea_sys_rt::cache`'s `hash` and `LIFE`. The scene is
+traced while a camera is traced (`<Camera3d traced>`); with none the pass is left out, and raea says so once. A
+project's own GI, four rays a pixel, in place of the preset's screen probes:
+
+```tsx
+const OWN_GI = `
+import raea_sys_rt::gi::{first_hit, normal_of, irradiance_at, sky_radiance, cosine, records};
+import raea_sys_rt::cache::{hash, LIFE};
+
+fn shade(in: FullscreenVertexOutput) -> vec4<f32> {
+  if (depth(in.uv) >= 1e29) { return vec4(0.0); }
+  let n = normal(in.uv);
+  let o = world_position(in.uv) + n * 0.02;
+  var seed = hash(u32(in.position.x) * 1973u + u32(in.position.y) * 9277u + u32(u_frame()) * 26699u);
+  var sum = vec3(0.0);
+  var open = 0.0;
+  for (var i = 0; i < 4; i++) {
+    let d = cosine(n, &seed);
+    let h = first_hit(o, d);
+    if (h.t < 0.0) { sum += sky_radiance(d); open += 1.0; }
+    else {
+      let r = records[h.rec];
+      sum += r.albedo.rgb / 3.14159265 * irradiance_at(o + d * h.t, normal_of(o, d, h), LIFE, &seed) + r.emission.rgb;
+    }
+  }
+  return vec4(sum / 4.0, 1.0 + open / 4.0);
+}`;
+
+<Camera3d traced ... />
+<FramePass at="before-main" name="own_gi" scene prepass wesl={OWN_GI} uniforms={{ frame: useCurrentFrame() }} out={{ name: "indirect_light" }} />
+```
+
+On the A10 it cost 0.41 ms against the preset's 0.34 ms, and the frame matched the preset's (mean 152.9 against 153.0
+of 255), with the same colour bleed, noisier: no history and no filter. Those are yours to add, through a target.
+
 ## The preset's bloom
 
 The realistic preset's bloom is Bevy's natural bloom written as frame passes before the tone curve: `bloom_down_0`

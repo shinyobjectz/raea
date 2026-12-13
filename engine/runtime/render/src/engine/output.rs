@@ -129,7 +129,10 @@ impl Engine {
                     // bytes of 3.1 M, by 1-12, around the horizon, on every one of 240 updates), and holding out for an
                     // exact pair failed the frame: `--at 5,40,80` lost its second frame, which starts a new look and so
                     // is taken this way rather than pipelined (2026-10-22)
-                    let settled = prev.as_deref().is_some_and(|p| p == &d[..] || (i >= NEAR_AFTER && nearly_same(p, &d)));
+                    // A traced camera's light converges over updates (raea GI's cache learns every frame), so no two of
+                    // its readbacks agree: after NEAR_AFTER updates its frame is taken as it stands, as a whole render
+                    // takes it (the farm's `--at ... -o run.mp4` refused every traced video: 12-12)
+                    let settled = prev.as_deref().is_some_and(|p| p == &d[..] || (i >= NEAR_AFTER && (nearly_same(p, &d) || raea_sys_rt::gi::on())));
                     if settled {
                         if !self.warm {
                             mem_mark(&format!("engine: first frame back ({} updates)", i + 1));

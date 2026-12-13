@@ -42,6 +42,7 @@ raea-render-plugins = { path = "plugins" }
 # shaders written in TypeScript, and three.js's: a ShaderMaterial's GLSL and a node material's WGSL (docs/r3f.feature R3F11)
 raea-sys-shader = { path = "../../systems/shader" }
 raea-sys-post = { path = "../../systems/post" }
+raea-sys-rt = { path = "../../systems/rt" }
 raea-sys-fog = { path = "../../systems/fog" }
 serde_json = { version = "1", features = ["float_roundtrip"] }
 # the direct render's views, the 2D rows, clips' masks and the paint device (engine/runtime/view)

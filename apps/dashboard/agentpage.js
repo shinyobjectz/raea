@@ -11,7 +11,7 @@
 // The API: GET/PATCH /v1/agents/:id (harness/agents.ts), /v1/skills, /v1/skills/import, /v1/market (the tools'
 // catalogue), /v1/composio/{accounts,toolkits,connect}, /v1/integrations, /v1/references/boards.
 import { esc, api, ago, panel } from "/app.js"
-import { toast, dropdown, icon, ask, form, select } from "/ui.js"
+import { toast, dropdown, icon, ask, form, select, providerOf } from "/ui.js"
 import * as B from "/boards.js"
 import { portrait } from "/portraits.js"
 import { composioHere, STATUS } from "/base.js"
@@ -83,20 +83,21 @@ const MODELS = [
 /** the coding agent it runs as on raea cloud's box (harness/agents.ts ENGINES; 11-24, Shane: "pair an agent with an
  *  ACP provider like Claude or Antigravity"): automatic follows the model. Each has the models it runs */
 const ENGINES = [
-  [null, "Automatic", "models", "Follows its model: Claude's run on Claude Code, Gemini's on Antigravity"],
-  ["claude-acp", "Claude Code", "claude", "On the workspace's Claude Pro or Max"],
+  [null, "Automatic", "models", "Follows its model: Claude's run on Claude Code, Gemini's on Antigravity, GPT's on Codex"],
+  ["claude-acp", "Claude Code", "claude", "On the workspace's Claude Pro or Max, or its Anthropic key"],
   ["antigravity-acp", "Antigravity", "gemini", "Google's coding agent, on the workspace's Google AI plan"],
+  ["codex-acp", "Codex", "openai", "OpenAI's coding agent, on the workspace's ChatGPT plan or OpenAI key"],
 ]
-const isGemini = (m) => /^gemini(-|$)/.test(m ?? "")
+const isGemini = (m) => /^gemini(-|$)/.test(m ?? ""), isGpt = (m) => /^(gpt|codex)(-|$)/.test(m ?? "")
 const engineOf = (e) => ENGINES.find(([id]) => id === (e ?? null)) ?? ENGINES[0]
 /** what Claude Code offers on any Claude sign-in, by family (the box's agent picks the newest of each) */
 const CLAUDE_MODELS = [["claude-opus", "Claude Opus"], ["claude-sonnet", "Claude Sonnet"], ["claude-haiku", "Claude Haiku"]]
-const ENGINE_PROVIDER = { "claude-acp": "claude", "antigravity-acp": "google" }
+const ENGINE_PROVIDER = { "claude-acp": "claude", "antigravity-acp": "google", "codex-acp": "openai" }
 /** the models the workspace's connected sign-ins offer (11-25, Shane: every agent can pick, or default to, an engine,
  *  model and provider connected in its workspace): [[provider, label, [[id, name]…]]…]; null when they can't be read */
 function modelSignins() {
   if (!S.signins) return null
-  return S.signins.map((k) => [k.provider, k.label || (k.provider === "google" ? "Gemini" : "Claude"), k.provider === "google" ? (k.models ?? []).map((m) => [m.id, m.name || m.id]) : CLAUDE_MODELS])
+  return S.signins.map((k) => [k.provider, k.label || providerOf(k.provider).name, k.provider !== "claude" ? (k.models ?? []).map((m) => [m.id, m.name || m.id]) : CLAUDE_MODELS])
 }
 const modelName = (m) => {
   if (!m || m === "raea-cloud" || m === "raea-cloud-flash") return "Automatic"
@@ -265,8 +266,7 @@ function wire() {
       label: id && have && !have.some(([p]) => p === ENGINE_PROVIDER[id]) ? `${label} (connect it in Settings › Models)` : label,
       icon: icon(ic, 16), hint, checked: (a.engine ?? null) === id,
       disabled: !!(id && have && !have.some(([p]) => p === ENGINE_PROVIDER[id])),
-      // its model moves to one the engine runs: Antigravity's Neon, or Claude
-      onSelect: () => patch({ engine: id, ...(id === "antigravity-acp" && !isGemini(a.model) ? { model: "gemini-4-neon" } : id === "claude-acp" && isGemini(a.model) ? { model: "raea-cloud" } : {}) }, `Runs as ${label}`),
+      onSelect: () => patch({ engine: id, ...(id === "antigravity-acp" && !isGemini(a.model) ? { model: "gemini-4-neon" } : id === "claude-acp" && (isGemini(a.model) || isGpt(a.model)) ? { model: "raea-cloud" } : id === "codex-acp" && !isGpt(a.model) ? { model: "raea-cloud" } : {}) }, `Runs as ${label}`), // its model moves to one the engine runs: Antigravity's Neon, else Automatic
     }))
   })
   // Automatic (whatever's connected, Claude first), then each connected sign-in's models; an engine keeps it to its provider's
@@ -279,7 +279,7 @@ function wire() {
     const fits = have.filter(([p]) => !a.engine || ENGINE_PROVIDER[a.engine] === p)
     if (!fits.length) return [auto, "-", { label: a.engine ? "Nothing connected for this engine: Settings › Models" : "Nothing connected yet: Settings › Models", disabled: true, onSelect() {} }]
     // one sign-in: its models in this menu; several: one submenu each
-    return [auto, "-", ...(fits.length === 1 ? fits[0][2].map(pick) : fits.map(([p, label, ms]) => ({ label, icon: icon(p === "google" ? "gemini" : "claude", 16), checked: ms.some(([id]) => id === cur), items: ms.map(pick) })))]
+    return [auto, "-", ...(fits.length === 1 ? fits[0][2].map(pick) : fits.map(([p, label, ms]) => ({ label, icon: icon(providerOf(p).icon, 16), checked: ms.some(([id]) => id === cur), items: ms.map(pick) })))]
   })
   dropdown(q("#agp-more"), () => [
     { label: "Make it the default", icon: "star", hidden: a.primary, onSelect: () => patch({ primary: true }, `${a.name} is the default`) },

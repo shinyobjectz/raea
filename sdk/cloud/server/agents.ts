@@ -36,6 +36,9 @@ interface Entry {
   name: string
   version: string
   distribution: { binary?: Record<string, Binary>; npx?: { package: string; args?: string[]; env?: Record<string, string> }; uvx?: unknown }
+  /** raea's own, never the registry's: npm packages installed beside an npx entry at these exact versions, so a
+   *  dependency its package names by a range (codex-acp's @openai/codex ^0.177.3) is pinned too */
+  with?: string[]
 }
 
 /** How to start one agent: a command, its arguments and the environment it adds. */
@@ -99,7 +102,8 @@ export async function pin(ids: string[], file = PIN_FILE, agents?: Entry[]): Pro
     if (!e) throw new Error(`${id} isn't in the ACP registry (${REGISTRY_URL})`)
     const { binary, ...rest } = e.distribution
     const linux = Object.fromEntries(Object.entries(binary ?? {}).filter(([p]) => p.startsWith("linux-")))
-    pins.set(id, { id: e.id, name: e.name, version: e.version, distribution: { ...rest, ...(binary ? { binary: linux } : {}) } })
+    const kept = pins.get(id)?.with
+    pins.set(id, { id: e.id, name: e.name, version: e.version, distribution: { ...rest, ...(binary ? { binary: linux } : {}) }, ...(kept ? { with: kept } : {}) })
   }
   const all = [...pins.values()].sort((a, b) => a.id.localeCompare(b.id))
   writeFileSync(file, JSON.stringify({ agents: all }, null, 2) + "\n")
@@ -118,7 +122,7 @@ export async function install(id: string, agents: Entry[] = pinned()): Promise<S
   let spawn: Spawn
   // npx first when an agent has both: node is in the image, and the npm package is the one its authors run
   if (d.npx) {
-    execFileSync("npm", ["install", "--prefix", dir, "--no-fund", "--no-audit", "--omit=dev", "--loglevel=error", d.npx.package], { stdio: "inherit" })
+    execFileSync("npm", ["install", "--prefix", dir, "--no-fund", "--no-audit", "--omit=dev", "--loglevel=error", d.npx.package, ...(e.with ?? [])], { stdio: "inherit" })
     spawn = { id, version: e.version, command: path.join(dir, "node_modules/.bin", binOf(dir, d.npx.package)), args: d.npx.args ?? [], env: d.npx.env ?? {} }
   } else if (bin) {
     await fetchArchive(bin, dir)

@@ -55,7 +55,7 @@ RUN npm ci --omit=dev --no-fund --no-audit --loglevel=error
 # the agents, by ACP registry id, each as server/agents.pin.json pins it (never the registry's latest: B083, a new
 # Antigravity there broke every Gemini run), with the server they're started by (agents.ts reads its neighbours)
 COPY server server
-ARG AGENTS="antigravity-acp claude-acp kimi-code"
+ARG AGENTS="antigravity-acp claude-acp codex-acp kimi-code"
 RUN node server/agents.ts install $AGENTS
 COPY src src
 COPY image image

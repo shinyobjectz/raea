@@ -14,6 +14,9 @@
 //   POST /v1/claude-token               a Claude subscription sign-in in a browser: {id, url} (claude-token.ts)
 //   POST /v1/claude-token/ID {code}     the code claude.com showed, in: {token}, handed back once and never kept
 //   POST /v1/claude-token/check {token} one short Claude Code turn on it: {ok, said}
+//   POST /v1/codex-token                a ChatGPT subscription sign-in by device code (Codex): {id, url, code} (codex-token.ts)
+//   POST /v1/codex-token/ID             {credential, email?} once signed in, else {pending: true}; handed back once
+//   POST /v1/codex-token/check {credential} one short Codex turn on it (or an OpenAI API key): {ok, said}
 //   POST /v1/google-token {screen?}     a Google AI subscription sign-in (Antigravity): {id, url, screen} (google-token.ts)
 //   POST /v1/google-token/ID {address?} the address Google's sign-in landed on, in (none when it ran in the box's own
 //                                       browser): {credential, email?}, handed back once, or {pending: true}
@@ -56,6 +59,7 @@ import { guard, keepRoom } from "./memguard.ts"
 import { device } from "./gpu.ts"
 import * as jobs from "./jobs.ts"
 import { checkClaude, finishClaudeSignIn, startClaudeSignIn } from "./claude-token.ts"
+import { checkCodex, finishCodexSignIn, startCodexSignIn } from "./codex-token.ts"
 import { checkGoogle, finishGoogleSignIn, screenPort, startGoogleSignIn } from "./google-token.ts"
 import { connect as tcp } from "node:net"
 import { login, loginState } from "./login.ts"
@@ -260,6 +264,13 @@ const server = createServer(async (req, res) => {
       const b = JSON.parse((await body(req)).toString("utf8") || "{}") as { token?: unknown }
       return json(res, await checkClaude(childEnv(), String(b.token ?? "")))
     }
+    if (url.pathname === "/v1/codex-token" && req.method === "POST") return json(res, await startCodexSignIn(childEnv()))
+    if (url.pathname === "/v1/codex-token/check" && req.method === "POST") {
+      const b = JSON.parse((await body(req)).toString("utf8") || "{}") as { credential?: unknown }
+      return json(res, await checkCodex(childEnv(), String(b.credential ?? "")))
+    }
+    const xt = /^\/v1\/codex-token\/([0-9a-f]{24})$/.exec(url.pathname)
+    if (xt && req.method === "POST") return json(res, await finishCodexSignIn(xt[1]))
     if (url.pathname === "/v1/google-token" && req.method === "POST") {
       const b = JSON.parse((await body(req)).toString("utf8") || "{}") as { screen?: unknown }
       return json(res, await startGoogleSignIn(childEnv(), { screen: b.screen === true }))

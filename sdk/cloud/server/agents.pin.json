@@ -67,7 +67,10 @@
         "npx": {
           "package": "@agentclientprotocol/codex-acp@2.14.1"
         }
-      }
+      },
+      "with": [
+        "@openai/codex@0.177.4"
+      ]
     },
     {
       "id": "gemini",

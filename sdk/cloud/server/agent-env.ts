@@ -4,6 +4,7 @@
 import { existsSync, mkdirSync, symlinkSync } from "node:fs"
 import path from "node:path"
 import { AGY_ENV } from "./antigravity.ts"
+import { codexHome, unpackCredential as unpackCodex } from "./codex-token.ts"
 import { unpackCredential } from "./google-token.ts"
 import { resolve, WORK } from "./workspace.ts"
 
@@ -23,10 +24,12 @@ const AGENT_KEYS = ["ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN", "OPENAI_API_
 const AGENT_HOMES: Record<string, string> = { CLAUDE_CONFIG_DIR: "claude", CODEX_HOME: "codex", GEMINI_CLI_HOME: "gemini", GEMINI_HOME: "gemini/.gemini" }
 /** a Google sign-in's token file (google-token.ts), written into the socket's GEMINI_HOME rather than handed on */
 const GOOGLE_CREDENTIAL = "RAEA_GOOGLE_CREDENTIAL"
+/** a ChatGPT sign-in's auth.json (codex-token.ts), written into the socket's CODEX_HOME rather than handed on */
+const CODEX_CREDENTIAL = "RAEA_CODEX_CREDENTIAL"
 
 /** raea's skills, installed once in the box's own home (setup.sh), linked into a socket's own config folders: each
  *  client's agent gets its own home (AGENT_HOMES), which had left them without raea's skills (11-25) */
-const SKILL_DIRS: Record<string, string> = { CLAUDE_CONFIG_DIR: ".claude/skills", GEMINI_HOME: ".gemini/skills" }
+const SKILL_DIRS: Record<string, string> = { CLAUDE_CONFIG_DIR: ".claude/skills", CODEX_HOME: ".codex/skills", GEMINI_HOME: ".gemini/skills" }
 function linkSkills(env: Record<string, string>, home: string) {
   for (const [k, rel] of Object.entries(SKILL_DIRS)) {
     const from = path.join(home, rel)
@@ -55,7 +58,8 @@ export function socketEnv(headers: Record<string, string | string[] | undefined>
     if (typeof v === "string" && v) env[k] = v
   }
   const google = typeof given[GOOGLE_CREDENTIAL] === "string" ? (given[GOOGLE_CREDENTIAL] as string) : ""
-  if (!Object.keys(env).length && !google) throw new Error(`x-raea-agent-env names none of ${[...AGENT_KEYS, GOOGLE_CREDENTIAL].join(", ")}`)
+  const codex = typeof given[CODEX_CREDENTIAL] === "string" ? (given[CODEX_CREDENTIAL] as string) : ""
+  if (!Object.keys(env).length && !google && !codex) throw new Error(`x-raea-agent-env names none of ${[...AGENT_KEYS, GOOGLE_CREDENTIAL, CODEX_CREDENTIAL].join(", ")}`)
   const name = String(headers["x-raea-agent-home"] ?? "")
   if (!/^[a-z0-9][a-z0-9_-]{0,62}$/.test(name)) throw new Error("x-raea-agent-home must be a short lowercase name")
   for (const [k, dir] of Object.entries(AGENT_HOMES)) {
@@ -63,6 +67,9 @@ export function socketEnv(headers: Record<string, string | string[] | undefined>
     mkdirSync(env[k], { recursive: true, mode: 0o700 })
   }
   linkSkills(env, home)
+  // Codex keeps what it signs in with (a ChatGPT sign-in, or the API key it's given) in its own folder's auth.json
+  codexHome(env.CODEX_HOME)
+  if (codex) unpackCodex(codex, env.CODEX_HOME)
   if (google) {
     unpackCredential(google, env.GEMINI_HOME)
     Object.assign(env, AGY_ENV)

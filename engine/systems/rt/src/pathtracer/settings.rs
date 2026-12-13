@@ -8,6 +8,9 @@ use bevy::render::extract_component::ExtractComponent;
 #[derive(Component, Reflect, Clone, Copy, Debug, PartialEq, ExtractComponent)]
 #[extract_app(bevy::render::RenderApp)]
 #[reflect(Component, Default)]
+// the path the SDK's <Pathtracer samples> names (sdk/render bevy3d/raytracing.tsx): this file is a private module, and a
+// derived path would say pathtracer::settings, which no project's row finds (B055)
+#[type_path = "raea_sys_rt::pathtracer"]
 pub struct PathtracerSettings {
     pub samples: u32,
     pub media: bool,
@@ -47,4 +50,23 @@ pub fn media<'a>(views: impl IntoIterator<Item = &'a PathtracerSettings>) -> boo
         return false;
     }
     views.into_iter().all(|s| s.media)
+}
+
+#[cfg(test)]
+mod tests {
+    /// Every type the SDK's ray-traced light components name (sdk/render bevy3d/raytracing.tsx) is found by that name
+    /// in a registry, as a render's rows look it up (raea-plugins reflect.rs registration): no GPU needed. raea_sys_rt::gi::Traced
+    /// is read from the program by raea-sys-post ask_traced, not reflected
+    #[test]
+    fn the_sdks_type_names_find_the_types() {
+        let mut reg = bevy::reflect::TypeRegistry::new();
+        reg.register::<super::PathtracerSettings>();
+        reg.register::<crate::pathtracer::Pathtracer>();
+        let sdk = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../sdk/render/src/bevy3d/raytracing.tsx")).unwrap();
+        let named: Vec<&str> = sdk.split("type=\"").skip(1).filter_map(|s| s.split('"').next()).filter(|t| *t != "raea_sys_rt::gi::Traced").collect();
+        assert!(named.contains(&"raea_sys_rt::pathtracer::PathtracerSettings"), "{named:?}");
+        for t in named {
+            assert!(reg.get_with_type_path(t).is_some(), "the SDK names {t}, which no registered type has as its path");
+        }
+    }
 }

@@ -277,6 +277,10 @@ pub mod raea {
         pub const KEY: &str = "raea/cloud-media";
         pub const OPENROUTER: &str = "google/gemini-3.8-flash";
     }
+    pub mod gpt_6_luna {
+        pub const KEY: &str = "raea/gpt-6-luna";
+        pub const OPENROUTER: &str = "openai/gpt-6-luna";
+    }
     pub mod glm_5_3_flash {
         pub const KEY: &str = "raea/glm-5.3-flash";
         pub const OPENROUTER: &str = "z-ai/glm-5.3-flash";

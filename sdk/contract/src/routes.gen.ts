@@ -181,6 +181,10 @@ export const ROUTES = {
   "voice": {
     "keys": [
       "raea/glm-5.3-flash",
+      "raea/cloud-small",
+      "raea/gpt-6-luna",
+      "raea/cloud-media",
+      "raea/app",
       "raea/cartesia"
     ],
     "calls": [

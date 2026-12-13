@@ -92,6 +92,7 @@ export const raea = {
   app: { key: "raea/app", openrouter: "anthropic/claude-haiku-5.5" },
   cloud_small: { key: "raea/cloud-small", openrouter: "google/gemini-3.5-flash-lite" },
   cloud_media: { key: "raea/cloud-media", openrouter: "google/gemini-3.8-flash" },
+  gpt_6_luna: { key: "raea/gpt-6-luna", openrouter: "openai/gpt-6-luna" },
   glm_5_3_flash: { key: "raea/glm-5.3-flash", openrouter: "z-ai/glm-5.3-flash" },
   cartesia: { key: "raea/cartesia" },
   minimax_m3: { key: "raea/minimax-m3" },

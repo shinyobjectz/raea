@@ -9,7 +9,7 @@
 #          raea-platform's test/zoo-routes.test.ts fails a Worker route that reaches a model and is no capability's call
 search	raea/embeddinggemma-2+raea/siglip2-224+raea/clap+raea/bge-small-en	/v1/search+/search	by meaning, over projects, library items and references (text, pictures, sound)
 transcribe	raea/whisper-hosted+raea/parakeet	/v1/words	a clip's words: Groq Whisper in the cloud (only), Parakeet on the desktop beside it
-voice	raea/glm-5.3-flash+raea/cartesia	/v1/voicebox	Ideate: its brain on OpenRouter (the person's own AI on the desktop), Cartesia's ears and voice; what it makes is image, video, speech and sound
+voice	raea/glm-5.3-flash+raea/cloud-small+raea/gpt-6-luna+raea/cloud-media+raea/app+raea/cartesia	/v1/voicebox	Ideate: its brain on OpenRouter (the person's own AI on the desktop), Cartesia's ears and voice; what it makes is image, video, speech and sound
 image	raea/nano-banana-2+raea/gemini-3.1-flash-image+raea/topaz-upscale-image+raea/bria-background-removal+raea/flux-2-pro-outpaint	-	pictures made, edited, expanded or upscaled on made.app: an agent's generate tool, Ideate's make_media (asked through /v1/voicebox)
 video	raea/kling-3-pro+raea/seedance-2.5-reference+raea/kling-o3-edit-pro+raea/seedvr-video-upscale	-	clips made, edited or upscaled on made.app, asked as image is
 speech	raea/elevenlabs-turbo-v2.5	-	a voice reading words, on made.app, asked as image is

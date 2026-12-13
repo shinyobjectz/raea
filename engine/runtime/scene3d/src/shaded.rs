@@ -104,7 +104,7 @@ fn pass_rows(world: &mut World, inserted: &[Tup]) -> Result<(), String> {
     }
     let cams: Vec<Entity> = world.query_filtered::<(Entity, &Camera), (With<Camera3d>, Without<BareEntity>)>().iter(world).filter(|(_, c)| c.order == 0).map(|(e, _)| e).collect();
     for c in cams {
-        raea_sys_framepass::put(world, c, passes.clone()).map_err(|e| format!("FramePass: {e}"))?;
+        raea_sys_framepass::put(world, c, raea_sys_framepass::ProjectPasses(passes.clone())).map_err(|e| format!("FramePass: {e}"))?;
     }
     Ok(())
 }

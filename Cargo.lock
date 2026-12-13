@@ -14985,6 +14985,7 @@ version = "0.2.0"
 dependencies = [
  "bevy",
  "raea-sys-compose",
+ "raea-sys-engine-shaders",
  "raea-sys-frame",
  "raea-sys-material",
  "raea-sys-shader",

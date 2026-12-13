@@ -8,6 +8,7 @@ description = "Full-screen passes written in TypeScript (docs/shaders.feature SH
 
 [dependencies]
 raea-sys-compose = { path = "../compose" }
+raea-sys-engine-shaders = { path = "../engine-shaders" }
 raea-sys-frame = { path = "../frame" }
 raea-sys-material = { path = "../material" }
 raea-sys-shader = { path = "../shader" }

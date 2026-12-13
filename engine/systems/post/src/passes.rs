@@ -59,7 +59,7 @@ pub fn keep(world: &mut World, e: Entity, vals: &BTreeMap<String, V>) {
     }
     // the realistic preset's ambient occlusion, raea's passes
     if off("ssao") && world.get::<raea_sys_framepass::PresetPasses>(e).is_some_and(|p| !p.0.is_empty()) {
-        raea_sys_framepass::preset(world, e, Vec::new()).unwrap_or_else(|e| panic!("<Camera3d passes> without ssao: {e}"));
+        raea_sys_framepass::put(world, e, raea_sys_framepass::PresetPasses::default()).unwrap_or_else(|e| panic!("<Camera3d passes> without ssao: {e}"));
     }
 }
 

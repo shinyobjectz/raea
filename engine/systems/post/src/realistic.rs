@@ -123,7 +123,7 @@ fn put(world: &mut World, e: Entity, parts: &[&str]) {
     // ambient occlusion: raea's own passes in SSAO's place (renderer step 2, G-d; raea-sys-framepass builtin.rs)
     if added[0] {
         let ao = raea_sys_framepass::builtin::ambient_occlusion(world);
-        raea_sys_framepass::preset(world, e, ao).unwrap_or_else(|e| panic!("the realistic preset's ambient occlusion: {e}"));
+        raea_sys_framepass::put(world, e, raea_sys_framepass::PresetPasses(ao)).unwrap_or_else(|e| panic!("the realistic preset's ambient occlusion: {e}"));
     }
 }
 
@@ -193,7 +193,7 @@ pub fn camera_off(world: &mut World, e: Entity) {
         c.remove::<Smaa>();
     }
     if added[0] {
-        raea_sys_framepass::preset(world, e, Vec::new()).unwrap_or_else(|e| panic!("the realistic preset taken off: {e}"));
+        raea_sys_framepass::put(world, e, raea_sys_framepass::PresetPasses::default()).unwrap_or_else(|e| panic!("the realistic preset taken off: {e}"));
     }
 }
 

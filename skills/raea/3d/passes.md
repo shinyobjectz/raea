@@ -1,7 +1,8 @@
 # Passes of your own: lighting, fog, grades and effects in TSL or WGSL
 
-raea's renderer is a list of passes per camera: Bevy's and raea's built-ins (prepasses, SSAO, the main pass, bloom,
-tone mapping, anti-aliasing) and the project's own. A scene that needs a look the built-ins don't give writes its
+raea's renderer is a list of passes per camera: Bevy's and raea's built-ins (prepasses, ambient occlusion, the main
+pass, bloom, tone mapping, anti-aliasing) and the project's own. Some built-ins are frame passes like yours: the
+realistic preset's ambient occlusion is two of them, `ssao` and `ssao_denoise` (below). A scene that needs a look the built-ins don't give writes its
 own pass. Write it in TSL first; use WGSL when TSL can't say it. raea prints each camera's pass list once, in the
 order they run:
 
@@ -13,8 +14,9 @@ raea: camera 12v1 passes: depth prepass > normal prepass > main > [frame pass 1]
 
 `<Camera3d passes={[...]}>` names the built-ins the camera keeps: `ssao`, `contact`, `ssr`, `bloom`, `taa`, `smaa`,
 `fxaa`, `dof`, `fog`, `gi`, `tonemap`. One left out is off whatever the preset (`realistic`, `traced`) or the camera's
-own components put on. Your own passes always run. So to replace raea's SSAO with yours, leave `ssao` out and add your
-pass where it belongs:
+own components put on. Your own passes always run. So to replace raea's ambient occlusion with yours, leave `ssao` out
+and add your pass where it belongs (a pass of yours writing `ambient_occlusion` replaces the preset's even with `ssao`
+kept):
 
 ```tsx
 <Camera3d realistic passes={["bloom", "smaa", "tonemap"]}>
@@ -36,6 +38,7 @@ three nodes:
 | `frame(uv)` | the frame as drawn so far: linear HDR in `after-main` and `before-tonemap`, display colour after |
 | `sceneDepth(uv)` | metres from the camera to the surface there (1e30 where nothing was drawn); turns the depth prepass on |
 | `sceneNormal(uv)` | the surface's world-space normal there; turns the normal prepass on |
+| `scenePosition(uv)` | the surface's world-space position there, from the depth and the camera; turns the depth prepass on |
 
 `raea/r3f` needs the project's three and React Three Fiber: `raea add three@0.185.0 @react-three/fiber@9.8.2` (3d/r3f.md).
 A term that reads neighbours (an edge, a crease, a blur) needs the size of a pixel in `uv()`: pass it as a uniform,
@@ -109,21 +112,29 @@ and then in the order written; raea refuses a read of a target nothing writes fi
 
 A pass at `"before-main"` that writes the target `"ambient_occlusion"` is the main pass's ambient occlusion. Its `.x`
 is the share of ambient light that reaches the pixel (1 open, 0 shut), and the main pass darkens only ambient and
-indirect light by it, as it does with SSAO, whose place it takes: SSAO's own pass doesn't run, and the pass list shows
-yours before `main`. It reads depth and normals, never the frame, and is drawn at the camera's size.
+indirect light by it. It takes the place of the realistic preset's own and of Bevy's `<AmbientOcclusion>`, and the
+pass list shows it before `main`. It reads depth and normals, never the frame, and is drawn at the camera's size.
+
+The preset's own is written this way, in WGSL: `ssao` (XeGTAO's horizon search in view space, at half size, into
+`ao_raw`) and `ssao_denoise` (a depth-aware 5 x 5 filter into `ambient_occlusion`). To start from it, make the empty
+files `engine-shaders/raea_sys_framepass/builtin/ssao.wgsl` and `ssao_denoise.wgsl` in the project and render once:
+raea fills them with its shaders. Edit them there and they draw in the preset's place, or paste them into
+`<FramePass wgsl>` rows of your own. On the light check's sunroom (A10, raster-real against raea's path tracer) it
+scored 1.687 mean, 4.351 worst against Bevy SSAO's 1.698 and 4.383, in 0.17 ms a frame against SSAO's 0.22.
 
 ```tsx
 const openness = Fn(() => vec4(float(1).sub(creaseTerm.x.mul(0.75)), 0, 0, 1))();
 <FramePass at="before-main" {...tslPass(openness, { name: "crease_ao", out: { name: "ambient_occlusion" } })} />
 ```
 
-On the A10 a crease term written this way costs 0.036 ms a frame, where SSAO costs 1.5 ms. A crease term isn't SSAO:
-it darkens edges and creases only. Measure your own against the path-traced reference with `raea light check`.
+On the A10 a crease term written this way costs 0.036 ms a frame. A crease term isn't ambient occlusion: it darkens
+edges and creases only. Measure your own against the path-traced reference with `raea light check`.
 
 ## A pass in WGSL
 
-The same pass in WGSL (WESL) defines `shade` and reads `frame(uv)`, `depth(uv)`, `normal(uv)` (with `prepass`) and
-`u_NAME()` for each uniform:
+The same pass in WGSL (WESL) defines `shade` and reads `frame(uv)`, `depth(uv)`, `normal(uv)`, `view_position(uv)`
+and `world_position(uv)` (with `prepass`; `raea_pass.world_from_view` is the camera's transform) and `u_NAME()` for
+each uniform:
 
 ```tsx
 <FramePass
@@ -156,7 +167,8 @@ raea render scene.tsx --frame 0 -o out/a.png   # fills it; edit it, render again
 ```
 
 Useful ones: `raea_sys_gi/screen.wesl` (how the traced preset lights each pixel), `raea_sys_rt/cache.wesl` (its
-radiance cache), `raea_sys_fog/froxel_grid.wesl` (fog), `bevy_pbr/ssao/ssao.wgsl` (SSAO). raea says which files it
+radiance cache), `raea_sys_fog/froxel_grid.wesl` (fog), `raea_sys_framepass/builtin/ssao.wgsl` (the realistic preset's ambient
+occlusion). raea says which files it
 read, once; such a copy is tied to this raea's version of the shader. To change only a constant, use
 `<ShaderConstants>` (3d/limits.md) instead.
 

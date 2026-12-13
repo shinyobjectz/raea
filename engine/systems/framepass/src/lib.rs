@@ -263,15 +263,9 @@ pub struct PresetPasses(pub Vec<Pass>);
 #[derive(Component)]
 struct SsaoCarrier;
 
-/// The project's passes onto a camera (`join`)
-pub fn put(world: &mut World, cam: Entity, passes: Vec<Pass>) -> Result<(), String> {
-    world.entity_mut(cam).insert(ProjectPasses(passes));
-    join(world, cam)
-}
-
-/// A preset's passes onto a camera, none to take them off (`join`)
-pub fn preset(world: &mut World, cam: Entity, passes: Vec<Pass>) -> Result<(), String> {
-    world.entity_mut(cam).insert(PresetPasses(passes));
+/// The project's passes (ProjectPasses) or a preset's (PresetPasses, empty to take them off) onto a camera (`join`)
+pub fn put(world: &mut World, cam: Entity, passes: impl Component) -> Result<(), String> {
+    world.entity_mut(cam).insert(passes);
     join(world, cam)
 }
 
@@ -314,6 +308,7 @@ fn join(world: &mut World, cam: Entity) -> Result<(), String> {
 }
 
 pub fn install(app: &mut App) {
+    builtin::declare();
     app.add_plugins(ExtractComponentPlugin::<FramePasses>::default());
     app.add_systems(PostUpdate, follow);
     let Some(render_app) = app.get_sub_app_mut(RenderApp) else { return };

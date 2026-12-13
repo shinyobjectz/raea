@@ -13,10 +13,9 @@ use raea_core_program::eval;
 use raea_core_program::ir::V;
 use raea_sys_frame::*;
 use raea_sys_frame::store::RowKey;
-use raea_runtime_view::rows::*;
+use crate::rows::*;
 
-use crate::nv12::*;
-use crate::pool::*;
+use {nv12::*, pool::*};
 
 pub mod overlay;
 pub mod pool;

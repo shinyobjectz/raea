@@ -14362,7 +14362,6 @@ dependencies = [
  "raea-io-trace",
  "raea-render-plugins",
  "raea-render-raytrace",
- "raea-runtime-gpuframe",
  "raea-runtime-plugins",
  "raea-runtime-scene3d",
  "raea-runtime-view",
@@ -14518,23 +14517,6 @@ dependencies = [
  "raea-sys-page",
  "serde_json",
  "twox-hash",
- "wgpu",
-]
-
-[[package]]
-name = "raea-runtime-gpuframe"
-version = "0.2.0"
-dependencies = [
- "bevy",
- "bytemuck",
- "raea-core-k",
- "raea-core-program",
- "raea-gpu-device",
- "raea-io-trace",
- "raea-runtime-view",
- "raea-sys-frame",
- "raea-sys-k",
- "serde_json",
  "wgpu",
 ]
 

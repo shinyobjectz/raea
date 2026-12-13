@@ -1,4 +1,0 @@
-id: "raea-runtime-gpuframe"
-language: "rust"
-layer: "library"
-tags: [runtime, brick, public]

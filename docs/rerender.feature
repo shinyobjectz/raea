@@ -100,7 +100,7 @@ Feature: Re-render, don't stitch: one render changes anything per frame, redraws
         | raea-sys-fog      | engine/systems/fog/src/half/camera.rs | 91 | volumetric fog's group (VFOG), there because it puts on that crate's HalfFog and a system can't use another sideways: raea-runtime-scene3d hands it to raea-sys-post's apply and sync beside its own |
         | raea-runtime-scene| engine/runtime/scene/src/live.rs     | 405   | play's rows as a render's: each frame's post-processing and light sets as tables, the page background keyed (bg_r..bg_a) |
         | raea-render       | engine/runtime/render/src/engine.rs   | 474   | a draw across a cut warms up as a load does (Engine::draw and output.rs frames); a seek back that makes a new engine sets play's rows on it again |
-        | raea-runtime-gpuframe | engine/runtime/gpuframe/src/downsample.rs | 52 | a supersampled readback shrunk (RAEA_SS), moved out of raea-render to keep it under 2,000 lines |
+        | raea-runtime-view | engine/runtime/view/src/gpuframe/downsample.rs | 52 | a supersampled readback shrunk (RAEA_SS), moved out of raea-render to keep it under 2,000 lines |
         | -                 | tools/bench/rerender/rr1.sh         | 106   | the three checks below (equal, ramp, play), each writing its JSON, the frames deleted as they're compared |
         | -                 | tools/bench/rerender/ramp.tsx       | 37    | the 60-frame ramp: grade, bloom, fog colour and vignette moving every frame |
       Then engine/runtime/scene/src/look/camera.rs stops reading these "as the first frame that has each asks"

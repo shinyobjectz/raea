@@ -9,7 +9,7 @@
 1 engine/runtime/render/src/engine/load.rs
 6 engine/gpu/device/src/telemetry.rs
 1 engine/io/trace/src/lib.rs
-1 engine/runtime/gpuframe/src/pool.rs
+1 engine/runtime/view/src/gpuframe/pool.rs
 2 engine/runtime/view/src/cpuview.rs
 1 engine/runtime/view/src/gpuview.rs
 1 engine/runtime/view/src/masks.rs

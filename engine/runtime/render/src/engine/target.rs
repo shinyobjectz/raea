@@ -1,5 +1,5 @@
 //! The target's side of a frame: the view box a tagged row draws in (raea-sys-viewbox), supersampling (its downsample:
-//! raea-runtime-gpuframe), the render world's diagnostics forwarded.
+//! raea-runtime-view's gpuframe), the render world's diagnostics forwarded.
 
 use super::*;
 pub(crate) use raea_sys_viewbox::{TagRowTarget, ViewBox, sub_view_frusta, tag_row_view};

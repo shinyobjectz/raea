@@ -20,7 +20,7 @@ pub struct Nv12Job {
 #[derive(Resource, Default)]
 pub struct Nv12Gpu(pub Option<wgpu::ComputePipeline>);
 
-pub const NV12_K: &str = include_str!("../../../core/k/kernels/nv12.k");
+pub const NV12_K: &str = include_str!("../../../../core/k/kernels/nv12.k");
 
 /// Where a packed (stills) readback's tag word sits: after the w x h words, 256-aligned for the texel copy.
 pub fn packed_tag(w: u32, h: u32) -> usize {

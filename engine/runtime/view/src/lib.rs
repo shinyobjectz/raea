@@ -4,6 +4,7 @@
 //! clips' masks (masks.rs), and the paint device as Bevy's renderer with the frame pool's budget (device.rs).
 
 pub mod cpuview;
+pub mod gpuframe;
 mod device;
 pub use device::*;
 pub mod gpuview;

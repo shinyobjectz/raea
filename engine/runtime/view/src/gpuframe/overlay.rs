@@ -7,7 +7,7 @@ use super::*;
 pub struct Row2d(pub String);
 
 /// The edit's 2D rows, drawn by bevy_ui over the 3D (rows2d.rs).
-pub struct Rows2d(pub raea_runtime_view::rows2d::Rows);
+pub struct Rows2d(pub crate::rows2d::Rows);
 
 /// Every 2D row's frame values onto its element, the rows drawn by bevy_ui and their picture handed to the overlay.
 pub fn overlay_rows(world: &mut World) {

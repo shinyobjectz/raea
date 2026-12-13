@@ -55,8 +55,8 @@ pub struct PoolGpu {
     pub nv12: Option<wgpu::ComputePipeline>,
 }
 
-pub const COMPOSITE_K: &str = include_str!("../../../core/k/kernels/composite.k");
-pub const NV12BUF_K: &str = include_str!("../../../core/k/kernels/nv12buf.k");
+pub const COMPOSITE_K: &str = include_str!("../../../../core/k/kernels/composite.k");
+pub const NV12BUF_K: &str = include_str!("../../../../core/k/kernels/nv12buf.k");
 
 pub fn compile_k(device: &wgpu::Device, src: &str, buffers: &[&str], w: u32, h: u32) -> wgpu::ComputePipeline {
     let k = raea_core_k::parse(src).expect("kernel parses");
@@ -350,13 +350,13 @@ pub fn clips_gpu(
             err.0 = Some(format!("frame {f}: more than four clips at once (the composite kernel has four slots)"));
             return;
         }
-        masks.push(raea_runtime_view::masks::mask_of(v));
+        masks.push(crate::masks::mask_of(v));
         gf.slots.push((key, s));
     }
     // clips with a mask (a solid in space and time) show its slice through this frame
     if masks.iter().any(Option::is_some) {
         let mut sl: Vec<raea_core_k::Slot> = gf.slots.iter().map(|x| x.1).collect();
-        match raea_runtime_view::masks::slot_masks(&masks, &mut sl, f, fw as usize, fh as usize, edit.prog.frames) {
+        match crate::masks::slot_masks(&masks, &mut sl, f, fw as usize, fh as usize, edit.prog.frames) {
             Ok(m) => {
                 for (slot, s) in gf.slots.iter_mut().zip(sl) {
                     slot.1 = s;
@@ -370,11 +370,11 @@ pub fn clips_gpu(
         }
     }
     // over budget: the least recently used frames not drawn now go
-    if book.bytes > raea_runtime_view::pool_budget() {
+    if book.bytes > crate::pool_budget() {
         let mut by_age: Vec<(PoolKey, u64, usize)> = book.resident.iter().filter(|(_, (_, t))| *t != tick).map(|(k, (n, t))| (k.clone(), *t, *n)).collect();
         by_age.sort_by_key(|x| x.1);
         for (k, _, n) in by_age {
-            if book.bytes <= raea_runtime_view::pool_budget() {
+            if book.bytes <= crate::pool_budget() {
                 break;
             }
             book.resident.remove(&k);

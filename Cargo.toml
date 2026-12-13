@@ -59,7 +59,6 @@ members = [
     "engine/systems/sprite",
     "engine/systems/rt",
     "engine/systems/gi",
-    "engine/runtime/gpuframe",
     "engine/runtime/scene3d",
     "engine/systems/screen",
     "engine/systems/lod",

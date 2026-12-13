@@ -23,9 +23,9 @@ use raea_core_program::eval::Tup;
 use raea_sys_frame::store;
 use raea_core_program::ir::{Program, V};
 
-// clips pooled on the GPU, the Blitz overlay, the NV12 readback and a supersampled one shrunk (raea-runtime-gpuframe)
+// clips pooled on the GPU, the Blitz overlay, the NV12 readback and a supersampled one shrunk (raea-runtime-view's gpuframe)
 #[cfg(feature = "native")]
-use raea_runtime_gpuframe::{downsample::downsample, nv12::*, overlay::*, pool::*};
+use raea_runtime_view::gpuframe::{downsample::downsample, nv12::*, overlay::*, pool::*};
 mod spawn;
 pub use spawn::*;
 pub use open::Opening;

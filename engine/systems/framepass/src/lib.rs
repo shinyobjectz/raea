@@ -18,6 +18,11 @@
 //! (a pattern by uv drifting a row by the frame's foot, R3F25). The pass draws in the Viewport, and frame(), depth()
 //! and normal() map its uv back onto the texture.
 //!
+//! A pass may write its own texture in place of the frame, `out: {name, scale, format}` (renderer step 2, G-b), which
+//! a later pass reads among its textures as `{pass: NAME}` (tex_NAME / samp_NAME): an AO term at half size, a blur's
+//! two halves, a bloom chain. Its uv spans the camera's Viewport as the frame's does, so a target is read at the same
+//! uv the pass that reads it is drawn at.
+//!
 //! Plugin install: follow (PostUpdate) reads FrameRows and writes each camera's FramePasses, which the render world
 //! draws after Core3dSystems::MainPass (after-main), or in Core3dSystems::PostProcess before or after tonemapping. No messages, no public SystemSets.
 
@@ -34,7 +39,7 @@ use bevy::render::{
         *,
     },
     renderer::{RenderContext, RenderDevice, ViewQuery},
-    texture::{FallbackImage, GpuImage},
+    texture::{CachedTexture, FallbackImage, GpuImage, TextureCache},
     camera::ExtractedCamera,
     view::{ExtractedView, ViewTarget},
     Render, RenderApp, RenderStartup, RenderSystems,
@@ -69,7 +74,43 @@ pub struct Pass {
     pub written: Option<written::Written>,
     /// an inline pass's uniforms, followed frame by frame (`follow`)
     pub inline: Option<Inline>,
+    /// the texture it writes in place of the frame
+    pub out: Option<Out>,
+    /// the targets of earlier passes it reads, in the texture slots after its own images
+    pub reads: Vec<String>,
 }
+
+/// A pass's own texture (renderer step 2, G-b): drawn at the camera's Viewport size times `scale`, in `format`, each
+/// frame anew.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Out {
+    pub name: String,
+    pub scale: f32,
+    pub format: TextureFormat,
+}
+
+impl Out {
+    fn read(v: &Value) -> Result<Out, String> {
+        let o = v.as_object().ok_or_else(|| format!("a frame pass's out is {{name, scale, format}}, got {v}"))?;
+        let name = o.get("name").and_then(Value::as_str).filter(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')).ok_or_else(|| format!("a frame pass's out names its texture in letters, digits and _, got {v}"))?;
+        let scale = match o.get("scale") {
+            None => 1.0,
+            Some(x) => x.as_f64().filter(|s| *s > 0.0 && *s <= 4.0).ok_or_else(|| format!("a frame pass's out scale is a number over 0 and at most 4, got {x}"))? as f32,
+        };
+        let format = match o.get("format").and_then(Value::as_str).unwrap_or("rgba16float") {
+            "rgba16float" => TextureFormat::Rgba16Float,
+            "rg16float" => TextureFormat::Rg16Float,
+            "r16float" => TextureFormat::R16Float,
+            "rgba8unorm" => TextureFormat::Rgba8Unorm,
+            f => return Err(format!("a frame pass's out format is \"rgba16float\", \"rg16float\", \"r16float\" or \"rgba8unorm\", got {f:?}")),
+        };
+        Ok(Out { name: name.to_string(), scale, format })
+    }
+}
+
+/// Each view's pass targets this frame, by name (`prepare_targets`)
+#[derive(Component)]
+pub struct PassTargets(HashMap<String, CachedTexture>);
 
 /// An inline pass's row and its uniforms' names and types in slot order: `follow` puts each frame's values in its
 /// slots, as a pass as written's are (until 11-11 an inline pass kept its first frame's uniforms for a whole render:
@@ -174,10 +215,29 @@ pub fn build(world: &mut World, v: &Value, mut image: impl FnMut(&mut World, &Va
         Some(a) => return Err(format!("a frame pass's `at` is \"after-main\", \"before-tonemap\" or \"after-tonemap\", got {a:?}")),
     };
     if o.contains_key("file") {
+        if o.contains_key("out") {
+            return Err("a frame pass from a file writes the frame: out is an inline pass's (wesl or wgsl)".into());
+        }
         let (shader, w) = written::build(world, o, &mut image)?;
-        return Ok(Pass { name, shader, at, prepass: false, slots: [Vec4::ZERO; SLOTS], textures: vec![], array: None, written: Some(w), inline: None });
+        return Ok(Pass { name, shader, at, prepass: false, slots: [Vec4::ZERO; SLOTS], textures: vec![], array: None, written: Some(w), inline: None, out: None, reads: vec![] });
     }
-    let ins = Inputs::read(world, o, "a frame pass", &mut image)?;
+    let out = o.get("out").filter(|v| !v.is_null()).map(Out::read).transpose()?;
+    // its textures that are earlier passes' targets ({pass: NAME}) apart from its images
+    let mut own = o.clone();
+    let mut reads = Vec::new();
+    if let Some(Value::Object(t)) = own.get_mut("textures") {
+        t.retain(|k, v| match v.as_object().and_then(|x| x.get("pass")).and_then(Value::as_str) {
+            Some(n) => {
+                reads.push((k.clone(), n.to_string()));
+                false
+            }
+            None => true,
+        });
+    }
+    let ins = Inputs::read(world, &own, "a frame pass", &mut image)?;
+    if ins.textures.len() + reads.len() > TEXTURES {
+        return Err(format!("a frame pass reads at most {TEXTURES} textures, its images and earlier passes' together, got {}", ins.textures.len() + reads.len()));
+    }
     if !(ins.src.contains("@fragment") || defines(&ins.src, "shade")) {
         return Err("a frame pass defines fn shade(in: FullscreenVertexOutput) -> vec4<f32>, or its own @fragment".into());
     }
@@ -187,15 +247,18 @@ pub fn build(world: &mut World, v: &Value, mut image: impl FnMut(&mut World, &Va
         Some(Value::Object(p)) => p.values().any(|x| x.as_bool() == Some(true)),
         Some(p) => return Err(format!("a frame pass's prepass is {{depth, normal}} or true, got {p}")),
     };
-    let (names, tnames) = ins.names();
+    let (names, mut tnames) = ins.names();
+    tnames.extend(reads.iter().map(|r| r.0.clone()));
     let shader = register(world, module(&ins.src, &names, &tnames, ins.array.as_ref().map(|a| a.0.as_str()), prepass), &ins.defs, "raea frame pass", "raea_sys_framepass");
     let inline = Some(Inline::new(names));
-    Ok(Pass { name, shader, at, prepass, slots: ins.slots(), textures: ins.textures.into_iter().map(|t| t.1).collect(), array: ins.array.map(|a| a.1), written: None, inline })
+    let reads = reads.into_iter().map(|r| r.1).collect();
+    Ok(Pass { name, shader, at, prepass, slots: ins.slots(), textures: ins.textures.into_iter().map(|t| t.1).collect(), array: ins.array.map(|a| a.1), written: None, inline, out, reads })
 }
 
 /// The passes onto a camera: with a prepass, its depth and normal prepasses on and its multisampling off (a
 /// multisampled prepass texture is another binding type).
-pub fn put(world: &mut World, cam: Entity, mut passes: Vec<Pass>) {
+pub fn put(world: &mut World, cam: Entity, mut passes: Vec<Pass>) -> Result<(), String> {
+    check_targets(&passes)?;
     // each timed as its own pass (renderer step 2): one with no name is its slot's and its place among that slot's
     let mut seen: std::collections::HashMap<At, usize> = std::collections::HashMap::new();
     for p in passes.iter_mut() {
@@ -211,6 +274,58 @@ pub fn put(world: &mut World, cam: Entity, mut passes: Vec<Pass>) {
         e.insert((bevy::core_pipeline::prepass::DepthPrepass, bevy::core_pipeline::prepass::NormalPrepass, Msaa::Off, raea_sys_compose::passes::PrepassRead));
     }
     e.insert(FramePasses(passes));
+    Ok(())
+}
+
+/// Every target a pass reads is written by a pass that runs before it (slot by slot, then in the order written), and
+/// no two write one name.
+fn check_targets(passes: &[Pass]) -> Result<(), String> {
+    let mut order: Vec<&Pass> = passes.iter().collect();
+    order.sort_by_key(|p| p.at as u8);
+    let mut written: Vec<&str> = Vec::new();
+    for p in order {
+        if let Some(r) = p.reads.iter().find(|r| !written.contains(&r.as_str())) {
+            return Err(format!("FramePass {}: reads the pass target {r:?}, which no pass before it writes (out: {{name: {r:?}}})", p.name));
+        }
+        if let Some(o) = &p.out {
+            if written.contains(&o.name.as_str()) {
+                return Err(format!("FramePass {}: two passes write the target {:?}", p.name, o.name));
+            }
+            written.push(&o.name);
+        }
+    }
+    Ok(())
+}
+
+/// Each view's pass targets for this frame, at its Viewport's size times their scale.
+fn prepare_targets(mut commands: Commands, views: Query<(Entity, &FramePasses, &ViewTarget, Option<&ExtractedCamera>)>, mut cache: ResMut<TextureCache>, device: Res<RenderDevice>) {
+    for (e, passes, target, camera) in &views {
+        let outs: Vec<&Out> = passes.0.iter().filter_map(|p| p.out.as_ref()).collect();
+        if outs.is_empty() {
+            continue;
+        }
+        let t = target.main_texture();
+        let full = camera.and_then(|c| c.physical_viewport_size).unwrap_or(UVec2::new(t.width(), t.height()));
+        let mut map = HashMap::new();
+        for o in outs {
+            let size = (full.as_vec2() * o.scale).round().max(Vec2::ONE).as_uvec2();
+            let tex = cache.get(
+                &device,
+                TextureDescriptor {
+                    label: Some("raea_pass_target"),
+                    size: Extent3d { width: size.x, height: size.y, depth_or_array_layers: 1 },
+                    mip_level_count: 1,
+                    sample_count: 1,
+                    dimension: TextureDimension::D2,
+                    format: o.format,
+                    usage: TextureUsages::RENDER_ATTACHMENT | TextureUsages::TEXTURE_BINDING,
+                    view_formats: &[],
+                },
+            );
+            map.insert(o.name.clone(), tex);
+        }
+        commands.entity(e).insert(PassTargets(map));
+    }
 }
 
 pub fn install(app: &mut App) {
@@ -220,6 +335,7 @@ pub fn install(app: &mut App) {
     render_app.add_systems(RenderStartup, init_pipelines);
     // queued before wait_pipelines (RenderSystems::Render), so a pass's first frame has its pipeline
     render_app.add_systems(Render, queue.in_set(RenderSystems::Queue));
+    render_app.add_systems(Render, prepare_targets.in_set(RenderSystems::PrepareResources));
     render_app.add_systems(Core3d, (draw::<BEFORE_TONEMAP>.before(tonemapping), draw::<AFTER_TONEMAP>.after(tonemapping)).in_set(Core3dSystems::PostProcess));
     render_app.add_systems(Core3d, draw::<AFTER_MAIN>.after(Core3dSystems::MainPass).before(Core3dSystems::EarlyPostProcess));
 }
@@ -305,6 +421,7 @@ fn queue(views: Query<(&ViewTarget, &FramePasses)>, pipelines: Option<ResMut<Pip
                 }
                 continue;
             }
+            let format = pass.out.as_ref().map_or(format, |o| o.format);
             let key = (pass.shader, format, pass.prepass);
             if p.ids.contains_key(&key) {
                 continue;
@@ -326,7 +443,7 @@ fn queue(views: Query<(&ViewTarget, &FramePasses)>, pipelines: Option<ResMut<Pip
     }
 }
 
-type Views<'w, 's> = ViewQuery<'w, 's, (&'static ViewTarget, &'static FramePasses, &'static ExtractedView, Option<&'static ViewPrepassTextures>, Option<&'static ExtractedCamera>, Option<&'static bevy::camera::MainPassResolutionOverride>, Option<&'static raea_sys_compose::passes::Overscan>)>;
+type Views<'w, 's> = ViewQuery<'w, 's, (&'static ViewTarget, &'static FramePasses, &'static ExtractedView, Option<&'static ViewPrepassTextures>, Option<&'static ExtractedCamera>, Option<&'static bevy::camera::MainPassResolutionOverride>, Option<&'static raea_sys_compose::passes::Overscan>, Option<&'static PassTargets>)>;
 
 /// The camera's Viewport in its target (x, y, w, h in px), and its size and corner over the target's (the uniforms'
 /// `view`); none without a Viewport, the pass then spanning the target.
@@ -366,7 +483,7 @@ fn draw<const AT: u8>(view: Views<'_, '_>, p: Option<Res<Pipelines>>, cache: Res
     (|| {
         let Some(p) = p else { return };
         let at = [At::AfterMain, At::BeforeTonemap, At::AfterTonemap][AT as usize];
-        let (target, passes, extracted, prepass, camera, part, over) = view.into_inner();
+        let (target, passes, extracted, prepass, camera, part, over, targets) = view.into_inner();
         // a perspective camera's near plane, from its infinite reverse-Z projection
         let near = extracted.clip_from_view.w_axis.z;
         let port = viewport(camera);
@@ -384,7 +501,18 @@ fn draw<const AT: u8>(view: Views<'_, '_>, p: Option<Res<Pipelines>>, cache: Res
                 }
                 continue;
             }
-            let Some(rp) = p.ids.get(&(pass.shader, target.main_texture_format(), pass.prepass)).and_then(|id| cache.get_render_pipeline(*id)) else { continue };
+            let format = pass.out.as_ref().map_or(target.main_texture_format(), |o| o.format);
+            let Some(rp) = p.ids.get(&(pass.shader, format, pass.prepass)).and_then(|id| cache.get_render_pipeline(*id)) else { continue };
+            // the targets it reads, and the one it writes: a pass whose target isn't made yet waits a frame
+            let target_of = |n: &str| targets.and_then(|t| t.0.get(n));
+            let Some(read) = pass.reads.iter().map(|r| target_of(r)).collect::<Option<Vec<_>>>() else { continue };
+            let out = match &pass.out {
+                Some(o) => match target_of(&o.name) {
+                    Some(t) => Some(t),
+                    None => continue,
+                },
+                None => None,
+            };
             let (depth, normal) = match prepass {
                 Some(t) => (t.depth_only_view(), t.normal_view()),
                 None => (None, None),
@@ -399,7 +527,15 @@ fn draw<const AT: u8>(view: Views<'_, '_>, p: Option<Res<Pipelines>>, cache: Res
                 }
             }
             let buffer = ctx.render_device().create_buffer_with_data(&BufferInitDescriptor { label: Some("raea_frame_pass"), contents: &bytes, usage: BufferUsages::UNIFORM });
-            let tex: Vec<&GpuImage> = (0..TEXTURES).map(|i| pass.textures.get(i).and_then(|h| images.get(h.id())).unwrap_or(&fallback.d2)).collect();
+            // its images, then the targets it reads, then the fallback image
+            let n = pass.textures.len();
+            let tex: Vec<(&TextureView, &Sampler)> = (0..TEXTURES)
+                .map(|i| match (i < n, read.get(i.wrapping_sub(n))) {
+                    (true, _) => pass.textures.get(i).and_then(|h| images.get(h.id())).map_or((&fallback.d2.texture_view, &fallback.d2.sampler), |g: &GpuImage| (&g.texture_view, &g.sampler)),
+                    (false, Some(t)) => (&t.default_view, &p.sampler),
+                    (false, None) => (&fallback.d2.texture_view, &fallback.d2.sampler),
+                })
+                .collect();
             let arr = match &pass.array {
                 Some(h) => match images.get(h.id()) {
                     Some(a) => a,
@@ -407,23 +543,30 @@ fn draw<const AT: u8>(view: Views<'_, '_>, p: Option<Res<Pipelines>>, cache: Res
                 },
                 None => &fallback.d2_array,
             };
-            let post = target.post_process_write();
+            // a pass with a target reads the frame as it stands and leaves it: no ping-pong flip
+            let (source, dest, port) = match out {
+                Some(t) => (target.main_texture_view(), &t.default_view, None),
+                None => {
+                    let post = target.post_process_write();
+                    (post.source, post.destination, port.map(|p| p.0))
+                }
+            };
             let group = if pass.prepass {
                 ctx.render_device().create_bind_group(
                     "raea_frame_pass",
                     &cache.get_bind_group_layout(&p.deep),
                     &BindGroupEntries::sequential((
-                        post.source,
+                        source,
                         &p.sampler,
                         buffer.as_entire_binding(),
-                        &tex[0].texture_view,
-                        &tex[0].sampler,
-                        &tex[1].texture_view,
-                        &tex[1].sampler,
-                        &tex[2].texture_view,
-                        &tex[2].sampler,
-                        &tex[3].texture_view,
-                        &tex[3].sampler,
+                        tex[0].0,
+                        tex[0].1,
+                        tex[1].0,
+                        tex[1].1,
+                        tex[2].0,
+                        tex[2].1,
+                        tex[3].0,
+                        tex[3].1,
                         &arr.texture_view,
                         &arr.sampler,
                         depth.unwrap(),
@@ -435,23 +578,23 @@ fn draw<const AT: u8>(view: Views<'_, '_>, p: Option<Res<Pipelines>>, cache: Res
                     "raea_frame_pass",
                     &cache.get_bind_group_layout(&p.plain),
                     &BindGroupEntries::sequential((
-                        post.source,
+                        source,
                         &p.sampler,
                         buffer.as_entire_binding(),
-                        &tex[0].texture_view,
-                        &tex[0].sampler,
-                        &tex[1].texture_view,
-                        &tex[1].sampler,
-                        &tex[2].texture_view,
-                        &tex[2].sampler,
-                        &tex[3].texture_view,
-                        &tex[3].sampler,
+                        tex[0].0,
+                        tex[0].1,
+                        tex[1].0,
+                        tex[1].1,
+                        tex[2].0,
+                        tex[2].1,
+                        tex[3].0,
+                        tex[3].1,
                         &arr.texture_view,
                         &arr.sampler,
                     )),
                 )
             };
-            blit(&mut ctx, &pass.name, post.destination, rp, &group, port.map(|p| p.0));
+            blit(&mut ctx, &pass.name, dest, rp, &group, port);
         }
     })();
     if let Some(s) = span {

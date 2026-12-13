@@ -38,6 +38,25 @@ export interface FramePassProps {
   /** its name in the run's pass timings, `raea/pass/NAME` beside raea's built-in passes (RAEA_STATS=bevy_passes, the
    * light check's passes_ms); by default its slot and place there, "after_main_1" */
   name?: string;
+  /** an inline pass's own texture, written in place of the frame (which it leaves as it stands): drawn at the camera's
+   * size times `scale` (1 by default) in `format` ("rgba16float" by default; "rg16float", "r16float", "rgba8unorm").
+   * A later pass reads it among its textures as `{ pass: NAME }` (tex_NAME, samp_NAME): an AO term at half size, a
+   * blur's two halves, a bloom chain */
+  out?: FramePassOut;
+}
+
+/** A frame pass's own texture (raea-sys-framepass Out) */
+export interface FramePassOut {
+  name: string;
+  scale?: number;
+  format?: "rgba16float" | "rg16float" | "r16float" | "rgba8unorm";
+}
+function checkOut(out: unknown) {
+  if (out === undefined) return;
+  const o = out as FramePassOut;
+  if (typeof o !== "object" || o === null || typeof o.name !== "string" || !/^[A-Za-z0-9_]+$/.test(o.name)) throw new TypeError(`FramePass: out is { name, scale, format }, its name letters, digits and _, got ${JSON.stringify(out)}`);
+  if (o.scale !== undefined && !(typeof o.scale === "number" && o.scale > 0 && o.scale <= 4)) throw new TypeError(`FramePass: out's scale is a number over 0 and at most 4, got ${JSON.stringify(o.scale)}`);
+  if (o.format !== undefined && !["rgba16float", "rg16float", "r16float", "rgba8unorm"].includes(o.format)) throw new TypeError(`FramePass: out's format is "rgba16float", "rg16float", "r16float" or "rgba8unorm", got ${JSON.stringify(o.format)}`);
 }
 
 /** A frame pass's slot (raea-sys-framepass At) */
@@ -57,13 +76,17 @@ const PASS_HOOK = /(^|[^A-Za-z0-9_])fn\s+shade\s*\(|@fragment/;
  * @bevy raea_sys_framepass::FramePasses */
 export function FramePass(props: FramePassProps) {
   if (props.file !== undefined) return written(props);
-  const { at, prepass, name, ...sh } = props;
+  const { at, prepass, name, out, ...sh } = props;
   checkAt(at);
   checkName(name);
+  checkOut(out);
+  // its textures that are earlier passes' targets go to the engine as they are, not as images
+  const passTextures = Object.fromEntries(Object.entries(sh.textures ?? {}).filter(([, v]) => typeof v === "object" && v !== null && typeof (v as { pass?: unknown }).pass === "string"));
+  if (Object.keys(passTextures).length) sh.textures = Object.fromEntries(Object.entries(sh.textures ?? {}).filter(([k]) => !(k in passTextures)));
   if (prepass !== undefined && typeof prepass !== "boolean" && (typeof prepass !== "object" || prepass === null || Object.keys(prepass).some((k) => k !== "depth" && k !== "normal"))) throw new TypeError("FramePass: prepass is true or { depth, normal }");
   const spec = surfaceShader("FramePass", sh as Parameters<typeof surfaceShader>[1], PASS_HOOK, "fn shade(in: FullscreenVertexOutput) -> vec4<f32>, or its own @fragment");
   // its uniforms also as their own prop, keyed frame by frame (the spec is the first frame's)
-  return node3d("FramePass", { shader: { ...spec, ...(at ? { at } : {}), ...(prepass !== undefined ? { prepass } : {}), ...(name ? { name } : {}) }, uniforms: JSON.stringify(spec.uniforms ?? {}) });
+  return node3d("FramePass", { shader: { ...spec, ...(at ? { at } : {}), ...(prepass !== undefined ? { prepass } : {}), ...(name ? { name } : {}), ...(out ? { out } : {}), ...(Object.keys(passTextures).length ? { textures: { ...(spec.textures ?? {}), ...passTextures } } : {}) }, uniforms: JSON.stringify(spec.uniforms ?? {}) });
 }
 
 /** A pass as written (raea-sys-framepass written.rs): its file, the texture that reads the frame, its images,
@@ -71,7 +94,7 @@ export function FramePass(props: FramePassProps) {
 function written(p: FramePassProps) {
   const { file, frame, entry, textures = {}, samplers = {}, uniforms = {}, defs, at, name } = p;
   if (typeof file !== "string" || !file) throw new TypeError(`FramePass: file is a shader file, staticFile("shaders/x.wesl"), got ${JSON.stringify(file)}`);
-  if (p.wesl !== undefined || p.wgsl !== undefined || p.prepass !== undefined) throw new TypeError("FramePass: a file is its own source and bindings: no wesl, wgsl or prepass beside it");
+  if (p.wesl !== undefined || p.wgsl !== undefined || p.prepass !== undefined || p.out !== undefined) throw new TypeError("FramePass: a file is its own source and bindings, and writes the frame: no wesl, wgsl, prepass or out beside it");
   if (frame !== undefined && (typeof frame !== "string" || !frame)) throw new TypeError(`FramePass: frame names the file's texture that reads the frame, got ${JSON.stringify(frame)}`);
   checkAt(at);
   checkName(name);

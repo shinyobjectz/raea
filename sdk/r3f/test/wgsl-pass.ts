@@ -27,6 +27,8 @@ export function assembled(p: TslPass): string {
       ? ["@group(0) @binding(13) var raea_depth: texture_depth_2d;", "@group(0) @binding(14) var raea_normal: texture_2d<f32>;", "fn depth(uv: vec2<f32>) -> f32 { return raea_pass.near.x / textureLoad(raea_depth, vec2<i32>(uv * 64.0), 0); }", "fn normal(uv: vec2<f32>) -> vec3<f32> { return textureLoad(raea_normal, vec2<i32>(uv * 64.0), 0).xyz; }"]
       : []),
     ...accessors,
+    // its textures, the earlier passes' targets among them, at module()'s bindings 3 + 2i and 4 + 2i
+    ...Object.keys(p.textures ?? {}).flatMap((t, i) => [`@group(0) @binding(${3 + 2 * i}) var tex_${t}: texture_2d<f32>;`, `@group(0) @binding(${4 + 2 * i}) var samp_${t}: sampler;`]),
     p.wgsl,
     "@fragment\nfn raea_frame_pass(in: FullscreenVertexOutput) -> @location(0) vec4<f32> { return shade(in); }",
   ].join("\n");

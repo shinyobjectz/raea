@@ -10,6 +10,8 @@
 //   frame(uv)        the frame as drawn so far at uv (linear HDR before tone mapping, display colour after)
 //   sceneDepth(uv)   metres from the camera to what was drawn there (1e30 where nothing was): the depth prepass
 //   sceneNormal(uv)  the world-space normal there: the normal prepass
+//   passTexture(name, uv)  an earlier pass's own texture (its `out`), read at uv: tslPass(node, { out: { name } })
+//                    writes one in place of the frame, so a pass can be split in two (an AO term, then its apply)
 // Either prepass node turns the camera's prepasses on. Anything that needs a mesh (its positions, a varying other
 // than uv, a second render of the scene) is refused with the reason, as a material's graph is.
 import * as THREE from "three";
@@ -26,6 +28,17 @@ const frameFn = wgslFn("fn raea_tsl_frame(at: vec2<f32>) -> vec4<f32> { return f
 const depthFn = wgslFn("fn raea_tsl_depth(at: vec2<f32>) -> f32 { return depth(at); }");
 const normalFn = wgslFn("fn raea_tsl_normal(at: vec2<f32>) -> vec3<f32> { return normal(at); }");
 
+// one reader per target name, so the builder writes each once
+const passFns = new Map<string, ReturnType<typeof wgslFn>>();
+
+/** an earlier pass's own texture at `at`: the pass that wrote it had `out: { name }` (renderer step 2, G-b) */
+export const passTexture = (name: string, at: unknown): Node => {
+  if (!/^[A-Za-z0-9_]+$/.test(name)) throw new TypeError(`passTexture: a pass target's name is letters, digits and _, got ${JSON.stringify(name)}`);
+  let f = passFns.get(name);
+  if (!f) passFns.set(name, (f = wgslFn(`fn raea_tsl_pass_${name}(at: vec2<f32>) -> vec4<f32> { return textureSampleLevel(tex_${name}, samp_${name}, at, 0.0); }`)));
+  return f({ at }) as unknown as Node;
+};
+
 /** the frame as drawn so far at `at` */
 export const frame = (at: unknown): Node => frameFn({ at }) as unknown as Node;
 /** metres from the camera to what was drawn at `at` (1e30 where nothing was); turns the depth prepass on */
@@ -41,6 +54,10 @@ export interface TslPass {
   at?: FramePassAt;
   /** its name in the run's pass timings (<FramePass name>) */
   name?: string;
+  /** its own texture, written in place of the frame (<FramePass out>) */
+  out?: { name: string; scale?: number; format?: "rgba16float" | "rg16float" | "r16float" | "rgba8unorm" };
+  /** the earlier passes' targets it reads (passTexture), as <FramePass textures> */
+  textures?: Record<string, { pass: string }>;
 }
 
 // a quad for the builder to compile the graph on: a frame pass has no mesh of its own, and only its uv is read
@@ -51,7 +68,7 @@ const materials = new WeakMap<object, InstanceType<typeof MeshBasicNodeMaterial>
 
 /** A TSL node (a vec4 colour, or a vec3 drawn opaque) as <FramePass> props: `<FramePass {...tslPass(node)} />`.
  *  Call it each frame with the same node: its uniforms' values are read each call. */
-export function tslPass(node: Node, opts: { at?: FramePassAt; name?: string } = {}): TslPass {
+export function tslPass(node: Node, opts: { at?: FramePassAt; name?: string; out?: TslPass["out"] } = {}): TslPass {
   if (!(node as { isNode?: boolean } | null)?.isNode) throw new TypeError("tslPass: a TSL node for the pixel's colour (a vec4, or a vec3), e.g. Fn(() => frame(uv()))()");
   let m = materials.get(node);
   if (!m) {
@@ -78,12 +95,15 @@ export function tslPass(node: Node, opts: { at?: FramePassAt; name?: string } = 
   if (big) throw new Unsupported(`tslPass: uniform ${big.name} is a ${big.type}: a frame pass's uniforms are numbers and vectors (up to vec4)`);
   const depth = /\braea_tsl_depth\s*\(/.test(s.fragment.replace(/fn raea_tsl_depth/, ""));
   const normal = /\braea_tsl_normal\s*\(/.test(s.fragment.replace(/fn raea_tsl_normal/, ""));
+  const targets = [...new Set([...s.fragment.matchAll(/fn raea_tsl_pass_(\w+)\s*\(/g)].map((m) => m[1]))];
   return {
     wgsl,
     ...(read.length ? { uniforms: Object.fromEntries(read.map((u) => [u.name, u.value.length === 1 ? u.value[0] : u.value])) } : {}),
     ...(depth || normal ? { prepass: { ...(depth ? { depth: true } : {}), ...(normal ? { normal: true } : {}) } } : {}),
     ...(opts.at ? { at: opts.at } : {}),
     ...(opts.name ? { name: opts.name } : {}),
+    ...(opts.out ? { out: opts.out } : {}),
+    ...(targets.length ? { textures: Object.fromEntries(targets.map((t) => [t, { pass: t }])) } : {}),
   };
 }
 

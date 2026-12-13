@@ -5,10 +5,26 @@ import { describe, expect, test } from "bun:test";
 import { valid } from "./wgsl-pass";
 import { Fn, uv, vec3, vec4, uniform, mix, float, positionWorld, mat4 } from "three/tsl";
 import * as THREE from "three";
-import { tslPass, frame, sceneDepth, sceneNormal } from "../src";
+import { tslPass, frame, sceneDepth, sceneNormal, passTexture } from "../src";
 import { FramePass } from "../../render/src/3d/framepass";
 
 describe("tslPass", () => {
+  test("a pass split in two: the first writes its own half-size target, the second reads it (renderer step 2, G-b)", () => {
+    const term = tslPass(Fn(() => vec4(sceneDepth(uv()).min(10).div(10), 0, 0, 1))(), { at: "after-main", name: "ao", out: { name: "ao", scale: 0.5, format: "r16float" } });
+    expect(term.out).toEqual({ name: "ao", scale: 0.5, format: "r16float" });
+    expect(term.textures).toBeUndefined();
+    valid(term);
+    const apply = tslPass(Fn(() => vec4(frame(uv()).rgb.mul(passTexture("ao", uv()).x), 1))(), { at: "after-main", name: "ao_apply" });
+    expect(apply.textures).toEqual({ ao: { pass: "ao" } });
+    expect(apply.out).toBeUndefined();
+    valid(apply);
+    // the component sends a target read as it is, not as an image to load
+    const el = FramePass(apply) as unknown as { props: { "data-props": string } };
+    expect(JSON.parse(el.props["data-props"]).shader.textures).toEqual({ ao: { pass: "ao" } });
+    expect(() => FramePass({ ...term, out: { name: "a b" } })).toThrow(/out is/);
+    expect(() => passTexture("a-b", uv())).toThrow(/letters, digits/);
+  });
+
   test("a pass named for the run's pass timings keeps its name, and a bad one is refused", () => {
     const p = tslPass(Fn(() => frame(uv()))(), { at: "after-main", name: "crease" });
     expect(p.name).toBe("crease");

@@ -58,9 +58,38 @@ fn each_pass_is_timed_by_its_own_name() {
     // name is its slot's and its place among that slot's passes
     let mut world = World::new();
     let cam = world.spawn_empty().id();
-    let p = |at, name: &str| Pass { name: name.into(), shader: 0, at, prepass: false, slots: [Vec4::ZERO; SLOTS], textures: vec![], array: None, written: None, inline: None };
-    put(&mut world, cam, vec![p(At::AfterMain, ""), p(At::AfterMain, "crease"), p(At::AfterTonemap, ""), p(At::AfterMain, "")]);
+    let p = |at, name: &str| Pass { name: name.into(), shader: 0, at, prepass: false, slots: [Vec4::ZERO; SLOTS], textures: vec![], array: None, written: None, inline: None, out: None, reads: vec![] };
+    put(&mut world, cam, vec![p(At::AfterMain, ""), p(At::AfterMain, "crease"), p(At::AfterTonemap, ""), p(At::AfterMain, "")]).unwrap();
     let names: Vec<String> = world.get::<FramePasses>(cam).unwrap().0.iter().map(|x| x.name.clone()).collect();
     assert_eq!(names, ["after_main_1", "crease", "after_tonemap_1", "after_main_3"]);
+}
+
+#[test]
+fn a_target_is_read_only_after_a_pass_writes_it() {
+    // renderer step 2, G-b: an AO pass writes "ao" at half size after the main pass; a later pass reads it
+    let p = |at, name: &str, out: Option<&str>, reads: &[&str]| Pass {
+        name: name.into(),
+        shader: 0,
+        at,
+        prepass: false,
+        slots: [Vec4::ZERO; SLOTS],
+        textures: vec![],
+        array: None,
+        written: None,
+        inline: None,
+        out: out.map(|n| Out { name: n.into(), scale: 0.5, format: TextureFormat::R16Float }),
+        reads: reads.iter().map(|r| r.to_string()).collect(),
+    };
+    // written in a later slot than the reader's, but in the frame it runs first
+    assert!(check_targets(&[p(At::AfterTonemap, "apply", None, &["ao"]), p(At::AfterMain, "ao", Some("ao"), &[])]).is_ok());
+    let e = check_targets(&[p(At::AfterMain, "apply", None, &["ao"]), p(At::AfterMain, "ao", Some("ao"), &[])]).unwrap_err();
+    assert!(e.contains("no pass before it writes"), "{e}");
+    let e = check_targets(&[p(At::AfterMain, "a", Some("ao"), &[]), p(At::AfterMain, "b", Some("ao"), &[])]).unwrap_err();
+    assert!(e.contains("two passes write"), "{e}");
+    assert_eq!(Out::read(&serde_json::json!({"name": "ao", "scale": 0.5, "format": "r16float"})).unwrap(), Out { name: "ao".into(), scale: 0.5, format: TextureFormat::R16Float });
+    assert_eq!(Out::read(&serde_json::json!({"name": "blur"})).unwrap().format, TextureFormat::Rgba16Float);
+    assert!(Out::read(&serde_json::json!({"name": "a b"})).is_err());
+    assert!(Out::read(&serde_json::json!({"name": "ao", "scale": 0})).is_err());
+    assert!(Out::read(&serde_json::json!({"name": "ao", "format": "r32float"})).is_err());
 }
 

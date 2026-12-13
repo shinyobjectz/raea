@@ -19,6 +19,7 @@
     "./3d": "./src/3d.tsx",
     "./three": "./src/three.tsx",
     "./plugin": "./src/plugin.ts",
+    "./room": "./src/room.tsx",
     "./screen": "./src/screen.tsx",
     "./bevy-own": "./src/bevy-own.gen.tsx",
     "./feathers": "./src/feathers.ts",

@@ -1,4 +1,0 @@
-id: "sdk-ml"
-language: "typescript"
-layer: "library"
-tags: [ts, brick, public]

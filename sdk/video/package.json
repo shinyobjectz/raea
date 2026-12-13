@@ -27,6 +27,7 @@
     "./region": "./src/region.tsx",
     "./overlay": "./src/overlay.tsx",
     "./panel": "./src/panel.ts",
+    "./views": "./src/views.tsx",
     "./codecs": "./src/codecs.ts",
     "./arena": "./src/arena.tsx",
     "./input-region": "./src/input-region.tsx",

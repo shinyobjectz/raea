@@ -1,7 +1,7 @@
 // raea/seedling: <Seedling> writes the spec raea-seedling plays (engine/runtime/react/src/audio.rs seedling_plays).
 import { expect, test } from "bun:test";
 import { Seedling } from "raea/seedling";
-import { sao } from "@raea/asset/assets";
+import { sao } from "@raea/app/assets";
 
 const spec = (el: any) => JSON.parse(el.props["data-seedling"]);
 

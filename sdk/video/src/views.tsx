@@ -4,7 +4,7 @@
 // in the page's own DOM and SVG, so it renders the same frame every time and costs no 3D pass. None draws text; what
 // the shapes mean is left to what they show. docs/views.md has the guide.
 import type { CSSProperties, ReactNode } from "react";
-import { Img } from "@raea/video/media";
+import { Img } from "./media";
 import { cross, dot, norm, sub } from "@raea/math/vec3";
 
 export type Vec3 = [number, number, number];

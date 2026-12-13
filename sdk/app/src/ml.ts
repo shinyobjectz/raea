@@ -16,7 +16,7 @@
 // or machines: its `deterministic` is false and its results are for display only (effects, never game state).
 
 import { fromBase64, toBase64 } from "@raea/ui/bytes";
-import { native } from "@raea/app/native";
+import { native } from "./native";
 
 export type TensorType = "float32" | "float64" | "float16" | "int64" | "int32" | "int16" | "int8" | "uint8" | "uint16" | "uint32" | "uint64" | "bool";
 export type TensorData = Float32Array | Float64Array | BigInt64Array | BigUint64Array | Int32Array | Int16Array | Int8Array | Uint8Array | Uint16Array | Uint32Array;

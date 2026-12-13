@@ -1,6 +1,6 @@
 // Things hung on the walls, and checked.
 import { Model, type Vec3, Entity } from "raea/3d";
-import { modelBounds } from "@raea/render/scene";
+import { modelBounds } from "../scene";
 import { FACE_YAW, Facing, Finding, LaidRun, Opening, Room, WallName, gap, onWall, roomFinding } from "./all";
 import { Quat, Transform } from "raea/transform";
 

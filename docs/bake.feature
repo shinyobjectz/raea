@@ -189,7 +189,7 @@ Feature: Light baked by raea: bounce light into lightmaps on raea's own ray trac
         StandardMaterials (base colour, its texture, roughness, metallic, emissive) as the raster reads them
       And the colour that bounces is the albedo raea draws at the hit, extensions included: ProceduralExtension's
         patterns (engine/systems/procmat, its dust, dirt and edges), WearExtension (engine/systems/wear) and raea/wear's recipes over
-        the cause maps (integrations/character/wear), so a grimy brick wall bounces grimy brick. The kernel evaluates them from one WGSL
+        the cause maps (integrations/character/sdk/src/wear), so a grimy brick wall bounces grimy brick. The kernel evaluates them from one WGSL
         module shared with the raster, not a copy (Shane, 11-23); Blender's export drops these materials, so this is
         a bake Cycles' round trip can't make
       And the sky is the composition's <Environment> panorama at its intensity and rotation; emissive surfaces light
@@ -208,7 +208,7 @@ Feature: Light baked by raea: bounce light into lightmaps on raea's own ray trac
         fails one of them. Only Metal has run it. At 512 samples and 4 bounces, every surface 0.7 grey under a white
         sky, the trace alone takes 0.8 s on the table set, 0.3 s on the Cornell box and 0.9 s on the window room
         (M5 Pro; linear in samples, 5.6 s at 4096). Not built: the <Environment> panorama, baked lights, the sun left
-        out at the first hit, textures, and the albedo raea draws under procmat, wear and integrations/character/wear
+        out at the first hit, textures, and the albedo raea draws under procmat, wear and integrations/character/sdk/src/wear
 
     @needs:BK3
     Scenario: BK4. A clean map: denoised, dilated, no seams

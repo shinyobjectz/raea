@@ -12,7 +12,7 @@
 // - Draw.schedule, Offline, analysers and user media have no meaning here (see the compatibility table).
 // raea's additions: buses (music, sfx, voice, ambience, ui) with ducking, generated sources (sao, tokensynth) for
 // Sampler and Player, seeded variation, <Sfx> for a game's one-shots, and Time(...).toFrames().
-import { fish, lyria, sao } from "@raea/asset/assets";
+import { fish, lyria, sao } from "@raea/app/assets";
 export { getContext, context, setContext, start, loaded, now, immediate, version, mtof, ftom, dbToGain, gainToDb, intervalToFrequencyRatio, Frequency, Midi, Time, TransportTime, Ticks, Param, Signal, ToneAudioNode, getDestination, Destination, Master, Instrument, Synth, MonoSynth, FMSynth, AMSynth, DuoSynth, MembraneSynth, NoiseSynth, MetalSynth, PluckSynth, PolySynth, Sampler, Player, GrainPlayer, Players, Oscillator, OmniOscillator, FatOscillator, PulseOscillator, Noise, Effect, Reverb, Freeverb, JCReverb, FeedbackDelay, PingPongDelay, Filter, AutoFilter, Compressor, Limiter, EQ3, Distortion, Chorus, BitCrusher, Tremolo, Vibrato, Phaser, AutoPanner, Gain, Volume, Panner, Channel, PanVol, Solo, Meter, FFT, Waveform, Analyser, LFO, Convolver, PitchShift, Offline, bus, buses, tokensynth, getTransport, Transport, Draw, Loop, Part, Sequence, Pattern, ToneOut, Sfx, vary, snapshot, reset } from "./tone/all";
 
 export { fire } from "./tone/fire";

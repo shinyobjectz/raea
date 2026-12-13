@@ -1,4 +1,4 @@
-// @raea/room: rooms laid out by relation. A room is a box of walls, each wall a frame (where it starts, which
+// raea/room: rooms laid out by relation. A room is a box of walls, each wall a frame (where it starts, which
 // way it runs, which way is in); a run lays units (cupboards, appliances, wall cabinets) along a wall one after
 // another, each set back against the wall and against the one before from its own measured box (scene.bounds, turned
 // so its front faces into the room), never by typed coordinates; openings cut windows and doors into walls. The plan

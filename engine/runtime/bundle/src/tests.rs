@@ -44,11 +44,14 @@ fn point_sdks_climbs_from_a_nested_file() {
 fn a_package_outside_sdk_is_copied_and_imported_by_its_name() {
     // the character packages live in integrations/character, which the list reaches from sdk/ as ../ (the
     // move bundled every import of raea/character as ../character/sdk/src/..., a folder no copy had)
-    let src = "import { Character } from \"@raea/character\";\nimport { Wear } from \"@raea/wear/garment\";\n";
-    assert_eq!(point_sdks(src, "../", &sdks()), src.replace("@raea/character", "../character").replace("@raea/wear/garment", "../wear/garment"));
+    let src = "import { Character } from \"@raea/character\";\nimport { wearShader } from \"@raea/character/wear\";\n";
+    assert_eq!(point_sdks(src, "../", &sdks()), src.replace("@raea/character", "../character"));
     let sdk = raea_io_home::home().join("sdk");
     let f = raea_io_home::sdk::resolve(&sdk, "raea/character").expect("raea/character in the list");
     assert_eq!(crate::rewrite::copied(&f, &sdk, "../motion").as_deref(), Some("../character/character"));
+    // a module in a folder of its package (raea/wear is character's wear/)
+    let f = raea_io_home::sdk::resolve(&sdk, "raea/wear").expect("raea/wear in the list");
+    assert_eq!(crate::rewrite::copied(&f, &sdk, "../motion").as_deref(), Some("../character/wear/index"));
     let f = raea_io_home::sdk::resolve(&sdk, "raea/clock").expect("raea/clock in the list");
     assert_eq!(crate::rewrite::copied(&f, &sdk, "../motion").as_deref(), Some("../app/clock"));
     assert_eq!(crate::rewrite::copy_name("@raea/ui/canvas"), "ui");

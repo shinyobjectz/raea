@@ -1,5 +1,5 @@
 // Effects and mixing.
-import { isGeneratedAsset, type GeneratedAsset } from "@raea/asset/assets";
+import { isGeneratedAsset, type GeneratedAsset } from "@raea/app/assets";
 import { AudioParamLike, Options, Param, S, Time, ToneAudioNode, ctx, dbToGain, seconds, src } from "./all";
 
 // ---- effects and mixing -------------------------------------------------------------------------------------------

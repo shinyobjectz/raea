@@ -1,7 +1,7 @@
 // Routes through the scene's room.
 import type { Vec3 } from "raea/3d";
 import { obstacleDistance } from "../things";
-import { onWall, runFootprint, unitCentre, type LaidRun, type Opening, type Plan, type Room } from "@raea/room/room";
+import { onWall, runFootprint, unitCentre, type LaidRun, type Opening, type Plan, type Room } from "@raea/render/room";
 import { Step } from "./all";
 
 // ---------------------------------------------------------------- routes

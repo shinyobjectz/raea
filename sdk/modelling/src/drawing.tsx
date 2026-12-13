@@ -3,7 +3,7 @@ import { Fragment, type ReactNode } from "react";
 import { useVideoConfig } from "@raea/app/clock";
 import { Model, ToneMapping } from "@raea/render/3d";
 import { manifold, Solid } from "@raea/render/solid";
-import { writeGlb } from "@raea/asset/glb";
+import { writeGlb } from "./glb";
 import { AXIS, AXIS_ROT, Bone, BuildLook, Built, M3, S, V3, XfGroup, add3, alignY, backOut, camAt, cross3, dotsOf, easeOut, eulerXYZ, flatBackdrop, focusOf, gizmo, hullOf, jointWorlds, len3, lerp3, meshOf, mm3, mul3, norm3, rigOf, smooth, sortedBones, span, sub3, viewportOf, weightMapOf, wireGlb, wireOf, xfPoint } from "./all";
 import { AmbientLight, DirectionalLight } from "raea/light";
 import { Camera3d } from "raea/camera";

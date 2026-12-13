@@ -31,7 +31,8 @@ function sdkKinds(): Set<string> {
       }
     }
   };
-  for (const pkg of ["render", "raea", "physics", "character", "room", "video", "app"]) walk(join(SDK, pkg, "src"));
+  for (const pkg of ["render", "raea", "physics", "room", "video", "app"]) walk(join(SDK, pkg, "src"));
+  walk(resolve(SDK, "../integrations/character/sdk/src"));
   // the kinds named through a variable: the toon material (node3d(owner)) and motion blur (node3d(owner))
   for (const k of ["MeshToonMaterial", "MotionBlur"]) out.add(k);
   return out;

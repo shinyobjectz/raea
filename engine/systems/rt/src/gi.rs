@@ -320,7 +320,7 @@ fn update(
         crate::debug_once("cache update skipped: no grid, records or pipeline yet");
         return;
     };
-    // the ray scene: raea's own (bvh.rs) where it traces its own, else the TLAS
+    let state = &mut *state; // (fields borrowed apart below); the ray scene: raea's own (bvh.rs) where it traces its own, else the TLAS
     let rays = match (crate::bvh::soft(&device), bvh.as_deref(), scene.as_deref()) {
         (true, Some(b), _) => Some((b.top.as_entire_binding(), b.meshes.as_entire_binding())),
         (false, _, Some(s)) => Some((s.0.as_binding(), p.no_meshes.as_entire_binding())),
@@ -356,7 +356,7 @@ fn update(
         state.cubes = Some((buffer("raea gi cubes", 6), buffer("raea gi tags", 1), total));
         state.key = None;
     }
-    collect(&mut state, p.shown);
+    collect(state, p.shown);
     let k = key(&grid);
     let fresh = state.key != Some(k);
     if fresh {
@@ -432,7 +432,7 @@ fn update(
         t.send(());
     }
     state.bake.bake(&device, &queue, state.cache.as_ref().unwrap(), state.frame, &k);
-    report(&mut state, budget, total);
+    report(state, budget, total);
 }
 
 /// the last timed frame's GPU milliseconds, once its readback is done

@@ -2,7 +2,7 @@
 // by whisper ... a component that auto-sources words or timing when the cut changes ... the agent just places the
 // component and then designs the animations").
 //
-//   import { take } from "./footage/takes";                     // prep writes it: every take, its words and its points
+//   const take = takes({ Interview2: { src, words } }, points);   // each take's file and words.json; points from raea check -o
 //   const a = take("Interview2", 12.1, 18.4);                     // rough seconds, or
 //   const b = take("Interview2", "we started", "every day");      // a line's first and last words
 //   <Series.Sequence durationInFrames={a.frames}>

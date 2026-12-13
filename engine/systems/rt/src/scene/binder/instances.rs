@@ -58,6 +58,8 @@ pub struct GpuBlasRef(u64);
 
 impl GpuBlasRef {
     const NONE: Self = Self(0);
+    /// raea: a slot that's live with no acceleration structure, its mesh traced by raea's own scene (soft.rs)
+    pub(super) const SOFT: Self = Self(u64::MAX);
 }
 
 impl_atomic_pod!(GpuInstanceGeometryIds, GpuInstanceGeometryIdsBlob);
@@ -124,9 +126,9 @@ impl InstanceState {
 
     /// Every drawable instance's slot, mesh and world-from-local transform.
     ///
-    /// Only the `wgpu-core` TLAS build path needs this, to fill in the instance descriptors that
-    /// the raw path sets up on the GPU. Slots with a null acceleration structure reference are not
-    /// currently drawable, and are left out.
+    /// The `wgpu-core` TLAS build path needs this, to fill in the instance descriptors that the raw
+    /// path sets up on the GPU, and raea's own scene its upper tree (soft.rs). Slots with a null
+    /// acceleration structure reference are not currently drawable, and are left out.
     pub fn drawable(&self) -> impl Iterator<Item = (u32, AssetId<Mesh>, [f32; 12], u8)> + '_ {
         self.records.values().filter_map(|instance| {
             let slot = instance.slot;
@@ -163,6 +165,8 @@ pub struct InstanceInputs<'a> {
     pub assets: &'a AssetState,
     pub blas_manager: &'a BlasManager,
     pub mesh_allocator: &'a MeshAllocator,
+    /// raea: the scene is traced in the shaders (soft.rs), so an instance needs no BLAS
+    pub soft: bool,
 }
 
 fn unlink<K: Eq + Hash>(map: &mut HashMap<K, EntityHashSet>, key: &K, entity: Entity) {
@@ -304,7 +308,7 @@ impl InstanceState {
             inputs.mesh_allocator.mesh_vertex_slice(&instance.mesh),
             inputs.mesh_allocator.mesh_index_slice(&instance.mesh),
             inputs.assets.material_slots.get(&instance.material),
-            inputs.blas_manager.device_address(&instance.mesh),
+            if inputs.soft { inputs.blas_manager.soft_traceable(&instance.mesh).then_some(GpuBlasRef::SOFT.0) } else { inputs.blas_manager.device_address(&instance.mesh) },
         ) else {
             self.deactivate_instance(lights, entity, instance);
             return false;

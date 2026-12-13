@@ -33,6 +33,7 @@
 //! scattered by the fog (so it goes with density, and a volume with none shows nothing), where Bevy adds it over the
 //! whole box whatever its density.
 
+use bevy::render::diagnostic::RecordDiagnostics;
 use bevy::{
     camera::Camera3d,
     core_pipeline::{schedule::Core3d, FullscreenShader},
@@ -260,188 +261,196 @@ fn draw(
     (solari_pipelines, scene, view_uniforms): (Option<Res<solari::SolariFogPipelines>>, Option<Res<raea_sys_rt::scene::RaytracingSceneBindings>>, Res<bevy::render::view::ViewUniforms>),
     mut ctx: RenderContext,
 ) {
-    let Some(p) = pipelines else { return };
-    let (target, depth, ids, grid, tex, view_group, msaa, shadows, solari_fog, view_offset, fog) = view.into_inner();
-    if volumes.list.is_empty() {
-        return;
-    }
-    let (Some(light), Some(integrate), Some(apply), Some(params), Some(vols), Some(fire_list), Some(sampler)) = (
-        cache.get_render_pipeline(ids.light),
-        cache.get_compute_pipeline(ids.integrate),
-        cache.get_render_pipeline(ids.apply),
-        grid.buffer.binding(),
-        volumes.buffer.binding(),
-        fires.1.binding(),
-        p.sampler.as_ref(),
-    ) else {
-        return;
-    };
-    let ms = !matches!(msaa, Msaa::Off);
-    let device = ctx.render_device().clone();
-    // the channel fog_skip=pass,... (stats.on, or RAEA_FOG_SKIP): those passes not drawn (timing their cost)
-    let skip = raea_io_trace::stat_value("RAEA_FOG_SKIP").unwrap_or_default();
-    let g = grid.params.grid;
-    ctx.command_encoder().push_debug_group("froxel_fog");
-
-    // 1. each cell's medium and the light it scatters, into the atlas
-    let group = device.create_bind_group("froxel_light", &cache.get_bind_group_layout(&p.light_layout), &BindGroupEntries::sequential((params.clone(), vols.clone(), fire_list.clone())));
-    {
-        let mut pass = ctx.command_encoder().begin_render_pass(&RenderPassDescriptor {
-            label: Some("froxel_light"),
-            color_attachments: &[Some(RenderPassColorAttachment { view: &tex.atlas.default_view, depth_slice: None, resolve_target: None, ops: Operations { load: LoadOp::Clear(Default::default()), store: StoreOp::Store } })],
-            ..default()
-        });
-        pass.set_pipeline(light);
-        pass.set_bind_group(0, &view_group.main, &view_group.main_offsets);
-        pass.set_bind_group(1, &group, &[]);
-        if !skip.contains("light") {
-            pass.draw(0..3, 0..1);
+    // its time in the run's pass timings (RAEA_BEVY_PASSES, the light check's passes_ms: renderer step 2)
+    let rec = ctx.diagnostic_recorder();
+    let span = rec.as_deref().map(|r| r.time_span(ctx.command_encoder(), "raea/fog_froxel"));
+    (|| {
+        let Some(p) = pipelines else { return };
+        let (target, depth, ids, grid, tex, view_group, msaa, shadows, solari_fog, view_offset, fog) = view.into_inner();
+        if volumes.list.is_empty() {
+            return;
         }
-    }
-
-    // 1b. under Solari, what its emissive meshes and the sky scatter at each cell (froxel/solari.rs), which the
-    // integrate pass then adds to the atlas's light
-    let with_solari = if skip.contains("solari") {
-        None
-    } else {
-        solari::draw(&mut ctx, &cache, solari_pipelines.as_deref(), scene.as_deref(), &view_uniforms, solari_fog, view_offset, params.clone(), vols.clone(), &tex.atlas.default_view, &tex.grid)
-    };
-
-    // 2. each column front to back
-    let (integrate, group) = with_solari.unwrap_or_else(|| {
-        (integrate, device.create_bind_group("froxel_integrate", &cache.get_bind_group_layout(&p.integrate_layout), &BindGroupEntries::sequential((params.clone(), &tex.atlas.default_view, &tex.grid))))
-    });
-    {
-        let mut pass = ctx.command_encoder().begin_compute_pass(&ComputePassDescriptor { label: Some("froxel_integrate"), timestamp_writes: None });
-        pass.set_pipeline(integrate);
-        pass.set_bind_group(0, &group, &[]);
-        if !skip.contains("integrate") {
-            pass.dispatch_workgroups(g.x.div_ceil(8), g.y.div_ceil(8), 1);
-        }
-    }
-
-    // the ground truth in the grid's place over the frame (the grid still made: transparent surfaces read their fog
-    // from it, froxel_glass.rs)
-    if let Some(id) = ids.reference {
-        let Some(pipeline) = cache.get_render_pipeline(id) else {
-            ctx.command_encoder().pop_debug_group();
+        let (Some(light), Some(integrate), Some(apply), Some(params), Some(vols), Some(fire_list), Some(sampler)) = (
+            cache.get_render_pipeline(ids.light),
+            cache.get_compute_pipeline(ids.integrate),
+            cache.get_render_pipeline(ids.apply),
+            grid.buffer.binding(),
+            volumes.buffer.binding(),
+            fires.1.binding(),
+            p.sampler.as_ref(),
+        ) else {
             return;
         };
-        let group = device.create_bind_group("froxel_reference", &cache.get_bind_group_layout(&p.reference_layouts[ms as usize]), &BindGroupEntries::sequential((params, vols, fire_list, super::bevy_api::depth_binding(depth))));
-        let mut pass = ctx.command_encoder().begin_render_pass(&RenderPassDescriptor { label: Some("froxel_reference"), color_attachments: &[Some(target.get_color_attachment())], ..default() });
-        pass.set_pipeline(pipeline);
-        pass.set_bind_group(0, &view_group.main, &view_group.main_offsets);
-        pass.set_bind_group(1, &group, &[]);
-        pass.draw(0..3, 0..1);
-        drop(pass);
-        ctx.command_encoder().pop_debug_group();
-        return;
-    }
+        let ms = !matches!(msaa, Msaa::Off);
+        let device = ctx.render_device().clone();
+        // the channel fog_skip=pass,... (stats.on, or RAEA_FOG_SKIP): those passes not drawn (timing their cost)
+        let skip = raea_io_trace::stat_value("RAEA_FOG_SKIP").unwrap_or_default();
+        let g = grid.params.grid;
+        ctx.command_encoder().push_debug_group("froxel_fog");
 
-    // 3. the hero lights' shadow pyramid and their epipolar samples (each pass off the frame)
-    let mut heroes: Option<(BindGroup, &RenderPipeline, Option<BindGroup>)> = None;
-    // the epipolar draw draws the grid's fog too
-    let mut fused = false;
-    if let (Some(blocks), Some(shadows), Some(hero), Some(m4), Some(reduce), Some(nearest)) =
-        (tex.blocks.as_ref(), shadows, cache.get_render_pipeline(ids.hero), cache.get_compute_pipeline(ids.minmax[0]), cache.get_compute_pipeline(ids.minmax[1]), p.nearest.as_ref())
-    {
+        // 1. each cell's medium and the light it scatters, into the atlas
+        let group = device.create_bind_group("froxel_light", &cache.get_bind_group_layout(&p.light_layout), &BindGroupEntries::sequential((params.clone(), vols.clone(), fire_list.clone())));
         {
-            // the hero lights' layers only, each through views of that one layer
-            let t = &shadows.directional_light_depth_texture;
-            let one = |tex: &Texture, layer: u32, aspect: TextureAspect| tex.create_view(&TextureViewDescriptor { label: Some("froxel_shadow_layer"), dimension: Some(TextureViewDimension::D2Array), aspect, base_array_layer: layer, array_layer_count: Some(1), ..default() });
-            let mut groups = Vec::new();
-            for &layer in grid.layers.iter().filter(|l| **l < t.depth_or_array_layers()) {
-                let views: Vec<TextureView> = blocks.iter().map(|b| one(&b.0.texture, layer, TextureAspect::All)).collect();
-                // the 4s and 16s in one pass, 32 x 32 texels a workgroup (its dispatch: the 4s' size / 8)
-                groups.push((m4, device.create_bind_group("froxel_minmax4", &cache.get_bind_group_layout(&p.minmax_layouts[0]), &BindGroupEntries::with_indices(((0, &one(t, layer, TextureAspect::DepthOnly)), (1, nearest), (2, &views[0]), (5, &views[1])))), blocks[0].0.texture.size()));
-                for l in 2..blocks.len() {
-                    let g = device.create_bind_group("froxel_minmax_reduce", &cache.get_bind_group_layout(&p.minmax_layouts[1]), &BindGroupEntries::with_indices(((3, &views[l - 1]), (4, &views[l]))));
-                    groups.push((reduce, g, blocks[l].0.texture.size()));
-                }
-            }
-            let mut pass = ctx.command_encoder().begin_compute_pass(&ComputePassDescriptor { label: Some("froxel_minmax"), timestamp_writes: None });
-            for (pipeline, group, size) in groups.iter().filter(|_| !skip.contains("minmax")) {
-                pass.set_pipeline(pipeline);
-                pass.set_bind_group(0, group, &[]);
-                pass.dispatch_workgroups(size.width.div_ceil(8), size.height.div_ceil(8), 1);
-            }
-        }
-        let group = device.create_bind_group(
-            "froxel_hero",
-            &cache.get_bind_group_layout(&p.hero_layouts[ms as usize]),
-            &BindGroupEntries::sequential((grid.buffer.binding().unwrap(), volumes.buffer.binding().unwrap(), &tex.grid, sampler, super::bevy_api::depth_binding(depth), &blocks[0].1, &blocks[1].1, &blocks[2].1, &blocks[3].1, nearest)),
-        );
-        let epi = [0, 1, 2, 3].map(|i| cache.get_render_pipeline(ids.epi[i]));
-        match (tex.epi.as_ref(), epi) {
-            (Some(t), [Some(coarse), Some(mark), Some(fine), Some(over)]) if !fog.tune.hero_exact => {
-                // each light's samples along its lines: their depth; the coarse ones' light; every one's, interpolated
-                // or marked; the marked integrated
-                let reads = |a: &CachedTexture| device.create_bind_group("froxel_epipolar", &cache.get_bind_group_layout(&p.epi_layout), &BindGroupEntries::single(&a.default_view));
-                let clear = |i: usize| RenderPassColorAttachment { view: &t[i].default_view, depth_slice: None, resolve_target: None, ops: Operations { load: LoadOp::Clear(Default::default()), store: StoreOp::Store } };
-                let mask = |load: bool| RenderPassDepthStencilAttachment { view: &t[2].default_view, depth_ops: Some(Operations { load: if load { LoadOp::Load } else { LoadOp::Clear(1.0) }, store: StoreOp::Store }), stencil_ops: None };
-                let steps: [(&str, &RenderPipeline, RenderPassColorAttachment, Option<RenderPassDepthStencilAttachment>, Option<BindGroup>); 3] = [
-                    ("coarse", coarse, clear(0), None, None),
-                    ("mark", mark, clear(1), Some(mask(false)), Some(reads(&t[0]))),
-                    ("fine", fine, RenderPassColorAttachment { view: &t[1].default_view, depth_slice: None, resolve_target: None, ops: Operations { load: LoadOp::Load, store: StoreOp::Store } }, Some(mask(true)), None),
-                ];
-                for (name, pipeline, attachment, depth_attachment, reads) in steps {
-                    let mut pass = ctx.command_encoder().begin_render_pass(&RenderPassDescriptor {
-                        label: Some("froxel_hero_epipolar"),
-                        color_attachments: &[Some(attachment)],
-                        depth_stencil_attachment: depth_attachment,
-                        ..default()
-                    });
-                    pass.set_pipeline(pipeline);
-                    pass.set_bind_group(0, &view_group.main, &view_group.main_offsets);
-                    pass.set_bind_group(1, &group, &[]);
-                    if let Some(r) = &reads {
-                        pass.set_bind_group(2, r, &[]);
-                    }
-                    if !skip.contains("hero") && !skip.contains(name) {
-                        pass.draw(0..3, 0..1);
-                    }
-                }
-                // over the frame: the samples read at each pixel
-                heroes = Some((group, over, Some(reads(&t[1]))));
-                fused = true;
-            }
-            _ => heroes = Some((group, hero, None)),
-        }
-    }
-
-    // 4. over the frame, in one pass (each pass over it loads and stores it whole): the grid's fog at each pixel's
-    // depth, then the hero lights' shafts added
-    let group = device.create_bind_group(
-        "froxel_apply",
-        &cache.get_bind_group_layout(&p.apply_layouts[ms as usize]),
-        &BindGroupEntries::with_indices(((0, params), (3, &tex.grid), (4, sampler), (5, super::bevy_api::depth_binding(depth)))),
-    );
-    {
-        let mut pass = ctx.command_encoder().begin_render_pass(&RenderPassDescriptor {
-            label: Some("froxel_apply"),
-            color_attachments: &[Some(target.get_color_attachment())],
-            ..default()
-        });
-        if !fused {
-            pass.set_pipeline(apply);
-            pass.set_bind_group(0, &group, &[]);
-            if !skip.contains("apply") {
+            let mut pass = ctx.command_encoder().begin_render_pass(&RenderPassDescriptor {
+                label: Some("froxel_light"),
+                color_attachments: &[Some(RenderPassColorAttachment { view: &tex.atlas.default_view, depth_slice: None, resolve_target: None, ops: Operations { load: LoadOp::Clear(Default::default()), store: StoreOp::Store } })],
+                ..default()
+            });
+            pass.set_pipeline(light);
+            pass.set_bind_group(0, &view_group.main, &view_group.main_offsets);
+            pass.set_bind_group(1, &group, &[]);
+            if !skip.contains("light") {
                 pass.draw(0..3, 0..1);
             }
         }
-        if let Some((hero_group, pipeline, reads)) = &heroes {
+
+        // 1b. under Solari, what its emissive meshes and the sky scatter at each cell (froxel/solari.rs), which the
+        // integrate pass then adds to the atlas's light
+        let with_solari = if skip.contains("solari") {
+            None
+        } else {
+            solari::draw(&mut ctx, &cache, solari_pipelines.as_deref(), scene.as_deref(), &view_uniforms, solari_fog, view_offset, params.clone(), vols.clone(), &tex.atlas.default_view, &tex.grid)
+        };
+
+        // 2. each column front to back
+        let (integrate, group) = with_solari.unwrap_or_else(|| {
+            (integrate, device.create_bind_group("froxel_integrate", &cache.get_bind_group_layout(&p.integrate_layout), &BindGroupEntries::sequential((params.clone(), &tex.atlas.default_view, &tex.grid))))
+        });
+        {
+            let mut pass = ctx.command_encoder().begin_compute_pass(&ComputePassDescriptor { label: Some("froxel_integrate"), timestamp_writes: None });
+            pass.set_pipeline(integrate);
+            pass.set_bind_group(0, &group, &[]);
+            if !skip.contains("integrate") {
+                pass.dispatch_workgroups(g.x.div_ceil(8), g.y.div_ceil(8), 1);
+            }
+        }
+
+        // the ground truth in the grid's place over the frame (the grid still made: transparent surfaces read their fog
+        // from it, froxel_glass.rs)
+        if let Some(id) = ids.reference {
+            let Some(pipeline) = cache.get_render_pipeline(id) else {
+                ctx.command_encoder().pop_debug_group();
+                return;
+            };
+            let group = device.create_bind_group("froxel_reference", &cache.get_bind_group_layout(&p.reference_layouts[ms as usize]), &BindGroupEntries::sequential((params, vols, fire_list, super::bevy_api::depth_binding(depth))));
+            let mut pass = ctx.command_encoder().begin_render_pass(&RenderPassDescriptor { label: Some("froxel_reference"), color_attachments: &[Some(target.get_color_attachment())], ..default() });
             pass.set_pipeline(pipeline);
             pass.set_bind_group(0, &view_group.main, &view_group.main_offsets);
-            pass.set_bind_group(1, hero_group, &[]);
-            if let Some(r) = reads {
-                pass.set_bind_group(2, r, &[]);
+            pass.set_bind_group(1, &group, &[]);
+            pass.draw(0..3, 0..1);
+            drop(pass);
+            ctx.command_encoder().pop_debug_group();
+            return;
+        }
+
+        // 3. the hero lights' shadow pyramid and their epipolar samples (each pass off the frame)
+        let mut heroes: Option<(BindGroup, &RenderPipeline, Option<BindGroup>)> = None;
+        // the epipolar draw draws the grid's fog too
+        let mut fused = false;
+        if let (Some(blocks), Some(shadows), Some(hero), Some(m4), Some(reduce), Some(nearest)) =
+            (tex.blocks.as_ref(), shadows, cache.get_render_pipeline(ids.hero), cache.get_compute_pipeline(ids.minmax[0]), cache.get_compute_pipeline(ids.minmax[1]), p.nearest.as_ref())
+        {
+            {
+                // the hero lights' layers only, each through views of that one layer
+                let t = &shadows.directional_light_depth_texture;
+                let one = |tex: &Texture, layer: u32, aspect: TextureAspect| tex.create_view(&TextureViewDescriptor { label: Some("froxel_shadow_layer"), dimension: Some(TextureViewDimension::D2Array), aspect, base_array_layer: layer, array_layer_count: Some(1), ..default() });
+                let mut groups = Vec::new();
+                for &layer in grid.layers.iter().filter(|l| **l < t.depth_or_array_layers()) {
+                    let views: Vec<TextureView> = blocks.iter().map(|b| one(&b.0.texture, layer, TextureAspect::All)).collect();
+                    // the 4s and 16s in one pass, 32 x 32 texels a workgroup (its dispatch: the 4s' size / 8)
+                    groups.push((m4, device.create_bind_group("froxel_minmax4", &cache.get_bind_group_layout(&p.minmax_layouts[0]), &BindGroupEntries::with_indices(((0, &one(t, layer, TextureAspect::DepthOnly)), (1, nearest), (2, &views[0]), (5, &views[1])))), blocks[0].0.texture.size()));
+                    for l in 2..blocks.len() {
+                        let g = device.create_bind_group("froxel_minmax_reduce", &cache.get_bind_group_layout(&p.minmax_layouts[1]), &BindGroupEntries::with_indices(((3, &views[l - 1]), (4, &views[l]))));
+                        groups.push((reduce, g, blocks[l].0.texture.size()));
+                    }
+                }
+                let mut pass = ctx.command_encoder().begin_compute_pass(&ComputePassDescriptor { label: Some("froxel_minmax"), timestamp_writes: None });
+                for (pipeline, group, size) in groups.iter().filter(|_| !skip.contains("minmax")) {
+                    pass.set_pipeline(pipeline);
+                    pass.set_bind_group(0, group, &[]);
+                    pass.dispatch_workgroups(size.width.div_ceil(8), size.height.div_ceil(8), 1);
+                }
             }
-            if !skip.contains("hero") && !skip.contains("epipolar") {
-                pass.draw(0..3, 0..1);
+            let group = device.create_bind_group(
+                "froxel_hero",
+                &cache.get_bind_group_layout(&p.hero_layouts[ms as usize]),
+                &BindGroupEntries::sequential((grid.buffer.binding().unwrap(), volumes.buffer.binding().unwrap(), &tex.grid, sampler, super::bevy_api::depth_binding(depth), &blocks[0].1, &blocks[1].1, &blocks[2].1, &blocks[3].1, nearest)),
+            );
+            let epi = [0, 1, 2, 3].map(|i| cache.get_render_pipeline(ids.epi[i]));
+            match (tex.epi.as_ref(), epi) {
+                (Some(t), [Some(coarse), Some(mark), Some(fine), Some(over)]) if !fog.tune.hero_exact => {
+                    // each light's samples along its lines: their depth; the coarse ones' light; every one's, interpolated
+                    // or marked; the marked integrated
+                    let reads = |a: &CachedTexture| device.create_bind_group("froxel_epipolar", &cache.get_bind_group_layout(&p.epi_layout), &BindGroupEntries::single(&a.default_view));
+                    let clear = |i: usize| RenderPassColorAttachment { view: &t[i].default_view, depth_slice: None, resolve_target: None, ops: Operations { load: LoadOp::Clear(Default::default()), store: StoreOp::Store } };
+                    let mask = |load: bool| RenderPassDepthStencilAttachment { view: &t[2].default_view, depth_ops: Some(Operations { load: if load { LoadOp::Load } else { LoadOp::Clear(1.0) }, store: StoreOp::Store }), stencil_ops: None };
+                    let steps: [(&str, &RenderPipeline, RenderPassColorAttachment, Option<RenderPassDepthStencilAttachment>, Option<BindGroup>); 3] = [
+                        ("coarse", coarse, clear(0), None, None),
+                        ("mark", mark, clear(1), Some(mask(false)), Some(reads(&t[0]))),
+                        ("fine", fine, RenderPassColorAttachment { view: &t[1].default_view, depth_slice: None, resolve_target: None, ops: Operations { load: LoadOp::Load, store: StoreOp::Store } }, Some(mask(true)), None),
+                    ];
+                    for (name, pipeline, attachment, depth_attachment, reads) in steps {
+                        let mut pass = ctx.command_encoder().begin_render_pass(&RenderPassDescriptor {
+                            label: Some("froxel_hero_epipolar"),
+                            color_attachments: &[Some(attachment)],
+                            depth_stencil_attachment: depth_attachment,
+                            ..default()
+                        });
+                        pass.set_pipeline(pipeline);
+                        pass.set_bind_group(0, &view_group.main, &view_group.main_offsets);
+                        pass.set_bind_group(1, &group, &[]);
+                        if let Some(r) = &reads {
+                            pass.set_bind_group(2, r, &[]);
+                        }
+                        if !skip.contains("hero") && !skip.contains(name) {
+                            pass.draw(0..3, 0..1);
+                        }
+                    }
+                    // over the frame: the samples read at each pixel
+                    heroes = Some((group, over, Some(reads(&t[1]))));
+                    fused = true;
+                }
+                _ => heroes = Some((group, hero, None)),
             }
         }
+
+        // 4. over the frame, in one pass (each pass over it loads and stores it whole): the grid's fog at each pixel's
+        // depth, then the hero lights' shafts added
+        let group = device.create_bind_group(
+            "froxel_apply",
+            &cache.get_bind_group_layout(&p.apply_layouts[ms as usize]),
+            &BindGroupEntries::with_indices(((0, params), (3, &tex.grid), (4, sampler), (5, super::bevy_api::depth_binding(depth)))),
+        );
+        {
+            let mut pass = ctx.command_encoder().begin_render_pass(&RenderPassDescriptor {
+                label: Some("froxel_apply"),
+                color_attachments: &[Some(target.get_color_attachment())],
+                ..default()
+            });
+            if !fused {
+                pass.set_pipeline(apply);
+                pass.set_bind_group(0, &group, &[]);
+                if !skip.contains("apply") {
+                    pass.draw(0..3, 0..1);
+                }
+            }
+            if let Some((hero_group, pipeline, reads)) = &heroes {
+                pass.set_pipeline(pipeline);
+                pass.set_bind_group(0, &view_group.main, &view_group.main_offsets);
+                pass.set_bind_group(1, hero_group, &[]);
+                if let Some(r) = reads {
+                    pass.set_bind_group(2, r, &[]);
+                }
+                if !skip.contains("hero") && !skip.contains("epipolar") {
+                    pass.draw(0..3, 0..1);
+                }
+            }
+        }
+        ctx.command_encoder().pop_debug_group();
+    })();
+    if let Some(s) = span {
+        s.end(ctx.command_encoder());
     }
-    ctx.command_encoder().pop_debug_group();
 }
 
 /// A fog volume's shape inside its box (froxel_volume.wesl): how fast it thins going up, per metre from the box's

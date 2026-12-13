@@ -6,7 +6,7 @@ import bevy_render::maths::{PI, orthonormalize};
 import raea_sys_rt::scene::sampling::{sample_ggx_vndf, ggx_vndf_pdf, ggx_vndf_sample_invalid};
 import raea_sys_rt::scene::bindings::{ResolvedMaterial, MIRROR_ROUGHNESS_THRESHOLD, brdf_dfg_lut, brdf_dfg_lut_sampler};
 
-enable wgpu_ray_query;
+@if(!SCENE_SOFT) enable wgpu_ray_query;
 
 struct EvaluateAndSampleBrdfResult {
     wi: vec3<f32>,

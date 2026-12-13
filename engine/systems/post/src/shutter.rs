@@ -5,6 +5,7 @@
 //! a ball crossing a still frame was smeared inward only, its streak 64 px where the shutter's is 86 and 8% of its
 //! light gone. RAEA_MOTION_BLUR=bevy draws Bevy's still, to compare.
 
+use bevy::render::diagnostic::RecordDiagnostics;
 use bevy::{
     core_pipeline::{
         prepass::{DepthPrepass, MotionVectorPrepass, ViewPrepassTextures},
@@ -166,38 +167,46 @@ fn pass(ctx: &mut RenderContext, label: &'static str, out: &TextureView, rp: &Re
 }
 
 fn draw(view: ViewQuery<(&ExtractedCamera, &ViewTarget, &ViewPrepassTextures, &ShutterFrame, &Msaa, Option<&CameraCut>)>, pipeline: Option<Res<ShutterPipeline>>, cache: Res<PipelineCache>, mut ctx: RenderContext) {
-    let Some(p) = pipeline else { return };
-    let (camera, target, prepass, f, msaa, cut) = view.into_inner();
-    // a cut's motion is the jump, not anything the shutter saw (cut.rs)
-    if cut.is_some_and(|c| c.0) {
-        return;
+    // its time in the run's pass timings (RAEA_BEVY_PASSES, the light check's passes_ms: renderer step 2)
+    let rec = ctx.diagnostic_recorder();
+    let span = rec.as_deref().map(|r| r.time_span(ctx.command_encoder(), "raea/shutter"));
+    (|| {
+        let Some(p) = pipeline else { return };
+        let (camera, target, prepass, f, msaa, cut) = view.into_inner();
+        // a cut's motion is the jump, not anything the shutter saw (cut.rs)
+        if cut.is_some_and(|c| c.0) {
+            return;
+        }
+        let r = if msaa.samples() > 1 { &p.multi } else { &p.single };
+        let id = if target.main_texture_format() == super::bevy_api::HDR_FORMAT { r.hdr } else { r.ldr };
+        let (Some(rows), Some(longest), Some(near), Some(gather), Some(motion), Some(depth)) = (
+            cache.get_render_pipeline(r.rows),
+            cache.get_render_pipeline(p.longest),
+            cache.get_render_pipeline(p.near),
+            cache.get_render_pipeline(id),
+            prepass.motion_vectors_view(),
+            prepass.depth_only_view(),
+        ) else {
+            return;
+        };
+        let device = ctx.render_device().clone();
+        let g = device.create_bind_group("shutter_rows_group", &cache.get_bind_group_layout(&r.tiles_layout), &BindGroupEntries::sequential((motion, f.params.as_entire_binding())));
+        pass(&mut ctx, "shutter_rows", &f.rows.default_view, rows, &g, None);
+        let g = device.create_bind_group("shutter_longest_group", &cache.get_bind_group_layout(&p.near_layout), &BindGroupEntries::sequential((&f.rows.default_view, f.params.as_entire_binding())));
+        pass(&mut ctx, "shutter_longest", &f.longest.default_view, longest, &g, None);
+        let g = device.create_bind_group("shutter_near_group", &cache.get_bind_group_layout(&p.near_layout), &BindGroupEntries::sequential((&f.longest.default_view, f.params.as_entire_binding())));
+        pass(&mut ctx, "shutter_near", &f.near.default_view, near, &g, None);
+        let post = target.post_process_write();
+        let g = device.create_bind_group(
+            "shutter_group",
+            &cache.get_bind_group_layout(&r.gather_layout),
+            &BindGroupEntries::sequential((post.source, motion, depth, &f.near.default_view, f.params.as_entire_binding())),
+        );
+        pass(&mut ctx, "shutter", post.destination, gather, &g, camera.viewport.as_ref());
+    })();
+    if let Some(s) = span {
+        s.end(ctx.command_encoder());
     }
-    let r = if msaa.samples() > 1 { &p.multi } else { &p.single };
-    let id = if target.main_texture_format() == super::bevy_api::HDR_FORMAT { r.hdr } else { r.ldr };
-    let (Some(rows), Some(longest), Some(near), Some(gather), Some(motion), Some(depth)) = (
-        cache.get_render_pipeline(r.rows),
-        cache.get_render_pipeline(p.longest),
-        cache.get_render_pipeline(p.near),
-        cache.get_render_pipeline(id),
-        prepass.motion_vectors_view(),
-        prepass.depth_only_view(),
-    ) else {
-        return;
-    };
-    let device = ctx.render_device().clone();
-    let g = device.create_bind_group("shutter_rows_group", &cache.get_bind_group_layout(&r.tiles_layout), &BindGroupEntries::sequential((motion, f.params.as_entire_binding())));
-    pass(&mut ctx, "shutter_rows", &f.rows.default_view, rows, &g, None);
-    let g = device.create_bind_group("shutter_longest_group", &cache.get_bind_group_layout(&p.near_layout), &BindGroupEntries::sequential((&f.rows.default_view, f.params.as_entire_binding())));
-    pass(&mut ctx, "shutter_longest", &f.longest.default_view, longest, &g, None);
-    let g = device.create_bind_group("shutter_near_group", &cache.get_bind_group_layout(&p.near_layout), &BindGroupEntries::sequential((&f.longest.default_view, f.params.as_entire_binding())));
-    pass(&mut ctx, "shutter_near", &f.near.default_view, near, &g, None);
-    let post = target.post_process_write();
-    let g = device.create_bind_group(
-        "shutter_group",
-        &cache.get_bind_group_layout(&r.gather_layout),
-        &BindGroupEntries::sequential((post.source, motion, depth, &f.near.default_view, f.params.as_entire_binding())),
-    );
-    pass(&mut ctx, "shutter", post.destination, gather, &g, camera.viewport.as_ref());
 }
 
 #[cfg(test)]

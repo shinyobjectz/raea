@@ -12,6 +12,7 @@
 //! all.
 
 use super::*;
+use bevy::render::diagnostic::RecordDiagnostics;
 use bevy::core_pipeline::{schedule::Core3d, tonemapping::tonemapping, Core3dSystems, FullscreenShader};
 use bevy::render::{
     extract_component::{ComponentUniforms, DynamicUniformIndex, ExtractComponent, ExtractComponentPlugin, UniformComponentPlugin},
@@ -142,37 +143,45 @@ fn lens_pass(
     uniforms: Res<ComponentUniforms<Lens>>,
     mut ctx: RenderContext,
 ) {
-    let Some(pipeline) = pipeline else { return };
-    let (target, lens, index) = view.into_inner();
-    if lens.identity() {
-        return;
+    // its time in the run's pass timings (RAEA_BEVY_PASSES, the light check's passes_ms: renderer step 2)
+    let rec = ctx.diagnostic_recorder();
+    let span = rec.as_deref().map(|r| r.time_span(ctx.command_encoder(), "raea/lens"));
+    (|| {
+        let Some(pipeline) = pipeline else { return };
+        let (target, lens, index) = view.into_inner();
+        if lens.identity() {
+            return;
+        }
+        let format = target.main_texture_format();
+        let Some(id) = pipeline.ids.iter().find(|(f, _)| *f == format).map(|(_, id)| *id) else {
+            // a target format the pass wasn't made for: say so once rather than draw unbent in silence
+            static SAID: std::sync::Once = std::sync::Once::new();
+            SAID.call_once(|| eprintln!("raea lens: no pipeline for the camera's {format:?} target; the lens is off"));
+            return;
+        };
+        let Some(render_pipeline) = cache.get_render_pipeline(id) else { return };
+        let Some(binding) = uniforms.uniforms().binding() else { return };
+        let post = target.post_process_write();
+        let bind = ctx.render_device().create_bind_group(
+            "raea_lens",
+            &cache.get_bind_group_layout(&pipeline.layout),
+            &BindGroupEntries::sequential((post.source, &pipeline.sampler, binding.clone())),
+        );
+        let mut pass = ctx.command_encoder().begin_render_pass(&RenderPassDescriptor {
+            label: Some("raea_lens"),
+            color_attachments: &[Some(RenderPassColorAttachment { view: post.destination, depth_slice: None, resolve_target: None, ops: Operations::default() })],
+            depth_stencil_attachment: None,
+            timestamp_writes: None,
+            occlusion_query_set: None,
+            multiview_mask: None,
+        });
+        pass.set_pipeline(render_pipeline);
+        pass.set_bind_group(0, &bind, &[index.index()]);
+        pass.draw(0..3, 0..1);
+    })();
+    if let Some(s) = span {
+        s.end(ctx.command_encoder());
     }
-    let format = target.main_texture_format();
-    let Some(id) = pipeline.ids.iter().find(|(f, _)| *f == format).map(|(_, id)| *id) else {
-        // a target format the pass wasn't made for: say so once rather than draw unbent in silence
-        static SAID: std::sync::Once = std::sync::Once::new();
-        SAID.call_once(|| eprintln!("raea lens: no pipeline for the camera's {format:?} target; the lens is off"));
-        return;
-    };
-    let Some(render_pipeline) = cache.get_render_pipeline(id) else { return };
-    let Some(binding) = uniforms.uniforms().binding() else { return };
-    let post = target.post_process_write();
-    let bind = ctx.render_device().create_bind_group(
-        "raea_lens",
-        &cache.get_bind_group_layout(&pipeline.layout),
-        &BindGroupEntries::sequential((post.source, &pipeline.sampler, binding.clone())),
-    );
-    let mut pass = ctx.command_encoder().begin_render_pass(&RenderPassDescriptor {
-        label: Some("raea_lens"),
-        color_attachments: &[Some(RenderPassColorAttachment { view: post.destination, depth_slice: None, resolve_target: None, ops: Operations::default() })],
-        depth_stencil_attachment: None,
-        timestamp_writes: None,
-        occlusion_query_set: None,
-        multiview_mask: None,
-    });
-    pass.set_pipeline(render_pipeline);
-    pass.set_bind_group(0, &bind, &[index.index()]);
-    pass.draw(0..3, 0..1);
 }
 
 #[cfg(test)]

@@ -1,7 +1,7 @@
 import bevy_pbr::render::pbr_functions::calculate_tbn_mikktspace;
 import bevy_render::maths::affine3_to_square;
 
-enable wgpu_ray_query;
+@if(!SCENE_SOFT) enable wgpu_ray_query;
 enable wgpu_binding_array;
 
 struct InstanceGeometryIds {
@@ -193,8 +193,10 @@ const LIGHT_NOT_PRESENT_THIS_FRAME = 0xFFFFFFFFu;
 @group(0) @binding(2) var textures: binding_array<texture_2d<f32>>;
 @group(0) @binding(3) var samplers: binding_array<sampler>;
 @group(0) @binding(4) var<storage> materials: array<Material>;
-@group(0) @binding(5) var tlas: acceleration_structure;
-@group(0) @binding(6) var previous_frame_tlas: acceleration_structure;
+// slots 5 and 6: the TLASes, or raea's own scene when the shader traces it itself (SCENE_SOFT, trace.wesl's top and
+// meshes)
+@if(!SCENE_SOFT) @group(0) @binding(5) var tlas: acceleration_structure;
+@if(!SCENE_SOFT) @group(0) @binding(6) var previous_frame_tlas: acceleration_structure;
 @group(0) @binding(7) var<storage> transforms: array<mat3x4<f32>>;
 @group(0) @binding(8) var<storage> previous_frame_transforms: array<mat3x4<f32>>;
 @group(0) @binding(9) var<storage> geometry_ids: array<InstanceGeometryIds>;
@@ -218,60 +220,32 @@ const RAY_NO_CULL = 0xFFu;
 const RAY_MASK_OPAQUE = 0x01u;
 const RAY_MASK_ALPHA = 0x02u;
 
-fn trace_ray(ray_origin: vec3<f32>, ray_direction: vec3<f32>, ray_t_min: f32, ray_t_max: f32, ray_flag: u32) -> RayIntersection {
-    var rq: ray_query;
-    rayQueryInitialize(&rq, tlas, RayDesc(ray_flag, RAY_MASK_OPAQUE, ray_t_min, ray_t_max, ray_origin, ray_direction));
-    rayQueryProceed(&rq);
-    let opaque = rayQueryGetCommittedIntersection(&rq);
-    if environment_map_light.any_alpha == 0u { return opaque; }
-    var t_max = ray_t_max;
-    if opaque.kind != RAY_QUERY_INTERSECTION_NONE { t_max = opaque.t; }
-
-    var aq: ray_query;
-    rayQueryInitialize(&aq, tlas, RayDesc(ray_flag | RAY_FLAG_FORCE_NO_OPAQUE, RAY_MASK_ALPHA, ray_t_min, t_max, ray_origin, ray_direction));
-    while rayQueryProceed(&aq) {
-        if alpha_accepts(rayQueryGetCandidateIntersection(&aq), ray_origin, ray_direction) {
-            rayQueryConfirmIntersection(&aq);
-        }
-    }
-    let through = rayQueryGetCommittedIntersection(&aq);
-    if through.kind != RAY_QUERY_INTERSECTION_NONE { return through; }
-    return opaque;
+// raea (PT2): with raea's own scene traced in the shader, the ray query's hit and names, as rays.wesl's soft
+// trace_ray fills them in (the fields the scene's shaders read)
+@if(SCENE_SOFT) struct RayIntersection {
+    kind: u32,
+    t: f32,
+    instance_custom_data: u32,
+    primitive_index: u32,
+    barycentrics: vec2<f32>,
 }
-
-fn trace_ray_previous_frame(ray_origin: vec3<f32>, ray_direction: vec3<f32>, ray_t_min: f32, ray_t_max: f32, ray_flag: u32) -> RayIntersection {
-    var rq: ray_query;
-    rayQueryInitialize(&rq, previous_frame_tlas, RayDesc(ray_flag, RAY_MASK_OPAQUE, ray_t_min, ray_t_max, ray_origin, ray_direction));
-    rayQueryProceed(&rq);
-    let opaque = rayQueryGetCommittedIntersection(&rq);
-    if environment_map_light.any_alpha == 0u { return opaque; }
-    var t_max = ray_t_max;
-    if opaque.kind != RAY_QUERY_INTERSECTION_NONE { t_max = opaque.t; }
-
-    var aq: ray_query;
-    rayQueryInitialize(&aq, previous_frame_tlas, RayDesc(ray_flag | RAY_FLAG_FORCE_NO_OPAQUE, RAY_MASK_ALPHA, ray_t_min, t_max, ray_origin, ray_direction));
-    while rayQueryProceed(&aq) {
-        // the previous frame's instances keep their slots, so this frame's materials stand in for theirs
-        if alpha_accepts(rayQueryGetCandidateIntersection(&aq), ray_origin, ray_direction) {
-            rayQueryConfirmIntersection(&aq);
-        }
-    }
-    let through = rayQueryGetCommittedIntersection(&aq);
-    if through.kind != RAY_QUERY_INTERSECTION_NONE { return through; }
-    return opaque;
-}
+@if(SCENE_SOFT) const RAY_QUERY_INTERSECTION_NONE = 0u;
+@if(SCENE_SOFT) const RAY_QUERY_INTERSECTION_TRIANGLE = 1u;
+@if(SCENE_SOFT) const RAY_FLAG_NONE = 0u;
+@if(SCENE_SOFT) const RAY_FLAG_FORCE_NO_OPAQUE = 2u;
+@if(SCENE_SOFT) const RAY_FLAG_TERMINATE_ON_FIRST_HIT = 4u;
 
 // raea: whether a ray stops at a candidate hit on a see-through material: Mask by its cutoff, Blend with the
 // probability of its alpha (so many rays average to the blend), Premultiplied also for its clear coat's reflection
 // (coat_albedo), Add never (it only adds light)
-fn alpha_accepts(hit: RayIntersection, ray_origin: vec3<f32>, ray_direction: vec3<f32>) -> bool {
-    let instance_id = hit.instance_custom_data;
+// (the instance's slot, the triangle, where on it, the hit's distance; the hardware's candidate hit, or trace.wesl's)
+fn alpha_accepts(instance_id: u32, primitive: u32, uv: vec2<f32>, t: f32, ray_origin: vec3<f32>, ray_direction: vec3<f32>) -> bool {
     let material = materials[material_ids[instance_id]];
     if material.alpha_mode == ALPHA_OPAQUE { return true; }
     if material.alpha_mode == ALPHA_ADD { return false; }
 
-    let vertices = load_vertices(geometry_ids[instance_id], hit.primitive_index);
-    let barycentrics = vec3(1.0 - hit.barycentrics.x - hit.barycentrics.y, hit.barycentrics);
+    let vertices = load_vertices(geometry_ids[instance_id], primitive);
+    let barycentrics = vec3(1.0 - uv.x - uv.y, uv);
     let alpha = material_alpha(material, material_uv(material, mat3x2(vertices[0].uv, vertices[1].uv, vertices[2].uv) * barycentrics));
     if material.alpha_mode == ALPHA_MASK { return alpha >= material.alpha_cutoff; }
     var p = alpha;
@@ -280,13 +254,13 @@ fn alpha_accepts(hit: RayIntersection, ray_origin: vec3<f32>, ray_direction: vec
         let normal = normalize(cross(world[1] - world[0], world[2] - world[0]));
         p = alpha + (1.0 - alpha) * coat_albedo(material.reflectance, abs(dot(normal, ray_direction)));
     }
-    return alpha_hash(hit, ray_origin, ray_direction) < p;
+    return alpha_hash(instance_id, primitive, t, ray_origin, ray_direction) < p;
 }
 
 // raea: a number in [0, 1) that changes with the ray and the hit, for alpha_accepts' coin
-fn alpha_hash(hit: RayIntersection, ray_origin: vec3<f32>, ray_direction: vec3<f32>) -> f32 {
-    var h = hit.primitive_index * 747796405u + hit.instance_custom_data;
-    let parts = array<u32, 6>(bitcast<u32>(hit.t), bitcast<u32>(ray_direction.x), bitcast<u32>(ray_direction.y), bitcast<u32>(ray_direction.z), bitcast<u32>(ray_origin.x), bitcast<u32>(ray_origin.z));
+fn alpha_hash(instance_id: u32, primitive: u32, t: f32, ray_origin: vec3<f32>, ray_direction: vec3<f32>) -> f32 {
+    var h = primitive * 747796405u + instance_id;
+    let parts = array<u32, 6>(bitcast<u32>(t), bitcast<u32>(ray_direction.x), bitcast<u32>(ray_direction.y), bitcast<u32>(ray_direction.z), bitcast<u32>(ray_origin.x), bitcast<u32>(ray_origin.z));
     for (var i = 0u; i < 6u; i++) {
         h = (h ^ parts[i]) * 747796405u + 2891336453u;
         h = ((h >> ((h >> 28u) + 4u)) ^ h) * 277803737u;

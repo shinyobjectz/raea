@@ -291,7 +291,7 @@ Feature: raea, the behaviour of its API
       And a frame of another shape than the footage (9:16 from 16:9) sees a window of it: the footage scaled to cover the
         frame (times `zoom`), `crop` (0 left .. 1 right, or [x, y]; may change per frame) placing the window, and the
         camera's `view` {width, height, x, y} making the projection off-axis so the 3D stays locked to it
-        (conformance/matchmove.test.tsx; raea-render engine::matchmove tests; tools/matchmove/test_run.py)
+        (conformance/matchmove.test.tsx; raea-render engine::matchmove tests)
     Scenario: Toon surfaces and ink outlines (MeshToonMaterial)
       Then `raea/3d` has MeshToonMaterial {color, steps = 2 (1-8) | bands: [{at, color?}] (darkest first),
         shadowColor (by default color darker in Oklab, its hue nudged towards violet, never grey), rim: true | {intensity,

@@ -341,7 +341,6 @@ Feature: raea/wear, weathering that has a cause
         | example       | examples/materials/wear/house.ts        | 260   | the corner house as solids (each 8 corners), a hip roof, openings cut through each band, one .glb material per class |
         | example       | examples/materials/wear/make-house.ts   | 11    | writes media/house.glb                                       |
         | example       | examples/materials/wear/wear.tsx        | 179   | before, new, after (80 sooty years), ruin, ruin-near, door; debug-CAUSE for all 16; the eight conditions and their -dusk; rain-passes (120 frames, half a minute each); paint (worn paint with no bake) |
-        | example       | examples/materials/wear/wear.test.ts    | 85    | every part WR7 names, the openings through the walls, the .glb, every cause and condition listed, the paint still |
         | raea/render   | sdk/render/src/worn.ts                  | 119   | worn paint as a surface shader on the public hook (WORN_WESL, wornShader): engine/systems/wear's shader ported, same noise, curvature edges, grime, rust and chips in the mesh's own space |
         | raea/render   | sdk/render/src/3d/materials.tsx         | +12   | a material's `wear` becomes that shader (none at amount 0; refused beside `shader` or `grid`) |
         | deleted       | engine/systems/wear, spawn.rs, raea_plugins.rs, engine/runtime/scene parts.rs | -480 | raea-sys-wear, its WearPlugin, spawn branch and row columns; its type out of the registry snapshot, bevy.gen.tsx and sdk-coverage |

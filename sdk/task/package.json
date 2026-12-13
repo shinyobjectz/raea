@@ -17,7 +17,7 @@
     "./tools": "./src/tools.ts"
   },
   "scripts": {
-    "test": "bun test test/doc test/from-org test/edit test/extend test/tools test/trackers test/source"
+    "test": "bun test test"
   },
   "peerDependencies": {
     "react": "19.2.0"

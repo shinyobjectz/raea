@@ -46,6 +46,12 @@ tasks:
     inputs: ["sdk/**/*", "apps/direction/**/*"]
     outputs: ["target/check/check-tests.json"]
     deps: ["sdk-packages"]
+  sdk-tests:
+    description: "the SDK packages' own tests (bun test), and the character, Blender and Godot integrations' (a test that needs Blender or Godot skips where there is none)"
+    command: "tools/check --gate sdk-tests --tests -- sh -c 's=0; for d in sdk/timeline sdk/ui sdk/video sdk/r3f sdk/web sdk/task integrations/character/sdk integrations/blender/sdk integrations/godot/sdk; do echo \"== $d\"; (cd $d && bun test test) || s=1; done; exit $s'"
+    inputs: ["sdk/**/*", "integrations/**/*", "zoo/**/*"]
+    outputs: ["target/check/sdk-tests.json"]
+    deps: ["sdk-test-packages"]
   layers:
     description: "each project's layer and Polylith role (.moon/workspace.yml), and moon's graph against Cargo's"
     command: "tools/check --gate layers -- bash tools/layers.sh"
@@ -172,6 +178,14 @@ tasks:
     description: "the dashboard's AI kit's and deck designer's packages, which its type check and build read"
     command: "sh -c 'cd apps/dashboard/ai && bun install --frozen-lockfile --silent && cd ../deck && bun install --frozen-lockfile --silent'"
     inputs: ["apps/dashboard/ai/package.json", "apps/dashboard/ai/bun.lock", "apps/dashboard/deck/package.json", "apps/dashboard/deck/bun.lock"]
+    options:
+      cache: false
+      internal: true
+  sdk-test-packages:
+    description: "the packages sdk-tests reads: sdk/raea's, the runtime's React (sdk/react/js, which sdk/ui links), and the timeline's, r3f's and web's own"
+    command: "sh -c 'for d in sdk/react/js sdk/timeline sdk/r3f sdk/web; do (cd $d && bun install --frozen-lockfile --silent) || exit 1; done'"
+    inputs: ["sdk/react/js/package.json", "sdk/react/js/bun.lock", "sdk/timeline/package.json", "sdk/timeline/bun.lock", "sdk/r3f/package.json", "sdk/r3f/bun.lock", "sdk/web/package.json", "sdk/web/bun.lock"]
+    deps: ["sdk-packages"]
     options:
       cache: false
       internal: true

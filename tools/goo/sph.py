@@ -22,7 +22,7 @@ thread is byte-for-byte repeatable; OpenMP's threaded sums are not, even at a fi
 stops the bake with where it was, rather than bake garbage; a cup whose track comes down within 3 particle radii of a
 collider stops it before it starts (the liquid caught between them is crushed: the coffee's mug, laid on its side 1.3 mm
 over the stone, threw a particle at 58 m/s). Liquid leaving the bounds is parked outside the simulation. Emitters need a Python that isn't a framework build
-(setup.sh uses uv's): SPlisHSPlasH loads their meshes from beside the running executable. Checked by test_sph.py."""
+(setup.sh uses uv's): SPlisHSPlasH loads their meshes from beside the running executable."""
 import atexit
 import json
 import math

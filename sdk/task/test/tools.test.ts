@@ -47,7 +47,7 @@ describe("an agent's plan tools", () => {
   test("plan_read gives the open tasks by id, and the whole file with full", async () => {
     const h = host()
     const r = (await answerPlanTool("plan_read", {}, h)) as { file: string; open: string; plan?: unknown }
-    expect(r.file).toBe("plan.ts")
+    expect(r.file).toBe("brief.ts")
     expect(r.open).toContain("t-door  TODO  Light the door")
     expect(r.plan).toBeUndefined()
     expect(((await answerPlanTool("plan_read", { full: true }, h)) as { plan: unknown }).plan).toEqual(value(START))

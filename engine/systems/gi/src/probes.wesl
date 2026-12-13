@@ -7,7 +7,7 @@
 // the same surface. `pool` then takes each probe with its neighbours on its own surface (probe space, D6), and the
 // screen pass (screen.wesl) fills the pixels between by depth and normal.
 import raea_sys_rt::cache::{find, hash, radiance, cells, sunlit, lamplit, LIFE, NONE};
-import raea_sys_rt::gi::{first_hit, normal_of, irradiance_at, sky_radiance, cosine, records};
+import raea_sys_rt::gi::{first_hit, hit_light, sky_radiance, cosine};
 import raea_sys_gi::frame::{surface, view, now, then, soft, p, Probe, Surface, TILE};
 
 @if(!SOFT_RT) enable wgpu_ray_query;
@@ -87,8 +87,7 @@ fn main(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) l
         if (h.t < 0.0) {
             l = sky_radiance(d);
         } else {
-            let r = records[h.rec];
-            l = r.albedo.rgb / PI * irradiance_at(o + d * h.t, normal_of(o, d, h), LIFE, &seed) + r.emission.rgb;
+            l = hit_light(o, d, h, LIFE, &seed);
         }
     }
     light[li] = l;

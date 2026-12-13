@@ -107,16 +107,6 @@ fn key_of(at: vec3<f32>, n: vec3<f32>, size: f32) -> vec2<u32> {
     return vec2(k & (CELLS - 1u), max(c, 1u));
 }
 
-/// The light a cell holds at a place and side (rgb) and over how many frames (a: 0 for a cell new this frame, or
-/// none to be had), keeping it alive `keep` frames (see `find`).
-fn read(at: vec3<f32>, n: vec3<f32>, keep: u32, seed: ptr<function, u32>) -> vec4<f32> {
-    let k = find(at, n, keep, seed);
-    if (k == NONE) {
-        return vec4(0.0);
-    }
-    return radiance[k];
-}
-
 /// The cell at a place and side, kept alive `keep` frames: NONE for one claimed new this frame, or none to be had.
 /// The place is jittered across the surface by up to half a cell, so the cache reads as a blur rather than a grid. A
 /// cell not found is claimed, empty: some update learns it.

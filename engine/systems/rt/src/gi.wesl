@@ -6,7 +6,7 @@
 // functions. `learn` and `blend` are the cache's update. (The world probe grid that once lit Bevy's irradiance volume
 // from here is gone, 12-13: the screen probes read the cache.)
 import raea_sys_rt::lamps::{Lamp, LampRay, lamp_at};
-import raea_sys_rt::cache::{read, rand, hash, radiance, cells, deltas, life, live, count, learned, sunlit, lamplit, open, upkeep, LIFE, OPEN_FRAMES};
+import raea_sys_rt::cache::{find, NONE, rand, hash, radiance, cells, deltas, life, live, count, learned, sunlit, lamplit, open, upkeep, LIFE, OPEN_FRAMES};
 // raea's own ray scene at binding 1, where the TLAS is otherwise (bvh.rs)
 @if(SOFT_RT) import raea_sys_rt::trace::soft_trace;
 
@@ -29,7 +29,7 @@ struct Params {
 @group(0) @binding(3) var sky_diffuse: texture_cube<f32>;
 @group(0) @binding(4) var sky_sampler: sampler;
 // each TLAS instance's record at its custom index (records.rs): its averaged albedo and its perceptual roughness (w),
-// and its emission (the radiance raster draws it with)
+// and its emission (the radiance raster draws it with) and F0 (w, sun_gloss)
 struct Record {
     albedo: vec4<f32>,
     emission: vec4<f32>,
@@ -178,18 +178,54 @@ fn sky_irradiance(n: vec3<f32>) -> vec3<f32> {
 }
 
 // The light arriving at a stand-in surface (irradiance, lux): what the cache has learned there, or where its cell is
-// new, the sun through one shadow ray and the sky's diffuse light, unshadowed (LT2's stand-in).
+// new, the sun through one shadow ray and the sky's diffuse light, unshadowed (LT2's stand-in); `light_at`'s a, how
+// much of the sun it sees
 fn irradiance_at(hit: vec3<f32>, n: vec3<f32>, keep: u32, seed: ptr<function, u32>) -> vec3<f32> {
-    let cached = read(hit, n, keep, seed);
-    if (cached.a > 0.0 && finite(cached.rgb)) {
-        return cached.rgb;
+    return light_at(hit, n, keep, seed).rgb;
+}
+fn light_at(hit: vec3<f32>, n: vec3<f32>, keep: u32, seed: ptr<function, u32>) -> vec4<f32> {
+    let k = find(hit, n, keep, seed);
+    if (k != NONE && radiance[k].a > 0.0 && finite(radiance[k].rgb)) {
+        return vec4(radiance[k].rgb, sunlit[k]);
     }
     let ndl = dot(n, p.sun_dir.xyz);
-    var e = PI * sky_irradiance(n);
+    var e = vec4(PI * sky_irradiance(n), 0.0);
     if (ndl > 0.0 && sees_sun(hit + n * 0.02, p.sun_dir.xyz)) {
-        e += p.sun.xyz * ndl;
+        e += vec4(p.sun.xyz * ndl, 1.0);
     }
     return e;
+}
+
+// The sun's light a surface sends along v off its gloss (GGX, Smith, Schlick with Bevy's F90; its record's roughness
+// and F0) where it sees the sun (`shade`): the cache holds only what a surface spreads evenly, and a sunlit glossy
+// floor throws the sun onto the walls beyond it (the sunroom's, 2-3x the matte room's). No sharper than roughness 0.3,
+// so a near-mirror's sun isn't a firefly.
+fn sun_gloss(n: vec3<f32>, v: vec3<f32>, r: Record, shade: f32) -> vec3<f32> {
+    let f0 = r.emission.w;
+    let l = p.sun_dir.xyz;
+    let ndl = dot(n, l);
+    let ndv = dot(n, v);
+    if (f0 <= 0.0 || shade <= 0.0 || ndl <= 0.0 || ndv <= 0.0) {
+        return vec3(0.0);
+    }
+    let h = normalize(l + v);
+    let a = max(r.albedo.w, 0.3);
+    let a2 = a * a * a * a;
+    let ndh = max(dot(n, h), 0.0);
+    let q = ndh * ndh * (a2 - 1.0) + 1.0;
+    let d = a2 / (PI * q * q);
+    let vis = 0.5 / (ndl * sqrt(ndv * ndv * (1.0 - a2) + a2) + ndv * sqrt(ndl * ndl * (1.0 - a2) + a2));
+    let f = f0 + (saturate(f0 * 16.5) - f0) * pow(1.0 - max(dot(v, h), 0.0), 5.0);
+    return p.sun.xyz * (d * vis * f * ndl * shade);
+}
+
+// What a ray from o along d meets (h) sends back along it: its albedo of the light the cache has learned there, its
+// own light, and the sun off its gloss
+fn hit_light(o: vec3<f32>, d: vec3<f32>, h: Hit, keep: u32, seed: ptr<function, u32>) -> vec3<f32> {
+    let r = records[h.rec];
+    let n = normal_of(o, d, h);
+    let e = light_at(o + d * h.t, n, keep, seed);
+    return r.albedo.rgb / PI * e.rgb + r.emission.rgb + sun_gloss(n, -d, r, e.a);
 }
 
 // a direction about n, by the cosine (Malley: a point on the disc lifted to the hemisphere)
@@ -359,10 +395,10 @@ fn shade(@builtin(global_invocation_id) id: vec3<u32>) {
         let r = records[h.rec.x];
         let hit = o + d * h.nt.w;
         let n = h.nt.xyz;
-        let cached = read(hit, n, atomicLoad(&life[cell]), &seed);
+        let k = find(hit, n, atomicLoad(&life[cell]), &seed);
         e += PI * r.emission.rgb;
-        if (cached.a > 0.0 && finite(cached.rgb)) {
-            e += r.albedo.rgb * cached.rgb;
+        if (k != NONE && radiance[k].a > 0.0 && finite(radiance[k].rgb)) {
+            e += r.albedo.rgb * radiance[k].rgb + PI * sun_gloss(n, -d, r, sunlit[k]);
         } else {
             e += r.albedo.rgb * PI * sky_irradiance(n);
             let ndl = dot(n, p.sun_dir.xyz);

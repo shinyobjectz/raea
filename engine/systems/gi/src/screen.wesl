@@ -7,7 +7,7 @@
 // cell is new), which scales the environment map's specular; 0 where the pixel is sky, outside the view, or its cell
 // is new, so the main pass draws Bevy's own light there.
 import raea_sys_rt::cache::{find, hash, rand, radiance, cells, sunlit, lamplit, open, LIFE, NONE};
-import raea_sys_rt::gi::{first_hit, normal_of, irradiance_at, records};
+import raea_sys_rt::gi::{first_hit, hit_light, records};
 import raea_sys_gi::frame::{surface, view, soft, out_tex, spec_tex, spec_then, p, TILE};
 
 @if(!SOFT_RT) enable wgpu_ray_query;
@@ -33,9 +33,9 @@ fn ggx_ray(n: vec3<f32>, v: vec3<f32>, alpha: f32, seed: ptr<function, u32>) -> 
 }
 
 // The scene's own glossy light at a pixel's surface, one ray from its lobe this frame: what the ray meets, lit as the
-// probes' rays light it (the world cache at the hit), and none where it meets the sky, whose glossy light stays the
-// environment map's (scaled by openness). The roughness is the record's of the instance the pixel shows, found by a
-// short ray into its surface; none where that ray finds nothing near.
+// probes' rays light it (hit_light), and none where it meets the sky, whose glossy light stays the environment map's
+// (scaled by openness: one ray a pixel seeing the sky through a window flickered). The roughness is the record's of
+// the instance the pixel shows, found by a short ray into its surface; none where that ray finds nothing near.
 fn glossy(at: vec3<f32>, n: vec3<f32>, seed: ptr<function, u32>) -> vec3<f32> {
     let into = normalize(at - view.world_position);
     let own = first_hit(at - into * 0.05, into);
@@ -59,8 +59,7 @@ fn glossy(at: vec3<f32>, n: vec3<f32>, seed: ptr<function, u32>) -> vec3<f32> {
     if (h.t < 0.0) {
         return vec3(0.0);
     }
-    let r = records[h.rec];
-    return r.albedo.rgb / PI * irradiance_at(o + d * h.t, normal_of(o, d, h), LIFE, seed) + r.emission.rgb;
+    return hit_light(o, d, h, LIFE, seed);
 }
 
 // This frame's glossy light at a pixel into its running mean: its history where the pixel's surface stood last frame

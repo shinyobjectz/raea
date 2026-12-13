@@ -170,14 +170,15 @@ probes, which it replaces, cost 0.29 ms in the same room.
 `<FramePass scene>` traces raea's scene and reads its radiance cache, as the traced preset's own passes do: hardware
 rays where the GPU has them, raea's own where it doesn't. Write it in WESL and import what it needs:
 `raea_sys_rt::gi`'s `first_hit(o, d)` (a `Hit`: `t` < 0 for a miss, `rec` the surface, read as `records[h.rec]` with
-`albedo` and `emission`), `normal_of(o, d, h)`, `irradiance_at(at, n, LIFE, &seed)` (the light the cache has learned
-arriving there), `sky_radiance(d)` and `cosine(n, &seed)`, and `raea_sys_rt::cache`'s `hash` and `LIFE`. The scene is
+`albedo` and `emission`), `hit_light(o, d, h, LIFE, &seed)` (the light that surface sends back along the ray: the light
+the cache has learned there, its own, and the sun off its gloss), `normal_of(o, d, h)`, `irradiance_at(at, n, LIFE,
+&seed)` (the light the cache has learned arriving at a surface), `sky_radiance(d)` and `cosine(n, &seed)`, and `raea_sys_rt::cache`'s `hash` and `LIFE`. The scene is
 traced while a camera is traced (`<Camera3d traced>`); with none the pass is left out, and raea says so once. A
 project's own GI, four rays a pixel, in place of the preset's screen probes:
 
 ```tsx
 const OWN_GI = `
-import raea_sys_rt::gi::{first_hit, normal_of, irradiance_at, sky_radiance, cosine, records};
+import raea_sys_rt::gi::{first_hit, hit_light, sky_radiance, cosine};
 import raea_sys_rt::cache::{hash, LIFE};
 
 fn shade(in: FullscreenVertexOutput) -> vec4<f32> {
@@ -191,10 +192,7 @@ fn shade(in: FullscreenVertexOutput) -> vec4<f32> {
     let d = cosine(n, &seed);
     let h = first_hit(o, d);
     if (h.t < 0.0) { sum += sky_radiance(d); open += 1.0; }
-    else {
-      let r = records[h.rec];
-      sum += r.albedo.rgb / 3.14159265 * irradiance_at(o + d * h.t, normal_of(o, d, h), LIFE, &seed) + r.emission.rgb;
-    }
+    else { sum += hit_light(o, d, h, LIFE, &seed); }
   }
   return vec4(sum / 4.0, 1.0 + open / 4.0);
 }`;

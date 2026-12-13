@@ -41,7 +41,7 @@ export interface FramePassProps {
   /** the camera's depth and normal prepasses, for depth(uv) and normal(uv) (turns its multisampling off) */
   prepass?: boolean | { depth?: boolean; normal?: boolean };
   /** it traces raea's scene and reads its radiance cache, as the traced preset does: its source imports
-   *  raea_sys_rt::gi's first_hit, normal_of, irradiance_at, sky_radiance and cosine, and records (what a hit's surface is),
+   *  raea_sys_rt::gi's first_hit, hit_light, normal_of, irradiance_at, sky_radiance and cosine, and records (what a hit's surface is),
    *  and raea_sys_rt::cache's find and radiance; hardware rays where the GPU has them, else raea's own. The scene is
    *  traced while a camera is traced (`<Camera3d traced>`); without one the pass is left out, said once. */
   scene?: boolean;

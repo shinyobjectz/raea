@@ -122,21 +122,6 @@ impl PortableVision {
     }
 }
 
-impl PortableVision {
-    /// MobileNetV2's ImageNet probabilities for the frame (softmax over its 1000 logits).
-    pub fn imagenet(&self, rgba: &[u8], w: usize, h: usize) -> Result<Vec<f32>, String> {
-        let inp = tensor(rgba, w, h, 224, 224, |v, c| (v - MEAN[c]) / STD[c]);
-        let id = *self.mobilenet.input_ids().first().ok_or("no input")?;
-        let out = *self.mobilenet.output_ids().first().ok_or("no output")?;
-        let v = self.mobilenet.run(vec![(id, inp.view().into())], &[out], None).map_err(|e| e.to_string())?;
-        let t: NdTensor<f32, 2> = v.into_iter().next().ok_or("no result")?.try_into().map_err(|e: rten::TryFromValueError| e.to_string())?;
-        let max = t.iter().copied().fold(f32::MIN, f32::max);
-        let e: Vec<f32> = t.iter().map(|x| (x - max).exp()).collect();
-        let sum: f32 = e.iter().sum();
-        Ok(e.iter().map(|x| x / sum).collect())
-    }
-}
-
 /// The box around a byte mask's pixels over 127, 0..1.
 fn mask_box(mask: &[u8], mw: usize, mh: usize) -> Option<Rect> {
     let (mut x0, mut y0, mut x1, mut y1) = (usize::MAX, usize::MAX, 0usize, 0usize);

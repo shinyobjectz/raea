@@ -254,18 +254,9 @@ fn compile_css(file: &Path, root: &Path) -> Result<(String, HashMap<String, Stri
     Ok((out.code, classes))
 }
 
+/// `s` as a JavaScript string literal (JSON's escaping)
 fn js_string(s: &str) -> String {
-    let mut o = String::from("\"");
-    for c in s.chars() {
-        match c {
-            '"' => o.push_str("\\\""),
-            '\\' => o.push_str("\\\\"),
-            '\n' => o.push_str("\\n"),
-            c => o.push(c),
-        }
-    }
-    o.push('"');
-    o
+    serde_json::to_string(s).unwrap_or_default()
 }
 
 /// The Z3 plugin: a TSX or JSX source outside node_modules loads compiled (z3::compile), each compile kept for the

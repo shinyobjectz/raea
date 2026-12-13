@@ -42,7 +42,7 @@ fingerprint.ts and teach it like any other.
 
 How a 3D shot's things sit and move (a thing floating or passing through another, a camera that lurches, an empty
 frame) is checked from what raea drew: scene.stage (`raea check`) before the render, and the render's own end checks from its
-manifest. Nothing reads it back off the frames, and `raea check --things` is gone.
+manifest. Nothing reads it back off the frames.
 
 ## Profiles of work you admire
 

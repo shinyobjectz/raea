@@ -118,11 +118,11 @@ pub fn place(expr: &str) -> Option<PathBuf> {
     };
     let (len, time) = this_build();
     let files = files_read(expr);
-    let mut key: u64 = 0xcbf2_9ce4_8422_2325;
-    for b in expr.as_bytes().iter().chain(&len.to_le_bytes()).chain(&time.to_le_bytes()).chain(&files) {
-        key = (key ^ *b as u64).wrapping_mul(0x100_0000_01b3);
+    let mut key = raea_core_ease::num::Fnv::default();
+    for b in [expr.as_bytes(), &len.to_le_bytes()[..], &time.to_le_bytes()[..], &files[..]] {
+        key.write(b);
     }
-    Some(root.join(format!("{key:016x}-{:x}.tris", expr.len())))
+    Some(root.join(format!("{:016x}-{:x}.tris", key.finish(), expr.len())))
 }
 
 /// The mesh files an expression reads (obj("..."), glb("..."), wherever they sit in it), each as its length and its

@@ -15,8 +15,7 @@ pub fn dir() -> Option<PathBuf> {
 }
 
 fn fnv(s: &str) -> String {
-    let h = s.bytes().fold(0xcbf29ce484222325u64, |h, b| (h ^ b as u64).wrapping_mul(0x100000001b3));
-    format!("{h:016x}")
+    format!("{:016x}", raea_core_ease::num::fnv1a(s.as_bytes()))
 }
 
 /// A media src (a <Video>'s, a sound's) that names an http(s) URL: Some(its file, fetched once into the cache, or why

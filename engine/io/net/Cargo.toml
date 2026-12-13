@@ -11,6 +11,7 @@ description = "What a URL names, read: data: URLs, HTTP(S) requests, WebSockets 
 ws = ["dep:tungstenite"]
 
 [dependencies]
+raea-core-ease = { path = "../../core/ease" }
 raea-io-home = { path = "../home" }
 serde_json = "1"
 base64 = "0.22"

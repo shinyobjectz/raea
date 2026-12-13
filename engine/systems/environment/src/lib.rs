@@ -16,6 +16,9 @@
 //! intensity in cd/m²; keyed), env_rot (a turn about +Y, radians; keyed), sky_k (the sky's brightness, 0 no sky;
 //! keyed), env_portals (a JSON list of the openings the sky lights the scene through, each a corner and its two
 //! neighbours: raea_sys_rt::scene's SkyPortals, for traced lighting).
+//!
+//! Plugin install: retire_bakes (Update) reads EnvBaked, which note_baked (render world) writes, and takes a baked
+//! camera's GeneratedEnvironmentMapLight off. The sync_* systems are the engine's to run. No messages or public sets.
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -24,6 +27,7 @@ use bevy::prelude::*;
 use bevy::render::render_resource::TextureFormat;
 use raea_core_program::eval::Tup;
 use raea_core_program::ir::V;
+use raea_core_ease::color::srgb_to_linear;
 use raea_sys_frame::*;
 use raea_sys_frame::bevy_api;
 use bevy::core_pipeline::Skybox;
@@ -101,7 +105,7 @@ pub fn install(app: &mut App) {
     if let Some(render) = app.get_sub_app_mut(bevy::render::RenderApp) {
         render.insert_resource(baked).add_systems(
             bevy::render::Render,
-            note_baked.after(bevy::pbr::generate::filtering_system).before(bevy::render::RenderSystems::Render),
+            note_baked.after(bevy::render::RenderSystems::ExtractCommands).after(bevy::pbr::generate::filtering_system).before(bevy::render::RenderSystems::Render),
         );
     }
 }
@@ -139,10 +143,6 @@ struct Equirect {
     w: usize,
     h: usize,
     px: Vec<[f32; 3]>,
-}
-
-fn srgb_to_linear(c: f32) -> f32 {
-    if c <= 0.04045 { c / 12.92 } else { ((c + 0.055) / 1.055).powf(2.4) }
 }
 
 /// A panorama file decoded: Radiance HDR and 8-bit pictures through `image`, OpenEXR through ffmpeg (as a PFM, so
@@ -447,3 +447,6 @@ pub fn sync_environment(frame: Res<FrameRows>, mut q: Query<(Entity, &EnvMaps, &
         }
     }
 }
+
+#[cfg(test)]
+raea_sys_frame::plugin_test!(true, raea_sys_frame::install, install);

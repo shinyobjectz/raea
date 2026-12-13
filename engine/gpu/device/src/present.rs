@@ -26,16 +26,11 @@ pub fn take_present() -> Option<(u32, u32, Vec<u8>)> {
 
 /// A window's surface on the shared device, or none (offscreen: nothing shown, as a harness without a window runs).
 pub struct Present {
-    /// a drawable taken ahead (`hold_next`): declared before the surface so it's dropped first (a drawable dropped after
-    /// its surface had wgpu discard it on a surface gone)
-    held: Mutex<Option<wgpu::SurfaceTexture>>,
     surface: Option<wgpu::Surface<'static>>,
     format: wgpu::TextureFormat,
     pub w: u32,
     pub h: u32,
     pub vsync: bool,
-    /// see-through where the picture has nothing: the layer composites what's under it there
-    pub transparent: bool,
     blit: Option<Blit>,
 }
 
@@ -88,7 +83,7 @@ pub unsafe fn raw(target: wgpu::SurfaceTargetUnsafe, w: u32, h: u32, vsync: bool
 /// A presenter with no window: the picture is drawn and nothing is shown.
 pub fn offscreen(w: u32, h: u32) -> Result<Present, String> {
     handles()?;
-    Ok(Present { held: Mutex::new(None), surface: None, format: wgpu::TextureFormat::Rgba8UnormSrgb, w, h, vsync: false, transparent: false, blit: None })
+    Ok(Present { surface: None, format: wgpu::TextureFormat::Rgba8UnormSrgb, w, h, vsync: false, blit: None })
 }
 
 /// A presenter over a CAMetalLayer of its own, in no window: presents as the legacy app's stage does (a drawable a frame), for
@@ -138,7 +133,7 @@ impl Present {
             }
             None => wgpu::TextureFormat::Rgba8UnormSrgb,
         };
-        let mut p = Present { held: Mutex::new(None), surface, format, w, h, vsync, transparent: false, blit: None };
+        let mut p = Present { surface, format, w, h, vsync, blit: None };
         p.configure()?;
         Ok(p)
     }
@@ -147,9 +142,7 @@ impl Present {
         let Some(surface) = &self.surface else { return Ok(()) };
         let (_, adapter, device, _) = handles()?;
         let caps = surface.get_capabilities(&adapter);
-        let alpha = if self.transparent {
-            [wgpu::CompositeAlphaMode::PreMultiplied, wgpu::CompositeAlphaMode::PostMultiplied].into_iter().find(|m| caps.alpha_modes.contains(m)).unwrap_or(caps.alpha_modes[0])
-        } else if caps.alpha_modes.contains(&wgpu::CompositeAlphaMode::Opaque) {
+        let alpha = if caps.alpha_modes.contains(&wgpu::CompositeAlphaMode::Opaque) {
             wgpu::CompositeAlphaMode::Opaque
         } else {
             caps.alpha_modes[0]
@@ -169,35 +162,13 @@ impl Present {
         Ok(())
     }
 
-    /// See-through where the picture has nothing (a window's chrome over a stage under it).
     /// Whether frames go to a surface (a window or a layer); an offscreen present shows nothing.
     pub fn has_surface(&self) -> bool {
         self.surface.is_some()
     }
 
-    pub fn set_transparent(&mut self, on: bool) -> Result<(), String> {
-        self.transparent = on;
-        self.held.lock().unwrap_or_else(|e| e.into_inner()).take();
-        self.configure()
-    }
-
-    /// The next drawable taken now, for the next frame (a low-latency window): taking one waits until the display frees
-    /// one, so it's done after a present, when the wait costs nothing. Nothing when one is held already, or the window
-    /// gives none (hidden).
-    pub fn hold_next(&self) {
-        let Some(surface) = &self.surface else { return };
-        let mut held = self.held.lock().unwrap_or_else(|e| e.into_inner());
-        if held.is_some() {
-            return;
-        }
-        if let wgpu::CurrentSurfaceTexture::Success(t) | wgpu::CurrentSurfaceTexture::Suboptimal(t) = surface.get_current_texture() {
-            *held = Some(t);
-        }
-    }
-
     /// The window's new size in pixels.
     pub fn resize(&mut self, w: u32, h: u32) -> Result<(), String> {
-        self.held.lock().unwrap_or_else(|e| e.into_inner()).take();
         (self.w, self.h) = (w, h);
         self.configure()
     }
@@ -240,30 +211,25 @@ impl Present {
     }
 
     /// The top left `w` x `h` of `pic` (a texture on the shared device, premultiplied) drawn fitted whole and centred
-    /// over black (or clear, when transparent) and presented. True when a window's layer took the frame (false
+    /// over black and presented. True when a window's layer took the frame (false
     /// offscreen, or when the window gave no drawable: hidden or covered).
     pub fn show(&mut self, pic: &wgpu::Texture, w: u32, h: u32) -> Result<bool, String> {
         if self.surface.is_none() {
             return Ok(false);
         }
         let ta = std::time::Instant::now();
-        let held = self.held.lock().unwrap_or_else(|e| e.into_inner()).take();
-        let frame = match held {
-            Some(t) => t,
-            None => match self.surface.as_ref().unwrap().get_current_texture() {
-                wgpu::CurrentSurfaceTexture::Success(t) | wgpu::CurrentSurfaceTexture::Suboptimal(t) => t,
-                wgpu::CurrentSurfaceTexture::Occluded | wgpu::CurrentSurfaceTexture::Timeout => return Ok(false),
-                wgpu::CurrentSurfaceTexture::Outdated | wgpu::CurrentSurfaceTexture::Lost => {
-                    self.configure()?;
-                    return Ok(false);
-                }
-                other => return Err(format!("the surface gave no frame: {other:?}")),
-            },
+        let frame = match self.surface.as_ref().unwrap().get_current_texture() {
+            wgpu::CurrentSurfaceTexture::Success(t) | wgpu::CurrentSurfaceTexture::Suboptimal(t) => t,
+            wgpu::CurrentSurfaceTexture::Occluded | wgpu::CurrentSurfaceTexture::Timeout => return Ok(false),
+            wgpu::CurrentSurfaceTexture::Outdated | wgpu::CurrentSurfaceTexture::Lost => {
+                self.configure()?;
+                return Ok(false);
+            }
+            other => return Err(format!("the surface gave no frame: {other:?}")),
         };
         *LAST_ACQUIRE.lock().unwrap_or_else(|e| e.into_inner()) = Some(ta);
         let (sw, sh) = (frame.texture.width(), frame.texture.height());
         let (_, _, device, queue) = handles()?;
-        let transparent = self.transparent;
         let b = self.blit()?;
         queue.write_buffer(&b.uv, 0, bytemuck::cast_slice(&[w as f32 / pic.width().max(1) as f32, h as f32 / pic.height().max(1) as f32, 0.0, 0.0]));
         // sampled as sRGB, so the blend is in linear light and the surface encodes it again
@@ -289,7 +255,7 @@ impl Present {
                     view: &target,
                     depth_slice: None,
                     resolve_target: None,
-                    ops: wgpu::Operations { load: wgpu::LoadOp::Clear(if transparent { wgpu::Color::TRANSPARENT } else { wgpu::Color::BLACK }), store: wgpu::StoreOp::Store },
+                    ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::BLACK), store: wgpu::StoreOp::Store },
                 })],
                 depth_stencil_attachment: None,
                 timestamp_writes: None,

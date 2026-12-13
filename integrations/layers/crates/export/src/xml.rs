@@ -35,8 +35,8 @@ fn timecode(fps: f64) -> String {
 
 /// A UUID-shaped id for the sequence, the same for the same name (FNV-1a over it, twice).
 fn uuid(name: &str) -> String {
-    let h = |seed: u64| name.bytes().fold(seed, |k, b| (k ^ b as u64).wrapping_mul(0x100_0000_01b3));
-    let (a, b) = (h(0xcbf2_9ce4_8422_2325), h(0x8422_2325_cbf2_9ce4));
+    let h = |seed: u64| { let mut h = raea_core_ease::num::Fnv(seed); h.write(name.as_bytes()); h.finish() };
+    let (a, b) = (h(raea_core_ease::num::FNV_OFFSET), h(0x8422_2325_cbf2_9ce4));
     format!("{:08x}-{:04x}-4{:03x}-8{:03x}-{:012x}", a >> 32, (a >> 16) & 0xffff, a & 0xfff, (b >> 52) & 0xfff, b & 0xffff_ffff_ffff)
 }
 

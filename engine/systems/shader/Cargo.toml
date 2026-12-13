@@ -24,3 +24,6 @@ naga = { version = "=30.0.1", features = ["glsl-in", "wgsl-in", "wgsl-out"] }
 bytemuck = "1"
 indexmap = "2"
 nonmax = "0.5"
+
+[dev-dependencies]
+raea-sys-frame = { path = "../frame", features = ["test-app"] }

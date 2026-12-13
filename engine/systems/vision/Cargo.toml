@@ -19,6 +19,7 @@ vision-portable = ["face-portable", "ocr-portable"]
 denoise = ["dep:deep_filter", "dep:ndarray"]
 
 [dependencies]
+raea-core-ease = { path = "../../core/ease" }
 dunce = "1"
 raea-io-home = { path = "../../io/home" }
 raea-io-trace = { path = "../../io/trace" }

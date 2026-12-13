@@ -8,7 +8,7 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use raea_app_tools::blender::own_dir;
+use crate::blender::own_dir;
 
 type R<T> = Result<T, String>;
 
@@ -82,7 +82,7 @@ fn own_is_pinned() -> bool {
 /// The Godot to use and where it came from: `git config --global raea.godot` (a GodotJS build of your own), else
 /// raea's download. A Godot without GodotJS isn't looked for: it can't run raea/godot's scripts.
 pub fn find() -> Option<(PathBuf, &'static str)> {
-    let configured = raea_app_tools::blender::run(Command::new("git").args(["config", "--global", "raea.godot"]), "git config").ok().map(|out| PathBuf::from(out.trim()));
+    let configured = crate::blender::run(Command::new("git").args(["config", "--global", "raea.godot"]), "git config").ok().map(|out| PathBuf::from(out.trim()));
     if let Some(p) = configured.filter(|p| p.is_file()) {
         return Some((p, "raea.godot in git config"));
     }
@@ -130,11 +130,11 @@ fn download_one(p: &Pin) -> R<PathBuf> {
     std::fs::create_dir_all(&tmp).map_err(|e| format!("{}: {e}", tmp.display()))?;
     let file = tmp.join(p.asset);
     let url = p.url();
-    if raea_app_tools::blender::run(Command::new("curl").args(["-fsSL", "--retry", "3", "-o"]).arg(&file).arg(&url), "downloading Godot with GodotJS").is_err() {
+    if crate::blender::run(Command::new("curl").args(["-fsSL", "--retry", "3", "-o"]).arg(&file).arg(&url), "downloading Godot with GodotJS").is_err() {
         return Err(format!("{url} didn't download"));
     }
     let size = std::fs::metadata(&file).map_err(|e| e.to_string())?.len();
-    if size != p.size || raea_app_tools::blender::sha256(&file)? != p.sha256 {
+    if size != p.size || crate::blender::sha256(&file)? != p.sha256 {
         return Err(format!("{} doesn't match the sha256 raea pins ({size} bytes); nothing installed (it's in {})", p.asset, tmp.display()));
     }
     let unpacked = tmp.join("unpacked");

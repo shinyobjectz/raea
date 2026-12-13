@@ -9,8 +9,6 @@ license = "FSL-1.1-ALv2"
 # Bevy plugins (raea-bevy-plugins): physics, GPU particles, tweens; raea-bevy-sdk generates their TypeScript
 bevy-plugins = ["dep:raea-bevy-plugins"]
 avian = ["bevy-plugins", "raea-bevy-plugins/avian"]
-hanabi = ["bevy-plugins", "raea-bevy-plugins/hanabi"]
-tweening = ["bevy-plugins", "raea-bevy-plugins/tweening"]
 default = ["h264", "av1", "scripts", "modules", "network", "ml"]
 # ONNX models and Pocket TTS speech for compositions (raea-runtime-calls: raea-zoo's ml and raea-sys-speech)
 ml = ["raea-runtime-calls/ml"]
@@ -28,10 +26,11 @@ scripts = ["surfaces", "raea-render/scripts"]
 surfaces = []
 modules = ["raea-native/modules", "raea-runtime-bundle/modules"]
 # the network (the engine's http(s) assets, the shell's net.*: ureq + rustls): raea keeps it; the game player
-# goes without and reads the fonts its export packaged (raea-app-game FONTS)
+# goes without and reads the fonts its export packaged (raea_runtime_live::game::FONTS)
 network = ["raea-render/network", "raea-native/net"]
 
 [dependencies]
+raea-core-ease = { path = "../../core/ease" }
 # the command line's flags
 raea-core-args = { path = "../../core/args" }
 # plugins' rows, and the one BRP layer (its bevy_world): shared.rs reads and writes React's values through it (B3 H4)

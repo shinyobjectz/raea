@@ -7,9 +7,6 @@
 
 use raea_core_args::{flag, flags};
 
-/// The verdict flags, each of which takes a value: what raea check hands the scene source.
-pub const FLAGS: [&str; 7] = ["--real", "--fine", "--by", "--real-from", "--real-upto", "--fine-from", "--fine-upto"];
-
 /// The verdicts a run was given.
 pub struct Given {
     /// each key with whether it was called real, in the order given

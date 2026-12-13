@@ -4,6 +4,7 @@
 //! their own renders as one composition, and a frame is the same whichever others the render holds.
 
 use super::*;
+use raea_core_ease::num::round_to;
 
 /// The camera row's post-processing (`sets`). A frame with no 3D parts holds the set of the 3D frame before it (the
 /// first 3D frame's, before any), so a title card doesn't take the effects off the camera and put them back.
@@ -121,7 +122,7 @@ pub fn frame_post(its: &[Item]) -> BTreeMap<String, V> {
         }
     }
     if let Some(b) = first("bloom") {
-        row.insert("bloom".into(), V::N(r6(n(b, "intensity", 1.0) * BLOOM)));
+        row.insert("bloom".into(), V::N(round_to(n(b, "intensity", 1.0) * BLOOM, 6)));
         if let Some(t) = num(b, "threshold") {
             row.insert("bloom_threshold".into(), V::N(t));
         }
@@ -191,7 +192,7 @@ pub fn frame_post(its: &[Item]) -> BTreeMap<String, V> {
             row.insert("tonemap".into(), V::S(m.to_lowercase()));
         }
         if let Some(e) = num(t, "exposure") {
-            row.insert("exposure".into(), V::N(r6(EV100 - e)));
+            row.insert("exposure".into(), V::N(round_to(EV100 - e, 6)));
         }
     }
     row

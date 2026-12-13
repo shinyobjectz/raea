@@ -3,6 +3,7 @@
 
 use bevy::render::render_resource::TextureView;
 use bevy::render::view::ViewDepthStencilTexture;
+use raea_core_ease::num::fnv1a;
 
 /// The view's depth as a shader binding: its depth-only view (Bevy 0.20 split a depth texture's views by aspect; the
 /// main pass's depth is Depth32Float, depth only, so there's always one).
@@ -43,10 +44,6 @@ static SWAPPED: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new()
 /// Whether `path` (as Bevy embeds it) is one of raea's forks of a Bevy shader.
 pub fn swapped(path: &str) -> bool {
     SWAPPED.lock().unwrap_or_else(std::sync::PoisonError::into_inner).iter().any(|p| p == path)
-}
-
-pub fn fnv1a(bytes: &[u8]) -> u64 {
-    bytes.iter().fold(0xcbf2_9ce4_8422_2325, |h, b| (h ^ u64::from(*b)).wrapping_mul(0x0100_0000_01b3))
 }
 
 /// A camera drawn with no tone curve, as Bevy 0.19's `Tonemapping::None` drew it. 0.20 split that in two: `None` now

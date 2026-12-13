@@ -20,6 +20,7 @@ path = "src/bin/raea-bevy-sdk.rs"
 required-features = ["bevy-plugins"]
 
 [dependencies]
+raea-core-ease = { path = "../../engine/core/ease" }
 # the command line's flags
 raea-core-args = { path = "../../engine/core/args" }
 dunce = "1"
@@ -60,8 +61,6 @@ regex = "1"
 # the app crates' verbs: `raea check`, `raea ci`, and the local tools' (sao, tokensynth, setup-audio, sounds, splat)
 raea-app-check = { path = "../check" }
 raea-app-direction = { path = "../direction" }
-# `raea notes`: a person's notes as files the work is held to (docs/direction.feature DR5)
-raea-app-notes = { path = "../notes" }
 # `raea fingerprint`: axes with small heads over on-device encoders, and the service that keeps them loaded (docs/fingerprint.feature FP3a)
 raea-app-fingerprint = { path = "../fingerprint" }
 # `raea index`: every picture on a folder or a drive searchable by words, embedded by SigLIP 2 on this machine (docs/index.feature IX13)
@@ -83,7 +82,6 @@ raea-sys-mix = { path = "../../engine/systems/mix" }
 raea-app-media = { path = "../media" }
 # `raea app run|check|bundle` and `raea rune` on either target (docs/targets.feature T0b)
 raea-app-targets = { path = "../targets" }
-raea-app-game = { path = "../game" }
 # `raea playable`: a game as a playable ad for each network (integrations/playable/specs/playables.feature PA13)
 raea-app-playable = { path = "../../integrations/playable/crates/playable" }
 raea-app-capcut = { path = "../../integrations/capcut/crates/export" }

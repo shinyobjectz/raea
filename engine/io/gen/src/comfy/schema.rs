@@ -7,12 +7,11 @@ use std::collections::BTreeMap;
 
 use serde_json::Value as J;
 
-/// One setting a node shows as a widget: its name, its type, whether a seed-style "control after generate" value
-/// follows it in widgets_values, and (a dynamic combo) the settings each choice adds after it.
+/// One setting a node shows as a widget: its name, whether a seed-style "control after generate" value follows it in
+/// widgets_values, and (a dynamic combo) the settings each choice adds after it.
 #[derive(Clone, Debug)]
 pub struct Widget {
     pub name: String,
-    pub ty: String,
     pub control: bool,
     pub choices: BTreeMap<String, Vec<Widget>>,
 }
@@ -70,7 +69,7 @@ const CORE: &[(&str, &str)] = &[
 
 fn core() -> Schema {
     CORE.iter().map(|(class, ws)| {
-        let widgets = ws.split_whitespace().map(|w| Widget { name: w.trim_end_matches('+').into(), ty: String::new(), control: w.ends_with('+'), choices: BTreeMap::new() }).collect();
+        let widgets = ws.split_whitespace().map(|w| Widget { name: w.trim_end_matches('+').into(), control: w.ends_with('+'), choices: BTreeMap::new() }).collect();
         (class.to_string(), Class { widgets, ..Default::default() })
     }).collect()
 }
@@ -95,7 +94,7 @@ fn widget(name: &str, spec: &J) -> Option<Widget> {
             choices.insert(key, ordered(&o["inputs"], None).0);
         }
     }
-    Some(Widget { name: name.into(), ty, control, choices })
+    Some(Widget { name: name.into(), control, choices })
 }
 
 /// Widgets and links of an `input` block, in the order the class declares (input_order, else the block's own).

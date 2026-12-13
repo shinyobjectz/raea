@@ -31,7 +31,8 @@ project's `review/NOTES.md` as a gap to build into solids, so the workaround doe
 - Each step is a script in the project's `blender/` folder, run with `raea blender run blender/X.py IN OUT ARGS`
   (or a `.ts` one, below).
   The first time you name a library script that isn't in the project, raea copies it there from
-  `skills/raea/3d/blender/`. From then on it is the project's script, to edit for this project.
+  `skills/raea/3d/blender/`, with `_step.py` (the arguments, licence sidecar, loading and saving the library's
+  scripts share) when the folder lacks it. From then on they are the project's scripts, to edit for this project.
 - Re-run the step whenever its source changes. The `.glb` in `media/` is output, never edited by hand.
 - The script reads its arguments after `--` (`sys.argv`). It writes one `.glb` plus the licence sidecar
   (`OUT.glb.json`, with a `steps` list appended for each step), and fails loudly: it prints `FAILED  X.py: why` and

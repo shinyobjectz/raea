@@ -138,9 +138,6 @@ const BODIES: Record<string, Spec> = {
 
 const SPECS: Record<string, Spec> = { ...BODIES, ...SAMPLED, ...TSL };
 
-/** the effects this module draws */
-export const FRAME_EFFECTS = new Set(Object.keys(SPECS));
-
 /** a uniform's value as a FramePass takes it: a number, or a vector's components */
 export function valueOf(v: unknown): number | number[] | undefined {
   if (typeof v === "number") return v;

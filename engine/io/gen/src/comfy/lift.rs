@@ -17,10 +17,9 @@ const LOADS: [(&str, &str); 5] = [("LoadImage", "image"), ("LoadImageMask", "ima
 /// latent or conditioning nodes that make a sampler's output a video, and the image inputs they carry
 const VIDEO_LATENTS: [&str; 12] = ["EmptyHunyuanLatentVideo", "EmptyLTXVLatentVideo", "EmptyMochiLatentVideo", "EmptyCosmosLatentVideo", "WanImageToVideo", "WanFirstLastFrameToVideo", "Wan22ImageToVideoLatent", "LTXVImgToVideo", "HunyuanImageToVideo", "CosmosImageToVideoLatent", "WanVaceToVideo", "EmptyWanLatentVideo"];
 
-/// What a lift found: the flow, and each sink's step (by sink node id) for a reader.
+/// What a lift found: the flow.
 pub struct Lifted {
     pub flow: Flow,
-    pub sinks: BTreeMap<String, String>,
 }
 
 fn is_sink(class: &str, schema_out: bool) -> bool {
@@ -324,8 +323,7 @@ impl Cx<'_> {
 /// and fps.
 pub fn lift(g: &Graph, schema: &crate::comfy::schema::Schema) -> Lifted {
     let mut cx = Cx { g, flow: Flow::default(), done: BTreeMap::new() };
-    let mut sinks = BTreeMap::new();
-    for (id, n) in g {
+    for n in g.values() {
         if !is_sink(&n.class, schema.get(&n.class).is_some_and(|c| c.output_node)) || n.class == "PreviewAny" {
             continue;
         }
@@ -358,7 +356,6 @@ pub fn lift(g: &Graph, schema: &crate::comfy::schema::Schema) -> Lifted {
         if !cx.flow.out.contains(&step) {
             cx.flow.out.push(step.clone());
         }
-        sinks.insert(id.clone(), step);
     }
     // one slot, the first: the plain case, no list
     for st in cx.flow.steps.values_mut() {
@@ -366,5 +363,5 @@ pub fn lift(g: &Graph, schema: &crate::comfy::schema::Schema) -> Lifted {
             st.inputs.remove("slots");
         }
     }
-    Lifted { flow: cx.flow, sinks }
+    Lifted { flow: cx.flow }
 }

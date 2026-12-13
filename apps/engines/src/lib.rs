@@ -1,5 +1,5 @@
 //! The verbs that script other engines from TypeScript: Blender (`raea setup blender`, `raea blender run SCRIPT.py|.ts`;
-//! finding and setting Blender up is apps/tools/src/blender.rs) and Godot with GodotJS (`raea setup godot`,
+//! finding and setting Blender up is blender.rs) and Godot with GodotJS (`raea setup godot`,
 //! `raea godot run|types|open`; integrations/blender/sdk and integrations/godot/sdk are their TypeScript sides). forma, a headless modeller for
 //! hard-surface parts, runs the same way: downloaded, run as its own program, never linked (`raea setup forma`,
 //! `raea forma`; integrations/forma).
@@ -19,7 +19,8 @@ pub mod round;
 /// a composition's 3D as data other tools build (scene.json, a Godot project) and what changed there read back as edits
 pub mod interchange;
 
-use raea_app_tools::blender;
+/// `raea setup blender` and `raea blender run SCRIPT.py`: Blender found or downloaded, and run as its own program
+pub mod blender;
 /// `raea setup forma` and `raea forma`: forma (GPL-3.0-or-later) downloaded and run as its own program (integrations/forma)
 pub use raea_app_forma as forma;
 
@@ -27,13 +28,12 @@ type R<T> = Result<T, String>;
 
 /// The CLI's verbs here, or None for any other: `setup blender|godot|forma`, `blender ...`, `godot ...` and `forma ...`.
 pub fn cli(args: &[String]) -> Option<R<String>> {
-    if let Some(done) = forma::cli(args) {
-        return Some(done);
-    }
     let second = args.get(1).map(String::as_str);
     Some(match (args.first()?.as_str(), second) {
         ("setup", Some("blender")) => blender::setup(&args[2..]),
         ("setup", Some("godot")) => godot::setup(&args[2..]),
+        ("setup", Some("forma")) => forma::setup(&args[2..]),
+        ("forma", _) => forma::forma(args),
         ("blender", Some("run")) if args.get(2).is_some_and(|s| blender_bridge::is_ts(s)) => blender_ts::run(args),
         ("blender", Some("shot")) => shot::blender(args),
         ("godot", Some("shot")) => shot::godot(args),

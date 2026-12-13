@@ -18,6 +18,7 @@
 use std::path::Path;
 
 use serde_json::{Value, json};
+use raea_core_ease::num::round_to;
 
 use super::beatthis;
 
@@ -32,10 +33,6 @@ const MELS: usize = 128;
 
 /// The ladder of cut rates (cuts per bar) pacing suggests.
 pub const RATES: [f64; 5] = [0.25, 0.5, 1.0, 2.0, 4.0];
-
-fn r3(v: f64) -> f64 {
-    (v * 1000.0).round() / 1000.0
-}
 
 fn mean(v: &[f64]) -> f64 {
     if v.is_empty() { 0.0 } else { v.iter().sum::<f64>() / v.len() as f64 }
@@ -324,7 +321,7 @@ pub fn refine(times: &[f64], logits: &[f32]) -> Vec<f64> {
             if den >= 0.0 {
                 return t;
             }
-            ((c + (0.5 * (a - d) / den).clamp(-0.5, 0.5)) / FPS * 1e4).round() / 1e4
+            round_to((c + (0.5 * (a - d) / den).clamp(-0.5, 0.5)) / FPS, 4)
         })
         .collect()
 }
@@ -344,7 +341,7 @@ pub fn file(path: &Path, backend: &str, srt: Option<&Path>) -> Result<Value, Str
     m["source"] = json!(path.file_name().map(|n| n.to_string_lossy().to_string()));
     m["markers"] = json!(from);
     m["model"] = json!("beat_this small0");
-    m["seconds"] = json!(r3(t.elapsed().as_secs_f64()));
+    m["seconds"] = json!(round_to(t.elapsed().as_secs_f64(), 3));
     Ok(m)
 }
 

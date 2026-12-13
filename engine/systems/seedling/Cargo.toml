@@ -17,3 +17,6 @@ audioadapter-buffers = { version = "4.0.0", default-features = false, features =
 raea-sys-mix = { path = "../mix" }
 raea-io-media = { path = "../../io/media", default-features = false, features = ["soft"] }
 serde_json = "1"
+
+[dev-dependencies]
+raea-sys-frame = { path = "../frame", features = ["test-app"] }

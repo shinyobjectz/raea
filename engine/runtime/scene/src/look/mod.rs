@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 use raea_core_program::ir::{Program, V};
 use raea_core_scene::*;
 use serde_json::{Map, Value};
+use raea_core_ease::num::round_to;
 
 mod camera;
 mod cuts;
@@ -140,13 +141,9 @@ pub fn surface_spec(p: &Map<String, Value>) -> Value {
     Value::Object(o)
 }
 
-pub fn r6(x: f64) -> f64 {
-    (x * 1e6).round() / 1e6
-}
-
 /// A row's numeric column: its first frame's value, keyed on every frame when it changes.
 pub fn column(p: &mut Program, row: &mut BTreeMap<String, V>, id: &str, name: &str, vals: &[f64]) {
-    exact(p, row, id, name, &vals.iter().map(|v| r6(*v)).collect::<Vec<_>>());
+    exact(p, row, id, name, &vals.iter().map(|v| round_to(*v, 6)).collect::<Vec<_>>());
 }
 
 /// `column` unrounded, for values that are already the World's f32 (a Transform's, docs/control.feature FC1d): 1e-6 is

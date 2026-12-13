@@ -1,4 +1,4 @@
 id: "raea-bundle"
 language: "rust"
 layer: "application"
-tags: [apps]
+tags: [apps, project, public]

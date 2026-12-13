@@ -11,6 +11,7 @@ use std::process::{Child, ChildStdin, Command, Stdio};
 use std::rc::Rc;
 
 use serde_json::{Value, json};
+use raea_core_ease::num::fnv1a;
 
 use crate::js::App;
 use crate::script::Step;
@@ -72,7 +73,7 @@ pub fn start(session: &mut Session, out: &Path, size: (u32, u32), audio: Option<
         if s.cursor && shown > 0.0 {
             paint_cursor(&mut px, s.size, pointer, s.scale, shown);
         }
-        s.hashes.push(fnv(&px));
+        s.hashes.push(fnv1a(&px));
         if let Some(w) = s.stdin.as_mut()
             && let Err(e) = w.write_all(&px)
         {
@@ -147,15 +148,9 @@ impl Video {
             return Err(format!("raea media encode exited with {}", out.status));
         }
         let encoded: Value = serde_json::from_slice(&out.stdout).unwrap_or(Value::Null);
-        let all = fnv(&hashes.iter().flat_map(|h| h.to_le_bytes()).collect::<Vec<_>>());
+        let all = fnv1a(&hashes.iter().flat_map(|h| h.to_le_bytes()).collect::<Vec<_>>());
         Ok(json!({"encoded": encoded, "frames": hashes.len(), "fps": 1.0 / FRAME, "marks": marks, "hash": format!("{all:016x}"), "frame_hashes": hashes.iter().map(|h| format!("{h:016x}")).collect::<Vec<_>>()}))
     }
-}
-
-/// FNV-1a over `b`: stable across runs and machines, no dependency. The same hash as engine/systems/mix/src/tone's tonegraph.rs `hash`
-/// (the host can't depend on engine/systems/): a fix to one goes to the other.
-fn fnv(b: &[u8]) -> u64 {
-    b.iter().fold(0xcbf2_9ce4_8422_2325, |h, &x| (h ^ x as u64).wrapping_mul(0x100_0000_01b3))
 }
 
 /// An arrow pointer, tip at the origin, in points.

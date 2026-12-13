@@ -21,7 +21,8 @@ pub struct Lane {
     pub fade_out: f64,
 }
 
-fn db(x: f64) -> f64 {
+/// A gain in dB as a linear amplitude factor
+pub fn db(x: f64) -> f64 {
     10f64.powf(x / 20.0)
 }
 
@@ -225,20 +226,6 @@ pub fn lufs(a: &Audio) -> f64 {
     let rel = l(abs.iter().sum::<f64>() / abs.len() as f64) - 10.0;
     let gated: Vec<f64> = abs.into_iter().filter(|&e| l(e) > rel).collect();
     l(gated.iter().sum::<f64>() / gated.len().max(1) as f64)
-}
-
-/// The residual between two mixes in dB relative to the reference's RMS (how close one mix is to another).
-pub fn residual_db(a: &Audio, reference: &Audio) -> f64 {
-    let n = a.len().min(reference.len());
-    let (mut e, mut r) = (0.0f64, 0.0f64);
-    for c in 0..a.channels.len().min(reference.channels.len()) {
-        for i in 0..n {
-            let d = a.channels[c][i] as f64 - reference.channels[c][i] as f64;
-            e += d * d;
-            r += (reference.channels[c][i] as f64).powi(2);
-        }
-    }
-    10.0 * (e.max(1e-20) / r.max(1e-20)).log10()
 }
 
 /// Loudness to `target` LUFS, then a look-ahead peak limiter to `ceiling` dBFS (5 ms look-ahead: the gain reaches

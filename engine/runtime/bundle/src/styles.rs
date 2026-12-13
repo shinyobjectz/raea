@@ -124,7 +124,7 @@ fn compile(code: &[PathBuf], theme: &str) -> R<String> {
     Ok(run.stdout)
 }
 
-/// Every whitespace-separated word inside a quoted string of `code`, first sighting first (void's project.ts order)
+/// Every whitespace-separated word inside a quoted string of `code`, first sighting first
 #[cfg_attr(not(feature = "modules"), allow(dead_code))]
 fn candidates(code: &[PathBuf]) -> Vec<String> {
     let mut seen = std::collections::HashSet::new();

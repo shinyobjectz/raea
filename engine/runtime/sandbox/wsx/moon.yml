@@ -1,4 +1,4 @@
 id: "wsx"
 language: "rust"
 layer: "library"
-tags: [systems]
+tags: [systems, brick, public]

@@ -222,7 +222,7 @@ pub struct Shot {
     pub handheld: Option<String>,
     /// a still rather than a move
     pub still: Option<bool>,
-    /// the composition that renders it (relative to the brief): `raea make shots` draws its framing sheet and lens chart
+    /// the composition that renders it (relative to the brief): `raea make framing` draws its framing sheet, `raea make lenschart` its lens chart
     pub composition: Option<String>,
     /// its frame rate, for the frames `seconds` spans (30 when left out)
     pub fps: Option<f64>,
@@ -281,11 +281,6 @@ fn by_kind(m: &Goal) -> Vec<String> {
         Kind::Rules => vec![],
         Kind::Playable => m.playable.as_ref().map(crate::brief::playable::deliverables).unwrap_or_default(),
     }
-}
-
-/// What the job shows but doesn't deliver: the plan's own list, else review/ and previews/.
-pub fn previews(m: &Goal) -> Vec<String> {
-    if m.previews.is_empty() { vec!["review/".into(), "previews/".into()] } else { m.previews.clone() }
 }
 
 /// A name a file lands as: [a-z0-9_], not empty.

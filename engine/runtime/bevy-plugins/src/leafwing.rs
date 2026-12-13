@@ -34,9 +34,7 @@ pub enum GameAction {
     Pause,
 }
 
-pub fn register() {
-    raea_runtime_plugins::register(raea_runtime_plugins::Registered { name: "leafwing", install, group: None, on_demand: false });
-}
+registered!("leafwing");
 
 fn install(app: &mut App) {
     app.add_plugins(InputManagerPlugin::<GameAction>::default());

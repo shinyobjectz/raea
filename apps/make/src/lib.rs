@@ -76,10 +76,6 @@ fn why_refused(out: &std::process::Output) -> String {
 }
 
 /// The scene, kit or shot goal the asset tools build to: the one named, else the only one of those kinds.
-pub fn read_goal(brief: &Path) -> Result<Option<Goal>, String> {
-    read_goal_named(brief, None)
-}
-
 pub fn read_goal_named(brief: &Path, name: Option<&str>) -> Result<Option<Goal>, String> {
     use raea_core_facts::brief::goal::{name_of, Kind};
     let all = read_goals(brief)?;

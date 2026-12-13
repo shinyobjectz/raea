@@ -9,6 +9,7 @@
     "./react": "./src/react.ts",
     "./react-dom": "./src/react-dom.ts",
     "./platform": "./src/platform.ts",
+    "./bytes": "./src/bytes.ts",
     "./wire": "./src/wire.ts",
     "./plugin": "./src/plugin.ts",
     "./app": "./src/app.ts"

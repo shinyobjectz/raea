@@ -23,6 +23,7 @@ use bevy::render::renderer::{RenderContext, RenderDevice, ViewQuery};
 use bevy::render::settings::WgpuFeatures;
 use bevy::render::view::{ViewDepthStencilTexture, ViewTarget, ViewUniform, ViewUniformOffset, ViewUniforms};
 use bevy::render::{Render, RenderApp, RenderStartup, RenderSystems};
+use bevy::shader::Shader;
 
 /// A camera's mesh-shader draw: its task shader file ("" for none), mesh and fragment shader files, and its workgroup
 /// count.
@@ -48,7 +49,6 @@ impl MeshShaderPass {
 
 pub fn install(app: &mut App) {
     app.register_type::<MeshShaderPass>();
-    app.add_systems(PostUpdate, register);
     app.add_plugins(ExtractComponentPlugin::<MeshShaderPass>::default());
     let Some(r) = app.get_sub_app_mut(RenderApp) else { return };
     r.add_systems(RenderStartup, init)
@@ -57,13 +57,15 @@ pub fn install(app: &mut App) {
 }
 
 /// Each new or changed pass's files read and registered as written (a file it can't read is logged).
-fn register(world: &mut World) {
-    let mut q = world.query_filtered::<(Entity, &MeshShaderPass), Changed<MeshShaderPass>>();
-    let todo: Vec<_> = q.iter(world).filter(|(_, p)| p.registered.as_ref().map(|r| &r.0) != Some(&p.files())).map(|(e, p)| (e, p.files())).collect();
-    'pass: for (e, files) in todo {
+pub(super) fn register(mut q: Query<&mut MeshShaderPass, Changed<MeshShaderPass>>, mut shaders: ResMut<Assets<Shader>>) {
+    'pass: for mut p in &mut q {
+        let files = p.files();
+        if p.registered.as_ref().map(|r| &r.0) == Some(&files) {
+            continue;
+        }
         let mut ids = [0; 3];
         for (i, f) in files.iter().enumerate().filter(|(i, f)| *i > 0 || !f.is_empty()) {
-            match crate::phase::file(world, f, "MeshShaderPass") {
+            match crate::phase::file(&mut shaders, f, "MeshShaderPass") {
                 Ok(id) => ids[i] = id,
                 Err(err) => {
                     error!("MeshShaderPass: its shader {f}: {err}");
@@ -71,9 +73,7 @@ fn register(world: &mut World) {
                 }
             }
         }
-        if let Some(mut p) = world.get_mut::<MeshShaderPass>(e) {
-            p.registered = Some((files, ids));
-        }
+        p.registered = Some((files, ids));
     }
 }
 

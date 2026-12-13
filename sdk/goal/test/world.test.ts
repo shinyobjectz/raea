@@ -124,7 +124,7 @@ describe("the notes source in raea check", () => {
     const f = { ...finding("n1.1", "error", "its check passes on the work as it stands, so it isn't measuring the ask", "note n1.1"), where: { file: "notes/1/n1.ts", goal: null, frames: null, seconds: null, about: [] } }
     return { report: { notes: true, files: ["edit.tsx"], findings: [f], waits: [], asks: ["n1.1 notes/1/n1.ts: refused", "1 note: 1 to check"] } }
   }
-  // the source where there are no notes: it says so itself (apps/direction notes.rs), raea check never looks for them
+  // the source where there are no notes: it says so itself (apps/direction notes/source.rs), raea check never looks for them
   const none = (calls: string[][]) => (id: string, args: string[]) => {
     calls.push([id, ...args])
     return { report: { notes: false, says: "no notes in /p: `raea notes take` writes each one", files: [], findings: [], asks: [] } }

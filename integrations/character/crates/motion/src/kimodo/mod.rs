@@ -120,7 +120,7 @@ mod model {
 
     /// what a line's numbers are kept under: FNV-1a over the encoder's name and the line as it reads it
     fn line_key(clean: &str) -> String {
-        let h = "llm2vec-llama3-8b-instruct-q8\n".bytes().chain(clean.bytes()).fold(0xcbf29ce484222325u64, |h, b| (h ^ b as u64).wrapping_mul(0x100000001b3));
+        let h = raea_core_ease::num::fnv1a(format!("llm2vec-llama3-8b-instruct-q8\n{clean}").as_bytes());
         format!("{h:016x}.f32")
     }
 

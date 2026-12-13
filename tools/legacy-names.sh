@@ -1,13 +1,13 @@
 #!/bin/bash
 # What raea's loop made legacy, named nowhere (docs/goal.feature MK41, MK45): every rule is raea/goal's (sdk/goal), run
-# by `raea goal check` at edit, render, publish and done; `raea make` is the asset tools; and the commands, files and
+# by `raea check` at edit, render, publish and done; `raea make` is the asset tools; and the commands, files and
 # code they replaced are gone with no alias. A skill, a guide, the manual, help text or code that still names one teaches an agent a command that isn't
 # there, so this fails on each, with its file and line and what to say instead.
 #
 #   tools/legacy-names.sh [DIR...]   this checkout and its submodules, and each DIR given (a raea-platform
 #                                    or raea-feed checkout); CI runs it on this one
 #
-# Not held to it: this script, docs/goal.feature (which says what was replaced), docs/decisions/one-js-engine.md (which
+# Not held to it: this script, docs/goal.feature and docs/layout.feature (which say what was replaced), docs/decisions/one-js-engine.md (which
 # says which JS engines were removed), the changelogs (docs/manual/whats-new),
 # code that recognises an older raea by what it prints ("raea make status [DIR] ..."), and the code that moves a
 # plan.org to plan.ts once (SKIP below names each).
@@ -16,12 +16,12 @@ cd "$(dirname "$0")/.."
 
 # each gone name, and what to say instead
 NAMES=(
-  'raea make status => raea goal check (--at done is what the Stop hook and raea cloud run)'
-  'raea words check => raea goal check: its words pack holds an export to CUT.lines.txt'
-  'raea frames check => raea goal check: its frames pack'
+  'raea make status => raea check (--at done is what the Stop hook and raea cloud run)'
+  'raea words check => raea check: its words pack holds an export to CUT.lines.txt'
+  'raea frames check => raea check: its frames pack'
   'raea frames place => raea make place'
-  'raea sound check => raea goal check: its sound pack'
-  '(frames|sound|words)-check\.json => FILE.check.json (raea goal check)'
+  'raea sound check => raea check: its sound pack'
+  '(frames|sound|words)-check\.json => FILE.check.json (raea check)'
   'engine/runtime/(cut|goal)-plan => sdk/goal/src/packs/ (cut.ts, goal.ts)'
   'raea-runtime-(cut|goal)-plan => sdk/goal (raea/goal)'
   'naming-check\.ts => raea/goal'"'"'s naming pack'
@@ -30,13 +30,16 @@ NAMES=(
   'raea judge\b => raea check (docs/check.feature: a model'"'"'s opinion is no check)'
   'raea goal (seen|judge|gates)\b => raea check (docs/check.feature: the one check)'
   'check( [^ `]+)? --quick\b => render, then raea check OUT.mp4 (nothing runs after a save)'
+  'check( [^ `]+)* --(taste|things)\b => raea check (no model grades taste; 3D is checked from the scene)'
   '([Tt]he|raea'"'"'s) quick[- ]check\b => raea check: nothing is checked after a save, and a render checks its own output'
   '(["'"'"'`]@?raea/ask["'"'"'`]|sdk/raea/src/ask)\b => nothing: raea/ask is gone (a model'"'"'s opinion is no check; raea check)'
-  '"make", *"(check|seen|look|judge|gates)" => ["goal", "check", ...]: a spawned raea make check is refused with exit 2'
+  '"make", *"(check|seen|look|judge|gates)" => ["check", ...]: a spawned raea make check is refused with exit 2'
   'raea make plan\b => raea make blockout (a project'"'"'s tasks: raea goal tasks)'
   'raea next\b => raea goal next'
   'raea (clothes|motion|solid|wear|splat|physics|bake|sao|tokensynth|sounds|component)( |`|$) => raea make clothes, motion, solid... (MK45: the asset tools are under make)'
-  'raea part (add|list) => raea make component add|list'
+  '(`raea part|raea part (add|list))\b => raea make component (list, show, add)'
+  'raea make shots\b => raea make framing, raea make lenschart'
+  'raea transcribe\b => raea words'
   'raea controller\b => taste.ts for a standing rule, a feed post with an ask for a decision, the composition for a piece'"'"'s settings'
   '(@?raea/make|sdk/make)\b => raea/goal (sdk/goal)'
   'make\.feature => docs/goal.feature'
@@ -92,14 +95,18 @@ NAMES=(
   'fingerprint reembed\b => any raea fingerprint verb, which moves a fingerprint'"'"'s evidence to this machine'"'"'s encoders from the index'"'"'s rows'
   '(fingerprints/\.serve\.(json|log)|apps/fingerprint/src/(serve|reembed)\.rs)\b => raea index serve (engine/systems/index/src/serve.rs), the one resident process'
 )
-SKIP=(':!tools/legacy-names.sh' ':!docs/decisions/one-js-engine.md' ':!docs/system/broken.tsv' ':!docs/system/glossary.tsv' ':!docs/goal.feature' ':!docs/manual/whats-new/**' ':!**/CHANGELOG*' ':!target/**'
+SKIP=(':!tools/legacy-names.sh' ':!docs/decisions/one-js-engine.md' ':!docs/system/broken.tsv' ':!docs/system/glossary.tsv' ':!docs/goal.feature' ':!docs/layout.feature' ':!docs/manual/whats-new/**' ':!**/CHANGELOG*' ':!target/**'
+  # in a raea-feed checkout: the system web view's own library (Tauri's lock file and its Linux packages), not a JS engine of raea's
+  ':!src-tauri/Cargo.lock' ':!.github/workflows/shell.yml'
   # the one check's spec, which names what it removed, and the refusals themselves (gone(), regroup())
   ':!docs/check.feature' ':!apps/cli/src/goal.rs'
   # the one move from Org to plan.ts (MK40): sdk/task's, the raea app's, raea cloud's and their tests, and the plan
   # spec's history of it
   # (a pathspec's * crosses folders), and runs an agent recorded before it (test fixtures)
   ':!*from-org.ts' ':!*from-org.test.ts' ':!docs/plan.feature' ':!*host/plan.ts' ':!*host/plan.test.ts'
-  ':!*harness/plan.ts' ':!*harness/plans.ts' ':!*cloud/test/plan.test.ts' ':!*scripts/migrate.ts' ':!*test/fixtures/runs-audit/*')
+  ':!*harness/plan.ts' ':!*harness/plans.ts' ':!*cloud/test/plan.test.ts' ':!*scripts/migrate.ts' ':!*test/fixtures/runs-audit/*'
+  # the brief from before 11-29 that `raea doctor --fix` is tested on (its `make:` is what the fix renames)
+  ':!apps/workspace/src/fixtures/brief-make.ts')
 # what an older raea prints, matched to say it's older
 OLDER='make status \\?\[DIR'
 # the old file the move keeps (host/plan.ts renames a plan.org to .raea/plan.org.was), as skills' generated files.md
@@ -108,6 +115,9 @@ KEPT='plan\.org\.was'
 # a removed scenario's history, which says the command it was (notice.feature NT12: --ask went with raea ask, and
 # raea scene faults with the scene verbs)
 HISTORY='raea scene faults EDIT\.tsx --composition ID --ask N'
+# the alias a raea cloud box keeps for its own `raea words` (sdk/cloud/image/raea.sh, sdk/cloud/server/words.ts), where
+# its comments say why
+ALIAS='raea transcribe` (is the name agents reach for|and cut on guessed frames)'
 
 fail=0
 scan() {
@@ -122,7 +132,7 @@ scan() {
       [ -n "$hit" ] || continue
       printf 'FAIL legacy name: %s%s: "%s" is gone; say %s\n' "${dir:+$dir/}" "$(cut -d: -f1,2 <<<"$hit")" "$(grep -oE "$re" <<<"$hit" | head -1)" "$say"
       fail=1
-    done < <(git -C "${dir:-.}" grep -n -I -E $sub -e "$re" -- . "${SKIP[@]}" 2>/dev/null | grep -vE "$OLDER|$KEPT|$HISTORY" || true)
+    done < <(git -C "${dir:-.}" grep -n -I -E $sub -e "$re" -- . "${SKIP[@]}" 2>/dev/null | grep -vE "$OLDER|$KEPT|$HISTORY|$ALIAS" || true)
   done
 }
 

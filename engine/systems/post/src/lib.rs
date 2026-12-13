@@ -1,6 +1,9 @@
 //! The camera's passes after the scene is drawn, each a function of the frame: the lens (Fisheye, LensDistortion), motion
 //! blur, Bevy's depth of field and effect stack patched to keep the frame's alpha, and ink outlines; and the camera row's
 //! post-processing (the sky, bloom, fog, the grade, AO and anti-aliasing, volumetric fog) put on the camera frame by frame.
+//!
+//! Plugins (each module's install, realistic::add): read their camera components and draw in Core3dSystems; cut writes
+//! CameraCut in its public set DetectCuts; motion_blur pins FrameCount to Clock. No messages.
 
 use std::collections::BTreeMap;
 
@@ -47,3 +50,7 @@ pub fn msaa_for_3d(world: &mut World, has_3d: bool) {
         }
     }
 }
+
+#[cfg(test)]
+raea_sys_frame::plugin_test!(true, |app: &mut App| { raea_sys_frame::install(app); app.add_plugins((bevy::post_process::dof::DepthOfFieldPlugin, bevy::post_process::effect_stack::EffectStackPlugin)); },
+    (lens::install, effect_stack::install, dof::install, cut::install, look::paint::install, look::look::install, realistic::add, motion_blur::install, steady::install, outline::install));

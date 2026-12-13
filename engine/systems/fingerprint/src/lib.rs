@@ -38,7 +38,6 @@ pub mod patch;
 pub mod postmortem;
 pub mod profile;
 pub mod reading;
-pub mod realness;
 pub mod score;
 pub mod share;
 pub mod sheet;

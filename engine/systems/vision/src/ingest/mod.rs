@@ -6,6 +6,7 @@
 use std::path::Path;
 
 use serde::Serialize;
+use raea_core_ease::num::round_to;
 
 use crate::layout::layout::Layout;
 use crate::shots::{self, Bound};
@@ -59,10 +60,6 @@ pub struct Facts {
     pub scene: Vec<String>,
 }
 
-fn r2(x: f64) -> f64 {
-    (x * 100.0).round() / 100.0
-}
-
 /// The same words read at nearby moments become one span.
 fn spans(mut reads: Vec<(String, f64, [f64; 4])>) -> Vec<Words> {
     reads.sort_by(|a, b| a.1.total_cmp(&b.1));
@@ -70,9 +67,9 @@ fn spans(mut reads: Vec<(String, f64, [f64; 4])>) -> Vec<Words> {
     for (text, t, b) in reads {
         let key = text.to_lowercase();
         if let Some(w) = out.iter_mut().rev().find(|w| w.text.to_lowercase() == key && t - w.end <= 2.6) {
-            w.end = r2(w.end.max(t));
+            w.end = round_to(w.end.max(t), 2);
         } else {
-            out.push(Words { text, start: r2(t), end: r2(t), bbox: b });
+            out.push(Words { text, start: round_to(t, 2), end: round_to(t, 2), bbox: b });
         }
     }
     out.sort_by(|a, b| a.start.total_cmp(&b.start));
@@ -154,14 +151,14 @@ pub fn video(path: &Path, dir: &Path, backend: &str, v: &dyn Vision) -> Result<F
             None
         };
         out.push(Shot {
-            start: r2(b.start),
-            end: r2(b.end),
+            start: round_to(b.start, 2),
+            end: round_to(b.end, 2),
             transition: b.transition.clone(),
             framing: seen.framing,
             faces: seen.faces,
             subject: seen.subject,
             motion: motion.into(),
-            brightness: r2(brightness as f64),
+            brightness: round_to(brightness as f64, 2),
             look: seen.look,
             scene: seen.scene,
             still: Some(still),
@@ -175,7 +172,7 @@ pub fn video(path: &Path, dir: &Path, backend: &str, v: &dyn Vision) -> Result<F
         kind: "video".into(),
         width: info.width,
         height: info.height,
-        seconds: r2(duration),
+        seconds: round_to(duration, 2),
         shots: out,
         text: spans(reads),
         sound: crate::sound::spans(&crate::sound::model()?, path, backend)?,
@@ -362,15 +359,14 @@ pub fn faces_track(path: &Path, dir: &Path, backend: &str, v: &dyn Vision, fps: 
     // (time, the faces seen: box and Vision's confidence)
     let mut raw: Vec<(f64, Vec<([f64; 4], f64)>)> = Vec::new();
     let mut t = 0.0;
-    let r3 = |x: f64| (x * 1000.0).round() / 1000.0;
     while t < info.duration {
         let (rgba, w, h) = fit(&d.frame_at(t)?, 640);
         let p = v.people(&rgba, w, h, true)?;
-        let b = |r: &crate::layout::layout::Rect| [r3(r.x), r3(r.y), r3(r.w), r3(r.h)];
-        let seen: Vec<([f64; 4], f64)> = p.faces.iter().zip(p.face_conf.iter().chain(std::iter::repeat(&1.0))).map(|(r, c)| (b(r), r3(*c as f64))).collect();
-        frames.push(serde_json::json!({"t": r2(t), "faces": seen.iter().map(|f| f.0).collect::<Vec<_>>(), "conf": seen.iter().map(|f| f.1).collect::<Vec<_>>(),
+        let b = |r: &crate::layout::layout::Rect| [round_to(r.x, 3), round_to(r.y, 3), round_to(r.w, 3), round_to(r.h, 3)];
+        let seen: Vec<([f64; 4], f64)> = p.faces.iter().zip(p.face_conf.iter().chain(std::iter::repeat(&1.0))).map(|(r, c)| (b(r), round_to(*c as f64, 3))).collect();
+        frames.push(serde_json::json!({"t": round_to(t, 2), "faces": seen.iter().map(|f| f.0).collect::<Vec<_>>(), "conf": seen.iter().map(|f| f.1).collect::<Vec<_>>(),
             "person": p.person.as_ref().map(b)}));
-        raw.push((r2(t), seen));
+        raw.push((round_to(t, 2), seen));
         t += 1.0 / fps;
     }
     let tracks = confirm_faces(&raw, fps);

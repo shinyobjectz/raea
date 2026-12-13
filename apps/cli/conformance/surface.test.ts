@@ -26,7 +26,7 @@ const checkout = ownCheckout && existsSync(join(ownCheckout, "apps/cli/src/cli.r
  *  later). Another lane's uncommitted edit counts from the commit alone, so it can't fail this check, and a file HEAD
  *  doesn't have doesn't count. Undefined without git history (an L1 export uses the binary's own checkout) */
 const rustIn = (dir: string) => readdirSync(join(checkout, dir), { recursive: true }).map(String).filter((f) => f.endsWith(".rs")).map((f) => `${dir}/${f}`);
-const helpSources = ["engine/runtime/react/src/scene.rs", ...rustIn("engine/runtime/react/src/scene"), ...rustIn("apps/cli/src"), ...rustIn("apps/check/src"), ...rustIn("apps/game/src"), ...rustIn("apps/tools/src"), ...rustIn("apps/notes/src")];
+const helpSources = ["engine/runtime/react/src/scene.rs", ...rustIn("engine/runtime/react/src/scene"), ...rustIn("apps/cli/src"), ...rustIn("apps/check/src"), ...rustIn("engine/runtime/live/src/game"), ...rustIn("apps/tools/src"), ...rustIn("apps/direction/src/notes")];
 const git = (...a: string[]) => spawnSync("git", ["-C", checkout, ...a], { encoding: "utf8" });
 const committed = git("rev-parse", "-q", "--verify", "HEAD").status !== 0 ? undefined : Math.max(0, ...helpSources.map((f) => {
   if (git("cat-file", "-e", `HEAD:${f}`).status !== 0) return 0;
@@ -62,7 +62,7 @@ function files(dir: string, out: string[] = []): string[] {
 
 describe("raea's surface", () => {
   test.skipIf(missing)("the raea under test is current", () => {
-    if (stale) throw new Error(`${binPath} is older than the help's sources as committed (apps/cli, sdk/react's motion, apps/check, apps/game, apps/tools in ${checkout}): rebuild raea-cli (lane build -- cargo build --release -p raea-cli), or set RAEA_BIN`);
+    if (stale) throw new Error(`${binPath} is older than the help's sources as committed (apps/cli, sdk/react's motion, apps/check, engine/runtime/live's game, apps/tools in ${checkout}): rebuild raea-cli (lane build -- cargo build --release -p raea-cli), or set RAEA_BIN`);
   });
 
   test.skipIf(missing || stale)("the native raea hands the shell the verbs it handles, and lists them", () => {

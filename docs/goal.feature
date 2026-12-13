@@ -356,7 +356,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
 
     What it replaces. Six rule systems said overlapping things in four places: `raea make status`'s gates in Rust
     (cut-plan, goal-plan, apps/make status.rs), `raea check PROJECT`'s taste rules and project checks (apps/direction),
-    `raea notes check`'s asks (apps/notes), `raea check VIDEO`'s floor (apps/check), the box's `raea words check`,
+    `raea notes check`'s asks (apps/direction notes/), `raea check VIDEO`'s floor (apps/check), the box's `raea words check`,
     `raea frames check` and `raea sound check` (sdk/cloud/server), and raea cloud's own gates (make-checks.ts, the
     naming and count checks, the publish gate) beside five method paragraphs in every project's first message. An
     agent met each with its own command, report and wording, and the prose told it what the code didn't hold.

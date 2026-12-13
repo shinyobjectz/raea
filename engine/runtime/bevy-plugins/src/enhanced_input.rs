@@ -40,9 +40,7 @@ pub struct Fire;
 #[action_output(bool)]
 pub struct Interact;
 
-pub fn register() {
-    raea_runtime_plugins::register(raea_runtime_plugins::Registered { name: "enhanced_input", install, group: None, on_demand: false });
-}
+registered!("enhanced_input");
 
 fn install(app: &mut App) {
     app.add_plugins(EnhancedInputPlugin).add_input_context::<OnFoot>().register_type::<OnFoot>();

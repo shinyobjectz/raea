@@ -22,6 +22,7 @@
     "./words": "./src/words.tsx",
     "./captions": "./src/captions.tsx",
     "./take": "./src/take.tsx",
+    "./heard": "./src/heard.ts",
     "./airgaps": "./src/airgaps.ts",
     "./region": "./src/region.tsx",
     "./overlay": "./src/overlay.tsx",

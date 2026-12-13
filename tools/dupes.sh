@@ -5,7 +5,7 @@
 # one-line closures matching other crates') and tests are left out: #[cfg(test)] modules and files named tests.rs (a
 # module's tests split into a file of their own, which cargo-dupes reads as code). So is engine/runtime/bevy-plugins/src/
 # declared.rs, which tools/bevy-plugins.sh generates: one registration closure per catalog plugin, alike by design.
-#   tools/dupes.sh            the check (L0, tools/agents/check)
+#   tools/dupes.sh            the check (tools/check)
 #   tools/dupes.sh report     every group, to find what to fold together
 # Needs cargo-dupes (cargo install cargo-dupes --locked).
 set -u

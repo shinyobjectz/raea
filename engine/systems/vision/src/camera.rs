@@ -4,6 +4,7 @@
 //! Vision (which camera, the room vector) run elsewhere; this is the arithmetic over what they gave.
 
 use serde::{Deserialize, Serialize};
+use raea_core_ease::num::round_to;
 
 /// One window of four frames: each frame's rotation (3 x 3 row-major), camera centre and fx; frame 0's separation.
 #[derive(Clone, Debug, Deserialize)]
@@ -33,10 +34,6 @@ pub struct ShotCamera {
     pub travel: f64,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub room: Option<Vec<f64>>,
-}
-
-fn r2(x: f64) -> f64 {
-    (x * 100.0).round() / 100.0
 }
 
 /// R_a · R_bᵀ for row-major 3 x 3s.
@@ -95,7 +92,7 @@ pub fn summary(windows: &[Window], images: usize, width: usize, height: usize, s
         fx_ratio.push(w.fx[3] / w.fx[0].max(1e-6));
     }
     let seconds = (images as f64 - 1.0) * 0.5;
-    let shake = r2(if jitter.is_empty() { 0.0 } else { (jitter.iter().fold(0.0, |s, v| s + v * v) / jitter.len() as f64).sqrt() });
+    let shake = round_to(if jitter.is_empty() { 0.0 } else { (jitter.iter().fold(0.0, |s, v| s + v * v) / jitter.len() as f64).sqrt() }, 2);
     let zoom = fx_ratio.iter().any(|r| (r - 1.0).abs() > 0.04);
     let push = forward.iter().fold(0.0, |s, v| s + v) / forward.len().max(1) as f64;
     let travel = travels.iter().fold(0.0, |s, v| s + v) / travels.len().max(1) as f64;
@@ -120,14 +117,14 @@ pub fn summary(windows: &[Window], images: usize, width: usize, height: usize, s
         movement: movement.into(),
         shake,
         zoom_or_dolly: if zoom { Some("zoom".into()) } else if push.abs() > 0.5 { Some("dolly".into()) } else { None },
-        focal_mm: (mm * 10.0).round() / 10.0,
+        focal_mm: round_to(mm, 1),
         lens: if mm < 20.0 { "wide" } else if mm > 40.0 { "tele" } else { "standard" }.into(),
         side: Some(side.into()),
         separation: sep,
-        pan_dps: r2(pan),
-        tilt_dps: r2(tilt),
-        push: r2(push),
-        travel: r2(travel),
+        pan_dps: round_to(pan, 2),
+        tilt_dps: round_to(tilt, 2),
+        push: round_to(push, 2),
+        travel: round_to(travel, 2),
         room,
     }
 }

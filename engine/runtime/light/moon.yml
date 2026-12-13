@@ -1,4 +1,4 @@
 id: "raea-light"
 language: "rust"
 layer: "library"
-tags: [runtime]
+tags: [runtime, brick, public]

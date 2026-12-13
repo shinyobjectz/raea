@@ -1,4 +1,5 @@
 // Bevy's colours, Srgba and LinearRgba, and how a material sends them as the old material's colour props.
+import { linearToSrgb, srgbToLinear } from "@raea/math/colour";
 import { toHex } from "../3d";
 
 // the colour and scale a LinearRgba was made from (LinearRgba.from(Srgba.hex(c)).mul(k)), so StandardMaterial sends
@@ -6,10 +7,6 @@ import { toHex } from "../3d";
 export const MADE_FROM = Symbol("raea.madeFrom");
 
 type MadeFrom = { hex: string; k: number };
-
-const srgbToLinear = (c: number) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
-
-const linearToSrgb = (c: number) => (c <= 0.0031308 ? c * 12.92 : 1.055 * Math.pow(c, 1 / 2.4) - 0.055);
 
 /** Bevy's Srgba: gamma-encoded colour, each channel 0..1. @bevy bevy_color::srgba::Srgba */
 export class Srgba {

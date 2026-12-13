@@ -11,6 +11,8 @@
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 
+use raea_core_ease::color::srgb_to_linear;
+
 /// A sequence's header, opened once; frames are read from the file as they're asked for.
 #[derive(Debug, Clone)]
 pub struct Seq {
@@ -32,10 +34,6 @@ pub struct Frame {
     pub col: Vec<[f32; 4]>,
     pub uv: Vec<[f32; 2]>,
     pub idx: Vec<u32>,
-}
-
-fn srgb_to_linear(c: f32) -> f32 {
-    if c <= 0.04045 { c / 12.92 } else { ((c + 0.055) / 1.055).powf(2.4) }
 }
 
 fn linear_to_srgb(c: f32) -> f32 {

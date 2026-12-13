@@ -1,7 +1,7 @@
 // raea check on a composition or a story (docs/direction.feature DR4, DR6): the world source (`raea check-source world`,
 // apps/direction check.rs) runs the taste lines over each composition's frames, or a story's checks with no frames, and
 // names each composition's newest video render, whose file checks run.ts runs next; the notes source (`raea
-// check-source notes`, apps/direction notes.rs) runs the person's notes' asks; the scene source (`raea check-source
+// check-source notes`, apps/direction notes/source.rs) runs the person's notes' asks; the scene source (`raea check-source
 // scene`, apps/scene) steps a 3D composition's frames and holds them to its rules.
 import path from "node:path"
 import type { Finding } from "raea/check"
@@ -52,7 +52,7 @@ export function worldOf(targets: string[], root: string, flags: string[], only: 
 /** the notes source on each composition named, or with none, on the project when --only asks for notes: started now
  *  (`start`, sourceAhead) and read when the check reaches it, so it runs beside the world source. Stopped, each one
  *  started ends at once (a check that stops early leaves none running), and a read that breaks stops the rest. Where
- *  there are no notes it says so (its report's notes false, as raea_app_notes alone knows a note and the project it is
+ *  there are no notes it says so (its report's notes false, as raea_app_direction::notes alone knows a note and the project it is
  *  in): passed over, unless --only named notes, when it breaks the check, never passing silently */
 export function notesOf(targets: string[], root: string, flags: string[], only: string[] | undefined, start = sourceAhead): Ahead<Notes> {
   const n: Notes = { findings: [], waits: [], files: [], asks: [] }

@@ -2,6 +2,7 @@
 //! the free objects it names just enough to hold), each round ending with overlaps pushed apart along their shallower
 //! axis and everything kept in the room or on its support. What still doesn't hold after the rounds is found.
 
+use raea_core_ease::num::round_to;
 use serde_json::{Value, json};
 
 use crate::place::rules::{Obj, Room, Rule};
@@ -224,8 +225,7 @@ pub fn solve(mut objs: Vec<Obj>, rules: &[Rule], room: Room) -> Value {
     heights(&mut objs);
     let found = crate::place::solve::check(&objs, rules, room, &sup, &wall_err);
     let errors = found.iter().filter(|f| f["level"] == "error").count();
-    let r = |x: f64| (x * 1e5).round() / 1e5;
-    let placed: Vec<Value> = objs.iter().map(|o| json!({"id": o.id, "at": o.at.map(r), "yaw": r(o.yaw), "size": o.size})).collect();
+    let placed: Vec<Value> = objs.iter().map(|o| json!({"id": o.id, "at": o.at.map(|x| round_to(x, 5)), "yaw": round_to(o.yaw, 5), "size": o.size})).collect();
     json!({"objects": placed, "found": found, "errors": errors})
 }
 

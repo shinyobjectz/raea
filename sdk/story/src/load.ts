@@ -45,7 +45,3 @@ export const beatsOf = (w: World): { e: Entity; key: string; beat: RBeat; index:
   keysOf(w).beats.map((e) => ({ e, key: w.must<string>(e, "Key"), beat: w.must<RBeat>(e, "Beat"), index: w.must<number>(e, "Index") }));
 export const eventsOf = (w: World): { e: Entity; key: string; ev: REvent; order: number }[] =>
   Object.entries(keysOf(w).events).map(([key, e]) => ({ e, key, ev: w.must<REvent>(e, "Event"), order: w.must<number>(e, "Order") }));
-export const eventByKey = (w: World, key: string): REvent | undefined => {
-  const e = keysOf(w).events[key];
-  return e === undefined ? undefined : w.get<REvent>(e, "Event");
-};

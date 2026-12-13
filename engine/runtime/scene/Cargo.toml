@@ -7,6 +7,7 @@ publish = false
 description = "A composition's 3D as raea-render rows: the camera, lights, meshes, models and pictures, keyed per frame, its 2D parts' rows (scene2d: sprites and 2D shapes), and live play's row changes"
 
 [dependencies]
+raea-core-ease = { path = "../../core/ease" }
 # the scene's parts, and a review's fixed camera (RAEA_CAMERA) in place of the scene's own (its review)
 raea-core-scene = { path = "../../core/scene" }
 raea-core-program = { path = "../../core/program" }

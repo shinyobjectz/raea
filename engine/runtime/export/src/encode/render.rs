@@ -42,11 +42,7 @@ fn direct_sink(tx: Option<&std::sync::mpsc::SyncSender<Vec<u8>>>, lines: &mut Ve
     if let Some(tx) = tx {
         return tx.send(px).map_err(|_| "the encoder stopped".to_string());
     }
-    let mut hsh = 0xcbf2_9ce4_8422_2325u64;
-    for b in &px {
-        hsh ^= *b as u64;
-        hsh = hsh.wrapping_mul(0x100_0000_01b3);
-    }
+    let hsh = raea_core_ease::num::fnv1a(&px);
     lines.push(format!("{f} {hsh:016x}"));
     Ok(())
 }
@@ -206,11 +202,7 @@ pub fn render_with(prog: &Program, rows: &[Tup], dir: &Path, out: &Path, ro: &Re
             if let Some(tx) = tx.as_ref() {
                 return tx.send(px).map_err(|_| "the encoder stopped".to_string());
             }
-            let mut hsh = 0xcbf2_9ce4_8422_2325u64;
-            for b in &px {
-                hsh ^= *b as u64;
-                hsh = hsh.wrapping_mul(0x100_0000_01b3);
-            }
+            let hsh = raea_core_ease::num::fnv1a(&px);
             lines.push(format!("{f} {hsh:016x}"));
             Ok(())
         })?;
@@ -400,11 +392,7 @@ pub fn render_with(prog: &Program, rows: &[Tup], dir: &Path, out: &Path, ro: &Re
         // hash-only: one line per frame, "frame fnv64-of-rgba", nothing else on disk
         let mut lines = Vec::new();
         let drawn = e.frames(&list, |f, px| {
-            let mut h = 0xcbf2_9ce4_8422_2325u64;
-            for b in &px {
-                h ^= *b as u64;
-                h = h.wrapping_mul(0x100_0000_01b3);
-            }
+            let h = raea_core_ease::num::fnv1a(&px);
             lines.push(format!("{f} {h:016x}"));
             Ok(())
         });

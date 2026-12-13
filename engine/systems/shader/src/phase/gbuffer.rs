@@ -42,7 +42,6 @@ pub struct GBufferPass {
 
 pub fn install(app: &mut App) {
     app.register_type::<GBufferPass>();
-    app.add_systems(PostUpdate, crate::phase::register::<GBufferPass>);
     app.add_plugins(ExtractComponentPlugin::<GBufferPass>::default());
     let Some(r) = app.get_sub_app_mut(RenderApp) else { return };
     r.add_systems(RenderStartup, init).add_systems(Render, queue.in_set(RenderSystems::Queue)).add_systems(

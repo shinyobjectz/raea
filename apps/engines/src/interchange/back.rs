@@ -6,15 +6,12 @@
 use std::path::Path;
 
 use serde_json::{Value, json};
+use raea_core_ease::num::round_to;
 
 /// A placement's numbers (x y z, qx qy qz qw, sx sy sz), or None.
 fn nums(a: &Value) -> Option<Vec<f64>> {
     let v: Vec<f64> = a.as_array()?.iter().filter_map(Value::as_f64).collect();
     (v.len() >= 10).then_some(v)
-}
-
-fn r4(x: f64) -> f64 {
-    (x * 1e4).round() / 1e4
 }
 
 /// A quaternion (x y z w) as Euler angles X, Y, Z in radians, applied X then Y then Z (three.js' and raea's default
@@ -26,7 +23,7 @@ pub fn euler_xyz(q: &[f64]) -> [f64; 3] {
     let (m01, m00) = (2.0 * (x * y - z * w), 1.0 - 2.0 * (y * y + z * z));
     let ey = m02.clamp(-1.0, 1.0).asin();
     let (ex, ez) = if m02.abs() < 0.999_999 { ((-m12).atan2(m22), (-m01).atan2(m00)) } else { ((2.0 * (y * z + x * w)).atan2(1.0 - 2.0 * (x * x + z * z)), 0.0) };
-    [r4(ex), r4(ey), r4(ez)]
+    [round_to(ex, 4), round_to(ey, 4), round_to(ez, 4)]
 }
 
 /// The angle between two rotations, in degrees.
@@ -53,7 +50,7 @@ fn surface(p: &Value, sent: &Value, now: &Value, out: &mut Vec<Value>) {
         if let (Some(a), Some(b)) = (sent[k].as_f64(), now[k].as_f64())
             && (a - b).abs() > 0.005 * a.abs().max(1.0)
         {
-            edit(out, p, if k == "intensity" { "relit" } else { "resurfaced" }, prop, json!(r4(a)), json!(r4(b)), format!("{prop} {} -> {}", r4(a), r4(b)));
+            edit(out, p, if k == "intensity" { "relit" } else { "resurfaced" }, prop, json!(round_to(a, 4)), json!(round_to(b, 4)), format!("{prop} {} -> {}", round_to(a, 4), round_to(b, 4)));
         }
     }
     if now["emissive"].as_str().is_some() && sent["emissive"].as_str() != now["emissive"].as_str() {
@@ -64,16 +61,16 @@ fn surface(p: &Value, sent: &Value, now: &Value, out: &mut Vec<Value>) {
 fn placement(p: &Value, a: &[f64], b: &[f64], out: &mut Vec<Value>) {
     let d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
     if d.iter().any(|x| x.abs() > 1e-3) {
-        let to = [r4(b[0]), r4(b[1]), r4(b[2])];
-        edit(out, p, "moved", "position", json!([r4(a[0]), r4(a[1]), r4(a[2])]), json!(to), format!("moved by [{}, {}, {}] to {to:?} (world)", r4(d[0]), r4(d[1]), r4(d[2])));
+        let to = [round_to(b[0], 4), round_to(b[1], 4), round_to(b[2], 4)];
+        edit(out, p, "moved", "position", json!([round_to(a[0], 4), round_to(a[1], 4), round_to(a[2], 4)]), json!(to), format!("moved by [{}, {}, {}] to {to:?} (world)", round_to(d[0], 4), round_to(d[1], 4), round_to(d[2], 4)));
     }
     if turned(&a[3..7], &b[3..7]) > 0.05 {
         let e = euler_xyz(&b[3..7]);
-        edit(out, p, "turned", "rotation", json!(euler_xyz(&a[3..7])), json!(e), format!("turned {:.1} degrees: rotation {e:?} (radians, X Y Z; world), quaternion [{}, {}, {}, {}]", turned(&a[3..7], &b[3..7]), r4(b[3]), r4(b[4]), r4(b[5]), r4(b[6])));
+        edit(out, p, "turned", "rotation", json!(euler_xyz(&a[3..7])), json!(e), format!("turned {:.1} degrees: rotation {e:?} (radians, X Y Z; world), quaternion [{}, {}, {}, {}]", turned(&a[3..7], &b[3..7]), round_to(b[3], 4), round_to(b[4], 4), round_to(b[5], 4), round_to(b[6], 4)));
     }
     if (0..3).any(|k| (a[7 + k] - b[7 + k]).abs() > 1e-3 * a[7 + k].abs().max(1.0)) {
-        let to = [r4(b[7]), r4(b[8]), r4(b[9])];
-        edit(out, p, "scaled", "scale", json!([r4(a[7]), r4(a[8]), r4(a[9])]), json!(to), format!("scale {to:?}"));
+        let to = [round_to(b[7], 4), round_to(b[8], 4), round_to(b[9], 4)];
+        edit(out, p, "scaled", "scale", json!([round_to(a[7], 4), round_to(a[8], 4), round_to(a[9], 4)]), json!(to), format!("scale {to:?}"));
     }
 }
 
@@ -102,12 +99,12 @@ pub fn compare(sent: &Value, now: &Value) -> Vec<Value> {
         if let (Some(a), Some(b)) = (c["fov"].as_f64(), n.get("fov").and_then(Value::as_f64))
             && (a - b).abs() > 0.05
         {
-            edit(&mut out, &me, "lens", "fov", json!(r4(a)), json!(r4(b)), format!("fov {} -> {} (degrees, vertical)", r4(a), r4(b)));
+            edit(&mut out, &me, "lens", "fov", json!(round_to(a, 4)), json!(round_to(b, 4)), format!("fov {} -> {} (degrees, vertical)", round_to(a, 4), round_to(b, 4)));
         }
     }
     for n in now["new"].as_array().into_iter().flatten() {
         let file = n["file"].as_str().unwrap_or("");
-        let at = nums(&n["at"]).map(|v| format!(" at [{}, {}, {}]", r4(v[0]), r4(v[1]), r4(v[2]))).unwrap_or_default();
+        let at = nums(&n["at"]).map(|v| format!(" at [{}, {}, {}]", round_to(v[0], 4), round_to(v[1], 4), round_to(v[2], 4))).unwrap_or_default();
         out.push(json!({ "id": Value::Null, "name": n["name"], "loc": Value::Null, "change": "added", "prop": "", "from": Value::Null, "to": n["at"],
             "says": format!("added: <Model src={{staticFile(\"{}\")}} />{at}, written as {file} with its sidecar", file.trim_start_matches("media/")) }));
     }

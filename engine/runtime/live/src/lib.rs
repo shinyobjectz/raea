@@ -22,6 +22,8 @@ mod draw;
 mod react;
 pub use react::needs_react;
 mod props;
+/// `raea export-game`: a game packaged with live play's runtime ahead of time, beside raea-game, its player
+pub mod game;
 
 type R<T> = Result<T, String>;
 

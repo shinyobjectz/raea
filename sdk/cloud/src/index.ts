@@ -95,7 +95,7 @@ async function follow(res: Response, onOutput: ((text: string, stream: "out" | "
 }
 
 /** whether a box's address is a Sprite's (behind the Sprite's own auth) */
-export const onSprite = (url: string): boolean => {
+const onSprite = (url: string): boolean => {
   try {
     return new URL(url).hostname.endsWith(".sprites.app")
   } catch {

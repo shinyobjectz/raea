@@ -16,6 +16,12 @@ pub fn flags(args: &[String], name: &str) -> Vec<String> {
     args.iter().zip(args.iter().skip(1)).filter(|(k, _)| *k == name).map(|(_, v)| v.clone()).collect()
 }
 
+/// A command's words: its arguments that are neither flags nor a flag's value (`takes`: the flags that take one).
+/// What a check checks is its first; `raea workspace` and `raea project` read theirs the same way.
+pub fn words<'a>(args: &'a [String], takes: &[&str]) -> Vec<&'a str> {
+    args.iter().enumerate().filter(|(i, a)| !a.starts_with('-') && !(*i > 0 && takes.contains(&args[i - 1].as_str()))).map(|(_, a)| a.as_str()).collect()
+}
+
 /// The frames `--frames` names, in order: one (N), a range (A-B, each frame of it) or a list (A,B,C); None when it
 /// isn't given. A range that runs backwards, or a word that is no frame number, is refused.
 pub fn frames(args: &[String]) -> Result<Option<Vec<i64>>, String> {

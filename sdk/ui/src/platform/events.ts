@@ -143,12 +143,6 @@ export function event(type: string, fields: Record<string, unknown> = {}, init: 
   return ev;
 }
 
-/** A target for the objects here (an AbortSignal, a WebSocket): the global EventTarget when it fires (the DOM layer
- *  installs its own after this module ran), so `instanceof EventTarget` holds either way. */
-function Target(): typeof EventTarget_ {
-  return EventTarget_;
-}
-
 // ---------------------------------------------------------------- reportError, the console's rest
 
 function reportError_(e: unknown) {

@@ -7,6 +7,7 @@
 use std::path::Path;
 
 use crate::coreml::{Input, Model, Units};
+use raea_core_ease::num::round_to;
 
 #[derive(Clone, Debug, serde::Serialize, PartialEq)]
 pub struct Span {
@@ -18,10 +19,6 @@ pub struct Span {
 pub fn model() -> Result<Model, String> {
     // small and fp32: the CPU keeps it exact (the log-mel front end is inside)
     Model::load("yamnet", "YAMNet", Units::CpuOnly)
-}
-
-fn r2(x: f64) -> f64 {
-    (x * 100.0).round() / 100.0
 }
 
 /// An AudioSet class name as one of the seven labels.
@@ -97,8 +94,8 @@ pub fn spans(m: &Model, path: &Path, backend: &str) -> Result<Vec<Span>, String>
         let (a, b) = (t, t + 0.96);
         let l = label(&name);
         match out.last_mut() {
-            Some(last) if last.label == l && a - last.end <= 0.6 => last.end = r2(b),
-            _ => out.push(Span { label: l.into(), start: r2(a), end: r2(b) }),
+            Some(last) if last.label == l && a - last.end <= 0.6 => last.end = round_to(b, 2),
+            _ => out.push(Span { label: l.into(), start: round_to(a, 2), end: round_to(b, 2) }),
         }
     }
     Ok(out.into_iter().filter(|s| s.end - s.start >= 1.0).collect())

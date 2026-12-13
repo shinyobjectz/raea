@@ -22,12 +22,10 @@ pub fn export_cache(tsx: &Path, js: &Path, out: &Path, args: &[String]) -> Optio
         Err(_) => raea_io_home::caches()?.join("exports"),
     };
     let bundle = std::fs::read(js).ok()?;
-    let mut key: u64 = 0xcbf2_9ce4_8422_2325;
+    let mut key = raea_core_ease::num::Fnv::default();
     let mut eat = |b: &[u8]| {
-        for x in b {
-            key = (key ^ *x as u64).wrapping_mul(0x100_0000_01b3);
-        }
-        key = (key ^ 0xff).wrapping_mul(0x100_0000_01b3);
+        key.write(b);
+        key.write(&[0xff]);
     };
     eat(&bundle);
     eat(ext.as_bytes());
@@ -128,7 +126,7 @@ pub fn export_cache(tsx: &Path, js: &Path, out: &Path, args: &[String]) -> Optio
             }
         }
     }
-    Some(root.join(format!("{key:016x}.{ext}")))
+    Some(root.join(format!("{:016x}.{ext}", key.finish())))
 }
 
 /// Where the bundle of `tsx` with `o` is kept: named by everything the bundle is made from, each file by its path, size
@@ -142,12 +140,8 @@ pub fn bundle_cache(tsx: &Path, o: &CompOpts) -> Option<PathBuf> {
         Ok(v) => PathBuf::from(v),
         Err(_) => raea_io_home::caches()?.join("bundles"),
     };
-    let mut key: u64 = 0xcbf2_9ce4_8422_2325;
-    let mut eat = |b: &[u8]| {
-        for x in b {
-            key = (key ^ *x as u64).wrapping_mul(0x100_0000_01b3);
-        }
-    };
+    let mut key = raea_core_ease::num::Fnv::default();
+    let mut eat = |b: &[u8]| key.write(b);
     fn stat(p: &Path) -> Option<(u64, u128)> {
         let m = std::fs::metadata(p).ok()?;
         Some((m.len(), m.modified().ok()?.duration_since(std::time::UNIX_EPOCH).ok()?.as_nanos()))
@@ -207,7 +201,7 @@ pub fn bundle_cache(tsx: &Path, o: &CompOpts) -> Option<PathBuf> {
         eat(&n.to_le_bytes());
         eat(&t.to_le_bytes());
     }
-    Some(root.join(format!("{key:016x}.js")))
+    Some(root.join(format!("{:016x}.js", key.finish())))
 }
 
 /// The newest `keep` files with extension `ext` in `dir` kept, by when they were last written or used.

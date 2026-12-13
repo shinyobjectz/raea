@@ -94,6 +94,16 @@ fn a_close_view_needs_tertiary_detail() {
     assert!(parts::check(&p).iter().any(|m| m.contains("tertiary")));
 }
 
+// a brief from before 11-29 is refused (no `make` in the schema), and the refusal names the command that migrates it
+#[test]
+fn a_brief_with_the_retired_make_field_is_told_the_fix() {
+    let e = read::<Brief>("brief.ts", r#"{"title": "Old", "make": {"kind": "kit"}}"#).unwrap_err();
+    assert!(e.starts_with("brief.ts: `make:` is now `goal:`; run `raea doctor --fix`") && e.contains("unknown field `make`"), "{e}");
+    // another schema's unknown `make` is only an unknown field
+    let e = read::<Script>("script.ts", r#"{"make": 1}"#).unwrap_err();
+    assert!(!e.contains("doctor"), "{e}");
+}
+
 #[test]
 fn an_older_brief_with_stages_still_reads_and_never_writes_them() {
     let b: Brief = read("brief.ts", r#"{"title": "Old", "stages": [{"name": "", "tasks": [{"text": "Write the plan", "mark": "todo"}]}]}"#).unwrap();

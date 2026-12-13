@@ -4,7 +4,7 @@
 //! engine's readers name it (reads.rs). The rest are unread: typed for an author, ignored by the engine.
 //!
 //!   raea-sdk-props [ROOT]           the unread, one a line (component.prop, file), then the count
-//!   raea-sdk-props --check [ROOT]   the ratchet (tools/agents/check, L0): no more unread than tools/sdk-props.max
+//!   raea-sdk-props --check [ROOT]   the ratchet (tools/check): no more unread than tools/sdk-props.max
 
 mod reads;
 mod scan;

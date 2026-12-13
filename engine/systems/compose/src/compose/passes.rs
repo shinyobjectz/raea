@@ -2,6 +2,7 @@
 //! pipelines.
 
 use super::*;
+use raea_core_ease::num::fnv1a;
 
 /// Bevy's two prepass shaders patched once each has loaded (dof.rs's swap where Bevy loads them can't be used: Bevy
 /// loads pbr_prepass.wesl as a library as its plugin builds, before raea-render's install runs). The shader assets are
@@ -28,10 +29,6 @@ pub fn prepass_pass(assets: Res<AssetServer>, mut shaders: ResMut<Assets<Shader>
             s.source = bevy::shader::Source::Wesl(patched.into());
         }
     }
-}
-
-pub fn fnv1a(bytes: &[u8]) -> u64 {
-    bytes.iter().fold(0xcbf2_9ce4_8422_2325, |h, b| (h ^ u64::from(*b)).wrapping_mul(0x0100_0000_01b3))
 }
 
 // ------------------------------------------------------------------------------------------------ the main world

@@ -14,6 +14,7 @@ pub use topo::find;
 
 pub use glb::Glb;
 use serde_json::{Value, json};
+use raea_core_ease::num::round_to;
 
 /// What the person says the model should be.
 #[derive(Default, Clone, Debug)]
@@ -38,12 +39,8 @@ pub struct Want {
     pub file: Option<String>,
 }
 
-fn r(x: f64) -> f64 {
-    (x * 1e5).round() / 1e5
-}
-
 fn r3(p: [f64; 3]) -> Value {
-    json!([r(p[0]), r(p[1]), r(p[2])])
+    json!([round_to(p[0], 5), round_to(p[1], 5), round_to(p[2], 5)])
 }
 
 /// The box of points, after turning by `turn` degrees about y and scaling by `s`.
@@ -101,7 +98,7 @@ pub fn check(g: &Glb, bytes: usize, want: &Want) -> Result<Value, String> {
         Some(h) if size[1] > 1e-9 => {
             let s = h / size[1];
             if (s - 1.0).abs() > 0.01 {
-                say!("size", "warning", format!("{:.3} m tall, wants {h} m: scale {:.4}", size[1], s), json!({"fix": {"scale": r(s)}}));
+                say!("size", "warning", format!("{:.3} m tall, wants {h} m: scale {:.4}", size[1], s), json!({"fix": {"scale": round_to(s, 5)}}));
             } else {
                 say!("size", "ok", format!("{:.3} m tall, as wanted", size[1]), json!({}));
             }
@@ -204,13 +201,13 @@ pub fn check(g: &Glb, bytes: usize, want: &Want) -> Result<Value, String> {
     }
     let measured = json!({
         "triangles": n, "vertices": w.verts.len(), "bytes": bytes,
-        "size": r3(size), "box": {"min": r3(lo), "max": r3(hi)}, "center": r3(centre), "bottom": r(lo[1]),
+        "size": r3(size), "box": {"min": r3(lo), "max": r3(hi)}, "center": r3(centre), "bottom": round_to(lo[1], 5),
         "pieces": topo.pieces, "openEdges": topo.open_edges, "sharedEdges": topo.shared_edges,
         "textures": imgs.iter().map(|i| i.map(|(a, b)| json!([a, b])).unwrap_or(json!(null))).collect::<Vec<_>>(),
         "materials": g.json["materials"].as_array().map(|m| m.len()).unwrap_or(0),
     });
     let t = [-(flo[0] + fhi[0]) / 2.0, -flo[1], -(flo[2] + fhi[2]) / 2.0];
-    let fix = json!({"scale": r(s), "turn": want.turn, "translate": r3(t), "size": r3(fsize)});
+    let fix = json!({"scale": round_to(s, 5), "turn": want.turn, "translate": r3(t), "size": r3(fsize)});
     Ok(report(found, measured, fix))
 }
 

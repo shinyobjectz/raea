@@ -24,10 +24,7 @@ fn kept(file: &Path) -> Option<PathBuf> {
         Ok(d) => PathBuf::from(d),
         Err(_) => raea_io_home::caches()?.join("refused"),
     };
-    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
-    for b in file.to_string_lossy().bytes() {
-        h = (h ^ u64::from(b)).wrapping_mul(0x100_0000_01b3);
-    }
+    let h = raea_core_ease::num::fnv1a(file.to_string_lossy().as_bytes());
     Some(dir.join(format!("{h:016x}.json")))
 }
 

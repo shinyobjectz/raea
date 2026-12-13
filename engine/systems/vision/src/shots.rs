@@ -92,12 +92,6 @@ pub fn hist_distance(a: &[f32], b: &[f32]) -> f32 {
     d / 2.0
 }
 
-fn median(v: &[f32]) -> f32 {
-    let mut x = v.to_vec();
-    x.sort_by(f32::total_cmp);
-    if x.is_empty() { 0.0 } else { x[x.len() / 2] }
-}
-
 /// Where the shots are and how each begins.
 pub fn shot_bounds(s: &[Sample], duration: f64) -> Vec<Bound> {
     let n = s.len();
@@ -171,8 +165,8 @@ pub fn shot_bounds(s: &[Sample], duration: f64) -> Vec<Bound> {
         if found {
             continue;
         }
-        let around: Vec<f32> = (i.saturating_sub(5).max(1)..(i + 6).min(n)).filter(|&x| x != i).map(|x| change[x]).collect();
-        if change[i] >= 0.3 && change[i] >= median(&around) * 2.5 + 0.05 {
+        let around: Vec<f64> = (i.saturating_sub(5).max(1)..(i + 6).min(n)).filter(|&x| x != i).map(|x| change[x] as f64).collect();
+        if change[i] >= 0.3 && change[i] >= crate::performance::median(&around) as f32 * 2.5 + 0.05 {
             marks.push((s[i].t, "cut", s[i].t));
         }
         i += 1;

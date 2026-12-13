@@ -1,4 +1,4 @@
 id: "raea-bevy-parity"
 language: "rust"
 layer: "tool"
-tags: [tools]
+tags: [tools, project, public]

@@ -1,0 +1,136 @@
+# The repo's gates: every repo-wide check that needs no GPU, kept once here. Each is a task of the root project (`repo`,
+# the development project), and `tools/check` runs them: the gates whose inputs a change touches, or --all. Each task
+# runs its script through `tools/check --gate NAME`, which turns the script's output into findings (raea check's shape)
+# and keeps them in target/check/NAME.json, so moon's cache gives a passing gate's warnings back without running it.
+#   --warn    the gate only warns, failing or not (step 7.3 of the plan flips each to failing)
+#   --tests   a test runner: its failed tests are the findings
+# A gate stays only while it has caught a real break or guards a register row (docs/system/broken.tsv); an exception
+# to a gate is a register row, and a ratchet's number stays beside its script.
+inheritedBy:
+  # the root project alone holds the workspace's config
+  files: [".moon/workspace.yml"]
+# what turns a gate's output into findings is an input of every gate
+implicitInputs: ["tools/check", "tools/check.py"]
+taskOptions:
+  runFromWorkspaceRoot: true
+  outputStyle: buffer-only-failure
+tasks:
+  system:
+    description: "docs/system/: each register row's probe (a fixed defect back fails) and the special-case census"
+    command: "tools/check --gate system -- bash tools/system.sh check"
+    inputs: ["**/*"]
+    outputs: ["target/check/system.json"]
+  zoo:
+    description: "every model the code names has a zoo row, and no vendor's host or key is named outside zoo/"
+    command: "tools/check --gate zoo -- bash zoo/check.sh --code"
+    inputs: ["**/*"]
+    outputs: ["target/check/zoo.json"]
+  zoo-tests:
+    description: "the typed prompt functions' snapshots and runtimes (zoo/fns), and zoo/check.sh catching each kind of model"
+    command: "tools/check --gate zoo-tests --tests -- sh -c 'cd zoo && bun test'"
+    inputs: ["zoo/**/*"]
+    outputs: ["target/check/zoo-tests.json"]
+  story-tests:
+    description: "raea/story, whose tests hold the zoo functions it calls to the story's schema and example"
+    command: "tools/check --gate story-tests --tests -- sh -c 'cd sdk/story && bun test test'"
+    inputs: ["sdk/story/**/*", "zoo/**/*"]
+    outputs: ["target/check/story-tests.json"]
+  check-tests:
+    description: "the check itself: raea check's runner and packs (sdk/goal)"
+    command: "tools/check --gate check-tests --tests -- sh -c 'cd sdk/goal && bun test test'"
+    inputs: ["sdk/**/*", "apps/direction/**/*"]
+    outputs: ["target/check/check-tests.json"]
+    deps: ["sdk-packages"]
+  layers:
+    description: "each project's layer and Polylith role (.moon/workspace.yml), and moon's graph against Cargo's"
+    command: "tools/check --gate layers -- bash tools/layers.sh"
+    inputs: ["**/moon.yml", "**/Cargo.toml", "**/package.json", ".moon/workspace.yml", "tools/layers.sh"]
+    outputs: ["target/check/layers.json"]
+  names:
+    description: "retired names (docs/system/glossary.tsv): no file uses more than tools/names.allow gives it"
+    command: "tools/check --gate names -- bash tools/names.sh"
+    inputs: ["**/*"]
+    outputs: ["target/check/names.json"]
+  legacy-names:
+    description: "nothing names a command or file raea's one loop replaced (docs/goal.feature MK41)"
+    command: "tools/check --gate legacy-names -- bash tools/legacy-names.sh"
+    inputs: ["**/*"]
+    outputs: ["target/check/legacy-names.json"]
+  size:
+    description: "a code file is at most 500 lines (tools/size.allow holds any that may only shrink)"
+    command: "tools/check --gate size -- bash tools/size.sh"
+    inputs: ["**/*"]
+    outputs: ["target/check/size.json"]
+  one-version:
+    description: "every Cargo.lock resolves --locked, with one version of each crate the page and Bevy share"
+    command: "tools/check --gate one-version -- bash tools/one-version.sh"
+    inputs: ["**/Cargo.toml", "**/Cargo.lock", "tools/one-version.sh"]
+    outputs: ["target/check/one-version.json"]
+  dupes:
+    description: "copied Rust, as a ratchet: no more duplicate groups than tools/dupes.max"
+    command: "tools/check --gate dupes -- bash tools/dupes.sh"
+    inputs: ["**/*.rs", "**/Cargo.toml", "tools/dupes.sh", "tools/dupes.max"]
+    outputs: ["target/check/dupes.json"]
+  shear:
+    description: "no crate declares a dependency it doesn't use (cargo shear)"
+    command: "tools/check --gate shear -- cargo shear --color never --deny-warnings"
+    inputs: ["**/Cargo.toml", "**/*.rs"]
+    outputs: ["target/check/shear.json"]
+  tasks:
+    description: "rask: no loose stub, no task mark without its scenario, no planned file over its limit"
+    # rask is a submodule (github.com/shinyobjectz/rask): tasks are feature-file scenarios, marked in the code with
+    # `// rask: ID what` (docs/agents.md, "Tasks"); cargo builds it when its source is newer than its binary
+    command: "tools/check --gate tasks -- sh -c '{ [ -f tools/rask/Cargo.toml ] || git submodule update --init -q tools/rask; } && cargo run -q --release --manifest-path tools/rask/Cargo.toml -- check'"
+    inputs: ["**/*"]
+    outputs: ["target/check/tasks.json"]
+  sdk-coverage:
+    description: "what of Bevy and Blitz the SDK reaches, as a ratchet (tools/sdk-coverage.min), and docs/sdk-coverage.md current"
+    command: "tools/check --gate sdk-coverage -- bash tools/sdk-coverage --check"
+    inputs: ["**/*"]
+    outputs: ["target/check/sdk-coverage.json"]
+    deps: ["sdk-packages"]
+  sdk-props:
+    description: "every exported prop of the SDK's engine components is read (docs/sdk.feature S8c)"
+    # in a target folder of its own, so a release build on target/ doesn't hold it up
+    command: "tools/check --gate sdk-props -- cargo run -q --release -p raea-sdk-props --target-dir target/sdk-props -- --check ."
+    inputs: ["sdk/**/*", "integrations/**/*", "engine/**/*.rs", "tools/sdk-props/**/*", "tools/sdk-props.max"]
+    outputs: ["target/check/sdk-props.json"]
+  taxonomy:
+    description: "each PascalCase name the SDK exports is Bevy's, a deprecated alias, or listed with its reason"
+    command: "tools/check --gate taxonomy -- bash tools/taxonomy.sh --check"
+    inputs: ["sdk/**/*", "integrations/**/*", "tools/taxonomy.sh", "tools/taxonomy.list", "Cargo.lock"]
+    outputs: ["target/check/taxonomy.json"]
+    deps: ["sdk-packages"]
+  tsc:
+    description: "the SDK's sources and the committed compositions type-check, as a ratchet (tools/tsc.known)"
+    command: "tools/check --gate tsc -- bash tools/tsc.sh"
+    inputs: ["sdk/**/*", "content/**/*", "examples/**/*", "integrations/**/*", "tools/tsc.sh", "tools/tsc.known"]
+    outputs: ["target/check/tsc.json"]
+    deps: ["sdk-packages"]
+  skill-refs:
+    description: "the skill's sdk.md and app.md are what tools/skills.sh makes of this tree"
+    command: "tools/check --gate skill-refs -- bash tools/skills.sh check-gen"
+    inputs: ["skills/**/*", "sdk/**/*", "apps/**/*", "integrations/**/*", "engine/runtime/blitz/host/src/mcp.rs", "tools/skills.sh", "tools/skills-app.sh"]
+    outputs: ["target/check/skill-refs.json"]
+  skills:
+    description: "every skill loads, the plugin lists each, and none prescribes taste (docs/skills/RULES.md)"
+    command: "tools/check --gate skills -- cargo run -q -p raea-skillcheck -- --skills skills"
+    inputs: ["skills/**/*", "tools/skillcheck/**/*"]
+    outputs: ["target/check/skills.json"]
+  windows-paths:
+    description: "no std canonicalize and no home folder read from HOME alone, the two ways raea broke on Windows"
+    command: "tools/check --gate windows-paths --warn -- bash tools/windows-paths.sh"
+    inputs: ["**/*.rs", "tools/windows-paths.sh"]
+    outputs: ["target/check/windows-paths.json"]
+  denied:
+    description: "no other business's Sprites org or retired machine is named outside the private list that denies them"
+    command: "tools/check --gate denied --warn -- bash tools/denied.sh"
+    inputs: ["**/*"]
+    outputs: ["target/check/denied.json"]
+  sdk-packages:
+    description: "sdk/raea's packages, which sdk-coverage, taxonomy, tsc and the check's tests read"
+    command: "sh -c 'cd sdk/raea && bun install --frozen-lockfile --silent'"
+    inputs: ["sdk/raea/package.json", "sdk/raea/bun.lock"]
+    options:
+      cache: false
+      internal: true

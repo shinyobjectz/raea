@@ -6,6 +6,7 @@
 
 use crate::{key, library, run, Ran, Set, R};
 use serde_json::{json, Value};
+use raea_core_ease::num::round_to;
 use std::path::{Path, PathBuf};
 
 /// The bar (BK0): the frame with raea's bake within this RMSE of the Cycles still on the table set (lightbake.py's gives
@@ -42,10 +43,6 @@ fn frame(set: &Set, file: &str, composition: &str, out: &Path, label: &str) -> R
     Ok((dir.join("frame-00000.png"), ran))
 }
 
-fn round(x: f64) -> f64 {
-    (x * 10000.0).round() / 10000.0
-}
-
 /// RMSE of two pictures the same size, sRGB 0..1 over every pixel and channel.
 pub fn rmse(a: &Path, b: &Path) -> R<f64> {
     let load = |p: &Path| image::open(p).map(|i| i.to_rgb8()).map_err(|e| format!("{}: {e}", p.display()));
@@ -60,7 +57,7 @@ pub fn rmse(a: &Path, b: &Path) -> R<f64> {
 /// A raea frame against the Cycles still: RMSE, and the mean and worst tile in stops.
 fn measure(got: &(PathBuf, Ran), cycles: &Path) -> R<Value> {
     let d = raea_light::metric::distance(&raea_light::metric::load(&got.0)?, &raea_light::metric::load(cycles)?)?;
-    Ok(json!({ "rmse": round(rmse(&got.0, cycles)?), "mean_stops": round(d.mean as f64), "worst_stops": round(d.worst as f64), "render": got.1.json() }))
+    Ok(json!({ "rmse": round_to(rmse(&got.0, cycles)?, 4), "mean_stops": round_to(d.mean as f64, 4), "worst_stops": round_to(d.worst as f64, 4), "render": got.1.json() }))
 }
 
 /// A lightmap against another on the same UVs, each scaled by its lightmap_exposure: over the texels both cover, the
@@ -87,7 +84,7 @@ pub fn map_stops(a: &Path, a_exposure: f64, b: &Path, b_exposure: f64) -> R<Valu
     }
     let worst = tiles.iter().filter(|t| t.1 >= 32).map(|t| t.0 / t.1 as f64).fold(0.0, f64::max);
     let k = n.max(1) as f64;
-    Ok(json!({ "texels": n, "mean_stops": round(sum / k), "bias_stops": round(signed / k), "worst_tile_stops": round(worst) }))
+    Ok(json!({ "texels": n, "mean_stops": round_to(sum / k, 4), "bias_stops": round_to(signed / k, 4), "worst_tile_stops": round_to(worst, 4) }))
 }
 
 /// Whether a set's numbers meet the bar, and why not.

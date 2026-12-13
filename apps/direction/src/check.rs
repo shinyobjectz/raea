@@ -2,7 +2,7 @@
 //! rule a composition is held to, run over its worlds. The rules come from the taste files (the person's, the
 //! workspace's and the project's); each is one of raea's named checks (systems.rs) or a project's TS check (ts.rs), and
 //! where it was written changes nothing about how it runs. The notes' asks run the same way, as the notes source
-//! (notes.rs, through run()). A check that needs a render runs on the
+//! (notes/source.rs, through run()). A check that needs a render runs on the
 //! composition's newest render; with none, it waits, and says what for. sdk/goal's run.ts runs this source, then the
 //! newest render's file sources (the floor, the render's end checks), and keeps what they found in the record.
 
@@ -141,7 +141,7 @@ struct Checked {
     id: Option<String>,
     found: Vec<Finding>,
     waits: Vec<(String, String)>,
-    render: Option<raea_app_notes::check::Rendered>,
+    render: Option<crate::notes::check::Rendered>,
     shots: Vec<(String, i64, Option<i64>)>,
     fps: f64,
     /// the floor's rules a taste line held on the newest render at its own value (each the floor's rule and the render),
@@ -258,7 +258,7 @@ fn check_one(tsx: &Path, id: Option<String>, rules: &[Rule], args: &[String], wh
     let render = rendered.map(|r| {
         // how many frames it drew, as its manifest lists them
         let m: Value = std::fs::read(r["manifest"].as_str().unwrap_or("")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
-        raea_app_notes::check::Rendered { out: PathBuf::from(r["out"].as_str().unwrap_or("")), stale: r["stale"] == true, frames: m["frames"].as_array().map_or(0, |f| f.len() as i64) }
+        crate::notes::check::Rendered { out: PathBuf::from(r["out"].as_str().unwrap_or("")), stale: r["stale"] == true, frames: m["frames"].as_array().map_or(0, |f| f.len() as i64) }
     });
     let mut shots: Vec<(String, i64, Option<i64>)> = worlds.iter().flat_map(|w| w.find(&["Shot"]).into_iter().filter_map(|e| w.get::<Shot>(e.id)).filter_map(|s| Some((s.name?, s.from, s.to)))).collect();
     shots.sort();
@@ -319,7 +319,7 @@ fn file_index(files: &mut Vec<PathBuf>, f: &Path) -> usize {
 /// Whether `r` runs on the composition `tsx` (`id` where its file registers several) of `project`: a rule a note's ask
 /// scopes to one (`of`) runs there alone.
 fn applies(r: &Rule, project: &Path, tsx: &Path, id: Option<&str>) -> bool {
-    r.of.as_ref().is_none_or(|of| raea_app_notes::check::is_of(of, &named_as(project, tsx, id)))
+    r.of.as_ref().is_none_or(|of| crate::notes::check::is_of(of, &named_as(project, tsx, id)))
 }
 
 /// A composition as a note's ask names it: its file from the project, `#ID` after it where the file registers several.
@@ -329,12 +329,12 @@ fn named_as(project: &Path, tsx: &Path, id: Option<&str>) -> String {
 
 /// `rules` run on the compositions `target` names (a file, or the project's folder; `--composition` picks among them),
 /// each where it applies, as the world source runs its own: what the notes source runs the asks through (DR6).
-pub(crate) fn run(project: &Path, target: &Path, rules: &[Rule], args: &[String], whole: bool, host: &Host) -> R<Vec<raea_app_notes::check::Ran>> {
+pub(crate) fn run(project: &Path, target: &Path, rules: &[Rule], args: &[String], whole: bool, host: &Host) -> R<Vec<crate::notes::check::Ran>> {
     let mut out = Vec::new();
     for (tsx, id) in compositions(target, args)? {
         let mine: Vec<Rule> = rules.iter().filter(|r| applies(r, project, &tsx, id.as_deref())).cloned().collect();
         let c = check_one(&tsx, id, &mine, args, whole, host)?;
-        out.push(raea_app_notes::check::Ran { of: named_as(project, &c.file, c.id.as_deref()), found: c.found, waits: c.waits, render: c.render, shots: c.shots, fps: c.fps });
+        out.push(crate::notes::check::Ran { of: named_as(project, &c.file, c.id.as_deref()), found: c.found, waits: c.waits, render: c.render, shots: c.shots, fps: c.fps });
     }
     Ok(out)
 }
@@ -353,7 +353,7 @@ pub(crate) fn is_video(out: &str) -> bool {
 /// (each where it was found), what waits and for what, the notes' asks' lines and each composition's newest video
 /// render.
 pub fn source(args: &[String], host: &Host) -> R<raea_app_check::source::Ran> {
-    let target = raea_app_check::words(args, &["--composition", "--only", "--render", "--frames", "--find", "-o"]).first().map(PathBuf::from).ok_or("raea check-source world: which EDIT.tsx or NAME.story.ts?")?;
+    let target = raea_core_args::words(args, &["--composition", "--only", "--render", "--frames", "--find", "-o"]).first().map(PathBuf::from).ok_or("raea check-source world: which EDIT.tsx or NAME.story.ts?")?;
     // the facts its checks run over, printed: no rule runs
     if args.iter().any(|a| a == "--world") {
         return crate::world::facts(&target, args);

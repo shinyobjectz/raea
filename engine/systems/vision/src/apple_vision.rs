@@ -14,16 +14,13 @@ use objc2_vision::{
 };
 
 use crate::layout::layout::Rect;
+use raea_core_ease::num::round_to;
 
 use crate::vision::{People, Read, Seen, Vision};
 
-fn r2(x: f64) -> f64 {
-    (x * 100.0).round() / 100.0
-}
-
 /// A box as the Swift's facts round it (two decimals).
 fn rounded_box(r: Rect) -> [f64; 4] {
-    [r2(r.x), r2(r.y), r2(r.w), r2(r.h)]
+    [round_to(r.x, 2), round_to(r.y, 2), round_to(r.w, 2), round_to(r.h, 2)]
 }
 
 /// RGBA8 as an sRGB CGImage, as the Swift hands Vision a decoded picture.
@@ -244,7 +241,7 @@ impl Vision for AppleVision {
             });
             out.subject = best.map(|o| rounded_box(rect(unsafe { o.boundingBox() })));
         }
-        out.look = unsafe { aesthetics.results() }.and_then(|r| r.firstObject()).map(|o| r2(unsafe { o.overallScore() } as f64));
+        out.look = unsafe { aesthetics.results() }.and_then(|r| r.firstObject()).map(|o| round_to(unsafe { o.overallScore() } as f64, 2));
         if let Some(rs) = unsafe { classify.results() } {
             out.scene = rs.iter().filter(|o| unsafe { o.confidence() } >= 0.3).take(4).map(|o| unsafe { o.identifier() }.to_string().replace('_', " ")).collect();
         }

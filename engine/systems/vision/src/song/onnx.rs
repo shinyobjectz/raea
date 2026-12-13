@@ -18,6 +18,12 @@ fn wants(name: &str) -> bool {
     }
 }
 
+/// the model at `rel` under raea's models folder as a session named `name` (for the Core ML choice above), its errors
+/// led by `label`
+pub fn load(name: &str, rel: &str, label: &str) -> Result<Session, String> {
+    session(name, raea_io_home::models().join(rel)).map_err(|e| format!("{label}: {e}"))
+}
+
 /// a session for `path`, named `name` for the Core ML choice above
 pub fn session(name: &str, path: impl AsRef<std::path::Path>) -> ort::Result<Session> {
     let mut b = Session::builder()?;

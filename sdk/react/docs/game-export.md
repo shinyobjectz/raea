@@ -79,7 +79,8 @@ The player finds its game in `../Resources/game`, or in `game/` beside the execu
 
 ## The player (`raea-game`)
 
-`src/bin/raea-game.rs` calls `raea_runtime_react::game::player_main`. It links only what play needs, built with
+`apps/game/src/bin/raea-game.rs` calls `raea_app_game::player_main`; the export that packages its game is
+`raea_runtime_live::game`. It links only what play needs, built with
 `--no-default-features` so the agent sandbox (wsx) and the in-process browser are left out. It runs the same `Live` as
 `raea play` and the legacy app's stage, opened from the prebuilt bundle (`Live::open_bundle`; no bun):
 

@@ -49,10 +49,7 @@ CREATE INDEX IF NOT EXISTS rows_item ON rows (item);
 CREATE TABLE IF NOT EXISTS dense (item INTEGER PRIMARY KEY REFERENCES items(id) ON DELETE CASCADE, step INTEGER NOT NULL, dur REAL NOT NULL);
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);";
 
-/// An item's state: listed, embedded (searchable), or failed with its reason
-pub const LISTED: i64 = 0;
-pub const DONE: i64 = 1;
-pub const FAILED: i64 = 2;
+// an item's state: 0 listed, 1 embedded (searchable), 2 failed with its reason in err
 
 pub struct Store {
     pub dir: PathBuf,

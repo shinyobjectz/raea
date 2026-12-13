@@ -27,7 +27,6 @@ export function normalizeIn(a: number[], n = a.length): number {
   return d;
 }
 export const saacos = (f: number): number => (f <= -1 ? Math.PI : f >= 1 ? 0 : Math.acos(f));
-export const saasin = (f: number): number => (f <= -1 ? -Math.PI / 2 : f >= 1 ? Math.PI / 2 : Math.asin(f));
 export const clamp = (x: number, lo: number, hi: number): number => (x < lo ? lo : x > hi ? hi : x);
 
 export const unit3 = (): M => [[1, 0, 0], [0, 1, 0], [0, 0, 1]];

@@ -7,6 +7,7 @@ publish = false
 description = "The second UV set raea's bakes share: planar charts packed into one atlas over a glTF, and each texel's point; and the .glb it reads and writes back (glb)"
 
 [dependencies]
+raea-core-ease = { path = "../../core/ease" }
 # triangle BVH and ray casts (Apache-2.0); in the tree already through rapier3d
 parry3d = "0.31"
 rayon = "1"

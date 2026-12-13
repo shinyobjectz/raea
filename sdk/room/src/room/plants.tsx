@@ -1,5 +1,6 @@
 // Plants outside.
 import { useCurrentFrame, useVideoConfig } from "@raea/app/clock";
+import { mulberry32 } from "@raea/math/rng";
 import { Model, type Vec3 } from "raea/3d";
 import { Footprint, Room } from "./all";
 import { StandardMaterial } from "raea/pbr";
@@ -29,16 +30,7 @@ export interface Plant {
 }
 
 /** A seeded stream of numbers in [0, 1) (mulberry32): the same garden every frame, every render, every play. */
-export function seeded(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+export const seeded = mulberry32;
 
 /** The plantings laid round the room, outside its walls (and clear of `avoid`: a bay, a patio), each kind in its band:
  * a point is drawn in the room's box grown by the band's far edge and kept when it is past the near edge and `spacing`

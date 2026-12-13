@@ -10,26 +10,18 @@ pub(crate) struct Decoder {
         Retained<AVAssetReader>,
         Retained<AVAssetReaderOutput>,
     )>,
-    pub(crate) cur: Option<Slot>,
-    pub(crate) next: Option<Slot>,
+    pub(crate) cur: Option<Frame>,
+    pub(crate) next: Option<Frame>,
     pub(crate) since_restart: usize,
     /// VideoToolbox hands over NV12 planes (no conversion) instead of BGRA
     pub(crate) nv12: bool,
     /// the track's frames carry alpha (ProRes 4444, HEVC with alpha): BGRA's alpha kept, not made 255 (#113)
     pub(crate) alpha: bool,
-    /// surface mode: NV12 left in VideoToolbox's IOSurface-backed, Metal-compatible buffers (no copy)
-    pub(crate) surface: bool,
     /// the presentation times, read once from the compressed samples (for index_at)
     pub(crate) sample_pts: Option<Vec<f64>>,
-    /// the edit list's shift from the track's sample times to the reader's (as read_pts and vtseek have it), read once
+    /// the edit list's shift from the track's sample times to the reader's (as read_pts has it), read once
     pub(crate) shift: Option<f64>,
     pub(crate) watch: Watch,
-    /// the file, for a seek on VideoToolbox directly
-    pub(crate) path: std::path::PathBuf,
-    /// that seeker, made at the first seek (None inside: this track can't seek directly), and whether it gives BGRA
-    pub(crate) seeker: Option<(Option<crate::apple::vtseek::Seeker>, bool)>,
-    /// the time asked for last: a request just after it is play going on, anything else a seek
-    pub(crate) last_t: Option<f64>,
 }
 
 /// How long one read may block before the watch cancels it.
@@ -78,9 +70,6 @@ impl Watch {
     }
 }
 
-/// A decoded frame, and in surface mode the buffer it still lives in.
-pub(crate) type Slot = (Frame, Option<objc2_core_foundation::CFRetained<CVPixelBuffer>>);
-
 impl Drop for Decoder {
     fn drop(&mut self) {
         self.watch.stop.store(true, std::sync::atomic::Ordering::SeqCst);
@@ -114,25 +103,15 @@ impl Decoder {
             let comp = AVVideoComposition::videoCompositionWithPropertiesOfAsset(&self.asset);
             let fmt = NSNumber::new_u32(if self.nv12 { kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange } else { kCVPixelFormatType_32BGRA });
             let key = cf_key(kCVPixelBufferPixelFormatTypeKey);
-            let settings: Retained<NSDictionary<NSString, AnyObject>> = if self.surface {
-                // buffers a Metal texture can wrap: IOSurface-backed and Metal-compatible
-                let io: Retained<NSDictionary<NSString, AnyObject>> = NSDictionary::new();
-                NSDictionary::from_slices(
-                    &[key, cf_key(kCVPixelBufferMetalCompatibilityKey), cf_key(kCVPixelBufferIOSurfacePropertiesKey)],
-                    &[&*fmt as &AnyObject, &*NSNumber::new_bool(true) as &AnyObject, &*io as &AnyObject],
-                )
-            } else {
-                NSDictionary::from_slices(&[key], &[&*fmt as &AnyObject])
-            };
-            // a track whose frames are shown as decoded (no rotation, no edit list composition: what vtseek also
-            // requires) is read straight from the decoder; a video composition output keeps its own pool of
-            // composited frames as well, which for 4K ProRes was ~500 MB of footprint (lightspeed R3)
+            let settings: Retained<NSDictionary<NSString, AnyObject>> = NSDictionary::from_slices(&[key], &[&*fmt as &AnyObject]);
+            // a track whose frames are shown as decoded (no rotation, no edit list composition) is read straight from
+            // the decoder; a video composition output keeps its own pool of composited frames as well, which for 4K
+            // ProRes was ~500 MB of footprint (lightspeed R3)
             let identity = tracks.firstObject().is_some_and(|tr| {
                 let x = tr.preferredTransform();
                 (x.a - 1.0).abs() < 1e-6 && x.b.abs() < 1e-6 && x.c.abs() < 1e-6 && (x.d - 1.0).abs() < 1e-6
             });
-            let direct = identity && std::env::var("RAEA_READER_TRACK").as_deref() != Ok("0");
-            let out: Retained<AVAssetReaderOutput> = if direct {
+            let out: Retained<AVAssetReaderOutput> = if identity {
                 let track = tracks.firstObject().unwrap();
                 let o = AVAssetReaderTrackOutput::assetReaderTrackOutputWithTrack_outputSettings(&track, Some(&settings));
                 o.setAlwaysCopiesSampleData(false);
@@ -161,7 +140,7 @@ impl Decoder {
         Ok(())
     }
 
-    pub(crate) fn read(&mut self) -> R<Option<Slot>> {
+    pub(crate) fn read(&mut self) -> R<Option<Frame>> {
         let Some((_, out)) = &self.reader else {
             return Ok(None);
         };
@@ -179,11 +158,6 @@ impl Decoder {
             self.since_restart += 1;
             let pts = sb.presentation_time_stamp().seconds();
             let ib = sb.image_buffer().ok_or("no image buffer")?;
-            if self.surface {
-                // kept as it is: no lock, no copy
-                let (w, h) = (CVPixelBufferGetWidth(&ib), CVPixelBufferGetHeight(&ib));
-                return Ok(Some((Frame { pts, width: w as u32, height: h as u32, rgba: Vec::new() }, Some(ib))));
-            }
             let pb: &CVPixelBuffer = &ib;
             if CVPixelBufferLockBaseAddress(pb, CVPixelBufferLockFlags::ReadOnly) != 0 {
                 return Err("lock failed".into());
@@ -206,7 +180,7 @@ impl Decoder {
                 }
                 crate::codec::NV12_COPY_NS.fetch_add(t_copy.elapsed().as_nanos() as u64, std::sync::atomic::Ordering::Relaxed);
                 CVPixelBufferUnlockBaseAddress(pb, CVPixelBufferLockFlags::ReadOnly);
-                return Ok(Some((Frame { pts, width: w as u32, height: h as u32, rgba: out }, None)));
+                return Ok(Some(Frame { pts, width: w as u32, height: h as u32, rgba: out }));
             }
             let base = CVPixelBufferGetBaseAddress(pb) as *const u8;
             let rgba = crate::codec::convert_timed(|| {
@@ -218,15 +192,7 @@ impl Decoder {
                 rgba
             });
             CVPixelBufferUnlockBaseAddress(pb, CVPixelBufferLockFlags::ReadOnly);
-            Ok(Some((
-                Frame {
-                    pts,
-                    width: w as u32,
-                    height: h as u32,
-                    rgba,
-                },
-                None,
-            )))
+            Ok(Some(Frame { pts, width: w as u32, height: h as u32, rgba }))
         }
     }
 }
@@ -238,37 +204,14 @@ impl VideoDecoder for Decoder {
     fn frame_at(&mut self, t: f64) -> R<Frame> {
         // every Objective-C object made while decoding is released here (this thread has no run loop to drain a pool)
         objc2::rc::autoreleasepool(|_| {
-            self.mode(false, false);
-            self.frame_at_pooled(t).map(|s| s.0)
+            self.mode(false);
+            self.frame_at_pooled(t)
         })
     }
     fn frame_nv12_at(&mut self, t: f64) -> R<Frame> {
         objc2::rc::autoreleasepool(|_| {
-            self.mode(true, false);
-            self.frame_at_pooled(t).map(|s| s.0)
-        })
-    }
-    fn frame_surface_at(&mut self, t: f64) -> R<Option<SurfaceFrame>> {
-        objc2::rc::autoreleasepool(|_| {
-            self.mode(true, true);
-            // a seek (not the next frames of play, not what the reader holds) on VideoToolbox directly: only the frames
-            // the target depends on decoded, only it output. Play resuming after it restarts the reader once.
-            if let Some(f) = self.seek_direct(t)? {
-                return Ok(Some(f));
-            }
-            let (f, pb) = self.frame_at_pooled(t)?;
-            Ok(pb.map(|buffer| SurfaceFrame { pts: f.pts, width: f.width, height: f.height, buffer }))
-        })
-    }
-
-    fn frame_surface_rgb_at(&mut self, t: f64) -> R<Option<SurfaceFrame>> {
-        objc2::rc::autoreleasepool(|_| {
-            self.mode(false, true);
-            if let Some(f) = self.seek_direct(t)? {
-                return Ok(Some(f));
-            }
-            let (f, pb) = self.frame_at_pooled(t)?;
-            Ok(pb.map(|buffer| SurfaceFrame { pts: f.pts, width: f.width, height: f.height, buffer }))
+            self.mode(true);
+            self.frame_at_pooled(t)
         })
     }
     fn index_at(&mut self, t: f64) -> Option<usize> {
@@ -284,58 +227,6 @@ impl VideoDecoder for Decoder {
 pub(crate) const RECYCLE_FRAMES: usize = 300;
 
 impl Decoder {
-    /// The frame at `t` from the direct seeker, when `t` is a seek the reader can't serve from what it holds.
-    pub(crate) fn seek_direct(&mut self, t: f64) -> R<Option<SurfaceFrame>> {
-        let eps = 1e-4;
-        let fps = self.info.fps.max(1.0);
-        let following = self.last_t.is_some_and(|l| t >= l - eps && t - l < 3.0 / fps);
-        self.last_t = Some(t);
-        let held = matches!((&self.cur, &self.reader), (Some(c), Some(_)) if c.0.pts <= t + eps && t < c.0.pts + 2.0);
-        if following || held || std::env::var("RAEA_VT_SEEK").as_deref() == Ok("0") {
-            return Ok(None);
-        }
-        let bgra = !self.nv12;
-        let trace = raea_io_trace::stat("RAEA_VT_TRACE");
-        let t0 = std::time::Instant::now();
-        if self.seeker.as_ref().is_none_or(|s| s.1 != bgra) {
-            let made = unsafe {
-                let media = AVMediaTypeVideo.ok_or("AVMediaTypeVideo")?;
-                #[allow(deprecated)]
-                let tracks = self.asset.tracksWithMediaType(media);
-                match tracks.firstObject() {
-                    Some(track) => crate::apple::vtseek::Seeker::new(&self.asset, &track, &self.path, bgra).unwrap_or(None),
-                    None => None,
-                }
-            };
-            self.seeker = Some((made, bgra));
-            if trace {
-                eprintln!("vtseek: made for {} in {:.1} ms", self.path.display(), t0.elapsed().as_secs_f64() * 1e3);
-            }
-        }
-        let Some((Some(s), _)) = self.seeker.as_mut() else { return Ok(None) };
-        let t1 = std::time::Instant::now();
-        let (buffer, pts) = match s.frame_at(t) {
-            Ok(f) => f,
-            Err(e) => {
-                raea_io_trace::event("video_error", serde_json::json!({"source": "video", "file": self.path, "at_s": t, "error": e}));
-                return Err(e);
-            }
-        };
-        let ms = t1.elapsed().as_secs_f64() * 1e3;
-        if trace {
-            eprintln!("vtseek: {t:.3} decoded {} in {ms:.1} ms", s.decoded);
-        }
-        // a seek over the scrub budget, in the run's trace with what it decoded
-        if ms > 50.0 {
-            raea_io_trace::event("video_slow", serde_json::json!({"source": "video", "file": self.path, "at_s": t, "ms": (ms * 10.0).round() / 10.0, "decoded": s.decoded}));
-        }
-        let (width, height) = (s.width, s.height);
-        // the reader's frames are behind now: play going on from here restarts it
-        self.cur = None;
-        self.next = None;
-        Ok(Some(SurfaceFrame { pts, width, height, buffer }))
-    }
-
     /// Every sample's presentation time, sorted, from a pass over the compressed samples (no decoding).
     pub(crate) fn read_pts(&self) -> R<Vec<f64>> {
         unsafe {
@@ -371,12 +262,10 @@ impl Decoder {
         }
     }
 
-    /// Switch between BGRA (converted to RGBA), NV12 output and NV12 left in its buffers (surface): the reader starts
-    /// again in the new format.
-    pub(crate) fn mode(&mut self, nv12: bool, surface: bool) {
-        if self.nv12 != nv12 || self.surface != surface {
+    /// Switch between BGRA (converted to RGBA) and NV12 output: the reader starts again in the new format.
+    pub(crate) fn mode(&mut self, nv12: bool) {
+        if self.nv12 != nv12 {
             self.nv12 = nv12;
-            self.surface = surface;
             if let Some((r, _)) = self.reader.take() {
                 unsafe { r.cancelReading() };
             }
@@ -386,7 +275,7 @@ impl Decoder {
     }
 
     /// The frame at `t`; a stalled reader is cancelled by the watch, and the frame is tried once more on a fresh one.
-    pub(crate) fn frame_at_pooled(&mut self, t: f64) -> R<Slot> {
+    pub(crate) fn frame_at_pooled(&mut self, t: f64) -> R<Frame> {
         match self.frame_at_once(t) {
             Err(e) if e == STALLED => {
                 self.watch.set(None);
@@ -425,14 +314,14 @@ impl Decoder {
         })
     }
 
-    pub(crate) fn frame_at_once(&mut self, t: f64) -> R<Slot> {
+    pub(crate) fn frame_at_once(&mut self, t: f64) -> R<Frame> {
         let eps = 1e-4;
         if self.since_restart >= RECYCLE_FRAMES {
             // a fresh reader (it bounds VideoToolbox's memory) started at a keyframe play has reached, so it decodes
             // nothing it won't show. Started between keyframes, it first decoded the GOP up to there: in play a hitch
             // every 300 frames (46 ms at 1080p60, 163 ms at 4K30 with 250-frame GOPs; tests/play_timing.rs). Until a
             // keyframe comes the old reader goes on, up to twice as long.
-            let held = self.cur.as_ref().map(|c| c.0.pts);
+            let held = self.cur.as_ref().map(|c| c.pts);
             let key = held.and_then(|h| self.key_before(t + eps).filter(|&k| k > h + eps));
             if let Some(k) = key {
                 self.restart_from(k + 1e-4)?;
@@ -443,7 +332,7 @@ impl Decoder {
             }
         }
         let usable = match (&self.cur, &self.reader) {
-            (Some(c), Some(_)) => c.0.pts <= t + eps && t < c.0.pts + 2.0,
+            (Some(c), Some(_)) => c.pts <= t + eps && t < c.pts + 2.0,
             _ => false,
         };
         if !usable {
@@ -455,7 +344,7 @@ impl Decoder {
                 self.next = self.read()?;
             }
             match &self.next {
-                Some(n) if n.0.pts <= t + eps => {
+                Some(n) if n.pts <= t + eps => {
                     self.cur = self.next.take();
                 }
                 _ => break,

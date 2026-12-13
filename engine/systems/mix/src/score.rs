@@ -209,7 +209,7 @@ impl Score {
             }
             let node = e.get("n").and_then(|v| v.as_u64()).unwrap_or(0) as u32;
             let t = (time(e) * self.rate as f64).round() as i64;
-            let seed = k.bytes().fold(0xcbf29ce484222325u64, |h, b| (h ^ b as u64).wrapping_mul(0x100000001b3));
+            let seed = raea_core_ease::num::fnv1a(k.as_bytes());
             let freqs: Vec<f64> = e.get("f").and_then(|v| v.as_array()).map(|a| a.iter().filter_map(|x| x.as_f64()).collect()).unwrap_or_default();
             let vel = e.get("v").and_then(|v| v.as_f64()).unwrap_or(1.0) as f32;
             let kind = e.get("e").and_then(|v| v.as_str()).unwrap_or("");

@@ -9,6 +9,7 @@ description = "`raea check`: the floor's measurable lines on an export, ranked P
 [dependencies]
 # taste.ts rules, as the raea CLI evaluates them (its brief; docs/projects.feature PJ0)
 # a transcript's words, read as the world source reads them (docs/direction.feature DR1)
+raea-core-args = { path = "../../engine/core/args" }
 raea-core-facts = { path = "../../engine/core/facts" }
 raea-io-home = { path = "../../engine/io/home" }
 # a check's record named by when it was (UTC, DR3)

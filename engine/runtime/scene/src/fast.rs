@@ -90,7 +90,7 @@ impl LiveScene {
                 // a Transform's columns as the World's f32 holds them (FC1d), and a light's own rotation exact as parts.rs
                 // writes it (rot_q*: rounded here, a still sun was sent again on the first fast frame, PA18); the rest
                 // to 6 decimals
-                want[nw] = (k, Some(if PLACE.contains(&k) || k.starts_with("col_") || k.starts_with("rot_q") { v } else { r6(v) }));
+                want[nw] = (k, Some(if PLACE.contains(&k) || k.starts_with("col_") || k.starts_with("rot_q") { v } else { round_to(v, 6) }));
                 nw += 1;
             };
             let mut color: Option<std::borrow::Cow<str>> = None;
@@ -122,9 +122,9 @@ impl LiveScene {
                     if !dir {
                         // to 6 decimals, as parts.rs keys a light's place (it isn't a Transform's column there): the
                         // World's f32 moved every bulb a hair on the second frame (#26)
-                        put("x", r6(pos[0]));
-                        put("y", r6(pos[1]));
-                        put("z", r6(pos[2]));
+                        put("x", round_to(pos[0], 6));
+                        put("y", round_to(pos[1], 6));
+                        put("z", round_to(pos[2], 6));
                     }
                     if it.kind != "point" {
                         put("dir_x", target[0] - pos[0]);

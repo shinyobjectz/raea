@@ -31,13 +31,6 @@ pub fn layer_norm(x: &Array, weight: Option<&Array>, bias: Option<&Array>, eps: 
     cast(&y, x.dtype())
 }
 
-/// `nn.LayerNorm` at `prefix` with its affine parameters, in f32.
-pub fn layer_norm_at(w: &Weights, prefix: &str, x: &Array, eps: f32) -> Result<Array> {
-    let weight = w.opt(&format!("{prefix}.weight"));
-    let bias = w.opt(&format!("{prefix}.bias"));
-    layer_norm(x, weight, bias, eps)
-}
-
 /// An elementwise op (an activation) computed in f32 and returned in x's dtype, as PyTorch computes one on a half
 /// tensor: `in_f32(&x, mlx_rs::nn::gelu_approximate)` is GELU (tanh), with mlx_rs::nn's gelu and silu alike.
 pub fn in_f32(x: &Array, op: impl Fn(Array) -> mlx_rs::error::Result<Array>) -> Result<Array> {

@@ -8,6 +8,7 @@
 //! transcript too: captions that come on away from the word they carry. With the face's place (`--perception`, the
 //! perception.json `raea cut` writes): text over more than 8% of the face.
 use serde_json::{Value, json};
+use raea_core_args::flag_str;
 use raea_core_facts::{Finding, Level, finding};
 use std::process::Command;
 
@@ -29,26 +30,12 @@ pub mod read;
 use read::Probe;
 /// the flashing screen (WCAG 2.3.1): a pure measure of the decoded pixels flashing.rs feeds it
 pub mod flash;
-pub mod hook;
-/// what the person sent from the raea app, handed to the agent
-pub mod inbox;
-/// the Stop gate for a `make` job (docs/goal.feature MK2)
-pub mod make;
 /// `raea check-source ID ...`: the sources run.ts runs, by id (the floor, the record)
 pub mod source;
 #[cfg(test)]
 mod tests;
 
 
-/// A command's words: its arguments that are neither flags nor a flag's value (`takes`: the flags that take one).
-/// What a check checks is its first; `raea workspace` and `raea project` read theirs the same way.
-pub fn words<'a>(args: &'a [String], takes: &[&str]) -> Vec<&'a str> {
-    args.iter().enumerate().filter(|(i, a)| !a.starts_with('-') && !(*i > 0 && takes.contains(&args[i - 1].as_str()))).map(|(_, a)| a.as_str()).collect()
-}
-
-fn flag<'a>(args: &'a [String], name: &str) -> Option<&'a str> {
-    args.iter().position(|a| a == name).and_then(|i| args.get(i + 1)).map(String::as_str)
-}
 
 pub const USAGE: &str = "raea check-source floor VIDEO.mp4 [--manifest render.json] [--words W.json] [--perception P.json] [--shape 16:9|9:16|4:5|1:1] [--platform tiktok|reels|shorts] [-o floor.json]   (an export against the floor: clipped text, contrast, safe areas, freezes, flashing, cues, loudness, blotching, a placeholder brand kit; its findings errors, warns and notes)";
 
@@ -93,24 +80,24 @@ pub fn floor(args: &[String], held: &[(&'static str, f64, String)], without: &[&
 
 /// The video's issues and what passed, measured, and its frame rate.
 fn measured(args: &[String], taste: Vec<Taste>) -> R<(String, Vec<Issue>, Vec<String>, f64)> {
-    let video = words(args, &TAKES).first().map(|v| v.to_string()).ok_or(USAGE)?;
+    let video = raea_core_args::words(args, &TAKES).first().map(|v| v.to_string()).ok_or(USAGE)?;
     if !std::path::Path::new(&video).exists() {
         return Err(format!("no file at {video}\n{USAGE}"));
     }
     let probe = read::probe(&video)?;
     let (mut issues, mut passed) = (Vec::new(), Vec::new());
-    let manifest: Option<Value> = match flag(args, "--manifest") {
+    let manifest: Option<Value> = match flag_str(args, "--manifest") {
         Some(m) => Some(serde_json::from_str(&std::fs::read_to_string(m).map_err(|e| format!("{m}: {e}"))?).map_err(|e| format!("{m}: {e}"))?),
         None => None,
     };
     let fps = manifest.as_ref().and_then(|m| m["fps"].as_f64()).unwrap_or(30.0);
-    let words = flag(args, "--words").map(|p| transcript(p, fps)).transpose()?;
+    let words = flag_str(args, "--words").map(|p| transcript(p, fps)).transpose()?;
     if probe.audio {
         loudness(&video, taste_of(&taste, "loudness"), &mut issues, &mut passed)?;
         sound(&video, words.as_deref(), &mut issues, &mut passed)?;
     }
     picture_rules(&video, &probe, taste_of(&taste, "still-max"), &mut issues, &mut passed)?;
-    brand_kit(&[flag(args, "--manifest").unwrap_or(""), video.as_str()], &mut issues, &mut passed);
+    brand_kit(&[flag_str(args, "--manifest").unwrap_or(""), video.as_str()], &mut issues, &mut passed);
     // a take or a download isn't a delivery: the mix sets the delivery's level, so its own is said, not held to the target
     if cause::is_source(std::path::Path::new(&video)) {
         for i in issues.iter_mut().filter(|i| i.rule == "loudness") {
@@ -120,12 +107,12 @@ fn measured(args: &[String], taste: Vec<Taste>) -> R<(String, Vec<Issue>, Vec<St
     if let Some(manifest) = &manifest {
         let runs = text_runs(manifest);
         let (w, h) = (manifest["width"].as_f64().unwrap_or(probe.w), manifest["height"].as_f64().unwrap_or(probe.h));
-        text_rules(&runs, words.as_deref(), w, h, flag(args, "--shape"), flag(args, "--platform"), &mut issues, &mut passed);
+        text_rules(&runs, words.as_deref(), w, h, flag_str(args, "--shape"), flag_str(args, "--platform"), &mut issues, &mut passed);
         contrast(&video, &runs, w, h, &probe, &mut issues, &mut passed);
         if let Some(words) = &words {
             cues(&runs, words, &mut issues, &mut passed);
         }
-        if let Some(p) = flag(args, "--perception") {
+        if let Some(p) = flag_str(args, "--perception") {
             let faces = faces_of(&serde_json::from_str(&std::fs::read_to_string(p).map_err(|e| format!("{p}: {e}"))?).map_err(|e| format!("{p}: {e}"))?, fps);
             face_cover(&runs, &faces, &mut issues, &mut passed);
         }

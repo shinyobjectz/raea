@@ -7,6 +7,8 @@ publish = false
 description = "`raea fingerprint` (docs/fingerprint.feature FP3a): new, bootstrap, teach, score and report, heads over the index's rows, each verb in its own process"
 
 [dependencies]
+# the command line's flags
+raea-core-args = { path = "../../engine/core/args" }
 raea-io-home = { path = "../../engine/io/home" }
 # the taxonomy, evidence and heads; scoring, the sheet, which one judges a piece, diff, profiles, and where in the frame a
 # flag is (FP12a)

@@ -15,17 +15,9 @@ use crate::scene::Scene;
 pub const OFF: f32 = 0.01;
 pub const SKY_REACH: f32 = 400.0;
 
-pub fn hash(mut x: u32) -> u32 {
-    x ^= x >> 16;
-    x = x.wrapping_mul(0x7feb352d);
-    x ^= x >> 15;
-    x = x.wrapping_mul(0x846ca68b);
-    x ^ (x >> 16)
-}
-
 /// The j-th of a texel's samples in the unit square.
 pub fn sample(texel: u32, j: u32) -> (f32, f32) {
-    let h = hash(texel.wrapping_mul(2654435761).wrapping_add(0x9e3779b9));
+    let h = raea_core_ease::num::hash_u32(texel.wrapping_mul(2654435761).wrapping_add(0x9e3779b9));
     let (r0, r1) = ((h & 0xffff) as f32 / 65536.0, (h >> 16) as f32 / 65536.0);
     ((0.5 + 0.754_877_7 * j as f32 + r0).fract(), (0.5 + 0.569_840_3 * j as f32 + r1).fract())
 }

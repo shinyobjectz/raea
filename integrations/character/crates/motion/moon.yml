@@ -1,4 +1,6 @@
 id: "raea-app-motion"
 language: "rust"
-layer: "application"
-tags: [apps]
+layer: "library"
+tags: [apps, brick, public]
+# its Mac-only Cargo dependencies, which moon does not read
+dependsOn: ["raea-sys-mlx", "raea-zoo"]

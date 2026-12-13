@@ -5,6 +5,17 @@
 //! TypeRegistry; `bridge` gives TypeScript a plain headless App with any of them, and bevy_remote's method table to call
 //! into it. What a plugin needed by hand (its adapter or its calls) is a module here, named by its declaration.
 
+/// A module's `register()` (what declared.rs calls): its `install` registered under `name` for every Engine, eagerly.
+/// Unused in a build that declares none of those modules' plugins.
+#[allow(unused_macros)]
+macro_rules! registered {
+    ($name:literal) => {
+        pub fn register() {
+            raea_runtime_plugins::register(raea_runtime_plugins::Registered { name: $name, install, group: None, on_demand: false });
+        }
+    };
+}
+
 pub mod adapters;
 mod asset;
 pub mod bridge;

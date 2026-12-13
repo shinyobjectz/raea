@@ -2,7 +2,7 @@
 import type { Vec3 } from "raea/3d";
 import { B, mirrorName, captured, joint, pose, qrot, qyaw, type Pose, type Quat, type Skeleton } from "raea/character";
 import { framePose, type Clip } from "../clip";
-import { fromBase64, toBase64 } from "@raea/video/codecs";
+import { fromBase64, toBase64 } from "@raea/ui/bytes";
 import { styleOf, type StyleVector } from "../style";
 import { FLIP_STATE, FUTURE, MIRROR_STATE, MotionLibrary, NF, NS, STATE, scale, sub3 } from "./all";
 

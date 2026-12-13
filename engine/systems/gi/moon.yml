@@ -1,4 +1,4 @@
 id: "raea-sys-gi"
 language: "rust"
 layer: "library"
-tags: [systems]
+tags: [systems, brick, public]

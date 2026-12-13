@@ -1,4 +1,4 @@
 id: "tools-nobuild-catalog"
 language: "typescript"
-layer: "library"
-tags: [ts]
+layer: "application"
+tags: [ts, project, public]

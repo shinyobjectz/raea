@@ -5,7 +5,9 @@
 //! is allocated only when it's new or changed.
 
 use std::borrow::Cow;
+use std::marker::PhantomData;
 
+use serde::Deserialize;
 use serde::de::{Deserializer as _, MapAccess, SeqAccess, Visitor};
 use serde_json::value::RawValue;
 use serde_json::{Map, Value};
@@ -110,21 +112,26 @@ pub fn each_entry<'a>(obj: &'a RawValue, mut f: impl FnMut(&str, &'a RawValue)) 
 
 /// Each string of a JSON array of strings, in order
 pub fn each_str(arr: &RawValue, mut f: impl FnMut(&str)) {
-    struct V<'f, F>(&'f mut F);
-    impl<'de, 'f, F: FnMut(&str)> Visitor<'de> for V<'f, F> {
+    each_element::<Str>(arr, |k| f(&k.0));
+}
+
+/// Each element of a JSON array read as `T` (a raw value, a string), in order, up to the first that isn't one
+fn each_element<'a, T: Deserialize<'a>>(arr: &'a RawValue, mut f: impl FnMut(T)) {
+    struct V<'f, F, T>(&'f mut F, PhantomData<T>);
+    impl<'de, 'f, T: Deserialize<'de>, F: FnMut(T)> Visitor<'de> for V<'f, F, T> {
         type Value = ();
         fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
             f.write_str("an array")
         }
         fn visit_seq<A: SeqAccess<'de>>(self, mut s: A) -> Result<(), A::Error> {
-            while let Some(k) = s.next_element::<Str<'de>>()? {
-                (self.0)(&k.0);
+            while let Some(v) = s.next_element::<T>()? {
+                (self.0)(v);
             }
             Ok(())
         }
     }
     let mut d = serde_json::Deserializer::from_str(arr.get());
-    let _ = d.deserialize_seq(V(&mut f));
+    let _ = d.deserialize_seq(V(&mut f, PhantomData));
 }
 
 /// `map[k] = raw`, as merge's put does it with the parsed value; true when that changed the map. The value already
@@ -217,7 +224,7 @@ fn update_value(slot: &mut Value, raw: &RawValue) -> Option<bool> {
         b'[' => {
             let Value::Array(old) = slot else { return None };
             let (mut changed, mut n, mut ok) = (false, 0usize, true);
-            each_raw(raw, |v| {
+            each_element::<&RawValue>(raw, |v| {
                 if !ok {
                     return;
                 }
@@ -315,25 +322,6 @@ impl Iterator for JsonChars<'_> {
         }
         out
     }
-}
-
-/// Each raw element of a JSON array, in order
-fn each_raw<'a>(arr: &'a RawValue, mut f: impl FnMut(&'a RawValue)) {
-    struct V<'f, F>(&'f mut F);
-    impl<'de, 'f, F: FnMut(&'de RawValue)> Visitor<'de> for V<'f, F> {
-        type Value = ();
-        fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-            f.write_str("an array")
-        }
-        fn visit_seq<A: SeqAccess<'de>>(self, mut s: A) -> Result<(), A::Error> {
-            while let Some(v) = s.next_element::<&'de RawValue>()? {
-                (self.0)(v);
-            }
-            Ok(())
-        }
-    }
-    let mut d = serde_json::Deserializer::from_str(arr.get());
-    let _ = d.deserialize_seq(V(&mut f));
 }
 
 /// merge, with the update read in place: its props into `props` (a style object field by field), then what it unsets

@@ -5,6 +5,7 @@
 //! `max(by:)` keeps the first maximum).
 
 use serde::{Deserialize, Serialize};
+use raea_core_ease::num::round_to;
 
 mod read;
 
@@ -48,19 +49,15 @@ impl Rect {
     fn zone(&self, role: &str, face: Option<Rect>, words: Option<usize>, label: Option<String>) -> Zone {
         Zone {
             role: role.into(),
-            x: r3(self.x),
-            y: r3(self.y),
-            w: r3(self.w),
-            h: r3(self.h),
-            face: face.map(|f| Boxed { x: r3(f.x), y: r3(f.y), w: r3(f.w), h: r3(f.h) }),
+            x: round_to(self.x, 3),
+            y: round_to(self.y, 3),
+            w: round_to(self.w, 3),
+            h: round_to(self.h, 3),
+            face: face.map(|f| Boxed { x: round_to(f.x, 3), y: round_to(f.y, 3), w: round_to(f.w, 3), h: round_to(f.h, 3) }),
             words,
             label,
         }
     }
-}
-
-pub fn r3(x: f64) -> f64 {
-    (x * 1000.0).round() / 1000.0
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

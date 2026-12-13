@@ -54,6 +54,7 @@ tiny-skia = { version = "=0.12.0", default-features = false, features = ["std", 
 ttf-parser = { version = "0.25", default-features = false, features = ["std", "variable-fonts"] }
 
 [dev-dependencies]
+raea-sys-frame = { path = "../frame", features = ["test-app"] }
 # a custom widget's scene, in widgets.rs's test
 anyrender = "=0.14.0"
 bevy = { version = "=0.20.0", default-features = false, features = ["std", "default_app", "bevy_render", "bevy_core_pipeline", "bevy_log", "png", "bevy_window"] }

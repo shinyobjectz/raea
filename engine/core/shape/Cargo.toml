@@ -7,6 +7,7 @@ publish = false
 description = "3D solids: CSG expressions, signed distance fields and grown shapes built into solids, measured, placed by relations, and model files checked"
 
 [dependencies]
+raea-core-ease = { path = "../ease" }
 # CSG in pure Rust (a port of Manifold 3.5, Apache-2.0)
 manifold-rust = "0.16.0"
 # glyph outlines for text3d, from raea-core-fonts' bundled faces

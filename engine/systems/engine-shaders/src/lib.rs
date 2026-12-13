@@ -81,7 +81,7 @@ pub fn shadow(app: &mut App, edit_dir: &Path, prog: &Program) {
     if !swaps.is_empty() {
         let list: Vec<_> = swaps
             .iter()
-            .map(|(rel, t)| serde_json::json!({ "shader": rel, "fnv": format!("{:#x}", raea_sys_frame::bevy_api::fnv1a(t.as_bytes())), "project": done.contains(rel), "constants": constants.contains(rel) }))
+            .map(|(rel, t)| serde_json::json!({ "shader": rel, "fnv": format!("{:#x}", raea_core_ease::num::fnv1a(t.as_bytes())), "project": done.contains(rel), "constants": constants.contains(rel) }))
             .collect();
         raea_io_trace::event("engine_shaders", serde_json::json!({ "shaders": list }));
     }
@@ -205,7 +205,7 @@ pub fn text(rel: &str, builtin: &'static str) -> std::borrow::Cow<'static, str> 
         }
     }
     if s != builtin {
-        raea_io_trace::event("engine_shader_text", serde_json::json!({ "shader": rel, "fnv": format!("{:#x}", raea_sys_frame::bevy_api::fnv1a(s.as_bytes())) }));
+        raea_io_trace::event("engine_shader_text", serde_json::json!({ "shader": rel, "fnv": format!("{:#x}", raea_core_ease::num::fnv1a(s.as_bytes())) }));
     }
     s
 }

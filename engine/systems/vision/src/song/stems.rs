@@ -6,8 +6,6 @@
 //! cross-faded with a triangle (apply_model, shifts=0); per segment a 4096-point STFT every 1024 samples (periodic Hann,
 //! normalised, reflect padding of 1536 on the left as htdemucs._spec does), its real and imaginary parts as channels.
 
-use std::path::PathBuf;
-
 use ort::session::Session;
 use ort::value::Tensor;
 
@@ -17,10 +15,6 @@ const L: usize = 343_980;
 const NFFT: usize = 4096;
 const HOP: usize = 1024;
 const FQ: usize = NFFT / 2;
-
-pub fn model_path() -> PathBuf {
-    raea_io_home::models().join("htdemucs/htdemucs_core.onnx")
-}
 
 fn fft(re: &mut [f64], im: &mut [f64], inverse: bool) {
     let n = re.len();
@@ -147,8 +141,7 @@ pub struct Demucs(Session);
 
 impl Demucs {
     pub fn load() -> Result<Demucs, String> {
-        let s = (|| -> ort::Result<Session> { super::onnx::session("htdemucs", model_path()) })().map_err(|e| format!("htdemucs: {e}"))?;
-        Ok(Demucs(s))
+        Ok(Demucs(super::onnx::load("htdemucs", "htdemucs/htdemucs_core.onnx", "htdemucs")?))
     }
 
     /// One segment of exactly L samples per channel: the four stems, [source][channel][sample].

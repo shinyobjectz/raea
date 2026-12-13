@@ -52,13 +52,12 @@ pub struct Spec {
 impl Spec {
     /// The line's name: FNV-1a over everything that changes its samples.
     pub fn key(&self) -> String {
-        let mut h: u64 = 0xcbf29ce484222325;
+        let mut h = raea_core_ease::num::Fnv::default();
         for part in [VERSION, &self.text, &self.voice, &self.seed.to_string(), &format!("{:.4}", self.temperature)] {
-            for b in part.bytes().chain([0u8]) {
-                h = (h ^ b as u64).wrapping_mul(0x100000001b3);
-            }
+            h.write(part.as_bytes());
+            h.write(&[0]);
         }
-        format!("{h:016x}")
+        format!("{:016x}", h.finish())
     }
 }
 
@@ -446,4 +445,14 @@ fn read_cache(key: &str) -> Option<(Vec<f32>, Vec<(String, usize, usize)>)> {
     let meta: serde_json::Value = serde_json::from_slice(&std::fs::read(dir.join(format!("{key}.json"))).ok()?).ok()?;
     let sentences = meta["sentences"].as_array()?.iter().filter_map(|s| Some((s[0].as_str()?.to_string(), s[1].as_u64()? as usize, s[2].as_u64()? as usize))).collect();
     Some((bytes.chunks_exact(4).map(|c| f32::from_le_bytes(c.try_into().unwrap())).collect(), sentences))
+}
+
+#[cfg(test)]
+mod tests {
+    // a line's name is its file in the speech cache: the name the hand-folded FNV-1a gave before it was raea_core_ease::num's
+    #[test]
+    fn line_names_hold() {
+        let spec = super::Spec { text: "Hello there.".into(), voice: "alba".into(), seed: 7, temperature: 0.7 };
+        assert_eq!(spec.key(), "5fd6e2d3cd4abeba");
+    }
 }

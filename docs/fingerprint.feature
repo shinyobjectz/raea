@@ -208,8 +208,8 @@ Feature: Fingerprint: a person's or a team's sense of good work, learned on thei
         holds its out by engine and category (its grouped CV AUC 0.92)
       And it ships as an axis only at 0.85 or better held out by generator; it's a taste check ("real material only"),
         never a claim that a sound is or isn't AI-made
-      And 11-12, measured, not shipped: raea-sys-fingerprint realness.rs, a logistic head on a sound's CLAP and
-        YAMNet means (realness_on_this_machine, ignored, RAEA_REALNESS=~/.raea/evals/realness). Made: 60 SAO foley clips
+      And 11-12, measured, not shipped: a logistic head on a sound's CLAP and YAMNet means (its harness,
+        raea-sys-fingerprint's realness.rs, was deleted once this was recorded). Made: 60 SAO foley clips
         (15 categories, 4 seeds), 45 TokenSynth notes (9 timbres, C3-G4) and 40 Fish lines (two voices, $0.05).
         Recorded, each clip's source and licence kept beside it: 40 LibriSpeech test-clean speakers (CC BY 4.0), 42
         NSynth test acoustic notes in 7 families (CC BY 4.0) and 70 Clotho v2.1 evaluation clips in 14 of the 15

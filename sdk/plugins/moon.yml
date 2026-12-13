@@ -1,4 +1,4 @@
 id: "sdk-plugins"
 language: "typescript"
 layer: "library"
-tags: [ts]
+tags: [ts, brick, public]

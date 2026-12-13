@@ -6,6 +6,9 @@
 //! A size on screen becomes a distance for the active 3D camera from the part's size across (its meshes' bounds), the
 //! camera's vertical field of view and its target's height in pixels, so a level looks the same at any output size.
 //! `shadow: false` keeps a level out of the shadow maps, for a coarser level to cast its shadow.
+//!
+//! Plugin install: reads Detail, the 3D cameras and the meshes' bounds and writes VisibilityRange (PostUpdate, between
+//! TransformSystems::Propagate and VisibilitySystems::CheckVisibility). No messages, no public SystemSets.
 
 // the sun's shadows fade out at their distance rather than end in a line
 mod shadow;
@@ -351,3 +354,6 @@ mod tests {
         assert!((slack(50.0, 0.0, 120.0, 0.1) - 64.0).abs() < 1e-3);
     }
 }
+
+#[cfg(test)]
+raea_sys_frame::plugin_test!(true, raea_sys_frame::install, install);

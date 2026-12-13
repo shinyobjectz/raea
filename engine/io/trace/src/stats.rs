@@ -11,6 +11,7 @@
 //! channel chosen bare carries "1".
 
 use serde_json::{json, Value};
+use raea_core_ease::num::round_to;
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::{Mutex, RwLock};
@@ -114,13 +115,9 @@ pub fn count(name: &str, n: u64) {
 pub fn stats() -> Value {
     let g = TOTALS.lock().ok();
     let t = g.as_ref().and_then(|g| g.as_ref());
-    let passes: serde_json::Map<String, Value> = t.into_iter().flat_map(|t| t.passes.iter()).map(|(k, (n, sum, max))| (k.clone(), json!({"n": n, "mean_ms": round(sum / *n as f64), "max_ms": round(*max)}))).collect();
+    let passes: serde_json::Map<String, Value> = t.into_iter().flat_map(|t| t.passes.iter()).map(|(k, (n, sum, max))| (k.clone(), json!({"n": n, "mean_ms": round_to(sum / *n as f64, 3), "max_ms": round_to(*max, 3)}))).collect();
     let counters = t.map_or(json!({}), |t| json!(t.counters));
     json!({"chosen": chosen(), "passes": passes, "counters": counters})
-}
-
-fn round(ms: f64) -> f64 {
-    (ms * 1000.0).round() / 1000.0
 }
 
 /// The stats as a table: the passes slowest first (by mean), then the counters.

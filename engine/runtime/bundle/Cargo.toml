@@ -11,6 +11,7 @@ description = "A composition's TSX bundled into one script the engine runs, with
 modules = ["raea-native/modules"]
 
 [dependencies]
+raea-core-ease = { path = "../../core/ease" }
 # the command line's flags
 raea-core-args = { path = "../../core/args" }
 raea-io-trace = { path = "../../io/trace" }

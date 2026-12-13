@@ -29,7 +29,7 @@ pub(crate) fn timeout(rest: &mut Vec<String>) -> f64 {
 /// An entry's bundle run against a headless Blender started with the bridge (`file` opened, `rest` its sys.argv):
 /// the bundle's exit code. Blender is quit after, and killed if the run ends any other way.
 pub(crate) fn session(entry: &str, file: Option<&Path>, rest: &[String], secs: f64) -> R<i32> {
-    let (bin, _) = raea_app_tools::blender::find().ok_or("no Blender: raea setup blender finds or downloads one")?;
+    let (bin, _) = crate::blender::find().ok_or("no Blender: raea setup blender finds or downloads one")?;
     let bridge = blender_bridge::start(&bin, file, rest)?;
     *BRIDGE.lock().map_err(|e| e.to_string())? = Some((bridge.port, bridge.token.clone()));
     let out = std::env::temp_dir().join(format!("raea-blender-{}.js", std::process::id()));

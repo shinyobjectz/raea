@@ -11,6 +11,9 @@
     "./easing": "./src/easing.ts",
     "./spring": "./src/spring.ts",
     "./interpolate": "./src/interpolate.ts",
+    "./rng": "./src/rng.ts",
+    "./vec3": "./src/vec3.ts",
+    "./colour": "./src/colour.ts",
     "./animate": "./src/animate.tsx",
     "./animate.gen": "./src/animate.gen.ts"
   }

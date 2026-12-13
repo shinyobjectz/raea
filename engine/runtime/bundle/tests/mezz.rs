@@ -65,9 +65,10 @@ fn a_range_copy_is_made_reused_and_keyed() {
 
     // the picture inside the range, through the copy and from the clip alone
     let through = frame(&src, 0.8);
-    unsafe { std::env::set_var("RAEA_MEZZ", "0") };
+    // an empty cache folder: the decoder finds no copy and reads the clip itself
+    unsafe { std::env::set_var("RAEA_MEZZ_DIR", dir.join("empty")) };
     let alone = frame(&src, 0.8);
-    unsafe { std::env::remove_var("RAEA_MEZZ") };
+    unsafe { std::env::set_var("RAEA_MEZZ_DIR", dir.join("mezz")) };
     assert_eq!((through.width, through.height), (alone.width, alone.height));
     let s = raea_io_media::ssim(&through.rgba, &alone.rgba, through.width as usize, through.height as usize);
     eprintln!("copy {} ({} bytes), frame 0.8 s SSIM {s:.4}", made.display(), std::fs::metadata(&made).map(|m| m.len()).unwrap_or(0));

@@ -108,8 +108,8 @@ pub(crate) fn lights_rows(all: &[Vec<Item>], tr: &Tracks, p: &mut Program) {
         }
         // a rectangle of light: its face's size
         if kind == "rect" {
-            row.insert("width".into(), V::N(r6(n(first, "width", 1.0))));
-            row.insert("height".into(), V::N(r6(n(first, "height", 1.0))));
+            row.insert("width".into(), V::N(round_to(n(first, "width", 1.0), 6)));
+            row.insert("height".into(), V::N(round_to(n(first, "height", 1.0), 6)));
         }
         if kind == "spot" { // its cone, keyed: spotlight.rs's light_sway widens it every frame
             let outer: Vec<f64> = its.iter().map(|i| n(&i.props, "angle", std::f64::consts::FRAC_PI_3).clamp(0.0, std::f64::consts::FRAC_PI_2)).collect();
@@ -320,18 +320,18 @@ pub(crate) fn texts_rows(tr: &Tracks, names: &[String], p: &mut Program) {
         row.insert("id".into(), V::S(id.clone()));
         row.insert("spans".into(), V::S(first.get("spans").cloned().unwrap_or(Value::Array(vec![])).to_string()));
         for (prop, col, d) in [("size", "size", 0.5), ("align", "align", 0.5), ("lineHeight", "line_height", 1.2)] {
-            row.insert(col.into(), V::N(r6(n(first, prop, d))));
+            row.insert(col.into(), V::N(round_to(n(first, prop, d), 6)));
         }
         if let Some(w) = num(first, "maxWidth").filter(|w| *w > 0.0) {
-            row.insert("max_width".into(), V::N(r6(w)));
+            row.insert("max_width".into(), V::N(round_to(w, 6)));
         }
         for (prop, col) in [("roughness", "rough"), ("metalness", "metal")] {
             if let Some(v) = num(first, prop) {
-                row.insert(col.into(), V::N(r6(v)));
+                row.insert(col.into(), V::N(round_to(v, 6)));
             }
         }
         if let Some(e) = hex(first.get("emissive")).filter(|e| e != "#000000") {
-            row.extend([("emissive".into(), V::S(e)), ("emissive_k".into(), V::N(r6(emissive_power(first))))]);
+            row.extend([("emissive".into(), V::S(e)), ("emissive_k".into(), V::N(round_to(emissive_power(first), 6)))]);
         }
         for (prop, col) in [("unlit", "unlit"), ("castShadow", "shadow"), ("receiveShadow", "receive")] {
             if let Some(Value::Bool(b)) = first.get(prop) {

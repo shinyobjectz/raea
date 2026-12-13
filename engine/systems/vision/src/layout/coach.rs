@@ -3,8 +3,9 @@
 //! what Post can't fix. The inputs are Vision's face and person mask; the pixels are read where they're asked for.
 
 use serde::{Deserialize, Serialize};
+use raea_core_ease::num::round_to;
 
-use super::layout::{Boxed, Rect, r3};
+use super::layout::{Boxed, Rect};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
@@ -52,12 +53,12 @@ pub fn coach(i: &Inputs, iso: f32, field_of_view: f32, pixel: Option<&dyn Fn(usi
     let mut out = Coach { aspect: ww as f64 / hh.max(1) as f64, ..Default::default() };
     if field_of_view > 0.0 {
         let fov = field_of_view as f64;
-        out.field_of_view = Some(r3(fov));
+        out.field_of_view = Some(round_to(fov, 3));
         out.lens = Some(if fov > 90.0 { "ultra wide" } else if fov > 60.0 { "wide" } else if fov > 40.0 { "normal" } else { "tele" }.into());
     }
     let Some(f) = i.face else { return out };
-    out.face = Some(Boxed { x: r3(f.x), y: r3(f.y), w: r3(f.w), h: r3(f.h) });
-    out.eye_line = Some(r3(f.y + 0.45 * f.h));
+    out.face = Some(Boxed { x: round_to(f.x, 3), y: round_to(f.y, 3), w: round_to(f.w, 3), h: round_to(f.h, 3) });
+    out.eye_line = Some(round_to(f.y + 0.45 * f.h, 3));
 
     let mask_at = |x: f64, y: f64| -> bool {
         if i.mask.is_empty() {
@@ -159,10 +160,10 @@ pub fn coach(i: &Inputs, iso: f32, field_of_view: f32, pixel: Option<&dyn Fn(usi
     if out.warning.is_none() && out.field_of_view.is_some_and(|fov| fov > 60.0) && f.w > 0.55 {
         out.warning = Some("Too close for this lens: step back, or zoom in to about 2×".into());
     }
-    out.face_level = Some(r3(face));
-    out.backlit_stops = backlit.map(r3);
-    out.key_fill_stops = Some(r3(key_fill));
-    out.mixed = Some(r3(mixed));
+    out.face_level = Some(round_to(face, 3));
+    out.backlit_stops = backlit.map(|x| round_to(x, 3));
+    out.key_fill_stops = Some(round_to(key_fill, 3));
+    out.mixed = Some(round_to(mixed, 3));
     out
 }
 

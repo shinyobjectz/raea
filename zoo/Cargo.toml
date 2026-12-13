@@ -20,6 +20,7 @@ name = "ml"
 required-features = ["ml"]
 
 [dependencies]
+raea-core-ease = { path = "../engine/core/ease" }
 raea-io-home = { path = "../engine/io/home" }
 serde_json = "1"
 dunce = { version = "1", optional = true }

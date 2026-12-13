@@ -75,6 +75,3 @@ pub fn split<'a>(class: &'a str, s: &State) -> Option<(&'a str, u64, bool)> {
     }
     Some((util, key, holds))
 }
-
-/// The variants this maps, for the README's table.
-pub const MAPPED: [&str; 12] = ["hover", "focus", "focus-visible", "active", "enabled", "disabled", "sm", "md", "lg", "xl", "2xl", "dark"];

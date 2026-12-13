@@ -79,8 +79,7 @@ pub fn loudness(path: &Path, from: Option<f64>, to: Option<f64>) -> R<Value> {
         return Err(format!("{}: no sound in that stretch", path.display()));
     }
     let (mean, max) = levels(&a);
-    let r1 = |x: f64| (x * 10.0).round() / 10.0;
-    Ok(json!({"file": path, "lufs": r1(raea_io_media::audio::lufs(&a)), "mean_db": r1(mean), "max_db": r1(max), "true_peak_db": r1(raea_io_media::audio::true_peak_db(&a)), "seconds": round3(a.duration())}))
+    Ok(json!({"file": path, "lufs": round_to(raea_io_media::audio::lufs(&a), 1), "mean_db": round_to(mean, 1), "max_db": round_to(max, 1), "true_peak_db": round_to(raea_io_media::audio::true_peak_db(&a), 1), "seconds": round_to(a.duration(), 3)}))
 }
 
 // ---- measures over frames

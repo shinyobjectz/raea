@@ -36,7 +36,7 @@ pub fn analyse(x: &[f32], spect: &[[f32; MELS]], beats: &[f64], downs: &[f64], m
     let duration = x.len() as f64 / SR;
     let n = beats.len();
     if n < 8 {
-        return json!({"version": 1, "duration": r3(duration), "tempo": null, "beatsPerBar": 4, "beats": beats, "downbeats": downs,
+        return json!({"version": 1, "duration": round_to(duration, 3), "tempo": null, "beatsPerBar": 4, "beats": beats, "downbeats": downs,
             "features": {}, "sections": [], "events": [], "bars": [], "note": "too few beats for a map"});
     }
     let mut gaps: Vec<f64> = beats.windows(2).map(|w| w[1] - w[0]).collect();
@@ -139,7 +139,7 @@ pub fn analyse(x: &[f32], spect: &[[f32; MELS]], beats: &[f64], downs: &[f64], m
     }
     cuts.sort_by_key(|c| c.0);
     let nmax = nov.iter().copied().fold(1e-9, f64::max);
-    let boundaries: Vec<Value> = cuts.iter().map(|(i, v)| json!({"time": r3(beats[*i]), "beat": i, "bar": bar_of(*i), "strength": r3(v / nmax)})).collect();
+    let boundaries: Vec<Value> = cuts.iter().map(|(i, v)| json!({"time": round_to(beats[*i], 3), "beat": i, "bar": bar_of(*i), "strength": round_to(v / nmax, 3)})).collect();
 
     // a section's start beat: a marker snaps to the nearest downbeat within half a bar, else the nearest beat
     let snap_start = |t: f64| -> usize {
@@ -215,7 +215,7 @@ pub fn analyse(x: &[f32], spect: &[[f32; MELS]], beats: &[f64], downs: &[f64], m
         let half = if beats[i] <= t && i + 1 < n { (beats[i] + beats[i + 1]) / 2.0 } else if i > 0 { (beats[i - 1] + beats[i]) / 2.0 } else { beats[i] };
         if (half - t).abs() < (beats[i] - t).abs() { half } else { beats[i] }
     };
-    let hit_json = |t: f64, v: f64| json!({"time": r3(snap(t)), "at": r3(t), "strength": r3((v / flux_hi).min(1.0))});
+    let hit_json = |t: f64, v: f64| json!({"time": round_to(snap(t), 3), "at": round_to(t, 3), "strength": round_to((v / flux_hi).min(1.0), 3)});
 
     // stops: the full beat drops out (the low end, kick and bass, gone; the energy down) for one to eight beats and
     // comes back, leaving sparse hits
@@ -356,9 +356,9 @@ pub fn analyse(x: &[f32], spect: &[[f32; MELS]], beats: &[f64], downs: &[f64], m
     kept.sort_by_key(|d| d.0);
     let drops = kept;
     for &(s, e, rise) in &builds {
-        let into = drops.iter().find(|d| d.0 >= e && d.0 <= e + 2 * bpb).map(|d| r3(beats[d.0]));
-        events.push(json!({"kind": "build", "time": r3(beats[s]), "end": r3(time(e)), "beat": s, "bar": bar_of(s), "beats": e - s,
-            "strength": r3(rise.min(1.0)), "into": into}));
+        let into = drops.iter().find(|d| d.0 >= e && d.0 <= e + 2 * bpb).map(|d| round_to(beats[d.0], 3));
+        events.push(json!({"kind": "build", "time": round_to(beats[s], 3), "end": round_to(time(e), 3), "beat": s, "bar": bar_of(s), "beats": e - s,
+            "strength": round_to(rise.min(1.0), 3), "into": into}));
     }
     for &(s, e, depth) in &stops {
         let mut hits: Vec<Value> = Vec::new();
@@ -375,17 +375,17 @@ pub fn analyse(x: &[f32], spect: &[[f32; MELS]], beats: &[f64], downs: &[f64], m
                 }
             }
         }
-        let into = drops.iter().find(|d| d.0 == e || d.0 == e + 1).map(|d| r3(beats[d.0]));
-        events.push(json!({"kind": "stop", "time": r3(time(s)), "end": r3(time(e)), "beat": s, "bar": bar_of(s), "beats": e - s,
-            "strength": r3(depth.min(1.0)), "into": into, "hits": hits}));
+        let into = drops.iter().find(|d| d.0 == e || d.0 == e + 1).map(|d| round_to(beats[d.0], 3));
+        events.push(json!({"kind": "stop", "time": round_to(time(s), 3), "end": round_to(time(e), 3), "beat": s, "bar": bar_of(s), "beats": e - s,
+            "strength": round_to(depth.min(1.0), 3), "into": into, "hits": hits}));
     }
     for &(p, score, jump) in &drops {
         let after_stop = stops.iter().any(|s| s.1 == p || s.1 + 1 == p);
         let after_build = builds.iter().any(|b| b.1 <= p && b.1 + 2 * bpb >= p);
         // it holds when the bar after stays up; a drop that doesn't is one hit and then the band cuts
         let holds = jump > -0.05 && stops.iter().all(|s| s.0 > p + 1 || s.1 <= p);
-        events.push(json!({"kind": "drop", "time": r3(beats[p]), "beat": p, "bar": bar_of(p), "strength": r3(score.min(1.0)),
-            "rise": r3(jump), "holds": holds, "afterStop": after_stop, "afterBuild": after_build, "gapBefore": gap_before(p) > 0.5}));
+        events.push(json!({"kind": "drop", "time": round_to(beats[p], 3), "beat": p, "bar": bar_of(p), "strength": round_to(score.min(1.0), 3),
+            "rise": round_to(jump, 3), "holds": holds, "afterStop": after_stop, "afterBuild": after_build, "gapBefore": gap_before(p) > 0.5}));
     }
 
     // dips and breaks: a fall on a downbeat that holds two bars or more
@@ -420,7 +420,7 @@ pub fn analyse(x: &[f32], spect: &[[f32; MELS]], beats: &[f64], downs: &[f64], m
         }
         let e = e.min(next).min(n);
         let kind = if after < 0.35 { "break" } else { "dip" };
-        events.push(json!({"kind": kind, "time": r3(beats[p]), "end": r3(time(e)), "beat": p, "bar": bar_of(p), "beats": e - p, "strength": r3(fall.min(1.0))}));
+        events.push(json!({"kind": kind, "time": round_to(beats[p], 3), "end": round_to(time(e), 3), "beat": p, "bar": bar_of(p), "beats": e - p, "strength": round_to(fall.min(1.0), 3)}));
     }
 
     // hits: accents that break the groove (a stab, a crash, a fill's last hit): an onset well over the same place in
@@ -458,7 +458,7 @@ pub fn analyse(x: &[f32], spect: &[[f32; MELS]], beats: &[f64], downs: &[f64], m
         h["kind"] = json!("hit");
         h["beat"] = json!(i);
         h["bar"] = json!(bar_of(i));
-        h["over"] = json!(r3(over));
+        h["over"] = json!(round_to(over, 3));
         events.push(h);
     }
     events.sort_by(|a, c| a["time"].as_f64().unwrap_or(0.0).total_cmp(&c["time"].as_f64().unwrap_or(0.0)));
@@ -478,18 +478,18 @@ pub fn analyse(x: &[f32], spect: &[[f32; MELS]], beats: &[f64], downs: &[f64], m
         }
     }
 
-    let q = |v: &[f64]| v.iter().map(|x| r3(*x)).collect::<Vec<_>>();
+    let q = |v: &[f64]| v.iter().map(|x| round_to(*x, 3)).collect::<Vec<_>>();
     json!({
         "version": 1,
-        "duration": r3(duration),
-        "tempo": (tempo * 100.0).round() / 100.0,
+        "duration": round_to(duration, 3),
+        "tempo": round_to(tempo, 2),
         "beatsPerBar": bpb,
         "beats": q(beats),
-        "downbeats": down_i.iter().map(|i| r3(beats[*i])).collect::<Vec<_>>(),
+        "downbeats": down_i.iter().map(|i| round_to(beats[*i], 3)).collect::<Vec<_>>(),
         "features": {"loudness": q(&b.loud), "onsets": q(&b.onsets), "brightness": q(&b.bright), "low": q(&b.low), "high": q(&b.high), "energy": q(&b.energy)},
-        "bars": bars.iter().map(|bar| json!({"time": r3(beats[bar.0]), "beat": bar.0, "beats": bar.1 - bar.0, "energy": r3(bar.2), "cuts": bar.4})).collect::<Vec<_>>(),
-        "sections": sections.iter().map(|s| json!({"name": s.2.clone().unwrap_or_else(|| s.4.to_string()), "level": s.4, "time": r3(time(s.0)), "end": r3(time(s.1)),
-            "beat": s.0, "bar": bar_of(s.0), "energy": r3(s.3), "cuts": s.5})).collect::<Vec<_>>(),
+        "bars": bars.iter().map(|bar| json!({"time": round_to(beats[bar.0], 3), "beat": bar.0, "beats": bar.1 - bar.0, "energy": round_to(bar.2, 3), "cuts": bar.4})).collect::<Vec<_>>(),
+        "sections": sections.iter().map(|s| json!({"name": s.2.clone().unwrap_or_else(|| s.4.to_string()), "level": s.4, "time": round_to(time(s.0), 3), "end": round_to(time(s.1), 3),
+            "beat": s.0, "bar": bar_of(s.0), "energy": round_to(s.3, 3), "cuts": s.5})).collect::<Vec<_>>(),
         "sectionsFrom": if marks.is_empty() { "novelty" } else { "markers" },
         "boundaries": boundaries,
         "events": events,

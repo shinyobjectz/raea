@@ -15,6 +15,7 @@
 // on the machine, so `poll()` is for display only. A Core ML model (`provider: "coreml"`) isn't bit-exact across runs
 // or machines: its `deterministic` is false and its results are for display only (effects, never game state).
 
+import { fromBase64, toBase64 } from "@raea/ui/bytes";
 import { native } from "@raea/app/native";
 
 export type TensorType = "float32" | "float64" | "float16" | "int64" | "int32" | "int16" | "int8" | "uint8" | "uint16" | "uint32" | "uint64" | "bool";
@@ -78,54 +79,17 @@ export function numbers(t: Tensor): number[] {
   return Array.from(t.data as ArrayLike<number | bigint>, (x) => Number(x));
 }
 
-// base64, both ways (tensors cross to Rust as their bytes)
-const B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-const UNB64 = new Uint8Array(128);
-for (let i = 0; i < 64; i++) UNB64[B64.charCodeAt(i)] = i;
-
-function encode(b: Uint8Array): string {
-  let out = "";
-  const parts: string[] = [];
-  let i = 0;
-  for (; i + 2 < b.length; i += 3) {
-    const n = (b[i] << 16) | (b[i + 1] << 8) | b[i + 2];
-    out += B64[n >> 18] + B64[(n >> 12) & 63] + B64[(n >> 6) & 63] + B64[n & 63];
-    if (out.length > 8192) {
-      parts.push(out);
-      out = "";
-    }
-  }
-  if (i < b.length) {
-    const n = (b[i] << 16) | ((i + 1 < b.length ? b[i + 1] : 0) << 8);
-    out += B64[n >> 18] + B64[(n >> 12) & 63] + (i + 1 < b.length ? B64[(n >> 6) & 63] : "=") + "=";
-  }
-  parts.push(out);
-  return parts.join("");
-}
-
-function decode(s: string): Uint8Array {
-  const pad = s.endsWith("==") ? 2 : s.endsWith("=") ? 1 : 0;
-  const out = new Uint8Array((s.length / 4) * 3 - pad);
-  let o = 0;
-  for (let i = 0; i < s.length; i += 4) {
-    const n = (UNB64[s.charCodeAt(i)] << 18) | (UNB64[s.charCodeAt(i + 1)] << 12) | (UNB64[s.charCodeAt(i + 2)] << 6) | UNB64[s.charCodeAt(i + 3)];
-    if (o < out.length) out[o++] = n >> 16;
-    if (o < out.length) out[o++] = (n >> 8) & 255;
-    if (o < out.length) out[o++] = n & 255;
-  }
-  return out;
-}
-
+/** a tensor as it crosses to Rust: its bytes in base64 */
 type Wire = { type: string; shape: number[]; data: string };
 
 function toWire(t: Tensor): Wire {
   const d = t.data;
-  return { type: t.type, shape: t.shape, data: encode(new Uint8Array(d.buffer, d.byteOffset, d.byteLength)) };
+  return { type: t.type, shape: t.shape, data: toBase64(new Uint8Array(d.buffer, d.byteOffset, d.byteLength)) };
 }
 
 function fromWire(w: Wire): Tensor {
   const t = w.type as TensorType;
-  const bytes = decode(w.data);
+  const bytes = fromBase64(w.data);
   const C = CTOR[t] ?? Uint8Array;
   return { type: t, shape: w.shape, data: new C(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer) };
 }

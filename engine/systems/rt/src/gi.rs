@@ -9,8 +9,8 @@
 //! The probes' rays read the world cache where they hit (cache.rs, LT3), which runs first each frame.
 //! RAEA_GI_STATS=FILE: the timed frames' GPU milliseconds, the cache's passes and the probes' apart (each pass's own
 //! timestamps), and the cache's live cells, written there once a second.
-//! RAEA_GI_SHOW=volume: the probes light the scene through Bevy's irradiance volume (see `install`). Unset, nothing
-//! changes.
+//! RAEA_GI_SHOW=volume: the probes also light the scene through Bevy's irradiance volume (see `install`). Unset, the
+//! light reaches the frame through raea-sys-gi's screen probes alone.
 
 use std::sync::atomic::Ordering;
 
@@ -118,8 +118,6 @@ pub fn install(app: &mut App) {
     // hook's own), so on the Mac the pipeline fails to build (11-17, Berlin). The deferred lighting pass (D4) has room.
     if std::env::var("RAEA_GI_SHOW").as_deref() == Ok("volume") {
         app.world_mut().spawn((Name::new("raea gi"), LightProbe::default(), IrradianceVolume { voxels: voxels.clone(), intensity: 1.0, affects_lightmapped_meshes: false }, Transform::from_scale(res.as_vec3() * spacing)));
-    } else {
-        eprintln!("raea gi: effect dropped (gi-not-shown): the probes are traced and timed but light nothing; Bevy's irradiance volume would take a 17th fragment sampler on Metal (RAEA_GI_SHOW=volume tries it)");
     }
     app.insert_resource(Grid { center: Vec3::ZERO, eye: Vec3::ZERO, spacing, res, voxels, sky: None, sun: Vec4::ZERO, sun_light: Vec3::ZERO, lamps: Vec::new() })
         .add_plugins((ExtractResourcePlugin::<Grid>::default(), bevy::render::extract_component::ExtractComponentPlugin::<Traced>::default()))

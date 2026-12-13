@@ -1,5 +1,5 @@
 #!/bin/bash
-# The WPT reftest subset's tests (tools/bench/wpt/run.sh), pinned: web-platform-tests at one commit, only the areas run and
+# The WPT reftest subset's tests (`ui-parity wpt`, sdk/ui/parity/src/wpt.rs), pinned: web-platform-tests at one commit, only the areas run and
 # what their pages load (fonts/, the css support folders, resources/), fetched once into
 # ~/Library/Caches/raea/wpt/<commit>/ and its path printed. Bumping the pin is a change here, and the pass rates move
 # with it.

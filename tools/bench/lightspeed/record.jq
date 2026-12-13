@@ -1,6 +1,6 @@
-# One gate's result as a JSON line, with the key numbers read from its log (tools/bench/ci.sh runs this after each gate):
+# One gate's result as a JSON line, with the key numbers read from its log (quality.sh runs this after each gate):
 #   jq -nc --arg gate GATE --arg status STATUS --arg secs SECONDS --arg log LOG --rawfile text LOG|/dev/null \
-#     -f tools/bench/ci/record.jq          (env: CI_DATE, CI_COMMIT, CI_TIER, CI_LOAD_START, CI_LOAD_END, CI_QUIET, RETRY)
+#     -f tools/bench/lightspeed/record.jq   (env: CI_DATE, CI_COMMIT, CI_TIER, CI_LOAD_START, CI_LOAD_END, CI_QUIET, RETRY)
 # STATUS is PASS, FAIL, FLAKY or SKIP. The numbers are whatever the gate's PASS/FAIL lines carry (frame time p99s,
 # SSIMs, loudness, failing counts, test counts); "lines" keeps those lines verbatim.
 # (jq's regexes are Oniguruma's Ruby syntax: ^ and $ match at every line, and . never crosses a newline.)

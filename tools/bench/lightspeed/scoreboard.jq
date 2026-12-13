@@ -1,13 +1,9 @@
 # lightspeed's scoreboard (docs/lightspeed.feature, L0): every row's newest value, its target, the gap and the trend.
-# tools/bench/scoreboard.sh runs it:
-#   jq -nr -L tools/bench/lightspeed --rawfile results R --rawfile ci C --argjson behind B --arg json 0|1 \
-#     -f tools/bench/lightspeed/scoreboard.jq
-# R: ~/Library/Logs/raea/lightspeed/results.jsonl; C: ~/Library/Logs/raea/ci/history.jsonl
-# ({file, rows}, or null); B: {commit: commits HEAD is past it} for the CI rows' commits. Sources, newest first:
+# tools/bench/lightspeed/scoreboard.sh runs it:
+#   jq -nr -L tools/bench/lightspeed --rawfile results R --arg json 0|1 -f tools/bench/lightspeed/scoreboard.jq
+# R: ~/Library/Logs/raea/lightspeed/results.jsonl. Sources, newest first:
 #   results.jsonl   the lightspeed harnesses (tools/bench/lightspeed/*.sh): each row's newest value, marked "under load N" when
-#                   the machine was busy, with its newest quiet value beside it (tools/bench/ci.sh's nightly quiet pass)
-#   history.jsonl   tools/bench/ci.sh's gates (Q1, Q2, Q4, T3): quiet results only, marked STALE more than 10 commits behind
-#                   HEAD; quality.sh's newer quiet run of the same gate on this tree wins
+#                   the machine was busy, with its newest quiet value beside it
 #   carried         the value in lightspeed.feature, for a row no harness could measure yet (the phone locked, say),
 #                   marked as carried
 # Rows are ranked by gap weighted by how much a person feels them (feel 4, throughput 3, resources 2, quality 1); a row
@@ -85,39 +81,7 @@ def gap($row):
     | .best[$r.row] = $r
     | if $r.quiet then .quiet[$r.row] = $r else . end)) as $s
 | ($s.best | map_values(. + {src: ((.harness // "") | split("/") | last)})) as $rows0
-# CI's gates: quiet results only (a gate timed on a busy machine says nothing about the code), the newest a gate
-| (reduce ($ci | lines)[] as $r ({}; if $r.quiet != false then .[$r.gate] = $r else . end)) as $latest
-| ({}
-   | ($latest.timelines) as $tl
-   | if $tl and (($tl.numbers // {}) | length) > 0 then
-       ($tl.numbers.titles.bake_ms) as $bake | ($tl.numbers.titles_edited.incremental.ms) as $inc
-       | if $bake != null and $inc != null then
-           .T3 = {value: "\($bake | pystr) / \($inc | pystr)", unit: "ms (titles; CI)", n: [$bake, $inc], date: $tl.date,
-                  commit: $tl.commit[:9], quiet: $tl.quiet, src: "ci timelines"} else . end
-     else . end
-   | ([("replay", "timelines") as $g | $latest[$g] | select(. and ((.numbers // {}) | length) > 0) as $r
-       | $r.numbers | to_entries[] | select((.value | type) == "object" and (.value | has("worst_ssim")))
-       | [.value.worst_ssim, "\($g):\(.key)", $r]]) as $ss
-   | if ($ss | length) > 0 then ($ss | min_by(.[0:2])) as $w
-       | .Q1 = {value: "\($w[0] | fixed(6)) (\($w[1]))", unit: "worst SSIM over CI's replay and timelines", n: $w[0],
-                date: $w[2].date, commit: $w[2].commit[:9], quiet: $w[2].quiet, src: "ci"} else . end
-   | ([$latest | to_entries[] | select(.key | startswith("parity:")) | .value]) as $par
-   | if ($par | length) > 0 then
-       ([$par[] | .numbers.exact // 0] | add) as $e | ([$par[] | .numbers.ok // 0] | add) as $o | ([$par[] | .numbers.fail // 0] | add) as $f
-       | .Q2 = {value: "\($e) / \($o) / \($f)", unit: "exact / ok / fail (\([$par[].gate] | sort | join(", ")))",
-                n: ($e / ([$e + $o + $f, 1] | max)), date: ([$par[].date] | max), commit: $par[-1].commit[:9],
-                quiet: (all($par[]; .quiet)), src: "ci"} else . end
-   | ($latest.audio) as $a
-   | if $a then ($a.numbers // {}) as $n
-       | .Q4 = {value: "\($a.status) (pong live \($n.pong.live_lufs | pystr) / render \($n.pong.render_lufs | pystr) LUFS, clicks \($n.tones.live_clicks | pystr))",
-                unit: "CI audio gate", n: (if $a.status == "PASS" then 1.0 else 0.5 end), date: $a.date, commit: $a.commit[:9],
-                quiet: $a.quiet, src: "ci"} else . end) as $from_ci
-| (reduce ($from_ci | to_entries[]) as $e ($rows0;
-    .[$e.key] as $mine
-    | if $mine and $mine.quiet and (($mine.date // "") >= (($e.value.date // "")[:19])) then .  # quality.sh measured it on this tree since
-      else ($behind[$e.value.commit // ""]) as $b
-        | .[$e.key] = ($e.value | if $b != null and $b > 10 then .stale = $b else . end) end)) as $rows1
-| (reduce (CARRIED | to_entries[]) as $c ($rows1;
+| (reduce (CARRIED | to_entries[]) as $c ($rows0;
     if has($c.key) then . else .[$c.key] = {value: $c.value[0], unit: "", quiet: true, src: "carried: \($c.value[1])", carried: true, date: "", commit: ""} end)) as $rows
 | [ROWS[] as [$row, $title, $target] | $rows[$row] as $r
    | if $r == null then {score: 0, row: $row, title: $title, value: "UNMEASURED", target: $target, gap: "", notes: ""}
@@ -128,7 +92,6 @@ def gap($row):
              ($s.quiet[$row] | select(.) | "(quiet \(.value | show), \(.date[:10]))")
            else empty end),
           (if $r.carried then "CARRIED" else empty end),
-          (if $r.stale then "STALE (\($r.stale) commits behind HEAD)" else empty end),
           (if $s.prev[$row] then ($s.prev[$row] | gap($row)) as $g0
              | if $g and $g0 and $g > $g0 * 1.1 then "REGRESSED (was \($s.prev[$row].value | show))"
                elif $g and $g0 and $g < $g0 / 1.1 then "improved (was \($s.prev[$row].value | show))" else empty end

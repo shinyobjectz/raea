@@ -15,5 +15,5 @@ bash export.sh --runs $runs || status=1
 bash quality.sh || status=1
 bash gpumem.sh || status=1
 bash energy.sh --seconds 30 || status=1
-bash ../scoreboard.sh
+bash scoreboard.sh
 exit $status

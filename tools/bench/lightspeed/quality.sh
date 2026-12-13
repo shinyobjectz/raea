@@ -1,10 +1,9 @@
 #!/bin/bash
-# The rows CI's gates answer, measured on this tree and quiet (docs/lightspeed.feature): Q1, Q4, T3.
+# The quality rows, measured on this tree and quiet (docs/lightspeed.feature): Q1, Q4, T3.
 #
 #   tools/bench/lightspeed/quality.sh [--only replay,timelines,audio]
 #
-# CI's history can be many commits old or taken on a busy machine; this runs the same gates on HEAD's build, each in its
-# own turn at the lock, and reads their numbers with CI's own parser (tools/bench/ci/record.jq):
+# Runs each gate on HEAD's build, each in its own turn at the lock, and reads their numbers with record.jq:
 #   replay     sdk/react/bench/games/replay.sh: pong and platformer played with logged input, frames against renders
 #   timelines  sdk/react/bench/timelines/check.sh titles: render = baked play (SSIM), bake ms, incremental re-bake ms (T3)
 #   audio      sdk/react/bench/games/audio.sh: tap = bounce, loudness and true peak, clicks (Q4)
@@ -45,7 +44,7 @@ gate() {
   status=PASS; [ $rc = 0 ] || status=FAIL
   CI_DATE=$(date +%Y-%m-%dT%H:%M:%S) CI_COMMIT="" CI_TIER=lightspeed \
     jq -nc --arg gate "$name" --arg status $status --arg secs "$secs" --arg log "$log" --rawfile text "$log" \
-      -f "$ROOT/tools/bench/ci/record.jq" > "$TMP/$name.rec"
+      -f "$ROOT/tools/bench/lightspeed/record.jq" > "$TMP/$name.rec"
   jq -c --arg s "$ST_START" --arg e "$ST_END" --argjson q "$ST_QUIET" --argjson o "$ST_OTHERS" \
     '{status, numbers: (.numbers // {}), lines: (.lines // []), st: {start: $s, end: $e, quiet: $q, others: $o}}' "$TMP/$name.rec" > "$TMP/$name.json"
   say "$name: $status  $(jq -r '.lines[:4] | join(" | ")' "$TMP/$name.json")"

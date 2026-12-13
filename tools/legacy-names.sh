@@ -122,6 +122,8 @@ NAMES=(
   # what nothing reached in the engine's Rust (12-13, rust-sweep): the legacy app's asks of a live page, an unset fallback, an unrun ci verb
   '(Live::(changed|clips)|HostCalls::otherwise|raea ci rgba-diff)\b => nothing: no caller was left (raea-page-host'"'"'s live stage draws whenever it steps; an app registers each call with HostCalls::on; raea ci patches samples a frame'"'"'s colours)'
   '(["'"'"'`]raea/(ui|feathers)["'"'"'`]|@raea/render/feathers|sdk/raea/src/(ui|feathers)\.ts|bevy3d/(ui(-[a-z-]+)?\.tsx?|feathers/)) => nothing: Bevy UI and Feathers authoring is gone (cut 12-13: nothing imported it); a page is HTML and CSS drawn by the page runtime, and Bevy'"'"'s own Text2d (with its TextSpan) is raea/sprite'"'"'s'
+  # the bench's old pointers (A-KEY-25): the lightspeed scoreboard sits beside its harnesses, and the 10-27 solids prototype is gone
+  'tools/bench/(scoreboard\.sh|ci/record\.jq|solids/proto) => tools/bench/lightspeed/scoreboard.sh and record.jq; nothing for the solids prototype (raea/render'"'"'s solid.ts is the SDK'"'"'s solids)'
   # sdk/raea's leftovers beside their newer copies (the old-code sweep): the hand-written coverage matrix, the copy of --layout feature's output, and the generator's first runs
   'sdk/raea/(docs/bevy-coverage\.md|bench/feature-layout|bench/bevy-plugins/generated) => docs/sdk-coverage.md (tools/sdk-coverage makes it) for what of Bevy the SDK reaches; raea init --layout feature for that layout; sdk/render/src/bevy-own.gen.tsx and sdk/plugins/src for generated wrappers'
   '(BLITZ_E2E|VITE_RAEA_WEB)\b => nothing: the raea app'"'"'s e2e window bundle (its specs went 11-23) and its web build (app.raea.io, 11-08) are gone; the iPad'"'"'s page is VITE_RAEA_DEVICE'

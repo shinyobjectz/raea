@@ -62,7 +62,7 @@ env-read	654
 swallowed-error	928
 sleep	153
 disabled-test	21
-type-escape	271
+type-escape	269
 dated-comment	576
 # Raised by 625 (pass-camera): a frame pass knows the camera (view_position, world_position, scenePosition), and the realistic preset's ambient occlusion is raea's own GTAO passes (builtin.rs, ssao.wgsl, ssao_denoise.wgsl) with their test and guide.
 # hand-written-lines -200 (traced-ao-out): traced AO (rt traced_ao.rs, .wesl) and the light check's traced-ao path are gone.
@@ -88,4 +88,5 @@ dated-comment	576
 # Raised by B083 (+226, 94 of them its test): a box's Gemini agent (the Antigravity CLI 1.5.29 since the registry moved it) is started on its run's own home and signed in there, its sign-in is its terminal login, and every agent is installed as sdk/cloud/server/agents.pin.json pins it.
 # hand-written-lines -44 (sweep-sdk-raea): sdk/raea's leftovers beside their newer copies are gone (the hand-written coverage matrix, A-S11-5; the copy of --layout feature's output; the generator's first runs in bench/bevy-plugins/generated), with one legacy-name row in.
 # Lowered by 125 lines (rust-sweep-1): what nothing reached in the engine's Rust once the legacy app was gone: Live's changed and clips (void's shell and dock asked them), HostCalls' otherwise fallback (nothing set one), raea-sys-k's dispatch (its callers call dispatch_ts) and `raea ci rgba-diff` (no harness ran it).
-hand-written-lines	420359
+# Lowered by 583 lines and 2 type escapes (sweep-tools-bench): the 10-27 solids prototype nothing ran (tools/bench/solids) is gone, and the lightspeed scoreboard reads no CI history the deleted tools/bench/ci.sh wrote (A-KEY-25).
+hand-written-lines	419776

@@ -120,7 +120,7 @@ trap cleanup_turn EXIT
 # ST_QUIET (under QUIET at both ends and no other agent's busy job seen). The user, 2026-10-18: nobody waits for a quiet
 # machine; a row is marked with the load it was measured under, and levers are judged by paired A/Bs and by counts (CPU
 # time, allocations, frames), which hold under load. So by default there's no wait and no lock. RAEA_LIGHTSPEED_QUIET=1
-# (the nightly pass in tools/bench/ci.sh) waits up to WAIT_S (600) for a quiet machine and takes the shared lock;
+# (a quiet pass) waits up to WAIT_S (600) for a quiet machine and takes the shared lock;
 # RAEA_LIGHTSPEED_LOCK=1 takes the lock alone (a short paired A/B).
 turn_begin() {
   TURN_NAME=$1

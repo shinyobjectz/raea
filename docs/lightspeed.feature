@@ -13,7 +13,7 @@ Feature: Lightspeed: raea as fast as anything could be, with the best quality, m
 
   Rule: The loop (how lightspeed works this file)
     Scenario: One turn of the loop
-      Given the scoreboard below and tools/bench/ci.sh's history (~/Library/Logs/raea/ci/history.jsonl)
+      Given the scoreboard below (tools/bench/lightspeed/scoreboard.sh, from the harnesses' results)
       When lightspeed starts a turn
       Then it picks the row whose value is furthest from its target, weighted by how much a person feels it: feel >
         throughput > resources > quality polish
@@ -23,8 +23,7 @@ Feature: Lightspeed: raea as fast as anything could be, with the best quality, m
       And it measures before and after under whatever load the machine has, never waiting for a quiet one (the user,
         2026-10-18: "we are still waiting way too long"): a lever is judged by a paired, interleaved A/B in one go, or
         by counts that hold under load (CPU time, instructions, allocations, frames, timeouts), and a row is marked
-        "under load N". tools/bench/ci.sh's nightly pass (03:00, RAEA_LIGHTSPEED_QUIET=1) re-measures every row quietly and
-        the scoreboard shows that value beside the day's
+        "under load N"; a row's newest quiet value is shown beside the day's
       And it makes the structural change, checks the quality rows didn't move (render = play, parity, audio exact),
         and commits only its own changes: a private index from HEAD plus its exact edits, compile-checked in a scratch
         worktree (cargo check --locked) before the branch moves, with the numbers in the message
@@ -280,7 +279,7 @@ Feature: Lightspeed: raea as fast as anything could be, with the best quality, m
       And F2's CPU half (Bevy's render app) and F6's clocks (the GPU's), R3's idle (Metal's baseline): upstream or the
         hardware's, re-checked when Bevy or macOS moves
 
-  Rule: The scoreboard (values as of 2026-10-18 evening; tools/bench/scoreboard.sh prints the live one)
+  Rule: The scoreboard (values as of 2026-10-18 evening; tools/bench/lightspeed/scoreboard.sh prints the live one)
     Scenario: Feel: what a person notices first
       Then these rows are tracked
         | id | metric | harness | value | target |
@@ -320,10 +319,10 @@ Feature: Lightspeed: raea as fast as anything could be, with the best quality, m
 
   Rule: The levers, biggest chunks first (each is a work item with a done-check)
     Scenario: L0 The scoreboard itself
-      Then tools/bench/scoreboard.sh prints every row above from CI history and the newest harness outputs, with value,
+      Then tools/bench/lightspeed/scoreboard.sh prints every row above from the newest harness outputs, with value,
         target, gap and trend, and flags rows that regressed
       And the missing harnesses exist: startup (F5), hitches (F6), batch (T4), energy (R6), VMAF and colour (Q3)
-      And done: one command prints the whole scoreboard, and CI runs it nightly
+      And done: one command prints the whole scoreboard
     Scenario: L1 Parallel and pipelined work (frames are pure)
       Then bakes and exports split frame ranges across all cores, each worker stepping its own range from the nearest
         keyframe; decode, paint and encode overlap in bounded queues
@@ -770,7 +769,7 @@ Feature: Lightspeed: raea as fast as anything could be, with the best quality, m
         is about one frame's GPU time, ~2 ms of it Bevy's render at low clocks. Measured no: MSAA off (work and present
         unchanged, 3 pairs). Bevy's main passes report no GPU time (Apple GPUs time only at pass boundaries), so the next
         step is a Metal trace of arena3d's frame, in the live-3D area the orchestrator coordinates
-      And L0 complete: tools/bench/scoreboard.sh fills 27 of 27 rows. Two harness faults fixed: export.sh timed export-cache
+      And L0 complete: tools/bench/lightspeed/scoreboard.sh fills 27 of 27 rows. Two harness faults fixed: export.sh timed export-cache
         hits since 3479eea (4fce2f0: T1 read 0.024 s, T4 1.1 M/h; now 2.456 s, T2 2.702 s, T4 1553/h), and F6 counted
         every arena3d frame (3d1ecde: games whose median frame is near 2 ms are F2's, listed). the orchestrator's e051025 marks a
         run NOT QUIET when another agent's job overlapped it
@@ -912,7 +911,7 @@ Feature: Lightspeed: raea as fast as anything could be, with the best quality, m
       And next for F5: cache the bundle and bake on disk by source hash (open ~150 ms -> ~0), and start the mixer and
         the mastered sound beside the bake (+130 ms "ready" after the open)
     Scenario: 2026-10-18, L0: the scoreboard (e0498ab)
-      Then tools/bench/scoreboard.sh and tools/bench/lightspeed/ (startup, feel, export, quality, gpumem, energy, ios) give every
+      Then tools/bench/lightspeed/scoreboard.sh and the harnesses beside it (startup, feel, export, quality, gpumem, energy, ios) give every
         row a harness; CI's full tier runs them nightly. T2's old value was a 60-frame render (fixed: t3d600)
     Scenario: 2026-10-18
       Then the plan was set; the scoreboard values above come from today's commits (615d301, ad90377, 29a5417, 28f3221,

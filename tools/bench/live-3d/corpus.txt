@@ -2,12 +2,6 @@ tools/bench/at-3d/scene.tsx
 tools/bench/bridge/canvas.tsx
 tools/bench/bridge/screen.tsx
 tools/bench/p26-baseline/fixtures/broll.tsx
-tools/bench/solids/proto/sheet.tsx
-examples/character/course.tsx
-examples/character/edit.tsx
-examples/character/grips-view.tsx
-examples/character/parkour.tsx
-examples/character/ragdoll.tsx
 examples/games/animated-character.tsx
 examples/games/breakout.tsx
 examples/games/camera-orbit.tsx

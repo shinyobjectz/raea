@@ -9,7 +9,7 @@ here=$(cd "$(dirname "$0")" && pwd); app=$(dirname "$here"); repo=$(cd "$app/../
 out=$1
 port=${V3_PORT:-7595}; hport=$((port + 10))
 bin=${RAEA_PAGE_HOST_BIN:-$repo/target/release/raea-page-host}
-cloud="$repo/apps/site/cloud/board-simple"
+cloud="$repo/apps/dashboard"
 (cd "$app" && V3_TEST_KEY="" V3_TEST_WS="" V3_TEST_HASH="#/projects" V3_TEST_READY="" node v3/build.mjs) || exit 1
 export RAEA_CLOUD_KEYCHAIN=raea-cloud-v3test RAEA_CLOUD_FILE="$here/out/cloud-test.json"
 printf '[]' > "$RAEA_CLOUD_FILE"

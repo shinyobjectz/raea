@@ -7,7 +7,7 @@ here=$(cd "$(dirname "$0")" && pwd); app=$(dirname "$here"); repo=$(cd "$app/../
 route=$1 ready=$2 out=$3 ws=${4:?usage: v3/check.sh ROUTE SELECTOR OUT WORKSPACE (the cloud workspace to open: its id)}
 port=${V3_PORT:-7593}
 bin=${RAEA_PAGE_HOST_BIN:-$repo/target/release/raea-page-host}
-cloud="${V3_CLOUD:-$repo/apps/site/cloud/board-simple}"
+cloud="${V3_CLOUD:-$repo/apps/dashboard}"
 key=$(security find-generic-password -s raea-cloud-prod-staff-key -w)
 (cd "$app" && V3_TEST_KEY="$key" V3_TEST_WS="$ws" V3_TEST_HASH="$route" V3_TEST_READY="$ready" node v3/build.mjs) || exit 1
 log="$here/out/host.log"

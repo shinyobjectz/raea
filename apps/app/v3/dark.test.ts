@@ -1,10 +1,7 @@
-import { existsSync } from "node:fs"
-import { expect, test as always } from "vitest"
+import { expect, test } from "vitest"
+import { darken, turnDeclaration } from "./dark"
 
-// dark.ts is the dashboard's own module, read from the checkout beside this app: without one there is nothing to test
-const here = existsSync(new URL("../../site/cloud/board-simple/dark.js", import.meta.url))
-const { darken, turnDeclaration } = here ? await import("./dark") : ({} as typeof import("./dark"))
-const test = always.skipIf(!here)
+// dark.ts is the dashboard's own module (apps/dashboard/dark.js), in this checkout
 
 test("a colour turns by its role: ink inverts, a surface steps down, a tint keeps its hue, what's dark or a brand stays", () => {
   expect(turnDeclaration("color", "#141416")).toMatch(/^#[d-f]/)

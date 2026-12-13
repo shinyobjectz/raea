@@ -29,14 +29,13 @@ run(process.execPath, ["v3/build.mjs"], none)
 // V3_TARGET=tauri: the page for the Tauri app's webview (v3/out-tauri, with the index.html the host serves)
 const tauri = process.env.V3_TARGET === "tauri"
 for (const f of tauri ? ["app.js", "app.css", "index.html"] : ["app.js", "app.css"]) cpSync(path.join(app, tauri ? "v3/out-tauri" : "v3/out", f), path.join(out, "page", f))
-// the dashboard's static files, from the same folder build.mjs read its modules from (RAEA_PLATFORM's when it's set:
-// until 11-25 these came from this checkout's own copy whatever the page was built from, a copy with no vblocal.js)
-const cloud = process.env.V3_CLOUD ?? (process.env.RAEA_PLATFORM ? path.join(process.env.RAEA_PLATFORM, "apps/site/cloud/board-simple") : path.join(repo, "apps/site/cloud/board-simple"))
+// the dashboard's static files, from the same folder build.mjs read its modules from (this checkout's apps/dashboard)
+const cloud = process.env.V3_CLOUD ?? path.join(repo, "apps/dashboard")
 const dist = path.join(cloud, "dist")
-if (!existsSync(dist)) throw new Error(`no built dashboard here (${dist}): v3's page is raea cloud's dashboard; run \`bun board-simple/build.ts\` in ${path.dirname(cloud)}`)
+if (!existsSync(dist)) throw new Error(`no built dashboard here (${dist}): v3's page is raea cloud's dashboard; run \`bun build.ts\` in ${cloud}`)
 // a dist built before the source changed would ship yesterday's modules beside today's page
 const stale = readdirSync(cloud).filter((f) => f.endsWith(".js") && existsSync(path.join(dist, f)) && !readFileSync(path.join(cloud, f)).equals(readFileSync(path.join(dist, f))))
-if (stale.length) throw new Error(`the built dashboard (${dist}) is older than its source (${stale.slice(0, 5).join(", ")}): run \`bun board-simple/build.ts\` in ${path.dirname(cloud)}`)
+if (stale.length) throw new Error(`the built dashboard (${dist}) is older than its source (${stale.slice(0, 5).join(", ")}): run \`bun build.ts\` in ${cloud}`)
 // Ideate's voice is the account's plan (host/ideate/account.ts): a dashboard from before that would ask this computer
 // for a voice it no longer has
 if (existsSync(path.join(cloud, "vblocal.js"))) throw new Error(`the dashboard (${cloud}) still has vblocal.js: build from a raea-platform checkout where Ideate's voice is on a plan (voice-minutes)`)

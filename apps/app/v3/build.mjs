@@ -1,4 +1,4 @@
-// Builds raea.app v3's page: raea cloud's dashboard (apps/site/cloud/board-simple) bundled with raea's page runtime
+// Builds raea.app v3's page: raea cloud's dashboard (apps/dashboard) bundled with raea's page runtime
 // for the window (docs/app-v3.md). `node v3/build.mjs` writes v3/out/app.js and v3/out/app.css.
 //   The dashboard's index.html gives the page's markup (its body, before the module scripts) and its own <style>;
 //   details.css, review.css and fonts.css come with it. Its modules import each other as "/x.js": read from its folder.
@@ -16,9 +16,8 @@ import path from "node:path"
 const here = import.meta.dirname
 const app = path.resolve(here, "..")
 const repo = path.resolve(app, "../..")
-// The dashboard's source: V3_CLOUD (a board-simple folder, built: its dist/), else RAEA_PLATFORM's (the raea-platform
-// checkout the Worker is built from too, so the page and its API are one commit's), else this checkout's own copy
-const cloud = process.env.V3_CLOUD ?? (process.env.RAEA_PLATFORM ? path.join(process.env.RAEA_PLATFORM, "apps/site/cloud/board-simple") : path.join(repo, "apps/site/cloud/board-simple"))
+// The dashboard's source: V3_CLOUD (a dashboard folder, built: its dist/), else this checkout's apps/dashboard
+const cloud = process.env.V3_CLOUD ?? path.join(repo, "apps/dashboard")
 // V3_TARGET=tauri: the page for the Tauri app's webview (docs/app-tauri.md), in v3/out-tauri: React DOM itself, the
 // dashboard's stylesheets as they are (a webview reads :has()), and the shell's calls in place of raea's window's
 const tauri = process.env.V3_TARGET === "tauri"

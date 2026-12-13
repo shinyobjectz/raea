@@ -8,7 +8,7 @@
 # RAEA_APP: another raea.app (default /Applications/raea.app).
 set -u
 here=$(cd "$(dirname "$0")" && pwd); app=$(dirname "$here"); repo=$(cd "$app/../.." && pwd -P)
-cloud="$repo/apps/site/cloud/board-simple"
+cloud="$repo/apps/dashboard"
 (cd "$app" && V3_TEST_KEY="" V3_TEST_WS="" V3_TEST_HASH="" V3_TEST_READY="" node v3/build.mjs) || exit 1
 port=$(node -e 'const s=require("net").createServer().listen(0,"127.0.0.1",()=>{console.log(s.address().port);s.close()})')
 logs="$here/out"

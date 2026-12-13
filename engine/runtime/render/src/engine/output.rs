@@ -105,8 +105,15 @@ impl Engine {
         self.app.world_mut().resource_mut::<Clock>().0 = f;
         raea_gpu_device::check::panic_fault(f);
         let want = tag_colour(f, self.app.world().resource::<Gen>().0);
+        // a path-traced camera adds a sample every update, so no two of its readbacks agree (the farm's path-traced
+        // videos were refused at frame 0, B057): its accumulation starts again here and the frame is taken once it
+        // holds its samples (<Pathtracer samples>, RAEA_LIGHT_SPP), as draw_samples takes a still
+        #[cfg(feature = "raytracing")]
+        let traced_spp = raea_render_raytrace::pathtracing(self.app.world_mut()).then(|| raea_render_raytrace::fresh_samples(self.app.world_mut()) as usize);
+        #[cfg(not(feature = "raytracing"))]
+        let traced_spp: Option<usize> = None;
         let mut prev: Option<Vec<u8>> = None;
-        for i in 0..240 {
+        for i in 0..240 + traced_spp.unwrap_or(0) {
             if raea_io_trace::stat("RAEA_TRACE") {
                 eprintln!("trace frame {f} update {i}");
             }
@@ -132,7 +139,11 @@ impl Engine {
                     // A traced camera's light converges over updates (raea GI's cache learns every frame), so no two of
                     // its readbacks agree: after NEAR_AFTER updates its frame is taken as it stands, as a whole render
                     // takes it (the farm's `--at ... -o run.mp4` refused every traced video)
-                    let settled = prev.as_deref().is_some_and(|p| p == &d[..] || (i >= NEAR_AFTER && (nearly_same(p, &d) || raea_sys_rt::gi::on())));
+                    // (a path-traced one: the warm-up's updates and its samples since the restart above drawn)
+                    let settled = match traced_spp {
+                        Some(spp) => i >= 4 + spp,
+                        None => prev.as_deref().is_some_and(|p| p == &d[..] || (i >= NEAR_AFTER && (nearly_same(p, &d) || raea_sys_rt::gi::on()))),
+                    };
                     if settled {
                         if !self.warm {
                             mem_mark(&format!("engine: first frame back ({} updates)", i + 1));

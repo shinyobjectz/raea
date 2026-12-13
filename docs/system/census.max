@@ -22,10 +22,11 @@
 # hand-written-lines -2 (sdk-prune-2): five small packages folded into their owners (four index.ts and three stale comments out; five legacy-name rows and a bundler assertion in).
 # Raised by 22 (pathtracer-reflect, B055): PathtracerSettings' reflect path pinned to the SDK's name, and a test that resolves
 # every type the SDK's ray-traced light components name.
+# Raised by 16 (pathtracer-video, B057): a path-traced camera's first frame taken once it holds its samples, not when two readbacks agree.
 env-read	667
 swallowed-error	940
 sleep	156
 disabled-test	21
 type-escape	272
 dated-comment	578
-hand-written-lines	427718
+hand-written-lines	427734

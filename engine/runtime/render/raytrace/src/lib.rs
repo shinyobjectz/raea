@@ -24,6 +24,11 @@ pub fn wanted(prog: &impl std::fmt::Debug) -> bool {
     force::needs_tracer() || format!("{prog:?}").contains("raea_sys_rt::pathtracer::Pathtracer")
 }
 
+/// Whether a camera path-traces this frame (its Pathtracer component, RAEA_LIGHT's forced one included)
+pub fn pathtracing(world: &mut World) -> bool {
+    world.query::<&raea_sys_rt::pathtracer::Pathtracer>().iter(world).next().is_some()
+}
+
 /// The path tracer starts its accumulation again on the next draw (a reference frame of its own, RAEA_LIGHT_SPP,
 /// docs/realism.feature LT1; it starts again by itself only when the camera moves).
 pub fn restart_pathtracer(world: &mut World) {

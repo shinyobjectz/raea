@@ -22,7 +22,11 @@ pub(crate) fn declare() {
 
 /// The preset part a built-in pass belongs to, by its name (`<Camera3d passes>` keeps or drops it): "ssao" or "bloom"
 pub fn part(pass: &str) -> Option<&'static str> {
-    ["ssao", "bloom"].into_iter().find(|p| pass.starts_with(p))
+    match pass.split('_').next() {
+        Some("ssao") => Some("ssao"),
+        Some("bloom") => Some("bloom"),
+        _ => None,
+    }
 }
 
 fn text(shader: (&'static str, &'static str)) -> String {

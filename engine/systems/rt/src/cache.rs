@@ -9,6 +9,7 @@
 //! distance from the eye over which a cell's size doubles (m, 15). RAEA_GI_HISTORY: the most frames a cell's mean holds
 //! (32).
 
+use bevy::render::diagnostic::{DiagnosticsRecorder, RecordDiagnostics, TimeSpanGuard};
 use bevy::{
     prelude::*,
     render::{
@@ -149,9 +150,17 @@ fn begin<'a>(enc: &'a mut wgpu::CommandEncoder, label: &'static str, writes: Opt
 
 /// A frame of the cache into `enc`: the upkeep pass, the update's arguments copied out, the wave's cells and rays, its
 /// dispatches copied out, then its traces, shading and the blend. Every group is set on each; `times` are the
-/// timestamps at the upkeep's start and the update's end.
-pub(crate) fn run(enc: &mut wgpu::CommandEncoder, p: &[&ComputePipeline; PASSES], groups: [&BindGroup; 3], b: &Buffers, times: Option<(&wgpu::QuerySet, u32)>) {
+/// timestamps at the upkeep's start and the update's end. With `rec`, each of its three passes is timed as its own in
+/// the run's pass timings (raea/pass/cache_upkeep, cache_rays, cache_update: renderer step 2).
+pub(crate) fn run(enc: &mut wgpu::CommandEncoder, p: &[&ComputePipeline; PASSES], groups: [&BindGroup; 3], b: &Buffers, times: Option<(&wgpu::QuerySet, u32)>, rec: Option<&DiagnosticsRecorder>) {
     let blocks = (CELLS / 1024) as u32;
+    let span = |enc: &mut wgpu::CommandEncoder, name: &'static str| rec.map(|r| r.time_span(enc, name));
+    let end = |enc: &mut wgpu::CommandEncoder, s: Option<TimeSpanGuard<'_, DiagnosticsRecorder, wgpu::CommandEncoder>>| {
+        if let Some(s) = s {
+            s.end(enc);
+        }
+    };
+    let s = span(enc, "raea/pass/cache_upkeep");
     {
         let writes = times.map(|(set, at)| wgpu::ComputePassTimestampWrites { query_set: set, beginning_of_pass_write_index: Some(at), end_of_pass_write_index: None });
         let mut pass = begin(enc, "raea_gi_cache_upkeep", writes, groups);
@@ -160,8 +169,10 @@ pub(crate) fn run(enc: &mut wgpu::CommandEncoder, p: &[&ComputePipeline; PASSES]
             pass.dispatch_workgroups(n, 1, 1);
         }
     }
+    end(enc, s);
     enc.copy_buffer_to_buffer(&b.all[DISPATCH], 0, &b.args, 0, 12);
     enc.clear_buffer(&b.wave[3], 0, None);
+    let s = span(enc, "raea/pass/cache_rays");
     {
         let mut pass = begin(enc, "raea_gi_cache_rays", None, groups);
         pass.set_pipeline(p[4]);
@@ -169,11 +180,16 @@ pub(crate) fn run(enc: &mut wgpu::CommandEncoder, p: &[&ComputePipeline; PASSES]
         pass.set_pipeline(p[5]);
         pass.dispatch_workgroups(1, 1, 1);
     }
+    end(enc, s);
     enc.copy_buffer_to_buffer(&b.wave[3], 4, &b.wave_args, 0, 24);
-    let writes = times.map(|(set, at)| wgpu::ComputePassTimestampWrites { query_set: set, beginning_of_pass_write_index: None, end_of_pass_write_index: Some(at + 1) });
-    let mut pass = begin(enc, "raea_gi_cache_update", writes, groups);
-    for (pipeline, args, at) in [(p[6], &b.wave_args, 0), (p[7], &b.wave_args, 12), (p[8], &b.wave_args, 12), (p[9], &b.wave_args, 12), (p[10], &b.args, 0)] {
-        pass.set_pipeline(pipeline);
-        pass.dispatch_workgroups_indirect(args, at);
+    let s = span(enc, "raea/pass/cache_update");
+    {
+        let writes = times.map(|(set, at)| wgpu::ComputePassTimestampWrites { query_set: set, beginning_of_pass_write_index: None, end_of_pass_write_index: Some(at + 1) });
+        let mut pass = begin(enc, "raea_gi_cache_update", writes, groups);
+        for (pipeline, args, at) in [(p[6], &b.wave_args, 0), (p[7], &b.wave_args, 12), (p[8], &b.wave_args, 12), (p[9], &b.wave_args, 12), (p[10], &b.args, 0)] {
+            pass.set_pipeline(pipeline);
+            pass.dispatch_workgroups_indirect(args, at);
+        }
     }
+    end(enc, s);
 }

@@ -8,6 +8,7 @@
 
 use std::sync::atomic::Ordering;
 
+use bevy::render::diagnostic::{DiagnosticsRecorder, RecordDiagnostics};
 use bevy::{
     camera::Camera3d,
     image::Image,
@@ -247,6 +248,7 @@ fn update(
     device: Res<RenderDevice>,
     queue: Res<RenderQueue>,
     mut state: ResMut<State>,
+    rec: Option<Res<DiagnosticsRecorder>>,
 ) {
     let (Some(grid), Some(records), Some(p)) = (grid, records, p) else {
         crate::debug_once("cache update skipped: no grid, records or pipeline yet");
@@ -318,7 +320,9 @@ fn update(
     let mut enc = device.create_command_encoder(&CommandEncoderDescriptor { label: Some("raea gi") });
     let cells = state.cache.as_ref().unwrap();
     let wave_group = crate::cache::bind_wave(&device, &cache.get_bind_group_layout(&crate::cache::wave_layout()), cells);
-    crate::cache::run(&mut enc, &passes, [&group, &cache_group, &wave_group], cells, state.timer.as_ref().filter(|_| timed).map(|t| (&t.set, 0)));
+    // the cache in the run's pass timings (RAEA_STATS=bevy_passes), each pass its own: raea/cache/raea/pass/cache_*
+    let span = rec.as_deref().map(|r| r.time_span(&mut enc, "raea/cache"));
+    crate::cache::run(&mut enc, &passes, [&group, &cache_group, &wave_group], cells, state.timer.as_ref().filter(|_| timed).map(|t| (&t.set, 0)), rec.as_deref());
     // the timed marker after the cache's last pass (gi.wesl `mark`)
     {
         let writes = state.timer.as_ref().filter(|_| timed).map(|t| t.writes(2));
@@ -327,6 +331,9 @@ fn update(
         pass.set_bind_group(1, &cache_group, &[]);
         pass.set_pipeline(mark);
         pass.dispatch_workgroups(1, 1, 1);
+    }
+    if let Some(s) = span {
+        s.end(&mut enc);
     }
     if let Some(t) = state.timer.as_ref().filter(|_| timed) {
         t.resolve_into(&mut enc);

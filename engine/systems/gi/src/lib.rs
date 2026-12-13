@@ -288,21 +288,26 @@ fn draw(
         let size = f.screen.texture.size();
         // timed when the last timed frame's times are read
         let timed = clock.filter(|c| c.step.load(Ordering::Acquire) == IDLE);
-        let writes = timed.as_ref().map(|c| wgpu::ComputePassTimestampWrites { query_set: &c.set, beginning_of_pass_write_index: Some(0), end_of_pass_write_index: Some(1) });
-        let enc = ctx.command_encoder();
-        let mut pass = enc.begin_compute_pass(&ComputePassDescriptor { label: Some("raea_gi_screen"), timestamp_writes: writes });
-        pass.set_bind_group(0, &world.rays, &[]);
-        pass.set_bind_group(1, &world.group, &[]);
-        pass.set_bind_group(2, &group, &[offset.offset]);
-        // four probes a workgroup, then a thread a probe, then a thread a pixel
-        pass.set_pipeline(probes);
-        pass.dispatch_workgroups(f.probes.div_ceil(4), 1, 1);
-        pass.set_pipeline(filter);
-        pass.dispatch_workgroups(f.probes.div_ceil(64), 1, 1);
-        pass.set_pipeline(screen);
-        pass.dispatch_workgroups(size.width.div_ceil(8), size.height.div_ceil(8), 1);
+        // four probes a workgroup, then a thread a probe, then a thread a pixel: each its own compute pass, timed as its
+        // own in the run's pass timings (raea/gi/raea/pass/gi_probes, gi_filter, gi_screen); the clock's two timestamps
+        // at the first's start and the last's end
+        let steps = [("raea/pass/gi_probes", probes, [f.probes.div_ceil(4), 1]), ("raea/pass/gi_filter", filter, [f.probes.div_ceil(64), 1]), ("raea/pass/gi_screen", screen, [size.width.div_ceil(8), size.height.div_ceil(8)])];
+        for (i, (name, pipeline, [x, y])) in steps.into_iter().enumerate() {
+            let step = rec.as_deref().map(|r| r.time_span(ctx.command_encoder(), name));
+            let writes = timed.as_ref().map(|c| wgpu::ComputePassTimestampWrites { query_set: &c.set, beginning_of_pass_write_index: (i == 0).then_some(0), end_of_pass_write_index: (i == 2).then_some(1) });
+            let mut pass = ctx.command_encoder().begin_compute_pass(&ComputePassDescriptor { label: Some(name), timestamp_writes: writes });
+            pass.set_bind_group(0, &world.rays, &[]);
+            pass.set_bind_group(1, &world.group, &[]);
+            pass.set_bind_group(2, &group, &[offset.offset]);
+            pass.set_pipeline(pipeline);
+            pass.dispatch_workgroups(x, y, 1);
+            drop(pass);
+            if let Some(s) = step {
+                s.end(ctx.command_encoder());
+            }
+        }
         raea_sys_rt::debug_once(&format!("gi draw ran: {} probes, screen {}x{}", f.probes, size.width, size.height));
-        drop(pass);
+        let enc = ctx.command_encoder();
         if let Some(c) = timed {
             enc.resolve_query_set(&c.set, 0..2, &c.resolve, 0);
             enc.copy_buffer_to_buffer(&c.resolve, 0, &c.read, 0, 16);

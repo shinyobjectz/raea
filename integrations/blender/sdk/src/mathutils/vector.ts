@@ -325,7 +325,7 @@ function pad(d: number[], n: number, fill: number): number[] {
 }
 
 /** Python's round(x, n) (half to even on the decimal value) */
-export function pyRound(x: number, n: number): number {
+function pyRound(x: number, n: number): number {
   const p = 10 ** n;
   const y = x * p;
   const r = Math.round(y);

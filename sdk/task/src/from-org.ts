@@ -34,7 +34,7 @@ export function orgStamp(s: string): Timestamp | undefined {
 }
 
 /** Org's links as plan.ts writes them. */
-export const orgLinks = (text: string) => text.replace(ORG_LINK, (_, target: string, desc?: string) => `[${desc ?? ""}](${target.replace(/\s/g, "%20")})`)
+const orgLinks = (text: string) => text.replace(ORG_LINK, (_, target: string, desc?: string) => `[${desc ?? ""}](${target.replace(/\s/g, "%20")})`)
 
 const bare = (l: string) => (l.endsWith("\r") ? l.slice(0, -1) : l)
 const sequences = (line: string) => {

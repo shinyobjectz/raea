@@ -40,7 +40,7 @@ interface Shot {
 const made = new Map<string, Shot>();
 
 /** The shot's frames for these props, made once and kept. */
-export function useBlenderShot(p: BlenderShotProps): Shot {
+function useBlenderShot(p: BlenderShotProps): Shot {
   const { fps, width, height, durationInFrames } = useVideoConfig();
   // as long as what is left of its Sequence (the composition frame media under it stops at), else of the composition
   const end = useContext(MediaEndContext);

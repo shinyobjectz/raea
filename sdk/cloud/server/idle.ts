@@ -13,10 +13,10 @@ import { readdirSync, readFileSync, readlinkSync, realpathSync, statSync } from 
 import type { Server } from "node:http"
 import path from "node:path"
 
-export const HOLD_FILE = ".raea-hold"
+const HOLD_FILE = ".raea-hold"
 
 /** a process other than this one (and its parents) whose working folder is under `work` */
-export function workingIn(work: string, self = process.pid): number[] {
+function workingIn(work: string, self = process.pid): number[] {
   const mine = new Set<number>()
   for (let p = self; p > 1; ) {
     mine.add(p)

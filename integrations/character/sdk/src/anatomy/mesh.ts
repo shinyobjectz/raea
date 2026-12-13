@@ -11,7 +11,7 @@ export const v = {
 };
 
 /** each vertex's normal from the faces round it (area-weighted), outward for a mesh wound counter-clockwise */
-export function withNormals(positions: number[], indices: number[]): Geo {
+function withNormals(positions: number[], indices: number[]): Geo {
   const n = new Array(positions.length).fill(0);
   for (let i = 0; i < indices.length; i += 3) {
     const [a, b, c] = [indices[i], indices[i + 1], indices[i + 2]];

@@ -100,7 +100,7 @@ const token = (): string => {
 };
 
 /** The bridge script that ships beside this package's source. */
-export function bridgeScript(): string {
+function bridgeScript(): string {
   const url = node("node:url");
   return url.fileURLToPath(new URL("../python/headless.py", import.meta.url));
 }

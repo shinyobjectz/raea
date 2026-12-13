@@ -66,7 +66,7 @@ function linearOf(owner: string, i: number, c: string | Vec3): Vec3 {
   if (!m) throw new TypeError(`${owner}: at[${i}].color is "#rrggbb" or linear [r, g, b], got ${JSON.stringify(c)}`);
   return [m[1], m[2], m[3]].map((h) => srgbToLinear(parseInt(h, 16) / 255)) as Vec3;
 }
-export function packInstances(owner: string, at: Instance[]): number[] {
+function packInstances(owner: string, at: Instance[]): number[] {
   const hit = PACKED.get(at);
   if (hit) return hit;
   const tinted = at.some((it) => it !== null && typeof it === "object" && it.color !== undefined);

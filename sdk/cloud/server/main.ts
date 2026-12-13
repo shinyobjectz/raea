@@ -110,7 +110,7 @@ function linkSkills(env: Record<string, string>, home: string) {
 }
 
 /** a socket's own sign-in (its headers), or null to run on the container's environment */
-export function socketEnv(headers: Record<string, string | string[] | undefined>, home = process.env.HOME ?? "/root"): Record<string, string> | null {
+function socketEnv(headers: Record<string, string | string[] | undefined>, home = process.env.HOME ?? "/root"): Record<string, string> | null {
   const raw = headers["x-raea-agent-env"]
   if (typeof raw !== "string" || !raw) return null
   let given: Record<string, unknown>

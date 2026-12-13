@@ -28,7 +28,7 @@ import path from "node:path"
 import { spawnFor } from "./agents.ts"
 import { canShow, openScreen, type Screen } from "./google-screen.ts"
 
-export const GOOGLE_AGENT = process.env.RAEA_GOOGLE_AGENT ?? "antigravity-acp"
+const GOOGLE_AGENT = process.env.RAEA_GOOGLE_AGENT ?? "antigravity-acp"
 const PREFIX = "agy1:"
 const API_KEY = /^AIza[0-9A-Za-z_-]{30,}$/
 /** what never reaches Antigravity from the container: its own Google sign-ins and keys */

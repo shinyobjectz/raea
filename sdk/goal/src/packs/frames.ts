@@ -25,22 +25,22 @@ export const FACE_MIN = 0.05
  *  reader gives none) */
 export const FACE_SURE = 0.8
 /** a doubtful face at least this share of the height of the other faces in its frame is taken as a face all the same */
-export const FACE_LIKE = 0.75
+const FACE_LIKE = 0.75
 /** a face at the top edge whose box is still this tall for its width has only lost its forehead (a close-up's usual
  *  framing): the reader's whole face is 1.4 times as tall as wide, and its eyes sit about 40% down it, so a box under
  *  0.9 has lost more than a third and the eyes with it (12-05, run 35: client D's speaker at the top edge read 1.05-1.07,
  *  eyes, mouth and chin all in the picture, and was an error) */
-export const TOP_KEEPS = 0.9
+const TOP_KEEPS = 0.9
 /** a face at a side edge is cut when more than this share of its box is past the edge: the reader's box runs past the
  *  face on each side, and the eyes sit about 30% in from each side, so less is a cheek or the box's margin (12-05, run 39:
  *  client B's interviewer at the left edge, 2-5 px of a 65-75 px box past it, both eyes, mouth and chin in the picture,
  *  was an error) */
-export const SIDE_OUT = 0.15
+const SIDE_OUT = 0.15
 /** a box a reader holds to the frame (flush with the edge, nothing past it): one this narrow for its height has lost more
  *  than SIDE_OUT (the reader's whole faces read 0.62-0.80 wide for their height) */
-export const SIDE_KEEPS = 0.55
+const SIDE_KEEPS = 0.55
 /** which side edge cuts a face's box, if one does */
-export function sideCut(x: number, fw: number, fh: number, w: number): "the left edge" | "the right edge" | null {
+function sideCut(x: number, fw: number, fh: number, w: number): "the left edge" | "the right edge" | null {
   for (const [by, past, flush] of [["the left edge", -x, x <= 1], ["the right edge", x + fw - w, x + fw >= w - 1]] as const) {
     if (!flush) continue
     if (past > 1 ? past / fw > SIDE_OUT : fw / fh < SIDE_KEEPS) return by
@@ -48,8 +48,8 @@ export function sideCut(x: number, fw: number, fh: number, w: number): "the left
   return null
 }
 /** least font sizes, in pixels of a frame 1080 wide (its shorter side): the Direct Response skill's table */
-export const TEXT_ERROR = 40
-export const TEXT_WARN = 48
+const TEXT_ERROR = 40
+const TEXT_WARN = 48
 
 export type Finding = { level: "error" | "warn"; kind: "face-cut" | "split" | "text-small" | "text-over"; at: number | null; until?: number; says: string }
 type Split = { axis: "h" | "v"; at: number }
@@ -158,7 +158,7 @@ export function cutFaces(frames: Faces[], rate = RATE): Finding[] {
 const INK_OVER = 2.5
 /** the text's size as its drawn letters' width says (ink width times lines over its letters at 0.55 em each), or 0 when
  *  the manifest has no letters' box */
-export function inkSize(t: any, text: string): number {
+function inkSize(t: any, text: string): number {
   const w = Array.isArray(t?.ink) ? Number(t.ink[2]) : NaN
   const lines = Math.max(1, Number(t?.lines) || 1)
   const n = text.replace(/\s+/g, " ").length

@@ -150,7 +150,7 @@ export function rootOf(from: string): string | null {
 }
 
 /** the brief run once (project.ts), and its goals, their checks as the functions they are */
-export async function goalsIn(root: string): Promise<{ goals: Contract[]; brief: string | null; project: Project }> {
+async function goalsIn(root: string): Promise<{ goals: Contract[]; brief: string | null; project: Project }> {
   const project = await loadProject(root)
   return { goals: goalsOf(project.value?.goal as Goals | undefined), brief: project.brief, project }
 }
@@ -322,7 +322,7 @@ export async function goalCheck(o: { files?: string[]; at?: Moment; goal?: strin
 
 /** the report written where the review, the hook and raea cloud read it: review/goal.json, and FILE.check.json beside
  *  each file named */
-export function writeReport(r: Report, named: string[]) {
+function writeReport(r: Report, named: string[]) {
   const dir = path.join(r.root, "review")
   mkdirSync(dir, { recursive: true })
   writeFileSync(path.join(dir, "goal.json"), `${JSON.stringify(r, null, 1)}\n`)

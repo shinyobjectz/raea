@@ -16,15 +16,15 @@ import { has, inOrder, joined, norm, SAY_GAP, saidAt } from "../text.ts"
 import { quote } from "../text.ts"
 import { asDigits } from "./numbers.ts"
 
-export const CTA_WITHIN = 8
+const CTA_WITHIN = 8
 /** how much of the CTA a run of words must have, in order */
-export const CTA_SHARE = 0.85
+const CTA_SHARE = 0.85
 
 export const ratio = (f: string): [number, number] | null => {
   const [w, h] = f.split(":").map((x) => Number(x.trim()))
   return w > 0 && h > 0 ? [w, h] : null
 }
-export const formatsOf = (c: CutGoal, p: CutPlan) => (p.formats?.length ? p.formats : (c.formats ?? []))
+const formatsOf = (c: CutGoal, p: CutPlan) => (p.formats?.length ? p.formats : (c.formats ?? []))
 export const secondsOf = (c: CutGoal, p: CutPlan) => p.seconds ?? c.seconds ?? null
 /** where a cut lands: out/cuts/ID_WxH.mp4 */
 export const fileOf = (p: CutPlan, format: string) => `out/cuts/${p.id}_${format.replace(":", "x")}.mp4`
@@ -65,7 +65,7 @@ export function shown(m: Manifest | null): [string, number][] {
 /** what each frame from `from` (s) on shows, its texts read together in the order drawn: an end card draws its CTA as
  *  lines (12-04, client E run 4: "Make your Wishlist and organize your Gift Exchange on client E." over "It's free.", each
  *  alone under the CTA's share, and a cut ending on its CTA was failed for none) */
-export function shownTogether(m: Manifest | null, from: number): string[] {
+function shownTogether(m: Manifest | null, from: number): string[] {
   if (!m) return []
   const fps = m.fps && m.fps > 0 ? m.fps : 30
   const out = new Set<string>()

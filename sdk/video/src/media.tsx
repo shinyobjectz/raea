@@ -75,7 +75,7 @@ export interface VideoMatte {
 
 /** The matte `m` has for `seconds` of the file, worn where the picture is (`fit` and `place` as its objectFit and
  *  objectPosition), so each pixel of the matte is over the pixel of the frame it was made from. */
-export function matteStyle(m: VideoMatte, seconds: number, fit: CSSProperties["objectFit"], place: CSSProperties["objectPosition"]): CSSProperties {
+function matteStyle(m: VideoMatte, seconds: number, fit: CSSProperties["objectFit"], place: CSSProperties["objectPosition"]): CSSProperties {
   const every = m.every ?? 1;
   if (typeof m.src !== "string" || !m.src || !(m.fps > 0) || !(every >= 1) || !(m.count >= 1)) {
     throw new RangeError(`Video matte: give its folder (src), the file's fps, and count (at least 1), every 1 or more: got ${JSON.stringify(m)}`);

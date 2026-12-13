@@ -111,7 +111,7 @@ export function display_f32(v: number): string {
 }
 
 /** Rust's {} on an f64: the shortest digits that read back as the same f64 (JavaScript's own) */
-export function display_f64(v: number): string {
+function display_f64(v: number): string {
   return special(v) ?? plain(v.toExponential());
 }
 

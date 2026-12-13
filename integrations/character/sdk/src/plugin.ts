@@ -67,7 +67,7 @@ export function poseAt(g: Goal, frame: number): Pose {
 }
 
 /** Where the goal has the character at `frame` */
-export function placedAt(g: Goal, frame: number): Placed {
+function placedAt(g: Goal, frame: number): Placed {
   const p = plan(g);
   const f = local(p, g, frame);
   const root = p.pose(f).root;

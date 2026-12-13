@@ -32,7 +32,7 @@ export function isEditable(el: Element_): boolean {
 }
 
 /** the editing host `n` is in: the outermost editable element up from it */
-export function editingHost(n: Node_ | null): Element_ | null {
+function editingHost(n: Node_ | null): Element_ | null {
   let host: Element_ | null = null;
   for (let x: Node_ | null = n; x instanceof Element_ || x instanceof Text_; x = x.parentNode) {
     if (!(x instanceof Element_)) continue;

@@ -39,7 +39,7 @@ const FACE_IN_SHOT = 0.05
 /** a thing this share of the frame's area or more is what the shot shows (a dog at someone's feet, a phone held up) */
 const THING_MIN = 0.006
 /** words in the shot are hidden (text over them an error) when a text covers this share of them or more */
-export const SIGN_HIDDEN = 0.3
+const SIGN_HIDDEN = 0.3
 /** a text is badly placed when it costs this much or more, and a clear place costs this much less */
 export const BAD = 1.6
 export const BETTER = 1.2
@@ -140,7 +140,7 @@ function thingsUnder(s: NonNullable<Scene>, b: Box, ours: Box[] = []): string[] 
 }
 
 /** the mean cost of the cells a box covers (each cell weighted by how much of it the box covers) */
-export function boxCost(k: Cost, b: Box): number {
+function boxCost(k: Cost, b: Box): number {
   let sum = 0
   let area = 0
   const c0 = Math.max(0, Math.floor(b[0] * k.cols))

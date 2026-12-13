@@ -261,7 +261,7 @@ export async function farmInputs(root: string, farm: FarmBlobs, skip: (p: string
  *  and their files came back 40 s late. The first to claim a hash (a folder made in `dir`: atomic) sends it and marks it
  *  sent; the others wait for the claim to go, and skip it when it was sent after they asked the farm (`asked`). A claim
  *  whose sender has died is taken over, and past `waitMs` a render sends it itself. */
-export async function sendOnce(dir: string, oid: string, asked: number, put: () => Promise<void>, waitMs = 15 * 60_000): Promise<boolean> {
+async function sendOnce(dir: string, oid: string, asked: number, put: () => Promise<void>, waitMs = 15 * 60_000): Promise<boolean> {
   const claim = path.join(dir, `${oid}.sending`)
   const done = path.join(dir, `${oid}.sent`)
   const t0 = Date.now()

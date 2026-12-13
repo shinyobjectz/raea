@@ -38,7 +38,7 @@ function clean(edge: "in" | "out", p: number, words: Word[], l: Levels, test: Te
 
 /** the nearest frame to `t` within REACH where the edge cuts no word, and neither does half a frame either side (a render
  *  puts an edge up to half a frame off the seconds given), short of the clip's other edge; null when there's none */
-export function cleanEdge(edge: "in" | "out", t: number, other: number, words: Word[], l: Levels, test: Test): number | null {
+function cleanEdge(edge: "in" | "out", t: number, other: number, words: Word[], l: Levels, test: Test): number | null {
   const g = Math.round(t / FRAME)
   for (let k = 0; k * FRAME <= REACH; k++) {
     for (const s of k ? [1, -1] : [1]) {

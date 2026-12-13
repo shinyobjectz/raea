@@ -29,7 +29,7 @@ export interface Walk {
  *  empty night. Index h is h:00; a minute between is read between. */
 export const STREET_HOURS = [0.03, 0.02, 0.02, 0.02, 0.04, 0.1, 0.3, 0.6, 0.7, 0.55, 0.6, 0.75, 0.9, 0.85, 0.75, 0.8, 0.9, 1, 0.85, 0.5, 0.3, 0.2, 0.1, 0.05];
 /** The share of a walker's round spent walking (the rest is indoors, between a door and the next) */
-export const OUT_SHARE = 0.7;
+const OUT_SHARE = 0.7;
 /** How far round a corner past its own leg a walker may go (metres) */
 export const SPILL = 25;
 

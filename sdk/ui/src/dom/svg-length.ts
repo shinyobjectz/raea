@@ -105,7 +105,7 @@ function rect(x: number, y: number, w: number, h: number, rx0: number, ry0: numb
 }
 
 /** A path's d as polylines: every command (absolute and relative) of SVG 2's path grammar. */
-export function pathOutline(d: string): Outline {
+function pathOutline(d: string): Outline {
   const tokens = d.match(/[MmLlHhVvCcSsQqTtAaZz]|[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/g) ?? [];
   const out: Outline = [];
   let sub: Pt[] = [];

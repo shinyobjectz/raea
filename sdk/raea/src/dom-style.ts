@@ -19,7 +19,7 @@ const UNITLESS = new Set(["opacity", "zIndex", "fontWeight", "lineHeight", "flex
 export const camel = (k: string) => (k.startsWith("--") ? k : k.replace(/^-ms-/, "ms-").replace(/-([a-z])/g, (_, c: string) => c.toUpperCase()));
 export const kebab = (k: string) => (k.startsWith("--") ? k : k.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`));
 /** A style value as Chrome's style declaration answers it: a string, px on a length React wrote as a number. */
-export const cssValue = (k: string, v: unknown) => (v == null || v === false ? "" : typeof v === "number" && !UNITLESS.has(k) && v !== 0 ? `${v}px` : String(v));
+const cssValue = (k: string, v: unknown) => (v == null || v === false ? "" : typeof v === "number" && !UNITLESS.has(k) && v !== 0 ? `${v}px` : String(v));
 
 /** The element's style as it stands: React's committed style with the composition's writes over it. */
 export function styleNow(el: El): Css {

@@ -14,16 +14,16 @@ import type { FileFacts } from "../facts.ts"
 import { airGaps } from "../../../video/src/airgaps.ts"
 
 /** the first word this late (s): an error with a quiet opening, a warning */
-export const LEAD_ERROR = 1.0
-export const LEAD_WARN = 0.5
+const LEAD_ERROR = 1.0
+const LEAD_WARN = 0.5
 /** the opening counts as carrying sound when its loud end is within this of the speech's (dB) */
 const OPENING_LOUD = 10
 /** the hook's seconds, and the gaps held in them (s) */
 export const HOOK = 3
-export const HOOK_ERROR = 0.5
-export const HOOK_WARN = 0.3
+const HOOK_ERROR = 0.5
+const HOOK_WARN = 0.3
 /** a gap this long after the hook (s): a warning */
-export const BODY_WARN = 0.8
+const BODY_WARN = 0.8
 
 const pct = (xs: number[], q: number) => {
   if (!xs.length) return -100

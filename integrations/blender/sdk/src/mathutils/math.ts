@@ -30,7 +30,7 @@ export const saacos = (f: number): number => (f <= -1 ? Math.PI : f >= 1 ? 0 : M
 export const clamp = (x: number, lo: number, hi: number): number => (x < lo ? lo : x > hi ? hi : x);
 
 export const unit3 = (): M => [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
-export const copyM = (m: M): M => m.map((c) => c.slice());
+const copyM = (m: M): M => m.map((c) => c.slice());
 /** C = A * B (column-major: C[j] = A applied to B's column j). */
 export function mulM3(a: M, b: M): M {
   const r: M = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
@@ -330,7 +330,7 @@ function inverse3(m: M): M | null {
   return adjugateN(m).map((c) => c.map((x) => x / d));
 }
 /** mat3_polar_decompose: A = U P, U the closest orthogonal matrix (Newton's iteration, as SVD gives for an invertible A) */
-export function polar3(a: M): [M, M] {
+function polar3(a: M): [M, M] {
   let u = copyM(a);
   for (let it = 0; it < 100; it++) {
     const inv = inverse3(u);

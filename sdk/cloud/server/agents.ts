@@ -16,7 +16,7 @@ import path from "node:path"
 import { pathToFileURL } from "node:url"
 
 export const REGISTRY_URL = process.env.RAEA_CLOUD_REGISTRY ?? "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json"
-export const AGENTS_DIR = process.env.RAEA_CLOUD_AGENTS ?? "/opt/raea-cloud/agents"
+const AGENTS_DIR = process.env.RAEA_CLOUD_AGENTS ?? "/opt/raea-cloud/agents"
 
 interface Binary {
   archive: string

@@ -7,7 +7,7 @@
 // idle, went on an hour running goal checks on raea-5).
 import type { WebSocket } from "ws"
 
-export const CALLER_GONE_MS = 3 * 60_000
+const CALLER_GONE_MS = 3 * 60_000
 const EVERY_MS = 20_000
 
 /** the keepalive's timer: clear it when the socket closes */

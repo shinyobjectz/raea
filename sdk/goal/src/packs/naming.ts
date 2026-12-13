@@ -13,7 +13,7 @@ const SIZE = /^\d{1,4}x\d{1,4}$/i
 const EXTRA = /^(master|final|hq|lq|proxy|export)$/i
 
 /** what's wrong with a picture's name, or "" when it's by the convention */
-export function nameProblem(name: string): string {
+function nameProblem(name: string): string {
   const base = path.basename(name).replace(/\.[a-z0-9]{2,4}$/i, "")
   if (/\s/.test(base)) return "has spaces"
   if (base !== base.toLowerCase()) return "isn't lower case"

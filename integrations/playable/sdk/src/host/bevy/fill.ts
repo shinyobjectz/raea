@@ -16,7 +16,7 @@ const SQRT_2 = Math.SQRT2;
 
 /** Bevy's matrices for a three.js camera: clip_from_view as Bevy makes it (reverse Z; a perspective one with no far
  * plane), from three's projection's own terms so its zoom and view offset carry */
-export function clipFromView(cam: THREE.Camera): THREE.Matrix4 {
+function clipFromView(cam: THREE.Camera): THREE.Matrix4 {
   const p = cam.projectionMatrix.elements;
   const m = new THREE.Matrix4();
   if (cam instanceof THREE.OrthographicCamera) {

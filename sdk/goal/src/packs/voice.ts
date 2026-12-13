@@ -16,11 +16,11 @@ import { quote } from "../text.ts"
 export type Finding = { level: "error" | "warn"; kind: "buried" | "quiet"; at: number; says: string }
 
 /** the speech's level over what's under it (dB): under ON_TOP_ERROR an error, under ON_TOP_WARN a warning */
-export const ON_TOP_ERROR = 6
-export const ON_TOP_WARN = 10
+const ON_TOP_ERROR = 6
+const ON_TOP_WARN = 10
 /** a line this far under the typical line (dB) */
-export const QUIET_ERROR = 6
-export const QUIET_WARN = 4
+const QUIET_ERROR = 6
+const QUIET_WARN = 4
 /** words this close together are one line (s) */
 const LINE_GAP = 0.7
 /** a gap between words counts as the bed from this far after a word to this far before the next (s): the word's tail

@@ -26,7 +26,7 @@ export function measure(args: string[], cwd: string, spawn: typeof spawnSync = s
 }
 
 /** a video's floor report, kept beside it */
-export const FLOOR_EXT = "floor.json"
+const FLOOR_EXT = "floor.json"
 let version: string | undefined
 const raeaVersion = () => (version ??= String(spawnSync(RAEA, ["--version"], { encoding: "utf8" }).stdout ?? "").trim())
 const when = (f: string) => (existsSync(f) ? statSync(f).mtimeMs : 0)
@@ -153,7 +153,7 @@ function keptFloor(abs: string, manifest: string | undefined): Finding[] | null 
 /** what the floor reports that isn't a fault in the delivery (12-04, round 26: 48 of client E's 85 floor lines were
  *  "3 words need 1.0 s to read" on captions, which follow speech at its own pace, and 4 a brand kit's provenance): a
  *  text's reading time is a brief's to ask for (the reading pack), where its kit came from is the brand step's */
-export const NOT_A_FAULT = [/ words? need [0-9.]+ s to read/, /wasn't read from the brand/, /blocky patches in dark areas.*: the picture's own/]
+const NOT_A_FAULT = [/ words? need [0-9.]+ s to read/, /wasn't read from the brand/, /blocky patches in dark areas.*: the picture's own/]
 /** blocky darks the floor couldn't trace to the encode (12-04, client B: an ERROR on a 17 Mbps cut whose frame shows no
  *  blocks at full size; the footage's own compression, a phone's): an error only when it measured that the encode added
  *  them, a warning otherwise */
@@ -174,10 +174,10 @@ function aboveRail(x: Finding): Finding | null {
 const PROVENANCE = /styled from a placeholder kit/
 /** a steady sound under this (dBFS) is heard by no one, so its stop isn't a fault (12-07, round 54: client E's highs at -73
  *  dBFS stopping "dead" sent a finished cut back for 9 minutes; the engine's own floor for the whole mix is -50) */
-export const HEARD_DB = -60
+const HEARD_DB = -60
 const DEAD = /a steady sound at (-?[0-9.]+) dBFS stops dead/
 /** a dead stop of a sound too quiet to hear */
-export const unheardStop = (says: string) => {
+const unheardStop = (says: string) => {
   const m = DEAD.exec(says)
   return !!m && Number(m[1]) < HEARD_DB
 }

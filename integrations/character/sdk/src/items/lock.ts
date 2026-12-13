@@ -74,14 +74,14 @@ export function lockOn(skel: Skeleton, w: Posed, at: Vec3, rot: Quat, hands: Sid
 }
 
 /** a hand's goal on the thing where it is now: its locked place, moved and turned with it */
-export function lockedGoal(skel: Skeleton, l: HandLock, at: Vec3, rot: Quat, elbow?: Vec3): HandGoal {
+function lockedGoal(skel: Skeleton, l: HandLock, at: Vec3, rot: Quat, elbow?: Vec3): HandGoal {
   const facing = qrot(rot, l.facing);
   // (reach rests a flat hand's palm half its thickness short of the goal along the way it faces)
   return { at: add(add(at, qrot(rot, l.at)), scale3(norm(facing), 0.009 * skel.height)), facing, point: qrot(rot, l.along), elbow };
 }
 
 /** where a thing ridden by hand `s` is, the hand as the pose `w` has it: its locked frame in the hand carried over */
-export function ridden(skel: Skeleton, w: Posed, s: Side, l: HandLock): { at: Vec3; rot: Quat } {
+function ridden(skel: Skeleton, w: Posed, s: Side, l: HandLock): { at: Vec3; rot: Quat } {
   const now = handFrame(palmFacing(skel, w, s), handAlong(skel, w, s)), was = handFrame(l.facing, l.along);
   const rot = qnorm(qmul(now, qinv(was)));
   return { at: sub(palmAt(skel, w, s), qrot(rot, l.at)), rot };

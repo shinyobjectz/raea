@@ -30,7 +30,7 @@ export const EFFECTS: EffectKind[] = [
 export type EffectPart = [fn: string, from: number, to: number, unit?: string];
 
 /** The filter functions a part may name, each with the units it takes. */
-export const EFFECT_FNS: Record<string, string[]> = {
+const EFFECT_FNS: Record<string, string[]> = {
   blur: ["px"],
   brightness: [""],
   contrast: [""],

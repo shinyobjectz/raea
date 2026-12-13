@@ -11,12 +11,12 @@ import path from "node:path"
 export const ROOM_HIGH = 0.75
 export const ROOM_LOW = 0.6
 /** a thread idle this long gives its videos up first; idle the shorter, only when that isn't enough */
-export const IDLE_FIRST_MS = 24 * 3600_000
-export const IDLE_LAST_MS = 2 * 3600_000
+const IDLE_FIRST_MS = 24 * 3600_000
+const IDLE_LAST_MS = 2 * 3600_000
 const EVERY_MS = 10 * 60_000
 
 /** the volume's used share */
-export function usedShare(dir: string): number {
+function usedShare(dir: string): number {
   const s = statfsSync(dir)
   return s.blocks > 0 ? 1 - s.bavail / s.blocks : 0
 }

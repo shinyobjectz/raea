@@ -52,7 +52,7 @@ export function rangeRects(r: Range_): DOMRect_[] {
 }
 
 /** The node on the host as wire id `id`: an element or a text. */
-export function nodeByWid(id: number, from: Node_ = doc): Node_ | null {
+function nodeByWid(id: number, from: Node_ = doc): Node_ | null {
   if (from.__wid === id && from._wired) return from;
   for (const k of from._kids) {
     const n = nodeByWid(id, k);

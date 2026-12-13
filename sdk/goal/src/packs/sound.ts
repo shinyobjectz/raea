@@ -60,7 +60,7 @@ export const busOf = (c: Clip): "voice" | "music" | "sfx" => {
   return "music"
 }
 /** how far raea's default mix ducks a music file with no bus under the talking (dB, engine/systems/mix DEFAULT_DUCK_DB) */
-export const DEFAULT_DUCK = -6
+const DEFAULT_DUCK = -6
 
 const pct = (xs: number[], q: number) => {
   if (!xs.length) return -100
@@ -77,7 +77,7 @@ const peak = (l: Levels, a: number, b: number) => {
 const secs = (t: number) => `${t.toFixed(2)} s`
 
 /** the speech level of a clip's stretch of its take: its loud frames, inside its words when it has any */
-export function speechLevel(l: Levels, a: number, b: number, words: Word[]): number {
+function speechLevel(l: Levels, a: number, b: number, words: Word[]): number {
   const inWords = words.filter((w) => w.end > a && w.start < b)
   const frames: number[] = []
   for (let t = a; t < b; t += 0.01) if (!inWords.length || inWords.some((w) => t >= w.start && t <= w.end)) frames.push(at(l, t))
@@ -116,7 +116,7 @@ export function nearestGap(l: Levels, t: number, ref: number, words: Word[], ins
 }
 
 /** whether the take falls quiet (under `under`) for APART in a row between a and b */
-export function quietBetween(l: Levels, a: number, b: number, under: number): boolean {
+function quietBetween(l: Levels, a: number, b: number, under: number): boolean {
   let run = 0
   for (let t = a; t <= b + 1e-9; t += 0.01) {
     run = at(l, t) <= under ? run + 0.01 : 0
@@ -126,7 +126,7 @@ export function quietBetween(l: Levels, a: number, b: number, under: number): bo
 }
 
 /** whether any 10 ms of the take between a and b is quiet (under `under`) */
-export function dipsBetween(l: Levels, a: number, b: number, under: number): boolean {
+function dipsBetween(l: Levels, a: number, b: number, under: number): boolean {
   for (let t = a; t <= b + 1e-9; t += 0.01) if (at(l, t) <= under) return true
   return false
 }

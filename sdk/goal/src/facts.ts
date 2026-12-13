@@ -79,7 +79,7 @@ export const kindOf = (f: string): FileFacts["kind"] => KIND.find(([re]) => re.t
 export const given = (rel: string) => /^(\.\/)?media\//.test(rel)
 
 /** the render's manifest beside a file: FILE.render.json (raea cloud's, the render tool's), else FILE.manifest.json */
-export function manifestOf(abs: string): Manifest | null {
+function manifestOf(abs: string): Manifest | null {
   const p = [`${media.stem(abs)}.render.json`, `${media.stem(abs)}.manifest.json`].find(existsSync)
   if (!p) return null
   try {

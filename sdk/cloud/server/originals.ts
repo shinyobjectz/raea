@@ -18,10 +18,10 @@ import path from "node:path"
 import type { Media } from "../src/index.ts"
 
 export const LIGHT_LIST = ".raea-cloud/light.txt"
-export const ORIGINALS_MAP = ".raea-cloud/originals.json"
-export const ORIGINALS_DIR = "footage/originals"
+const ORIGINALS_MAP = ".raea-cloud/originals.json"
+const ORIGINALS_DIR = "footage/originals"
 /** a link that ends sooner than this isn't handed to the farm: it would be gone before the farm asks for it */
-export const LINK_MARGIN_MS = 5 * 60_000
+const LINK_MARGIN_MS = 5 * 60_000
 
 export interface Original {
   sha256?: string
@@ -60,7 +60,7 @@ export function lightCopies(root: string): string[] {
 }
 
 /** .raea-cloud/originals.json, each entry kept only when it's a light copy's path and an object */
-export function originalsMap(root: string): Record<string, Original> {
+function originalsMap(root: string): Record<string, Original> {
   let j: unknown
   try {
     j = JSON.parse(read(path.join(root, ORIGINALS_MAP)) || "{}")
@@ -137,7 +137,7 @@ export function settle(r: Resolved, farm: { links: boolean } | null): Resolved {
 }
 
 /** the paths a render's manifest names as its sources (any "src" in it, as footage/NAME), or null when it names none */
-export function manifestSources(m: unknown): Set<string> | null {
+function manifestSources(m: unknown): Set<string> | null {
   const out = new Set<string>()
   const walk = (v: unknown) => {
     if (Array.isArray(v)) for (const x of v) walk(x)

@@ -16,7 +16,7 @@ export interface ShaderConstantsProps {
 
 /** The engine's component for a list of [shader, const, value] (those whose value is given), or undefined when it sets
  * nothing: a typed prop built on <ShaderConstants> puts it inside its part. */
-export function shaderConstants(list: ReadonlyArray<readonly [string, string, ShaderConstantValue | undefined]>) {
+function shaderConstants(list: ReadonlyArray<readonly [string, string, ShaderConstantValue | undefined]>) {
   const values = list
     .filter(([, , v]) => v !== undefined)
     .map(([shader, name, v]) => {

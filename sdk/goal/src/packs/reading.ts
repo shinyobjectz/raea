@@ -19,13 +19,13 @@ export type Block = { text: string; words: number; from: number; to: number; siz
 export type Finding = { level: "error" | "warn"; at: number; says: string; block: Block }
 
 /** seconds to find a block before reading it */
-export const READ_BASE = 0.5
+const READ_BASE = 0.5
 /** words read a second */
 export const WPS = 3
 /** under this share of its time to read, an error */
 export const SHORT = 0.6
 /** a block of this many words or more is texture unless the editor means it read */
-export const GLOSS = 25
+const GLOSS = 25
 /** fewer words than this is a logo, a label or a button, read at a glance */
 const FEW = 4
 

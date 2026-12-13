@@ -63,7 +63,7 @@ export const plain = (s: string) =>
 /** the sign-in link Claude Code printed */
 export const urlIn = (out: string) => /https:\/\/claude\.(?:com|ai)\/\S*oauth\/authorize\?\S+/.exec(plain(out))?.[0]
 /** the token it printed once the code was accepted (on one line: the terminal is 200 columns wide, room for it; 1000 broke Enter after a long code) */
-export const tokenIn = (out: string) => TOKEN.exec(plain(out))?.[0]
+const tokenIn = (out: string) => TOKEN.exec(plain(out))?.[0]
 
 function end(id: string) {
   const s = waiting.get(id)

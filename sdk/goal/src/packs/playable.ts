@@ -28,7 +28,7 @@ export interface PlayableManifest {
 
 /** the name its files land as: its own (`raea playable --name`), else the game's file name */
 export const nameOf = (p: PlayableGoal) => p.name ?? path.basename(p.game, path.extname(p.game))
-export const networksOf = (p: PlayableGoal): string[] => NETWORKS.filter((n) => !p.networks?.length || p.networks.includes(n))
+const networksOf = (p: PlayableGoal): string[] => NETWORKS.filter((n) => !p.networks?.length || p.networks.includes(n))
 
 export function deliverables(p: PlayableGoal): string[] {
   const n = nameOf(p)
@@ -39,7 +39,7 @@ export function deliverables(p: PlayableGoal): string[] {
 }
 
 /** the playable goal of a job's contract, if it's one */
-export const playableOf = (c: Contract | null): PlayableGoal | null => (c?.kind === "playable" ? (c.playable ?? null) : null)
+const playableOf = (c: Contract | null): PlayableGoal | null => (c?.kind === "playable" ? (c.playable ?? null) : null)
 
 export function readManifest(root: string, p: PlayableGoal): PlayableManifest | string {
   const rel = `${OUT}/${nameOf(p)}.playable.json`

@@ -191,7 +191,7 @@ const SIDE = 540
 /** the scene reader's stills: SIDE on the short side */
 const SCALE = `scale='if(gt(iw,ih),-2,${SIDE})':'if(gt(iw,ih),${SIDE},-2)'`
 /** a stretch shorter than this (s) of black picture isn't read: a cut's own dip to black */
-export const BLACK_MIN = 0.5
+const BLACK_MIN = 0.5
 /** what one decode of a whole video gave, by file, for this process: the scene reader's stills (RATE a second, SCALE,
  *  in a folder of their own until scene() has read them) and the stretches its picture is black */
 const decoded = new Map<string, { at: number; dir: string | null; blacks: [number, number][] }>()

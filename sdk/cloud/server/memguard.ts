@@ -8,8 +8,8 @@
 import { readdirSync, readFileSync } from "node:fs"
 
 /** below this much available memory (the larger of the two) the guard acts */
-export const FLOOR_MB = 700
-export const FLOOR_SHARE = 0.08
+const FLOOR_MB = 700
+const FLOOR_SHARE = 0.08
 /** a process smaller than this is never killed: the agents, the server, a shell */
 export const MIN_RSS_MB = 1024
 

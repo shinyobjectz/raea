@@ -36,7 +36,7 @@ interface Shot {
 const made = new Map<string, Shot>();
 
 /** The shot's frames for these props, made once and kept. */
-export function useGodotShot(p: GodotShotProps): Shot {
+function useGodotShot(p: GodotShotProps): Shot {
   const { fps, width, height, durationInFrames } = useVideoConfig();
   // as long as what is left of its Sequence (the composition frame media under it stops at), else of the composition
   const end = useContext(MediaEndContext);

@@ -64,7 +64,7 @@ const STEP = 0x5bd1e995;
  * seed and the clock is f's time, then the frame being drawn carries on where it was. The fold runs a step inside
  * whichever frame first needs it (frame 30 rendered alone steps 0-29 in its own pass, a checkpoint folds steps again),
  * so seeded by the frame being drawn a spawn decided at step 12 would differ between rendering frame 20 and frame 30. */
-export function pureStep<T>(f: number, run: () => T): T {
+function pureStep<T>(f: number, run: () => T): T {
   const was = { state, now };
   state = mix(base.seed ^ STEP, f);
   now = base.start + Math.round((f * 1000) / (frame.fps > 0 ? frame.fps : 30));

@@ -108,7 +108,7 @@ export interface WearSpot {
 const spotsOf = new Map<string, WearSpot[]>();
 
 /** The spots the bake put down (bills, street plates, nameplates, debris), read once from its spots.json. */
-export function wearSpots(baked: Pick<WearBaked, "spots">): WearSpot[] {
+function wearSpots(baked: Pick<WearBaked, "spots">): WearSpot[] {
   const path = baked?.spots;
   if (typeof path !== "string") throw new TypeError("wearSpots: baked is wearBake's answer, with its spots");
   let s = spotsOf.get(path);

@@ -97,7 +97,7 @@ function sizing(who: string, f: MaxTrackSizingFunction): string {
 }
 
 /** One GridTrack as CSS's. */
-export function trackCss(who: string, t: GridTrack): string {
+function trackCss(who: string, t: GridTrack): string {
   if (!t || typeof t !== "object" || !("min_sizing_function" in t)) throw new TypeError(`${who}: a track is a GridTrack (GridTrack.px(10)), got ${JSON.stringify(t)}`);
   const { min_sizing_function: lo, max_sizing_function: hi } = t;
   if (typeof hi === "object" && hi && "FitContentPx" in hi) return lo === "Auto" ? `fit-content(${num(who, "FitContentPx", hi.FitContentPx)}px)` : `minmax(${sizing(who, lo)}, fit-content(${hi.FitContentPx}px))`;
@@ -110,7 +110,7 @@ export function trackCss(who: string, t: GridTrack): string {
 }
 
 /** grid_template_rows or _columns (RepeatedGridTracks, or GridTracks once each) as CSS's track list. */
-export function templateCss(who: string, k: string, ts: (RepeatedGridTrack | GridTrack)[]): string {
+function templateCss(who: string, k: string, ts: (RepeatedGridTrack | GridTrack)[]): string {
   if (!Array.isArray(ts)) throw new TypeError(`${who}: ${k} is a list of RepeatedGridTrack, got ${JSON.stringify(ts)}`);
   return ts.map((t) => {
     if (!("repetition" in t)) return trackCss(who, t);
@@ -123,7 +123,7 @@ export function templateCss(who: string, k: string, ts: (RepeatedGridTrack | Gri
 }
 
 /** grid_row or grid_column as CSS's. */
-export function placementCss(who: string, k: string, p: GridPlacement): string {
+function placementCss(who: string, k: string, p: GridPlacement): string {
   if (!p || typeof p !== "object") throw new TypeError(`${who}: ${k} is a GridPlacement (GridPlacement.span(2)), got ${JSON.stringify(p)}`);
   const line = (n: number | undefined, w: string) => (n === undefined ? undefined : `${num(who, `${k}.${w}`, n, (x) => Number.isInteger(x) && x !== 0)}`);
   const span = p.span === undefined ? undefined : `span ${num(who, `${k}.span`, p.span, (x) => Number.isInteger(x) && x >= 1)}`;
@@ -134,7 +134,7 @@ export function placementCss(who: string, k: string, p: GridPlacement): string {
   return span ?? "auto";
 }
 
-export function flowCss(who: string, f: GridAutoFlow): string {
+function flowCss(who: string, f: GridAutoFlow): string {
   const s = FLOW[f];
   if (!s) throw new TypeError(`${who}: grid_auto_flow is one of ${Object.keys(FLOW).join(", ")}, got ${JSON.stringify(f)}`);
   return s;

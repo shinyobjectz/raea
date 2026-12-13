@@ -165,6 +165,8 @@ pub fn module(source: &str, uniforms: &[(String, &'static str)], textures: &[Str
 /// Assets<Shader> under the uuid of its hash. `image` resolves a texture as raea_sys_material::sampler's `texture` does.
 pub fn build(world: &mut World, v: &Value, mut image: impl FnMut(&mut World, &Value) -> Result<Handle<Image>, String>) -> Result<Pass, String> {
     let o = v.as_object().ok_or_else(|| format!("a frame pass is {{wesl, uniforms, textures, at, prepass}}, got {v}"))?;
+    // its <FramePass name>, empty when it has none (`put` names it by its slot and place)
+    let name = o.get("name").and_then(Value::as_str).unwrap_or_default().to_string();
     let at = match o.get("at").and_then(Value::as_str) {
         None | Some("after-tonemap") => At::AfterTonemap,
         Some("before-tonemap") => At::BeforeTonemap,
@@ -173,7 +175,7 @@ pub fn build(world: &mut World, v: &Value, mut image: impl FnMut(&mut World, &Va
     };
     if o.contains_key("file") {
         let (shader, w) = written::build(world, o, &mut image)?;
-        return Ok(Pass { name: name(o), shader, at, prepass: false, slots: [Vec4::ZERO; SLOTS], textures: vec![], array: None, written: Some(w), inline: None });
+        return Ok(Pass { name, shader, at, prepass: false, slots: [Vec4::ZERO; SLOTS], textures: vec![], array: None, written: Some(w), inline: None });
     }
     let ins = Inputs::read(world, o, "a frame pass", &mut image)?;
     if !(ins.src.contains("@fragment") || defines(&ins.src, "shade")) {
@@ -188,12 +190,7 @@ pub fn build(world: &mut World, v: &Value, mut image: impl FnMut(&mut World, &Va
     let (names, tnames) = ins.names();
     let shader = register(world, module(&ins.src, &names, &tnames, ins.array.as_ref().map(|a| a.0.as_str()), prepass), &ins.defs, "raea frame pass", "raea_sys_framepass");
     let inline = Some(Inline::new(names));
-    Ok(Pass { name: name(o), shader, at, prepass, slots: ins.slots(), textures: ins.textures.into_iter().map(|t| t.1).collect(), array: ins.array.map(|a| a.1), written: None, inline })
-}
-
-/// A pass's <FramePass name>, empty when it has none (`put` names it by its slot and place)
-fn name(o: &serde_json::Map<String, Value>) -> String {
-    o.get("name").and_then(Value::as_str).unwrap_or_default().to_string()
+    Ok(Pass { name, shader, at, prepass, slots: ins.slots(), textures: ins.textures.into_iter().map(|t| t.1).collect(), array: ins.array.map(|a| a.1), written: None, inline })
 }
 
 /// The passes onto a camera: with a prepass, its depth and normal prepasses on and its multisampling off (a
@@ -383,11 +380,7 @@ fn draw<const AT: u8>(view: Views<'_, '_>, p: Option<Res<Pipelines>>, cache: Res
                 let sampler = |n: &str| p.samplers.get(&(pass.shader, n.to_string())).cloned();
                 // over the whole texture, as it reads its frame binding by its own uv: it has no frame() to map
                 if let Some(group) = written::group(ctx.render_device(), &cache.get_bind_group_layout(layout), w, post.source, &images, sampler) {
-                    let one = rec.as_deref().map(|r| r.time_span(ctx.command_encoder(), format!("raea/pass/{}", pass.name)));
-                    blit(&mut ctx, post.destination, rp, &group, None);
-                    if let Some(s) = one {
-                        s.end(ctx.command_encoder());
-                    }
+                    blit(&mut ctx, &pass.name, post.destination, rp, &group, None);
                 }
                 continue;
             }
@@ -458,11 +451,7 @@ fn draw<const AT: u8>(view: Views<'_, '_>, p: Option<Res<Pipelines>>, cache: Res
                     )),
                 )
             };
-            let one = rec.as_deref().map(|r| r.time_span(ctx.command_encoder(), format!("raea/pass/{}", pass.name)));
-            blit(&mut ctx, post.destination, rp, &group, port.map(|p| p.0));
-            if let Some(s) = one {
-                s.end(ctx.command_encoder());
-            }
+            blit(&mut ctx, &pass.name, post.destination, rp, &group, port.map(|p| p.0));
         }
     })();
     if let Some(s) = span {
@@ -470,9 +459,12 @@ fn draw<const AT: u8>(view: Views<'_, '_>, p: Option<Res<Pipelines>>, cache: Res
     }
 }
 
-/// The pass's full-screen triangle drawn into `dest`, in `port` (x, y, w, h) when the camera has a Viewport. What's
-/// outside it (the tag row) no pass after reads: Bevy's upscaling scissors to the Viewport.
-fn blit(ctx: &mut RenderContext, dest: &TextureView, rp: &RenderPipeline, group: &BindGroup, port: Option<[f32; 4]>) {
+/// The pass's full-screen triangle drawn into `dest`, in `port` (x, y, w, h) when the camera has a Viewport, timed as
+/// its own pass, raea/pass/NAME. What's outside it (the tag row) no pass after reads: Bevy's upscaling scissors to the
+/// Viewport.
+fn blit(ctx: &mut RenderContext, name: &str, dest: &TextureView, rp: &RenderPipeline, group: &BindGroup, port: Option<[f32; 4]>) {
+    let rec = ctx.diagnostic_recorder();
+    let span = rec.as_deref().map(|r| r.time_span(ctx.command_encoder(), format!("raea/pass/{name}")));
     let mut rpass = ctx.command_encoder().begin_render_pass(&RenderPassDescriptor {
         label: Some("raea_frame_pass"),
         color_attachments: &[Some(RenderPassColorAttachment { view: dest, depth_slice: None, resolve_target: None, ops: Operations::default() })],
@@ -487,6 +479,10 @@ fn blit(ctx: &mut RenderContext, dest: &TextureView, rp: &RenderPipeline, group:
     rpass.set_pipeline(rp);
     rpass.set_bind_group(0, group, &[]);
     rpass.draw(0..3, 0..1);
+    drop(rpass);
+    if let Some(s) = span {
+        s.end(ctx.command_encoder());
+    }
 }
 
 #[cfg(test)]

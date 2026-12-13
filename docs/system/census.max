@@ -15,10 +15,11 @@
 # Raised (light-forced-raster): RAEA_LIGHT read once more, so a forced raster path ignores a camera's traced (+1 env-read, +5 lines).
 # hand-written-lines +9: the farm image's Blender layer moved ahead of raea's, with retries and the reason in a comment.
 # Raised by 21 (camera-passes): <Camera3d passes>, the built-ins a camera keeps by name (raea-sys-post passes.rs), renderer step 2.
+# Raised by 24 (realistic-msaa, B052): a camera with SSAO or TAA keeps MSAA off, and its test.
 env-read	667
 swallowed-error	940
 sleep	156
 disabled-test	21
 type-escape	272
 dated-comment	578
-hand-written-lines	427680
+hand-written-lines	427704

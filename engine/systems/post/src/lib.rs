@@ -56,12 +56,36 @@ pub fn msaa_for_3d(world: &mut World, has_3d: bool) {
     }
     let cams: Vec<Entity> = world.query_filtered::<Entity, With<Camera3d>>().iter(world).collect();
     for e in cams {
-        let single = world.resource::<FrameRows>().vals(e).is_none_or(|v| ["ssao", "aa", "outline", "frame_looks", "passes"].iter().any(|k| v.contains_key(*k)));
+        let single = world.resource::<FrameRows>().vals(e).is_none_or(|v| ["ssao", "aa", "outline", "frame_looks", "passes"].iter().any(|k| v.contains_key(*k)))
+            || needs_single(world, e);
         let deferred = world.entity(e).contains::<bevy::core_pipeline::prepass::DeferredPrepass>();
         let read = world.entity(e).contains::<raea_sys_compose::passes::PrepassRead>();
         if !single && !deferred && !read && world.get::<Msaa>(e) == Some(&Msaa::Off) {
             world.entity_mut(e).insert(Msaa::default());
         }
+    }
+}
+
+/// Whether the camera carries a pass Bevy runs single-sampled only (SSAO, TAA), whoever put it on: the realistic
+/// preset (<Camera3d realistic>, RAEA_LIGHT=raster-real) or the project's own components. Turned on again under
+/// them, SSAO's bind groups were refused at the first frame of a plain `raea render` (B052).
+fn needs_single(world: &World, e: Entity) -> bool {
+    let c = world.entity(e);
+    c.contains::<bevy::pbr::ScreenSpaceAmbientOcclusion>() || c.contains::<bevy::anti_alias::taa::TemporalAntiAliasing>()
+}
+
+#[cfg(test)]
+mod single {
+    use super::*;
+
+    #[test]
+    fn a_camera_with_ssao_keeps_msaa_off() {
+        let mut world = World::new();
+        let ssao = world.spawn((Camera3d::default(), bevy::pbr::ScreenSpaceAmbientOcclusion::default())).id();
+        let taa = world.spawn((Camera3d::default(), bevy::anti_alias::taa::TemporalAntiAliasing::default())).id();
+        let plain = world.spawn(Camera3d::default()).id();
+        assert!(needs_single(&world, ssao) && needs_single(&world, taa));
+        assert!(!needs_single(&world, plain), "a camera without either still gets MSAA");
     }
 }
 

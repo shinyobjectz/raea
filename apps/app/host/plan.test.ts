@@ -1,13 +1,12 @@
 // A project's plan, the brief's `plan` (host/plan.ts; raea docs/plan.feature PL4, docs/goal.feature MK44): read and
 // edited by `raea goal tasks`, edits by id written back where each task is written, Undo's put refused once the plan has
-// changed, a plan.org and a loose plan.ts moved into the brief once, and the headless feed's plan tools
-// (host/acp/memory.ts) on the same plan. Skipped when no raea is built (RAEA_BIN, else ../../target/release/raea).
+// changed, and a plan.org and a loose plan.ts moved into the brief once. Skipped when no raea is built (RAEA_BIN, else
+// ../../target/release/raea).
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { afterEach, beforeEach, expect, test } from "vitest"
 import { find, readPlan, type PlanFile } from "../../../sdk/task/src/index.ts"
-import { memoryFeed } from "./acp/memory.ts"
 import { hasRaea } from "./has-raea.ts"
 import { applyPlanFile, putPlanFile, readPlanFile, readPlanNamed } from "./plan.ts"
 
@@ -90,12 +89,3 @@ it("Undo's put is written only while the plan is as the page last saw it", async
   expect(await putPlanFile(dir, a, c)).toMatchObject({ put: true, text: a })
   expect((await readPlanFile(dir)).text).toBe(a)
 }, 90_000)
-
-it("the headless feed's plan tools read and edit the same plan", async () => {
-  brief()
-  const { tools } = memoryFeed("a-test", "brief", dir)
-  await tools("plan_add", { tasks: [{ title: "From an agent", id: "t-agent" }] })
-  const read = (await tools("plan_read", {})) as { tasks?: unknown }
-  expect(JSON.stringify(read)).toContain("From an agent")
-  expect(find(planOf((await readPlanFile(dir)).text), "t-agent")).toBeTruthy()
-}, 60_000)

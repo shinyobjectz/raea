@@ -17,7 +17,7 @@ const KNOWN: Record<string, number> = {
   "voice.ts": 2, "vision.ts": 2, "tools.ts": 2, "footage.ts": 2, "engines.ts": 2,
   "acp/fence.ts": 2, "storage/trash.ts": 1, "server.ts": 1, "scene/routes.ts": 1,
   "preview/proxies.ts": 1, "parts.ts": 1, "outside.ts": 1, "local-cloud/run.ts": 1, "library/service.ts": 2,
-  "library/drive-index.ts": 1, "grokbot.ts": 1, "face.ts": 1, "evals/run-acp.ts": 1, "desk.ts": 1, "avatars.ts": 1,
+  "library/drive-index.ts": 1, "grokbot.ts": 1, "face.ts": 1, "desk.ts": 1, "avatars.ts": 1,
   "acp/registry.ts": 1, "acp/official.ts": 1, "acp/hub.ts": 1, "acp/command.ts": 1,
 }
 

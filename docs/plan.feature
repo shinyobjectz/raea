@@ -186,8 +186,8 @@ Feature: Plans: a project's plan, the brief's `plan`, kept by its agents
       Then it has plan_read (the open tasks by id; full: the whole file), plan_add (tasks under a stage or a task,
         held by the agent unless it names others), plan_update (mark, tick or add a checkbox, change fields, move,
         remove) and plan_close (DONE with `closed` and the item it made, or dropped)
-      And the page answers them through its plans (@raea/task answerPlanTool), a headless run (host/acp/memory.ts) on
-        the folder's brief's plan through `raea goal tasks`; a session with no project has no plan, and says so
+      And the page answers them through its plans (@raea/task answerPlanTool); a session with no project has no plan,
+        and says so
 
     @done
     Scenario: PL5b. Every turn carries the plan

@@ -23,6 +23,7 @@
 (fingerprints/\.serve\.(json|log)|apps/fingerprint/src/(serve|reembed)\.rs)\b	raea index serve (engine/systems/index/src/serve.rs), the one resident process
 (frames|sound|words)-check\.json	FILE.check.json (raea check)
 (host/(director|directions)\.ts|src/director/|evals/run-brief\.ts|views/Board\.tsx|src/brief/board\.ts|useDirector|BoardItem|DirectionDeal|RAEA_PERCEIVE_BIN)	nothing: the raea app's feed Director is gone (cut 12-13: its shaping rounds, storyboards, directions and first version); the feed host's model (notes, taste, polish) is apps/app/host/model.ts, and a session's own agent makes the work
+(host/evals/(run-acp|skills|skill-tasks|tally|args)\.ts|acp/memory\.ts|memoryFeed)\b	the raea app's prompt functions' eval sets, zoo/fns/<id>/evals.jsonl, run by apps/app/host/evals/fns.ts (12-13: the hand-run ACP and skill eval scripts, which no runner called, are gone with their in-memory feed)
 (raea-(app-ask|app-double|core-ask)|raea_(app_ask|app_double|core_ask))\b	nothing: the ask stack is gone (docs/check.feature CK4)
 (raea-fingerprint/columns|RAEA_COLUMNS)\b	the index's rows by sha256 (Store::rows, docs/index.feature IX15)
 (raea-sys-columns|raea_sys_columns|systems/columns)\b	raea-sys-index (engine/systems/index encode/), whose dense pass keeps a file's columns as rows

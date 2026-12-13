@@ -6,7 +6,7 @@ import type * as acp from "@agentclientprotocol/sdk"
 import { Bridge, authFailed, type BridgeEvent, type Recorded } from "./bridge.ts"
 import { codexOnWindows, entryFor, installed, kimiBinary, oldKimiCli, spawnFor, type RegistryAgent } from "./registry.ts"
 
-// The bridge against recorded sessions with real agents (replays/, made by drive.ts --record and fixture.ts), offline:
+// The bridge against recorded sessions with real agents (replays/, each made fit for git by fixture.ts), offline:
 // replay-agent.ts plays the agent's side back, so each test runs the bridge, the stdio transport and the feed's MCP
 // server (feed-mcp.ts) as the live session did. Each replay must give the same updates, permissions, tool calls and
 // stop reason as the recording.

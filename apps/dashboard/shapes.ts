@@ -76,10 +76,10 @@ export interface Entry {
   by?: string[]
   /** a check shown only to be looked at, or one that asks to choose (Report.intent) */
   intent?: "fyi" | "choose"
-  /** a choice's options, each with what it shows (raea-platform docs/home.feature HM5b); recommended: the agent's own pick */
+  /** a choice's options, each with what it shows (apps/dashboard/docs/home.feature HM5b); recommended: the agent's own pick */
   options?: { label: string; recommended: boolean; media: Shown[] }[]
   /** only with ?hidden=1: it's hidden from the feed */
   hidden?: boolean
-  /** who it waits on (raea-platform docs/home.feature HM1b): a stop's waiting.on, else the project's assignee; null its owners and admins */
+  /** who it waits on (apps/dashboard/docs/home.feature HM1b): a stop's waiting.on, else the project's assignee; null its owners and admins */
   on?: Party | null
 }

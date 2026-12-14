@@ -127,7 +127,7 @@ export function projectOn(b, prefill = "", { form = false } = {}) {
         }
         const tk = quiet.length ? tokens(quiet.map((f) => ({ ...B.toUi(f, sources[f.key]), kind: f.type ?? "text" })), p) : null
         if (tk) body.append(tk.el)
-        // who signs it off (the workflow's, else You) and who is in the loop (raea-platform docs/home.feature HM3)
+        // who signs it off (the workflow's, else You) and who is in the loop (apps/dashboard/docs/home.feature HM3)
         const who = partyRow({ assignee: p.__who?.assignee ?? b.assignee, loop: p.__who?.loop ?? b.loop })
         body.append(who.el)
         const now = () => {

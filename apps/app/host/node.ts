@@ -7,7 +7,7 @@ import { APP, MEDIA } from "./paths.ts"
 import { sendFile } from "./send-file.ts"
 import { host } from "./server.ts"
 
-// A node: the feed's host on its own, with no dev server (raea-platform docs/nodes.feature ND1). It serves the built page (dist/,
+// A node: the feed's host on its own, with no dev server (apps/app/docs/nodes.feature ND1). It serves the built page (dist/,
 // from `bun run build`), the media beside it (public/, where renders are written, read live so new renders play), and
 // the host's /host/* routes. Run `node host/node.ts [--port N] [--link]` (RAEA_NODE_PORT; default 5180). It listens on
 // this machine only. With --link it registers this machine as a node of the signed-in person (once, host/link.ts) and

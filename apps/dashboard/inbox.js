@@ -23,7 +23,7 @@ import { style as tokenLook } from "/tokens.js"
 let root = null
 let loading = null // mount's load(), which the rail's + waits for
 let entries = [], agents = [], clients = [], counts = { waiting: 0 }, hiddenN = 0
-// the homepage's bands (raea-platform docs/home.feature HM4, bands.ts): each entry carries its band (waiting, working, feed) and each
+// the homepage's bands (apps/dashboard/docs/home.feature HM4, bands.ts): each entry carries its band (waiting, working, feed) and each
 // project is one card. pages: the feed's cards read past the first page (Load more), kept across reads; next its cursor
 let pages = [], next = null, moreBusy = false
 const opened = new Set() // cards whose earlier rounds are open in place
@@ -47,7 +47,7 @@ function recall() {
   clientOn = null; kept = false
 }
 
-// what you've seen (raea-platform docs/home.feature HM6): kept on the server for you, each card at its time, so the app and the browser
+// what you've seen (apps/dashboard/docs/home.feature HM6): kept on the server for you, each card at its time, so the app and the browser
 // agree and a stop that comes again (another version: its time moves) is new again. A card drawn in the Inbox while
 // the window is in front is seen; the number on the rail is what waits on you, and what's unseen only makes it stand out
 const sawHere = new Map() // id -> at, sent and not yet read back
@@ -144,7 +144,7 @@ function cardModel(e, made) {
   // plan" under "Strategist review"), and the brief's open count: "Approve the plan · 4 of 10 cuts · 4 to answer"
   const ask = e.kind === "check" && !fyi ? askLine(e) : []
   return { title: e.title, word, tone, at: e.at, client: clientModel(co), ...(e.kind === "check" || e.kind === "round" ? { round: e.version } : { version: e.version }), line: ask.length ? "" : line, ask, pics: pics.map(picModel), open: e.open && tone === "you",
-    // what it offers, from the card table (feedcard.js CARD, raea-platform docs/home.feature HM5a): one thing to do and at most two
+    // what it offers, from the card table (feedcard.js CARD, apps/dashboard/docs/home.feature HM5a): one thing to do and at most two
     // others. Approve is offered only on a simple stop: nothing to answer, nothing short, its files on the card
     acts: FC.actsFor(cardKind(e), (act) => canDo(e, act, pics)),
     choose: e.intent === "choose" ? (e.options ?? []).map((o) => ({ label: o.label, recommended: !!o.recommended, pic: o.media?.[0] ? picModel(FC.pic(o.media[0])) : null })) : null,
@@ -159,7 +159,7 @@ function canDo(e, act, pics = []) {
   if (act === "chat" || act === "share") return !!e.project
   return true
 }
-/** a decision sent after 6 s, with Undo (raea-platform docs/home.feature HM5a): the card fades meanwhile and comes back if undone */
+/** a decision sent after 6 s, with Undo (apps/dashboard/docs/home.feature HM5a): the card fades meanwhile and comes back if undone */
 const going = new Map() // entry id -> its timer
 function decideLater(e, said, body) {
   if (going.has(e.id)) return
@@ -192,7 +192,7 @@ function askLine(e) {
   return parts
 }
 function rowModel(e) {
-  // a stop an agent is reviewing (raea-platform docs/home.feature HM2b) is at work: the reviewer's face, and that it's reviewing
+  // a stop an agent is reviewing (apps/dashboard/docs/home.feature HM2b) is at work: the reviewer's face, and that it's reviewing
   if (e.kind === "check" && e.open && e.on?.via === "agent") {
     const r = agents.find((x) => x.id === e.on.id)
     return { title: e.title, chip: "Reviewing", word: `${r?.name ?? e.on.name ?? "An agent"} · ${e.step ?? ""}`, tone: "run", at: e.at, who: whoHtml(r?.look ?? null), client: clientModel(clientFor(e)) }
@@ -294,7 +294,7 @@ function startHtml() {
   return `<div class="ib-start">${empty({ art: "inbox", title: "Your inbox is clear", line: "Stops that wait on you, and what's delivered, come here" })}<div class="ib-setup"></div></div>`
 }
 /* the few steps a new workspace has left (the AI component library's checklist, vendor/ai-home), each ticked by
-   the workspace itself: someone invited, a coding agent signed in over its MCP server (raea-platform docs/home.feature HM8) */
+   the workspace itself: someone invited, a coding agent signed in over its MCP server (apps/dashboard/docs/home.feature HM8) */
 let setupGone = false
 async function drawSetup() {
   const el = root?.querySelector(".ib-setup")
@@ -319,7 +319,7 @@ async function drawSetup() {
     onDismiss: () => { setupGone = true; try { localStorage.setItem(`ib-setup-gone:${state.ws}`, "1") } catch {} },
   })
 }
-/* the page holds still (raea-platform docs/home.feature HM7): scrolled down, what arrives above doesn't move what's being read; a pill
+/* the page holds still (apps/dashboard/docs/home.feature HM7): scrolled down, what arrives above doesn't move what's being read; a pill
    says how many came, and takes you up to them */
 let drawn = null, newN = 0, held = null
 const HOLD_PX = 200
@@ -347,7 +347,7 @@ function drawPill() {
   pill.innerHTML = `${icon("arrow-up", 13)}${newN} new`
 }
 
-/* keys (raea-platform docs/home.feature HM7): ? shows them */
+/* keys (apps/dashboard/docs/home.feature HM7): ? shows them */
 const KEYS = [["J", "Next card"], ["K", "Last card"], ["Enter", "Open it"], ["A", "Approve it, when it can be"], ["E", "Got it, or take it off"], ["?", "These keys"]]
 function keyHelp() {
   let d = document.querySelector(".ib-keys")
@@ -421,7 +421,7 @@ async function loadSessions(force = false, live = false) {
 let liveTick = 0
 let offStore = null
 function setClient(v) { clientOn = v; sel = -1; keep(); render() }
-/** the filter's menu: whose (raea-platform docs/home.feature HM4a: the bands say what's whose, so there's no Needs you / Everything) */
+/** the filter's menu: whose (apps/dashboard/docs/home.feature HM4a: the bands say what's whose, so there's no Needs you / Everything) */
 function filterItems() {
   const has = new Set(entries.map((e) => e.client ?? "none"))
   const cs = clients.filter((c) => has.has(c.id))
@@ -437,7 +437,7 @@ function drawBadge() {
   if (!r) return
   let b = r.querySelector(".r-n")
   if (!b) { b = document.createElement("b"); b.className = "r-n"; r.append(b) }
-  // the number is what waits on you (raea-platform docs/home.feature HM6): the Waiting on you band's count, as the server counts it, the
+  // the number is what waits on you (apps/dashboard/docs/home.feature HM6): the Waiting on you band's count, as the server counts it, the
   // same on every device. What's new here since you last looked only makes it stand out
   const n = counts.waiting ?? entries.filter((e) => e.band === "waiting" && !e.hidden).length
   b.textContent = n > 99 ? "99+" : String(n || "")

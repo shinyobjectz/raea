@@ -125,7 +125,7 @@ export function logo(client, size = 28) {
   return `<img class="fc-logo" src="${esc(src)}" alt="${esc(client.name ?? "")}" title="${esc(client.name ?? "")}" width="${size}" height="${size}" loading="lazy" decoding="async" draggable="false" style="width:${size}px;height:${size}px;border-radius:${r}px;padding:${pad}px" onerror="this.outerHTML='${letter.replace(/"/g, "&quot;").replace(/'/g, "&#39;")}'">`
 }
 
-/** what each kind of card offers (raea-platform docs/home.feature HM5a): one thing to do, said in a word, and at most two others, as
+/** what each kind of card offers (apps/dashboard/docs/home.feature HM5a): one thing to do, said in a word, and at most two others, as
  *  icons; the rest are under More. A stop offers Approve only when it's simple (nothing left to answer, its files on
  *  the card): the page decides that and passes approve. A choice's options are its action */
 export const CARD = {
@@ -158,7 +158,7 @@ export function actsFor(kind, can = () => true) {
   const others = c.others.filter(can).slice(0, 2).map((a) => ({ act: a, label: ACT[a].label, icon: ACT[a].icon, aria: ACT[a].label }))
   return [...main, ...others, { act: "more", label: "More", icon: "more", aria: "More" }]
 }
-/** a choice's options (raea-platform docs/home.feature HM5b): each its first picture and its label, the agent's pick marked, none chosen */
+/** a choice's options (apps/dashboard/docs/home.feature HM5b): each its first picture and its label, the agent's pick marked, none chosen */
 export function options(opts = []) {
   return `<span class="fc-opts" role="group" aria-label="Choose one">${opts.map((o, i) => `<span class="fc-opt" role="button" tabindex="0" data-act="choose" data-i="${i}" aria-label="${esc(`Choose ${o.label}${o.recommended ? " (its pick)" : ""}`)}">${o.media?.[0] ? `<span class="fc-opt-pic">${o.media[0].type === "image" ? `<img src="${esc(small(o.media[0].url, "thumb"))}" alt="" loading="lazy">` : still(o.media[0].url, 1.2)}</span>` : ""}<span class="fc-opt-l">${esc(o.label)}${o.recommended ? `<em>Its pick</em>` : ""}</span></span>`).join("")}</span>`
 }

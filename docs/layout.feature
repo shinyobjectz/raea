@@ -2,7 +2,7 @@ Feature: One project layout: compositions, components, assets, artifacts; and th
   Shane, 11-12: "reorganize the default project organization to remove "parts" and really align around the folders of
   compositions, components, controllers, assets, artifacts. this should be the default, and at the workspace level
   having a library that any project can call upon from those global folders." On naming: "just make sure it doesn't
-  get confused with our other concept of libraries" (raea-platform docs/libraries.feature: indexed media, `raea library`), so the
+  get confused with our other concept of libraries" (apps/app/docs/libraries.feature: indexed media, `raea library`), so the
   workspace's folder is shared/ and its import prefix @shared/. Existing projects move with a command, reviewed
   before they land; parts become components (LY4).
 

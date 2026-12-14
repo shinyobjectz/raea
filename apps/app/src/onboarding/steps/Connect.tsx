@@ -11,7 +11,7 @@ import type { Answers } from "../state"
 
 // Connect, while the first project renders: up to three places from the answers,
 // each one click (the network's own sign-in in the browser, as Settings -> Connections does, and this page sees the
-// account arrive), and a footage folder for everyone (a library on this computer, raea-platform docs/libraries.feature). Only providers
+// account arrive), and a footage folder for everyone (a library on this computer, apps/app/docs/libraries.feature). Only providers
 // that work for anyone are suggested; with none, the footage folder is the whole step. Skipping is "Not now".
 // A footage folder that reads in moments is read now; a bigger one is added and read once onboarding is done (the
 // host's quick add, host/library/service.ts), so it never holds up the first project.

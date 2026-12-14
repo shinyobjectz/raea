@@ -5,7 +5,7 @@ Feature: Index: every picture and video you have, searchable in minutes (0.1.5)
   it into their plan. ITs vital that a wow moment is just how fast we can index tons of content, embed it all and
   manage those embeddings across search." 0.1.5 carries this and the 0.1.4 feed fixes; Character SDK moves to 0.1.6.
 
-  This builds on Libraries (raea-platform docs/libraries.feature): its libraries, sources, local index, cloud index (turbopuffer
+  This builds on Libraries (apps/app/docs/libraries.feature): its libraries, sources, local index, cloud index (turbopuffer
   through raea-api) and fused search stay. What changes is the first pass. Today a file is hashed, cut into shots and
   embedded by EmbeddingGemma 2 on the CPU before it can be found: LB1 took 316 s for 25 files, 12.6 s a file. A
   photo library of 50,000 would take a week. EmbeddingGemma 2's picture tower is a 16-layer ViT over up to 2,520

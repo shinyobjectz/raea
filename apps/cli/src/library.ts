@@ -1,4 +1,4 @@
-// `raea library`: an agent's way into the person's libraries (raea-platform docs/libraries.feature), through the raea app's
+// `raea library`: an agent's way into the person's libraries (apps/app/docs/libraries.feature), through the raea app's
 // host (apps/app host/library/service.ts, asked as host op "library"). An agent can list libraries, make one, ask to
 // add a folder or drive (the person allows it in the app; a folder they already granted is added at once), search by
 // meaning, list files and tag them. Every command prints what a person would read.

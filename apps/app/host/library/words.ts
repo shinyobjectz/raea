@@ -4,7 +4,7 @@ import os from "node:os"
 import path from "node:path"
 import { transcribe, type Sentence } from "../take.ts"
 
-// What's said in a file, for its words rows (raea-platform docs/libraries.feature, step 7): parakeet-mlx on a Mac (take.ts, kept per
+// What's said in a file, for its words rows (apps/app/docs/libraries.feature, step 7): parakeet-mlx on a Mac (take.ts, kept per
 // file); Whisper base through transformers.js on another desktop or with RAEA_LIBRARY_WORDS=whisper (q8 on the CPU, on
 // the 16 kHz sound already decoded); with =groq, the cloud indexer image's, Whisper large-v3 on Groq, the cloud's only
 // transcriber (12-06, Shane: one that fails fails the job, with Groq's own words). RAEA_LIBRARY_WORDS=0: no words.

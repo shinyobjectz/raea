@@ -2,7 +2,7 @@ import { existsSync } from "node:fs"
 import os from "node:os"
 import path from "node:path"
 
-// EmbeddingGemma 2 on this device (raea-platform docs/libraries.feature, "Embeddings"): text, images, video and audio into one
+// EmbeddingGemma 2 on this device (apps/app/docs/libraries.feature, "Embeddings"): text, images, video and audio into one
 // 768-d space, through transformers.js on onnxruntime-node, q8 weights (cosine 0.9997 to fp32 per the model card;
 // measured on this computer 11-04: a query ~20 ms, 11 s of audio 0.37 s, 10 frames of video ~5 s, 3.3 GB at peak). The
 // weights download once on first use into ~/.raea/models (850 MB), never bundled. Text gets the model's own task

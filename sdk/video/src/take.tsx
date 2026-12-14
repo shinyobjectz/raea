@@ -26,7 +26,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useLocalTime, type TimelineWord } from "@raea/app/clock";
 import type { GapWord } from "./airgaps";
-import { isFiller } from "./heard";
+import { cutLine, ENDS, isFiller, tailOpen } from "./heard";
 import { findPhrase } from "./phrase";
 import { Video, type VideoProps } from "./media";
 import { Sequence } from "./timeline";
@@ -77,6 +77,10 @@ export interface TakeOptions {
   fps?: number;
   /** how far an edge may move to reach a clean place (s): past it, the line is no longer the one meant (0.8) */
   reach?: number;
+  /** whole lines (true): an edge that would end a line short or open on a sentence's tail moves to the nearest place a
+   *  line ends or starts whole (within 1.5 s), and a clip with none near is refused with the nearest. false keeps the
+   *  edges where given, for a fragment that is the beat */
+  lines?: boolean;
   /** the longest pause left inside the clip (s), 0.25 by default, the pace of an edited social cut; the lead-in before
    *  its first word and the tail after its last are trimmed to a breath, and fillers and repeated starts come out.
    *  false plays it as it was said */
@@ -279,7 +283,7 @@ function nearest(at: number, ranges: number[][]): string {
  *  `raea check TAKE... -o points.json` wrote, keyed by take name, for the takes whose own `points` aren't given. */
 export function takes(table: Record<string, TakeSource>, points: Record<string, Places> = {}) {
   return function take(name: string, from: Edge, to: Edge, options: TakeOptions = {}): Take {
-    const { fps = 30, reach = 0.8, tight = 0.25 } = options;
+    const { fps = 30, reach = 0.8, tight = 0.25, lines = true } = options;
     const src = table[name] ?? table[name.replace(/\.[^.]+$/, "")];
     if (!src) {
       const names = Object.keys(table);
@@ -326,9 +330,20 @@ export function takes(table: Record<string, TakeSource>, points: Record<string, 
         : typeof e === "string"
         ? `no clean place to ${what} ${what === "start" ? "at or before" : "at or after"} "${e}" (${t.toFixed(2)} s) within ${reach} s, the words there run on; the nearest: ${nearest(t, r)} s. Start or end the line a word earlier or later, or give those seconds`
         : `no clean place to ${what} within ${reach} s of ${t.toFixed(2)} s; the nearest: ${nearest(t, r)} s`;
-    if (s === null) throw new Error(`take("${name}"): ${where(a, places.in, "start", from, lostIn)}`);
-    if (e === null) throw new Error(`take("${name}"): ${where(b, places.out, "end", to, lostOut)}`);
+    // a refusal, said as take() says each: its take's name, then why
+    const refuse = (why: string) => new Error(`take("${name}"): ${why}`);
+    if (s === null) throw refuse(where(a, places.in, "start", from, lostIn));
+    if (e === null) throw refuse(where(b, places.out, "end", to, lostOut));
     if (e <= s) throw new RangeError(`take("${name}"): its edges met at ${(s / fps).toFixed(2)} s once moved off the words; give it a longer span`);
+    // whole lines (B157): an edge that ends a line short, its speaker running straight on, or opens on a sentence's tail
+    // moves to the nearest place a line ends or starts whole, by the sound rule's own reading of lines (heard.ts). A
+    // street round: edges typed a word off ("entire" | "year?") played "Oh my | year. | That sounds" where host and
+    // guest overlapped, and the sound check failed each join
+    if (lines) {
+      const whole = wholeLine(ws.map((w) => ({ ...w, end: Math.min(w.end, w.start + WORD_MAX) })), s, e, places, fps, a, b, typeof from === "string", typeof to === "string");
+      if (typeof whole === "string") throw refuse(whole);
+      [s, e] = whole;
+    }
     // a word is the clip's when its middle plays in it (an edge on a clean place can still overlap a word's transcript
     // time by a frame or two: two people talking, or a transcriber's loose end)
     // a word a transcriber stretched over the silence after it ("test." timed 21.1-25.5 s, said in half a second) is
@@ -353,6 +368,40 @@ export function takes(table: Record<string, TakeSource>, points: Record<string, 
     const last = parts[parts.length - 1].endAt;
     return { name, src: src.src, startFrom: first, endAt: last, frames: length, parts, words, seconds: [first / fps, last / fps], rough };
   };
+}
+
+/** the nearest whole line's edges around [s, e) (frames), or why there's none: an out place where the clip's last word
+ *  ends its line (heard.ts cutLine), an in place where its first word isn't a sentence's tail (tailOpen), within
+ *  LINE_REACH of the edge asked for (`a`, `b`, s); a phrase's edge only moves outward */
+function wholeLine(ws: { text: string; start: number; end: number }[], s: number, e: number, places: Places, fps: number, a: number, b: number, inPhrase: boolean, outPhrase: boolean): [number, number] | string {
+  const words = [...ws].sort((x, y) => x.start - y.start);
+  const near = (t: number, at: number, phrase: boolean, side: 1 | -1) => Math.abs(t - at) <= LINE_REACH && (!phrase || (t - at) * side >= -1e-6);
+  const tail = tailOpen(words, s / fps, e / fps);
+  if (tail) {
+    // each sentence's start in reach (the word after a sentence's end, a filler, or a second's pause), and the last in
+    // place at or before it that opens the line whole: the nearest, the sentence begun before or the one after
+    const starts = words.filter((w, i) => i > 0 && (ENDS.test(words[i - 1].text.trim()) || isFiller(words[i - 1].text) || w.start - words[i - 1].end > 1) && w.start * fps < e && near(w.start, a, inPhrase, -1));
+    const found = starts
+      .map((w) => place(w.start, places.in.filter(([lo]) => lo <= w.start), fps, LINE_REACH, -1))
+      .filter((f): f is number => f !== null && f < e && near(f / fps, a, inPhrase, -1) && !tailOpen(words, f / fps, e / fps))
+      .sort((x, y) => Math.abs(x / fps - a) - Math.abs(y / fps - a))[0];
+    const said = tail.tail.map((w) => w.text.trim()).join(" ");
+    if (found === undefined) return `it would open on "${said}" (${tail.tail[0].start.toFixed(2)} s), the end of a sentence begun before it, and no place within ${LINE_REACH} s of ${a.toFixed(2)} s starts a line whole: another voice runs over it. Start it a sentence earlier or later, or take another line`;
+    s = found;
+  }
+  const cut = cutLine(words, s / fps, e / fps);
+  if (cut) {
+    // each sentence's end in reach, and the first out place at or after it that leaves the line whole: the line the clip
+    // is in finished first, else ended a sentence earlier
+    const ends = words.filter((w) => ENDS.test(w.text.trim()) && w.end * fps > s && near(w.end, b, outPhrase, 1));
+    const found = ends
+      .map((w) => place(w.end, places.out.filter(([, hi]) => hi >= w.end), fps, LINE_REACH, 1))
+      .filter((f): f is number => f !== null && f > s && near(f / fps, b, outPhrase, 1) && !cutLine(words, s / fps, f / fps))
+      .sort((x, y) => Number(x < e) - Number(y < e) || Math.abs(x / fps - b) - Math.abs(y / fps - b))[0];
+    if (found === undefined) return `it would end the line short on "${cut.last.text.trim()}" (${cut.last.end.toFixed(2)} s), its speaker running straight on with "${cut.after.text.trim()}", and no place within ${LINE_REACH} s of ${b.toFixed(2)} s ends a line whole: another voice runs over it. End it a sentence earlier or later, or take another line`;
+    e = found;
+  }
+  return e > s ? [s, e] : `its edges met at ${(s / fps).toFixed(2)} s once moved to whole lines; give it a longer span`;
 }
 
 export interface ClipProps extends Omit<VideoProps, "src" | "startFrom" | "endAt" | "trimBefore" | "trimAfter"> {

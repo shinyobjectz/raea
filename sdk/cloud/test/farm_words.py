@@ -62,6 +62,17 @@ ok([w["text"] for w in kept] == [w["text"] for w in heard], f"words over silence
 street = heard[:1] + [{"text": "the", "start": 1.60, "end": 1.80}] + heard[1:]
 ok([w["text"] for w in fw.heard(street, db)] == [w["text"] for w in heard], "a word over the street's noise alone is dropped")
 
+# two voices meeting (B157): a host's "year?" (sound 1.00-1.40), a 160 ms pause, a guest's "That" (1.56-1.90) that
+# Whisper starts 100 ms into "year?" and stretches back over the pause; and two words truly said over each other
+y = rng.normal(0, 0.002, int(RATE * 3.0))
+for a, b in [(1.00, 1.40), (1.56, 1.90), (2.20, 2.70)]:
+    y[int(a * RATE) : int(b * RATE)] += rng.normal(0, 0.2, int(b * RATE) - int(a * RATE))
+ydb = fw.levels(np.clip(y, -1, 1).astype(np.float32), RATE)
+met = fw.unlap([{"text": "year?", "start": 1.00, "end": 1.20}, {"text": "That", "start": 1.10, "end": 1.90}, {"text": "over", "start": 2.20, "end": 2.60}, {"text": "us", "start": 2.30, "end": 2.70}], ydb)
+ok(1.50 <= met[1]["start"] <= 1.58, f"a word timed over the one before it starts after the pause between their sounds ({met[1]['start']})")
+ok(met[3]["start"] == 2.30, "two words said over each other, no pause between, keep their times")
+ok(met[0] == {"text": "year?", "start": 1.00, "end": 1.20}, "the word before is left as it is")
+
 with tempfile.TemporaryDirectory() as d:
     wav, mp3 = os.path.join(d, "s.wav"), os.path.join(d, "s.mp3")
     pcm16 = (x * 32767).astype("<i2").tobytes()

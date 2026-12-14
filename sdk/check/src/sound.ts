@@ -3,7 +3,7 @@
 import path from "node:path"
 import type { Clip } from "./facts.ts"
 import type { Levels, Word } from "./media.ts"
-import { isFiller, JITTER, pct } from "../../video/src/heard.ts"
+import { cutLine, ENDS, isFiller, JITTER, pct, tailOpen } from "../../video/src/heard.ts"
 
 
 /** a voice clip's speech level is its take's loud 10 ms frames (the 90th percentile) inside the clip */
@@ -167,25 +167,15 @@ export function joined(clips: Clip[], fps: number): Clip[] {
   return out
 }
 
-/** a clip's last word followed this soon (s) by its speaker's next is a line still going */
-const RUN_ON = 0.15
-/** a word that ends a sentence, its closing quote or bracket allowed */
-const ENDS = /[.?!…]["”’')\]]*$/
-
 /** A voice clip that ends while its speaker runs straight on (12-14, Shane on a street round: "just a rough cut"; its
- *  cut ended on "it's a hassle, so this is" with "great" said 0.1 s later): the clip's last word ends no sentence and
- *  the take's next word (not a filler) starts within RUN_ON s of it. A cut that comes back to the same take within a few
- *  seconds tightened the line (a pause or a filler cut out), so it's no finding; nor is a take whose transcript has no
- *  sentence ends to read */
+ *  cut ended on "it's a hassle, so this is" with "great" said 0.1 s later): heard.ts cutLine, the rule take() lands its
+ *  edges by. A cut that comes back to the same take within a few seconds tightened the line (a pause or a filler cut
+ *  out), so it's no finding */
 export function midLine(c: Clip, fps: number, words: Word[], next: Clip | undefined): Finding | null {
-  if (!words.some((w) => ENDS.test(w.text.trim()))) return null
   const end = c.at + (c.to - c.from) / fps
-  const inside = words.filter((w) => (w.start + w.end) / 2 >= c.at && (w.start + w.end) / 2 < end)
-  const last = inside[inside.length - 1]
-  if (!last || ENDS.test(last.text.trim())) return null
-  const after = words.find((w) => w.start >= last.end - 0.001 && (w.start + w.end) / 2 >= end && !isFiller(w.text))
-  if (!after || after.start - last.end > RUN_ON) return null
-  if (next && next.src === c.src && next.at >= end - 0.05 && next.at - end < 4) return null
+  const cut = cutLine(words, c.at, end)
+  if (!cut || (next && next.src === c.src && next.at >= end - 0.05 && next.at - end < 4)) return null
+  const { last, after } = cut
   return {
     level: "error",
     kind: "mid-line",
@@ -195,15 +185,14 @@ export function midLine(c: Clip, fps: number, words: Word[], next: Clip | undefi
 }
 
 /** A voice clip that opens on the tail of a sentence begun before it (B145: "the same membership. | day. | Amazing.", the
- *  host's "the same day." cut to "day."): two words or fewer up to its first sentence end, in lower case, the take's word
- *  before them within a second, ending no sentence and no filler, and the cut not just back from the same take */
+ *  host's "the same day." cut to "day."): heard.ts tailOpen, the rule take() lands its edges by, and the cut not just
+ *  back from the same take */
 export function opensOnTail(c: Clip, fps: number, words: Word[], prev: Clip | undefined): Finding | null {
-  const ws = [...words].sort((p, q) => p.start - q.start)
-  const i = ws.findIndex((w) => (w.start + w.end) / 2 >= c.at && (w.start + w.end) / 2 < c.at + (c.to - c.from) / fps)
-  const [w, before, n, back] = [ws[i], ws[i - 1], ws.slice(i, i + 2).findIndex((x) => ENDS.test(x.text.trim())), prev && prev.src === c.src ? c.at - prev.at - (prev.to - prev.from) / fps : -1]
-  if (i < 1 || n < 0 || ENDS.test(before.text.trim()) || isFiller(before.text) || w.start - before.end > 1 || !/^[a-z]/.test(w.text.trim()) || (back > -0.05 && back < 4)) return null
-  const tail = ws.slice(i, i + n + 1).map((x) => x.text.trim()).join(" ")
-  return { level: "error", kind: "fragment", at: c.from / fps, says: `the clip at ${secs(c.from / fps)} opens on “${tail}”, the end of a sentence begun before it (${path.basename(c.src)} ${secs(before.start)}: “${before.text.trim()} ${tail}”). Start it on a sentence of its own (a line later), or take the whole line` }
+  const t = tailOpen(words, c.at, c.at + (c.to - c.from) / fps)
+  const back = prev && prev.src === c.src ? c.at - prev.at - (prev.to - prev.from) / fps : -1
+  if (!t || (back > -0.05 && back < 4)) return null
+  const tail = t.tail.map((x) => x.text.trim()).join(" ")
+  return { level: "error", kind: "fragment", at: c.from / fps, says: `the clip at ${secs(c.from / fps)} opens on “${tail}”, the end of a sentence begun before it (${path.basename(c.src)} ${secs(t.before.start)}: “${t.before.text.trim()} ${tail}”). Start it on a sentence of its own (a line later), or take the whole line` }
 }
 
 /** A filler ("uh", "um") that plays in a voice clip, an error (B135): take() cuts one out of a tight clip at a clean

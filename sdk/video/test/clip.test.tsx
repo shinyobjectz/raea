@@ -10,7 +10,7 @@ import { Sequence } from "../src/timeline"
 import { Clip, takes } from "../src/take"
 
 const take = takes({ I: { src: "footage/I.mp4", words: fx.words } }, { I: fx.points })
-const c = take("I", "we're asking", "each question")
+const c = take("I", "we're asking", "each question", { lines: false })
 
 const at = (frame: number, inside = true) =>
   renderToStaticMarkup(
@@ -45,7 +45,7 @@ test("Captions with no words anywhere are refused, saying where to put them", ()
 })
 
 test("a tight Clip plays each part in turn, joined with a short fade and the part after a jump punched in", () => {
-  const t = take("I", 3.5, 8.0)
+  const t = take("I", 3.5, 8.0, { lines: false })
   expect(t.parts.length).toBe(2)
   const draw = (frame: number) =>
     renderToStaticMarkup(

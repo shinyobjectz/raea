@@ -1940,6 +1940,7 @@ a clip of a take, ready to play: its edges in the composition's frames (as <Vide
 | --- | --- | --- |
 | `fps` | `number` | the composition's frame rate (30) |
 | `reach` | `number` | how far an edge may move to reach a clean place (s): past it, the line is no longer the one meant (0.8) |
+| `lines` | `boolean` | whole lines (true): an edge that would end a line short or open on a sentence's tail moves to the nearest place a line ends or starts whole (within 1.5 s), and a clip with none near is refused with the nearest. false keeps the edges where given, for a fragment that is the beat |
 | `tight` | `number \| false` | the longest pause left inside the clip (s), 0.25 by default, the pace of an edited social cut; the lead-in before its first word and the tail after its last are trimmed to a breath, and fillers and repeated starts come out. false plays it as it was said |
 
 ### `TakeSource`

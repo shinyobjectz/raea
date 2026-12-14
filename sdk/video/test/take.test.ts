@@ -3,6 +3,7 @@
 // T.points.json` found for it on a box (12-09).
 import { expect, test } from "bun:test"
 import fx from "./fixtures/take-interview.json"
+import { cutLine, tailOpen } from "../src/heard"
 import { dropped, place, roughPlaces, takes } from "../src/take"
 
 const T = "Interview2"
@@ -11,7 +12,7 @@ const take = takes({ [T]: { src: "footage/Interview2.mp4", words: fx.words } }, 
 test("typed seconds inside a word move to the nearest frame the check passes", () => {
   // 8.0 s is inside "knows" (7.88-8.16): the nearest clean end is 7.867 s (frame 236), before it (tight: false keeps
   // the clip as said, so its edges are the typed seconds' own)
-  const c = take(T, 3.5, 8.0, { tight: false })
+  const c = take(T, 3.5, 8.0, { tight: false, lines: false })
   expect(c.startFrom).toBe(105)
   expect(c.endAt).toBe(236)
   expect(c.frames).toBe(c.endAt - c.startFrom)
@@ -21,7 +22,7 @@ test("typed seconds inside a word move to the nearest frame the check passes", (
 })
 
 test("a line given by its words keeps its first and last words whole", () => {
-  const c = take(T, "we're asking", "each question")
+  const c = take(T, "we're asking", "each question", { lines: false })
   // "We're" starts at 5.8 s: the start stays at or before it; "question." ends at 8.68 s: the end moves on to 8.767 s
   expect(c.startFrom).toBe(174)
   expect(c.endAt).toBe(263)
@@ -36,7 +37,7 @@ test("a line given by its words keeps its first and last words whole", () => {
 
 test("the words come with the clip, in its own frames, the overlapping ones too", () => {
   // nothing clean starts between "each question." and "Can" (two people over each other): the start keeps "Can" whole
-  const c = take(T, "can you both say", "you answer each question")
+  const c = take(T, "can you both say", "you answer each question", { lines: false })
   const text = c.words.map((w) => w.text).join(" ")
   expect(text).toContain("Can you both say you answer each question")
   const first = fx.words.find((w) => w.text === "Can")!
@@ -62,7 +63,7 @@ test("an unknown take or a phrase never said is refused, saying what there is", 
 
 test("a take with no points is cut off its words alone, and says so", () => {
   const rough = takes({ [T]: { src: "x.mp4", words: fx.words } })
-  const c = rough(T, "we're asking", "each question")
+  const c = rough(T, "we're asking", "each question", { lines: false })
   expect(c.rough).toBe(true)
   // never inside a word, and its tail a little past the last word's end
   for (const w of fx.words) {
@@ -81,7 +82,7 @@ test("place: the nearest frame inside a range, on the asked side when one is in 
 
 test("a clip prefers a pause to two words touching, and keeps the transcript's order where voices overlap", () => {
   // two words touching at 6.2 s ([6.2, 6.22]) and a pause at 5.06-5.8: 5.9 s goes to the pause's end, not the touch
-  const c = take(T, 5.9, 8.0)
+  const c = take(T, 5.9, 8.0, { lines: false })
   expect(c.startFrom).toBe(174)
   // the order the transcript gives, even where two voices' times interleave
   const t = takes({ X: { src: "x", words: [{ text: "one", start: 0.5, end: 1.4 }, { text: "two", start: 0.6, end: 0.9 }, { text: "three", start: 1.5, end: 1.8 }] } })
@@ -97,7 +98,7 @@ test("a word stretched over the silence after it is captioned for its first seco
 
 test("a tight clip trims its silent lead-in and cuts a long pause to a beat, each on a clean place", () => {
   // 3.5 s is 1.24 s of air before "Right." (4.74 s); "Right." ends 5.07 s and "We're" starts 5.8 s: 0.73 s of air
-  const c = take(T, 3.5, 8.0)
+  const c = take(T, 3.5, 8.0, { lines: false })
   expect(c.parts.map((p) => [p.startFrom, p.endAt])).toEqual([[140, 156], [170, 236]])
   expect(c.frames).toBe(16 + 66)
   expect(c.startFrom).toBe(140)
@@ -112,7 +113,7 @@ test("a tight clip trims its silent lead-in and cuts a long pause to a beat, eac
 })
 
 test("tight: false plays the clip as it was said, in one part", () => {
-  const c = take(T, 3.5, 8.0, { tight: false })
+  const c = take(T, 3.5, 8.0, { tight: false, lines: false })
   expect(c.parts).toEqual([{ startFrom: 105, endAt: 236, frames: 131, at: 0 }])
 })
 
@@ -152,4 +153,35 @@ test("typed seconds never lose a word they hold: a line run into another voice r
   expect(() => quiet([[0, 0.95], [1.72, 1.83]])("S", 0.9, 2.15)).toThrow(/keeps the words there whole/)
   // an edge that loses nothing it holds moves to the nearest place, as before
   expect(said(quiet([[0, 0.95], [1.72, 1.83], [3.05, 9]])("S", 0.9, 1.75))).toBe("She's a sassy")
+})
+
+test("an edge typed a word off a line moves to where the line ends or starts whole; with another voice over it, it's refused (B157)", () => {
+  // B157, a street round: edges typed at "entire" | "year?" played "Oh my | year. | That sounds", the host's question
+  // and the guest's answer each cut a word short
+  const w = (text: string, start: number, end: number) => ({ text, start, end })
+  const host = [w("It's", 1.0, 1.2), w("$149", 1.2, 1.8), w("for", 1.8, 1.95), w("the", 1.95, 2.05), w("entire", 2.05, 2.3), w("year?", 2.3, 2.6)]
+  const guest = [w("That", 2.76, 3.08), w("sounds", 3.08, 3.4), w("surreal.", 3.52, 4.6), w("Would", 5.32, 5.72), w("love", 5.72, 5.96), w("that.", 5.96, 6.2)]
+  // its places as raea check -o gives them: the quiet between lines, and two words touching at 2.3 s and 3.46 s
+  const at = (...r: number[][]) => ({ in: r, out: r })
+  const t = takes({ S: { src: "footage/S.mp4", words: [...host, ...guest], points: at([0, 0.5], [2.28, 2.32], [2.62, 2.74], [3.42, 3.5], [4.62, 5.3], [6.25, 9]) } })
+  const said = (c: ReturnType<typeof t>) => c.words.map((x) => x.text).join(" ")
+  // the end typed before "year?": the host's whole question
+  const q = t("S", 0.9, 2.3)
+  expect(said(q)).toBe("It's $149 for the entire year?")
+  expect(q.endAt / 30).toBeGreaterThanOrEqual(2.6)
+  expect(q.endAt / 30).toBeLessThanOrEqual(2.76)
+  // the start typed on "year?" and the end before "surreal.": the guest's whole answer
+  const a = t("S", 2.3, 3.45)
+  expect(said(a)).toBe("That sounds surreal.")
+  // what the sound rule reads as a cut line or a tail, take() never makes
+  expect(cutLine([...host, ...guest], q.seconds[0], q.seconds[1])).toBe(null)
+  expect(tailOpen([...host, ...guest], a.seconds[0], a.seconds[1])).toBe(null)
+  // the guest's answer said over the question's last word, with no place between: no whole line in reach, refused
+  const over = takes({ S: { src: "footage/S.mp4", words: [...host.slice(0, 5), w("year?", 2.3, 2.9), w("That", 2.5, 3.0), ...guest.slice(1)], points: at([0, 0.5], [2.28, 2.32], [3.42, 3.5], [4.62, 5.3], [6.25, 9]) } })
+  expect(() => over("S", 0.9, 2.3)).toThrow(/end the line short on "entire".*another voice runs over it/)
+  // lines: false keeps the edges where given, a fragment that is the beat
+  expect(said(over("S", 0.9, 2.3, { lines: false }))).toBe("It's $149 for the entire")
+  // the fixture's "each question. Can": the clean end lies past "Can", the next line's first word, and nothing ends the
+  // line whole in reach, so a line given by its words that would play it is refused
+  expect(() => take(T, "we're asking", "each question")).toThrow(/end the line short on "Can"/)
 })

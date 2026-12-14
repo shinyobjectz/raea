@@ -68,3 +68,34 @@ export function settled<W extends Heard>(words: W[], levels: () => { start: numb
   }
   return out;
 }
+
+/** a word that ends a sentence: the line rules below read a take's lines by them */
+export const ENDS = /[.?!…]["”’')\]]*$/;
+/** how soon (s) the take's next word comes for a line to run straight on past an edge */
+export const RUN_ON = 0.15;
+const middle = (w: Heard) => (w.start + w.end) / 2;
+
+/** A span [a, b) (s) of a take that ends mid-line: the last word it holds (its middle inside) ends no sentence, and the
+ *  take runs straight on into the next (no filler, within RUN_ON of it): those two words, else null, as it is for a take
+ *  whose transcript has no sentence ends to read. The sound rule's midLine and take()'s edges read lines by it (B157) */
+export function cutLine(words: readonly Heard[], a: number, b: number): { last: Heard; after: Heard } | null {
+  if (!words.some((w) => ENDS.test(w.text.trim()))) return null;
+  const inside = words.filter((w) => middle(w) >= a && middle(w) < b);
+  const last = inside[inside.length - 1];
+  if (!last || ENDS.test(last.text.trim())) return null;
+  const after = words.find((w) => w.start >= last.end - 0.001 && middle(w) >= b && !isFiller(w.text));
+  return after && after.start - last.end <= RUN_ON ? { last, after } : null;
+}
+
+/** A span [a, b) (s) of a take that opens on a sentence's tail: two words or fewer up to its first sentence end, in lower
+ *  case, the take's word before them within a second, ending no sentence and no filler: the tail and that word, else
+ *  null. The sound rule's opensOnTail and take()'s edges read lines by it (B157) */
+export function tailOpen(words: readonly Heard[], a: number, b: number): { tail: Heard[]; before: Heard } | null {
+  const ws = [...words].sort((p, q) => p.start - q.start);
+  const i = ws.findIndex((w) => middle(w) >= a && middle(w) < b);
+  if (i < 1) return null;
+  const [w, before] = [ws[i], ws[i - 1]];
+  const n = ws.slice(i, i + 2).findIndex((x) => ENDS.test(x.text.trim()));
+  if (n < 0 || ENDS.test(before.text.trim()) || isFiller(before.text) || w.start - before.end > 1 || !/^[a-z]/.test(w.text.trim())) return null;
+  return { tail: ws.slice(i, i + n + 1), before };
+}

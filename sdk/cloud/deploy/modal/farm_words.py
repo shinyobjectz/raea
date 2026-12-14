@@ -5,7 +5,8 @@
 # A word ends where its sound falls into a gap and starts where it comes out of one, read every 10 ms, with the same
 # gap the sound check holds edit points to (18 dB under the speech, or in a street's noise within 6 dB of its quietest,
 # never closer than 8 dB to the speech). A word with no gap near it (said straight into the next) keeps Groq's time,
-# and a word with no sound under it at all (Whisper writing over silence) is no word.
+# a word with no sound under it at all (Whisper writing over silence) is no word, and a word timed over the one before
+# it with a pause between their sounds (two voices meeting) starts after that pause.
 import numpy as np
 
 FRAME = 0.01  # s
@@ -65,6 +66,38 @@ def edges(words: list[dict], db: np.ndarray, gap: float | None = None) -> list[d
     return out
 
 
+PAUSE = 10  # frames under the gap that make a pause between two voices: 100 ms
+
+
+def unlap(words: list[dict], db: np.ndarray, gap: float | None = None) -> list[dict]:
+    """words [{text, start, end}] (s), each one Whisper timed over the word before it moved to start after the last pause
+    (PAUSE or more under the gap) between that word's end and its own: where two voices meet, Whisper starts the second
+    voice's word inside the first's, and stretches it back over the silence between (B157, a street round: a guest's "That",
+    said 160 ms after the host's "year?" ended, timed 120 ms into it and 1.1 s long, so no clean place to cut between
+    the question and the answer was found, and the cuts played "year? | That sounds"). A word with no pause inside it
+    keeps its time: two voices truly over each other."""
+    if not len(db) or not words:
+        return words
+    g = gap_level(db) if gap is None else gap
+    loud = db >= g
+    n = len(db)
+    at = lambda t: min(n, max(0, int(round(t / FRAME))))
+    out = [dict(w) for w in words]
+    for i in range(1, len(out)):
+        w, prev = out[i], out[i - 1]
+        if w["start"] >= prev["end"] or w["end"] <= prev["end"]:
+            continue
+        lo, hi = at(prev["end"]), at(w["end"])
+        run, last = 0, None
+        for f in range(lo, hi):
+            run = run + 1 if not loud[f] else 0
+            if run >= PAUSE and f + 1 < hi and loud[f + 1]:
+                last = f + 1
+        if last is not None:
+            w["start"] = round(last * FRAME, 3)
+    return out
+
+
 def pcm(mp3: bytes, rate: int = 16000) -> np.ndarray:
     """the sound as mono samples in [-1, 1] at `rate`, decoded by ffmpeg; raises with ffmpeg's words when it can't.
     File in, file out, no pipes: on Modal (gVisor) a piece fed to ffmpeg's stdin by subprocess.run(input=...) stalled
@@ -96,6 +129,8 @@ def heard(words: list[dict], db: np.ndarray) -> list[dict]:
 
 
 def widen(mp3: bytes, words: list[dict]) -> list[dict]:
-    """Groq's words [{text, start, end}] on the piece `mp3`, those heard, each widened onto the gaps around its sound"""
+    """Groq's words [{text, start, end}] on the piece `mp3`, those heard, each timed over the word before it moved past
+    the pause between them, and each widened onto the gaps around its sound"""
     db = levels(pcm(mp3), 16000)
+    words = unlap(words, db)
     return edges(heard(words, db), db)

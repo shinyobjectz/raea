@@ -1,14 +1,14 @@
-//! raea's 2D page on bevy_ui (docs/ts-native.feature P26): the composition's HTML layer (its divs, text,
-//! Tailwind classes and styles, images and videos) becomes raea_page::js elements in a Bevy App of its own, laid out by
-//! Taffy, its text Bevy's, drawn into an image a frame at a time and read back. No DOM and no Blitz.
+//! raea's 2D page in Bevy (docs/ts-native.feature P26): the composition's HTML layer (its divs, text, Tailwind classes
+//! and styles, images and videos) becomes raea_page::js elements in a Blitz document (raea_sys_page) in a Bevy App of its
+//! own, styled by stylo, laid out by Blitz, painted by Vello into an image a frame at a time and read back.
 //!
 //! The composition still runs on raea's React (ReactPlugin, its own App): each frame, the page is made to match the
-//! React tree as it stands after the frame's commits and its <Animate> samples (`sync`): new elements created, changed
-//! props and text updated, gone ones removed, children put in React's order. Those are raea_page::js's ops, applied by its
-//! host to a fed root (`UiRoot::fed`), so the page is exactly what @raea/ui's React draws. A frame depends only on the
+//! React tree as it stands after the frame's commits and its <Animate> samples (`BevyPage::sync`): the tree walked to the
+//! elements it wants (walk.rs), and the page's document made to match them, new ones created, changed ones updated, gone
+//! ones removed, children in React's order, so the page is exactly what @raea/ui's React draws. A frame depends only on the
 //! tree, so a frame drawn alone is the frame drawn in sequence.
 //!
-//! As Blitz's page had it, the elements go in a body the page's size whose face is Inter (the page's default), the
+//! The elements go in a body the page's size whose face is Inter (the page's default), the
 //! space's brand kit first as a `<style>`; a composition's own `<style>`s are elements like any other (raea_page::js's
 //! css.rs reads them). 3D isn't drawn here: its rows go to raea-render as before, and the elements holding it are made see
 //! through (`sync`'s `holders`), so the page lies over it. It is raea's one page: renders read it back, live

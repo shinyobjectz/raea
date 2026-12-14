@@ -12,7 +12,7 @@ use serde_json::Value;
 
 use crate::{R, blender_ts};
 
-pub const USAGE: &str = raea_prompts::cli::scene::EXPORT.text;
+pub const USAGE: &str = raea_zoo_prompts::cli::scene::EXPORT.text;
 
 fn read_json(p: &Path) -> R<Value> {
     serde_json::from_slice(&std::fs::read(p).map_err(|e| format!("{}: {e}", p.display()))?).map_err(|e| format!("{}: {e}", p.display()))

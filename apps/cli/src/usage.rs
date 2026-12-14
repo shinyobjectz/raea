@@ -1,8 +1,8 @@
 use super::*;
-use raea_prompts::Prompt;
+use raea_zoo_prompts::Prompt;
 
 /// `raea help`: its opening line, then LINES (cli.rs help_lines) under "usage:", an asset tool's as `raea make TOOL`.
-pub fn help(lines: &[Prompt]) -> String { under_make(&format!("{}\n\nusage: {}", &*raea_prompts::cli::help::head(), joined(lines))) }
+pub fn help(lines: &[Prompt]) -> String { under_make(&format!("{}\n\nusage: {}", &*raea_zoo_prompts::cli::help::head(), joined(lines))) }
 
 /// LINES one under the other, as the help and a refusal list them.
 pub fn joined(lines: &[Prompt]) -> String { lines.iter().map(|l| &**l).collect::<Vec<&str>>().join("\n       ") }

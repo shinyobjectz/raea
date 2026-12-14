@@ -9,7 +9,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 
-pub const USAGE: &str = raea_prompts::cli::INDEX.text;
+pub const USAGE: &str = raea_zoo_prompts::cli::INDEX.text;
 
 /// The exit code: 0, or 1 with the reason said
 pub fn cli(args: &[String]) -> i32 {

@@ -14,7 +14,7 @@ use raea_core_args::flag;
 
 type R<T> = Result<T, String>;
 
-pub const USAGE: &str = raea_prompts::cli::make::splat::USAGE.text;
+pub const USAGE: &str = raea_zoo_prompts::cli::make::splat::USAGE.text;
 const WITH_VALUE: [&str; 13] = ["--frames", "--steps", "--max-res", "--from", "--seconds", "--max-splats", "--matte", "--match", "--credit", "--license", "--dir", "-o", "--o"];
 
 /// The CLI's input and params (what Store::splat is asked), checked: (input, params JSON).

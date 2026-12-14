@@ -62,7 +62,7 @@ raea-sys-index = { path = "../../engine/systems/index" }
 raea-sys-measure = { path = "../../engine/systems/measure" }
 raea-app-tools = { path = "../tools" }
 # raea help's lines and each verb's usage, keys of the prompt registry (zoo/prompts/cli.md)
-raea-prompts = { path = "../../zoo/prompts/rs" }
+raea-zoo-prompts = { path = "../../zoo/prompts/rs" }
 raea-app-engines = { path = "../engines" }
 # raea check's scene source (docs/stage-guards.feature)
 raea-app-scene = { path = "../scene" }

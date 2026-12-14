@@ -29,7 +29,7 @@ pub(crate) type R<T> = Result<T, String>;
 const TRACED: [&str; 1] = ["gi"];
 /// How many times a traced path's still is held for `steady`.
 const HELD: usize = 96;
-pub const USAGE: &str = raea_prompts::cli::light::USAGE.text;
+pub const USAGE: &str = raea_zoo_prompts::cli::light::USAGE.text;
 
 /// The light paths a check compares: RAEA_LIGHT's (raster-real the realistic raster preset, raea-sys-post realistic.rs),
 /// and gi, the traced preset's light.

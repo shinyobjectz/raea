@@ -9,8 +9,8 @@ use serde_json::json;
 
 use crate::{R, blender_ts};
 
-pub const BLENDER_USAGE: &str = raea_prompts::cli::shot::blender::USAGE.text;
-pub const GODOT_USAGE: &str = raea_prompts::cli::shot::godot::USAGE.text;
+pub const BLENDER_USAGE: &str = raea_zoo_prompts::cli::shot::blender::USAGE.text;
+pub const GODOT_USAGE: &str = raea_zoo_prompts::cli::shot::godot::USAGE.text;
 
 #[derive(Debug)]
 struct Shot {

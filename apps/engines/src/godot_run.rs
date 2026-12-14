@@ -34,7 +34,7 @@ struct Opts {
 }
 
 fn opts(args: &[String]) -> R<Opts> {
-    let script = args.get(2).ok_or(raea_prompts::cli::setup::GODOT.text)?;
+    let script = args.get(2).ok_or(raea_zoo_prompts::cli::setup::GODOT.text)?;
     // no script, only flags: the project's --scene plays with nothing of yours added (integrations/godot/sdk/src/host/none.ts)
     let bare = script.starts_with("--");
     let script = if bare { raea_io_home::home().join("integrations/godot/sdk/src/host/none.ts") } else { dunce::canonicalize(&PathBuf::from(script)).map_err(|e| format!("{script}: {e}"))? };

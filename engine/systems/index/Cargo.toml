@@ -8,7 +8,7 @@ description = "Index (docs/index.feature): every picture and a few frames of eve
 
 [dependencies]
 # its usage, a key of the prompt registry (zoo/prompts/cli.md)
-raea-prompts = { path = "../../../zoo/prompts/rs" }
+raea-zoo-prompts = { path = "../../../zoo/prompts/rs" }
 anyhow = "1"
 dunce = "1"
 half = "2"

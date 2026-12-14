@@ -21,7 +21,7 @@ use raea_core_args::flag;
 
 pub type R<T> = Result<T, String>;
 
-pub const USAGE: &str = raea_prompts::cli::EXPORT.text;
+pub const USAGE: &str = raea_zoo_prompts::cli::EXPORT.text;
 
 /// `export capcut ...` (or what export takes), and `render ... -o OUT.mov --alpha` through `render`, the CLI's own;
 /// None for anything else.

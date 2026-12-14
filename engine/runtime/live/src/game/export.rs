@@ -28,7 +28,7 @@ pub(crate) fn keep_dsym(player: &Path) {
 // ---------------------------------------------------------------------------------------------------------------------
 // Export
 
-pub const USAGE: &str = raea_prompts::cli::export_game::USAGE.text;
+pub const USAGE: &str = raea_zoo_prompts::cli::export_game::USAGE.text;
 
 /// `raea export-game EDIT.tsx -o OUT ...`
 pub fn export(args: &[String]) -> R<String> {

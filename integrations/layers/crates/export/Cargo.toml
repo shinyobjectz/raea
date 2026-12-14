@@ -8,7 +8,7 @@ description = "`raea export layers`: a composition as its layers (captions, grap
 
 [dependencies]
 # its usage, a key of the prompt registry (zoo/prompts/cli.md)
-raea-prompts = { path = "../../../../zoo/prompts/rs" }
+raea-zoo-prompts = { path = "../../../../zoo/prompts/rs" }
 raea-core-ease = { path = "../../../../engine/core/ease" }
 # the command line's flags
 raea-core-args = { path = "../../../../engine/core/args" }

@@ -23,7 +23,7 @@ const LINUX: [(&str, &str); 2] = [
 /// Bun; the tarball's sha512, pinned (npm's own integrity for it, in hex).
 const NPM_SHA512: &str = "2b8a8ca53352f553bfb8f8c31758cb964fc3db6aeee2c156d6fd09a6de59c7774b67c4f12d7484b6eab03b3ece5a967aedf2860648c17575cd0ca0b6065ca323";
 
-pub const USAGE: &str = raea_prompts::cli::setup::FORMA.text;
+pub const USAGE: &str = raea_zoo_prompts::cli::setup::FORMA.text;
 
 /// How forma is run: its own binary, or its npm package's CLI by a JavaScript runtime.
 #[derive(Debug, Clone, PartialEq)]

@@ -14,7 +14,7 @@ use std::path::{Path, PathBuf};
 
 type R<T> = Result<T, String>;
 
-pub const USAGE: &str = raea_prompts::cli::playable::USAGE.text;
+pub const USAGE: &str = raea_zoo_prompts::cli::playable::USAGE.text;
 
 /// A path as an import specifier (no Windows verbatim prefix, which Rolldown can't open): raea-bundle's own
 pub(crate) use raea_runtime_bundle::spec;

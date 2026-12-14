@@ -8,7 +8,7 @@ description = "`raea export capcut`: a composition as a CapCut draft ready in it
 
 [dependencies]
 # its usage, a key of the prompt registry (zoo/prompts/cli.md)
-raea-prompts = { path = "../../../../zoo/prompts/rs" }
+raea-zoo-prompts = { path = "../../../../zoo/prompts/rs" }
 raea-core-ease = { path = "../../../../engine/core/ease" }
 dunce = "1"
 # the command line's flags

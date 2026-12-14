@@ -14,7 +14,7 @@ use raea_core_args::flag;
 
 type R<T> = Result<T, String>;
 
-pub const USAGE: &str = raea_prompts::cli::track::USAGE.text;
+pub const USAGE: &str = raea_zoo_prompts::cli::track::USAGE.text;
 const WITH_VALUE: [&str; 9] = ["--subject", "--from", "--seconds", "--height", "--fov", "--smooth", "--dir", "-o", "--o"];
 
 /// The CLI's clip and params (what Store::matchmove is asked), checked: (clip, params JSON).

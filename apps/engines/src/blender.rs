@@ -9,7 +9,7 @@ use std::process::Command;
 
 type R<T> = Result<T, String>;
 
-pub const USAGE: &str = raea_prompts::cli::setup::BLENDER.text;
+pub const USAGE: &str = raea_zoo_prompts::cli::setup::BLENDER.text;
 
 /// The LTS series raea downloads; the newest patch in blender.org/release/Blender<LTS>/ is taken. Moved when Blender
 /// ships a new LTS (blender.org/download/lts).

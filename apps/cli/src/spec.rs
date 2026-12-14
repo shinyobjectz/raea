@@ -87,7 +87,7 @@ pub fn taste_file(dir: &Path, name: &str) -> Option<(PathBuf, String)> {
 /// brief, script, taste or parts in it; anything else is checked as Taste, the files in
 /// ~/.raea/taste being named for their kind).
 pub fn spec_cli(args: &[String]) -> R<String> {
-    let usage = || format!("usage: {}", raea_prompts::cli::spec::USAGE.text);
+    let usage = || format!("usage: {}", raea_zoo_prompts::cli::spec::USAGE.text);
     let file = args.iter().enumerate().find(|(i, a)| !a.starts_with("--") && (*i == 0 || args[i - 1] != "--as")).map(|(_, a)| PathBuf::from(a)).ok_or_else(usage)?;
     let kind = raea_core_args::flag(args, "--as").unwrap_or_else(|| {
         let base = file.file_name().map(|n| n.to_string_lossy().to_lowercase()).unwrap_or_default();

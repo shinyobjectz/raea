@@ -8,7 +8,7 @@ description = "raea make's Rust: a scene, kit or shot goal's asset steps (docs/g
 
 [dependencies]
 # the steps' and solid's usage, keys of the prompt registry (zoo/prompts/cli.md)
-raea-prompts = { path = "../../zoo/prompts/rs" }
+raea-zoo-prompts = { path = "../../zoo/prompts/rs" }
 # the generators' model ids, by zoo key
 raea-zoo = { path = "../../zoo" }
 # the plan: `make` on brief.ts (its brief)

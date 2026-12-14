@@ -24,7 +24,7 @@ pub const PLACE_USAGE: &str = "raea make place FILE [--at S[,S...]] [--box WxH] 
 
 /// The usage the steps refuse with: make place's line, then the steps'.
 fn usage() -> String {
-    format!("{PLACE_USAGE}\n       {}", raea_prompts::cli::make::STEPS.text)
+    format!("{PLACE_USAGE}\n       {}", raea_zoo_prompts::cli::make::STEPS.text)
 }
 
 /// The brief.ts the job is read from: DIR's own, else the nearest above it inside its raea project.

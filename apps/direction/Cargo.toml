@@ -8,7 +8,7 @@ description = "How raea takes direction: a person's notes (`raea notes`), raea c
 
 [dependencies]
 # raea notes's usage, a key of the prompt registry (zoo/prompts/cli.md)
-raea-prompts = { path = "../../zoo/prompts/rs" }
+raea-zoo-prompts = { path = "../../zoo/prompts/rs" }
 # the command line's flags
 raea-core-args = { path = "../../engine/core/args" }
 dunce = "1"

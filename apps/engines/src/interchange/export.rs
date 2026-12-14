@@ -12,7 +12,7 @@ use serde_json::{Value, json};
 
 use super::R;
 
-pub const USAGE: &str = raea_prompts::cli::scene::EXPORT.text;
+pub const USAGE: &str = raea_zoo_prompts::cli::scene::EXPORT.text;
 
 /// The frames asked for: --frame N, every frame of --at A-B, else 0.
 fn frames_of(args: &[String]) -> R<Vec<i64>> {

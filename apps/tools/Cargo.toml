@@ -8,7 +8,7 @@ description = "The `raea` verbs that run raea's model tools (sao, tokensynth, se
 
 [dependencies]
 # its usage, a key of the prompt registry (zoo/prompts/cli.md)
-raea-prompts = { path = "../../zoo/prompts/rs" }
+raea-zoo-prompts = { path = "../../zoo/prompts/rs" }
 raea-core-ease = { path = "../../engine/core/ease" }
 dunce = "1"
 raea-io-assets = { path = "../../engine/io/assets" }

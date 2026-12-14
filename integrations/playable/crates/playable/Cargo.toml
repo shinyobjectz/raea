@@ -8,7 +8,7 @@ description = "`raea playable`: a raea game exported as a playable ad, one page 
 
 [dependencies]
 # its usage, a key of the prompt registry (zoo/prompts/cli.md)
-raea-prompts = { path = "../../../../zoo/prompts/rs" }
+raea-zoo-prompts = { path = "../../../../zoo/prompts/rs" }
 # the command line's flags
 raea-core-args = { path = "../../../../engine/core/args" }
 dunce = "1"

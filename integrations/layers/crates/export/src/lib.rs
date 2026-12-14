@@ -31,7 +31,7 @@ use serde_json::Value;
 
 pub type R<T> = Result<T, String>;
 
-pub const USAGE: &str = raea_prompts::cli::EXPORT.text;
+pub const USAGE: &str = raea_zoo_prompts::cli::EXPORT.text;
 
 /// `export layers ...` and `export xml ...`; None for anything else.
 pub fn cli(args: &[String]) -> Option<R<String>> {

@@ -37,7 +37,7 @@ pub(crate) fn register() {
     }
 }
 
-pub const USAGE: &str = raea_prompts::cli::make::physics::USAGE.text;
+pub const USAGE: &str = raea_zoo_prompts::cli::make::physics::USAGE.text;
 
 /// `raea make physics bake REQUEST.json`, `raea make physics goo SPEC.json` (USAGE)
 pub fn cli(args: &[String]) -> R<String> {

@@ -17,11 +17,11 @@ use raea_core_args::flag;
 
 type R<T> = Result<T, String>;
 
-pub const USAGE: &str = raea_prompts::cli::make::motion::USAGE.text;
-pub const ABOUT: &str = raea_prompts::cli::make::motion::ABOUT.text;
+pub const USAGE: &str = raea_zoo_prompts::cli::make::motion::USAGE.text;
+pub const ABOUT: &str = raea_zoo_prompts::cli::make::motion::ABOUT.text;
 
-pub const SETUP_USAGE: &str = raea_prompts::cli::setup::motion::USAGE.text;
-pub const SETUP_ABOUT: &str = raea_prompts::cli::setup::motion::ABOUT.text;
+pub const SETUP_USAGE: &str = raea_zoo_prompts::cli::setup::motion::USAGE.text;
+pub const SETUP_ABOUT: &str = raea_zoo_prompts::cli::setup::motion::ABOUT.text;
 
 fn number(args: &[String], name: &str, default: f64) -> R<f64> {
     match flag(args, name) {

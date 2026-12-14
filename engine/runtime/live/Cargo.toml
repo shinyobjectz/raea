@@ -8,7 +8,7 @@ description = "A composition stepped live at the display's rate: its page, 3D an
 
 [dependencies]
 # its usage, a key of the prompt registry (zoo/prompts/cli.md)
-raea-prompts = { path = "../../../zoo/prompts/rs" }
+raea-zoo-prompts = { path = "../../../zoo/prompts/rs" }
 raea-core-ease = { path = "../../core/ease" }
 dunce = "1"
 raea-runtime-react = { path = "../react", default-features = false }

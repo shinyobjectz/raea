@@ -121,7 +121,7 @@ fn deliver(from: &Path, to: &Path) -> R<()> {
     Ok(())
 }
 
-pub const SAO_USAGE: &str = raea_prompts::cli::make::sao::USAGE.text;
+pub const SAO_USAGE: &str = raea_zoo_prompts::cli::make::sao::USAGE.text;
 
 /// `raea make sao "PROMPT"`: one foley sound, made once.
 pub fn sao(args: &[String]) -> R<String> {
@@ -154,7 +154,7 @@ pub fn sao(args: &[String]) -> R<String> {
     Ok(format!("APPLIED  sao {prompt:?}, {} s, seed {seed} -> {at} ({how}; asset {}){reuse}", js_num(seconds), &a.hash[..12]))
 }
 
-pub const TOKENSYNTH_USAGE: &str = raea_prompts::cli::make::tokensynth::USAGE.text;
+pub const TOKENSYNTH_USAGE: &str = raea_zoo_prompts::cli::make::tokensynth::USAGE.text;
 
 /// `raea make tokensynth "TIMBRE" [--notes C2,C3,C4] ... [-o OUT_DIR]`: an instrument's root notes, one WAV each.
 pub fn tokensynth(args: &[String]) -> R<String> {

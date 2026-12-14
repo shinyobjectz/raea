@@ -31,7 +31,7 @@ network = ["raea-render/network", "raea-runtime-native/net"]
 
 [dependencies]
 # its usage, a key of the prompt registry (zoo/prompts/cli.md)
-raea-prompts = { path = "../../../zoo/prompts/rs" }
+raea-zoo-prompts = { path = "../../../zoo/prompts/rs" }
 raea-core-ease = { path = "../../core/ease" }
 # the command line's flags
 raea-core-args = { path = "../../core/args" }

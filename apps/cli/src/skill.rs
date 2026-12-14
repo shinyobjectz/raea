@@ -4,7 +4,7 @@
 //! `raea --version` the agent reads `raea skill` instead.
 use super::*;
 
-pub const USAGE: &str = raea_prompts::cli::SKILL.text;
+pub const USAGE: &str = raea_zoo_prompts::cli::SKILL.text;
 
 /// `raea doctor`: what doesn't match this raea, an agent's skill reinstalled by --fix.
 pub fn doctor(args: &[String]) -> R<String> {

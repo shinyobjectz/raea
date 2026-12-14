@@ -12,7 +12,7 @@ use raea_io_home::tools_dir as own_dir;
 
 type R<T> = Result<T, String>;
 
-pub const USAGE: &str = raea_prompts::cli::setup::GODOT.text;
+pub const USAGE: &str = raea_zoo_prompts::cli::setup::GODOT.text;
 
 /// The GodotJS release raea downloads (github.com/godotjs/GodotJS/releases); integrations/godot/sdk/tools/gen.sh writes
 /// raea/godot's types from it, so the two move together.

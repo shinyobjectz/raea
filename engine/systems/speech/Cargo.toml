@@ -8,7 +8,7 @@ license = "FSL-1.1-ALv2"
 
 [dependencies]
 # its usage, a key of the prompt registry (zoo/prompts/cli.md)
-raea-prompts = { path = "../../../zoo/prompts/rs" }
+raea-zoo-prompts = { path = "../../../zoo/prompts/rs" }
 raea-core-ease = { path = "../../core/ease" }
 # its models' Hugging Face ids, by zoo key
 raea-zoo = { path = "../../../zoo", features = ["ml"] }

@@ -8,7 +8,7 @@ description = "`raea fix`: a problem looked up in raea's own fixes (engine/syste
 
 [dependencies]
 # its usage, a key of the prompt registry (zoo/prompts/cli.md)
-raea-prompts = { path = "../../../zoo/prompts/rs" }
+raea-zoo-prompts = { path = "../../../zoo/prompts/rs" }
 rusqlite = { version = "0.37", features = ["bundled"] }
 # where an install keeps its files (share/raea) and its models
 raea-io-home = { path = "../../io/home" }

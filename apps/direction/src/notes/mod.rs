@@ -21,7 +21,7 @@ pub mod state;
 mod take;
 
 /// `raea notes`'s usage (zoo/prompts/cli.md), naming where a note can stand.
-fn usage() -> String { raea_prompts::cli::notes(&state::Standing::words()).into() }
+fn usage() -> String { raea_zoo_prompts::cli::notes(&state::Standing::words()).into() }
 
 /// Evaluates a .ts file's default export to its JSON (the CLI's spec host).
 pub type Eval = fn(&Path) -> Result<String, String>;

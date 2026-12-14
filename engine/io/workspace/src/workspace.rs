@@ -8,8 +8,8 @@ use std::process::Command;
 
 /// `raea workspace`'s forms and `raea project`'s: the one place each is written. `raea help` prints them (apps/cli),
 /// so they are also what the CLI lets through (its usage check) and what skills/raea/reference/cli.md lists.
-pub const WORKSPACE_USAGE: &str = raea_prompts::cli::workspace::USAGE.text;
-pub const PROJECT_USAGE: &str = raea_prompts::cli::project::USAGE.text;
+pub const WORKSPACE_USAGE: &str = raea_zoo_prompts::cli::workspace::USAGE.text;
+pub const PROJECT_USAGE: &str = raea_zoo_prompts::cli::project::USAGE.text;
 
 fn usage() -> String {
     format!("usage: {WORKSPACE_USAGE}\n       {PROJECT_USAGE}")

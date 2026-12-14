@@ -24,7 +24,7 @@ pub const TAKES: &str = "{ src: string; env?: { up?: [number, number, number]; n
 pub const GIVES: &str = "{ key: string; file: string; maps: { causes0: string; causes1: string; causes2: string; causes3: string }; spots: string; size: [number, number]; density: number; charts: number; tris: number; ms: Record<string, number> }";
 const ABOUT: &str = "a .glb's weathering causes baked once and kept (raea/wear): a second UV set on the model, and four maps over it (sky, sun, cavity, edge; run-off, deposit, touch; height over the ground, element, open sky; December's sun, driven snow, litter)";
 
-pub const USAGE: &str = raea_prompts::cli::make::wear::USAGE.text;
+pub const USAGE: &str = raea_zoo_prompts::cli::make::wear::USAGE.text;
 
 pub fn register(place: Place) {
     // the registry takes a plain function, so the place is kept beside it (the first runtime's)

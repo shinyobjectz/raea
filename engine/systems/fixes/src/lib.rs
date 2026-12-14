@@ -20,8 +20,8 @@ use std::path::PathBuf;
 #[cfg(test)]
 mod tests;
 
-pub const USAGE: &str = raea_prompts::cli::fix::USAGE.text;
-pub const ABOUT: &str = raea_prompts::cli::fix::ABOUT.text;
+pub const USAGE: &str = raea_zoo_prompts::cli::fix::USAGE.text;
+pub const ABOUT: &str = raea_zoo_prompts::cli::fix::ABOUT.text;
 
 const STOP: &[&str] = &[
     "a", "an", "the", "and", "or", "of", "to", "in", "on", "for", "with", "by", "is", "are", "be", "it", "its", "this", "that", "my", "i", "me", "we",

@@ -9,7 +9,7 @@ use raea_core_args::flag;
 
 type R<T> = Result<T, String>;
 
-pub const USAGE: &str = raea_prompts::cli::neural::USAGE.text;
+pub const USAGE: &str = raea_zoo_prompts::cli::neural::USAGE.text;
 
 fn tool_and_model(args: &[String]) -> R<(PathBuf, PathBuf)> {
     let bin = std::env::var_os("RAEA_MLXDLSS").map(PathBuf::from).filter(|p| p.is_file()).ok_or(

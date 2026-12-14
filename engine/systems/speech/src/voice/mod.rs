@@ -18,8 +18,8 @@ pub mod session;
 pub mod speak;
 pub mod turns;
 
-pub const USAGE: &str = raea_prompts::cli::voice::USAGE.text;
-pub const ABOUT: &str = raea_prompts::cli::voice::ABOUT.text;
+pub const USAGE: &str = raea_zoo_prompts::cli::voice::USAGE.text;
+pub const ABOUT: &str = raea_zoo_prompts::cli::voice::ABOUT.text;
 
 /// A model's download told as it goes, once every 20 MB of each file.
 pub fn fetching(emit: fn(serde_json::Value)) -> impl FnMut(&str, u64) {

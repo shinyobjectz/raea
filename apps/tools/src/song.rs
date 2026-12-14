@@ -14,7 +14,7 @@ use raea_core_args::flag;
 
 type R<T> = Result<T, String>;
 
-pub const USAGE: &str = raea_prompts::cli::song::USAGE.text;
+pub const USAGE: &str = raea_zoo_prompts::cli::song::USAGE.text;
 const WITH_VALUE: [&str; 5] = ["-o", "--srt", "--plot", "--size", "--backend"];
 
 /// The song file and the map's path from the arguments, checked.

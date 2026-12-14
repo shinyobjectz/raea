@@ -8,7 +8,7 @@ description = "`raea make motion` and `raea setup motion`: body motion made by K
 
 [dependencies]
 # its usage, a key of the prompt registry (zoo/prompts/cli.md)
-raea-prompts = { path = "../../../../zoo/prompts/rs" }
+raea-zoo-prompts = { path = "../../../../zoo/prompts/rs" }
 raea-core-ease = { path = "../../../../engine/core/ease" }
 # a take's joints as vectors (score.rs)
 glam = "0.33"

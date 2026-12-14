@@ -4,7 +4,7 @@ import { expect, test } from "bun:test"
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs"
 import os from "node:os"
 import path from "node:path"
-import { coverage, kitScenes, kitsIn, measure, rebuiltSource, staging } from "../src/packs/rebuilt.ts"
+import { coverage, endCard, kitScenes, kitsIn, measure, rebuiltSource, sameCard, staging } from "../src/packs/rebuilt.ts"
 
 const project = (kit: object | null) => {
   const root = mkdtempSync(path.join(os.tmpdir(), "rebuilt-"))
@@ -68,9 +68,9 @@ test("the game staged, not stood still: a cut whose kit scenes never move or pla
   const words = frames(60, (i) => (i >= 40 ? { text: [{ text: "BOSS CRUSHED", opacity: 1 }] } : {}))
   // a round's cut: the camera flies over a level and a boss that never move, and the words say the boss was crushed
   const diorama = staging({ ...words, models: [still, boss({})] }, kit)
-  expect(diorama).toEqual({ shown: ["Level 1", "Boss"], still: true, claims: ["BOSS CRUSHED"] })
+  expect(diorama).toEqual({ shown: ["Level 1", "Boss"], still: true, claims: ["BOSS CRUSHED"], merges: [], merger: false })
   // the boss plays its death clip under the words: staged, the claim shown
-  expect(staging({ ...words, models: [still, boss({ clips: ["Die"], active: [[38, 59]] })] }, kit)).toEqual({ shown: ["Level 1", "Boss"], still: false, claims: [] })
+  expect(staging({ ...words, models: [still, boss({ clips: ["Die"], active: [[38, 59]] })] }, kit)).toEqual({ shown: ["Level 1", "Boss"], still: false, claims: [], merges: [], merger: false })
   // the boss walks early and the words come later with nothing happening then: staged, the claim not shown; a burst
   // over the words shows it
   const early = boss({ moved: true, active: [[0, 20]] })
@@ -82,6 +82,55 @@ test("the game staged, not stood still: a cut whose kit scenes never move or pla
   expect(staging({ ...words, models: [still, walks] }, kitScenes(project({ schema: 3, game: { name: "g" }, entities: [], scenes: scenes.slice(0, 2) }))).claims).toEqual([])
   expect(staging({ ...words, models: [still], frames: words.frames.map((f) => ({ ...f, text: [{ text: "WAVE 10 CLEARED!" }] })) }, kit).claims).toEqual(["WAVE 10 CLEARED!"])
   // no kit scene on screen, or a render from before the manifest said its models: nothing to hold
-  expect(staging({ ...words, models: [] }, kit)).toEqual({ shown: [], still: false, claims: [] })
+  expect(staging({ ...words, models: [] }, kit)).toEqual({ shown: [], still: false, claims: [], merges: [], merger: false })
   expect(staging(words, kit).still).toBe(false)
+})
+
+test("a merge, a tier or an upgrade claimed is shown by the kit's merge alone: its clip or its effect, never another (B158)", () => {
+  const scenes = [
+    { id: "farm", name: "Farm", role: "level", model: "scenes/farm.glb" },
+    { id: "veggie", name: "Veggie", role: "character", model: "scenes/veggie.glb", animations: ["Idle", "Hop", "Merge"] },
+    { id: "burst", name: "Burst", role: "effect", model: "scenes/burst.glb" },
+    { id: "merge_pop", name: "Merge Pop", role: "effect", model: "scenes/merge_pop.glb" },
+  ]
+  const kit = kitScenes(project({ schema: 3, game: { name: "g" }, entities: [], scenes }))
+  const farm = { src: "media/farm.glb", first: 0, last: 59, moved: true, clips: [], active: [[0, 59]] }
+  const unit = (o: object) => ({ src: "media/veggie.glb", first: 0, last: 59, moved: false, clips: [], active: [], ...o })
+  const words = frames(60, (i) => (i >= 40 ? { text: [{ text: "TIER 2 VEGGIE" }] } : {}))
+  // a round's cut: the words over one unit standing alone, a burst (not the merge) coming in with them
+  const alone = staging({ ...words, models: [farm, unit({}), { src: "media/burst.glb", first: 40, last: 50, moved: false, clips: [], active: [] }] }, kit)
+  expect(alone.merges).toEqual(["TIER 2 VEGGIE"])
+  expect(alone.claims).toEqual([])
+  expect(alone.merger).toBe(true)
+  // a unit hopping isn't a merge; its merge clip under the words, or the merge effect coming in with them, is
+  expect(staging({ ...words, models: [farm, unit({ moved: true, clips: ["Hop"], active: [[30, 59]] })] }, kit).merges).toEqual(["TIER 2 VEGGIE"])
+  expect(staging({ ...words, models: [farm, unit({ clips: ["Merge"], active: [[36, 50]] })] }, kit).merges).toEqual([])
+  expect(staging({ ...words, models: [farm, unit({}), { src: "media/merge_pop.glb", first: 38, last: 50, moved: false, clips: [], active: [] }] }, kit).merges).toEqual([])
+  // a kit with no merge in it: no clip or effect can show the words
+  const bare = staging({ ...words, models: [farm, unit({ moved: true, clips: ["Hop"], active: [[30, 59]] })] }, kitScenes(project({ schema: 3, game: { name: "g" }, entities: [], scenes: [scenes[0], { ...scenes[1], animations: ["Idle", "Hop"] }, scenes[2]] })))
+  expect(bare).toMatchObject({ merges: ["TIER 2 VEGGIE"], merger: false })
+  expect(staging({ ...words, models: [farm, unit({})], frames: words.frames.map((f) => ({ ...f, text: [{ text: "MERGE TO UPGRADE!" }] })) }, kit).merges).toEqual(["MERGE TO UPGRADE!"])
+})
+
+test("each ad its own end card: a cut ending on the same card as another ad of the set is found; its own other sizes aren't (B158)", () => {
+  const root = project(null)
+  const dir = path.join(root, "out/cuts")
+  mkdirSync(dir, { recursive: true })
+  const card = (cta: string, logo = "logo.png") => frames(90, (i) => (i >= 60 ? { pictures: [{ kind: "img", src: `media/${logo}`, box: full }], text: [{ text: cta }, { text: "play", caption: true }] } : { text: [{ text: `beat ${i}` }] }))
+  const cut = (name: string, m: object) => {
+    writeFileSync(path.join(dir, `${name}.mp4`), "")
+    writeFileSync(path.join(dir, `${name}.render.json`), JSON.stringify(m))
+  }
+  const same = card("Download now  FREE")
+  cut("game_mechanic_a_v1_9x16", same)
+  cut("game_mechanic_a_v1_16x9", same)
+  cut("game_nearmiss_a_v1_9x16", card("download now free"))
+  cut("game_progression_a_v1_9x16", card("Grow your farm to tier 10", "farm_logo.png"))
+  const c = endCard(same as never)!
+  expect(c).toContain("w:download now free")
+  expect(c).not.toContain("play")
+  expect(sameCard(path.join(dir, "game_mechanic_a_v1_9x16.mp4"), c)).toEqual(["game_nearmiss_a_v1_9x16.mp4"])
+  expect(sameCard(path.join(dir, "game_progression_a_v1_9x16.mp4"), endCard(card("Grow your farm to tier 10", "farm_logo.png") as never)!)).toEqual([])
+  // nothing to read in the last second: no card
+  expect(endCard(frames(30, () => ({ pictures: [{ kind: "img", src: "a.png", box: full }] })) as never)).toBeNull()
 })

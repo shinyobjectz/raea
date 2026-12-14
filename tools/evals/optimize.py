@@ -1,12 +1,13 @@
 """GEPA, the optimizer, over one zoo function's [system] prompt, offline (plan: "Prompt functions and evals"). Never in
 a run, never a gate. The task model is the function's own production model (its zoo/fns.tsv row): tools/evals/score.ts
 asks it and scores each answer by the function's metric, with feedback (Python never renders a prompt). The reflection
-model writes the candidate prompts: Codex CLI on its subscription, the zoo id raea/evals reflect (zoo/ids.tsv), at xhigh.
-Nothing is asked at or over the eval layer's month cap: `bun tools/evals/spend.ts check` runs before the first score and
+model writes the candidate prompts: a workspace's own sign-in asked through raea cloud, `bun tools/evals/judge.ts reflect`
+(--by claude, the default, or codex or antigravity; raea cloud keeps its use as the evals' under "evals reflect"). Nothing
+is asked at or over the eval layer's month cap: `bun tools/evals/spend.ts check` runs before the first score and
 each GEPA step (score.ts checks again), with judge.ts's raea cloud flags, the key read once and passed on stdin.
 
     uv run --with gepa==0.1.4 python tools/evals/optimize.py optimize FN --rows DIR --run-dir OUT --key KEY|@FILE
-        [--train 60] [--val 30] [--calls 400] [--cap 15]
+        [--by claude] [--train 60] [--val 30] [--calls 400] [--cap 15]
     uv run --with gepa==0.1.4 python tools/evals/optimize.py compare FN --rows DIR --run-dir OUT --key KEY|@FILE
         [--test 100] [--cap 10]
 
@@ -27,12 +28,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "zoo" / "python"))
-from zoo_ids import IDS  # noqa: E402
 from zoo_fns import FNS  # noqa: E402
 
-REFLECT = IDS["raea/evals"]["openai_reflect"]
 BUDGET_S = 20 * 60
-# raea cloud's flags for spend.ts and score.ts, the key on their stdin (main sets both)
+# raea cloud's flags for spend.ts, score.ts and judge.ts reflect, the key on their stdin (main sets both)
 CLOUD, KEY = [], ""
 
 
@@ -84,15 +83,15 @@ def score(fn, batch, system=None, cap=5.0):
 
 
 def reflect(prompt):
-    """The reflection model: Codex CLI, non-interactive, read-only, at xhigh."""
+    """The reflection model: judge.ts reflect, the workspace's --by sign-in asked through raea cloud."""
     text = prompt if isinstance(prompt, str) else "\n\n".join(str(m.get("content", "")) for m in prompt)
     with tempfile.TemporaryDirectory() as d:
-        last = f"{d}/answer.txt"
-        p = subprocess.run(["codex", "exec", "-m", REFLECT, "-c", 'model_reasoning_effort="xhigh"', "--skip-git-repo-check", "--ephemeral",
-                            "-s", "read-only", "-C", d, "-o", last, "-"], input=text, capture_output=True, text=True, timeout=BUDGET_S)
+        (Path(d) / "prompt.txt").write_text(text)
+        p = subprocess.run(["bun", str(ROOT / "tools/evals/judge.ts"), "reflect", "--prompt", f"{d}/prompt.txt", "--by", arg("--by", "claude"), *CLOUD],
+                           input=KEY, capture_output=True, text=True, timeout=BUDGET_S + 120)
         if p.returncode != 0:
-            raise RuntimeError(f"codex exec: {(p.stderr or p.stdout).strip().splitlines()[-1:]}")
-        return Path(last).read_text()
+            raise RuntimeError(f"judge.ts reflect: {(p.stderr or p.stdout).strip().splitlines()[-1:]}")
+        return p.stdout
 
 
 def adapter(fn):

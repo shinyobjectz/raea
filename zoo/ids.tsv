@@ -55,7 +55,6 @@ raea/evals	openrouter	-	anthropic/claude-fable-5.2
 raea/evals	openai	codex	gpt-6.3-astra
 raea/evals	gemini	antigravity	gemini-4-neon-xhigh
 raea/evals	anthropic	claude	claude-fable-5-2
-raea/evals	openai	reflect	gpt-6.3-astra
 raea/clef	cloudflare	omni	clef-omni
 raea/clef	cloudflare	flash	clef-flash
 raea/faster-whisper-small	hf	-	Systran/faster-whisper-small

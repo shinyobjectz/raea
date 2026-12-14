@@ -1,5 +1,5 @@
 // tools/evals' own arithmetic: the judges' reading of a cut and their agreement with a person, a candidate prompt's
-// version, and the loop's numbers from a run record. No model is asked here.
+// version, the loop's numbers from a run record, and the asks a stubbed raea cloud answers. No model is asked here.
 import { expect, test } from "bun:test";
 import { storyExtractFn } from "../../zoo/fns.ts";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
@@ -9,6 +9,7 @@ import { agree, agreePicks, deadAir, ITEMS, JUDGES, RUBRIC, scoreRows, transcrip
 import { loop, type Entry } from "./loop.ts";
 import { withSystem } from "./score.ts";
 import { cloud, MONTH_CAP_USD, underCap } from "./spend.ts";
+import { say } from "../../zoo/prompts.ts";
 
 const w = (text: string, start: number, end: number) => ({ text, start, end });
 
@@ -139,32 +140,44 @@ test("a batch starts under the month's cap: raea cloud's evals share plus the ho
   }
 });
 
-test("every entry point refuses before it spends at or over the month's cap: spend.ts check, score.ts and optimize.py", async () => {
-  // a stubbed month (raea cloud's GET /v1/settings/models) and antsy (its account: $15.50 under evals)
-  const dir = mkdtempSync(path.join(tmpdir(), "evals-cap-")), seen: string[] = [];
+test("every entry point refuses before it spends at or over the month's cap: spend.ts check, score.ts, GEPA's reflection and optimize.py", async () => {
+  // a stubbed raea cloud (the month, GET /v1/settings/models, and its ask, POST .../ask) and antsy ($15.50 under evals)
+  const dir = mkdtempSync(path.join(tmpdir(), "evals-cap-")), seen: string[] = [], asked: Record<string, any>[] = [];
   let usd = 100;
-  const server = Bun.serve({ port: 0, fetch: (req) => {
+  const server = Bun.serve({ port: 0, fetch: async (req) => {
+    if (req.method === "POST") return asked.push(await req.json()), new Response('{"box":"raea-7","agent":"claude-code"}\n{"text":"be terse"}\n');
     seen.push(`${req.method} ${new URL(req.url).pathname} ${req.headers.get("authorization")} ${req.headers.get("x-raea-workspace")}`);
     return Response.json({ month: { month: "2026-12", starts: "2026-12-01T00:00:00.000Z", evals: { usd, api_usd: null, calls: 3 } } });
   } });
   writeFileSync(path.join(dir, "antsy"), `#!/bin/sh\necho '{"rows":[{"for":"evals","usd":15.5},{"for":"other","usd":99}]}'\n`, { mode: 0o755 });
   writeFileSync(path.join(dir, "key"), "k\n");
   writeFileSync(path.join(dir, "rows.jsonl"), "");
+  writeFileSync(path.join(dir, "prompt.txt"), "Write a better instruction.");
   const flags = ["--key", `@${dir}/key`, "--workspace", "ws", "--api", `http://127.0.0.1:${server.port}`];
   const run = async (...cmd: string[]) => {
     const p = Bun.spawn(["sh", "-c", 'PATH="$0:$PATH" exec "$@"', dir, ...cmd, ...flags], { cwd: path.join(import.meta.dir, "../.."), stdout: "pipe", stderr: "pipe" });
     return { code: await p.exited, out: await new Response(p.stdout).text(), err: await new Response(p.stderr).text() };
   };
   const check = ["bun", "tools/evals/spend.ts", "check"], score = ["bun", "tools/evals/score.ts", "story.extract", "--rows", `${dir}/rows.jsonl`];
+  const reflect = ["bun", "tools/evals/judge.ts", "reflect", "--prompt", `${dir}/prompt.txt`];
+  // optimize.py's reflect(), as gepa calls it: judge.ts reflect, given the key on stdin and raea cloud's flags (its argv's)
+  const py = ["python3", "-I", "-c", `import sys; sys.path.insert(0, "tools/evals"); import optimize as o; o.KEY = "k"; o.CLOUD = ["--key", "@/dev/stdin", *sys.argv[3:]]
+print(o.reflect([{"role": "user", "content": "Write a better instruction."}]), end="")`];
   try {
     expect(await run(...check)).toEqual({ code: 0, out: "", err: expect.stringContaining("evals 2026-12: $115.50 of the $120 cap") });
     expect(seen).toEqual(["GET /v1/settings/models Bearer k ws"]);
     expect(JSON.parse((await run(...score)).out).done).toBe(0);
+    for (const cmd of [reflect, py, [...reflect, "--by", "codex"]]) expect(await run(...cmd)).toMatchObject({ code: 0, out: "be terse" });
+    expect(asked.map((a) => [a.provider, a.model, a.effort, a.purpose, a.system, a.question.trim()])).toEqual([
+      ...[1, 2].map(() => ["claude", JUDGES.claude.model, undefined, "evals reflect", say("evals.reflect_system"), "Write a better instruction."]),
+      ["openai", JUDGES.codex.model, "xhigh", "evals reflect", say("evals.reflect_system"), "Write a better instruction."]]);
+    expect(await run(...reflect, "--by", "openrouter")).toMatchObject({ code: 1, err: expect.stringContaining("one of codex, antigravity, claude") });
     usd = MONTH_CAP_USD - 15.5;
-    for (const cmd of [check, score, ["python3", "-I", "tools/evals/optimize.py", "compare", "story.extract", "--rows", dir, "--run-dir", `${dir}/out`]])
+    for (const cmd of [check, score, reflect, ["python3", "-I", "tools/evals/optimize.py", "compare", "story.extract", "--rows", dir, "--run-dir", `${dir}/out`]])
       expect(await run(...cmd)).toEqual({ code: 1, out: "", err: expect.stringMatching(/\$120\.00 of the \$120 cap.*No batch starts/) });
-    expect(new Set(seen)).toEqual(new Set(["GET /v1/settings/models Bearer k ws"]));
+    expect([new Set(seen), asked.length]).toEqual([new Set(["GET /v1/settings/models Bearer k ws"]), 3]);
   } finally {
     server.stop(true);
   }
 }, 60_000);
+

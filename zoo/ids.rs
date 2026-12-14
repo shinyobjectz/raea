@@ -328,6 +328,5 @@ pub mod raea {
         pub const OPENAI_CODEX: &str = "gpt-6.3-astra";
         pub const GEMINI_ANTIGRAVITY: &str = "gemini-4-neon-xhigh";
         pub const ANTHROPIC_CLAUDE: &str = "claude-fable-5-2";
-        pub const OPENAI_REFLECT: &str = "gpt-6.3-astra";
     }
 }

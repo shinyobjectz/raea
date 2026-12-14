@@ -25,11 +25,12 @@
 //     (a pack the judge has answered in ANSWERS.jsonl already is skipped, so a stopped run resumes)
 //   bun tools/evals/judge.ts pair PACK_A PACK_B --by JUDGE [--out ANSWERS.jsonl]
 //   bun tools/evals/judge.ts agree EXPECTED.json|PICKS.jsonl ANSWERS.jsonl
+//   bun tools/evals/judge.ts reflect --prompt FILE [--by claude|codex|antigravity]  (GEPA's reflection)
 //   bun tools/evals/judge.ts post ANSWERS.jsonl --project ID --workspace WS --key @FILE [--run RESPONSE] [--api URL]
 //     (each pack's answers kept on the project's run in raea cloud, shown beside the notes on it, read-only there: the
 //      pack's video named as the run's piece; --key @FILE reads a staff or workspace key from a file, or from
 //      <(security find-generic-password -s raea-cloud-prod-staff-key -w))
-//   (rubric and pair also take --key @FILE, a workspace's key or raea's staff key, as post reads it: the month's spend
+//   (rubric, pair and reflect also take --key @FILE, a workspace's key or raea's staff key, as post reads it: the month's spend
 //    is read with it, and a subscription judge asks --workspace WS's sign-ins, default `default`, at --api URL)
 //
 // A pack is a folder: pack.json (the brief, references, word timings, loudness, shot changes) and its contact sheets (a
@@ -44,6 +45,7 @@ import { levels } from "../../sdk/check/src/media.ts";
 import { hookAndGaps, type HookFinding } from "../../sdk/check/src/packs/hook.ts";
 import { cutJudgeFn, cutPairFn, type CutJudgeOut, type CutPairOut } from "../../zoo/fns.ts";
 import { raea } from "../../zoo/ids.ts";
+import { say } from "../../zoo/prompts.ts";
 import { call, FnError, textSender, type Called, type Fn } from "../../zoo/providers/fns.ts";
 import { beforeSpending, cloud, cloudFlags, logSpend } from "./spend.ts";
 
@@ -173,15 +175,23 @@ export const JUDGES: Record<string, { model: string; send?: (body: J, purpose: s
   openrouter: { model: raea.evals.openrouter },
 };
 
-function judgeOf(by: string) {
-  const j = JUDGES[by];
-  if (!j) throw new Error(`judge: --by ${by} isn't one of ${Object.keys(JUDGES).join(", ")}`);
-  return j;
+/** `by`'s judge; with `signIn`, one asked on a workspace's sign-in through raea cloud (not OpenRouter) only */
+function judgeOf(by: string, signIn = false) {
+  const ok = Object.keys(JUDGES).filter((k) => !signIn || JUDGES[k].send);
+  if (!ok.includes(by)) throw new Error(`judge: --by ${by} isn't one of ${ok.join(", ")}`);
+  return JUDGES[by];
 }
 const ask = <O>(fn: Fn<J, O>, input: J, attach: J[], by: string): Promise<Called<O>> => {
   const j = judgeOf(by), title = `evals ${fn.id}`;
   return call(fn, input, { model: j.model, attach, title, ...(j.send ? { send: (b: J) => j.send!(b, title) } : {}) });
 };
+
+/** GEPA's reflection model: its prompt asked of the workspace's own `by` sign-in through raea cloud, the answer's text */
+export async function reflect(prompt: string, by = "claude"): Promise<string> {
+  const send = judgeOf(by, true).send!;
+  await beforeSpending();
+  return (await send({ messages: [{ role: "system", content: say("evals.reflect_system") }, { role: "user", content: prompt }] }, "evals reflect")).choices[0].message.content;
+}
 
 /** One cut held to the rubric: by one judge, and its dead_air by raea check. */
 export async function rubric(dir: string, by: string): Promise<Called<CutJudgeOut & { dead_air: ReturnType<typeof deadAir> }>> {
@@ -256,7 +266,7 @@ export function scoreRows(rows: J[]): J[] {
 if (import.meta.main) {
   const [cmd, ...rest] = process.argv.slice(2);
   const flag = (k: string, d = "") => (rest.includes(k) ? rest[rest.indexOf(k) + 1] : d);
-  const valued = new Set(["-o", "--brief", "--refs", "--every", "--by", "--out", "--jobs", "--project", "--run", "--workspace", "--key", "--api"]);
+  const valued = new Set(["-o", "--brief", "--refs", "--every", "--by", "--out", "--jobs", "--project", "--run", "--workspace", "--key", "--api", "--prompt"]);
   const free = rest.filter((x, i) => !x.startsWith("-") && !valued.has(rest[i - 1]));
   const textArg = (k: string, d: string) => { const v = flag(k, d); return v.startsWith("@") ? readFileSync(v.slice(1), "utf8").trim() : v; };
   const record = (row: J) => { const out = flag("--out"); if (out) appendFileSync(out, JSON.stringify(row) + "\n"); };
@@ -297,6 +307,8 @@ if (import.meta.main) {
     logSpend(r.ab.usd + r.ba.usd, `evals ${cutPairFn.id} (${r.ab.model}), 1 pair`);
     record({ kind: "pair", a: free[0], b: free[1], by, model: r.ab.model, version: r.ab.version, rubric: cutJudgeFn.version, better: r.better, flip: r.flip, ab: r.ab.out, ba: r.ba.out });
     console.log(`${by}: ${r.better}${r.flip ? " (the two orders disagreed)" : ""}`);
+  } else if (cmd === "reflect") {
+    process.stdout.write(await reflect(readFileSync(flag("--prompt"), "utf8"), flag("--by", "claude")));
   } else if (cmd === "agree" && free[0]?.endsWith(".jsonl")) {
     const rows = lines(free[1]).filter((r) => r.kind === "pair" && r.better) as Parameters<typeof agreePicks>[1];
     for (const [by, t] of Object.entries(agreePicks(lines(free[0]) as Parameters<typeof agreePicks>[0], rows)))
@@ -315,7 +327,7 @@ if (import.meta.main) {
     if (!res.ok) throw new Error(`raea cloud: ${res.status} ${j.error?.message ?? ""}`);
     console.log(`post: ${j.rows.length} scores kept on ${project}'s run ${j.run}`);
   } else {
-    console.error("judge.ts prep VIDEO -o PACK | rubric PACK... --by JUDGE | pair A B --by JUDGE | agree EXPECTED.json|PICKS.jsonl ANSWERS.jsonl | post ANSWERS.jsonl --project ID --workspace WS --key @FILE");
+    console.error("judge.ts prep VIDEO -o PACK | rubric PACK... --by JUDGE | pair A B --by JUDGE | agree EXPECTED.json|PICKS.jsonl ANSWERS.jsonl | reflect --prompt FILE [--by JUDGE] | post ANSWERS.jsonl --project ID --workspace WS --key @FILE");
     process.exit(2);
   }
 }

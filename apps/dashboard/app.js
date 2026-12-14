@@ -24,9 +24,8 @@ import { install as installScheme, scheme, SCHEMES, setScheme } from "/scheme.js
 import chats, { newChat } from "/chats.js"
 import * as ST from "/store.js"
 
-import { $, esc, mac, ago, md, state, LOCAL, BASE, authHeader, api, request, has, useTransport, onSignedOut, composioHere } from "/base.js"
-import { DESKTOP, KEY } from "/base.js"
-export { $, esc, mac, ago, md, state, LOCAL, BASE, authHeader, api, has, useTransport, onSignedOut }
+import { $, esc, mac, ago, md, state, LOCAL, BASE, authHeader, api, request, has, useTransport, onSignedOut, composioHere, toolId, DESKTOP, KEY } from "/base.js"
+export { $, esc, mac, ago, md, state, LOCAL, BASE, authHeader, api, has, useTransport, onSignedOut, toolId }
 // a 401 anywhere puts up the sign-in
 onSignedOut(() => signInScreen())
 

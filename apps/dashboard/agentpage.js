@@ -14,7 +14,7 @@ import { esc, api, ago, panel } from "/app.js"
 import { toast, dropdown, icon, ask, form, select, providerOf } from "/ui.js"
 import * as B from "/boards.js"
 import { portrait } from "/portraits.js"
-import { composioHere, STATUS } from "/base.js"
+import { composioHere, STATUS, toolId } from "/base.js"
 
 let S = null // { el, id, a, agents, boards, projects, skills, clients, libraries, integrations, accounts }
 
@@ -23,7 +23,7 @@ const PERIOD = { day: "a day", week: "a week", month: "a month", project: "a pro
 const TOOLS = [
   // Shane 11-23: "edits project files (eg the ones that allow it to render)"
   { id: "edit", name: "Edits project files", what: "The project's own files on its computer, the ones raea renders from: compositions, scenes, captions, cuts", by: "raea", ic: "layers" },
-  { id: "judge", name: "Checks its own work", what: "Asks a check model about its pictures, sound and video before it hands them over", by: "Clef", ic: "eye" },
+  { id: "check", name: "Checks its own work", what: "Asks a check model about its pictures, sound and video before it hands them over", by: "Clef", ic: "eye" },
   { id: "web", name: "Searches the web", what: "Searches and reads pages: references, trends, store listings, news", by: "Parallel", ic: "search" },
   // Shane 11-24: every Pro, Studio and Enterprise agent has it unless it's switched off here
   { id: "social", name: "Searches social", what: "Public posts, videos, comments and ads on TikTok, Instagram, YouTube and Meta's Ad Library: an account's posts, a topic's, what people said. On by default with Pro, Studio and Enterprise", by: "raea", ic: "comment" },
@@ -123,7 +123,7 @@ function skillsHtml() {
 
 function toolsHtml() {
   const { a } = S
-  const on = new Set(a.tools ?? [])
+  const on = new Set((a.tools ?? []).map(toolId))
   return `<section class="agp-card"><h2>Scopes</h2>
     <p class="agp-sub">What it's allowed to do. ${a.tools_auto ? "Chosen from what it does. Switch any to choose them yourself." : `You chose these. <button class="agp-link" id="agp-tools-auto">Go back to what its job calls for</button>`}</p>
     <div class="agp-list">${TOOLS.map((t) => `<div class="agp-item"><span class="agp-ic">${icon(t.ic, 16)}</span><div class="agp-t"><b>${t.name} <span class="agp-by">${t.by}</span></b><small>${t.what}</small>
@@ -313,7 +313,7 @@ function wire() {
   // tools
   S.el.querySelectorAll("[data-tool]").forEach((b) => (b.onclick = () => {
     const id = b.dataset.tool
-    const tools = a.tools.includes(id) ? a.tools.filter((x) => x !== id) : [...a.tools, id]
+    const had = (a.tools ?? []).map(toolId), tools = had.includes(id) ? had.filter((x) => x !== id) : [...had, id]
     const t = TOOLS.find((x) => x.id === id)
     patch({ tools }, tools.includes(id) ? `${t.name}: on` : `${t.name}: off`)
   }))
@@ -445,7 +445,7 @@ async function togglePick(id) {
   // a model needs Generates media on, a data endpoint Pulls data: switched on with it
   const need = x.kind === "data" ? "data" : "generate"
   const body = { picks: [...a.picks, { id: x.id, name: x.name, maker: x.maker, kind: x.kind, price: x.price, logo: x.logo }] }
-  if (!(a.tools ?? []).includes(need)) body.tools = [...(a.tools ?? []), need]
+  const had = (a.tools ?? []).map(toolId); if (!had.includes(need)) body.tools = [...had, need]
   await patch(body, `Added ${x.name}`)
   drawTools()
 }

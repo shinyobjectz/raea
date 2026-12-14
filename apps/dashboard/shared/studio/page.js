@@ -38,7 +38,7 @@ export const CHECKS = {
 }
 export const TOOLS = {
   edit: ["Edit video", "Cuts, captions and renders on its own computer"],
-  judge: ["Check", "Watches its own cut and scores it"],
+  check: ["Check", "Watches its own cut and scores it"],
   web: ["Web search", "Looks things up and reads pages"],
   data: ["Data", "Listings, reviews, social posts and prices"],
   generate: ["Generate", "Pictures, video and voice from a prompt"],
@@ -364,7 +364,7 @@ const Check = line("check", {
 
 const Tools = line("tools", {
   fixed: true,
-  attrs: { auto: { default: true }, tools: json("tools", ["edit", "judge"]) },
+  attrs: { auto: { default: true }, tools: json("tools", ["edit", "check"]) },
   ico: "tool",
   lead: "Tools",
   cls: "tools g-set",

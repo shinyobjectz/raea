@@ -52,6 +52,10 @@ def case(name, ok, detail=""):
     failed |= not ok
 
 
+def retired(d, files=None, *a):
+    return write(d, files or {}) or sh(d, "bash", "tools/retired.sh", *a)
+
+
 def check(d, files=None, message=None, *env):
     """FILES written, committed with MESSAGE when one is given, then tools/system.sh check: (its exit, its output)"""
     write(d, files or {})
@@ -118,29 +122,25 @@ rows = {"docs/system/retired.tsv": "gone-b\tsay b\ngone-a\tsay a\n",
         "docs/system/retired.skip.tsv": "docs/system/retired.skip.tsv\tits lists\ndocs/system/retired.tsv\tits lists\n"
                                         "tools/**\tthe gates, which cite the real repo's\nx.md\twhy\n",
         "x.md": "gone-a\n", "y.md": "fine\n"}
-d = repo(rows)
-r = sh(d, "bash", "tools/retired.sh")
+r = retired(d := repo(rows))
 case("retired: an unsorted list fails", r.returncode == 1 and "isn't sorted" in r.stdout, r.stdout + r.stderr)
-write(d, {"docs/system/retired.tsv": "gone-a\tsay a\ngone-b\tsay b\n"})
-r = sh(d, "bash", "tools/retired.sh")
+r = retired(d, {"docs/system/retired.tsv": "gone-a\tsay a\ngone-b\tsay b\n"})
 case("retired: a sorted list passes, its skip list honoured", r.returncode == 0, r.stdout + r.stderr)
-write(d, {"y.md": "gone-b\n"})
-r = sh(d, "bash", "tools/retired.sh")
+r = retired(d, {"y.md": "gone-b\n"})
 case("retired: a gone name fails with what to say", r.returncode == 1 and 'y.md:1: "gone-b" is retired; say say b' in r.stdout,
      r.stdout + r.stderr)
-write(d, {"docs/system/retired.tsv": "gone-a\tsay a\ngone-b\tsay b\tkeep/** y.md\n"})
-r = sh(d, "bash", "tools/retired.sh")
+r = retired(d, {"docs/system/retired.tsv": "gone-a\tsay a\ngone-b\tsay b\tkeep/** y.md\n"})
 case("retired: a word is still the word where its row keeps it", r.returncode == 0, r.stdout + r.stderr)
-write(d, {"z.md": "gone-b\n"})
-r = sh(d, "bash", "tools/retired.sh")
+r = retired(d, {"z.md": "gone-b\n"})
 case("retired: and refused everywhere else", r.returncode == 1 and 'z.md:1: "gone-b"' in r.stdout and "y.md" not in r.stdout,
      r.stdout + r.stderr)
-write(d, {"z.md": "fine\n", "s.feature": "Feature: s\n  @history\n  Scenario: S1\n    Then gone-a is refused\n\n  Scenario: S2\n    Then gone-a is said\n"})
-r = sh(d, "bash", "tools/retired.sh")
+r = retired(d, {"z.md": "fine\n", "s.feature": "Feature: s\n  @history\n  Scenario: S1\n    Then gone-a is refused\n\n  Scenario: S2\n    Then gone-a is said\n"})
 case("retired: a spec's @history scenario isn't held, and the scenario after it is",
      r.returncode == 1 and 's.feature:7: "gone-a"' in r.stdout and "s.feature:4" not in r.stdout, r.stdout + r.stderr)
-write(d, {"docs/system/retired.tsv": "gone-a\tsay a\ngone-a\tsay a\n"})
-r = sh(d, "bash", "tools/retired.sh")
+r = retired(d, {}, "--skip", str((p := repo({"s.tsv": "x.md\tw\n", "x.md": "gone-a\n", "y.md": "gone-b\n"})) / "s.tsv"), str(p))
+case("retired: --skip holds each DIR only, to its own skip list, no row keeping a file there", r.returncode == 1
+     and 'y.md:1: "gone-b"' in r.stdout and "x.md" not in r.stdout and "s.feature" not in r.stdout, r.stdout + r.stderr)
+r = retired(d, {"docs/system/retired.tsv": "gone-a\tsay a\ngone-a\tsay a\n"})
 case("retired: a doubled row fails", r.returncode == 1, r.stdout + r.stderr)
 d = repo({"docs/system/retired.tsv": "gone-a\tsay a\n", "docs/a.feature": "", "pkg/spec/p.feature": "",
           "docs/system/retired.skip.tsv": "docs/system/retired.skip.tsv\tits lists\ndocs/system/retired.tsv\tits lists\ntools/**\tits\n",

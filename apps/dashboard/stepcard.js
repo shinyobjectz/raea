@@ -4,7 +4,7 @@
 // editor. An agent's step: its name, which agent does it (and what that agent holds: skills, tools, connections),
 // what it makes, and the checks it must pass before it moves on, with Try these checks… to run them now on a library item
 // or a pasted link (POST /v1/steps/try, the same check run a real stop goes through), shown as a review shows them.
-import { esc, api } from "/app.js"
+import { esc, api, toolId } from "/app.js"
 import { icon, select, logo, dropdown, ask } from "/ui.js"
 import { pick } from "/select.js"
 import { list, loader } from "/sources.js"
@@ -17,7 +17,7 @@ const DEFAULT_COLOR = { plan: "blue", spend: "amber", first_cut: "violet", deliv
 const GRIP = `<svg width="10" height="16" viewBox="0 0 10 16" fill="currentColor" aria-hidden="true"><circle cx="3" cy="3" r="1.4"/><circle cx="7" cy="3" r="1.4"/><circle cx="3" cy="8" r="1.4"/><circle cx="7" cy="8" r="1.4"/><circle cx="3" cy="13" r="1.4"/><circle cx="7" cy="13" r="1.4"/></svg>`
 const CHEV = `<svg class="wf-chev" width="14" height="14" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg>`
 const CHECK = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>`
-const TOOL_NAMES = { edit: "Edit video", judge: "Check", web: "Web search", social: "Social search", data: "Data", generate: "Generate" }
+const TOOL_NAMES = { edit: "Edit video", check: "Check", web: "Web search", social: "Social search", data: "Data", generate: "Generate" }
 const APP = { trello: "Trello", googledrive: "Drive", slack: "Slack", asana: "Asana", linear: "Linear", jira: "Jira", notion: "Notion", dropbox: "Dropbox", github: "GitHub" }
 
 /** a stop's colours, from the agent's own stage colour */
@@ -112,7 +112,7 @@ export function stepCard(step, ctx) {
     const house = () => {
       const ag = agentOf()
       const skills = (ag?.skills ?? []).map((id) => ctx.skills.find((s) => s.id === id)?.name).filter(Boolean)
-      const tools = [...(ag?.tools ?? []).map((t) => TOOL_NAMES[t] ?? t), ...(ag?.picks ?? []).map((p) => p.name).filter(Boolean)]
+      const tools = [...(ag?.tools ?? []).map((t) => TOOL_NAMES[toolId(t)] ?? t), ...(ag?.picks ?? []).map((p) => p.name).filter(Boolean)]
       const conns = (ag?.integrations ?? []).map((i) => String(i).replace(/^composio:/, "")).map((k) => `${logo(k === "googledrive" ? "drive" : k, 12)}${esc(APP[k] ?? k)}`)
       body.querySelector("[data-house]").innerHTML = [
         `<span>${icon("sparkles", 12)}<b>Skills</b> ${skills.length ? esc(skills.join(", ")) : "none"}</span>`,

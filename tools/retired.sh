@@ -6,25 +6,26 @@
 # or a word in the wrong sense, so this fails on each, with its file and line and what to say instead. A spec or doc
 # cited by a path that is nowhere sends a reader to nothing, so it fails on that too (B113).
 #
-#   tools/retired.sh [DIR...]   this checkout and its submodules, and each DIR given (a raea-platform or raea-feed
-#                                checkout); CI runs it on this one
+#   tools/retired.sh [DIR...]   this checkout and its submodules, and each DIR given; CI runs it on this one
+#   tools/retired.sh --skip FILE DIR...   each DIR alone, FILE its skip list, no row's kept paths (raea-platform's gate)
 #
 # Not held to it: what docs/system/retired.skip.tsv names (changelogs, dated records, the code that moves a plan.org to
 # plan.ts once), and a spec's scenarios tagged @history (what it replaced, and the refusals that name it: tagged, so the
 # rest of the spec is held; a whole spec retired is tagged on its Feature and on each scenario).
 set -euo pipefail
+skip=docs/system/retired.skip.tsv own=1; [ "${1:-}" != --skip ] || { skip=$(realpath "$2"); own=; shift 2; }
 cd "$(dirname "$0")/.."
 
 # each refused pattern and what to say instead, one per line: docs/system/retired.tsv (ERE<TAB>say instead, and when a
 # row holds back somewhere, a third column: the git pathspecs, space-separated, it doesn't hold, each named in its say);
 # the files not held to any row and why: docs/system/retired.skip.tsv (a git pathspec<TAB>why). Both sorted (LC_ALL=C
 # sort), so two changes that each add a row land on different lines; an unsorted or doubled row fails.
-for t in docs/system/retired.tsv docs/system/retired.skip.tsv; do
+for t in docs/system/retired.tsv "$skip"; do
   max=2; [ "$t" = docs/system/retired.tsv ] && max=3
   awk -F'\t' -v max=$max 'NF < 2 || NF > max || $1 == "" || $2 == "" || (NF == 3 && $3 == "") { print FILENAME ":" FNR ": not " (max == 3 ? "two or three" : "two") " tab-separated columns"; bad = 1 } END { exit bad }' "$t"
   LC_ALL=C sort -c -u "$t" || { echo "FAIL retired: $t isn't sorted (LC_ALL=C sort -u -o $t $t)"; exit 1; }
 done
-SKIP=(); while IFS=$'\t' read -r path _; do SKIP+=(":!$path"); done < docs/system/retired.skip.tsv
+SKIP=(); while IFS=$'\t' read -r path _; do SKIP+=(":!$path"); done < "$skip"
 # a pull request or commit of the archived skills repository, cited as where a change was made
 HISTORY='raea-skills (PR )?(#[0-9]+|[a-z-]+ [0-9a-f]{7}([^0-9a-z]|$))'
 
@@ -40,8 +41,7 @@ scan() {
       for (j = i; j <= e; j++) print f ":" j } }' "$dir/$f"
   done || true)
   while IFS=$'\t' read -r re say keep <&3; do
-    local paths=() kept=()
-    read -r -a paths <<<"$keep"
+    local paths=() kept=(); read -r -a paths <<<"${own:+$keep}"
     for k in ${paths[@]+"${paths[@]}"}; do kept+=(":!$k"); done
     # a Mac's git grep -E has no \b (BSD regex, so every entry with one matched nothing there): a boundary is spelled
     # as the characters around it
@@ -72,9 +72,9 @@ scan() {
     END { exit bad }' <(git ls-files -co --exclude-standard) - || fail=1
 }
 
-# this checkout with what isn't committed yet, then each submodule as a repo of its own
-scan "" --untracked
-for m in $(git config -f .gitmodules --get-regexp '\.path$' | awk '{print $2}'); do
+# this checkout with what isn't committed yet, then each submodule as a repo of its own (not with --skip)
+[ -z "$own" ] || scan "" --untracked
+for m in $([ -z "$own" ] || git config -f .gitmodules --get-regexp '\.path$' | awk '{print $2}'); do
   [ -e "$m/.git" ] && scan "$m"
 done
 for d in "$@"; do scan "$d"; done

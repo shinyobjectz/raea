@@ -9,7 +9,7 @@
 // has connected (or that its link is out) with its actions in the row: sign in yourself, or send someone at the client
 // a link (Zernio: the client's connect page, copied or emailed; Composio: its sign-in link, copied). Each client's own
 // page in Settings shows the same accounts.
-import { api, esc, state } from "/app.js"
+import { api, esc, state, toolId } from "/app.js"
 import { ask, copy, icon, logo, toast } from "/ui.js"
 import { flow, step } from "/sheet.js"
 
@@ -133,7 +133,7 @@ function draw() {
     ${conns.length && cat === "all" ? `<h2>Connected <small>${conns.length}</small></h2><div class="plg-rows">${shown.map(rowOf).join("")}</div>${conns.length > FOLD ? `<button type="button" class="plg-more" data-act="all">${allConnected ? "Show fewer" : `Show all ${conns.length}`}</button>` : ""}` : ""}
     ${on("ads") ? `<h2>Ads and social <small>Your accounts and your clients', through Zernio</small></h2>${d.znOn ? (zt.length ? `<div class="plg-grid">${zt.map((t) => { const n = znCount(t); return tile(t, n ? `${n} connected` : t.ads ? "Ad account" : "To post from", n > 0) }).join("")}</div>` : `<div class="plg-none">Nothing here matches.</div>`) : `<div class="plg-none">Ad and social accounts aren't set up on this server yet.</div>`}` : ""}
     ${on("apps") ? `<h2>Apps <small>Drive, Slack, Asana, Linear, Notion and some 1,800 more, through Composio</small></h2>${apps.length ? `<div class="plg-grid">${apps.map((a) => tile({ key: `cx:${a.slug}`, name: a.name, about: a.description, ic: appMark(a.logo) }, a.connected ? `${a.connected} connected` : a.no_auth ? "Nothing to sign in to" : esc((a.categories ?? [])[0] ?? "App"), a.connected > 0)).join("")}</div>${d.next ? `<button type="button" class="plg-more" data-act="more">More apps</button>` : ""}` : `<div class="plg-none">No app matches${q ? ` “${esc(q)}”` : ""}.</div>`}` : ""}
-    ${on("included") && tools.length ? `<h2>Included <small>Every agent has these: nothing to connect</small></h2><div class="plg-grid">${tools.map((t) => `<div class="plg-tile" aria-disabled="true"><span class="t">${icon(t.id === "web" ? "globe" : t.id === "judge" ? "gauge" : t.id === "edit" ? "laptop" : "sparkles", 22)}<b>${esc(t.name)}</b></span><p>${esc(t.what)}</p><span class="f">${esc(t.price === "free" ? "Free" : t.price)}</span></div>`).join("")}</div>` : ""}
+    ${on("included") && tools.length ? `<h2>Included <small>Every agent has these: nothing to connect</small></h2><div class="plg-grid">${tools.map((t) => `<div class="plg-tile" aria-disabled="true"><span class="t">${icon(t.id === "web" ? "globe" : toolId(t.id) === "check" ? "gauge" : t.id === "edit" ? "laptop" : "sparkles", 22)}<b>${esc(t.name)}</b></span><p>${esc(t.what)}</p><span class="f">${esc(t.price === "free" ? "Free" : t.price)}</span></div>`).join("")}</div>` : ""}
   </div>`
 }
 

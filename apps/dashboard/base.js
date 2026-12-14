@@ -13,6 +13,7 @@ export const mac = /Mac|iP(hone|ad)/.test(navigator.platform)
 export const composioHere = () => !globalThis.raeaDesktop?.onThisComputer?.()
 /** the open workspace is this computer's own (raea.app's local cloud): no account, plan, invites or Composio of its own */
 export const onThisComputer = () => !composioHere()
+export const toolId = (t) => (t === "judge" ? "check" : t) // a tool group's id: raea-platform's check group was "judge" until 0.2.0 (read for one release: B124)
 export const thisMachine = mac ? "this Mac" : /^Win/.test(navigator.platform) ? "this PC" : "this computer"
 export const ago = (ms) => { if (!ms) return ""; const s = (Date.now() - ms) / 1000; return s < 60 ? "just now" : s < 3600 ? `${Math.round(s / 60)} min ago` : s < 86400 ? `${Math.round(s / 3600)} h ago` : `${Math.round(s / 86400)} d ago` }
 export function md(s) {

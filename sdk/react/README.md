@@ -11,7 +11,7 @@ V8 inside Bevy; each frame's tree is read back and lowered to [`raea-render`](..
 
 - `src/`: the engine (`motion.rs` and its modules; page, sound, live and export are engine/runtime/ crates); the `raea` binary is apps/cli (crate raea).
 - `js/`: the JavaScript side of the bridge (bundles are made by raea-bundle's library: Rolldown, in process).
-- `tools/bench/`: example games (`games/`), a render-vs-play corpus (`corpus/`), timeline checks and a playtest prototype.
+- `tools/bench/`: example games (`games/`), a render-vs-play corpus (`corpus/`), and timeline checks.
 
 Build with `cargo build --release -p raea` from the repository root. Depends on [`engine/runtime/blitz/src/js/`](../../engine/runtime/blitz/src/js),
 [`engine/runtime/render/`](../../engine/runtime/render), [`engine/io/media/`](../../engine/io/media), [`engine/runtime/native/`](../../engine/runtime/native), [`engine/runtime/native/src/modules/`](../../engine/runtime/native/src/modules), and optionally

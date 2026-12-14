@@ -38,7 +38,7 @@ See [Your first video](../../start/first-video.md) for the whole loop, and
 import { AbsoluteFill, ACTION_KEY, actionsIn, Animate } from "raea"
 ```
 
-`raea` exports 25 components, 9 hooks, 59 functions, 7 values, 116 types. Source: [sdk/raea/src/index.tsx](https://github.com/shinyobjectz/raea/blob/main/sdk/raea/src/index.tsx).
+`raea` exports 25 components, 9 hooks, 59 functions, 7 values, 115 types. Source: [sdk/raea/src/index.tsx](https://github.com/shinyobjectz/raea/blob/main/sdk/raea/src/index.tsx).
 
 ## Components
 
@@ -936,7 +936,7 @@ function track<V = string | number>(keys: Keys<V>, ease?: Curve | Curve[], opts?
 ### `transitionOf`
 
 The transition a step took, read from two snapshots of one machine (null when none fired): how a trace that only
-sees states (a playtest over a game's pure fold) recovers the TransitionRecord a sink would have had, minus evidence.
+sees states (a game's pure fold) recovers the TransitionRecord a sink would have had, minus evidence.
 
 ```ts
 function transitionOf(m: AnyMachine, before: Snapshot<string> | undefined, after: Snapshot<string>): TransitionRecord | null
@@ -1538,24 +1538,6 @@ A timeline's plan: each part's start frame and move, and the whole length.
 | `parts` (required) | `Record<string, { at: number; move: Move }>` | each part's start frame and move, by its name |
 | `frames` (required) | `number` | the whole timeline's length in frames |
 
-### `Playtest`
-
-What a playtester needs from a game, exported beside the view as `export const playtest: Playtest<S> = {...}`.
-Optional: a game without one is played from pixels and events alone. Everything here is
-pure, so a bot steps the game headlessly, restores any state it has seen (states are values) and searches from it;
-whatever it plays is an input timeline `raea render --input` turns back into the same frames.
-
-| Field | Type | What it is |
-| --- | --- | --- |
-| `initial` (required) | `S` | the state at frame 0, as useGameState is given it |
-| `step` (required) | `Step<S>` | the fold useGameState is given: the same function, so a bot plays the game the render shows |
-| `actions` (required) | `string[][]` | the key chords worth trying ([] is "nothing held"); a bot's moves are these, each held some frames |
-| `observe` | `(state: S, frame: number) => O` | what a player could know at this frame, as plain JSON (positions, lives, what's near): a model reads it |
-| `progress` | `(state: S, frame: number) => number` | how far toward the goal, 0..1: search follows it, and "stuck" means it stopped rising |
-| `outcome` | `(state: S, frame: number) => "won" \| "lost" \| null` | "won" when the goal is reached, "lost" on game over, null while play goes on |
-| `events` | `Record<string, (before: S, after: S) => boolean>` | named moments as useGameEvents takes them (a death, a coin): counted, placed and rendered for the playtest's checks |
-| `machines` | `(state: S) => Record<string, Watched>` | every state machine in the state, by entity name (`{ player: player.watch(s.player), flow: flow.watch(s) }`): the trace records each one's state and transitions, and the machine checks (coverage, softlocks, unreachable states, reached) read them |
-
 ### `ProofInput`
 
 | Field | Type | What it is |
@@ -2090,7 +2072,7 @@ type VolumeProp = number | ((mediaFrame: number) => number)
 
 ### `Watched`
 
-A machine's state in some context, for a trace (`Playtest.machines`).
+A machine's state in some context, for a trace.
 
 | Field | Type | What it is |
 | --- | --- | --- |

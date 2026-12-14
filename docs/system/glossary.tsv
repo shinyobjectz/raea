@@ -25,7 +25,7 @@ manifest	manifest = render.json	`render.json` (what a render drew and played); p
 keys pass	keys pass	`raea render --keys`: every frame stepped, none drawn
 finding	finding, one type	one Finding (engine/core/facts; its TypeScript generated, raea/check reads the older flat shape) beside engine/runtime/check Issue, feed Measured, platform fault strings
 pack	pack for check sets; vendored skill for the other	a named set of checks a goal turns on; a vendored skill set in raea-skills
-moment	moment for check timing only	when a check runs (edit, render, publish, done); a playtest event; a place the Pro plan is offered
+moment	moment for check timing only	when a check runs (edit, render, publish, done); a place the Pro plan is offered
 record	record	`.raea/record/` findings history
 brief	brief = brief.ts; client brief, intake form, first message for the others	`brief.ts` (the contract); the client's source document; the platform's intake form; the project's first message; the feed's `.brief` Markdown
 goal	goal = one step of the work in brief.ts (raea/brief's presets: cut, shot, kit, scene, playable, rules, workflow; never raea/goal, retired); the platform's October backlog of the same name deleted 12-14; the feed's `/goal` closes on `raea check`	one step of work on brief.ts (kind cut/scene/kit/shot/playable/rules); `raea goal` verbs; raea docs/goal.feature; the feed's chat `/goal`; Ideate's `set_goal`; Claude Code `/goal` rounds

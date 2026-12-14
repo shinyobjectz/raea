@@ -591,9 +591,6 @@ Feature: raea, the behaviour of its API
       And the same input timeline gives the same states frame by frame, inside useGameState too, whether frames are
         rendered in order, out of order, or refolded from the fold's checkpoints; a fold resumed from a JSON copy of any
         state continues identically
-      And `Playtest.machines(state)` names each machine in a state by entity ({entity: m.watch(ctx)}); the playtest's
-        trace records every transition as a row, and its rules coversStates, coversTransitions, noSoftlock, noUnreachable
-        and reaches compile to check-pack rules (eye "rule", with args) answered from the trace with no model call
 
   Rule: Media through mediabunny with the engine's coders (raea/codecs)
     Scenario: The coders

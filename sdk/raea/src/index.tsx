@@ -79,7 +79,7 @@ export { Region, useRegion, proofBoxes, type RegionName, type RegionBox, type Re
 export { InputRegion } from "@raea/video/input-region";
 export { HugText, EmojiText, type HugTextProps } from "./hug-text";
 export { sao, isGeneratedAsset, type AssetKind, type GeneratedAsset } from "@raea/app/assets";
-export { useInput, useGameState, useGameEvents, stepAll, keyEdges, type Playtest } from "@raea/app/games";
+export { useInput, useGameState, useGameEvents, stepAll, keyEdges } from "@raea/app/games";
 export { actionsIn, ACTION_KEY, type PanelAction, type PanelActions } from "@raea/video/panel";
 export {
   machine, firstDecider, replayDecider, stateOf, inState, transitionOf,

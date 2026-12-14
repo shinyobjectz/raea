@@ -1,5 +1,5 @@
 // State machines' types (sdk/raea/src/machine.ts): every line marked @ts-expect-error must fail to compile (tsc reports
-// an unused directive if it doesn't). Run: sdk/react/bench/playtest/typecheck.sh
+// an unused directive if it doesn't). Run: the tsc gate (tools/tsc.sh)
 import { machine, type Snapshot, type StateName } from "raea/machine";
 
 interface Player { x: number; vy: number; sm: Snapshot }

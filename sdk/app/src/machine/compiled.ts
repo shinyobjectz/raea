@@ -427,7 +427,7 @@ function build<C, E, N extends string, K extends string>(config: MachineConfig<C
 }
 
 /** The transition a step took, read from two snapshots of one machine (null when none fired): how a trace that only
- *  sees states (a playtest over a game's pure fold) recovers the TransitionRecord a sink would have had, minus evidence. */
+ *  sees states (a game's pure fold) recovers the TransitionRecord a sink would have had, minus evidence. */
 export function transitionOf(m: AnyMachine, before: Snapshot | undefined, after: Snapshot): TransitionRecord | null {
   if (!after.path.length) return null;
   const b = before && before.path.length ? before : null;

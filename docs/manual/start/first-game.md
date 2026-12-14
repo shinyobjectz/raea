@@ -5,9 +5,9 @@ order: 3
 sources: ["sdk/app/src/games.ts", "sdk/video/src/arena.tsx", "skills/raea/motion/games.md"]
 ---
 
-After this page you will have a game you can play with the arrow keys, that renders to a video of itself playing,
-and that a playtest bot can check. A raea game is a composition like any other: its state at frame N is computed
-from frame 0 forward, so the same input always plays the same game, live or in a render.
+After this page you will have a game you can play with the arrow keys and that renders to a video of itself
+playing. A raea game is a composition like any other: its state at frame N is computed from frame 0 forward, so the
+same input always plays the same game, live or in a render.
 
 ## 1. Write the game
 
@@ -15,7 +15,7 @@ Save this as `squash.tsx`:
 
 ```tsx file=squash.tsx
 // check: frames 0,90,240
-import { Composition, registerRoot, useGameState, type Playtest } from "raea";
+import { Composition, registerRoot, useGameState } from "raea";
 import { Arena, Banner, Hint, Score } from "raea/arena";
 
 // The field's own units: everything below is drawn in a 1600 by 900 field, and the Arena scales it to the stage.
@@ -59,16 +59,6 @@ function Squash() {
   );
 }
 
-// What the playtest's bots need to check the game can be played: the same state and step, and the keys a player uses.
-export const playtest: Playtest<State> = {
-  initial,
-  step,
-  actions: [[], ["ArrowUp"], ["ArrowDown"]],
-  observe: (s) => ({ paddle: s.y, ball: [s.bx, s.by] }),
-  progress: (s) => Math.min(1, s.returns / 10),
-  outcome: (s) => (s.returns >= 10 ? "won" : s.misses >= 3 ? "lost" : null),
-};
-
 // Games render landscape at 60 fps: ten seconds here.
 registerRoot(() => <Composition id="squash" width={1920} height={1080} fps={60} durationInFrames={600} component={Squash} />);
 ```
@@ -83,8 +73,6 @@ The parts that make it a raea game:
   keys, so the autopilot is what you see in the video, and a live game is never stuck waiting for a key press.
 - **`<Arena>`** draws the field in its own units (1600 by 900 here) and scales it to any stage. The score, the
   banner and the key hint each get a band of their own, so text never lands on the field or on other text.
-- **`playtest`** tells raea's playtest bots how to play: the keys a player can press, what the player sees, how far
-  along a run is, and when it is won or lost. The bots check that the game can be won and never gets stuck.
 
 ## 2. Play it
 

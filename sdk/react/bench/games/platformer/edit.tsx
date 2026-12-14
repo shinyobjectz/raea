@@ -6,16 +6,14 @@
 // Its logic is state machines (sdk/raea/src/machine.ts), each stepped once a frame inside
 // the fold: the game's flow (playing, won, game over), the player (idle, run, jump, fall, land, hurt, respawn, dead) and
 // one per walker (patrolling right and left, looking round at each end). Each machine's snapshot is plain data inside
-// the state, so a render, a play and a playtest bot all see the same states on the same frames.
+// the state, so a render and a play see the same states on the same frames.
 //
-// The level is the repaired one: the jump rises above the raised ledges and a ledge spans every gap, so the playtest bots
-// can finish it (the first LEDGE stopped every bot at its first gap).
+// The level is the repaired one: the jump rises above the raised ledges and a ledge spans every gap.
 import {
   Composition, Overlay, machine, registerRoot, stepAll, useCurrentFrame, useGameEvents, useGameState, useInput, useVideoConfig,
   type Snapshot,
 } from "raea";
 import { AbsoluteFill } from "raea";
-import type { Playtest } from "raea";
 
 // ---- the level ------------------------------------------------------------------------------------------
 export const VW = 1920;
@@ -247,40 +245,6 @@ const fold = (s: Game, i: { keys?: string[] }, f: number): Game => {
   return flow.step(s, { keys: live ? live : s.human ? EMPTY : autopilot(s, f) });
 };
 
-// ---- the playtest: what a bot steps, sees and aims for -------------------------------------
-export const playtest: Playtest<Game> = {
-  initial: INITIAL,
-  step: fold,
-  actions: [["ArrowRight"], ["ArrowRight", "ArrowUp"], ["ArrowUp"], [], ["ArrowLeft"], ["ArrowLeft", "ArrowUp"]],
-  observe: (s) => {
-    const p = s.player;
-    const under = FLOORS.find((b) => p.x + PW > b.x && p.x < b.x + b.w);
-    const next = FLOORS.find((b) => b.x > p.x + PW);
-    const edge = under ? under.x + under.w : p.x;
-    const near = s.walkers.map((w) => w.x - p.x).filter((d) => d > -80 && d < 900).sort((a, b) => a - b)[0];
-    const ledge = LEDGES.find((b) => b.h < 100 && b.x + b.w > p.x && b.x < p.x + 900);
-    return {
-      x: Math.round(p.x), y: Math.round(p.y), vx: +p.vx.toFixed(1), vy: +p.vy.toFixed(1), onGround: p.ground,
-      lives: p.lives, score: s.score, safe: p.safe, goalDx: Math.round(GOAL_X - p.x),
-      groundEndsIn: Math.round(edge - p.x - PW), gapWidth: next ? Math.round(next.x - edge) : null,
-      walkerDx: near === undefined ? null : Math.round(near),
-      ledgeAhead: ledge ? { dx: Math.round(ledge.x - p.x), w: ledge.w, above: FLOOR - ledge.y } : null,
-      jumpRises: Math.round((JUMP * JUMP) / (2 * GRAV)), runSpeed: RUN,
-    };
-  },
-  progress: (s) => Math.min(1, s.player.x / GOAL_X),
-  outcome: (s) => (flow.is(s, "won") ? "won" : flow.is(s, "gameOver") ? "lost" : null),
-  events: {
-    died: (a, b) => player.entered(a.player, b.player, "hurt"),
-    coin: (a, b) => b.score > a.score,
-  },
-  machines: (s) => {
-    const out: Record<string, ReturnType<typeof flow.watch>> = { flow: flow.watch(s), player: player.watch(s.player) };
-    for (let i = 0; i < s.walkers.length; i++) out["walker-" + i] = walker.watch(s.walkers[i]);
-    return out;
-  },
-};
-
 // ---- the view ----------------------------------------------------------------------------------------------
 const SKY = "#1b2440";
 const HILLS = ["#26345c", "#2f4170", "#3a5185"];
@@ -369,7 +333,7 @@ function Platformer() {
         >
           <div style={{ position: "absolute", left: p.vx < 0 ? 8 : 30, top: 18, width: 16, height: 16, borderRadius: 8, background: "#1b2440" }} />
         </div>
-        {/* debug overlays (a playtest's debug layer only): what collides, and the state */}
+        {/* debug overlays: what collides, and the state */}
         <Overlay name="hitboxes">
           {LEDGES.map((b, i) => (inView(b.x, b.w) ? <div key={"hb" + i} style={{ position: "absolute", left: b.x - camX, top: b.y, width: b.w, height: 4, background: "#00e5ff" }} /> : null))}
           {g.walkers.map((w, i) => (inView(w.x, WALKER) ? <div key={"hw" + i} style={{ position: "absolute", left: w.x - camX, top: FLOOR - WALKER, width: WALKER, height: WALKER, border: "4px solid #ff3df5", boxSizing: "border-box" }} /> : null))}

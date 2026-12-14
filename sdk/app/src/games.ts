@@ -2,7 +2,7 @@
 // The state at a frame is a pure fold over the earlier frames' input, so any frame renders on its own.
 import { useRef } from "react";
 import { useClockState, useLocalTime, type FrameInput, type InputTimeline } from "./clock";
-import type { Machine, StepOptions, Watched } from "./machine";
+import type { Machine, StepOptions } from "./machine";
 
 // State machines (machine.ts) are the generic core; a game steps each machine once a frame inside its fold, so a
 // machine's steps are the game's frames (`after: 30` is 30 frames). The helpers below are the game-specific layer.
@@ -315,31 +315,4 @@ export function useGameEvents<S>(initial: S, step: Step<S>, isEvent: (before: S,
   }
   // frozen: the same list may be handed out next frame, so a game can't change it under the next call
   return eventsThrough(kept, lastFrame);
-}
-
-/**
- * What a playtester needs from a game, exported beside the view as `export const playtest: Playtest<S> = {...}`.
- * Optional: a game without one is played from pixels and events alone. Everything here is
- * pure, so a bot steps the game headlessly, restores any state it has seen (states are values) and searches from it;
- * whatever it plays is an input timeline `raea render --input` turns back into the same frames.
- */
-export interface Playtest<S, O = unknown> {
-  /** the state at frame 0, as useGameState is given it */
-  initial: S;
-  /** the fold useGameState is given: the same function, so a bot plays the game the render shows */
-  step: Step<S>;
-  /** the key chords worth trying ([] is "nothing held"); a bot's moves are these, each held some frames */
-  actions: string[][];
-  /** what a player could know at this frame, as plain JSON (positions, lives, what's near): a model reads it */
-  observe?: (state: S, frame: number) => O;
-  /** how far toward the goal, 0..1: search follows it, and "stuck" means it stopped rising */
-  progress?: (state: S, frame: number) => number;
-  /** "won" when the goal is reached, "lost" on game over, null while play goes on */
-  outcome?: (state: S, frame: number) => "won" | "lost" | null;
-  /** named moments as useGameEvents takes them (a death, a coin): counted, placed and rendered for the playtest's checks */
-  events?: Record<string, (before: S, after: S) => boolean>;
-  /** every state machine in the state, by entity name (`{ player: player.watch(s.player), flow: flow.watch(s) }`): the
-   *  trace records each one's state and transitions, and the machine checks (coverage, softlocks, unreachable states,
-   *  reached) read them */
-  machines?: (state: S) => Record<string, Watched>;
 }

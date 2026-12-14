@@ -34,7 +34,7 @@ See [Your first game](../../start/first-game.md) for a whole game built on a ste
 import { firstDecider, inState, machine, replayDecider } from "raea/state"
 ```
 
-`raea/state` exports 2 hooks, 6 functions, 1 value, 20 types. Bevy's counterpart: `bevy_state`. Source: [sdk/raea/src/state.ts](https://github.com/shinyobjectz/raea/blob/main/sdk/raea/src/state.ts).
+`raea/state` exports 2 hooks, 6 functions, 1 value, 19 types. Bevy's counterpart: `bevy_state`. Source: [sdk/raea/src/state.ts](https://github.com/shinyobjectz/raea/blob/main/sdk/raea/src/state.ts).
 
 ## Hooks
 
@@ -109,7 +109,7 @@ function stepAll<C, E, N extends string, K extends string>(m: Machine<C, E, N, K
 ### `transitionOf`
 
 The transition a step took, read from two snapshots of one machine (null when none fired): how a trace that only
-sees states (a playtest over a game's pure fold) recovers the TransitionRecord a sink would have had, minus evidence.
+sees states (a game's pure fold) recovers the TransitionRecord a sink would have had, minus evidence.
 
 ```ts
 function transitionOf(m: AnyMachine, before: Snapshot<string> | undefined, after: Snapshot<string>): TransitionRecord | null
@@ -237,24 +237,6 @@ type Guard = (ctx: C, env: E) => boolean
 | `key` | `K` | the context's field holding the snapshot ("sm") |
 | `strict` | `boolean` | refuse unreachable states and non-final dead ends when the machine is built (true) |
 
-### `Playtest`
-
-What a playtester needs from a game, exported beside the view as `export const playtest: Playtest<S> = {...}`.
-Optional: a game without one is played from pixels and events alone. Everything here is
-pure, so a bot steps the game headlessly, restores any state it has seen (states are values) and searches from it;
-whatever it plays is an input timeline `raea render --input` turns back into the same frames.
-
-| Field | Type | What it is |
-| --- | --- | --- |
-| `initial` (required) | `S` | the state at frame 0, as useGameState is given it |
-| `step` (required) | `Step<S>` | the fold useGameState is given: the same function, so a bot plays the game the render shows |
-| `actions` (required) | `string[][]` | the key chords worth trying ([] is "nothing held"); a bot's moves are these, each held some frames |
-| `observe` | `(state: S, frame: number) => O` | what a player could know at this frame, as plain JSON (positions, lives, what's near): a model reads it |
-| `progress` | `(state: S, frame: number) => number` | how far toward the goal, 0..1: search follows it, and "stuck" means it stopped rising |
-| `outcome` | `(state: S, frame: number) => "won" \| "lost" \| null` | "won" when the goal is reached, "lost" on game over, null while play goes on |
-| `events` | `Record<string, (before: S, after: S) => boolean>` | named moments as useGameEvents takes them (a death, a coin): counted, placed and rendered for the playtest's checks |
-| `machines` | `(state: S) => Record<string, Watched>` | every state machine in the state, by entity name (`{ player: player.watch(s.player), flow: flow.watch(s) }`): the trace records each one's state and transitions, and the machine checks (coverage, softlocks, unreachable states, reached) read them |
-
 ### `Snapshot`
 
 The machine's runtime state, kept in the context it drives. `path` is the active states outermost first ([] before
@@ -342,7 +324,7 @@ type Transitions = | NoInfer<N> | TransitionConfig<C, E, N> | readonly (NoInfer<
 
 ### `Watched`
 
-A machine's state in some context, for a trace (`Playtest.machines`).
+A machine's state in some context, for a trace.
 
 | Field | Type | What it is |
 | --- | --- | --- |

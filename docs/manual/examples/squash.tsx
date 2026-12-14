@@ -1,5 +1,5 @@
 // check: frames 0,90,240
-import { Composition, registerRoot, useGameState, type Playtest } from "raea";
+import { Composition, registerRoot, useGameState } from "raea";
 import { Arena, Banner, Hint, Score } from "raea/arena";
 
 // The field's own units: everything below is drawn in a 1600 by 900 field, and the Arena scales it to the stage.
@@ -42,16 +42,6 @@ function Squash() {
     </Arena>
   );
 }
-
-// What the playtest's bots need to check the game can be played: the same state and step, and the keys a player uses.
-export const playtest: Playtest<State> = {
-  initial,
-  step,
-  actions: [[], ["ArrowUp"], ["ArrowDown"]],
-  observe: (s) => ({ paddle: s.y, ball: [s.bx, s.by] }),
-  progress: (s) => Math.min(1, s.returns / 10),
-  outcome: (s) => (s.returns >= 10 ? "won" : s.misses >= 3 ? "lost" : null),
-};
 
 // Games render landscape at 60 fps: ten seconds here.
 registerRoot(() => <Composition id="squash" width={1920} height={1080} fps={60} durationInFrames={600} component={Squash} />);

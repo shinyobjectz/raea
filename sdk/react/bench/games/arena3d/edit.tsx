@@ -6,7 +6,7 @@
 // colour that changes (hurt), a mesh that blinks out and back (the respawn blink), coins taken (despawned) and new ones
 // placed with fresh names (spawned), sentries on state machines (patrol, look round, chase, return), a point light
 // following the player, and a chase camera.
-import { AbsoluteFill, Audio, Composition, Sequence, machine, registerRoot, sao, stepAll, useCurrentFrame, useGameEvents, useGameState, type FrameInput, type Playtest, type Snapshot } from "raea";
+import { AbsoluteFill, Audio, Composition, Sequence, machine, registerRoot, sao, stepAll, useCurrentFrame, useGameEvents, useGameState, type FrameInput, type Snapshot } from "raea";
 import { Cylinder, Sphere, Torus } from "raea/3d";
 import { StandardMaterial } from "raea/pbr";
 import { Cuboid, Mesh3d } from "raea/mesh";
@@ -144,16 +144,6 @@ function step(g: Game, input: FrameInput): Game {
   }
   return flow.step({ ...g, player: p, sentries, coins, next, score, taken: Boolean(got), hit }, null);
 }
-
-export const playtest: Playtest<Game> = {
-  initial: INITIAL,
-  step,
-  actions: [["ArrowUp"], ["ArrowDown"], ["ArrowLeft"], ["ArrowRight"], []],
-  progress: (g) => Math.min(1, g.score / 20),
-  outcome: (g) => (g.score >= 20 ? "won" : flow.is(g, "over") ? "lost" : null),
-  events: { coin: (_b, a) => a.taken, hit: (_b, a) => a.hit },
-  machines: (g) => ({ player: player.watch(g.player), flow: flow.watch(g), ...Object.fromEntries(g.sentries.map((s) => ["sentry-" + s.id, sentry.watch(s)])) }),
-};
 
 const POCK = sao("a single crisp ping-pong paddle strike on a celluloid ball, hollow wooden body, dry and close, very short", { seconds: 0.5 });
 const BELL = sao("one warm brass gym bell ding with a short tail, a match ending, dry", { seconds: 1.6 });

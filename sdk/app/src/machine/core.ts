@@ -1,7 +1,7 @@
 // A machine's definition, its snapshot, deciders and the trace.
 import { AnyMachine, Edge } from "./all";
 
-// Step-driven state machines: the one core under game logic, playtests and (later) agent workflows (spec: "State
+// Step-driven state machines: the one core under game logic and (later) agent workflows (spec: "State
 // machines, step by step"). Nothing here knows about games: games.ts adds per-entity
 // stepping and input edges on top, and a game steps its machines once a frame.
 //
@@ -16,7 +16,7 @@ import { AnyMachine, Edge } from "./all";
 // machine, from, to, edge, decider, evidence) to a sink the step is given, so one trace records all of them.
 //
 // The machine's runtime state is a Snapshot, plain JSON kept inside the context it drives (`player.sm`): a fold stays
-// pure, checkpoints and renders resume from any step, and a playtest reads every machine's state from the game state.
+// pure, checkpoints and renders resume from any step.
 // Nothing here reads a clock or a random source: the same inputs and decisions give the same states step by step.
 
 // ---- the definition ------------------------------------------------------------------------------------------------
@@ -113,7 +113,7 @@ export interface Snapshot<N extends string = string> {
   hist?: { [S in N]?: N };
 }
 
-/** A machine's state in some context, for a trace (`Playtest.machines`). */
+/** A machine's state in some context, for a trace. */
 export interface Watched {
   /** the machine */
   machine: AnyMachine;

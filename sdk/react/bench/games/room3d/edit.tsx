@@ -5,7 +5,7 @@
 // from), a cabinet re-covered by <Refinish> (its wood painted), a sticker (<Decal>) on the floor fading as the player
 // nears it, a radio (<Sound3D>) heard from the chase camera (panning as it turns about the room), and a garden outside
 // (plant(), <Outside>) swaying with the game's clock.
-import { AbsoluteFill, Composition, registerRoot, staticFile, useGameState, type FrameInput, type Playtest } from "raea";
+import { AbsoluteFill, Composition, registerRoot, staticFile, useGameState, type FrameInput } from "raea";
 import { Decal, Model, Refinish } from "raea/3d";
 import { defineRoom, Hang, hang, onWall, Outside, plant, Room } from "raea/room";
 import { Sound3D } from "raea/seedling";
@@ -51,14 +51,6 @@ function step(g: Game, input: FrameInput): Game {
   const x = Math.max(0.4, Math.min(ROOM.width - 0.4, g.x + dx * SPEED)), z = Math.max(0.9, Math.min(ROOM.depth - 0.4, g.z + dz * SPEED));
   return { ...g, x, z, heading: dx || dz ? Math.atan2(dx, dz) : g.heading };
 }
-
-export const playtest: Playtest<Game> = {
-  initial: INITIAL,
-  step,
-  actions: [["ArrowUp"], ["ArrowDown"], ["ArrowLeft"], ["ArrowRight"], []],
-  progress: (g) => Math.min(1, g.lap / 8),
-  outcome: () => null,
-};
 
 function Walk() {
   const g = useGameState(INITIAL, step);

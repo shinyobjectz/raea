@@ -41,7 +41,6 @@
       "raea/godot": ["../integrations/godot/sdk/src/index.ts"],
       "raea/godot/shot": ["../integrations/godot/sdk/src/shot.tsx"],
       "raea/playable": ["../integrations/playable/sdk/src/index.ts"],
-      "raea/playtest": ["./app/src/playtest.ts"],
       "raea/ragdoll": ["../integrations/character/sdk/src/ragdoll.ts"],
       "raea/room": ["./render/src/room.tsx"],
       "raea/scene": ["./render/src/scene.tsx"],

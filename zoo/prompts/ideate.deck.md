@@ -114,6 +114,12 @@ an outline's colour
 ## design_slide.element.radius
 rounded corners, px
 
+## design_slide.element.opacity
+0-1
+
+## design_slide.element.rotate
+degrees
+
 ## design_slide.element.src
 image: a reference's id or an https address
 

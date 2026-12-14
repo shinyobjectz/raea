@@ -80,6 +80,8 @@ pub mod design_slide {
         pub const FILL: Key = Key { key: "ideate.deck.design_slide.element.fill", version: "ideate.deck.design_slide.element.fill@4183528759bc", text: "a box's colour (or a text's background): a look colour's name or a hex" }; pub fn fill() -> Prompt { FILL.fill(&[]) }
         pub const STROKE: Key = Key { key: "ideate.deck.design_slide.element.stroke", version: "ideate.deck.design_slide.element.stroke@1ddd136a3b10", text: "an outline's colour" }; pub fn stroke() -> Prompt { STROKE.fill(&[]) }
         pub const RADIUS: Key = Key { key: "ideate.deck.design_slide.element.radius", version: "ideate.deck.design_slide.element.radius@19764daa24b7", text: "rounded corners, px" }; pub fn radius() -> Prompt { RADIUS.fill(&[]) }
+        pub const OPACITY: Key = Key { key: "ideate.deck.design_slide.element.opacity", version: "ideate.deck.design_slide.element.opacity@389f7fbc8e05", text: "0-1" }; pub fn opacity() -> Prompt { OPACITY.fill(&[]) }
+        pub const ROTATE: Key = Key { key: "ideate.deck.design_slide.element.rotate", version: "ideate.deck.design_slide.element.rotate@67e565733661", text: "degrees" }; pub fn rotate() -> Prompt { ROTATE.fill(&[]) }
         pub const SRC: Key = Key { key: "ideate.deck.design_slide.element.src", version: "ideate.deck.design_slide.element.src@bc49ffc36740", text: "image: a reference's id or an https address" }; pub fn src() -> Prompt { SRC.fill(&[]) }
         pub const FIT: Key = Key { key: "ideate.deck.design_slide.element.fit", version: "ideate.deck.design_slide.element.fit@86d346788dc4", text: "image or logo: cover (fill the box, cropped) or contain (all of it)" }; pub fn fit() -> Prompt { FIT.fill(&[]) }
     }

@@ -1,6 +1,7 @@
 # Model-facing text written inline in TypeScript and JavaScript (the prose census parses .ts, .tsx, .js and .mjs as
-# tsx): a tool's or a schema field's description, an MCP server's instructions, a system message
-# All three are strict (severity error), their counts having reached 0: any match fails (rust.yml says how they count)
+# tsx): a tool's or a schema field's description (a JSON Schema's, a TypeBox field's, or the one tool() takes), an MCP
+# server's instructions, a system message
+# All five are strict (severity error), their counts having reached 0: any match fails (rust.yml says how they count)
 id: ts-schema-description
 language: tsx
 severity: error
@@ -47,3 +48,34 @@ rule:
           all:
             - has: { field: key, regex: '^["'']?role["'']?$' }
             - has: { field: value, regex: '^["''`]system["''`]$' }
+---
+id: ts-typebox-description
+language: tsx
+severity: error
+message: a TypeBox field's description, written inline
+rule:
+  kind: pair
+  has: { field: key, regex: '^["'']?description["'']?$' }
+  all:
+    - has: { field: value, any: [{ kind: string }, { kind: template_string }], regex: '\w+\W+\w+\W+\w+' }
+    - inside:
+        kind: object
+        inside:
+          kind: arguments
+          inside:
+            kind: call_expression
+            has: { field: function, regex: '^Type\.' }
+---
+id: ts-tool-description
+language: tsx
+severity: error
+message: a tool's description, the second thing tool() takes, written inline
+rule:
+  any: [{ kind: string }, { kind: template_string }]
+  regex: '\w+\W+\w+\W+\w+'
+  nthChild: 2
+  inside:
+    kind: arguments
+    inside:
+      kind: call_expression
+      has: { field: function, regex: '^tool$' }

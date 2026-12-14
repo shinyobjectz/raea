@@ -283,6 +283,8 @@ export type Vars = {
   "ideate.deck.design_slide.element.fill": Record<never, never>;
   "ideate.deck.design_slide.element.stroke": Record<never, never>;
   "ideate.deck.design_slide.element.radius": Record<never, never>;
+  "ideate.deck.design_slide.element.opacity": Record<never, never>;
+  "ideate.deck.design_slide.element.rotate": Record<never, never>;
   "ideate.deck.design_slide.element.src": Record<never, never>;
   "ideate.deck.design_slide.element.fit": Record<never, never>;
   "ideate.deck.set_look": Record<never, never>;
@@ -1003,6 +1005,35 @@ export type Vars = {
   "run.turns.reopen.team": Record<never, never>;
   "run.turns.reopen.input": { who: string; title: string; note: string; was: string; files: string; input: string };
   "run.turns.reopen.files": { files: string };
+  "tool.account.slide.layout": Record<never, never>;
+  "tool.account.slide.kicker": Record<never, never>;
+  "tool.account.slide.image": Record<never, never>;
+  "tool.account.slide.video": Record<never, never>;
+  "tool.account.slide.items.video": Record<never, never>;
+  "tool.account.slide.notes": Record<never, never>;
+  "tool.account.deck": Record<never, never>;
+  "tool.account.deck.title": Record<never, never>;
+  "tool.account.deck.slides": Record<never, never>;
+  "tool.account.deck.client": Record<never, never>;
+  "tool.account.skill": Record<never, never>;
+  "tool.account.skill.id": Record<never, never>;
+  "tool.account.skill.none": Record<never, never>;
+  "tool.account.references": Record<never, never>;
+  "tool.account.library": Record<never, never>;
+  "tool.account.library.q": Record<never, never>;
+  "tool.account.library.all": Record<never, never>;
+  "tool.account.library_original": Record<never, never>;
+  "tool.account.library_original.item": Record<never, never>;
+  "tool.account.library_folder": Record<never, never>;
+  "tool.account.library_folder.library": Record<never, never>;
+  "tool.account.library_folder.parent": Record<never, never>;
+  "tool.account.library_file": Record<never, never>;
+  "tool.account.library_file.file": Record<never, never>;
+  "tool.account.library_file.url": Record<never, never>;
+  "tool.account.library_file.item": Record<never, never>;
+  "tool.account.library_file.folder": Record<never, never>;
+  "tool.account.library_file.library": { one: string };
+  "tool.account.plan": Record<never, never>;
   "tool.agui.identity": Record<never, never>;
   "tool.agui.state.brief": Record<never, never>;
   "tool.agui.state.watching": Record<never, never>;
@@ -1651,6 +1682,8 @@ export const PROMPTS: { readonly [K in Key]: { readonly version: string; readonl
   "ideate.deck.design_slide.element.fill": {"version": "ideate.deck.design_slide.element.fill@4183528759bc", "text": "a box's colour (or a text's background): a look colour's name or a hex"},
   "ideate.deck.design_slide.element.stroke": {"version": "ideate.deck.design_slide.element.stroke@1ddd136a3b10", "text": "an outline's colour"},
   "ideate.deck.design_slide.element.radius": {"version": "ideate.deck.design_slide.element.radius@19764daa24b7", "text": "rounded corners, px"},
+  "ideate.deck.design_slide.element.opacity": {"version": "ideate.deck.design_slide.element.opacity@389f7fbc8e05", "text": "0-1"},
+  "ideate.deck.design_slide.element.rotate": {"version": "ideate.deck.design_slide.element.rotate@67e565733661", "text": "degrees"},
   "ideate.deck.design_slide.element.src": {"version": "ideate.deck.design_slide.element.src@bc49ffc36740", "text": "image: a reference's id or an https address"},
   "ideate.deck.design_slide.element.fit": {"version": "ideate.deck.design_slide.element.fit@86d346788dc4", "text": "image or logo: cover (fill the box, cropped) or contain (all of it)"},
   "ideate.deck.set_look": {"version": "ideate.deck.set_look@cb9aac709f1b", "text": "Set the deck's look: its colours, its two typefaces and its logo, for every slide. When the deck is for a client, set it from their brand kit (open_client gives its colours, type and logo) as soon as you know whose deck it is, and whenever they ask for it on brand or a different look. A colour is a hex. bg, ink and accent are needed; soft (quieter text), line (rules), on_accent (text on the accent) and colors (the brand's others, for designed slides) are made from those when left out. A typeface is a name as the brand gives it (\"Söhne\", \"Playfair Display\"); a Google Fonts face is loaded, any other shows where it's installed. Say in a few words what you set."},
@@ -2371,6 +2404,35 @@ export const PROMPTS: { readonly [K in Key]: { readonly version: string; readonl
   "run.turns.reopen.team": {"version": "run.turns.reopen.team@012a283b46ca", "text": "The team"},
   "run.turns.reopen.input": {"version": "run.turns.reopen.input@6e6c8bf2aa49", "text": "{{who}} reopened \"{{title}}\" for edits:\n{{note}}\n\nWhat was delivered:\n{{was}}{{files}}\n\nWhat it was given:\n{{input}}"},
   "run.turns.reopen.files": {"version": "run.turns.reopen.files@7b95bf63bc6c", "text": "The delivered files are in media/: {{files}}. Edit those; never look for them in other folders."},
+  "tool.account.slide.layout": {"version": "tool.account.slide.layout@64f98ba97971", "text": "title: cover (title, subtitle, kicker). statement: one big line (text). bullets: title + up to 7 short points. image/video: full-bleed picture (image or video link) with title and caption. stats: up to 4 {value, label}. quote: quote + by. grid: up to 4 items {title, text, image}. close: last slide (title, subtitle, contact)."},
+  "tool.account.slide.kicker": {"version": "tool.account.slide.kicker@f84cbb5986bf", "text": "a few words above the title, in capitals"},
+  "tool.account.slide.image": {"version": "tool.account.slide.image@59f5b66a0841", "text": "an http(s) link: a file's link from your computer, the library or a reference"},
+  "tool.account.slide.video": {"version": "tool.account.slide.video@e9c3db523cda", "text": "an http(s) link to an MP4: a cut you made, shown playing"},
+  "tool.account.slide.items.video": {"version": "tool.account.slide.items.video@e946e1b99a33", "text": "a cut that plays in the tile"},
+  "tool.account.slide.notes": {"version": "tool.account.slide.notes@133fcebdddd2", "text": "what the presenter says over it; not drawn"},
+  "tool.account.deck": {"version": "tool.account.deck@def1272fede9", "text": "Make a pitch deck: slides drawn in the brand of the client you work for (its colours, fonts and logo), or your team's when there's no client. Write the slides as content, not design: a cover, then one idea a slide, short lines a person reads from across a room, the cuts and pictures you made on their own slides, a close with what happens next. It's kept as a file and comes back with its link: put that link in a check or a delivery like a cut's, and it shows as a deck on the review link, in the inbox and on the project's page. Make it again to change it (a new version). Free."},
+  "tool.account.deck.title": {"version": "tool.account.deck.title@b72fdd2c08af", "text": "the deck's name: \"Sunmelt summer pitch\""},
+  "tool.account.deck.slides": {"version": "tool.account.deck.slides@ef36e7ab8cb1", "text": "1 to 40 slides, in order"},
+  "tool.account.deck.client": {"version": "tool.account.deck.client@0d1633e5e7a9", "text": "a client's id to brand it for (default: the one you work for now)"},
+  "tool.account.skill": {"version": "tool.account.skill@988b0787a68a", "text": "Read one of your skills: its instructions, the brief it needs, what it delivers and where it stops. A project that names a skill already has its instructions; read another when the work fits it."},
+  "tool.account.skill.id": {"version": "tool.account.skill.id@c5c91278dcc5", "text": "the skill's id, from your instructions"},
+  "tool.account.skill.none": {"version": "tool.account.skill.none@964c4ee3a0db", "text": "(none beyond its brief)"},
+  "tool.account.references": {"version": "tool.account.references@6b2a269d204a", "text": "The references your team chose as the bar: pieces of work with a note on what makes each good, the client's you're working for and the whole team's. Hold your work to them; put a draft beside one to compare."},
+  "tool.account.library": {"version": "tool.account.library@96e72bf75b0e", "text": "Search the assets in your libraries (approved files and links: footage, logos, past work); when your project was pointed at footage (the answer's footage names the places), only there unless you ask for all. By what's in them (what's seen, heard and said: \"woman laughing on a street corner\", \"says the price\") and by words in their names; with none, the newest. A video found by what's in it comes with its moments: the seconds where it happens and what's said there. A video comes with `light`, a 540p light copy with the original's times: fetch it to footage/NAME.mp4 to watch, look at, transcribe and cut from (never the original for that: a 4K original is slow to fetch and to read), and its original (`link` for an upload, or library_original for a synced file) to footage/originals/ under the same name: every render reads the original in the light copy's place by itself, so the edit always names footage/NAME.mp4. A null `light` is still being made, or the original is light enough to work from."},
+  "tool.account.library.q": {"version": "tool.account.library.q@350f48f98a0d", "text": "what you're looking for, in plain words"},
+  "tool.account.library.all": {"version": "tool.account.library.all@064984f30454", "text": "search every library, not only the footage your project was pointed at (the answer's footage says which)"},
+  "tool.account.library_original": {"version": "tool.account.library_original@e28cbe8e883a", "text": "A library file's original, for the final render: a link to fetch it onto your computer now (a synced file's lasts about an hour), into footage/originals/ under its light copy's name. Look and cut from its light copy (the library tool); renders read this in its place by themselves."},
+  "tool.account.library_original.item": {"version": "tool.account.library_original.item@d0b9fcedbe55", "text": "its id (it-…), from the library tool"},
+  "tool.account.library_folder": {"version": "tool.account.library_folder@4df75595f490", "text": "Make a folder in a library you arrange (the library tool says which: \"arranged: by you\"), to keep what you make in order: by brand, by campaign, by kind (Footage, Drafts, Delivered). Asked again for one that's there, you get that one."},
+  "tool.account.library_folder.library": {"version": "tool.account.library_folder.library@8ea5e991b938", "text": "its id or name; needed only when you arrange more than one"},
+  "tool.account.library_folder.parent": {"version": "tool.account.library_folder.parent@821bf09c8c98", "text": "a folder's id (fd-…) to make it inside"},
+  "tool.account.library_file": {"version": "tool.account.library_file@97b72aee515a", "text": "File something in a library you arrange: a file you published (its file-… id, from publish) or a link, into a folder or the library's top; or move or rename one already filed there (item). Name it so a teammate finds it by searching."},
+  "tool.account.library_file.file": {"version": "tool.account.library_file.file@bc52f5479ff8", "text": "a file you published: file-…"},
+  "tool.account.library_file.url": {"version": "tool.account.library_file.url@88b66e1b2134", "text": "a link to file instead of a file"},
+  "tool.account.library_file.item": {"version": "tool.account.library_file.item@982b72d39e22", "text": "one already filed (it-…), to move or rename"},
+  "tool.account.library_file.folder": {"version": "tool.account.library_file.folder@3e367a3e321a", "text": "a folder's id (fd-…); none: the library's top"},
+  "tool.account.library_file.library": {"version": "tool.account.library_file.library@d9beaa0414ec", "text": "{{one}} and give no folder"},
+  "tool.account.plan": {"version": "tool.account.plan@38061baf2d36", "text": "Read your plan: the list your team keeps your work in, as its value (the same kind of plan a raea project's brief gives, raea/task's). Its \"Agent\" entry has your stages, where each review goes, how many projects you take at once, your tools and your libraries' sources; each entry with a keyword (TODO, MAKING, REVIEW, DONE or DROPPED) is a project with its checks, notes and parts (Log, Input, Checkpoint: ...); \"Triggers\" are what start them. Read it before planning a project, to fit it to what's already queued."},
   "tool.agui.identity": {"version": "tool.agui.identity@00c6c7e62187", "text": "An ideation session: a creative producer that shapes a project's brief, or a whole pitch deck, by talking it through, and shows what it means as it goes."},
   "tool.agui.state.brief": {"version": "tool.agui.state.brief@b6fddcf0e0cc", "text": "string (Markdown; the caller's)"},
   "tool.agui.state.watching": {"version": "tool.agui.state.watching@d043cb282f16", "text": "object ({ id, title, site, url, at, playing }: a reference open on their screen) or null"},
@@ -2741,7 +2803,7 @@ export const PROMPTS: { readonly [K in Key]: { readonly version: string; readonl
 };
 
 /** a hash over every key's version: the registry's words, in one name a run can record */
-export const BUNDLE = "0ce9af7b9c81";
+export const BUNDLE = "6e24609d98b5";
 
 /** KEY's text with each {{var}} filled from VARS */
 export function say<K extends Key>(key: K, ...vars: keyof Vars[K] extends never ? [] : [Vars[K]]): Prompt {

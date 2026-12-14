@@ -6,7 +6,7 @@
 //!
 //! Both go through the same asset store a composition's render does (beside EDIT_DIR/edit.tsx, default the working
 //! folder), with the same params, so a solve made here is the one `<Matchmove src=... from=...>` in that edit finds
-//! already made, and the reverse. The solver installs itself the first time it's used (zoo/local/matchmove/setup.sh).
+//! already made, and the reverse. The solver installs itself the first time it's used (zoo/local/setup.sh matchmove).
 
 use std::path::{Path, PathBuf};
 

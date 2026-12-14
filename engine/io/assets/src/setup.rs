@@ -217,26 +217,25 @@ fn fetch_archive(part: &Path, url: &str, name: &str, sum: &str, strip: bool, mem
     std::fs::remove_file(&archive).map_err(|e| format!("{}: {e}", archive.display()))
 }
 
-/// How a person runs a setup themselves: setup.sh on a Mac or Linux, uv on setup.py on Windows
-pub fn setup_how(script: &Path) -> String {
-    if cfg!(windows) { format!("uv run --no-project --python 3.11 python -I {}", script.with_file_name("setup.py").display()) } else { script.display().to_string() }
+/// How a person runs a local runner's setup themselves: zoo/local/setup.sh NAME on a Mac or Linux, uv on its setup.py on
+/// Windows
+pub fn setup_how(name: &str) -> String {
+    if cfg!(windows) { format!("uv run --no-project --python 3.11 python -I {}", crate::runner(name).join("setup.py").display()) } else { format!("{} {name}", crate::setup_script().display()) }
 }
 
-/// A model's setup, its progress on stderr (stdout is the caller's answer: a render's APPLIED line, the CLI's), with
-/// `var` naming the install folder `dir`: tools/<model>/setup.py by uv beside `script` (its setup.sh), else the
-/// setup.sh itself by sh.
-pub fn run_setup(script: &Path, var: &str, dir: &Path) -> Result<std::process::ExitStatus, String> {
-    let py = script.with_file_name("setup.py");
-    let mut cmd = if py.exists() {
-        let uv = uv()?;
-        let mut c = std::process::Command::new(&uv);
-        c.args(["run", "-q", "--no-project", "--python", "3.11", "python", "-I"]).arg(&py).env("UV", &uv);
-        c
-    } else {
-        let mut c = std::process::Command::new("sh");
-        c.arg(script);
-        c
-    };
+/// Whether a local runner may install itself on first use: raea's one switch, RAEA_LOCAL_AUTOSETUP=0 says no (its old
+/// name RAEA_AUDIO_AUTOSETUP is read for one release, B118)
+pub fn autosetup() -> bool {
+    std::env::var("RAEA_LOCAL_AUTOSETUP").or_else(|_| std::env::var("RAEA_AUDIO_AUTOSETUP")).as_deref() != Ok("0")
+}
+
+/// A local runner's setup (zoo/local/NAME/setup.py by uv), its progress on stderr (stdout is the caller's answer: a
+/// render's APPLIED line, the CLI's), with `var` naming the install folder `dir`.
+pub fn run_setup(name: &str, var: &str, dir: &Path) -> Result<std::process::ExitStatus, String> {
+    let py = crate::runner(name).join("setup.py");
+    let uv = uv()?;
+    let mut cmd = std::process::Command::new(&uv);
+    cmd.args(["run", "-q", "--no-project", "--python", "3.11", "python", "-I"]).arg(&py).env("UV", &uv);
     cmd.env(var, dir).stdout(std::io::stderr()).status().map_err(|e| format!("{}: {e}", py.display()))
 }
 

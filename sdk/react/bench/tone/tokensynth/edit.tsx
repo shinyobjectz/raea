@@ -1,6 +1,6 @@
 // A Sampler filled by TokenSynth (raea/tone `tokensynth`): two root notes of "a warm upright bass" rendered
 // locally once (CPU), cached as PCM by their timbre, note, velocity, seed and device, normalised, and pitched between by
-// the Sampler; a bass line over a kick. Rendering makes the roots if they aren't made (zoo/local/tokensynth/setup.sh); a
+// the Sampler; a bass line over a kick. Rendering makes the roots if they aren't made (zoo/local/setup.sh tokensynth); a
 // play only finds them. The render's bounce and a play's tap must be the same samples.
 import { AbsoluteFill, Composition, Mix, registerRoot } from "raea";
 import * as Tone from "raea/tone";

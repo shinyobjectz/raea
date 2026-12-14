@@ -31,6 +31,7 @@ image = (
     .run_commands("uv python install 3.11")
     .add_local_dir(TOOL, "/zoo/local/tokensynth", ignore=["__pycache__", ".venv"])
     .add_local_file(os.path.join(os.path.dirname(TOOL), "local_setup.py"), "/zoo/local/local_setup.py")
+    .add_local_file(os.path.join(os.path.dirname(TOOL), "setup.sh"), "/zoo/local/setup.sh")
 )
 app = modal.App("raea-tokensynth", image=image)
 
@@ -79,14 +80,14 @@ def beat(label, path, done):
 
 @app.function(volumes={"/vol": models}, cpu=8, memory=16384, timeout=3600)
 def setup() -> dict:
-    """zoo/local/tokensynth/setup.sh, then the install onto the volume: the repo, the venv, the weights and convert.py's fp16
+    """zoo/local/setup.sh tokensynth, then the install onto the volume: the repo, the venv, the weights and convert.py's fp16
     runtime (its Core ML half fails here and is skipped, as on any machine that isn't a Mac). It's built at DIR on the
     container's own disk, the volume mounted beside it at /vol, then copied in: uv's temporary files in a venv on the
     volume fail (11-17), and the venv names its own path (the editable repo), so it's built where bench() finds it."""
     done = threading.Event()
     threading.Thread(target=beat, args=("tokensynth setup", DIR, done), daemon=True).start()
     t = time.time()
-    r = subprocess.run(["sh", "/zoo/local/tokensynth/setup.sh"], env={**os.environ, "RAEA_TOKENSYNTH": DIR, "RAEA_TOKENSYNTH_FROM": "/nonexistent"}, capture_output=True, text=True)
+    r = subprocess.run(["sh", "/zoo/local/setup.sh", "tokensynth"], env={**os.environ, "RAEA_TOKENSYNTH": DIR, "RAEA_TOKENSYNTH_FROM": "/nonexistent"}, capture_output=True, text=True)
     built = round(time.time() - t)
     if r.returncode == 0:
         subprocess.run(["rm", "-rf", "/vol/tokensynth"], check=True)

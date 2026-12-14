@@ -188,7 +188,9 @@ image = (
           # a render's sound pass, for a sound its project's store doesn't have yet: TokenSynth as
           # zoo/modal/tokensynth.py installs it, its notes on the GPU (CR25); a model the volume doesn't have fails
           # the job at once instead of installing it on a GPU's clock
-          "RAEA_TOKENSYNTH": "/models/tokensynth", "RAEA_TOKENSYNTH_DEVICE": "cuda", "RAEA_AUDIO_AUTOSETUP": "0",
+          "RAEA_TOKENSYNTH": "/models/tokensynth", "RAEA_TOKENSYNTH_DEVICE": "cuda", "RAEA_LOCAL_AUTOSETUP": "0",
+          # and its old name, for a raea pinned from before it (RAEA_VERSION), until the alias goes (B118)
+          "RAEA_AUDIO_AUTOSETUP": "0",
           # Stable Audio Open small on ONNX Runtime with CUDA, as zoo/modal/sao.py installs it (CR25)
           "RAEA_SAO": "/models/sao",
           # a video's runs encoded by the ffmpeg CLI's libx264 at the quality's CRF (master 11), not openh264 at a

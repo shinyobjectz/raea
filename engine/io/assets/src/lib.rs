@@ -25,7 +25,7 @@ pub use splat::{ensure_splat, splat_dir, splat_params};
 mod local;
 use local::*;
 mod setup;
-pub use setup::{ffmpeg_tool, git, run_setup, setup_how, uv, venv_python};
+pub use setup::{autosetup, ffmpeg_tool, git, run_setup, setup_how, uv, venv_python};
 #[cfg(test)]
 mod tests;
 
@@ -187,9 +187,15 @@ fn install_var(model: &str) -> (&'static str, &'static str) {
     }
 }
 
-/// The script that installs a local runner: zoo/local/<name>/setup.sh in raea's own files (raea_io_home::home()).
-pub fn setup_script(model: &str) -> PathBuf {
-    let p = raea_io_home::home().join("zoo/local").join(model).join("setup.sh");
+/// A local runner's folder, zoo/local/<name> in raea's own files (raea_io_home::home()): its setup.py, run.py and the rest.
+pub fn runner(name: &str) -> PathBuf {
+    let p = raea_io_home::home().join("zoo/local").join(name);
+    dunce::canonicalize(&p).unwrap_or(p)
+}
+
+/// The one script that installs a local runner on a Mac or Linux: `zoo/local/setup.sh NAME`.
+pub fn setup_script() -> PathBuf {
+    let p = raea_io_home::home().join("zoo/local/setup.sh");
     dunce::canonicalize(&p).unwrap_or(p)
 }
 
@@ -207,28 +213,27 @@ pub fn installed(model: &str, dir: &Path) -> bool {
 }
 
 /// A local model's install, set up first if it isn't there: its setup runs once, its progress on stderr (a render's
-/// log, the CLI's terminal), unless $RAEA_AUDIO_AUTOSETUP=0, when the error names the one command that installs it.
+/// log, the CLI's terminal), unless raea's switch says no (autosetup()), when the error names the one command that installs it.
 pub fn ensure_installed(model: &str) -> Result<PathBuf, String> {
     let dir = install_dir(model);
     if installed(model, &dir) {
         return Ok(dir);
     }
-    let script = setup_script(model);
     let size = match model {
         "sao" => "about 2 GB",
         "matchmove" => "about 250 MB",
         _ => "about 6 GB",
     };
-    let how = format!("{} (installs it into {}, {size}, once)", setup_how(&script), dir.display());
-    if std::env::var("RAEA_AUDIO_AUTOSETUP").as_deref() == Ok("0") {
+    let how = format!("{} (installs it into {}, {size}, once)", setup_how(model), dir.display());
+    if !autosetup() {
         return Err(format!("{model} isn't installed: run {how}"));
     }
     raea_io_home::offline(&format!("installing {model} ({size} downloaded)"))?;
-    if !script.exists() {
-        return Err(format!("{model} isn't installed in {}, and its setup script isn't at {}", dir.display(), script.display()));
+    if !runner(model).join("setup.py").exists() {
+        return Err(format!("{model} isn't installed in {}, and its setup isn't at {}", dir.display(), runner(model).join("setup.py").display()));
     }
     eprintln!("raea: {model} isn't installed yet; setting it up now with {how}");
-    let status = run_setup(&script, install_var(model).0, &dir).map_err(|e| format!("{model} setup: {e}"))?;
+    let status = run_setup(model, install_var(model).0, &dir).map_err(|e| format!("{model} setup: {e}"))?;
     if !status.success() || !installed(model, &dir) {
         return Err(format!("{model} setup didn't finish ({status}): run {how}"));
     }
@@ -287,7 +292,7 @@ impl Store {
         let _ = std::fs::remove_dir_all(&out);
         let mut cmd = std::process::Command::new(venv_python(&dir));
         // the repo's run.py when raea's files are here (so an edit to it is used without reinstalling), else the installed copy
-        let repo = setup_script("matchmove").with_file_name("run.py");
+        let repo = runner("matchmove").join("run.py");
         cmd.arg("-I").arg(if repo.exists() { repo } else { dir.join("run.py") }).arg("--video").arg(clip).arg("--out").arg(&out);
         for k in ["from", "seconds", "height", "fov", "smooth"] {
             cmd.args([format!("--{k}"), params[k].as_f64().unwrap_or(0.0).to_string()]);

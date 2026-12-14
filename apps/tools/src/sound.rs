@@ -254,7 +254,7 @@ pub fn setup_audio(args: &[String]) -> R<String> {
         let state = match (was, now) {
             (true, _) => "installed".to_string(),
             (false, true) => "installed now".to_string(),
-            (false, false) => format!("not installed: `raea setup-audio` or {} installs it", raea_io_assets::setup_how(&raea_io_assets::setup_script(m))),
+            (false, false) => format!("not installed: `raea setup-audio` or {} installs it", raea_io_assets::setup_how(m)),
         };
         lines.push(format!("  {m:<10} {state}; {what}\n             {} ({})", dir.display(), if now { raea_io_home::disk_use(&dir, false) } else { "-".into() }));
     }

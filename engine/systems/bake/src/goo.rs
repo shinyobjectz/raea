@@ -14,25 +14,25 @@ fn goo_dir() -> PathBuf {
 /// keyed on both
 const GOO_CODE: [&str; 2] = ["run.py", "sph.py"];
 
-fn ensure_goo(script: &Path) -> R<PathBuf> {
+fn ensure_goo(runner: &Path) -> R<PathBuf> {
     let dir = goo_dir();
     let ready = |d: &Path| raea_io_assets::venv_python(d).exists() && GOO_CODE.iter().all(|f| d.join(f).exists()) && d.join(".ready").exists();
     // a newer script in the tree than the install's: set up again (it copies them)
     let stale = GOO_CODE.iter().any(|f| {
-        std::fs::metadata(script.with_file_name(f)).and_then(|m| m.modified()).ok()
+        std::fs::metadata(runner.join(f)).and_then(|m| m.modified()).ok()
             .zip(std::fs::metadata(dir.join(f)).and_then(|m| m.modified()).ok())
             .is_some_and(|(tree, inst)| tree > inst)
     });
     if ready(&dir) && !stale {
         return Ok(dir);
     }
-    if std::env::var("RAEA_AUDIO_AUTOSETUP").as_deref() == Ok("0") && !ready(&dir) {
-        return Err(format!("the goo solver isn't installed: run {}", raea_io_assets::setup_how(script)));
+    if !raea_io_assets::autosetup() && !ready(&dir) {
+        return Err(format!("the goo solver isn't installed: run {}", raea_io_assets::setup_how("goo")));
     }
-    eprintln!("raea: setting up the goo solver ({} into {})", script.display(), dir.display());
-    let st = raea_io_assets::run_setup(script, "RAEA_GOO", &dir).map_err(|e| format!("goo setup: {e}"))?;
+    eprintln!("raea: setting up the goo solver ({} into {})", runner.display(), dir.display());
+    let st = raea_io_assets::run_setup("goo", "RAEA_GOO", &dir).map_err(|e| format!("goo setup: {e}"))?;
     if !st.success() || !ready(&dir) {
-        return Err(format!("goo setup didn't finish ({st}): run {}", raea_io_assets::setup_how(script)));
+        return Err(format!("goo setup didn't finish ({st}): run {}", raea_io_assets::setup_how("goo")));
     }
     Ok(dir)
 }
@@ -61,8 +61,7 @@ pub fn goo(at: &Place, v: &Value) -> R<Value> {
             o["src"] = json!(p.display().to_string());
         }
     }
-    let setup = &at.goo_setup;
-    let code: Vec<String> = GOO_CODE.iter().map(|f| std::fs::read(setup.with_file_name(f)).map(|b| hex_sha(&b)).unwrap_or_default()).collect();
+    let code: Vec<String> = GOO_CODE.iter().map(|f| std::fs::read(at.goo.join(f)).map(|b| hex_sha(&b)).unwrap_or_default()).collect();
     let key = hex_sha(json!(["goo", 1, spec, files, code]).to_string().as_bytes());
     let dir = &at.store;
     let out = dir.join(format!("{key}.rseq"));
@@ -77,7 +76,7 @@ pub fn goo(at: &Place, v: &Value) -> R<Value> {
     if std::env::var("RAEA_PHYSICS_NO_BAKE").as_deref() == Ok("1") {
         return Err(format!("physics.goo: not baked yet ({key}) and RAEA_PHYSICS_NO_BAKE=1"));
     }
-    let tool = ensure_goo(&at.goo_setup)?;
+    let tool = ensure_goo(&at.goo)?;
     std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     let sp = dir.join(format!("{key}.goo.json"));
     std::fs::write(&sp, spec.to_string()).map_err(|e| format!("{}: {e}", sp.display()))?;

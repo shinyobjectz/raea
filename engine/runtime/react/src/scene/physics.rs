@@ -11,7 +11,7 @@ type R<T> = Result<T, String>;
 fn at<T>(f: impl FnOnce(&Place) -> T) -> T {
     let dir = crate::native::composition_dir().unwrap_or_else(|| PathBuf::from("."));
     let media = |src: &str| super::media_path(&dir, src);
-    f(&Place { store: raea_io_assets::Store::beside(&dir.join("edit.tsx")).dir, media: &media, goo_setup: raea_io_assets::setup_script("goo") })
+    f(&Place { store: raea_io_assets::Store::beside(&dir.join("edit.tsx")).dir, media: &media, goo: raea_io_assets::runner("goo") })
 }
 
 pub(crate) fn register() {

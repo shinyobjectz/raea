@@ -31,7 +31,7 @@ pub(crate) fn sao(prompt: &str, seed: u64, params: &J, part: &Path) -> Result<Ve
     bytes.map_err(|e| format!("sao: {}: {e}", wav.display()))
 }
 
-/// TokenSynth (local; zoo/local/tokensynth/setup.sh installs it in $RAEA_TOKENSYNTH, else ~/.cache/raea-tokensynth, on first
+/// TokenSynth (local; zoo/local/setup.sh tokensynth installs it in $RAEA_TOKENSYNTH, else ~/.cache/raea-tokensynth, on first
 /// use): one note of the instrument the prompt describes, {midi, velocity, seconds} in the params, normalised to -1
 /// dBFS. The device is in the params (cpu or cuda: each gives its own sample from the same seed), so the cache key holds it;
 /// so is `precision` (fp32, fp16, bf16, int8 or coreml: run.py --precision), since each precision samples differently
@@ -72,7 +72,7 @@ pub(crate) fn tokensynth(prompt: &str, seed: u64, params: &J, part: &Path) -> Re
     if !out.status.success() {
         let err = String::from_utf8_lossy(&out.stderr);
         if device == "cuda" && err.contains("unrecognized arguments: --device") {
-            return Err(format!("tokensynth: the install in {} is from before cuda: run zoo/local/tokensynth/setup.sh again", dir.display()));
+            return Err(format!("tokensynth: the install in {} is from before cuda: run zoo/local/setup.sh tokensynth again", dir.display()));
         }
         return Err(format!("tokensynth: {}", err.lines().last().unwrap_or("failed")));
     }

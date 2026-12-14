@@ -2,7 +2,7 @@
 //! splat (zoo/local/splat/run.py: frames, COLMAP through pycolmap, Brush on Metal), made once per (the input's content,
 //! params) and kept in the edit's asset store as `<hash>.ply` with its sidecar `<hash>.ply.json` (where the splat
 //! stands in raea's world, the cameras that shot it; run.py says what it holds). The training installs itself on first
-//! use (zoo/local/splat/setup.sh into $RAEA_SPLAT, else ~/.cache/raea-splat).
+//! use (zoo/local/setup.sh splat into $RAEA_SPLAT, else ~/.cache/raea-splat).
 //!
 //! Cached as a `splat` line in `assets/made.jsonl` under make_key("splat", "sha256:<input>", 1, params), as matchmove
 //! solves are; `made()` doesn't serve it (it's made from footage, never from a prompt).
@@ -23,23 +23,22 @@ fn splat_installed(dir: &Path) -> bool {
     venv_python(dir).exists() && dir.join("run.py").exists() && dir.join(".ready").exists() && brush(dir).exists()
 }
 
-/// The trainer's install, set up first if it isn't there (zoo/local/splat/setup.sh, about 360 MB, once), unless
-/// $RAEA_AUDIO_AUTOSETUP=0 (raea's one switch for local tools installing themselves).
+/// The trainer's install, set up first if it isn't there (zoo/local/setup.sh splat, about 360 MB, once), unless raea's
+/// one switch for local tools installing themselves says no (autosetup()).
 pub fn ensure_splat() -> Result<PathBuf, String> {
     let dir = splat_dir();
     if splat_installed(&dir) {
         return Ok(dir);
     }
-    let script = setup_script("splat");
-    let how = format!("{} (installs it into {}, about 360 MB, once)", setup_how(&script), dir.display());
-    if std::env::var("RAEA_AUDIO_AUTOSETUP").as_deref() == Ok("0") {
+    let how = format!("{} (installs it into {}, about 360 MB, once)", setup_how("splat"), dir.display());
+    if !autosetup() {
         return Err(format!("the splat trainer isn't installed: run {how}"));
     }
-    if !script.exists() {
-        return Err(format!("the splat trainer isn't installed in {}, and its setup script isn't at {}", dir.display(), script.display()));
+    if !runner("splat").join("setup.py").exists() {
+        return Err(format!("the splat trainer isn't installed in {}, and its setup isn't at {}", dir.display(), runner("splat").display()));
     }
     eprintln!("raea: the splat trainer isn't installed yet; setting it up now with {how}");
-    let status = run_setup(&script, "RAEA_SPLAT", &dir).map_err(|e| format!("splat setup: {e}"))?;
+    let status = run_setup("splat", "RAEA_SPLAT", &dir).map_err(|e| format!("splat setup: {e}"))?;
     if !status.success() || !splat_installed(&dir) {
         return Err(format!("splat setup didn't finish ({status}): run {how}"));
     }

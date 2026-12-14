@@ -199,7 +199,7 @@ mod tests {
         fn here(src: &str) -> PathBuf {
             PathBuf::from(src)
         }
-        simulate(&Place { store: PathBuf::new(), media: &here, goo_setup: PathBuf::new() }, req)
+        simulate(&Place { store: PathBuf::new(), media: &here, goo: PathBuf::new() }, req)
     }
 
     fn drop_request() -> Value {

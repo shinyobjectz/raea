@@ -30,6 +30,7 @@ image = (
     .run_commands("uv python install 3.11")
     .add_local_dir(TOOL, "/zoo/local/sao", ignore=["__pycache__", ".venv"])
     .add_local_file(os.path.join(os.path.dirname(TOOL), "local_setup.py"), "/zoo/local/local_setup.py")
+    .add_local_file(os.path.join(os.path.dirname(TOOL), "setup.sh"), "/zoo/local/setup.sh")
 )
 app = modal.App("raea-sao", image=image)
 
@@ -44,7 +45,7 @@ def setup() -> dict:
     # path), then copied to the volume, which is mounted elsewhere here; the CUDA build, though this container has none
     t = time.time()
     env = {**os.environ, "RAEA_SAO": DIR, "RAEA_SAO_FROM": "/nonexistent", "RAEA_SAO_BACKEND": "onnx", "RAEA_SAO_CUDA": "1"}
-    r = subprocess.run(["sh", "/zoo/local/sao/setup.sh"], capture_output=True, text=True, env=env)
+    r = subprocess.run(["sh", "/zoo/local/setup.sh", "sao"], capture_output=True, text=True, env=env)
     out = {"code": r.returncode, "setup_s": round(time.time() - t, 1), "log": (r.stderr or r.stdout)[-1500:]}
     if r.returncode:
         return out

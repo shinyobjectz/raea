@@ -83,7 +83,7 @@ done < <(grep -v '^#' "$here/providers/providers.tsv" | grep .)
 raea=$(cd "$here/.." && pwd)
 orgs='stabilityai|atauser001|mlboydaisuke|timm|black-forest-labs|diffusers|speridlabs|moonshotai|z-ai|onnx-community|Xenova|mlx-community|facebook|microsoft|google|openai|Qwen|nvidia|kyutai|istupakov|Ruicheng|unsloth|depth-anything|ByteDance|meta-llama|CPJKU|pipecat-ai|apple|pyannote|fal-ai|tripo3d|meshy|anthropic|fofr|KevinAHM|McGill-NLP|Systran'
 
-# a local runner (a setup.py on zoo/local/local_setup.py) lives only in zoo/local/<name>/, where setup_script finds it
+# a local runner (a setup.py on zoo/local/local_setup.py) lives only in zoo/local/<name>/, where raea_io_assets::runner finds it
 stray=$(git -C "$raea" grep -l '^from local_setup import' -- . ':!zoo/local/*' || true)
 [ -z "$stray" ] || { echo "zoo: a local runner outside zoo/local/ (move its folder there):"; sed 's/^/  /' <<<"$stray"; exit 1; }
 # Outside zoo/, nothing names a vendor's host, the variable its key is read from, or a model id: code calls the zoo's

@@ -225,11 +225,12 @@ fn every_flag_a_verb_reads_is_in_the_help() {
 
 #[test]
 fn the_release_ships_every_setup_script() {
-    // an installed raea finds a local runner's setup.sh under share/raea/zoo/local (raea_io_assets::setup_script): the
-    // release ships the folder whole, and every runner raea names has one, or it works in neither a checkout nor an install
+    // an installed raea finds zoo/local/setup.sh and each local runner's setup.py under share/raea (raea_io_assets::
+    // setup_script, runner): the release ships the folder whole, or a runner works in neither a checkout nor an install
     assert!(include_str!("../../../tools/release.sh").contains(" zoo/local "), "tools/release.sh doesn't ship zoo/local");
+    assert!(raea_io_home::home().join("zoo/local/setup.sh").exists(), "no zoo/local/setup.sh");
     for m in ["sao", "tokensynth", "goo", "splat", "matchmove"] {
-        assert!(raea_io_home::home().join("zoo/local").join(m).join("setup.sh").exists(), "no zoo/local/{m}/setup.sh");
+        assert!(raea_io_home::home().join("zoo/local").join(m).join("setup.py").exists(), "no zoo/local/{m}/setup.py");
     }
 }
 

@@ -15,7 +15,7 @@ raea setup-audio tokensynth
 ```
 
 Each model's setup (`share/raea/zoo/local/sao/setup.py` and `share/raea/zoo/local/tokensynth/setup.py` beside an installed
-raea, each with a `setup.sh` that runs it on a Mac or Linux) installs it into `~/.cache/raea-sao` or
+raea, each run on a Mac or Linux by `zoo/local/setup.sh NAME`) installs it into `~/.cache/raea-sao` or
 `~/.cache/raea-tokensynth` (`RAEA_SAO` and `RAEA_TOKENSYNTH` move them):
 
 - **SAO, about 2 GB:** on a Mac, Stable Audio Open Small's Core ML models from a Hugging Face mirror at a pinned
@@ -37,10 +37,10 @@ Both need only a network connection, on a Mac, Windows or Linux: no Homebrew, gi
 through [uv](https://docs.astral.sh/uv/), the one on the PATH or else its own (uv 0.12.24, fetched once into
 `~/.cache/raea-tools/uv` and checked against its SHA-256; `RAEA_TOOLS_CACHE` moves it), and uv brings the Python.
 
-When a setup fails, the error names the command: run it yourself to see why (`sh share/raea/zoo/local/sao/setup.sh` on
+When a setup fails, the error names the command: run it yourself to see why (`sh share/raea/zoo/local/setup.sh sao` on
 a Mac or Linux; on Windows `uv run --no-project --python 3.11 python -I share\raea\zoo\local\sao\setup.py`, with uv
 from the PATH or `%USERPROFILE%\.cache\raea-tools\uv`). Exit status 75 is another setup running in the same folder.
-`RAEA_OFFLINE` refuses the download. `RAEA_AUDIO_AUTOSETUP=0` stops a render from installing a model itself, and
+`RAEA_OFFLINE` refuses the download. `RAEA_LOCAL_AUTOSETUP=0` stops a render from installing a model itself, and
 stops `raea setup-audio` and `ensure.sh` too: with it set, run the model's setup yourself.
 
 <!-- generated:begin by tools/manual-ref/cli.ts from `raea help --json`; edit only the flag descriptions -->

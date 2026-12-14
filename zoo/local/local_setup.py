@@ -1,8 +1,8 @@
 """What every local runner's setup.py shares (zoo/local/: the models sao and tokensynth, the solvers matchmove, splat, goo).
 
 raea runs a model's setup.py the first time the model is asked for, through uv on any OS
-(`uv run --no-project --python 3.11 python -I tools/<model>/setup.py`, raea_io_assets::run_setup), with the install
-folder in the model's variable ($RAEA_SAO, ...) and uv in $UV; the setup.sh beside each does the same by hand. Nothing
+(`uv run --no-project --python 3.11 python -I zoo/local/<model>/setup.py`, raea_io_assets::run_setup), with the install
+folder in the model's variable ($RAEA_SAO, ...) and uv in $UV; zoo/local/setup.sh NAME does the same by hand. Nothing
 here needs Homebrew, a system Python or a POSIX shell: files come through curl (on a Mac, Linux, and Windows 10 and
 later), checked against their SHA-256 or copied from another install; the venv is uv's, with its own Python; and that
 Python is .venv/bin/python, or .venv/Scripts/python.exe on Windows. Standard library only: it runs before any venv."""

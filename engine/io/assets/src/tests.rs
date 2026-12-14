@@ -46,7 +46,7 @@ fn an_asset_indexed_under_the_old_key_is_still_found() {
 fn a_local_model_without_its_install_is_not_installed() {
     let dir = std::env::temp_dir().join(format!("render-noinstall-{}", std::process::id()));
     assert!(!installed("sao", &dir) && !installed("tokensynth", &dir));
-    assert!(setup_script("sao").exists() && setup_script("tokensynth").exists());
+    assert!(setup_script().exists() && runner("sao").join("setup.py").exists() && runner("tokensynth").join("setup.py").exists());
 }
 
 #[test]
@@ -73,5 +73,5 @@ fn matchmove_params_fill_defaults_and_refuse_nonsense() {
     assert!(matchmove_params(&json!({"subject": [0.4, 0.2, 1.5, 0.7]})).unwrap_err().contains("subject"));
     assert!(matchmove_params(&json!({"height": -1})).is_err());
     assert!(matchmove_params(&json!({"from": "two"})).unwrap_err().contains("from must be a number"));
-    assert!(!installed("matchmove", &std::env::temp_dir().join("render-no-matchmove")) && setup_script("matchmove").exists());
+    assert!(!installed("matchmove", &std::env::temp_dir().join("render-no-matchmove")) && runner("matchmove").join("setup.py").exists());
 }

@@ -41,11 +41,11 @@ fn file_id(p: &Path) -> R<Value> {
     Ok(json!([p.display().to_string(), m.len(), t]))
 }
 
-/// Where a bake is: the composition's asset store, its media srcs as files, and goo's setup script (zoo/local/goo).
+/// Where a bake is: the composition's asset store, its media srcs as files, and goo's runner (zoo/local/goo).
 pub struct Place<'a> {
     pub store: PathBuf,
     pub media: &'a dyn Fn(&str) -> PathBuf,
-    pub goo_setup: PathBuf,
+    pub goo: PathBuf,
 }
 
 static MADE_NS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);

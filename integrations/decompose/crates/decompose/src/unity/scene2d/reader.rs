@@ -1,6 +1,9 @@
 //! The reader behind a Unity build's 2D scenes: components, census, screens and sprites by key.
 
 use super::*;
+use crate::unity::convert::{TexRole, tex_role};
+use unity_rs_core::material::{MaterialReadLimits, read_material};
+use unity_rs_core::renderer::read_sprite_renderer;
 
 pub(super) struct Reader<'a> {
     pub(super) c: &'a AssetCollection,
@@ -150,6 +153,55 @@ impl<'a> Reader<'a> {
         self.arts.get(&key).and_then(|a| a.as_ref())
     }
 
+    /// The picture a SpriteRenderer's material draws in place of its sprite: a shader that samples its own texture
+    /// (a Shader Graph tiling a tread over Unity's plain Square) shows that texture, not the sprite. Its first
+    /// material's first picture-like texture, when the material has no _MainTex for the sprite to fill, by key.
+    pub(super) fn drawn_with(&mut self, file: usize, index: usize) -> Option<SceneObjectKey> {
+        let files = self.c.serialized_files();
+        let r = read_sprite_renderer(&files[file].file, index, Default::default()).ok()?;
+        let m = resolve_object_reference(self.c, file, *r.materials.first()?).ok().flatten()?;
+        if m.object.class_id != MATERIAL {
+            return None;
+        }
+        let mat = read_material(m.file, m.object_index, MaterialReadLimits::default()).ok()?;
+        let envs = &mat.saved_properties.texture_environments;
+        // a shader with a _MainTex reads the sprite (an outline, burn or glow beside it is an effect, not the picture)
+        if envs.iter().any(|e| e.name == "_MainTex") {
+            return None;
+        }
+        for env in envs {
+            if env.value.texture.path_id == 0 {
+                continue;
+            }
+            let Some(t) = resolve_object_reference(self.c, m.file_index, env.value.texture).ok().flatten() else {
+                continue;
+            };
+            let key = SceneObjectKey { file_index: t.file_index, path_id: t.object.path_id };
+            if t.object.class_id != TEXTURE_2D {
+                continue;
+            }
+            let Ok(tex) = read_texture2d(self.c, t.file, t.object_index, TextureReadLimits::default()) else {
+                continue;
+            };
+            // a dissolve's noise or a mask beside the sprite isn't what's drawn: by the property's and the file's name
+            if !matches!(tex_role(&env.name, &tex.name, None), TexRole::Albedo(_)) {
+                continue;
+            }
+            if !self.arts.contains_key(&key) {
+                let made = (|| {
+                    let mut img = tex.decode_mip_rgba8(0, TextureReadLimits::default()).ok()?;
+                    flip_rgba_rows(&mut img).ok()?;
+                    let png = scene::png_rgba(img.width, img.height, &img.pixels).ok()?;
+                    let size = [img.width as f32, img.height as f32];
+                    let (name, png) = (tex.name.clone(), std::rc::Rc::new(png));
+                    Some(SpriteArt { name, png, size, pivot: [0.5; 2], ppu: 100.0, border: [0.0; 4] })
+                })();
+                self.arts.insert(key, made);
+            }
+            return Some(key);
+        }
+        None
+    }
 
     /// A GameObject's children in its Transform's order (the hierarchy's own lists them in object order).
     pub(super) fn ordered_children(&mut self, h: &SceneHierarchy, k: SceneObjectKey) -> Vec<SceneObjectKey> {

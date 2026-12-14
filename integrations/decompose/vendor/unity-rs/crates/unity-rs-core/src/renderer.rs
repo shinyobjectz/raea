@@ -21,6 +21,7 @@ use crate::{Error, Result};
 
 pub const MESH_RENDERER_CLASS_ID: i32 = 23;
 pub const SKINNED_MESH_RENDERER_CLASS_ID: i32 = 137;
+pub const SPRITE_RENDERER_CLASS_ID: i32 = 212;
 
 const NO_TARGET_PLATFORM: i32 = -2;
 const MINIMUM_RENDERER_VERSION: (u32, u32, u32) = (2017, 3, 0);
@@ -119,6 +120,25 @@ pub fn read_mesh_renderer(
         })
     })();
     finish_lenient(outcome, "MeshRenderer", &file.unity_version, result)
+}
+
+/// raea patch: a SpriteRenderer's Renderer fields (its materials, sorting and mask interaction), read the
+/// version-aware way a MeshRenderer's are; the sprite fields after them are left to the caller.
+pub fn read_sprite_renderer(
+    file: &SerializedFile,
+    object_index: usize,
+    limits: RendererReadLimits,
+) -> Result<Renderer> {
+    let outcome = validate_renderer_version(file)?;
+    let result = RendererObjectReader::new(
+        file,
+        object_index,
+        SPRITE_RENDERER_CLASS_ID,
+        "SpriteRenderer",
+        limits,
+    )
+    .and_then(|mut reader| reader.read_renderer());
+    finish_lenient(outcome, "SpriteRenderer", &file.unity_version, result)
 }
 
 pub fn read_skinned_mesh_renderer(

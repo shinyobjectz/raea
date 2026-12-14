@@ -25,7 +25,7 @@ use unity_rs_core::scene::{ObjectReference, resolve_object_reference};
 use unity_rs_core::scene_hierarchy::{SceneHierarchy, SceneObjectKey};
 use unity_rs_core::sprite::{SpriteReadLimits, decode_sprite_rgba8_by_file_index, read_sprite};
 use unity_rs_core::studio::Studio;
-use unity_rs_core::texture::TextureReadLimits;
+use unity_rs_core::texture::{TextureReadLimits, read_texture2d};
 
 mod build;
 mod layout;
@@ -39,6 +39,8 @@ const CAMERA: i32 = 20;
 const ANIMATOR: i32 = 95;
 const MONO_BEHAVIOUR: i32 = 114;
 const PARTICLES: i32 = 198;
+const MATERIAL: i32 = 21;
+const TEXTURE_2D: i32 = 28;
 const SPRITE_RENDERER: i32 = 212;
 const SPRITE: i32 = 213;
 const CANVAS: i32 = 223;

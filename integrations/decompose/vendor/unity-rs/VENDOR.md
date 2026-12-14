@@ -21,3 +21,5 @@ Patches, each a limit raised or a refusal turned into a skip, so a large shipped
 - `src/loader.rs`: `maximum_object_name_assignments` 16,000,000 (from 1,000,000) and `maximum_total_object_name_bytes`
   1 GiB (from 256 MiB): a build had more than a million named objects.
 - `Cargo.toml`: `zip` 9 (from 8.6), the version the rest of raea links, so Cargo.lock holds one.
+- `src/renderer.rs` `read_sprite_renderer`: a SpriteRenderer's Renderer fields read as a MeshRenderer's are, so a
+  2D scene sees the material a sprite is drawn with (a Shader Graph that draws its own texture over a plain square).

@@ -50,8 +50,9 @@ Feature: A shipped game taken apart into a kit an ad is built from
   Rule: DC4. A kit carries the game's scenes, rebuilt as the game draws them
     An ad rebuilt from a game stages the game's own levels and characters, not a screen capture with overlays. So a
     kit's scenes/ holds each scene the game ships, rebuilt: Unity's scene files and prefabs (hierarchy, transforms,
-    SpriteRenderers and uGUI Images as textured quads with nine-slices, crops, tints, flips and CanvasGroup alpha,
-    sorting layers and orders, cameras, Animator clips; 3D prefabs stay in models/) and Godot's scenes (2D: Node2D
+    SpriteRenderers and uGUI Images as textured quads with nine-slices, crops, tints, flips and CanvasGroup alpha, a
+    material's own texture where its shader draws that instead of the sprite, sorting layers and orders, cameras,
+    Animator clips; 3D prefabs stay in models/) and Godot's scenes (2D: Node2D
     transforms, Sprite2D and AnimatedSprite2D in z_index and tree order, Camera2D; 3D: the scene's glb and its
     Camera3D). Each is a glb with the game's hierarchy and clips plus scenes/ID.json naming its camera, its bounds,
     its marked points, its texts and effects, and every node by path with its place at rest; kit.json lists them by

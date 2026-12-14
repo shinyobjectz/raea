@@ -224,25 +224,14 @@ fn material(
             s.images.len() - 1
         });
         m.textures.push((b.property.clone(), image));
-        let (p, f) = (b.property.to_lowercase(), t.file_name.to_lowercase());
-        let role = |words: &[&str]| words.iter().any(|w| p.contains(w) || f.contains(w));
-        if role(&["normal", "bump", "_nm", "nm.", "texnm"]) || matches!(b.slot, Some(TextureSlot::NormalMap | TextureSlot::Bump)) {
-            m.normal_texture.get_or_insert(image);
-        } else if p.contains("emission") || p.contains("emissive") {
-            m.emissive_texture = Some(image);
-        } else if role(&["matcap", "ramp", "noise", "mask", "gradient", "lut", "shadow", "cube", "reflect", "detail"]) {
-            continue;
-        } else {
-            // rank: Unity's names first, then any "albedo/diffuse/base/main/color" property, then whatever is left
-            let rank = if p == "_maintex" || p == "_basemap" || b.slot == Some(TextureSlot::Diffuse) {
-                0
-            } else if ["albedo", "diffuse", "base", "main", "color", "tex"].iter().any(|w| p.contains(w)) {
-                1
-            } else {
-                2
-            };
-            if albedo.is_none_or(|(r, _)| rank < r) {
-                albedo = Some((rank, image));
+        match tex_role(&b.property, &t.file_name, b.slot) {
+            TexRole::Normal => _ = m.normal_texture.get_or_insert(image),
+            TexRole::Emission => m.emissive_texture = Some(image),
+            TexRole::Other => {}
+            TexRole::Albedo(rank) => {
+                if albedo.is_none_or(|(r, _)| rank < r) {
+                    albedo = Some((rank, image));
+                }
             }
         }
     }
@@ -250,6 +239,37 @@ fn material(
     s.materials.push(m);
     done.insert(key, s.materials.len() - 1);
     Some(s.materials.len() - 1)
+}
+
+/// What a material's texture is for, by its property and file name.
+pub(super) enum TexRole {
+    Normal,
+    Emission,
+    /// a matcap, ramp, noise, mask, gradient, lut, shadow, cube, reflection or detail map: never the picture
+    Other,
+    /// the picture: Unity's names rank 0, any "albedo/diffuse/base/main/color" property 1, whatever is left 2
+    Albedo(u8),
+}
+
+pub(super) fn tex_role(property: &str, file: &str, slot: Option<TextureSlot>) -> TexRole {
+    let (p, f) = (property.to_lowercase(), file.to_lowercase());
+    let role = |words: &[&str]| words.iter().any(|w| p.contains(w) || f.contains(w));
+    let normal_slot = matches!(slot, Some(TextureSlot::NormalMap | TextureSlot::Bump));
+    if normal_slot || role(&["normal", "bump", "_nm", "nm.", "texnm"]) {
+        TexRole::Normal
+    } else if p.contains("emission") || p.contains("emissive") {
+        TexRole::Emission
+    } else if p.starts_with("unity_")
+        || role(&["matcap", "ramp", "noise", "mask", "gradient", "lut", "shadow", "cube", "reflect", "detail"])
+    {
+        TexRole::Other
+    } else if p == "_maintex" || p == "_basemap" || slot == Some(TextureSlot::Diffuse) {
+        TexRole::Albedo(0)
+    } else if ["albedo", "diffuse", "base", "main", "color", "tex"].iter().any(|w| p.contains(w)) {
+        TexRole::Albedo(1)
+    } else {
+        TexRole::Albedo(2)
+    }
 }
 
 /// unity-rs's track rotations are Euler degrees decomposed as R = Rz·Ry·Rx: back to a quaternion.
@@ -303,5 +323,17 @@ mod tests {
         // Z then Y then X order: 90 about X then 90 about Z equals Rz·Rx
         let q = euler_xyz_degrees([90.0, 0.0, 90.0]);
         assert!((q[0] - 0.5).abs() < 1e-5 && (q[1] - 0.5).abs() < 1e-5 && (q[2] - 0.5).abs() < 1e-5, "{q:?}");
+    }
+
+    #[test]
+    fn texture_roles() {
+        // a Shader Graph that tiles its own tread over Unity's Square: the tread is the picture
+        assert!(matches!(tex_role("_Texture2D", "Wheel2", None), TexRole::Albedo(_)));
+        // an all-in-one sprite shader's effect maps, and Unity's own bindings, never are
+        assert!(matches!(tex_role("_DistortTex", "seamlessNoise", None), TexRole::Other));
+        assert!(matches!(tex_role("_ShineMask", "shine", None), TexRole::Other));
+        assert!(matches!(tex_role("unity_Lightmaps", "", None), TexRole::Other));
+        assert!(matches!(tex_role("_MainTex", "hero", None), TexRole::Albedo(0)));
+        assert!(matches!(tex_role("_BumpMap", "hero_n", None), TexRole::Normal));
     }
 }

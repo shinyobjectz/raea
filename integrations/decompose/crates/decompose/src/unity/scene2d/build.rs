@@ -150,6 +150,9 @@ impl<'a> Reader<'a> {
                         continue;
                     };
                     let layer = *self.layers.get(&sr.layer_id).unwrap_or(&0);
+                    // a material that draws its own texture over the quad: that texture, stretched over the same rect
+                    let drawn =
+                        self.drawn_with(c.file, c.index).and_then(|k| Some(art_image(self.arts[&k].as_ref()?, k)));
                     let Some(sa) = self.art(art) else {
                         problems.push(format!("{}: its sprite didn't decode", s.nodes[i].name));
                         continue;
@@ -166,7 +169,7 @@ impl<'a> Reader<'a> {
                         .then(|| (sa.border.map(|b| b / sa.ppu), sa.border));
                     draws.push(Picture {
                         node: i,
-                        image: art_image(sa, art),
+                        image: drawn.unwrap_or_else(|| art_image(sa, art)),
                         color: [sr.color[0], sr.color[1], sr.color[2], sr.color[3] * a],
                         rect: [x0, y0, x0 + dw, y0 + dh],
                         slice,

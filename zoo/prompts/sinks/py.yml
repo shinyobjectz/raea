@@ -1,0 +1,17 @@
+# Model-facing text written inline in Python: a system message's text in a chat request
+id: py-system-content
+language: python
+severity: info
+message: a system message's text, written inline
+rule:
+  kind: pair
+  has: { field: key, regex: '^["'']content["'']$' }
+  all:
+    - has: { field: value, kind: string, regex: '\w+\W+\w+\W+\w+' }
+    - inside:
+        kind: dictionary
+        has:
+          kind: pair
+          all:
+            - has: { field: key, regex: '^["'']role["'']$' }
+            - has: { field: value, regex: '^["'']system["'']$' }

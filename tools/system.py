@@ -13,7 +13,7 @@
                                    exit 1 when a service lacks a commit merged over a day ago or names none
   tools/system.sh list [open|fixed|unprobed]   the register's rows, briefly
 """
-import calendar, json, os, pathlib, plistlib, re, shutil, subprocess, sys, time, urllib.request
+import calendar, json, os, pathlib, plistlib, re, shutil, subprocess, sys, tempfile, time, urllib.request
 
 ROOT = pathlib.Path(subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True,
                                    check=True).stdout.strip())
@@ -70,6 +70,10 @@ KINDS = {
     "type-escape": [(TS, r"\bas any\b|@ts-ignore|@ts-expect-error"), (PY, r"# type: ignore")],
     "dated-comment": [(RS + TS + PY, r"(//|#).*\b(1[0-2])-(0[1-9]|[12][0-9]|3[01])\b")],
 }
+# prose: text a model reads, written inline where the prompt registry (zoo/prompts/) should name it: ast-grep's matches
+# of the sink rules in zoo/prompts/sinks/*.yml (this tree's rules, on both sides). It refuses a Census-Raise line: the
+# text goes into the registry instead
+SINKS, PROSE = ROOT / "zoo" / "prompts" / "sinks", {".rs": ".rs", ".py": ".py", ".ts": ".tsx", ".tsx": ".tsx", ".js": ".tsx", ".mjs": ".tsx"}
 SKIP = re.compile(r"^tools/system\.py$|(^|/)(vendor|node_modules|target|dist|build|generated|third_party)/|\.min\.js$")
 # the code raea writes by hand: what .gitattributes marks linguist-generated (rewritten by a tool) or linguist-vendored
 # (someone else's, imported) isn't, so it's left out of every count
@@ -103,15 +107,42 @@ def hand_written(rev=None):
     return out
 
 
+def prose(files):
+    """{path: sink rule matches} for the files given ({path: bytes}); nothing where this tree has no sink rules"""
+    rules = sorted(SINKS.glob("*.yml"))
+    if not rules:
+        return {}
+    if not shutil.which("ast-grep"):
+        sys.exit("system: the prose census needs ast-grep (brew install ast-grep, or cargo install ast-grep)")
+    with tempfile.TemporaryDirectory() as d:
+        names = {}
+        for i, (f, raw) in enumerate(files.items()):
+            if os.path.splitext(f)[1] in PROSE:
+                names[f"{i}{PROSE[os.path.splitext(f)[1]]}"] = f
+                pathlib.Path(d, f"{i}{PROSE[os.path.splitext(f)[1]]}").write_bytes(raw)
+        hits = {}
+        for rule in rules:
+            r = subprocess.run(["ast-grep", "scan", "-r", str(rule), "--json=stream", d], capture_output=True, text=True)
+            if r.returncode:
+                sys.exit(f"system: ast-grep failed on {rule.relative_to(ROOT)}: {r.stderr.strip()[-400:]}")
+            for line in r.stdout.splitlines():
+                f = names[pathlib.Path(json.loads(line)["file"]).name]
+                hits[f] = hits.get(f, 0) + 1
+    return hits
+
+
 def census(rev=None):
     """each kind's count, KIND or KIND@FOLDER for a folder docs/system/census.scopes counts on its own (an imported
     app: its counts never pay for the rest's, nor the rest's for its); a file counts in the longest scope it is under"""
     rules = [(kind, sufs, re.compile(pat)) for kind, rs in KINDS.items() for sufs, pat in rs]
-    out = dict.fromkeys([*KINDS, "hand-written-lines"], 0)
+    out = dict.fromkeys([*KINDS, "prose", "hand-written-lines"], 0)
     scopes = sorted((l for l in SCOPES.read_text().splitlines() if l and not l.startswith("#")), key=len, reverse=True)
     out.update({f"{k}@{s}": 0 for s in scopes for k in list(out)})
-    for f, raw in hand_written(rev).items():
+    files = hand_written(rev)
+    sinks = prose(files)
+    for f, raw in files.items():
         at = next((f"@{s}" for s in scopes if f.startswith(s + "/")), "")
+        out["prose" + at] += sinks.get(f, 0)
         text = raw.decode(errors="ignore").replace("\r\n", "\n").replace("\r", "\n")  # as read_text() reads it
         for kind, sufs, rx in rules:
             if f.endswith(sufs):
@@ -155,15 +186,16 @@ def census_check(rev=None):
         rise = n - was.get(kind, 0)
         if rise <= 0:
             continue
-        said = allowed.get(kind, [])
+        said = [] if kind.split("@")[0] == "prose" else allowed.get(kind, [])
         if rise <= sum(k for k, _ in said):
             print(f"system: {kind} rose by {rise} ({was.get(kind, 0)} -> {n}), allowed by " +
                   "; ".join(f"Census-Raise: {kind} +{k}: {why}" for k, why in said))
         else:
             print(f"system: {kind} rose by {rise} ({was.get(kind, 0)} -> {n}) since {base[:10]}"
                   f"{f', more than its Census-Raise lines allow ({sum(k for k, _ in said)})' if said else ''}; "
-                  "tools/system.sh census says where it stands. Take it back down, or end a commit message with:\n"
-                  f"    Census-Raise: {kind} +{rise}: <why it can't be paid for>", file=sys.stderr)
+                  "tools/system.sh census says where it stands. " + ("Name a key of the prompt registry (zoo/prompts/) instead: "
+                  "prose takes no Census-Raise line" if kind.split("@")[0] == "prose" else "Take it back down, or end a commit "
+                  f"message with:\n    Census-Raise: {kind} +{rise}: <why it can't be paid for>"), file=sys.stderr)
             bad = 1
     print(f"system: census against {base[:10]}: {sum(now[k] < was.get(k, 0) for k in now)} kinds fell, "
           f"{sum(now[k] > was.get(k, 0) for k in now)} rose")

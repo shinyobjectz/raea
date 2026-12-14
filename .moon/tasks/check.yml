@@ -26,15 +26,20 @@ tasks:
   system-tests:
     description: "the census against a change's base commit (a drop, a rise, a Census-Raise line) and the legacy names' sorted lists, each on a tiny repo"
     command: "tools/check --gate system-tests --tests -- python3 tools/test_system.py"
-    inputs: ["tools/system.py", "tools/test_system.py", "tools/legacy-names.sh", "tools/legacy-names.tsv", "tools/legacy-names.skip.tsv"]
+    inputs: ["tools/system.py", "tools/test_system.py", "zoo/prompts/sinks/*.yml", "tools/legacy-names.sh", "tools/legacy-names.tsv", "tools/legacy-names.skip.tsv"]
     outputs: ["target/check/system-tests.json"]
   zoo:
     description: "every model the code names has a zoo row, and no vendor's host or key is named outside zoo/"
     command: "tools/check --gate zoo -- bash zoo/check.sh --code"
     inputs: ["**/*"]
     outputs: ["target/check/zoo.json"]
+  prompts:
+    description: "the prompt registry (zoo/prompts/): every key the code names exists and is given its vars, every key is used, no key's words are in another key or written in code, its generated files are current, and it names nothing private"
+    command: "tools/check --gate prompts -- bash zoo/check.sh --prompts"
+    inputs: ["**/*"]
+    outputs: ["target/check/prompts.json"]
   zoo-tests:
-    description: "the typed prompt functions' snapshots and runtimes (zoo/fns), zoo/check.sh catching each kind of model, and the eval layer's arithmetic (tools/evals: agreement with a person's notes and picks, candidate versions, the loop's numbers)"
+    description: "the typed prompt functions' snapshots and runtimes (zoo/fns), say() and the prose census's sink rules (zoo/prompts), zoo/check.sh catching each kind of model, and the eval layer's arithmetic (tools/evals: agreement with a person's notes and picks, candidate versions, the loop's numbers)"
     command: "tools/check --gate zoo-tests --tests -- sh -c 'cd zoo && bun test && cd ../tools/evals && bun test'"
     inputs: ["zoo/**/*", "tools/evals/**/*"]
     outputs: ["target/check/zoo-tests.json"]
@@ -155,7 +160,7 @@ tasks:
   app-tsc:
     description: "the raea app (apps/app) type-checks: its page, its host, and the SDK sources they import"
     command: "tools/check --gate app-tsc -- sh -c 'cd apps/app && node_modules/.bin/tsc -b --pretty false'"
-    inputs: &app ["apps/app/**/*", "sdk/contract/**/*", "zoo/routes.json", "zoo/ids.ts", "zoo/fns.ts", "zoo/fns/**/*", "zoo/providers/fns.ts", "zoo/providers/openrouter/openrouter.ts", "zoo/providers/setting.ts", "skills/raea/craft/verbs/**/*", "sdk/task/**/*", "sdk/video/**/*", "sdk/ui/**/*", "sdk/timeline/**/*", "sdk/audio/**/*", "sdk/app/**/*", "sdk/math/**/*", "sdk/cloud/**/*", "examples/parts/**/*"]
+    inputs: &app ["apps/app/**/*", "sdk/contract/**/*", "zoo/routes.json", "zoo/ids.ts", "zoo/fns.ts", "zoo/prompts.ts", "zoo/fns/**/*", "zoo/providers/fns.ts", "zoo/providers/openrouter/openrouter.ts", "zoo/providers/setting.ts", "skills/raea/craft/verbs/**/*", "sdk/task/**/*", "sdk/video/**/*", "sdk/ui/**/*", "sdk/timeline/**/*", "sdk/audio/**/*", "sdk/app/**/*", "sdk/math/**/*", "sdk/cloud/**/*", "examples/parts/**/*"]
     outputs: ["target/check/app-tsc.json"]
     deps: ["app-packages"]
   app-tests:

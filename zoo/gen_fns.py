@@ -1,5 +1,6 @@
 """The typed prompt functions, for zoo/gen.py (zoo/README.md, "Prompt functions"). A function is a zoo/fns.tsv row and a
-folder zoo/fns/<id>/ holding prompt.md (a `[system]` and a `[user]` section, {{name}} for each input), in.schema.json
+folder zoo/fns/<id>/ holding prompt.md (a `[system]` and a `[user]` section, {{name}} for each input, {{> ns.key}} for a
+registry key's text, gen_prompts.py), in.schema.json
 (the inputs, every one a template's {{name}}, with one example) and out.schema.json (the answer). Written from them:
 
     zoo/fns.ts                 each function as a typed constant and caller (providers/fns.ts runs it)
@@ -46,7 +47,7 @@ def words(s, at, bad):
                 words(sub, f"{at}.anyOf[{i}]", bad)
 
 
-def read(zoo, table, ids):
+def read(zoo, table, ids, inline):
     out, bad = [], []
     for n, (id_, key, name, output, params, owner) in table(zoo / "fns.tsv", 6):
         d, where = zoo / "fns" / id_, f"fns.tsv line {n} ({id_})"
@@ -58,7 +59,7 @@ def read(zoo, table, ids):
             bad.append(f"{where}: output is {output}, not schema or json")
         try:
             p = json.loads(params)
-            prompt = (d / "prompt.md").read_text()
+            prompt = inline((d / "prompt.md").read_text(), f"{where} prompt.md", bad)
             ins, outs = (json.loads((d / f).read_text()) for f in ("in.schema.json", "out.schema.json"))
         except (OSError, ValueError) as e:
             bad.append(f"{where}: {e}")
@@ -177,8 +178,8 @@ def py(fns):
                       f"FNS = json.loads({json.dumps(json.dumps(data, ensure_ascii=False, indent=1), ensure_ascii=False)})"]) + "\n"
 
 
-def files(zoo, table, ids):
-    fns = read(zoo, table, ids)
+def files(zoo, table, ids, inline):
+    fns = read(zoo, table, ids, inline)
     out = {zoo / "fns.ts": ts(fns), zoo / "fns.rs": rs(fns), zoo / "python" / "zoo_fns.py": py(fns)}
     for f in fns:
         out[zoo / "fns" / f["id"] / "request.snap.json"] = json.dumps(request(f), sort_keys=True, indent=1, ensure_ascii=False) + "\n"

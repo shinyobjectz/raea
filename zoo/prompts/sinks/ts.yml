@@ -1,0 +1,48 @@
+# Model-facing text written inline in TypeScript and JavaScript (the prose census parses .ts, .tsx, .js and .mjs as
+# tsx): a tool's or a schema field's description, an MCP server's instructions, a system message
+id: ts-schema-description
+language: tsx
+severity: info
+message: a tool's or a schema field's description, written inline
+rule:
+  kind: pair
+  has: { field: key, regex: '^["'']?description["'']?$' }
+  all:
+    - has: { field: value, any: [{ kind: string }, { kind: template_string }], regex: '\w+\W+\w+\W+\w+' }
+    - inside:
+        kind: object
+        has:
+          kind: pair
+          has: { field: key, regex: '^["'']?(type|inputSchema|input_schema|parameters)["'']?$' }
+---
+id: ts-mcp-instructions
+language: tsx
+severity: info
+message: an MCP server's instructions, written inline
+rule:
+  kind: pair
+  has: { field: key, regex: '^["'']?instructions["'']?$' }
+  all:
+    - has: { field: value, any: [{ kind: string }, { kind: template_string }], regex: '\w+\W+\w+\W+\w+' }
+    - inside:
+        kind: object
+        has:
+          kind: pair
+          has: { field: key, regex: '^["'']?(serverInfo|protocolVersion|capabilities)["'']?$' }
+---
+id: ts-system-content
+language: tsx
+severity: info
+message: a system message's text, written inline
+rule:
+  kind: pair
+  has: { field: key, regex: '^["'']?content["'']?$' }
+  all:
+    - has: { field: value, any: [{ kind: string }, { kind: template_string }], regex: '\w+\W+\w+\W+\w+' }
+    - inside:
+        kind: object
+        has:
+          kind: pair
+          all:
+            - has: { field: key, regex: '^["'']?role["'']?$' }
+            - has: { field: value, regex: '^["''`]system["''`]$' }

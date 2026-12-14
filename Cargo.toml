@@ -33,6 +33,7 @@ members = [
     "engine/io/assets",
     "engine/io/gen",
     "zoo",
+    "zoo/prompts/rs",
     "engine/io/home",
     "engine/gpu/device",
     "engine/core/k",

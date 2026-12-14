@@ -19,6 +19,7 @@ here, side by side.
 | `code.allow` | the files outside zoo/ that may still name one, each with why |
 | `python/raea_zoo.py` | the Python API: which model this target runs, from where, on what device; refuses a model with no row |
 | `fns.tsv`, `fns/` | the typed prompt functions: one row and one folder each (below) |
+| `prompts/` | the prompt registry: text a model reads that ships inside code, one file per namespace (below); `prompts/sinks/` holds the prose census's ast-grep rules, `prompts/rs/` the `raea-prompts` crate |
 | `prices.tsv`, `subscriptions.tsv` | the API price of each model a subscription's agent runs on, and each subscription's monthly price, each with the vendor's page and the day it was read; `gen.py` writes `prices.ts` (below) |
 
 ## Prompt functions
@@ -56,6 +57,22 @@ Offline, a function's prompt is tuned and its work scored by the eval layer, `to
 import { storyExtract } from "../../../zoo/fns.ts";
 const { out, version } = await storyExtract({ script });   // version: "story.extract@<hash>"
 ```
+
+## Prompts
+
+Text a model reads that ships inside code (a tool's description, help or an error an agent reads, check wording, a
+guard line) is a key of the prompt registry, never a literal in code. `prompts/<ns>.md` holds a namespace: its first
+line names the code that owns its texts and who reads them (`owner: apps/app; reader: the person's agent`), then one
+`## key` section per text, `{{name}}` where a value goes; the key is `ns.key`. `gen.py` (with `gen_prompts.py`) writes
+`prompts.ts` (`say("guard.data", { what })`, a branded `Prompt`, its key and vars checked by tsc), `prompts/rs/src/keys.rs`
+for `raea-prompts`, a core crate with no dependencies (`raea_prompts::guard::data(what)`), and `python/zoo_prompts.py`
+(`say("guard.data", what=...)`). A function's `prompt.md` takes a key's text as `{{> guard.data what="the post"}}`,
+filled in before the function is hashed. A key's version is `key@hash` (sha256 of its text, 12 hex characters), and
+`BUNDLE` hashes them all, so a run that records it names every word the registry could have given it.
+`check.sh --prompts` (the `prompts` gate) fails a key code names that doesn't exist or isn't given its vars, a key
+nothing uses, a run of 9 words in two keys or in a code file (a generated one is exempt), stale generated files, and a
+private name. Text still inline where a model reads it is counted as the census kind `prose` (`tools/system.py`, with
+the ast-grep rules in `prompts/sinks/*.yml`): it can only fall, and no Census-Raise line allows a rise.
 
 ## Targets
 

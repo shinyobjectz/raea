@@ -7,6 +7,9 @@
 #                           (raea, and projects/unrender when it's here) that no row names; --strict fails those too;
 #                           and fails a dashboard or Worker call to a capability (capabilities.tsv) that no target answers,
 #                           or a local runner outside zoo/local/
+#   zoo/check.sh --prompts  the prompt registry (zoo/prompts/, gen_prompts.py): every key code names exists and is given
+#                           its vars, every key is used, no key's words are in another key or in code, and the registry
+#                           holds no private name (tools/public-guard.sh)
 #
 # Rules: every row has 9 columns, known targets and a known state; each key's rows (with its project's project/* row
 # for the targets they leave) cover cloud, mac, windows and linux once each; all of a key's own rows carry the same
@@ -16,7 +19,13 @@ here=$(cd "$(dirname "$0")" && pwd)
 tsv="$here/zoo.tsv"
 code=0 strict=0
 for a in "$@"; do
-  case $a in --code) code=1 ;; --strict) code=1 strict=1 ;; *) echo "zoo/check.sh: unknown flag $a" >&2; exit 2 ;; esac
+  case $a in
+    --code) code=1 ;; --strict) code=1 strict=1 ;;
+    --prompts) python3 "$here/gen.py" --check && python3 "$here/gen_prompts.py" || exit 1
+               cd "$here/.." && git ls-files -z --cached --others --exclude-standard zoo/prompts | bash tools/public-guard.sh files
+               exit ;;
+    *) echo "zoo/check.sh: unknown flag $a" >&2; exit 2 ;;
+  esac
 done
 
 awk -F'\t' '

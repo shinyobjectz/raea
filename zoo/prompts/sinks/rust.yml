@@ -1,0 +1,38 @@
+# Model-facing text written inline in Rust (zoo/README.md, "Prompts"): the prose census (tools/system.py) counts these
+# matches at the change's base and at the change, and a rise fails. Move the text into zoo/prompts/ instead.
+id: rust-json-description
+language: rust
+severity: info
+message: a description or instructions a model reads, written inline in json!
+rule:
+  kind: string_literal
+  regex: '\w+\W+\w+\W+\w+'
+  inside:
+    kind: macro_invocation
+    stopBy: end
+    has: { field: macro, regex: '^json$' }
+  follows:
+    regex: '^:$'
+    follows:
+      kind: string_literal
+      regex: '^"(description|instructions)"$'
+---
+id: rust-mcp-instructions
+language: rust
+severity: info
+message: an MCP server's instructions written inline
+rule:
+  kind: string_literal
+  regex: '\w+\W+\w+\W+\w+'
+  inside:
+    kind: field_initializer
+    stopBy: end
+    has: { field: field, regex: '^instructions$' }
+---
+id: rust-usage-const
+language: rust
+severity: info
+message: a verb's usage or about text, read by agents in raea help
+rule:
+  kind: const_item
+  has: { field: name, regex: '^(USAGE|ABOUT|[A-Z_]+_USAGE)$' }

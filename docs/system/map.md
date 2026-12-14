@@ -80,6 +80,9 @@ Each top folder holds one kind of thing. `tools/layers.sh` fails a project whose
 | `examples/` | small projects that show one feature each | anything raea itself imports (B112: the app host still does) |
 | `LICENSES/` | written by `tools/licenses.sh`, never by hand: the licence files of the crates.io crates the plugin catalog builds in, which the release ships; vendor/ keeps its own | a licence of raea's own |
 
+Text a model reads lives in one managed home: a guide in `skills/`, a one-shot call in `zoo/fns`, text that ships inside
+code in the prompt registry (`zoo/prompts/`, named by key through `say()` or `raea-prompts`; zoo/README.md, "Prompts").
+
 A Rust brick under `engine/systems` is Bevy plugins. Its lib.rs doc says what they read, write and emit and names its
 public `SystemSet`s; other bricks order against those sets, never against its system functions. Its test is one line,
 `raea_sys_frame::plugin_test!(render, needs, plugins)` (`engine/systems/frame/src/test_app.rs`), which fails when two

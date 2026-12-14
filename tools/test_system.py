@@ -98,6 +98,14 @@ git(d, "update-ref", "refs/remotes/origin/main", "HEAD")  # main is where origin
 code, out = check(d)
 case("on main the base is the last commit's parent", code == 0 and "allowed by" in out, out)
 
+d = repo(BASE)
+shutil.copytree(TOOLS.parent / "zoo/prompts/sinks", d / "zoo/prompts/sinks")
+commit(d, "the sink rules")
+system = 'const m = [{ role: "system", content: "You read a script and answer" }]\n'
+code, out = check(d, {"a.ts": BASE["a.ts"].replace("let p = 1\n", system)}, "a system prompt\n\nCensus-Raise: prose +1: it's short")
+case("prose: inline text a model reads fails, and no Census-Raise line allows it", code == 1 and "prose rose by 1" in out
+     and "takes no Census-Raise line" in out, out)
+
 commit(d := repo(BASE), "nothing yet")
 code, out = check(d, W)
 case("what isn't committed yet is counted", code == 1 and "env-read rose by 1" in out, out)

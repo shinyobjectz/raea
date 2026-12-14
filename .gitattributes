@@ -13,6 +13,10 @@ zoo/fns.ts linguist-generated=true
 zoo/prices.ts linguist-generated=true
 zoo/python/zoo_fns.py linguist-generated=true
 zoo/fns/*/request.snap.json linguist-generated=true
+# the prompt registry's keys, written by zoo/gen.py from zoo/prompts/
+zoo/prompts.ts linguist-generated=true
+zoo/python/zoo_prompts.py linguist-generated=true
+zoo/prompts/rs/src/keys.rs linguist-generated=true
 # the contract's bindings, written by sdk/contract/gen.ts from zoo/routes.json and sdk/contract/src
 sdk/contract/src/routes.gen.ts linguist-generated=true
 apps/dashboard/contract.js linguist-generated=true

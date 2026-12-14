@@ -5,8 +5,9 @@
 # A word ends where its sound falls into a gap and starts where it comes out of one, read every 10 ms, with the same
 # gap the sound check holds edit points to (18 dB under the speech, or in a street's noise within 6 dB of its quietest,
 # never closer than 8 dB to the speech). A word with no gap near it (said straight into the next) keeps Groq's time,
-# a word with no sound under it at all (Whisper writing over silence) is no word, and a word timed over the one before
-# it with a pause between their sounds (two voices meeting) starts after that pause.
+# a word with no sound under it at all (Whisper writing over silence) is no word, a word timed over the one before it
+# with a pause between their sounds (two voices meeting) starts after that pause, and a word Whisper stretched over a
+# pause after its sound ends where its sound does.
 import numpy as np
 
 FRAME = 0.01  # s
@@ -74,8 +75,10 @@ def unlap(words: list[dict], db: np.ndarray, gap: float | None = None) -> list[d
     (PAUSE or more under the gap) between that word's end and its own: where two voices meet, Whisper starts the second
     voice's word inside the first's, and stretches it back over the silence between (B157, a street round: a guest's "That",
     said 160 ms after the host's "year?" ended, timed 120 ms into it and 1.1 s long, so no clean place to cut between
-    the question and the answer was found, and the cuts played "year? | That sounds"). A word with no pause inside it
-    keeps its time: two voices truly over each other."""
+    the question and the answer was found, and the cuts played "year? | That sounds"). The pause is looked for from the
+    first word's start, as Whisper stretches either over it (B159: a host's "it." timed 0.84 s over its 0.4 s of sound
+    and the pause after it), and the first word then ends where the pause starts. A word with no pause inside it keeps
+    its time: two voices truly over each other."""
     if not len(db) or not words:
         return words
     g = gap_level(db) if gap is None else gap
@@ -87,14 +90,62 @@ def unlap(words: list[dict], db: np.ndarray, gap: float | None = None) -> list[d
         w, prev = out[i], out[i - 1]
         if w["start"] >= prev["end"] or w["end"] <= prev["end"]:
             continue
-        lo, hi = at(prev["end"]), at(w["end"])
+        lo, hi = at(prev["start"]), at(w["end"])
         run, last = 0, None
         for f in range(lo, hi):
             run = run + 1 if not loud[f] else 0
             if run >= PAUSE and f + 1 < hi and loud[f + 1]:
-                last = f + 1
-        if last is not None:
-            w["start"] = round(last * FRAME, 3)
+                last = (f + 1 - run, f + 1)
+        # a pause before the second word's own time is the first word's, not between them
+        if last is not None and last[1] * FRAME >= w["start"] - 0.02:
+            w["start"] = round(max(w["start"], last[1] * FRAME), 3)
+            if last[0] * FRAME > prev["start"]:
+                prev["end"] = round(min(prev["end"], last[0] * FRAME), 3)
+    return out
+
+
+TRIM = 15  # frames under the gap inside a word that are a pause, not the word: 150 ms
+SPILL = 12  # frames of the next word's sound a word may be timed over past such a pause: 120 ms
+
+
+def trim(words: list[dict], db: np.ndarray, gap: float | None = None) -> list[dict]:
+    """words [{text, start, end}] (s), each one Whisper ran over a pause (TRIM or more under the gap) ending where its
+    sound does: Whisper stretches a word to the next one's start, so the pause after it is
+    inside a word and no cut takes it out (B159, a street round: "like," timed 0.68 s over its 0.1 s of sound and the
+    0.5 s after it, and the cut played that pause). A word timed into the next one's first sound (SPILL at most, the
+    next word starting where it ends) gives that sound to the next word. Shorter quiet in a word (a stop's closure, a
+    soft "f") is the word's, and so is the quiet before a word's sound: a word said softly sits under the gap level as a
+    pause does (a guest's "a lot" off the mic, 6-8 dB under it, as quiet as the pauses), so a start is never trimmed.
+    edges() then widens what's left onto the gap, as for any word."""
+    if not len(db) or not words:
+        return words
+    g = gap_level(db) if gap is None else gap
+    loud = db >= g
+    n = len(db)
+    at = lambda t: min(n, max(0, int(round(t / FRAME))))
+    out = [dict(w) for w in words]
+    for i, w in enumerate(out):
+        a, b = at(w["start"]), at(w["end"])
+        if not any(loud[a:b]):
+            continue
+        runs, r0 = [], None
+        for f in range(a, b + 1):
+            q = f < b and not loud[f]
+            if q and r0 is None:
+                r0 = f
+            elif not q and r0 is not None:
+                if f - r0 >= TRIM:
+                    runs.append((r0, f))
+                r0 = None
+        if not runs:
+            continue
+        nxt = out[i + 1] if i + 1 < len(out) else None
+        last = runs[-1]
+        meets = nxt is not None and abs(nxt["start"] - w["end"]) <= 0.02
+        if last[0] > a and (last[1] == b or (meets and b - last[1] <= SPILL)):
+            w["end"] = round(last[0] * FRAME, 3)
+            if last[1] < b and nxt is not None:
+                nxt["start"] = round(last[1] * FRAME, 3)
     return out
 
 
@@ -133,4 +184,4 @@ def widen(mp3: bytes, words: list[dict]) -> list[dict]:
     the pause between them, and each widened onto the gaps around its sound"""
     db = levels(pcm(mp3), 16000)
     words = unlap(words, db)
-    return edges(heard(words, db), db)
+    return edges(trim(heard(words, db), db), db)

@@ -73,6 +73,25 @@ ok(1.50 <= met[1]["start"] <= 1.58, f"a word timed over the one before it starts
 ok(met[3]["start"] == 2.30, "two words said over each other, no pause between, keep their times")
 ok(met[0] == {"text": "year?", "start": 1.00, "end": 1.20}, "the word before is left as it is")
 
+# a word stretched over a pause (B159): "like," sounding 1.00-1.20 timed to 1.70, then "notifications" from 1.70; a
+# word with only 100 ms of quiet at its end keeps it; and the host's "it." (sound 2.20-2.50) timed to 2.91, over the
+# pause and into "So," (sound 2.84-3.03, timed from 2.83)
+z = rng.normal(0, 0.002, int(RATE * 4.0))
+for a, b in [(1.00, 1.20), (1.70, 2.00), (2.20, 2.50), (2.84, 3.03), (3.30, 3.50), (3.65, 3.90)]:
+    z[int(a * RATE) : int(b * RATE)] += rng.normal(0, 0.2, int(b * RATE) - int(a * RATE))
+zdb = fw.levels(np.clip(z, -1, 1).astype(np.float32), RATE)
+st = fw.trim([{"text": "like,", "start": 1.00, "end": 1.70}, {"text": "soft", "start": 3.30, "end": 3.60}], zdb)
+ok(1.19 <= st[0]["end"] <= 1.22, f"a word timed over the pause after its sound ends where its sound does ({st[0]['end']})")
+ok(st[1]["end"] == 3.60, "a word with a short quiet at its end (100 ms) keeps it")
+wz = fw.edges(fw.trim([{"text": "like,", "start": 1.00, "end": 1.70}, {"text": "notifications", "start": 1.70, "end": 2.00}], zdb), zdb)
+ok(wz[1]["start"] - wz[0]["end"] >= 0.4, f"then the pause is between the words, for a cut to take out ({wz[0]['end']}-{wz[1]['start']})")
+spill = fw.trim([{"text": "like,", "start": 1.00, "end": 1.80}, {"text": "notifications", "start": 1.80, "end": 2.00}], zdb)
+ok(spill[0]["end"] <= 1.22 and 1.68 <= spill[1]["start"] <= 1.72, f"a word timed into the next one's first sound gives it that sound ({spill[0]['end']}, {spill[1]['start']})")
+own = fw.trim([{"text": "lot.", "start": 2.20, "end": 2.80}], zdb)
+ok(own[0]["start"] == 2.20, "a word's own short sound before a pause stays the word's")
+it = fw.unlap([{"text": "it.", "start": 2.20, "end": 2.91}, {"text": "So,", "start": 2.83, "end": 3.03}], zdb)
+ok(it[0]["end"] <= 2.52 and 2.82 <= it[1]["start"] <= 2.86, f"a word stretched over the pause into the next ends at the pause ({it[0]['end']}, {it[1]['start']})")
+
 with tempfile.TemporaryDirectory() as d:
     wav, mp3 = os.path.join(d, "s.wav"), os.path.join(d, "s.mp3")
     pcm16 = (x * 32767).astype("<i2").tobytes()

@@ -32,7 +32,7 @@ Feature: one check (12-04, Shane: "fix how every agent checks its work ... all t
   Scenario: CK2 only real faults, one line a rule
     Given a cut
     Then it is held to: a word clipped or missing, or a line cut off while its speaker runs on (words, sound), a face cut by the frame edge (frames), text over a face,
-      a sign or the app's buttons (place, floor), captions over talking (captions), the brief's must-say, never-say and
+      a sign, the app's buttons or the edit's other text, word spans drawn run together (place, floor), captions over talking (captions), the brief's must-say, never-say and
       CTA (say, never, cta), its size, length and name (shape, sizes, naming), the brief's count and open items, dead air
       in the hook or between words and a hard audio jump at a join (hook, airgaps), and what the render itself found
       (render)

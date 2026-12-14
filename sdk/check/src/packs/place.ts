@@ -189,20 +189,34 @@ export function places(ks: Cost[], w: number, h: number, size: [number, number],
   return picked
 }
 
-export type Finding = { level: "error" | "warn"; kind: "text-over" | "text-on-text"; at: number | null; until?: number; says: string }
+export type Finding = { level: "error" | "warn"; kind: "text-over" | "text-on-text" | "words-touching"; at: number | null; until?: number; says: string }
 
 /** two of the edit's texts whose ink overlaps by this share of the smaller one are drawn over each other */
 const ON_TEXT = 0.15
+/** two words set in boxes of their own nearer than this share of their type size read as one (a word space is about a
+ *  quarter of it) */
+const APART = 0.15
 
 /** the edit's own texts drawn over each other on a frame (sampled `rate` a second), from the manifest's ink: a caption
  *  over a hook, a card over a caption (12-14, Shane on a street round's "terrible overlays": a hook card and the
- *  captions stacked on one another). One finding a pair, an error: neither can be read */
+ *  captions stacked on one another). One finding a pair, an error: neither can be read. And word spans set nearer than a
+ *  word space as drawn (the manifest's `apart`), one finding for them all, an error: they read as one word */
 export function textOnText(manifest: Manifest | null, rate: number): Finding[] {
   const fps = Number(manifest?.fps) || 30
   const pairs = new Map<string, { at: number; until: number; a: string; b: string }>()
+  const touching = new Map<string, { at: number; until: number }>()
   for (const fr of manifest?.frames ?? []) {
     const t0 = Number(fr.frame ?? 0) / fps
     if (Math.abs(Math.round(t0 * rate) / rate - t0) > 0.5 / fps) continue
+    // a line of word spans whose words come nearer than a word space as drawn (the manifest's `apart`): 12-14, a street
+    // round's captions read "yourdog's" and "What'sher", the word being said scaled up into the space beside it
+    for (const t of fr.text ?? []) {
+      const text = String(t.text ?? "").trim()
+      if (!text || (t.opacity ?? 1) <= 0.3 || t.apart === undefined || t.apart >= APART * (t.size ?? 48)) continue
+      const was = touching.get(text)
+      if (was) was.until = t0
+      else touching.set(text, { at: t0, until: t0 })
+    }
     // data-allow-overlap marks words meant to sit on something (a label on a part, a word on its own card)
     const ts: { text: string; ink: number[] }[] = []
     for (const t of fr.text ?? []) {
@@ -222,11 +236,16 @@ export function textOnText(manifest: Manifest | null, rate: number): Finding[] {
         else pairs.set(`${x}|${y}`, { at: t0, until: t0, a: x, b: y })
       }
   }
-  return [...pairs.values()]
-    .map(({ at, until, a, b }): Finding => {
-      const when = until - at >= 0.5 ? `from ${at.toFixed(1)} s to ${until.toFixed(1)} s` : `at ${at.toFixed(1)} s`
-      return { level: "error", kind: "text-on-text", at, until, says: `“${quote(a, 40)}” and “${quote(b, 40)}” are drawn over each other ${when}: neither can be read. Give each its own place, or show one after the other` }
-    })
+  const when = (at: number, until: number) => (until - at >= 0.5 ? `from ${at.toFixed(1)} s to ${until.toFixed(1)} s` : `at ${at.toFixed(1)} s`)
+  return [
+    ...[...pairs.values()].map(({ at, until, a, b }): Finding => ({ level: "error", kind: "text-on-text", at, until, says: `“${quote(a, 40)}” and “${quote(b, 40)}” are drawn over each other ${when(at, until)}: neither can be read. Give each its own place, or show one after the other` })),
+    // one finding for them all: a caption's every group is one text of its own
+    ...(touching.size ? [[...touching]].map((ts): Finding => {
+      const at = Math.min(...ts.map(([, t]) => t.at))
+      const said = ts.slice(0, 3).map(([text, t]) => `“${quote(text, 40)}” ${when(t.at, t.until)}`).join(", ")
+      return { level: "error", kind: "words-touching", at, says: `Words run together, nearer than a word space as they're drawn, in ${ts.length} text${ts.length > 1 ? "s" : ""}: ${said}${ts.length > 3 ? ", …" : ""}. Keep a word space between word spans, scaled or not: a word scaled up as it's said grows into the space beside it` }
+    }) : []),
+  ]
     .sort((p, q) => (p.at ?? 0) - (q.at ?? 0))
 }
 

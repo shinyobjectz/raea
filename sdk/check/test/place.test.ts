@@ -115,3 +115,15 @@ test("the edit's own texts drawn over each other are an error, one a pair; lines
   assert.match(f[0].says, /“Asking strangers .*” and “interview you,” are drawn over each other from 0\.0 s to 1\.2 s/)
   assert.deepEqual(textOnText({ ...m, frames: m.frames.map((fr) => ({ ...fr, text: [{ ...hook, allowOverlap: true }, cap] })) }, 5), [])
 })
+
+test("word spans nearer than a word space as drawn are one error for every text; a word space apart is not", () => {
+  // 12-14, a street round's captions: 72 px word spans 16 px apart, the word being said scaled into the gap
+  const cap = (text: string, apart: number) => ({ text, ink: [200, 1400, 600, 76], size: 72, apart })
+  const frames = [0, 6, 12, 18].map((n, i) => ({ frame: n, text: [i < 2 ? cap("your dog's best", 3) : cap("What's her name?", -2)] }))
+  const f = textOnText({ fps: 30, width: 1080, height: 1920, frames }, 5)
+  assert.equal(f.length, 1, JSON.stringify(f))
+  assert.equal(f[0].kind, "words-touching")
+  assert.equal(f[0].level, "error")
+  assert.match(f[0].says, /in 2 texts: “your dog's best” at 0\.0 s, “What's her name\?” at 0\.4 s\./)
+  assert.deepEqual(textOnText({ fps: 30, width: 1080, height: 1920, frames: frames.map((fr) => ({ ...fr, text: [cap("plain words apart", 16)] })) }, 5), [])
+})

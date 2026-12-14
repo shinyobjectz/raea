@@ -18,6 +18,7 @@ use raea_sys_page::{Docs, Page, PageImage}; use crate::PagePlugin;
 
 mod read;
 mod manifest;
+mod words;
 mod place;
 
 type R<T> = Result<T, String>;

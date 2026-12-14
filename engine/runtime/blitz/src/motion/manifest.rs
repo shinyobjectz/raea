@@ -1,6 +1,7 @@
 //! The render manifest's videos, text and pictures (render.json, `raea render --manifest`), as the page laid them out.
 
 use super::*;
+use super::words::{apart, run_text};
 
 impl BlitzPage {
     /// The render manifest's videos and text, as laid out (raea check's clipped, safe-area and reading rules read it):
@@ -171,6 +172,25 @@ impl BlitzPage {
             }
             if drawn.iter().any(|i| *i != color) {
                 t["inks"] = json!(drawn);
+            }
+            // how near two words set in boxes of their own (a caption's word spans) come on one line, as drawn: a word
+            // scaled up as it's said grows into the space beside it, and spans with no space between run together, though
+            // `text` joins them with one (raea check's words-touching, sdk/check place.ts). Spans of one letter are a
+            // word set a letter a span, close on purpose.
+            let mut boxes: Vec<[f64; 4]> = Vec::new();
+            let mut seen: Vec<blitz_dom::NodeId> = Vec::new();
+            for &(p, letters) in &sets {
+                if p == owner || letters < 2 || seen.contains(&p) {
+                    continue;
+                }
+                seen.push(p);
+                match doc.inline_fragment_rects(p) {
+                    Some(fs) => boxes.extend(fs.filter(|f| f.width > 0.0 && f.height > 0.0).map(|f| [f.x, f.y, f.width, f.height])),
+                    None => boxes.extend(rect(p).map(|f| [f.x, f.y, f.width, f.height])),
+                }
+            }
+            if let Some(a) = apart(&boxes) {
+                t["apart"] = json!(r(a));
             }
             // where the letters are across the lines (each line's offset is its alignment's), as a box of its own: a
             // centred line in a full-width box is tested by this, not the box (raea check's safe-area rule, #89)
@@ -437,31 +457,4 @@ fn css(c: style::color::AbsoluteColor) -> String {
     let c = c.to_color_space(style::color::ColorSpace::Srgb);
     let [cr, cg, cb] = [c.components.0, c.components.1, c.components.2].map(|v| (v.clamp(0.0, 1.0) * 255.0).round());
     if c.alpha >= 1.0 { format!("rgb({cr}, {cg}, {cb})") } else { format!("rgba({cr}, {cg}, {cb}, {})", (c.alpha * 1000.0).round() / 1000.0) }
-}
-
-/// A run's words from its text nodes, in order: joined by a space, as caption words set one a span are; or, when every
-/// one is a single letter (a word revealed letter by letter, its spaces spans of their own), as the letters read
-/// ("49 BC", not "4 9 B C"). None when the run is only white space.
-fn run_text(pieces: &[String]) -> Option<String> {
-    let words: Vec<&str> = pieces.iter().map(|p| p.trim()).filter(|p| !p.is_empty()).collect();
-    if words.is_empty() {
-        return None;
-    }
-    if words.iter().all(|w| w.chars().count() == 1) {
-        return Some(pieces.concat().split_whitespace().collect::<Vec<_>>().join(" "));
-    }
-    Some(words.join(" "))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::run_text;
-
-    #[test]
-    fn letters_set_one_a_span_read_as_their_words() {
-        let s = |v: &[&str]| v.iter().map(|p| p.to_string()).collect::<Vec<_>>();
-        assert_eq!(run_text(&s(&["4", "9", " ", "B", "C"])).as_deref(), Some("49 BC"));
-        assert_eq!(run_text(&s(&["won", "a", "civil war,"])).as_deref(), Some("won a civil war,"), "word spans keep a space between");
-        assert_eq!(run_text(&s(&[" ", "\n"])), None);
-    }
 }

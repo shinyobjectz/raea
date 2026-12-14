@@ -1,16 +1,5 @@
 {
   "type": "object",
-  "required": [
-    "summary",
-    "audience",
-    "voice",
-    "products",
-    "claims",
-    "rules",
-    "working",
-    "captions",
-    "themes"
-  ],
   "properties": {
     "summary": {
       "type": "string",

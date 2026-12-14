@@ -426,6 +426,7 @@ export const PROMPTS = {
   "err.claude.claude_token_sk_ant": {"version": "err.claude.claude_token_sk_ant@23055333da46", "text": "that isn't a Claude token (sk-ant-oat01-…, from claude setup-token), an Anthropic API key (sk-ant-api03-…), a Gemini API key (AIza…) or an OpenAI API key (sk-…)"},
   "err.claude.keys_stored_here_worker": {"version": "err.claude.keys_stored_here_worker@942ca544966f", "text": "keys can't be stored here: the Worker needs CLOUD_SEAL_KEY"},
   "err.claude.theres_no_agent_box": {"version": "err.claude.theres_no_agent_box@e27415e8f633", "text": "there's no agent box to sign in on"},
+  "err.claude.device_code_sign_in_off": {"version": "err.claude.device_code_sign_in_off@0794cf50defe", "text": "ChatGPT refused the sign-in: device code sign-in is off for this ChatGPT account. Turn it on in ChatGPT's Security settings ({{url}}), then start the sign-in again"},
   "err.cli.app.app_didnt_answer": {"version": "err.cli.app.app_didnt_answer@7478aed43b84", "text": "the raea app at {{at}} didn't answer: {{said}}"},
   "err.cli.app.question_needs_app_isnt": {"version": "err.cli.app.question_needs_app_isnt@40b061ae384b", "text": "a question needs the raea app, and it isn't on {{computer}} (raea.io)"},
   "err.cli.app.app_didnt_start_no": {"version": "err.cli.app.app_didnt_start_no@0bfc19f00d70", "text": "the raea app didn't start (no ~/.raea/app-host.json after a minute); open {{app}} and show it again"},
@@ -2681,7 +2682,7 @@ export const PROMPTS = {
 };
 
 /** a hash over every key's version: the registry's words, in one name a run can record */
-export const BUNDLE = "1b2cddfc53b9";
+export const BUNDLE = "3cf22e7ee077";
 
 /** KEY's text with each {{var}} filled from VARS */
 export function say(key, ...vars) {

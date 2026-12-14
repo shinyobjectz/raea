@@ -15,6 +15,8 @@ name = "raea-page-host"
 path = "src/main.rs"
 
 [dependencies]
+# the BRP client its MCP tools call the app through (brp.rs)
+raea-io-net = { path = "../../engine/io/net" }
 raea-io-trace = { path = "../../engine/io/trace" }
 # the MCP server's instructions and its tools' descriptions, keys of the prompt registry (zoo/prompts/tool.page_host.md)
 raea-zoo-prompts = { path = "../../zoo/prompts/rs" }

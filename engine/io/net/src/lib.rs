@@ -1,8 +1,10 @@
 //! What a URL names, read, for every crate that reads one: a `data:` URL decoded in memory, an HTTP(S) request
 //! (`http`: the page's net.fetch, the request a policy-checked fetch makes each hop, and raea's own calls and downloads), a WebSocket on its own thread
-//! (`ws`), and raea's URL cache (`cache`: an http(s) URL fetched once into ~/Library/Caches/raea). The page's net.* host
+//! (`ws`), a Bevy Remote Protocol call on loopback (`brp`: the page host's), and raea's URL cache (`cache`: an http(s) URL fetched once into ~/Library/Caches/raea). The page's net.* host
 //! calls over them (fetch, WebSockets, storage) are raea-io-host's `calls`.
 
+#[cfg(not(target_arch = "wasm32"))]
+pub mod brp;
 pub mod cache;
 pub mod http;
 #[cfg(feature = "ws")]

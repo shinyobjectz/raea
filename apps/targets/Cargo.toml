@@ -10,6 +10,8 @@ description = "An app on the web target (Blitz on Bevy), its window read from it
 raea-zoo-prompts = { path = "../../zoo/prompts/rs" }
 dunce = "1"
 serde_json = "1"
+# the BRP client raea app check calls the page host through (src/brp.rs)
+raea-io-net = { path = "../../engine/io/net" }
 # the page host's frames over BRP
 base64 = "0.22"
 # raea's home: the SDK the web bundle resolves from, and the checkout's built hosts

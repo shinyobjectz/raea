@@ -76,7 +76,7 @@ pub fn context(project: Option<&str>) -> R<String> {
     let dir = brief_path.parent().unwrap_or(Path::new(".")).to_path_buf();
     let taste_dir = raea_app_direction::check::taste_dir();
     // a cheap doctor (file reads and git config): CONTEXT_STALE when this project or the agent's skill is from another raea
-    let stale = raea_app_workspace::doctor::findings(&dir, &tools::agent_skills::agents(), &skill::version());
+    let stale = raea_io_workspace::doctor::findings(&dir, &tools::agent_skills::agents(), &skill::version());
     let stale = match stale.first() {
         Some(f) => format!("CONTEXT_STALE  raea doctor finds {} thing(s), first: {} (raea doctor --fix)\n\n", stale.len(), f.says),
         None => String::new(),
@@ -94,8 +94,8 @@ pub fn next(args: &[String]) -> R<String> {
     let brief_path = brief_at(args.first().map(String::as_str).unwrap_or("."))?;
     let l = spec::load_brief_ts(&brief_path)?;
     let dir = brief_path.parent().unwrap_or(Path::new(".")).to_path_buf();
-    let stale = raea_app_workspace::doctor::findings(&dir, &tools::agent_skills::agents(), &skill::version()).len();
-    Ok(raea_app_workspace::next::text(&dir, &raea_app_workspace::next::Brief { needs: l.missing, modes: l.modes }, stale))
+    let stale = raea_io_workspace::doctor::findings(&dir, &tools::agent_skills::agents(), &skill::version()).len();
+    Ok(raea_io_workspace::next::text(&dir, &raea_io_workspace::next::Brief { needs: l.missing, modes: l.modes }, stale))
 }
 
 /// The brief.ts for a folder anywhere inside a project, or the file named.
@@ -139,17 +139,17 @@ fn context_body(out: &mut String, dir: &Path, taste_dir: Option<PathBuf>, modes:
         None => section("TASTE".into(), "(no taste yet: ~/.raea/taste/taste.ts holds the person's standing corrections)".into()),
     }
     // the workspace's house rules, which every project in it follows
-    if let Some((p, text)) = raea_app_workspace::up(&dir, ".raea/workspace").and_then(|ws| spec::taste_file(&ws, "taste")) {
+    if let Some((p, text)) = raea_io_workspace::up(&dir, ".raea/workspace").and_then(|ws| spec::taste_file(&ws, "taste")) {
         section(format!("WORKSPACE TASTE {}", p.display()), text);
     }
     // the project's own rules, which raea check holds beside the person's and the workspace's (DR4)
-    if raea_app_workspace::up(dir, ".raea/workspace").as_deref() != Some(dir)
+    if raea_io_workspace::up(dir, ".raea/workspace").as_deref() != Some(dir)
         && let Some((p, text)) = spec::taste_file(dir, "taste")
     {
         section(format!("PROJECT TASTE {}", p.display()), text);
     }
     // the project's compositions and components as raea reads them
-    for (name, text) in raea_app_workspace::context(dir) {
+    for (name, text) in raea_io_workspace::context(dir) {
         section(name, text);
     }
     section(format!("BRIEF {}", brief_path.display()), brief.clone());

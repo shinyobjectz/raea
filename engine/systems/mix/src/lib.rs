@@ -54,7 +54,7 @@ pub struct Sound {
 pub struct ToneCue {
     pub graph: Option<String>,
     pub evs: Vec<serde_json::Value>,
-    /// the frame's own samples from a graph stepped beside the game (raea-seedling: bevy_seedling's), exactly the
+    /// the frame's own samples from a graph stepped beside the game (raea-sys-seedling: bevy_seedling's), exactly the
     /// frame's span of the timeline; a voice of the core from the frame's sample
     pub pcm: Option<std::sync::Arc<raea_io_media::Audio>>,
     /// the frame's speech (raea/speech: lines said by Pocket TTS), exactly the frame's span of the timeline at

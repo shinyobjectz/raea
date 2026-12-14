@@ -351,7 +351,7 @@ impl AudioNode for MasterNode {
 }
 
 impl MasterNode {
-    /// The master's processor at `rate` (for a node type that wraps this one: raea-seedling's CoreLimiter).
+    /// The master's processor at `rate` (for a node type that wraps this one: raea-sys-seedling's CoreLimiter).
     pub fn processor(&self, rate: f64) -> impl AudioNodeProcessor + use<> {
         MasterProc { lim: Limiter::new(), rate, tap: self.tap.clone(), mute: self.mute, bypass: false }
     }

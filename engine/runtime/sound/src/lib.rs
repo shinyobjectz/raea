@@ -98,7 +98,7 @@ pub fn tone_of(world: &mut bevy::prelude::World, dir: &Path, media_path: impl Fn
 }
 
 /// Frame `f`'s Tone (`tone_of`) and, when the page has `<Seedling>`s (raea/seedling), the frame's samples from
-/// bevy_seedling's graph stepped beside the game (raea-seedling: the same samples in a render and a play), as the cue's
+/// bevy_seedling's graph stepped beside the game (raea-sys-seedling: the same samples in a render and a play), as the cue's
 /// `pcm`: a voice of the core from the frame's sample.
 pub fn tone_at(world: &mut bevy::prelude::World, f: i64, fps: f64, dir: &Path, media_path: impl Fn(&Path, &str) -> PathBuf, make: bool) -> raea_sys_mix::ToneCue {
     let t0 = std::time::Instant::now();
@@ -123,11 +123,11 @@ pub fn tone_at(world: &mut bevy::prelude::World, f: i64, fps: f64, dir: &Path, m
     {
         if !plays.is_empty() || world.get_non_send::<SeedlingHost>().is_some() {
             if world.get_non_send::<SeedlingHost>().is_none() {
-                world.insert_non_send(SeedlingHost(raea_seedling::Host::new(fps)));
+                world.insert_non_send(SeedlingHost(raea_sys_seedling::Host::new(fps)));
             }
             let mut h = world.non_send_mut::<SeedlingHost>();
             if (h.0.fps - fps).abs() > 1e-9 {
-                h.0 = raea_seedling::Host::new(fps);
+                h.0 = raea_sys_seedling::Host::new(fps);
             }
             if let Some((eye, look, up)) = ears {
                 h.0.listen(eye, look, up);
@@ -164,9 +164,9 @@ pub fn warm_seedling(world: &mut bevy::prelude::World, fps: f64, js: &Path, dir:
                 }
             }
         }
-        raea_seedling::prefetch(files);
+        raea_sys_seedling::prefetch(files);
         let plays = seedling_plays(world, dir, &raea_runtime_react::scene::media_path, false);
-        let mut h = raea_seedling::Host::new(fps);
+        let mut h = raea_sys_seedling::Host::new(fps);
         h.preload(&plays);
         world.insert_non_send(SeedlingHost(h));
     }
@@ -176,12 +176,12 @@ pub fn warm_seedling(world: &mut bevy::prelude::World, fps: f64, js: &Path, dir:
 
 /// The game's seedling graph, beside its world.
 #[cfg(feature = "seedling")]
-struct SeedlingHost(raea_seedling::Host);
+struct SeedlingHost(raea_sys_seedling::Host);
 
 /// The `<Seedling>`s on the page this frame (`<audio data-seedling>`), their sources resolved.
 #[cfg(feature = "seedling")]
-fn seedling_plays(world: &mut bevy::prelude::World, dir: &Path, media_path: &impl Fn(&Path, &str) -> PathBuf, make: bool) -> Vec<raea_seedling::Play> {
-    let mut out: Vec<raea_seedling::Play> = Vec::new();
+fn seedling_plays(world: &mut bevy::prelude::World, dir: &Path, media_path: &impl Fn(&Path, &str) -> PathBuf, make: bool) -> Vec<raea_sys_seedling::Play> {
+    let mut out: Vec<raea_sys_seedling::Play> = Vec::new();
     raea_runtime_react::scene::with_kinds(world, |world, q| for (k, p, _) in q.0.iter(world) {
         if k.0 != "audio" {
             continue;
@@ -208,8 +208,8 @@ fn seedling_plays(world: &mut bevy::prelude::World, dir: &Path, media_path: &imp
         let src = file.display().to_string();
         let src = src.as_str();
         let num = |k: &str, d: f64| spec.get(k).and_then(|v| v.as_f64()).unwrap_or(d);
-        let fx = spec.get("fx").and_then(|v| v.as_array()).map(|a| a.iter().filter_map(|x| Some(raea_seedling::ToneFx::new(x.get("kind")?.as_str()?, x.get("options").cloned().unwrap_or(Value::Null)))).collect()).unwrap_or_default();
-        out.push(raea_seedling::Play {
+        let fx = spec.get("fx").and_then(|v| v.as_array()).map(|a| a.iter().filter_map(|x| Some(raea_sys_seedling::ToneFx::new(x.get("kind")?.as_str()?, x.get("options").cloned().unwrap_or(Value::Null)))).collect()).unwrap_or_default();
+        out.push(raea_sys_seedling::Play {
             key: spec.get("key").and_then(|v| v.as_str()).unwrap_or(src).to_string(),
             file: file.clone(),
             volume: num("volume", 1.0) as f32,

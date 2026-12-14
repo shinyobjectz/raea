@@ -4,7 +4,7 @@
 //!   .tsx's default export with none that no other file imports, registered for it under its file's name (versions
 //!   NAME-vN.tsx are one composition), sized from its newest render's manifest when it has one;
 //! - a component is a .tsx a composition imports, directly or through another.
-//! What isn't connected is linted (lint.rs), each with its file and line and the fix. raea-app-workspace (this crate) runs `scan`
+//! What isn't connected is linted (lint.rs), each with its file and line and the fix. raea-io-workspace (this crate) runs `scan`
 //! for `raea project scan`, `raea doctor`, `raea goal next` and `raea context`.
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};

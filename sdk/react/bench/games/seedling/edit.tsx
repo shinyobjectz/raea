@@ -1,5 +1,5 @@
 // PONG on bevy_seedling: sdk/react/bench/games/pong with every sound played by seedling on the one mixer core
-// (raea/seedling, raea-seedling), the hall's room tone looping through raea's Freeverb as a seedling node. Its
+// (raea/seedling, raea-sys-seedling), the hall's room tone looping through raea's Freeverb as a seedling node. Its
 // render's bounce and a play's tap must be the same samples, and its frames the same pixels (sdk/react/bench/games/audio.sh,
 // replay.sh). Its court is pong's view (pong/view.tsx).
 import {

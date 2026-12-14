@@ -9,7 +9,7 @@ pub const USAGE: &str = "raea skill [NAME] [--reference cli|feed|files|sdk] | ra
 /// `raea doctor [--fix] [DIR]`: what doesn't match this raea, an agent's skill reinstalled by --fix.
 pub fn doctor(args: &[String]) -> R<String> {
     let again = |agent: &str| install(&["install".into(), "--agent".into(), agent.into(), "--no-mcp".into()]);
-    raea_app_workspace::doctor::doctor(args, &tools::agent_skills::agents(), &version(), &again)
+    raea_io_workspace::doctor::doctor(args, &tools::agent_skills::agents(), &version(), &again)
 }
 
 /// This raea's version: the release's (share/raea/VERSION), or the crate's for a build from a checkout.

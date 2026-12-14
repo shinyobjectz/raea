@@ -1,6 +1,6 @@
 // raea/seedling: a game's samples played by bevy_seedling on raea's one mixer core.
 // While a <Seedling> is on the page its sample plays, from the frame it first shows, in seedling's graph stepped beside
-// the game (raea-seedling): a player per element, with its effects (raea's Tone effects as seedling nodes) in its chain.
+// the game (raea-sys-seedling): a player per element, with its effects (raea's Tone effects as seedling nodes) in its chain.
 // Gone from the page, its player stops. A render and a play of the game hear the same samples.
 //
 //   {hit && <Seedling src={staticFile("hit.wav")} id={`hit-${hits}`} volume={0.8} />}

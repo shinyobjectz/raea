@@ -1,4 +1,4 @@
-id: "raea-app-shell"
+id: "raea-app"
 language: "rust"
 layer: "library"
 tags: [apps, base, public]

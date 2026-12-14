@@ -1,4 +1,4 @@
-id: "raea-app-workspace"
+id: "raea-io-workspace"
 language: "rust"
 layer: "library"
 tags: [io, brick, public]

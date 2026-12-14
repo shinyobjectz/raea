@@ -8,6 +8,20 @@ command -v moon >/dev/null || { echo "layers: moon isn't installed: install prot
 missing=$(git ls-files --cached --others --exclude-standard -- '*Cargo.toml' '*package.json' ':!vendor/*' ':!*/vendor/*' ':!skills/*' \
   | grep -v node_modules | grep -vxE 'Cargo.toml|package.json' | while read -r f; do [ -f "$f" ] && [ ! -f "$(dirname "$f")/moon.yml" ] && echo "  $f"; done)
 [ -z "$missing" ] || { echo "layers: no moon.yml beside these, so moon can't hold them to a layer:"; echo "$missing"; exit 1; }
+# a crate's name says where it lives (docs/system/map.md, "Crate names"), its moon id the same; owed: not yet renamed (B126)
+python3 - $(git ls-files -- '*Cargo.toml' ':!vendor/*' ':!*/vendor/*' ':!Cargo.toml') <<'PY' || exit 1
+import re, sys
+owed, ships, bad = "raea-cli raea-bevy-plugins raea-bench-swatch raea-page raea-app-check raea-light raea-app-media raea-native raea-render raea-render-plugins raea-render-raytrace rtools wsx raea-app-capcut raea-sys-body raea-app-motion raea-runtime-wear raea-app-forma raea-app-layers raea-app-playable bevy-glsl raea-bevy-parity raea-dual-bench raea-lightbench raea-notice-bench raea-perceive raea-sdk-props raea-skillcheck raea-prompts".split(), open("tools/release.sh").read() + open("tools/release-web.sh").read(), []
+for f in sys.argv[1:]:
+    d, t = f.rsplit("/", 1)[0], open(f).read(); top, *rest = d.split("/")
+    top, *rest = rest if top == "engine" else [rest[0]] + [p for p in rest[2:] if p != rest[0]] if top == "integrations" else [top] + rest
+    want = "-".join(["raea", {"systems": "sys", "apps": "app", "tools": "tool"}.get(top, top)] + rest[:len(rest) - (rest[-1:] == ["rs"])])
+    name, bins = re.search(r'^\[package\][^\[]*?^name = "([^"]+)"', t, re.M | re.S)[1], re.findall(r'^\[\[bin\]\][^\[]*?^name = "([^"]+)"', t, re.M | re.S)
+    ship = top == "apps" and (name in bins or re.search(r"(?<!\w)(lib)?%s\.(dylib|so|dll|js)\b" % name.replace("-", "_"), ships))  # what the release ships
+    bad += [f"  {f}: {name}, not {want}"] * (name != want and not ship and name not in owed)
+    bad += [f"  {d}/moon.yml: its id isn't {name}"] * (re.search(r'^id: "?([^"\n]+)', open(d + "/moon.yml").read(), re.M)[1] != name)
+bad and sys.exit('layers: a crate is named for where it lives (docs/system/map.md, "Crate names"):\n' + "\n".join(bad))
+PY
 graph=$(moon project-graph --json 2>&1) || { echo "$graph" | grep -v '^\s*$' | head -20; exit 1; }
 echo "$graph" | python3 -c '
 import json, os, re, subprocess, sys

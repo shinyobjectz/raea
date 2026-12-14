@@ -29,7 +29,7 @@ raea-io-home = { path = "../../engine/io/home" }
 # the schemas of what an agent writes (brief.ts, script.ts, taste.ts, plan.ts): raea context reads specs against them
 raea-core-facts = { path = "../../engine/core/facts" }
 # `raea workspace` and `raea project`
-raea-app-workspace = { path = "../../engine/io/workspace" }
+raea-io-workspace = { path = "../../engine/io/workspace" }
 # raea-runtime-react's defaults
 raea-runtime-react = { path = "../../engine/runtime/react", default-features = false, features = ["h264", "av1", "scripts", "modules", "network", "ml"] }
 # `raea make wear bake`: raea/wear's bake from a shell (integrations/character/specs/wear.feature WR4)

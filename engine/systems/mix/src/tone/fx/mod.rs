@@ -48,7 +48,7 @@ impl AudioNode for FxNode {
 }
 
 impl FxNode {
-    /// The node's processor at `rate` (for a node type that wraps this one: bevy_seedling's, raea-seedling).
+    /// The node's processor at `rate` (for a node type that wraps this one: bevy_seedling's, raea-sys-seedling).
     pub fn processor(&self, rate: f64) -> impl AudioNodeProcessor + use<> {
         let mut fx = Fx::new(&self.kind, &self.params, rate, self.origin, self.muted);
         if let Some(ir) = &self.ir {

@@ -83,6 +83,34 @@ Each top folder holds one kind of thing. `tools/layers.sh` fails a project whose
 | `examples/` | small projects that show one feature each | anything raea itself imports (B112: the app host still does) |
 | `LICENSES/` | written by `tools/licenses.sh`, never by hand: the licence files of the crates.io crates the plugin catalog builds in, which the release ships; vendor/ keeps its own | a licence of raea's own |
 
+### Crate names
+
+A crate's name says where it lives: read the folder from the name, and the name from the folder. A path's slashes
+become hyphens, and the crate's moon id is its name. `tools/layers.sh` fails a crate whose name breaks the rule, but for
+the names register row B126 still owes (the renderer lane's crates, renamed in its own pass).
+
+| Folder | Name | For example |
+|---|---|---|
+| `engine/<layer>/<path>` | `raea-<layer>-<path>`, systems as `sys` | raea-core-ease, raea-sys-frame, raea-runtime-render-plugins |
+| `apps/<path>` | `raea-app-<path>`, or the name of what it ships: its binary, or the library or wasm module the release copies by name (`tools/release.sh`, `tools/release-web.sh`) | raea-app-game; raea (`apps/cli`), raea-app (`apps/app/src-tauri`), raea-page-host, raea-bundle, raea-web, raea-shape-web |
+| `integrations/<name>/<kind>/<part>` | `raea-<name>-<part>`, or `raea-<name>` when the part is the integration itself | raea-character-body, raea-forma |
+| `tools/<path>` | `raea-tool-<path>` | raea-tool-bench-notice |
+| `zoo/<path>` | `raea-zoo-<path>`, less a last `rs/` (the Rust folder of a polyglot one) | raea-zoo, raea-zoo-prompts |
+
+A folder name that two layers both use names one concept only where it says so here:
+
+- One concept in two layers, to be merged: `k` (`engine/core/k`, the kernel language and its CPU interpreter;
+  `engine/systems/k`, the same kernels on the GPU).
+- Different concepts, which the layer in the name tells apart: `media` (raea-io-media, the decoders and encoders;
+  raea-runtime-media, the `raea media` verb on them); `scene` (raea-core-scene, a composition's 3D as data;
+  raea-runtime-scene, its rows; raea-runtime-scene3d, the rows drawn with Bevy; raea-app-scene, the check's `scene`
+  source); `page` (the glossary's page row; raea-page-host is the binary that hosts one page); `bundle` (raea-bundle,
+  Rolldown as the library the release ships; raea-runtime-bundle, a composition made into one script with it);
+  `plugins` (raea-runtime-plugins, the hooks a Bevy plugin registers with; raea-runtime-bevy-plugins, the plugins a
+  project declares; raea-runtime-render-plugins, raea's own engine as a plugin group; `sdk/plugins`, their TypeScript);
+  `lightbake` (raea-sys-lightbake, the bake; raea-app-lightbake, the verb and its comparison with Cycles); `render` and
+  `web` (the engine's crate and the SDK's TypeScript package of the same name).
+
 Text a model reads lives in one managed home: a guide in `skills/`, a one-shot call in `zoo/fns`, text that ships inside
 code in the prompt registry (`zoo/prompts/`, named by key through `say()` or `raea-prompts`; zoo/README.md, "Prompts").
 

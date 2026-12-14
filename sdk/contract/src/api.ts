@@ -190,7 +190,7 @@ export const API = {
     "GET /v1/libraries/:library": get(),
     "PATCH /v1/libraries/:library": json(),
     "GET /v1/libraries/:library/arrangements": list(),
-    "DELETE /v1/libraries/:library/related/:a/:b": json(),
+    "DELETE /v1/libraries/:library/related/:kind/:id": json(),
     "POST /v1/libraries/:library/sources": json(),
     "DELETE /v1/libraries/:library/sources/:source": json(),
     "POST /v1/libraries/:library/syncs/:sync/run": json(),

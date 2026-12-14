@@ -123,7 +123,7 @@ export const ROUTES = [
   ["GET","/v1/libraries/:library","libraries","json"],
   ["PATCH","/v1/libraries/:library","libraries","json"],
   ["GET","/v1/libraries/:library/arrangements","libraries","list"],
-  ["DELETE","/v1/libraries/:library/related/:a/:b","libraries","json"],
+  ["DELETE","/v1/libraries/:library/related/:kind/:id","libraries","json"],
   ["POST","/v1/libraries/:library/sources","libraries","json"],
   ["DELETE","/v1/libraries/:library/sources/:source","libraries","json"],
   ["POST","/v1/libraries/:library/syncs/:sync/run","libraries","json"],

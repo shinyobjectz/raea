@@ -1,4 +1,4 @@
-//! H.264 through openh264: decoding a mezzanine, encoding, and muxing what it encodes.
+//! H.264 through openh264: decoding a mezzanine and encoding (mux_mp4 muxes what it encodes).
 
 use super::*;
 
@@ -96,7 +96,8 @@ impl VideoEncoder for Encoder {
     }
     fn finish(self: Box<Self>, audio: Option<&Audio>) -> R<EncodeStats> {
         let n = self.samples.len();
-        mux_h264(&self.out, &self.opts, n, &mut self.samples.reader()?, audio)
+        let codec = (muxide::api::VideoCodec::H264, "h264 (openh264)");
+        mux_mp4(&self.out, &self.opts, codec, n, n, &mut self.samples.reader()?, audio)
     }
 }
 
@@ -116,72 +117,6 @@ impl Encoder {
         let k = self.samples.len();
         self.samples.put(k, &bs.to_vec(), key)
     }
-}
-
-/// `n` H.264 samples (Annex B, one per frame, display order), each read as it's muxed (`read(k, buf)` fills frame k's
-/// and says whether it's a keyframe), and the audio columns (as Opus) into an MP4.
-pub fn mux_h264(
-    out: &Path,
-    opts: &EncodeOpts,
-    n: usize,
-    read: &mut dyn FnMut(usize, &mut Vec<u8>) -> R<bool>,
-    audio: Option<&Audio>,
-) -> R<EncodeStats> {
-    let file = std::fs::File::create(&out).map_err(|e| e.to_string())?;
-    let mut b = muxide::api::MuxerBuilder::new(std::io::BufWriter::new(file))
-        .video(
-            muxide::api::VideoCodec::H264,
-            opts.width,
-            opts.height,
-            opts.fps,
-        )
-        .with_fast_start(true);
-    let packets = match audio {
-        Some(a) => Some(opus_packets(a)?),
-        None => None,
-    };
-    if let Some(a) = audio {
-        b = b.audio(
-            muxide::api::AudioCodec::Opus,
-            48000,
-            a.channels.len().clamp(1, 2) as u16,
-        );
-    }
-    let mut m = b.build().map_err(|e| format!("muxide: {e}"))?;
-    // interleave by time
-    let mut ai = 0;
-    let mut data = Vec::new();
-    for k in 0..n {
-        let key = read(k, &mut data)?;
-        let pts = k as f64 / opts.fps;
-        if let Some(p) = &packets {
-            while ai < p.len() && p[ai].0 < pts {
-                m.write_audio(p[ai].0, &p[ai].1)
-                    .map_err(|e| format!("muxide audio: {e}"))?;
-                ai += 1;
-            }
-        }
-        m.write_video(pts, &data, key)
-            .map_err(|e| format!("muxide video: {e}"))?;
-    }
-    let end = n as f64 / opts.fps;
-    if let Some(p) = &packets {
-        for (pts, d) in p[ai..].iter().filter(|x| x.0 < end) {
-            m.write_audio(*pts, d)
-                .map_err(|e| format!("muxide audio: {e}"))?;
-        }
-    }
-    m.finish().map_err(|e| format!("muxide: {e}"))?;
-    Ok(EncodeStats {
-        frames: n,
-        bytes: std::fs::metadata(&out).map(|m| m.len()).unwrap_or(0),
-        video_codec: "h264 (openh264)".into(),
-        audio_codec: if audio.is_some() {
-            "opus (libopus)".into()
-        } else {
-            String::new()
-        },
-    })
 }
 
 /// An encoder for one GOP that depends on nothing before it: fixed quantiser (fixed_qp: the rate control can't move

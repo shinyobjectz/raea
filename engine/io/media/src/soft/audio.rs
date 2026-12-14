@@ -306,6 +306,75 @@ pub fn opus_packets(a: &Audio) -> R<Vec<(f64, Vec<u8>)>> {
     Ok(out)
 }
 
+/// `n` video samples of `codec` (one per frame, display order; its name for EncodeStats beside it), each read as it's
+/// muxed (`read(k, buf)` fills frame k's and says whether it's a keyframe), and the audio columns (as Opus, up to
+/// `frames`' end) into an MP4: the soft H.264 encoder's and AV1's.
+pub fn mux_mp4(
+    out: &Path,
+    opts: &EncodeOpts,
+    codec: (muxide::api::VideoCodec, &str),
+    n: usize,
+    frames: usize,
+    read: &mut dyn FnMut(usize, &mut Vec<u8>) -> R<bool>,
+    audio: Option<&Audio>,
+) -> R<EncodeStats> {
+    let file = std::fs::File::create(out).map_err(|e| e.to_string())?;
+    let mut b = muxide::api::MuxerBuilder::new(std::io::BufWriter::new(file))
+        .video(
+            codec.0,
+            opts.width,
+            opts.height,
+            opts.fps,
+        )
+        .with_fast_start(true);
+    let packets = match audio {
+        Some(a) => Some(opus_packets(a)?),
+        None => None,
+    };
+    if let Some(a) = audio {
+        b = b.audio(
+            muxide::api::AudioCodec::Opus,
+            48000,
+            a.channels.len().clamp(1, 2) as u16,
+        );
+    }
+    let mut m = b.build().map_err(|e| format!("muxide: {e}"))?;
+    // interleave by time
+    let mut ai = 0;
+    let mut data = Vec::new();
+    for k in 0..n {
+        let key = read(k, &mut data)?;
+        let pts = k as f64 / opts.fps;
+        if let Some(p) = &packets {
+            while ai < p.len() && p[ai].0 < pts {
+                m.write_audio(p[ai].0, &p[ai].1)
+                    .map_err(|e| format!("muxide audio: {e}"))?;
+                ai += 1;
+            }
+        }
+        m.write_video(pts, &data, key)
+            .map_err(|e| format!("muxide video: {e}"))?;
+    }
+    let end = frames as f64 / opts.fps;
+    if let Some(p) = &packets {
+        for (pts, d) in p[ai..].iter().filter(|x| x.0 < end) {
+            m.write_audio(*pts, d)
+                .map_err(|e| format!("muxide audio: {e}"))?;
+        }
+    }
+    m.finish().map_err(|e| format!("muxide: {e}"))?;
+    Ok(EncodeStats {
+        frames,
+        bytes: std::fs::metadata(out).map(|m| m.len()).unwrap_or(0),
+        video_codec: codec.1.into(),
+        audio_codec: if audio.is_some() {
+            "opus (libopus)".into()
+        } else {
+            String::new()
+        },
+    })
+}
+
 
 #[cfg(test)]
 mod window_tests {

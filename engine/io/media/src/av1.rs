@@ -207,62 +207,10 @@ impl VideoEncoder for Encoder {
     fn finish(mut self: Box<Self>, audio: Option<&Audio>) -> R<EncodeStats> {
         self.ctx.flush();
         self.drain()?;
-        let file = std::fs::File::create(&self.out).map_err(|e| e.to_string())?;
-        let mut b = muxide::api::MuxerBuilder::new(std::io::BufWriter::new(file))
-            .video(
-                muxide::api::VideoCodec::Av1,
-                self.opts.width,
-                self.opts.height,
-                self.opts.fps,
-            )
-            .with_fast_start(true);
-        let packets = match audio {
-            Some(a) => Some(crate::soft::opus_packets(a)?),
-            None => None,
-        };
-        if let Some(a) = audio {
-            b = b.audio(
-                muxide::api::AudioCodec::Opus,
-                48000,
-                a.channels.len().clamp(1, 2) as u16,
-            );
-        }
-        let mut m = b.build().map_err(|e| format!("muxide: {e}"))?;
-        let mut ai = 0;
         let n = self.packets.len();
-        let mut read = self.packets.reader()?;
-        let mut data = Vec::new();
-        for k in 0..n {
-            let key = read(k, &mut data)?;
-            let pts = k as f64 / self.opts.fps;
-            if let Some(p) = &packets {
-                while ai < p.len() && p[ai].0 < pts {
-                    m.write_audio(p[ai].0, &p[ai].1)
-                        .map_err(|e| format!("muxide audio: {e}"))?;
-                    ai += 1;
-                }
-            }
-            m.write_video(pts, &data, key)
-                .map_err(|e| format!("muxide video: {e}"))?;
-        }
-        let end = self.pushed as f64 / self.opts.fps;
-        if let Some(p) = &packets {
-            for (pts, d) in p[ai..].iter().filter(|x| x.0 < end) {
-                m.write_audio(*pts, d)
-                    .map_err(|e| format!("muxide audio: {e}"))?;
-            }
-        }
-        m.finish().map_err(|e| format!("muxide: {e}"))?;
-        Ok(EncodeStats {
-            frames: self.pushed,
-            bytes: std::fs::metadata(&self.out).map(|m| m.len()).unwrap_or(0),
-            video_codec: "av1 (rav1e)".into(),
-            audio_codec: if audio.is_some() {
-                "opus (libopus)".into()
-            } else {
-                String::new()
-            },
-        })
+        let read = &mut self.packets.reader()?;
+        let codec = (muxide::api::VideoCodec::Av1, "av1 (rav1e)");
+        crate::soft::mux_mp4(&self.out, &self.opts, codec, n, self.pushed, read, audio)
     }
 }
 

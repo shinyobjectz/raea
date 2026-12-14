@@ -1,7 +1,7 @@
 // <FramePass>: a shader over the frame (skills/raea/3d/passes.md), from its source here or a file as written.
 import { assetPath, node3d, samplerSpec, shaderDefs, surfaceShader, type SamplerSpec, type ShaderDefs, type StorageValue } from "./all";
 
-/** A shader over the whole frame (raea-sys-framepass, skills/raea/3d/passes.md). Its source defines
+/** A shader over the whole frame. Its source defines
  *   fn shade(in: FullscreenVertexOutput) -> vec4<f32>
  * (or its own @fragment) and reads frame(uv), u_NAME(), tex_NAME / samp_NAME, and with `prepass` depth(uv) (metres
  * from the camera, 1e30 where nothing was drawn) and normal(uv) (world space). */

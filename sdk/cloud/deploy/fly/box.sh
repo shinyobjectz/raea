@@ -39,7 +39,12 @@ if [ -f "$DENIED" ] && grep -qxF "$ORG" "$DENIED"; then
 fi
 REGION=${RAEA_FLY_REGION:-iad}
 SIZE=${RAEA_BOX_SIZE:-performance-8x}
-VOLUME_GB=${RAEA_BOX_DISK_GB:-100}
+# A box's home starts at VOLUME_GB and Fly grows it while it fills (the mount's extend fields: past 60% full, 40 GB
+# more, up to 500), so a box pays for what its bot keeps. Measured 12-13 over 28 boxes: 19 never held more than 12 GB
+# while a footage bot's grew 40 GB in 5 minutes and filled 100 GB; Fly grew a scratch volume within seconds of the
+# mark. A volume never shrinks.
+VOLUME_GB=${RAEA_BOX_DISK_GB:-30}
+MOUNT='{"mounts":[{"volume":"home","path":"/home/raea","extend_threshold_percent":60,"add_size_gb":40,"size_gb_limit":500}]}'
 IMAGE_APP=raea-box-image
 FARM=${RAEA_FARM_ENV:-$CONF/farm.env}
 NAME=${2:-}
@@ -138,7 +143,7 @@ up)
   fly volumes list -a "$a" --json 2> /dev/null | python3 -c 'import json,sys; sys.exit(0 if any(v.get("name") == "home" and v.get("state") != "destroyed" for v in json.load(sys.stdin)) else 1)' || fly volumes create home --size "$VOLUME_GB" --region "$REGION" -a "$a" -y > /dev/null
   id=$(machine "$NAME")
   if [ -z "$id" ]; then
-    fly machine run "$image" -a "$a" -r "$REGION" --vm-size "$SIZE" -v home:/home/raea -n box \
+    fly machine run "$image" -a "$a" -r "$REGION" --vm-size "$SIZE" --machine-config "$MOUNT" -n box \
       -p 443:8080/tcp:tls:http -p 80:8080/tcp:http --autostart --autostop=off --restart on-failure --detach > /dev/null
     # a Machine made by run takes the app's secrets as it's made; from then on the box reads its settings from
     # ~/.raea-cloud.env on its volume (start.sh)

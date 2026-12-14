@@ -84,4 +84,4 @@ How 0.1.0-canary.2 and canary.3 were built and checked beyond `tools/release.sh`
   raea-web's for @raea/web) with their SHA256SUMS, attached to the GitHub release TAG: vVERSION beside the archives
   for every release (canary.1 and canary.2 got theirs by hand on 11-06, built from their own shape sources), and between releases a pre-release web-SHA on the public commit SHA
   (`gh release create web-SHA -R shinyobjectz/raea --target SHA --prerelease` first),
-  when engine/core/shape, engine/runtime/shape-web or engine/runtime/web changed (docs/r3f.feature R3F5).
+  when engine/core/shape, apps/shape-web or apps/web changed (docs/r3f.feature R3F5).

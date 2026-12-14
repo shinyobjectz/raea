@@ -1,7 +1,7 @@
 // A raea mesh's shape as a three.js BufferGeometry. The primitives (Box, Sphere ... `args` in three's own order) are
 // three's geometries; a <BufferMesh>'s arrays (the Mesh's data-shape "buffer:{...}") become attributes, its v turned
 // back to three's (raea's uvs count v from a picture's top, as Bevy's do); any other shape is engine/core/shape's language
-// (minus, hull, extrude, text3d ...), meshed by raea's own shape module in wasm (engine/runtime/shape-web) once it is loaded.
+// (minus, hull, extrude, text3d ...), meshed by raea's own shape module in wasm (apps/shape-web) once it is loaded.
 import * as THREE from "three";
 
 export const GEOMETRY: Record<string, (a: number[]) => THREE.BufferGeometry> = {
@@ -62,7 +62,7 @@ interface ShapeModule {
 let shapes: ShapeModule | undefined;
 let loading: Promise<ShapeModule> | undefined;
 
-/** raea's shape module: the glue wasm-bindgen wrote for engine/runtime/shape-web (sdk/r3f/tools/shape-wasm.sh), by its url or
+/** raea's shape module: the glue wasm-bindgen wrote for apps/shape-web (sdk/r3f/tools/shape-wasm.sh), by its url or
  * as the module itself. Call once; until it resolves, shapes other than the primitives aren't drawn. */
 export function loadShapes(from: string | { default: (url?: unknown) => Promise<unknown>; mesh: ShapeModule["mesh"] }): Promise<ShapeModule> {
   loading ??= (async () => {

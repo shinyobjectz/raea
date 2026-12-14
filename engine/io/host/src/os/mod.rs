@@ -122,7 +122,7 @@ fn open(args: &Value) -> Result<Value, String> {
 }
 
 /// The clipboard's text ("" when it holds none): the system's, or the process's own when headless. A page's text
-/// field pastes from it (engine/runtime/blitz/host shell.rs, Blitz's shell provider).
+/// field pastes from it (apps/page-host shell.rs, Blitz's shell provider).
 pub fn clipboard_text() -> Result<String, String> {
     clipboard(None).map(|v| v.as_str().unwrap_or_default().to_string())
 }

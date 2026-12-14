@@ -1,4 +1,4 @@
 id: "raea-page-host"
 language: "rust"
 layer: "application"
-tags: [runtime, project, public]
+tags: [apps, project, public]

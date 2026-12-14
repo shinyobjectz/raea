@@ -1,4 +1,4 @@
-owner: engine/runtime/blitz/host (src/mcp.rs; skills/raea/reference/app.md is written from it); reader: an agent driving a raea page over MCP
+owner: apps/page-host (src/mcp.rs; skills/raea/reference/app.md is written from it); reader: an agent driving a raea page over MCP
 
 ## instructions
 A raea page. Drive it with input, read it with ui; brp reaches the whole ECS (Bevy Remote Protocol).

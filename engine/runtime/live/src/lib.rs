@@ -3,7 +3,7 @@
 //! path a render takes (src/page.rs), without settling loops, page files or readback: a frame is the commit carrying
 //! its done mark (motion.rs settle), then the page drawn on the shared device and its texture shown (`draw`,
 //! `texture`). `raea play` presents it in a window of its own (raea_gpu_device::present); raea-page-host's live stage draws the
-//! texture into its page (engine/runtime/blitz/host/src/stage).
+//! texture into its page (apps/page-host/src/stage).
 
 use std::path::{Path, PathBuf};
 

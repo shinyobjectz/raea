@@ -15,41 +15,41 @@ name = "raea-page-host"
 path = "src/main.rs"
 
 [dependencies]
-raea-io-trace = { path = "../../../io/trace" }
+raea-io-trace = { path = "../../engine/io/trace" }
 # the MCP server's instructions and its tools' descriptions, keys of the prompt registry (zoo/prompts/tool.page_host.md)
-raea-prompts = { path = "../../../../zoo/prompts/rs" }
+raea-prompts = { path = "../../zoo/prompts/rs" }
 # the window as an image the UI camera draws, picking's pointer input, the remote protocol, and every image format the
 # page decodes (raea-page's IMAGE_DECODER decodes through bevy_image): the legacy app's list, which the benches ran on
 bevy = { version = "=0.20.0", default-features = false, features = ["std", "default_app", "default_font", "multi_threaded", "3d_bevy_render", "ui_bevy_render", "png", "tonemapping_luts", "ktx2", "zstd_rust", "bevy_picking", "ui_picking", "bevy_ui_widgets", "bevy_input_focus", "jpeg", "bevy_remote", "tga", "qoi", "tiff", "pnm", "ff", "dds", "exr", "hdr", "webp", "gif", "bmp", "ico"] }
-raea-page = { path = ".." }
-raea-sys-page = { path = "../../../systems/page" }
+raea-page = { path = "../../engine/runtime/blitz" }
+raea-sys-page = { path = "../../engine/systems/page" }
 # the system calls are scripted (set_headless), and a text field's copy and paste reach its clipboard (src/shell.rs)
-raea-io-host = { path = "../../../io/host", features = ["os"] }
+raea-io-host = { path = "../../engine/io/host", features = ["os"] }
 # raea's settings file (~/.raea/env): the host's perf switches (main.rs)
-raea-io-home = { path = "../../../io/home" }
+raea-io-home = { path = "../../engine/io/home" }
 # the page's video and audio decoded by the platform (VideoToolbox, AudioToolbox through AVFoundation), as the legacy app
 # had them: raea-page takes raea-io-media without a backend (its js module too), and only this feature gives it one
-raea-io-media = { path = "../../../io/media", default-features = false, features = ["apple"] }
+raea-io-media = { path = "../../engine/io/media", default-features = false, features = ["apple"] }
 blitz-traits = "=0.3.0-beta.4"
 blitz-dom = { version = "=0.3.0-beta.4", default-features = false }
 image = { version = "0.25", default-features = false, features = ["png"] }
 serde_json = "1"
 # the page's accessibility (ax.rs): the elements read for raea-sys-a11y, the `a11y` method's records
-raea-sys-a11y = { path = "../../../systems/a11y" }
+raea-sys-a11y = { path = "../../engine/systems/a11y" }
 # an element's damage when its picture changes (blitz-dom's own type)
 stylo = "=0.22.0"
 # a page's interaction sounds (sound.rs: sound.fire, docs/hardware.feature HW0) on a mixer of the page's own
-raea-sys-mix = { path = "../../../systems/mix" }
+raea-sys-mix = { path = "../../engine/systems/mix" }
 # the live stage (stage/): <img data-raea-stage>, the live engine with raea-runtime-react's features turned on here (the
 # legacy app's), on the shared device Bevy renders on (raea-runtime-view's render_creation, set by the app)
-raea-runtime-live = { path = "../../live" }
-raea-runtime-react = { path = "../../react", default-features = false, features = ["h264", "av1", "scripts", "modules", "network"] }
+raea-runtime-live = { path = "../../engine/runtime/live" }
+raea-runtime-react = { path = "../../engine/runtime/react", default-features = false, features = ["h264", "av1", "scripts", "modules", "network"] }
 # and its sound's <Seedling> samples
-raea-runtime-sound = { path = "../../sound", features = ["seedling"] }
+raea-runtime-sound = { path = "../../engine/runtime/sound", features = ["seedling"] }
 wgpu = "=30.0.1"
 # a picked element's prop written into the game's next version
-raea-sys-tweak = { path = "../../../systems/tweak" }
-raea-runtime-view = { path = "../../view" }
+raea-sys-tweak = { path = "../../engine/systems/tweak" }
+raea-runtime-view = { path = "../../engine/runtime/view" }
 tiny_http = "0.12"
 base64 = "0.22"
 
@@ -60,7 +60,7 @@ ignored = ["raea-io-media", "raea-runtime-react", "raea-runtime-sound"]
 
 [dev-dependencies]
 # T2b and T2d: the recorded net and system calls (tests/net_calls.rs)
-raea-io-host = { path = "../../../io/host", features = ["serve", "recorded"] }
+raea-io-host = { path = "../../engine/io/host", features = ["serve", "recorded"] }
 # a page's field pasted into (src/shell.rs's test)
 blitz-html = "=0.3.0-beta.4"
 keyboard-types = "0.8"

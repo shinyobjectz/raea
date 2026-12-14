@@ -2,3 +2,5 @@ id: "rtools"
 language: "rust"
 layer: "tool"
 tags: [runtime, project, public]
+# a project only as a build: the WASI module of everyday commands the sandbox brick (wsx) runs for the agent's shell, not a
+# program a person or service runs, so it stays beside the sandbox (docs/system/map.md, the folders table)

@@ -65,7 +65,7 @@ Feature: React Three Fiber both ways: an R3F scene drawn by raea, a raea composi
     @done
     Scenario: R3F5. raea's solids on the web
       Given a Mesh whose shape is a solid (minus, hull, extrude, Text3D: engine/core/shape's expression)
-      Then engine/runtime/shape-web compiles engine/core/shape to wasm (tools/shape-wasm.sh, 2.6 MB) and loadShapes() brings it in:
+      Then apps/shape-web compiles engine/core/shape to wasm (tools/shape-wasm.sh, 2.6 MB) and loadShapes() brings it in:
         the solid's own triangles, the same as raea's engine meshes
       And until it loads, a solid waits (it isn't drawn as something else)
       And the public repository's releases carry the module, so an app needn't build Rust: tools/release-web.sh builds

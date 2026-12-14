@@ -55,7 +55,7 @@ pub fn read(tsx: &Path, o: &CompOpts, ask: &Ask) -> R<(Vec<Facts>, bool)> {
     let tsx = dunce::canonicalize(&tsx).map_err(|e| format!("{}: {e}", tsx.display()))?;
     let js = std::env::temp_dir().join(format!("raea-world-{}-{:?}.js", std::process::id(), std::thread::current().id()));
     // every element and part stamped with its place in the code, so each entity has its Source (as the stage's
-    // picks have their keys, engine/runtime/blitz/host src/stage); RAEA_SOURCE_STAMPS=0 in the environment keeps them off
+    // picks have their keys, apps/page-host src/stage); RAEA_SOURCE_STAMPS=0 in the environment keeps them off
     if std::env::var_os("RAEA_SOURCE_STAMPS").is_none() {
         // SAFETY: before any thread of the read starts (the bundler and React's runtime start below)
         unsafe { std::env::set_var("RAEA_SOURCE_STAMPS", "1") };

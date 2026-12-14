@@ -122,7 +122,7 @@ impl AppScreen {
         world.init_resource::<raea_page::js::HostCalls>();
         world.insert_resource(raea_page::js::UiFrame(f.max(0) as u64));
         let root = raea_native::jsengine::at_clock(ms_at(f, fps), || host::mount(world, w.max(1), h.max(1), &code, &[], Some(raea_sys_page::fonts::context(&fonts))))?;
-        // as raea's page host mounts an app (engine/runtime/blitz/host page.rs)
+        // as raea's page host mounts an app (apps/page-host page.rs)
         host::add_style(world, root, "html, body { height: 100%; }");
         if !css.trim().is_empty() {
             host::add_style(world, root, &css);

@@ -107,7 +107,7 @@ gen_feed() {
 }
 
 gen_app() {
-  # a page host serves MCP (engine/runtime/blitz/host src/mcp.rs): its tools, as zoo/prompts/tool.page_host.md says them
+  # a page host serves MCP (apps/page-host src/mcp.rs): its tools, as zoo/prompts/tool.page_host.md says them
   printf '%s\n\n' "$HEAD_LINE"
   cat <<'MD'
 # A page host over MCP

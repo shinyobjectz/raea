@@ -27,7 +27,7 @@ members = [
     "engine/runtime/native",
     "engine/io/npm",
     "engine/runtime/blitz",
-    "engine/runtime/blitz/host",
+    "apps/page-host",
     "engine/io/trace",
     "engine/io/media",
     "engine/io/assets",
@@ -76,7 +76,7 @@ members = [
     "engine/runtime/render/raytrace",
     "engine/runtime/render/plugins",
     "engine/systems/seedling",
-    "engine/runtime/web",
+    "apps/web",
     "engine/runtime/react",
     "tools/bench/bevy-parity",
     "tools/bench/lightbench",
@@ -85,7 +85,7 @@ members = [
     "engine/runtime/bevy-plugins/swatch",
     "engine/core/alloc",
     "engine/runtime/bundle",
-    "engine/runtime/shape-web",
+    "apps/shape-web",
     "engine/runtime/calls",
     "engine/runtime/ecs",
     "integrations/character/crates/wear",
@@ -177,7 +177,7 @@ strip = "symbols"
 # the symbols the stripped player lacks, kept beside it as raea-game.dSYM (never shipped; export-game files it under
 # ~/Library/Caches/raea/dsym by UUID for atos against panic.txt and crash.txt)
 debug = "line-tables-only"
-# raea-web's wasm (engine/runtime/web, docs/web-export.md): what a browser downloads. opt-level s, fat LTO, one codegen unit,
+# raea-web's wasm (apps/web, docs/web-export.md): what a browser downloads. opt-level s, fat LTO, one codegen unit,
 # no symbols (wasm32 has no unwinding: panics abort). Measured 11-06 on meadow-low in Chrome on the M5 Mac, brotli'd
 # after wasm-opt: z 7.2 MB but frames 6x slower than 3's (1326 ms against 219, the clouds then simulated: z gives up the
 # inlining the ECS's systems need); 3 9.0 MB; s 7.9 MB (with the Bevy features raea-render's `native` holds) at 17 ms a

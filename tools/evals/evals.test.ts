@@ -16,7 +16,7 @@ test("the rubric is cut.judge's answer fields, each with what a yes means", () =
 test("a pause of 0.3 s or more between words is dead air, and starts a new line of the transcript", () => {
   const words = [w("so", 0, 0.2), w("then", 0.3, 0.5), w("nothing", 1.2, 1.6)];
   const [p, ...more] = pauses(words);
-  expect([p.at, p.secs.toFixed(2), p.after, more.length]).toEqual([0.5, "0.70", "then", 0]);
+  expect([p.from, p.seconds.toFixed(2), p.after, p.hook, more.length]).toEqual([0.5, "0.70", "then", true, 0]);
   expect(transcriptText(words)).toBe("0:00.0-0:00.5 so then\n0:01.2-0:01.6 nothing");
   expect(transcriptText([])).toBe("(nobody speaks)");
 });

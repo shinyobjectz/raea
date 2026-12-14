@@ -25,6 +25,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { airGaps } from "../../sdk/video/src/airgaps.ts";
 import { cutJudgeFn, cutPairFn, type CutJudgeOut, type CutPairOut } from "../../zoo/fns.ts";
 import { raea } from "../../zoo/ids.ts";
 import { call, textSender, type Called, type Fn } from "../../zoo/providers/fns.ts";
@@ -46,10 +47,9 @@ export const PAUSE = 0.3;
 
 const mmss = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, "0")}`;
 
-/** The pauses between consecutive words of at least PAUSE seconds: where each starts, how long, and the word before. */
-export function pauses(words: Word[]): { at: number; secs: number; after: string }[] {
-  return words.slice(1).flatMap((w, i) => (w.start - words[i].end >= PAUSE ? [{ at: words[i].end, secs: w.start - words[i].end, after: words[i].text }] : []));
-}
+/** The pauses between words of at least PAUSE seconds (raea's own air-gap measure, sdk/video airgaps.ts), the lead-in
+ *  before the first word left to the sound's own line. */
+export const pauses = (words: Word[]) => airGaps(words).filter((g) => g.from > 0 && g.seconds >= PAUSE);
 
 /** What is said, a phrase a line (a new one at each pause), each with its start and end. */
 export function transcriptText(words: Word[]): string {
@@ -65,7 +65,7 @@ export function soundText(p: Pack): string {
   const ends = p.words.length ? `\nbefore the first word: ${p.words[0].start.toFixed(2)} s; after the last: ${(p.seconds - p.words[p.words.length - 1].end).toFixed(2)} s` : "";
   return [
     `${p.loudness.lufs} LUFS integrated, true peak ${p.loudness.true_peak_db} dB; ${p.seconds.toFixed(1)} s long${ends}`,
-    `pauses between words of ${PAUSE} s or more: ${ps.length ? ps.map((x) => `${mmss(x.at)} (${x.secs.toFixed(2)} s, after "${x.after}")`).join(", ") : "none"}`,
+    `pauses between words of ${PAUSE} s or more: ${ps.length ? ps.map((x) => `${mmss(x.from)} (${x.seconds.toFixed(2)} s, after "${x.after}"${x.hook ? ", in the first 3 s" : ""})`).join(", ") : "none"}`,
     `shot changes: ${p.shots.length ? p.shots.map(mmss).join(", ") : "none"}`,
   ].join("\n");
 }

@@ -74,8 +74,3 @@ export const HOW = {
 
 /** a tool's container path in its own words: "Project › Section" */
 export const levelsOf = (id) => (APPS[id]?.levels ?? ["Folder"]).join(" › ")
-/** the tools that can be used one way, connected ones first */
-export function appsFor(use, connected = new Set()) {
-  const all = Object.entries(APPS).filter(([, a]) => a.uses.includes(use))
-  return [...all.filter(([k]) => connected.has(k)), ...all.filter(([k]) => !connected.has(k))]
-}

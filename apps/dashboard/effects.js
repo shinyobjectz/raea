@@ -16,7 +16,6 @@ const CATS = [...new Set(catalog.items.map((i) => i.c))].sort((a, b) => catalog.
 
 let cat = "", type = "", q = ""
 
-export const effectsCount = () => catalog.items.length
 /** the row in Libraries' side list, above the workspace's own libraries' syncs */
 export const effectsSide = (on) => `<div class="lx-rw"><button type="button" class="lx-r" data-fx-lib${on ? ' aria-current="true"' : ""} title="raea's effects library: in every workspace"><span class="lx-ic">${icon("sparkles", 15)}</span><span class="lx-name">Effects</span><span class="lx-n">${catalog.items.length}</span></button></div>`
 /** the header's search, while Effects is open */

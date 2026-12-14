@@ -147,8 +147,6 @@ export function projectFiles(v) {
   projects.set(id, { at: Date.now(), p })
   return p
 }
-/** forget a project's read (after a decision, it has moved) */
-export const projectMoved = (id) => projects.delete(id)
 /** the links a project's stop at `step` handed over: the stop it waits at, else the newest report of that step */
 export function stopLinks(pf, step) {
   if (!pf) return []

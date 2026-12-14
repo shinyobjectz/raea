@@ -13,7 +13,6 @@
 export const CANVAS = { w: 1920, h: 1080 } as const
 /** the look's colours an element can name instead of a hex, so a designed slide follows the deck when its look changes */
 export const PAINTS = ["bg", "ink", "soft", "accent", "onAccent", "line"] as const
-export type PaintName = (typeof PAINTS)[number]
 export const EL_TYPES = ["text", "box", "image", "logo", "line"] as const
 export type ElType = (typeof EL_TYPES)[number]
 

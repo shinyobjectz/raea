@@ -28,10 +28,6 @@ export function heads(items: Item[]): Item[] {
   return items.filter((i) => !replaced.has(i.id))
 }
 
-export function statusRank(s: Status): number {
-  return STATUSES.indexOf(s)
-}
-
 export function isStatus(s: string): s is Status {
   return (STATUSES as readonly string[]).includes(s)
 }
@@ -156,11 +152,6 @@ export function agentStateUncached(world: World, items: Item[], agent: string): 
   if (world.connections.some((c) => c.agent === agent && c.working)) return "working"
   const asked = items.some((i) => (i.type === "artifact" || i.type === "ask") && i.status === "posted" && world.connections.find((c) => c.id === i.connection)?.agent === agent)
   return asked ? "waiting" : "idle"
-}
-
-/** Projects that link a library. */
-export function linkedBy(world: World, library: string): string[] {
-  return world.projects.filter((p) => p.libraries.includes(library)).map((p) => p.id)
 }
 
 /** Parts can be picked only in frames raea rendered. */

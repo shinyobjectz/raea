@@ -27,13 +27,6 @@ export function portrait(look, size = 18) {
   return `<i class="head bot" data-look="${key}" style="width:${size}px;height:${Math.round(size * 1.15)}px;background-image:${url ?? head(look)}${url ? ";image-rendering:auto" : ""}"></i>`
 }
 
-/** a look's image once it's drawn (a CSS url()), or null where WebGL isn't */
-export function portraitURL(look) {
-  const key = lookKey(look)
-  if (done.has(key)) return Promise.resolve(done.get(key))
-  return new Promise((resolve) => want(look, resolve))
-}
-
 function want(look, resolve) {
   const key = lookKey(look)
   const w = waiting.get(key) ?? { look, resolve: [] }

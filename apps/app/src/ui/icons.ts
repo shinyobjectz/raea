@@ -17,7 +17,6 @@ import Drive from "~icons/solar/ssd-round-linear"
 import BackedUp from "~icons/solar/cloud-check-linear"
 import CloudArchive from "~icons/solar/archive-linear"
 import type { ItemType, Storage } from "@/model/types"
-import { osWords } from "@/lib/machine"
 
 export const TYPE_ICON: Record<ItemType, typeof Watch> = {
   watch: Watch,
@@ -42,9 +41,3 @@ export const STORAGE_ICON: Record<Storage, typeof Watch> = {
   "cloud-archive": CloudArchive,
 }
 
-export const STORAGE_LABEL: Record<Storage, string> = {
-  local: osWords("On this Mac"),
-  drive: "On a drive",
-  "backed-up": "Backed up",
-  "cloud-archive": "Archived to cloud",
-}

@@ -284,4 +284,3 @@ export function localIndex() {
     close: () => db?.close(),
   }
 }
-export type LocalIndex = ReturnType<typeof localIndex>

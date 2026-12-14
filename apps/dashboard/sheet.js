@@ -141,7 +141,7 @@ function busy(f, on) {
 function draw(f, i, o, resolve) {
   const d = open(f)
   busy(f, false)
-  // one width for the whole flow, set by its first step (the creator's stage and a long text are their own)
+  // one width for the whole flow, set by its first step (a long text is its own)
   d.dataset.size = o.size === "stage" || o.size === "tall" ? o.size : (f.size ??= o.size ?? (o.confirm ? "small" : ""))
   d.classList.toggle("no-x", !!o.confirm || !!o.sticky)
   d.classList.toggle("ptr", viaPointer)
@@ -903,11 +903,6 @@ textarea.sh-in.tall { min-height: 320px; font-size: 13.5px; }
 .sh-float { position: fixed; z-index: 5; margin: 0; background: var(--card, #fff); border-radius: 12px; box-shadow: 0 0 0 1px rgba(20,20,22,.08), 0 12px 32px -10px rgba(20,20,22,.28); animation: sh-drop .14s var(--ease, ease); }
 @keyframes sh-drop { from { opacity: 0; transform: translateY(-3px); } }
 
-/* the creator's stage beside its step (creator.js): the picture on the left, the step on the right */
-.sh-step.art { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; }
-.sh-step.art > .sh-art { grid-row: 1 / -1; grid-column: 1; min-height: 520px; }
-.sh-step.art > :not(.sh-art) { grid-column: 2; }
-
 /* over the right-hand panel: the sheet is the panel, the full height of the screen, its foot at the bottom */
 .sh.docked { inset: 0 0 0 auto; margin: 0; width: min(560px, 100vw); height: 100dvh; max-height: 100dvh; }
 .sh.docked::backdrop { background: transparent; animation: none; }
@@ -917,17 +912,9 @@ textarea.sh-in.tall { min-height: 320px; font-size: 13.5px; }
 .sh.docked .sh-stage { flex: 1; min-height: 0; transition: none; }
 .sh.docked .sh-step { max-height: 100dvh; height: 100%; }
 .sh.docked .sh-step:not(.confirm) .sh-body { flex: 1; }
-.sh.docked .sh-step.art { grid-template-columns: 1fr; grid-template-rows: 240px auto minmax(0, 1fr) auto; }
-.sh.docked .sh-step.art > .sh-art { grid-row: 1; min-height: 0; }
-.sh.docked .sh-step.art > :not(.sh-art) { grid-column: 1; }
 .sh.docked .sh-x { top: 18px; }
 
 /* a narrow screen: the sheet comes up from the bottom */
-@media (max-width: 720px) {
-  .sh-step.art { grid-template-columns: 1fr; grid-template-rows: 220px auto minmax(0, 1fr) auto; }
-  .sh-step.art > .sh-art { grid-row: 1; min-height: 0; }
-  .sh-step.art > :not(.sh-art) { grid-column: 1; }
-}
 @media (max-width: 560px) {
   .sh:not(.docked) { width: 100vw; inset: auto 0 0 0; margin: 0; }
   .sh:not(.docked) .sh-card { border-radius: 18px 18px 0 0; animation-name: sh-up; }

@@ -467,7 +467,6 @@ export async function mountPage(el, id, { edit = false } = {}) {
 }
 export function unmountPage() { S?.close?.(); S = null; ASK.hide() }
 export const pageOpen = () => !!S
-export const pageDirty = () => !!S?.dirty?.()
 
 let styled = false
 function style() {

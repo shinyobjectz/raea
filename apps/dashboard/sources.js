@@ -13,7 +13,7 @@
 // A library sync's place can be made from its list too (placeMaker, POST /v1/composio/list): a Drive folder or shared
 // drive, a Dropbox or Box folder, a Slack channel, each named in the tool's own words. What's made joins the kept list.
 import { logo, icon, APP_NAMES } from "/ui.js"
-import { pick, since } from "/select.js"
+import { pick } from "/select.js"
 import { api, state } from "/app.js"
 import { head } from "/heads.js"
 import { face } from "/faces.js"
@@ -341,8 +341,3 @@ export async function pickSource(anchor, current = null) {
   return parent ? { ...s, parent } : null
 }
 
-/** a line under a synced list: "Trello boards · 18 · fetched 3 min ago" */
-export function syncedLine(s, r) {
-  const d = describe(s)
-  return [d.label, r?.items ? `${r.items.length} item${r.items.length === 1 ? "" : "s"}` : "", r?.at ? `fetched ${since(r.at)}` : ""].filter(Boolean).join(" · ")
-}

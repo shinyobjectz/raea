@@ -8,9 +8,6 @@
 type Tauri = { core: { invoke(cmd: string, args?: unknown): Promise<unknown> } }
 const tauri = () => (globalThis as { __TAURI__?: Tauri }).__TAURI__
 
-/** Whether this page runs in the Tauri shell (and not a browser tab on the host's port). */
-export const inShell = () => !!tauri()
-
 // The live stage (host/stage/run.ts): the engine draws it in a program of its own beside the host, so its calls go to
 // the host and its picture comes back as a stream the <img data-raea-stage> shows. raea's window drew that element
 // itself; here each one found on the page (now or later) is given the stream as its src, and loses it when it leaves.

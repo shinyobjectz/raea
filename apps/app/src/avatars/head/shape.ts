@@ -39,5 +39,4 @@ export const shapeDef = z.object({
   pinkEars: z.boolean().optional(),
 })
 
-export type ShapeIn = z.input<typeof shapeDef>
 export type Shape = z.output<typeof shapeDef>

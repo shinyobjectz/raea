@@ -53,13 +53,6 @@ export type SessionUpdate =
   | { sessionUpdate: "subagent_spawned"; subagentSessionId: string; name?: string; task?: string }
   | { sessionUpdate: "subagent_state_update"; subagentSessionId: string; state: string }
 
-/** What a chat says when a turn fails (the agent's error, or its process gone: src/acp/session.ts), as a line of the
- *  agent's: the turn stopped there, so it's no answer to the person (src/feed/messages.ts: the message offers Send
- *  again). Kept sessions hold it as said, so it's read back by its words. */
-export const turnFailed = (error: string): SessionUpdate => ({ sessionUpdate: "agent_message_chunk", content: { type: "text", text: `\n\n(The turn failed: ${error})` } })
-/** Whether a chunk of the agent's words is that failure line. */
-export const isTurnFailed = (text: string) => /^\s*\(The turn failed: /.test(text)
-
 /** A slash command the person wrote for the agent (a skill, /compact): its name and the words after it, or null. Words
  *  that start with a path (/Users/…) aren't one. */
 export function commandOf(text: string): { name: string; args: string } | null {

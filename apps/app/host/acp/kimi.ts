@@ -97,8 +97,6 @@ export const savedRegion = (): KimiRegion | undefined => {
 }
 export const saveRegion = (r: KimiRegion) => writePref("kimiRegion", r)
 
-export type RegionWhy = Wire.KimiRegionAnswer["why"]
-
 /** Where a Kimi login signs in, and why:
  *   asked   the person picked it for this login
  *   pinned  Kimi signed in once, and its config names the system (none when its host is neither: Kimi keeps its own)

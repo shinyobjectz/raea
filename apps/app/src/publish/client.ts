@@ -94,18 +94,6 @@ export function useAsk<T>(op: string, b?: Record<string, unknown>) {
   return { ...state, reload: load }
 }
 
-/** A post asked for again while any target is still moving; stops once all are settled. */
-export function useLivePost(initial: Post | null, every = 1500) {
-  const [post, setPost] = useState<Post | null>(initial)
-  useEffect(() => setPost(initial), [initial])
-  useEffect(() => {
-    if (!post || post.targets.every(settled)) return
-    const t = setTimeout(() => void ask<{ post: Post }>("get", { id: post.id }).then((r) => setPost(r.post), () => {}), every)
-    return () => clearTimeout(t)
-  }, [post, every])
-  return [post, setPost] as const
-}
-
 export const mb = (bytes: number) => (bytes >= 1024 ** 3 ? `${(bytes / 1024 ** 3).toFixed(1)} GB` : `${Math.max(1, Math.round(bytes / 1024 ** 2))} MB`)
 export const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`
 

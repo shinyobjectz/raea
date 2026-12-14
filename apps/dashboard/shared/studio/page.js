@@ -991,19 +991,5 @@ export function mount(el, { content, onChange, under = null }) {
   return editor
 }
 
-/** after a save: each question gets the key the API gave it, so renaming it later keeps its webhook's key */
-export function settleKeys(editor, fields = []) {
-  const tr = editor.state.tr
-  let i = 0
-  editor.state.doc.forEach((n, pos) => {
-    if (n.type.name !== "ask") return
-    const a = n.attrs
-    const ok = a.label.trim() && (a.type !== "choice" || a.options.filter((o) => o.trim()).length >= 2)
-    if (!ok) return
-    const f = fields[i++]
-    if (f && !a.key) tr.setNodeMarkup(pos, undefined, { ...a, key: f.key })
-  })
-  if (tr.docChanged) editor.view.dispatch(tr.setMeta("quiet", true).setMeta("addToHistory", false))
-}
 
 export { TextSelection }

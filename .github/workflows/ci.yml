@@ -191,7 +191,6 @@ jobs:
         # Skipped by name on Linux, with the reason (the runner has no GPU and no software one):
         #   raea-runtime-blitz's manifest_apart and manifest_pill, raea-sys-lightbake's trace tests: they render on wgpu
         #   raea-sys-page's canvas measure and svgtext tests: they read macOS's own fonts (/System/Library/Fonts)
-        #   raea-sys-page's fonts::tests::a_character_no_face_has_is_told: no missing character is told on Linux (B152)
         #   raea-tool-bench-lightbench's lod test: one edge cracks at 90 m on x86 (B153)
         # raea-bundle in a call of its own: Rolldown's crates turn on serde_json's arbitrary_precision, features unify
         # across one cargo call, and with it on an untagged enum can't read a number (raea_core_facts::brief's make dials failed
@@ -207,7 +206,7 @@ jobs:
               --skip trace::tests::a_glowing_box_adds_up_its_bounces --skip trace::tests::a_red_wall_bleeds_onto_the_floor
               --skip trace::tests::a_walls_shadow_on_the_floor_is_its_form_factor
               --skip trace::tests::a_white_furnace_is_the_sky_at_every_texel --skip trace::tests::the_same_bake_gives_the_same_bytes
-              --skip fonts::tests::a_character_no_face_has_is_told --skip canvas::svgtext::tests::a_texts_length_is_its_advance_and_tracking_widens_it
+              --skip canvas::svgtext::tests::a_texts_length_is_its_advance_and_tracking_widens_it
               --skip canvas::measure::tests::advances_are_the_faces_and_say_whose
               --skip canvas::measure::tests::system_ui_names_are_the_system_face_where_there_is_one
               --skip lod::tests::the_hierarchy_draws_a_parent_or_its_children_and_never_cracks)

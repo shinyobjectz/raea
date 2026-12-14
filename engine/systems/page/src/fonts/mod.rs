@@ -130,11 +130,13 @@ fn build(dir: &Path) -> (FontContext, Own) {
     (cx, own)
 }
 
+/// The characters `missing` has told of, each once a process
+static TOLD: Mutex<Vec<char>> = Mutex::new(Vec::new());
+
 /// parley's MissingHook: a character no face has (the bundled ones, the system's) is said once a process, rather than
 /// drawn as tofu without a word. Spaces, controls, joiners and variation selectors aren't glyphs anyone sees.
 pub fn missing(text: &str) {
-    static SAID: std::sync::Mutex<Vec<char>> = std::sync::Mutex::new(Vec::new());
-    let Ok(mut said) = SAID.lock() else { return };
+    let Ok(mut said) = TOLD.lock() else { return };
     for c in text.chars() {
         if c.is_whitespace() || c.is_control() || matches!(c, '\u{200b}'..='\u{200f}' | '\u{fe00}'..='\u{fe0f}') || said.contains(&c) {
             continue;
@@ -312,10 +314,6 @@ fn coregraphics_top(font: &objc2_core_text::CTFont, glyph: u16, ppem: f32) -> Op
 
 #[cfg(test)]
 mod tests {
-    use std::sync::Mutex;
-
-    static SEEN: Mutex<Vec<String>> = Mutex::new(Vec::new());
-
     fn shape(cx: &mut blitz_dom::FontContext, text: &str) {
         let mut lcx = parley::LayoutContext::<[u8; 4]>::new();
         let mut b = lcx.ranged_builder(cx, text, 1.0, true);
@@ -323,14 +321,15 @@ mod tests {
         b.build(text);
     }
 
-    /// parley tells raea of a character no face has (a private-use one), after every fallback, and of nothing else
+    /// parley tells raea of a character no face has (a private-use one), after every fallback, and of nothing else. The
+    /// hook is PaintPlugin's own, so a test building PaintPlugin meanwhile can't take it away (on Linux one did: B152).
     #[test]
     fn a_character_no_face_has_is_told() {
-        parley::set_missing_hook(|t| SEEN.lock().unwrap().push(t.to_string()));
+        parley::set_missing_hook(super::missing);
         let mut cx = super::context(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../core/fonts"));
-        shape(&mut cx, "Quick fox, é ñ");
-        assert!(SEEN.lock().unwrap().is_empty(), "{:?}", SEEN.lock().unwrap());
-        shape(&mut cx, "a\u{e123}b");
-        assert_eq!(SEEN.lock().unwrap().as_slice(), ["\u{e123}"]);
+        let text = "Quick fox, é ñ a\u{e123}b";
+        shape(&mut cx, text);
+        let told: Vec<char> = super::TOLD.lock().unwrap().iter().copied().filter(|c| text.contains(*c)).collect();
+        assert_eq!(told, ['\u{e123}']);
     }
 }

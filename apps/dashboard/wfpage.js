@@ -6,7 +6,7 @@
 //   Edit: the same page becomes the builder (workflow.js editWorkflow, drawn here): How it starts is a card at the top
 //         of the line, not another page. Save keeps the result as the next version, with a note if you give one.
 //   A version: any earlier one shown read-only, with Restore (saved as the next version, so nothing is lost).
-// The API: GET/PATCH /v1/triggers/:id, GET /v1/triggers/:id/versions[/:n], POST …/versions/:n/restore.
+// The API: GET/PATCH /v1/triggers/:id, GET /v1/triggers/:id/versions[/:n], POST …/versions/:n/restore. Under the line, How it's worked (methodedit.js).
 import { esc, api, ago } from "/app.js"
 import { STATUS } from "/base.js"
 import { toast, dropdown, icon, copy, ask, logo } from "/ui.js"
@@ -258,10 +258,10 @@ function draw() {
   const steps = viewing ? viewing.steps ?? S.flow.steps : S.flow.steps
   S.el.innerHTML = `<div class="wfp${S.mode === "edit" ? " editing" : ""}">${headHtml()}
     ${S.mode === "version" ? `<div class="wfp-banner">${icon("clock", 15)}<span>Version ${S.ver.n}, saved ${esc(ago(S.ver.at))} by ${esc(S.ver.by)}${S.ver.note ? `: “${esc(S.ver.note)}”` : ""}. Restoring saves it as version ${S.versions[0].n + 1}; nothing is lost.</span></div>` : ""}
-    <div class="wfp-grid"><div class="wfp-main" id="wfp-main">${S.mode === "edit" ? `<div class="wfp-loading">Opening the editor…</div>` : lineHtml({ t, questions, steps, agents: S.agents, a: S.a })}</div>
+    <div class="wfp-grid"><div class="wfp-main" id="wfp-main">${S.mode === "edit" ? `<div class="wfp-loading">Opening the editor…</div>` : lineHtml({ t, questions, steps, agents: S.agents, a: S.a })}${S.mode === "view" ? `<section class="wfp-box wfp-method"><h3>How it's worked</h3><div id="wfp-method"><p class="wfp-quiet">Reading…</p></div></section>` : ""}</div>
     ${S.mode === "edit" ? "" : `<div class="wfp-side">${sideHtml()}</div>`}</div></div>`
   wire()
-  if (S.mode === "edit") openEditor()
+  if (S.mode === "edit") openEditor(); else if (S.mode === "view") import("/methodedit.js").then((m) => m.workflowMethod(S.el.querySelector("#wfp-method"), S.id, () => { B.forget(); reload("view") }))
   // the bar to ask the agent for a change (wfask.js): looking at it or editing it, never on an old version
   if (S.mode === "version") ASK.hide()
   else ASK.show({ el: S.el, id: S.id, name: S.t.name, empty: !(S.flow.steps ?? []).length, dirty: () => !!S?.dirty?.(), reload: () => (S ? reload(S.mode === "version" ? "view" : S.mode) : null) })

@@ -26,7 +26,7 @@ const Mac = thisMachine[0].toUpperCase() + thisMachine.slice(1)
 const APP_SECS = ["account", "computer", "ai", "appearance", "help"]
 const APP_DETAILS = ["plan", "computers", "storage", "report", "improve", "troubleshooting", "people-on-projects"]
 /** every detail page and its title */
-const DETAILS = { plan: "Plan", computers: "Computers", storage: `Storage on ${thisMachine}`, report: "Report a problem", improve: "Help improve raea", troubleshooting: "Troubleshooting", "people-on-projects": "People on projects", "paid-tools": "Paid tools", clients: "Clients" }
+const DETAILS = { plan: "Plan", computers: "Computers", storage: `Storage on ${thisMachine}`, report: "Report a problem", improve: "Help improve raea", troubleshooting: "Troubleshooting", "people-on-projects": "People on projects", "paid-tools": "Paid tools", clients: "Clients", method: "How agents work" }
 /** an old link to the app's settings (#/app/<section>, #/settings/app) by its v2 section (desktop.js has the same) */
 const OLD_APP = { account: "account", plan: "plan", sharing: "ai", general: "appearance", storage: "storage", debugging: "help", agents: "ai" }
 const desk = () => !!DESKTOP?.mount
@@ -464,7 +464,7 @@ function render() {
       const t = root.querySelector(".set-title")
       if (t) t.textContent = c?.name ?? "Client"
     }
-    if (wsBody.detail) wsBody.detail.innerHTML = view === "paid-tools" ? paidTools() : view === "clients" ? clientsPage() : view.startsWith("client-") ? clientPage(view.slice(7)) : ""
+    if (wsBody.detail) { wsBody.detail.innerHTML = view === "paid-tools" ? paidTools() : view === "clients" ? clientsPage() : view.startsWith("client-") ? clientPage(view.slice(7)) : view === "method" ? `<section class="set-group"><div data-method data-q="how agents work method strategy prompt words clock minutes versions"></div></section>` : ""; if (view === "method") import("/methodedit.js").then((m) => m.workspaceMethod(wsBody.detail?.querySelector("[data-method]"), admin(), () => api("/v1/settings").then((s) => { data.s = state.settings = s }, () => {}))) }
   } else {
     const parts = { account: desk() ? null : accountRows(), workspace: workspaceRows(), clients: clientsPage(), people: peopleRows(), models: modelRows(), apps: appRows() }
     for (const [id, html] of Object.entries(parts)) {
@@ -531,6 +531,7 @@ function workspaceRows() {
       right: asking ? confirmButtons("Pause") : `<button class="switch" data-pause role="switch" aria-checked="${paused}" aria-label="Pause all work"></button>`,
       q: "pause stop resume running",
     }),
+    onThisComputer() ? "" : row({ ic: icon("workflow"), title: "How agents work", sub: s?.method ? "This workspace changes some of raea's words" : "raea's words, unchanged", v: s?.method_version ? `Version ${s.method_version}` : "", go: "#/settings/method", q: "method strategy prompt instructions words clock minutes agents versions" }),
     row({
       ic: icon("wallet"),
       title: "Paid tools",
@@ -540,7 +541,6 @@ function workspaceRows() {
       go: "#/settings/paid-tools",
       q: "spending usage cost budget limit monthly agents",
     }),
-    // (Clients is its own section now, in Pro and Studio)
   ])
 }
 
@@ -758,7 +758,7 @@ function applyFilter() {
   root.querySelectorAll("section[data-sec], [data-detail]").forEach((sec) => {
     const head = sec.querySelector(".sec-head")?.textContent.toLowerCase() ?? ""
     let n = 0
-    sec.querySelectorAll(".set-row, .set-add").forEach((r) => {
+    sec.querySelectorAll(".set-row, .set-add, [data-method]").forEach((r) => {
       const on = !filter || head.includes(filter) || (r.dataset.q ?? r.textContent.toLowerCase()).includes(filter)
       r.hidden = !on
       if (on) n++

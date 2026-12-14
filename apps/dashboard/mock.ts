@@ -121,6 +121,30 @@ export function arrive(ws: string, n = 1) {
   const P = of(ws)
   for (let i = 0; i < n; i++) P.made.push(made(`new-${P.made.length}-${i}`, { title: `Just in ${i + 1}`, state: "delivered", at: Date.now() + i }))
 }
+// how agents work (methodedit.js): a stand-in for raea's method, a few parts in its shape (the real one is the API's), the
+// workspace's own parts and their versions, and a workflow's parts kept on it as PATCH sends them
+const METHOD = {
+  text: "How you work: one loop, held by raea.\n- Time: {minutes.run} minutes from the brief to the first delivery.",
+  minutes: { run: 20, due: 18, calm: 15 },
+  steps: { fetch: 4, render: 8, check: 5, deliver: 5, other: 3 },
+  strategy: { work: "Work like a careful, fast colleague.", answer: "Be brief. Lead with the result.", hand_over: "When it's done, answer with the deliverable's link first.", checkpoint: "Stop for sign-off at one of the project's checks." },
+}
+/** a method's parts as PATCH sends them, over what was kept: null or raea's own value drops a part; null for the whole is none */
+function overMethod(was: J | null, sent: J | null): J | null {
+  if (sent === null) return null
+  const out: J = JSON.parse(JSON.stringify(was ?? {}))
+  const put = (g: string, k: string | null, v: unknown) => {
+    const def = k ? (METHOD as J)[g][k] : (METHOD as J)[g]
+    if (k) { out[g] ??= {}; if (v === null || v === def) delete out[g][k]; else out[g][k] = v; if (!Object.keys(out[g]).length) delete out[g] }
+    else if (v === null || v === def) delete out[g]; else out[g] = v
+  }
+  if (sent.text !== undefined) put("text", null, sent.text)
+  for (const g of ["minutes", "steps", "strategy"]) for (const [k, v] of Object.entries(sent[g] ?? {})) put(g, k, v)
+  return Object.keys(out).length ? out : null
+}
+const methods = new Map<string, { method: J | null; versions: { n: number; at: number; by: string; method: J | null }[] }>()
+const methodOf = (ws: string) => methods.get(ws) ?? (methods.set(ws, { method: null, versions: [] }), methods.get(ws)!)
+
 const seen = new Set<string>()
 const ok = (data: unknown) => Response.json(data)
 const list = (data: unknown[]) => ok({ object: "list", data })
@@ -135,7 +159,14 @@ export async function mockApi(req: Request, url: URL): Promise<Response> {
   const entries = () => P.made.flatMap((x) => x.entries)
   let x: RegExpMatchArray | null
   if (path === "/v1/workspaces") return ok({ data: NAMES.map((id) => ({ id, name: id[0].toUpperCase() + id.slice(1) })), current: FIRST })
-  if (path === "/v1/settings") return ok({ you: { email: me.email, name: me.name, role: me.role }, workspace: { id: ws ?? FIRST, name: ws ?? FIRST } })
+  const wm = methodOf(ws ?? FIRST)
+  if (path === "/v1/settings" && m === "PATCH" && (body as J)?.method !== undefined) {
+    const next = overMethod(wm.method, (body as J).method)
+    if (JSON.stringify(next) !== JSON.stringify(wm.method)) { wm.method = next; wm.versions.unshift({ n: wm.versions.length + 1, at: Date.now(), by: me.email, method: next }) }
+  }
+  if (path === "/v1/settings") return ok({ you: { email: me.email, name: me.name, role: me.role }, workspace: { id: ws ?? FIRST, name: ws ?? FIRST }, method: wm.method, method_version: wm.versions[0]?.n ?? null })
+  if (path === "/v1/settings/method") return ok({ object: "method", default: METHOD, method: wm.method, method_version: wm.versions[0]?.n ?? null })
+  if (path === "/v1/settings/method/versions") return list(wm.versions)
   if (path === "/v1/me") return ok({ email: me.email, name: me.name })
   if (path === "/v1/settings/people") return list(P.people)
   if (path === "/v1/agents") return list(P.agents)
@@ -155,7 +186,7 @@ export async function mockApi(req: Request, url: URL): Promise<Response> {
   if ((x = path.match(/^\/v1\/triggers\/([\w-]+)$/))) {
     const t = P.triggers.find((y) => y.id === x![1])
     if (!t) return ok({ error: { message: "No such workflow" } })
-    if (m === "PATCH") Object.assign(t, body)
+    if (m === "PATCH") { const { method, version_note: _, ...rest } = (body ?? {}) as J; Object.assign(t, rest); if (method !== undefined) t.method = overMethod(t.method ?? null, method) }
     return ok(t)
   }
   if ((x = path.match(/^\/v1\/triggers\/([\w-]+)\/fire$/)) && m === "POST") {

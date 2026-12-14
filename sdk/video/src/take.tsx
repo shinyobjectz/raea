@@ -26,6 +26,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useLocalTime, type TimelineWord } from "@raea/app/clock";
 import type { GapWord } from "./airgaps";
+import { isFiller } from "./heard";
 import { findPhrase } from "./phrase";
 import { Video, type VideoProps } from "./media";
 import { Sequence } from "./timeline";
@@ -87,8 +88,6 @@ const LEAD = 0.08;
 const TAIL = 0.14;
 /** the shortest cut a tight clip makes (s): less is a skip no one hears */
 const LEAST_CUT = 0.1;
-/** words a tight clip takes out, standing alone between pauses */
-const FILLERS = new Set(["um", "uh", "uhm", "umm", "uhh", "er", "erm", "ah", "hmm", "mm"]);
 const bare = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}']+/gu, "");
 
 /** the words a tight clip takes out, by index: fillers, and the first copy of a run said twice ("this is this is") */
@@ -96,7 +95,7 @@ export function dropped(ws: { text: string }[]): Set<number> {
   const out = new Set<number>();
   const b = ws.map((w) => bare(w.text));
   b.forEach((t, i) => {
-    if (FILLERS.has(t)) out.add(i);
+    if (isFiller(t)) out.add(i);
   });
   for (let i = 0; i < b.length; i++)
     for (let k = 3; k >= 1; k--) {

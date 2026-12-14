@@ -16,7 +16,7 @@
 //
 // Pure: native.ts reads the words and levels and writes cuts.ts.
 
-import { pct, quietUnder } from "../../../sdk/video/src/heard";
+import { isFiller, pct, quietUnder } from "../../../sdk/video/src/heard";
 
 /** a word in its take's seconds */
 export type Word = { text: string; from: number; to: number };
@@ -141,7 +141,6 @@ export function toSound(ws: Word[], l: Levels): Word[] {
   });
 }
 
-const FILLERS = new Set(["um", "umm", "uh", "uhm", "uhh", "erm", "er", "ah", "hmm", "mm", "mhm"]);
 const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}']/gu, "");
 const endsSentence = (s: string) => /[.?!]["')\]]*$/.test(s.trim());
 
@@ -244,7 +243,7 @@ export function pace(ws0: Word[], l: Levels, lines: [number, number][], o: PaceO
     const quietBoth = (a: number, b: number) => (a === i || gapAfter(a - 1) !== null) && (b === j || gapAfter(b) !== null);
     if (!p.keepPauses) {
       for (let k = i; k <= j; k++) {
-        if (FILLERS.has(norm(ws[k].text)) && j > i && quietBoth(k, k)) {
+        if (isFiller(ws[k].text) && j > i && quietBoth(k, k)) {
           keep[k - i] = false;
           trims.push({ kind: "filler", at: ws[k].from, seconds: r3(ws[k].to - ws[k].from), said: ws[k].text });
         }

@@ -12,6 +12,7 @@ pub const NO_CHECK_VERB: Key = Key { key: "run.goal_checks.no_check_verb", versi
 pub const NOT_RUN: Key = Key { key: "run.goal_checks.not_run", version: "run.goal_checks.not_run@a2803ffa7dce", text: "raea check couldn't run in the folder{{raea}}" }; pub fn not_run(raea: &str) -> Prompt { NOT_RUN.fill(&[("raea", raea)]) }
 pub const NO_GOAL: Key = Key { key: "run.goal_checks.no_goal", version: "run.goal_checks.no_goal@77fd1897e0fc", text: "no goal in brief.ts: write the brief as rules (`goal: cut({...})`, `goal: playable({...})` or `goal: rules({...})` from raea/brief, each rule quoting the brief) before going on" }; pub fn no_goal() -> Prompt { NO_GOAL.fill(&[]) }
 pub const UNQUOTED: Key = Key { key: "run.goal_checks.unquoted", version: "run.goal_checks.unquoted@b8f71dd123fb", text: "rules that don't quote the brief: {{rules}}" }; pub fn unquoted(rules: &str) -> Prompt { UNQUOTED.fill(&[("rules", rules)]) }
+pub const CUT_ERRORS: Key = Key { key: "run.goal_checks.cut_errors", version: "run.goal_checks.cut_errors@8070357e0e1a", text: "Every cut passes raea check (no ERROR in out/cuts)" }; pub fn cut_errors() -> Prompt { CUT_ERRORS.fill(&[]) }
 pub const CUT_WORDS: Key = Key { key: "run.goal_checks.cut_words", version: "run.goal_checks.cut_words@ae940aaa3e95", text: "{{clips}} a word or a line short: before the stop, make each with {{take}} (take() is footage/takes.ts's, and the finding's points can go straight in{{points}}), and render just those cuts again" }; pub fn cut_words(clips: &str, take: &str, points: &str) -> Prompt { CUT_WORDS.fill(&[("clips", clips), ("take", take), ("points", points)]) }
 pub const AT_STOP: Key = Key { key: "run.goal_checks.at_stop", version: "run.goal_checks.at_stop@dcec167b21db", text: "{{goals}}, {{checks}} checks; {{left}}" }; pub fn at_stop(goals: &str, checks: &str, left: &str) -> Prompt { AT_STOP.fill(&[("goals", goals), ("checks", checks), ("left", left)]) }
 pub const PASSED: Key = Key { key: "run.goal_checks.passed", version: "run.goal_checks.passed@40e65bfee622", text: "raea check: passed, {{checks}} checks over {{files}} files{{waiting}}" }; pub fn passed(checks: &str, files: &str, waiting: &str) -> Prompt { PASSED.fill(&[("checks", checks), ("files", files), ("waiting", waiting)]) }
@@ -34,6 +35,10 @@ pub mod goals {
     use crate::{Key, Prompt};
     pub const ONE: Key = Key { key: "run.goal_checks.goals.one", version: "run.goal_checks.goals.one@2761b24a43d0", text: "a {{kind}} goal" }; pub fn one(kind: &str) -> Prompt { ONE.fill(&[("kind", kind)]) }
     pub const WORKFLOW: Key = Key { key: "run.goal_checks.goals.workflow", version: "run.goal_checks.goals.workflow@adfd0d90dce3", text: "a workflow of {{n}}: {{names}}" }; pub fn workflow(n: &str, names: &str) -> Prompt { WORKFLOW.fill(&[("n", n), ("names", names)]) }
+}
+pub mod cut_errors {
+    use crate::{Key, Prompt};
+    pub const SEND: Key = Key { key: "run.goal_checks.cut_errors.send", version: "run.goal_checks.cut_errors.send@46756e2ee59f", text: "{{n}} raea check ERRORs in the cuts ({{by_check}}): each says its fix. Fix them before the stop and render just those cuts again; leave one only a person can settle, and say why in a line" }; pub fn send(n: &str, by_check: &str) -> Prompt { SEND.fill(&[("n", n), ("by_check", by_check)]) }
 }
 pub mod at_stop {
     use crate::{Key, Prompt};

@@ -218,6 +218,8 @@ export const PROMPTS = {
   "run.goal_checks.not_run": {"version": "run.goal_checks.not_run@a2803ffa7dce", "text": "raea check couldn't run in the folder{{raea}}"},
   "run.goal_checks.no_goal": {"version": "run.goal_checks.no_goal@77fd1897e0fc", "text": "no goal in brief.ts: write the brief as rules (`goal: cut({...})`, `goal: playable({...})` or `goal: rules({...})` from raea/brief, each rule quoting the brief) before going on"},
   "run.goal_checks.unquoted": {"version": "run.goal_checks.unquoted@b8f71dd123fb", "text": "rules that don't quote the brief: {{rules}}"},
+  "run.goal_checks.cut_errors": {"version": "run.goal_checks.cut_errors@8070357e0e1a", "text": "Every cut passes raea check (no ERROR in out/cuts)"},
+  "run.goal_checks.cut_errors.send": {"version": "run.goal_checks.cut_errors.send@46756e2ee59f", "text": "{{n}} raea check ERRORs in the cuts ({{by_check}}): each says its fix. Fix them before the stop and render just those cuts again; leave one only a person can settle, and say why in a line"},
   "run.goal_checks.cut_words": {"version": "run.goal_checks.cut_words@ae940aaa3e95", "text": "{{clips}} a word or a line short: before the stop, make each with {{take}} (take() is footage/takes.ts's, and the finding's points can go straight in{{points}}), and render just those cuts again"},
   "run.goal_checks.at_stop": {"version": "run.goal_checks.at_stop@dcec167b21db", "text": "{{goals}}, {{checks}} checks; {{left}}"},
   "run.goal_checks.at_stop.left": {"version": "run.goal_checks.at_stop.left@bc7be7e65a39", "text": "{{n}} still to pass before delivery"},
@@ -706,7 +708,7 @@ export const PROMPTS = {
 };
 
 /** a hash over every key's version: the registry's words, in one name a run can record */
-export const BUNDLE = "3848316b0609";
+export const BUNDLE = "c168002eb6e4";
 
 /** KEY's text with each {{var}} filled from VARS */
 export function say(key, ...vars) {

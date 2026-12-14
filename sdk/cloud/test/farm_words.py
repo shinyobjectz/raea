@@ -1,7 +1,8 @@
 # Groq's words widened onto their sound (deploy/modal/farm_words.py): python3 test/farm_words.py from sdk/cloud (needs
 # numpy and ffmpeg). A synthetic street: a noise floor and bursts of "speech". Checked: a word Groq starts 300 ms after
 # its sound starts in the gap before it, a word it ends early ends in the gap after it, two words said with no gap
-# between them keep their meeting point, no word is narrowed or runs into the next, and an MP3 is decoded for it.
+# between them keep their meeting point, no word is narrowed or runs into the next, a word with no sound under it (over
+# silence or the street's noise) is dropped, and an MP3 is decoded for it.
 
 import os
 import subprocess
@@ -52,6 +53,14 @@ ok(2.50 <= out[1]["end"] <= 2.60 and gap_at(out[1]["end"]), f"an early end moves
 ok(out[2]["end"] == 3.30 and out[3]["start"] == 3.30, "words said with no gap between them keep where they meet")
 ok(all(o["start"] <= h["start"] and o["end"] >= h["end"] for h, o in zip(heard, out)), "no word is narrowed")
 ok(all(a["end"] <= b["start"] for a, b in zip(out, out[1:])), "no word runs into the next")
+
+# Whisper writing over silence or over the street's noise between words: no sound under it, no word (B137)
+quiet = np.concatenate([x, np.zeros(RATE, dtype=np.float32)])
+ghosts = heard + [{"text": "Subtitles", "start": 4.30, "end": 4.60}, {"text": "by", "start": 4.62, "end": 4.64}]
+kept = fw.heard(ghosts, fw.levels(quiet, RATE))
+ok([w["text"] for w in kept] == [w["text"] for w in heard], f"words over silence are dropped, every word said kept ({[w['text'] for w in kept]})")
+street = heard[:1] + [{"text": "the", "start": 1.60, "end": 1.80}] + heard[1:]
+ok([w["text"] for w in fw.heard(street, db)] == [w["text"] for w in heard], "a word over the street's noise alone is dropped")
 
 with tempfile.TemporaryDirectory() as d:
     wav, mp3 = os.path.join(d, "s.wav"), os.path.join(d, "s.mp3")

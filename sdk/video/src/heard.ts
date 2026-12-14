@@ -21,6 +21,11 @@ export function wordsOf(tokens: Heard[]): Heard[] {
   return out;
 }
 
+/** words said to fill a pause: what take() cuts from a tight clip, the sound rule holds a cut to having none of, and a
+ *  caption needn't show. One list (B135) */
+export const FILLERS: ReadonlySet<string> = new Set(["um", "uh", "uhm", "umm", "uhh", "er", "erm", "ah", "hmm", "mm", "mhm"]);
+export const isFiller = (t: string) => FILLERS.has(t.toLowerCase().replace(/[^a-z]/g, ""));
+
 /** how far (s) two words in a row may be timed over each other and still be timed right: the transcript's own error */
 export const JITTER = 0.04;
 

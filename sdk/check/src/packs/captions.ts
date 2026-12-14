@@ -20,6 +20,7 @@ import type { Word } from "../media.ts"
 import type { TextLine } from "./place.ts"
 import { asDigits, digitsIn } from "./numbers.ts"
 import { busOf } from "./sound.ts"
+import { FILLERS } from "../../../video/src/heard.ts"
 
 /** a line of text the reader found in a frame: [x, y, w, h, text, score], in that frame's pixels */
 export type Read = TextLine
@@ -27,8 +28,6 @@ export type Finding = { level: "error" | "warn" | "note"; kind: "shown" | "dropp
 
 /** a word or a line as it's compared: lower case letters and digits, nothing else */
 export const letters = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}]+/gu, "")
-/** what's said that a caption may leave out without changing what's said */
-const FILLER = new Set(["um", "uh", "uhh", "umm", "mm", "mhm", "hmm", "er", "erm", "ah"])
 /** a line is a caption when this share of its letters is matched by what's said around it */
 export const CAPTION = 0.6
 /** least score a read line counts at */
@@ -125,7 +124,7 @@ export function captionsOf(frames: Frame[], rate: number, heard: Word[]): Shown[
   }).map(({ caps: _, ...s }) => s)
   // kept to caption rows: where three captions or more sit (a label beside a product, a sign, sits on its own)
   const rowed = fitted.filter((s) => fitted.filter((o) => Math.abs(o.y - s.y) <= ROW).length >= 3)
-  const talk = heard.filter((w) => !FILLER.has(letters(w.text)))
+  const talk = heard.filter((w) => !FILLERS.has(letters(w.text)))
   const out = rowed
   const up = talk.filter((w) => out.some((s) => w.end >= s.from - 0.3 && w.start <= s.to + 0.3)).length
   // and a sequence: captions come one after another (CARDS showings at least, each starting apart), where hook text
@@ -213,7 +212,7 @@ export function compare(shown: Shown[], heard: Word[], placed: Word[] = []): Fin
   const dropped: { w: Word; k: number }[] = []
   heard.forEach((w, k) => {
     const key = letters(w.text)
-    if (!key || FILLER.has(key)) return
+    if (!key || FILLERS.has(key)) return
     const up = shown.filter((s) => w.end >= s.from - 0.6 && w.start <= s.to + 0.3)
     if (!up.length) return
     const near = shown.filter((s) => w.end >= s.from - 2 && w.start <= s.to + 1.5).map((s) => s.key).join("")
@@ -238,7 +237,7 @@ export function compare(shown: Shown[], heard: Word[], placed: Word[] = []): Fin
     const inside = phrases && run.length >= 3 && shownAt(a) && shownAt(b) && run[0].start - heard[a].end < LINE && heard[b].start - run[run.length - 1].end < LINE
     // the take's own words over the same stretch, captioned: the export heard again wrote them otherwise (12-05, run 11:
     // the take's "he heard his label paw", captioned, was heard again as "he sleep with Paul")
-    const theirs = heardIn(placed, run[0].start - 0.2, run[run.length - 1].end + 0.2).filter((w) => letters(w.text) && !FILLER.has(letters(w.text)))
+    const theirs = heardIn(placed, run[0].start - 0.2, run[run.length - 1].end + 0.2).filter((w) => letters(w.text) && !FILLERS.has(letters(w.text)))
     const covered = theirs.length > 0 && theirs.every((w) => {
       const near = shown.filter((s) => w.end >= s.from - 2 && w.start <= s.to + 1.5).map((s) => s.key).join("")
       return fit(letters(w.text), near).dist <= (letters(w.text).length >= 5 ? 1 : 0)
@@ -271,7 +270,7 @@ export function uncaptioned(shown: Shown[], heard: Word[], textUp: (t: number) =
   // opening alone, so words in the first HOOK_S with other text up are covered by it; anywhere later it's no caption
   const said = heard.filter((w) => {
     const k = letters(w.text)
-    return k && !FILLER.has(k) && !(w.start < HOOK_S && textUp(w.start))
+    return k && !FILLERS.has(k) && !(w.start < HOOK_S && textUp(w.start))
   })
   if (said.length < BARE.error.words) return []
   const fix = "caption every line from the words file (whole phrases in the brand's caption style); a text hook goes with the captions, never instead of them. If the brief asks for no captions, render with --despite captions WHY"

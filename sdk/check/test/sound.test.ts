@@ -2,7 +2,7 @@ import { test } from "bun:test"
 import assert from "node:assert/strict"
 import type { Clip } from "../src/facts.ts"
 import type { Levels } from "../src/media.ts"
-import { balance, busOf, editPoints, joined, lineLevel, midLine, nearestGap, seams, soundOf, type Heard } from "../src/packs/sound.ts"
+import { balance, busOf, editPoints, fillers, joined, lineLevel, midLine, nearestGap, seams, soundOf, type Heard } from "../src/packs/sound.ts"
 
 test("the sound pack's measures", async () => {
   // the sound pack's measures, on made-up takes
@@ -237,4 +237,27 @@ test("a clip that ends mid-line, its speaker running straight on, is an error; o
   assert.equal(midLine(clip, 30, words, { from: 342, to: 400, src: "footage/Interview2.mp4", at: 11.45 }), null)
   // a transcript with no sentence ends can't say where a line ends
   assert.equal(midLine(clip, 30, words.map((w) => ({ ...w, text: w.text.replace(".", "") })), cta), null)
+})
+
+test("a filler that plays in a voice clip is an error, and none once take() made it tight (B135: \"Uh, sounds great\")", () => {
+  const words = [{ text: "free?", start: 99.276, end: 99.616 }, { text: "Uh,", start: 99.416, end: 100.356 }, { text: "sounds", start: 100.356, end: 100.656 }]
+  const f = fillers({ from: 300, to: 364, src: "footage/Interview2.mp4", at: 99.0 }, 30, words)
+  assert.deepEqual(f.map((x) => [x.level, x.kind]), [["error", "filler"]])
+  assert.match(f[0].says, /“Uh,” is heard at 10\.42 s \(Interview2\.mp4 99\.42 s\): a filler/)
+  assert.deepEqual(fillers({ from: 300, to: 324, src: "footage/Interview2.mp4", at: 100.35 }, 30, words), [])
+})
+
+test("an edge with no pause that plays a fragment of another sentence or a filler is an error; inside a line, a tight cut (B136)", () => {
+  const words = [["cat", 2.68, 2.86], ["today.", 2.86, 3.58], ["Use", 3.58, 3.66], ["code", 3.66, 3.88], ["now", 3.88, 4.4]].map(([text, start, end]) => ({ text: text as string, start: start as number, end: end as number }))
+  const take: Levels = { start: 0, db: Array.from({ length: 600 }, (_, i) => (i >= 260 && i <= 440 ? -20 : -50)) }
+  const clip = (a: number, b: number) => ({ from: 0, to: Math.round((b - a) * 30), src: "footage/Hostline7.mp4", at: a })
+  const kinds = (f: { level: string; kind: string }[]) => f.map((x) => [x.level, x.kind])
+  const stray = editPoints(clip(3.58, 4.6), 30, words, take)
+  assert.deepEqual(kinds(stray), [["error", "fragment"]])
+  assert.match(stray[0].says, /a fragment of “today\.” \(the sentence before\) is heard as the clip starts/)
+  assert.deepEqual(kinds(editPoints(clip(3.66, 4.6), 30, words, take)), [["warn", "edit-on-sound"]])
+  assert.equal(editPoints(clip(3.58, 4.6), 30, words.map((w) => (w.text === "today." ? { ...w, text: "Um," } : w)), take)[0]?.kind, "fragment")
+  const out = editPoints(clip(2.0, 3.58), 30, words, take)
+  assert.deepEqual(kinds(out), [["error", "fragment"]])
+  assert.match(out[0].says, /a fragment of “Use” \(the next sentence\) is heard as the clip ends/)
 })

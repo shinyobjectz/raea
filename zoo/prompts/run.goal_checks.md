@@ -51,6 +51,12 @@ no goal in brief.ts: write the brief as rules (`goal: cut({...})`, `goal: playab
 ## unquoted
 rules that don't quote the brief: {{rules}}
 
+## cut_errors
+Every cut passes raea check (no ERROR in out/cuts)
+
+## cut_errors.send
+{{n}} raea check ERRORs in the cuts ({{by_check}}): each says its fix. Fix them before the stop and render just those cuts again; leave one only a person can settle, and say why in a line
+
 ## cut_words
 {{clips}} a word or a line short: before the stop, make each with {{take}} (take() is footage/takes.ts's, and the finding's points can go straight in{{points}}), and render just those cuts again
 

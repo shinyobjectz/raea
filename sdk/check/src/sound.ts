@@ -3,7 +3,7 @@
 import path from "node:path"
 import type { Clip } from "./facts.ts"
 import type { Levels, Word } from "./media.ts"
-import { JITTER, pct } from "../../video/src/heard.ts"
+import { isFiller, JITTER, pct } from "../../video/src/heard.ts"
 
 
 /** a voice clip's speech level is its take's loud 10 ms frames (the 90th percentile) inside the clip */
@@ -32,7 +32,7 @@ const SFX_UNDER = 10
 const MUSIC_LOST = 26
 const MUSIC_FIGHTS = 10
 
-export type Finding = { level: "error" | "warn"; kind: "edit-in-word" | "edit-on-sound" | "mid-line" | "level" | "effect-unheard" | "music" | "manifest"; at: number | null; says: string; fix?: string }
+export type Finding = { level: "error" | "warn"; kind: "edit-in-word" | "edit-on-sound" | "fragment" | "filler" | "mid-line" | "level" | "effect-unheard" | "music" | "manifest"; at: number | null; says: string; fix?: string }
 
 const MUSIC = /music|bed|score/i
 const SFX = /sfx|fx|effect|foley|sting/i
@@ -187,7 +187,6 @@ export function joined(clips: Clip[], fps: number): Clip[] {
 const RUN_ON = 0.15
 /** a word that ends a sentence, its closing quote or bracket allowed */
 const ENDS = /[.?!…]["”’')\]]*$/
-const FILLERS = new Set(["um", "uh", "uhm", "umm", "uhh", "er", "erm", "ah", "hmm", "mm"])
 
 /** A voice clip that ends while its speaker runs straight on (12-14, Shane on a street round: "just a rough cut"; its
  *  cut ended on "it's a hassle, so this is" with "great" said 0.1 s later): the clip's last word ends no sentence and
@@ -200,7 +199,7 @@ export function midLine(c: Clip, fps: number, words: Word[], next: Clip | undefi
   const inside = words.filter((w) => (w.start + w.end) / 2 >= c.at && (w.start + w.end) / 2 < end)
   const last = inside[inside.length - 1]
   if (!last || ENDS.test(last.text.trim())) return null
-  const after = words.find((w) => w.start >= last.end - 0.001 && (w.start + w.end) / 2 >= end && !FILLERS.has(w.text.toLowerCase().replace(/[^a-z]/g, "")))
+  const after = words.find((w) => w.start >= last.end - 0.001 && (w.start + w.end) / 2 >= end && !isFiller(w.text))
   if (!after || after.start - last.end > RUN_ON) return null
   if (next && next.src === c.src && next.at >= end - 0.05 && next.at - end < 4) return null
   return {
@@ -209,6 +208,16 @@ export function midLine(c: Clip, fps: number, words: Word[], next: Clip | undefi
     at: c.to / fps,
     says: `a line is cut off at ${secs(c.to / fps)}: "${last.text.trim()}" ends no sentence, and ${path.basename(c.src)} runs straight on with "${after.text.trim()}" ${(after.start - last.end).toFixed(2)} s later. End the clip where the line ends (its last word as take()'s \`to\`), or a line earlier`,
   }
+}
+
+/** A filler ("uh", "um") that plays in a voice clip, an error (B135): take() cuts one out of a tight clip at a clean
+ *  place, so what's left is a clip made by hand or kept loose */
+export function fillers(c: Clip, fps: number, words: Word[]): Finding[] {
+  const end = c.at + (c.to - c.from) / fps
+  return words.filter((w) => isFiller(w.text) && (w.start + w.end) / 2 >= c.at && (w.start + w.end) / 2 < end).map((w) => {
+    const at = c.from / fps + Math.max(0, w.start - c.at)
+    return { level: "error", kind: "filler", at, says: `“${w.text.trim()}” is heard at ${secs(at)} (${path.basename(c.src)} ${secs(w.start)}): a filler. Make the clip with take() and leave it tight (no tight: false), which cuts it out at a clean place, or end the clip before it or start it after` }
+  })
 }
 
 /** a voice clip's in and out: inside a word, or on sound */
@@ -237,8 +246,14 @@ export function editPoints(c: Clip, fps: number, given: Word[], l: Levels): Find
     const seam = seams(words).find((x) => Math.abs(x.at - t) <= SEAM) ?? runOn
     if (seam) {
       const here = edge === "in" ? peak(l, t, t + 0.01) : peak(l, t - 0.01, t)
-      if (here >= ref - ON_SOUND)
-        out.push({ level: "warn", kind: "edit-on-sound", at: cutAt, says: `${where} is between “${seam.before}” and “${seam.after}” with no pause: a tight cut. Look at it on the waveform, or move it to a pause if one is near` })
+      if (here >= ref - ON_SOUND) {
+        // the word outside the clip belongs to another sentence (the word before the seam ends one) or is a filler: what's
+        // heard of it is a stray fragment, not a tight join of one line (B136: a tagline started on the tail of "today.")
+        const outside = edge === "in" ? seam.before : seam.after
+        if (ENDS.test(seam.before.trim()) || isFiller(outside))
+          out.push({ level: "error", kind: "fragment", at: cutAt, says: `${where} is between “${seam.before}” and “${seam.after}” with no pause, so a fragment of “${outside}” (${isFiller(outside) ? "a filler" : edge === "in" ? "the sentence before" : "the next sentence"}) is heard as the clip ${edge === "in" ? "starts" : "ends"}. ${edge === "in" ? "Start" : "End"} it at a pause (a word ${edge === "in" ? "later" : "earlier"}, or another line), or lay the ${edge === "in" ? "clip before's sound a beat over it (an L cut)" : "next clip's sound in a beat early (a J cut)"} so it isn't heard` })
+        else out.push({ level: "warn", kind: "edit-on-sound", at: cutAt, says: `${where} is between “${seam.before}” and “${seam.after}” with no pause: a tight cut. Look at it on the waveform, or move it to a pause if one is near` })
+      }
       continue
     }
     // a "word" longer than WORD_MAX is a transcriber's timing gone wrong, not a word (12-04, client E run 5: "secret"

@@ -4,7 +4,8 @@
 # way (words_edges.py, 12-03) and #372 took it away with Parakeet, leaving Groq's times raw; here they're widened again.
 # A word ends where its sound falls into a gap and starts where it comes out of one, read every 10 ms, with the same
 # gap the sound check holds edit points to (18 dB under the speech, or in a street's noise within 6 dB of its quietest,
-# never closer than 8 dB to the speech). A word with no gap near it (said straight into the next) keeps Groq's time.
+# never closer than 8 dB to the speech). A word with no gap near it (said straight into the next) keeps Groq's time,
+# and a word with no sound under it at all (Whisper writing over silence) is no word.
 import numpy as np
 
 FRAME = 0.01  # s
@@ -86,6 +87,15 @@ def pcm(mp3: bytes, rate: int = 16000) -> np.ndarray:
         return np.fromfile(raw, dtype="<i2").astype(np.float32) / 32768
 
 
+def heard(words: list[dict], db: np.ndarray) -> list[dict]:
+    """the words with sound under them: one whose every 10 ms stays under the gap between words is Whisper writing over
+    silence (B137: an end card's silent tail heard as "Subtitles by the Amara.org community")"""
+    g, n = gap_level(db), len(db)
+    at = lambda t: min(n - 1, max(0, int(round(t / FRAME))))
+    return [w for w in words if float(db[at(w["start"]) : at(w["end"]) + 1].max()) >= g] if n else words
+
+
 def widen(mp3: bytes, words: list[dict]) -> list[dict]:
-    """Groq's words [{text, start, end}] on the piece `mp3`, each widened onto the gaps around its sound"""
-    return edges(words, levels(pcm(mp3), 16000))
+    """Groq's words [{text, start, end}] on the piece `mp3`, those heard, each widened onto the gaps around its sound"""
+    db = levels(pcm(mp3), 16000)
+    return edges(heard(words, db), db)

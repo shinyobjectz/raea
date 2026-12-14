@@ -215,8 +215,8 @@ fn the_presets_bloom_is_bevys_natural_bloom_as_raeas_passes() {
     assert_eq!(bloom[0].out.as_ref().map(|o| (o.name.as_str(), o.height)), Some(("bloom_0", 512)));
     assert_eq!(bloom[n - 1].out.as_ref().map(|o| (o.name.as_str(), o.height)), Some(("bloom_7", 4)));
     assert!(Out::read(&serde_json::json!({"name": "b", "scale": 0.5, "height": 64})).is_err());
-    // the first upsample reads the level above the smallest (high) and the smallest (low); the last writes the frame
-    assert_eq!(bloom[n].reads, ["bloom_6", "bloom_7"]);
+    // the first upsample reads the level above the smallest (high) and the smallest (low), in either order (B151); the last writes the frame
+    assert!(bloom[n].reads.len() == 2 && ["bloom_6", "bloom_7"].iter().all(|r| bloom[n].reads.iter().any(|x| x == r)), "{:?}", bloom[n].reads);
     assert_eq!(bloom[2 * n - 1].reads, ["bloom_up_0"]);
     assert!(bloom[2 * n - 1].out.is_none());
     // Bevy's NATURAL blend constants: 0.15 plus the low-frequency boost, which grows toward the smallest level

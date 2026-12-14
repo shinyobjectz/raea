@@ -1,7 +1,7 @@
 # raea's public CI, on GitHub's hosted runners only: it runs code from pull requests,
 # so it never touches a self-hosted machine. What needs a Mac's GPU, VideoToolbox or audio isn't run here.
 #   every pull request and push to main   guard (names and secrets), the repo-wide gates, sdk/cloud's local tests,
-#                                         cargo check of the engine, the tests of every crate that needs no GPU
+#                                         cargo check of the engine, every crate's tests that need no GPU
 name: ci
 
 on:
@@ -177,23 +177,45 @@ jobs:
       - name: v8's library fetched afresh
         if: ${{ !startsWith(runner.name, 'nsc-') }}
         run: rm -rf target/debug/build/v8-*
-      - name: unit tests (every crate with no GPU)
+      - name: unit tests (every crate on Linux; on the Mac, those with no GPU)
         # debug info off: with it the test binaries of the app crates filled 27 GB of a runner's disk (#90)
         env:
           CARGO_PROFILE_TEST_DEBUG: "0"
-        # The crates come from the lock file, so a new crate's tests run without anyone naming it: every workspace crate
-        # that links neither wgpu nor Rolldown, then the few that link wgpu and whose tests need no GPU. All of wgpu's
-        # side can't join: its test binaries would fill the runner's disk (#90). Left out, with the reason:
+        # The crates come from the lock file, so a new crate's tests run without anyone naming it. On Linux, every
+        # workspace crate but Rolldown's: wgpu builds with no GPU, and the few tests that draw are skipped by name below
+        # (until 12-14 the crates linking wgpu were left out here too, and page-host's clipboard test ran only on Macs:
+        # B151). On the Mac, the crates that link neither wgpu nor Rolldown, then the few that link wgpu and whose
+        # tests need no GPU. Left out, with the reason:
         #   raea-sys-mlx   its tests run on MLX's GPU device, and a hosted macOS runner has no Metal device
+        #   raea-web       a wasm crate: its cdylib doesn't link natively (rav1d's assembly isn't position-independent)
+        # Skipped by name on Linux, with the reason (the runner has no GPU and no software one):
+        #   raea-runtime-blitz's manifest_apart and manifest_pill, raea-sys-lightbake's trace tests: they render on wgpu
+        #   raea-sys-page's canvas measure and svgtext tests: they read macOS's own fonts (/System/Library/Fonts)
+        #   raea-sys-page's fonts::tests::a_character_no_face_has_is_told: no missing character is told on Linux (B152)
+        #   raea-tool-bench-lightbench's lod test: one edge cracks at 90 m on x86 (B153)
         # raea-bundle in a call of its own: Rolldown's crates turn on serde_json's arbitrary_precision, features unify
         # across one cargo call, and with it on an untagged enum can't read a number (raea_core_facts::brief's make dials failed
         # here from 11-23 while passing alone). raea itself never links Rolldown: it loads it as a library at run time.
         # --no-fail-fast: one run names every crate whose tests fail, not only the first.
         run: |
           ws=$(cargo metadata --locked --no-deps --format-version 1 | jq -r '.packages[].name' | sort)
-          linked=$(for k in wgpu rolldown; do cargo tree --locked --workspace -i "$k" -e normal,build,dev --prefix none --format '{p}'; done | grep -F "($PWD/" | sed 's/ v[0-9].*//' | sort -u)
-          light=$(comm -23 <(echo "$ws") <(echo "$linked") | grep -vx raea-sys-mlx | sed 's/^/-p /')
-          cargo test --locked --no-fail-fast $light -p raea-sys-k -p raea-runtime-plugins -p raea-runtime-live -p raea-runtime-check -p raea-io-workspace -p raea-app-tools -p raea-app-engines -p raea -p raea-app-direction
+          off="wgpu rolldown"; skip=()
+          if [ "$RUNNER_OS" = Linux ]; then
+            off=rolldown
+            skip=(--exact --skip word_spans_scaled_into_the_space_between_are_near_and_spans_with_no_space_touch
+              --skip words_in_a_pill_inside_a_plain_block_carry_the_pill_s_size
+              --skip trace::tests::a_glowing_box_adds_up_its_bounces --skip trace::tests::a_red_wall_bleeds_onto_the_floor
+              --skip trace::tests::a_walls_shadow_on_the_floor_is_its_form_factor
+              --skip trace::tests::a_white_furnace_is_the_sky_at_every_texel --skip trace::tests::the_same_bake_gives_the_same_bytes
+              --skip fonts::tests::a_character_no_face_has_is_told --skip canvas::svgtext::tests::a_texts_length_is_its_advance_and_tracking_widens_it
+              --skip canvas::measure::tests::advances_are_the_faces_and_say_whose
+              --skip canvas::measure::tests::system_ui_names_are_the_system_face_where_there_is_one
+              --skip lod::tests::the_hierarchy_draws_a_parent_or_its_children_and_never_cracks)
+          fi
+          linked=$(for k in $off; do cargo tree --locked --workspace -i "$k" -e normal,build,dev --prefix none --format '{p}'; done | grep -F "($PWD/" | sed 's/ v[0-9].*//' | sort -u)
+          light=$(comm -23 <(echo "$ws") <(echo "$linked") | grep -vx -e raea-sys-mlx -e raea-web | sed 's/^/-p /')
+          cargo test --locked --no-fail-fast $light -p raea-sys-k -p raea-runtime-plugins -p raea-runtime-live -p raea-runtime-check -p raea-io-workspace -p raea-app-tools -p raea-app-engines -p raea -p raea-app-direction -- "${skip[@]}"
+          df -h target | tail -1
           cargo test --locked -p raea-bundle
       - name: Windows' and Linux's own (#169)
         # what a Windows or Linux user meets that needs a feature the step above doesn't turn on: raea's Node core under

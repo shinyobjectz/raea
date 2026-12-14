@@ -1,0 +1,63 @@
+// What model use cost, said one way wherever it shows (raea cloud's harness/model-cost.ts computes it; this only says
+// it): a project's runs on the project page (GET /v1/projects/:id model_cost: a line per sign-in and month), and a
+// workspace's month by sign-in in Settings › Models (GET /v1/settings/models month; modelsignin.js sets a sign-in's
+// subscription). A subscription's share is its runs' price at API rates over the month's on that sign-in, of the
+// subscription's price: "so far" until the month ends. An agent that reported no tokens is said to have.
+//   costFacts(block)          the project page's fact rows (review.js about), "" for none
+//   monthRows(month, row)     Settings' rows for the month, each made by the page's row()
+//   subscriptionWords(m)      a sign-in's subscription, for its row in Settings
+import { esc } from "/base.js"
+
+export const usd = (n) => (n == null ? "" : n > 0 && n < 0.01 ? "under $0.01" : n < 100 ? `$${n.toFixed(2)}` : `$${Math.round(n)}`)
+const count = (n) => (n >= 1e9 ? `${(n / 1e9).toFixed(1)}B` : n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${Math.round(n / 1e3)}K` : `${n}`)
+const pct = (f) => (f >= 0.1 ? `${Math.round(f * 100)}%` : f >= 0.001 ? `${(f * 100).toFixed(1)}%` : "under 0.1%")
+const tokens = (t) => {
+  const all = t.input + t.output + t.cache_read + t.cache_write
+  return all ? `${count(all)} tokens${t.cache_read ? `, ${count(t.cache_read)} of them cached reads` : ""}` : ""
+}
+
+/** a sign-in's subscription: "Claude Ultra, $200 a month (assumed)", or an API key's "API key: billed by the token" */
+export function subscriptionWords(m) {
+  const s = m?.subscription
+  if (m?.how === "api_key") return "API key: billed by the token"
+  return s ? `${s.name}, ${usd(s.usd_month)} a month${s.assumed ? " (assumed: set it)" : ""}` : ""
+}
+
+/** one sign-in's part of some runs, in words */
+function lineWords(l) {
+  const so = l.final ? "" : " so far"
+  const head = l.sign_in.how === "api_key"
+    ? (l.api_usd != null ? `${usd(l.api_usd)} on ${l.sign_in.label}'s API key` : `${l.sign_in.label}'s API key`)
+    : l.usd != null ? `${usd(l.usd)}${so}: ${pct(l.share)} of ${l.subscription ? `${l.subscription.name}'s ${usd(l.subscription.usd_month)}` : "the subscription"} in ${l.month}${l.subscription?.assumed ? " (assumed)" : ""}`
+    : `${l.sign_in.label}: ${l.unreported ? "its agent reported no tokens" : "no share yet"}`
+  const more = [
+    l.sign_in.how !== "api_key" && l.api_usd != null ? `${usd(l.api_usd)} at API prices` : "",
+    tokens(l.tokens),
+    ...l.limits.map((w) => `${w.used_pct}% of ${w.label.toLowerCase()}`),
+    l.unreported && l.unreported < l.runs ? `${l.unreported} of ${l.runs} runs reported no tokens` : "",
+    l.unpriced.length ? `no API price for ${l.unpriced.join(", ")}` : "",
+    l.backfilled ? "read back from the run's record" : "",
+  ].filter(Boolean)
+  return { head, more: more.join(" · ") }
+}
+
+/** the project page's rows: a "Model use" fact per sign-in and month its runs ran on */
+export function costFacts(c) {
+  if (!c?.lines?.length) return ""
+  return c.lines.map((l) => {
+    const w = lineWords(l)
+    return `<div><b>Model use</b><span title="${esc(l.sign_in.label)}">${esc(w.head)}${w.more ? `<br><small>${esc(w.more)}</small>` : ""}</span></div>`
+  }).join("")
+}
+
+/** Settings' month: a row per sign-in that ran something, made by the page's row({ ic, title, sub, v, q }) */
+export function monthRows(month, row, ic = "") {
+  if (!month?.data?.length) return []
+  return month.data.map((l) => row({
+    ic,
+    title: esc(`${l.sign_in.label}, ${month.month}${month.final ? "" : " so far"}`),
+    sub: esc([`${l.runs} run${l.runs === 1 ? "" : "s"}`, tokens(l.tokens), l.api_usd != null ? `${usd(l.api_usd)} at API prices` : "", l.per_run_usd != null ? `${usd(l.per_run_usd)} a run${month.final ? "" : " so far"}` : "", l.unreported ? `${l.unreported} reported no tokens` : ""].filter(Boolean).join(" · ")),
+    v: l.usd != null ? `${usd(l.usd)}${l.sign_in.how === "api_key" ? "" : " a month"}` : "",
+    q: "usage cost tokens subscription month model",
+  }))
+}

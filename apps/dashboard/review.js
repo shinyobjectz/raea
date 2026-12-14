@@ -22,8 +22,8 @@ import { fullOf, mediaItems } from "/media.js"
 import { esc, md, api, mac, DESKTOP, STATUS, fetchUrl } from "/base.js"
 import * as ST from "/store.js"
 import { headIcon, boardIcon, posterIcon } from "/faceicon.js"
-/** the face beside what the agent said: a tool outside raea (raea show) by its mark, an agent by its head */
-const agentFace = (a, size) => (a?.poster ? posterIcon(a.name, size) : a?.look ? headIcon(a.look, size) : glyph("bot", size > 16 ? size - 4 : size))
+const agentFace = (a, size) => (a?.poster ? posterIcon(a.name, size) : a?.look ? headIcon(a.look, size) : glyph("bot", size > 16 ? size - 4 : size)) // the face beside what the agent said: a tool outside raea (raea show) by its mark, an agent by its head
+import { costFacts } from "/modelcost.js"
 import { glyph } from "/glyphs.js"
 import { createPlayer, fmt } from "/player.js"
 import { noteStore, fileKey, ordered, compose, commentsShown, showComments, commentsButton } from "/notes.js"
@@ -1012,7 +1012,7 @@ function about(p) {
     ${S.ctx.guest ? (S.ctx.from ? `<div><b>From</b><span>${esc(S.ctx.from)}</span></div>` : "") : `<div><b>Workflow</b><span>${board ? `${boardIcon(board, 14)} ${esc(board.name)}` : p.from === "api" ? "Started from the API" : "Started by hand"}</span></div>`}
     ${agent ? `<div><b>${agent.poster ? "Shown from" : "Agent"}</b><span>${agentFace(agent, 13)} ${esc(agent.name)}</span></div>` : ""}
     ${S.ctx.guest ? (p.assignee?.name ? `<div><b>Signs off</b><span>${esc(p.assignee.name)}</span></div>` : "") : `<div><b>Signs off</b><span>${esc(who)} <button class="linkish quiet" id="rv-signoff">Change</button></span></div><div><b>In the loop</b><span>${loop ? `${esc(loop)} ` : ""}<button class="linkish quiet" id="rv-loop">${loop ? "Change" : "Add"}</button></span></div>`}
-    ${p.spent_usd && !S.ctx.guest ? `<div><b>Spent</b><span>$${p.spent_usd.toFixed(2)}</span></div>` : ""}
+    ${p.spent_usd && !S.ctx.guest ? `<div><b>Spent</b><span>$${p.spent_usd.toFixed(2)}</span></div>` : ""}${S.ctx.guest ? "" : costFacts(p.model_cost)}
     ${(S.places || []).filter((x) => x.url !== p.review_url).map((x) => `<div><b>${x.app === "drive" ? "Drive" : x.app === "trello" ? "Trello" : "Link"}</b><span><a class="linkish" href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.label)} ${glyph("external", 13)}</a></span></div>`).join("")}
     ${p.review_url && !S.ctx.guest && !SH.canShare(p, S.ctx) ? `<div><b>Client link</b><span>${S.ctx.act.linkHere?.()
       // on this computer the project's own link opens only here: the client gets one of raea's review links instead (sharelink.js)

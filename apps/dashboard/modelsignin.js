@@ -4,6 +4,8 @@
 // short turn on it answers. `h` is the page's: act(fn, said) runs a change and reloads, load() reloads.
 import { ask, form, choose, flow, toast, icon, claudeLogo, geminiLogo } from "/ui.js"
 import { api } from "/app.js"
+import { usd } from "/modelcost.js"
+export { monthRows, subscriptionWords } from "/modelcost.js"
 
 /** the tab a sign-in opens in, while the box starts it (it can take a few seconds): the provider's mark in a turning
  *  ring and what's happening, in the dashboard's type and colours, light or dark; it goes on to claude.com or Google
@@ -175,4 +177,21 @@ export function connectCodex(h) {
       throw new Error("the sign-in wasn't finished on OpenAI's page")
     }, "Codex connected")
   })
+}
+
+/** Settings › Models' Subscription…: what a sign-in's subscription is: one of its vendor's (the zoo's), or a price of its own */
+export async function chooseSubscription(m, h) {
+  const v = await choose({ title: "Its subscription", body: "Its month's price is split over the runs on it, by what each would cost at API prices", options: [
+    ...(m.subscriptions ?? []).map((s) => ({ value: s.id, label: s.name, hint: `${usd(s.usd_month)} a month` })),
+    { value: "own", label: "Another price", hint: "Dollars a month" },
+  ] })
+  if (!v) return
+  let body = { subscription: v, usd_month: null }
+  if (v === "own") {
+    const f = await form({ title: "Its price", fields: [{ key: "usd", label: "Dollars a month", type: "line", required: true, placeholder: "200" }], ok: "Save" })
+    const n = parseFloat(f?.usd ?? "")
+    if (!f || !(n >= 0)) return
+    body = { usd_month: n }
+  }
+  await h.act(() => api(`/v1/settings/models/${m.id}`, { method: "PATCH", body: JSON.stringify(body) }), "Subscription saved")
 }

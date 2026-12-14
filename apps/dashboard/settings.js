@@ -11,7 +11,7 @@
 // site, what it does and its contacts, filled in from the web on Pro and Studio (POST /v1/clients/:id/fill).
 // The search at the top narrows rows across every section, the app's too (each row's data-q).
 import { ask, form, choose, flow, toast, copy, dropdown, icon, logo, providerOf } from "/ui.js"
-import { connectClaude, connectCodex, connectGemini, neonOf } from "/modelsignin.js"
+import { connectClaude, connectCodex, connectGemini, neonOf, chooseSubscription, monthRows, subscriptionWords } from "/modelsignin.js"
 import { esc, ago, api, state, switchTo, wsMark, wsLogo, loadWsLogos, forgetWsLogo, clientMark, BASE, mac } from "/app.js"
 import { headIcon } from "/boards.js"
 import { refused, planChip, PLANS_URL } from "/plan.js"
@@ -259,7 +259,7 @@ async function load() {
   await mePicture(me)
   // the plan, for the Pro and Studio group's note and Fill in from the web's chip (the API decides either way)
   const plan = desk() ? ((await DESKTOP.plan?.().catch(() => null))?.plan ?? null) : (s?.plan ?? null)
-  data = { me, s, usage, plan, people: people?.data ?? [], models: models?.data ?? [], accounts: accounts?.data ?? [], clients: clients?.data ?? [], agents: agents?.data ?? [] }
+  data = { me, s, usage, plan, people: people?.data ?? [], models: models?.data ?? [], modelMonth: models?.month ?? null, accounts: accounts?.data ?? [], clients: clients?.data ?? [], agents: agents?.data ?? [] }
   state.settings = s
   state.clients = data.clients
   render()
@@ -560,8 +560,8 @@ function modelRows() {
   if (!composioHere()) return null
   const { models } = data
   return set([
-    ...models.map((m) => row({ ic: icon(providerOf(m.provider).icon), title: esc(m.label || providerOf(m.provider).name), sub: `${esc(m.hint ?? "")}${m.checked_at ? ` · checked ${ago(m.checked_at)}` : ""}${m.provider === "google" && m.models?.length ? ` · ${esc(neonOf(m.models))}` : ""}`, right: `${pillOf(m)}<button class="change" data-check="${m.id}">Check</button>${admin() ? more(`model:${m.id}`) : ""}`, q: `subscription model key ${{ google: "gemini google", openai: "codex openai chatgpt" }[m.provider] ?? "claude anthropic"}` })),
-    models.length ? "" : row({ ic: icon("models"), title: "No model yet", sub: "Projects run on this workspace's own Claude, Google AI or ChatGPT subscription, or an API key: connect one" }),
+    ...models.map((m) => row({ ic: icon(providerOf(m.provider).icon), title: esc(m.label || providerOf(m.provider).name), sub: `${esc(m.hint ?? "")}${subscriptionWords(m) ? ` · ${esc(subscriptionWords(m))}` : ""}${m.checked_at ? ` · checked ${ago(m.checked_at)}` : ""}${m.provider === "google" && m.models?.length ? ` · ${esc(neonOf(m.models))}` : ""}`, right: `${pillOf(m)}<button class="change" data-check="${m.id}">Check</button>${admin() ? more(`model:${m.id}`) : ""}`, q: `subscription model key ${{ google: "gemini google", openai: "codex openai chatgpt" }[m.provider] ?? "claude anthropic"}` })),
+    ...(models.length ? monthRows(data.modelMonth, row, icon("gauge")) : [row({ ic: icon("models"), title: "No model yet", sub: "Projects run on this workspace's own Claude, Google AI or ChatGPT subscription, or an API key: connect one" })]),
   ]) + (admin() ? addCards([
     { ic: icon("claude", 16), title: "Connect Claude", sub: "Pro or Max plan", attr: "data-claude", q: "add subscription sign in link claude anthropic" },
     { ic: icon("gemini", 16), title: "Connect Gemini", sub: "Google AI Pro or Ultra", attr: "data-gemini", q: "add subscription sign in google gemini neon" },
@@ -903,7 +903,7 @@ function rowMenu(key) {
       del(`/v1/settings/people/${id}`, p.status === "active" ? "Remove from workspace" : "Revoke invite", `${p.email} loses access to this workspace.`),
     ]
   }
-  if (kind === "model") return [{ label: "Check now", icon: "again", onSelect: () => checkModel(id) }, "-", del(`/v1/settings/models/${id}`, "Disconnect", "Projects stop running on this subscription.")]
+  if (kind === "model") return [{ label: "Check now", icon: "again", onSelect: () => checkModel(id) }, { label: "Subscription…", icon: "wallet", hidden: data.models.find((x) => x.id === id)?.how !== "subscription", onSelect: () => chooseSubscription(data.models.find((x) => x.id === id), { act }) }, "-", del(`/v1/settings/models/${id}`, "Disconnect", "Projects stop running on this subscription.")]
   if (kind === "account") {
     const a = data.accounts.find((x) => x.id === id)
     const app = CONNECTABLE.find((c) => c[2] === a.name)

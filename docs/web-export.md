@@ -4,12 +4,12 @@ A raea game, played in a browser tab: the same edit.tsx, the same fold, the same
 
 ## The shape of it
 
-On the Mac a game runs as React inside V8, its page painted by Blitz and its 3D drawn by raea-render's engine on
+On the Mac a game runs as React inside V8, its page painted by Blitz and its 3D drawn by raea-runtime-render's engine on
 Bevy, both on the GPU. In a browser most of that is already there:
 
 - **React runs in the browser's own JavaScript engine.** The game's bundle is a normal React app; its page (titles,
   keycaps, captions in the DOM) is real DOM, laid out and painted by the browser.
-- **The 3D is raea-render's engine, compiled to WebAssembly, on WebGPU.** It draws into a canvas behind the page. Bevy and wgpu
+- **The 3D is raea-runtime-render's engine, compiled to WebAssembly, on WebGPU.** It draws into a canvas behind the page. Bevy and wgpu
   both target wasm32 and WebGPU.
 - **The 3D gets each frame's scene the way live play gives it** (engine/runtime/scene LiveScene): the frame's
   3D parts, read from the page (every `<div data-3d>` the SDK's components render), turned into rows, and only what
@@ -25,10 +25,10 @@ the mixer, Core ML and ONNX Runtime, SQLite and the native calls, the GPU kernel
 
 ## Milestones
 
-1. **raea-render's 3D engine builds for wasm32.** A `native` feature (on by default) carries the page engine (raea), media,
-   mixer, GPU kernel, gputrace and everything that only exists to render or analyse on the Mac; without it, raea-render is the
+1. **raea-runtime-render's 3D engine builds for wasm32.** A `native` feature (on by default) carries the page engine (raea), media,
+   mixer, GPU kernel, gputrace and everything that only exists to render or analyse on the Mac; without it, raea-runtime-render is the
    relational core and the 3D engine (rows, timeline, scene3d, materials, models, skinning, fog, outlines).
-   Done when `cargo check -p raea-render --target wasm32-unknown-unknown --no-default-features --features web` passes.
+   Done when `cargo check -p raea-runtime-render --target wasm32-unknown-unknown --no-default-features --features web` passes.
 2. **raea-web**: a wasm-bindgen crate opening Engine::new_live on a WebGPU canvas, with open / setRows / removeRows /
    draw from JavaScript, and LiveScene (frame items to rows) moved where both raea-runtime-react and raea-web can use it.
 3. **The browser runtime of raea**: the clock (a fixed 60 steps a second off requestAnimationFrame, so a fold
@@ -49,7 +49,7 @@ the mixer, Core ML and ONNX Runtime, SQLite and the native calls, the GPU kernel
 ## Rows are the contract; Bevy is the reference
 
 The page and the engine agree on rows, nothing else: the page's `data-3d` parts become rows (engine/runtime/scene's LiveScene,
-the same code native live play runs), and raea-web sets them on raea-render as the native engine does. So a frame in
+the same code native live play runs), and raea-web sets them on raea-runtime-render as the native engine does. So a frame in
 a browser is the frame `raea render` draws, and Bevy's own examples stay the reference for what a row means
 (docs/bevy-parity.md). Any other host that draws rows is a host of the same edits.
 
@@ -78,7 +78,7 @@ What got it there, biggest first:
 - **One shadow cascade** (`<Shadows cascades={1}>`), for phones.
 - **The web profile** (root Cargo.toml): opt-level s, fat LTO, one codegen unit, abort, stripped. z is 7.2 MB but its
   frames are 6x slower (the ECS's systems want inlining); 3 is 9.0 MB at the same frame as s. Bevy's built-in font,
-  JPEG, SMAA's and area lights' tables and gamepads are raea-render's `native` features, so a page goes without them.
+  JPEG, SMAA's and area lights' tables and gamepads are raea-runtime-render's `native` features, so a page goes without them.
 
 A browser frame against `raea render --frame 0` of the same composition (`play({ hold: 0 })`, both box-filtered to
 480x270, the page's labels cropped off): SSIM 0.9985 drawn at the composition's size (`pixel: 1`), so the engine in a

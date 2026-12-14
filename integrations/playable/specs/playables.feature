@@ -39,7 +39,7 @@ Feature: raea games as playable ads, exported for every ad network from the TSX 
         wasm32 (opt-level z, fat LTO, wasm-opt -Oz), next to the three.js export of the same game
         | build                                              | wasm    | one HTML (base64) | zipped |
         | Bevy, default features                             | 23.3 MB | 31.3 MB           | 7.4 MB |
-        | Bevy, the features raea-render turns on            | 21.5 MB | 28.7 MB           | 6.9 MB |
+        | Bevy, the features raea-runtime-render turns on            | 21.5 MB | 28.7 MB           | 6.9 MB |
         | Bevy, only what the scene needs (WebGL2)           | 12.3 MB | 16.5 MB           | 3.7 MB |
         | Bevy, only what the scene needs (WebGPU)           | 10.8 MB | 14.6 MB           | 3.1 MB |
         | Bevy logic only (App, ECS, Transform; no renderer) | 0.55 MB | 0.74 MB           | 0.2 MB |

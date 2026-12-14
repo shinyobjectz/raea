@@ -14,20 +14,20 @@ default = ["h264", "av1", "scripts", "modules", "network", "ml"]
 ml = ["raea-runtime-calls/ml"]
 # the soft backend's H.264 (openh264): raea keeps it; the game player goes without and decodes video through
 # AVFoundation (lightspeed R7)
-h264 = ["raea-render/h264", "raea-io-media/h264"]
-# raea-render's AV1 media backend: raea keeps it; the game player (--no-default-features) goes without (lightspeed R7)
-av1 = ["raea-render/av1"]
+h264 = ["raea-runtime-render/h264", "raea-io-media/h264"]
+# raea-runtime-render's AV1 media backend: raea keeps it; the game player (--no-default-features) goes without (lightspeed R7)
+av1 = ["raea-runtime-render/av1"]
 # an HTML composition's <script>s and the TypeScript toolchain in process (raea-runtime-native's modules:
 # swc and deno_ast, for js-exec, the module seam and the incremental bake's function spans): raea keeps both;
 # the game player (--no-default-features) goes without (lightspeed R7)
-scripts = ["surfaces", "raea-render/scripts"]
+scripts = ["surfaces", "raea-runtime-render/scripts"]
 # app screens (`<Screen app>`, raea-runtime-page's screen.rs): a component on @raea/ui's react-dom in a raea_runtime_blitz::js root of its own.
 # raea keeps it; the game player takes it only when asked (raea-app-game `--features player,surfaces`, which export-game checks)
 surfaces = []
 modules = ["raea-runtime-native/modules", "raea-runtime-bundle/modules"]
 # the network (the engine's http(s) assets, the shell's net.*: ureq + rustls): raea keeps it; the game player
 # goes without and reads the fonts its export packaged (raea_runtime_live::game::FONTS)
-network = ["raea-render/network", "raea-runtime-native/net"]
+network = ["raea-runtime-render/network", "raea-runtime-native/net"]
 
 [dependencies]
 # its usage, a key of the prompt registry (zoo/prompts/cli.md)
@@ -45,7 +45,7 @@ raea-io-home = { path = "../../io/home" }
 raea-io-trace = { path = "../../io/trace" }
 # the one native-call layer (registry, generated types and web shims) and the JS engine React runs on (V8)
 raea-runtime-native = { path = "../native", default-features = false, features = ["shell"] }
-# the same Bevy and feature set as raea-render, so the two share one build
+# the same Bevy and feature set as raea-runtime-render, so the two share one build
 bevy = { version = "=0.20.0", default-features = false, features = ["std", "default_app", "default_font", "multi_threaded", "3d_bevy_render", "ui_bevy_render", "png", "tonemapping_luts", "ktx2", "zstd_rust", "jpeg", "webp", "gif", "bmp", "system_font_discovery"] }
 serde_json = { version = "1", features = ["raw_value"] }
 # the op wire: React's batches read (raw), the page's element tree diffed (tree)
@@ -69,13 +69,13 @@ raea-runtime-blitz = { path = "../blitz" }
 raea-sys-page = { path = "../../systems/page" }
 # raea: <Video>/<Audio> decoded natively at their source times (the platform's decoders, Symphonia)
 raea-io-media = { path = "../../io/media", default-features = false, features = ["soft-audio", "apple"] }
-# raea's native calls: Manifold solids (raea_render::shape) and the scene's rows; with raea-render's native feature (the page
+# raea's native calls: Manifold solids (raea_runtime_render::shape) and the scene's rows; with raea-runtime-render's native feature (the page
 # engine, media and GPU kernels it renders with), which its default features also bring but the game player's don't
-raea-render = { path = "../render", default-features = false, features = ["native"] }
+raea-runtime-render = { path = "../render", default-features = false, features = ["native"] }
 # Bevy plugins compiled into the engine, each behind a feature (sdk/raea/docs/bevy-plugins.md); none by default
 raea-runtime-bevy-plugins = { path = "../bevy-plugins", optional = true }
 raea-sys-bake = { path = "../../systems/bake" }
 
 [package.metadata.cargo-shear]
-# raea-io-media is here for its features (h264), which the platform decoders raea-render reads take
+# raea-io-media is here for its features (h264), which the platform decoders raea-runtime-render reads take
 ignored = ["raea-io-media"]

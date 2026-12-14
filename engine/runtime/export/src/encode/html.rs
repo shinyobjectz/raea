@@ -1,4 +1,4 @@
-//! An HTML composition on raea-render's GPU path. The Blitz page (raea-runtime-blitz's html.rs), its
+//! An HTML composition on raea-runtime-render's GPU path. The Blitz page (raea-runtime-blitz's html.rs), its
 //! scripts on @raea/ui's DOM, draws the whole page, its `<video>`s included, as the overlay over transparency, a frame at a time;
 //! its `<audio>`, and each `<video>` with sound, become sound rows.
 
@@ -9,7 +9,7 @@ pub use raea_runtime_blitz::html::HtmlPage;
 use raea_core_program::eval::Tup;
 use raea_core_program::ir::{Program, V};
 
-/// The composition, lowered: raea-render's program and rows, and the page that draws the overlay.
+/// The composition, lowered: raea-runtime-render's program and rows, and the page that draws the overlay.
 pub struct Lowered {
     pub prog: Program,
     pub rows: Vec<Tup>,

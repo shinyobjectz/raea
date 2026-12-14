@@ -12,7 +12,7 @@ use std::sync::Arc;
 use crate::Sound;
 use raea_io_media::pcm::Pcm;
 
-/// The default fade at a voice's ends (5 ms: no click), as raea-render's lanes fade.
+/// The default fade at a voice's ends (5 ms: no click), as raea-runtime-render's lanes fade.
 pub const EDGE: f64 = 0.005;
 
 pub enum Ev {

@@ -111,7 +111,7 @@ static SCENE_BLACK: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBoo
 
 /// Whether this render's scene is known to draw black: a black frame of it was drawn black twice and the GPU passed its
 /// canary (`set` Some(true) from then on; Some(false) as a render begins). A later black frame is asked the canary
-/// alone, not drawn again (about 2 s a frame in raea-render's careful path: an all-black render paid that on every
+/// alone, not drawn again (about 2 s a frame in raea-runtime-render's careful path: an all-black render paid that on every
 /// frame).
 pub fn scene_black(set: Option<bool>) -> bool {
     match set {
@@ -126,7 +126,7 @@ pub fn scene_black(set: Option<bool>) -> bool {
 static REFUSED: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
 
 /// A frame raea-runtime-blitz wouldn't draw (`bump_fits`), with the reason; `refused` hands it to the render reading the frame
-/// back, which refuses the render with it (raea-render and sdk/react `black_checked`).
+/// back, which refuses the render with it (raea-runtime-render and sdk/react `black_checked`).
 pub fn refuse(why: String) {
     *REFUSED.lock().unwrap_or_else(|e| e.into_inner()) = Some(why);
 }
@@ -140,7 +140,7 @@ pub fn refused() -> Option<String> {
 /// in, with what it says if Vello's own sizes skip it too.
 static SKIPPED: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
 /// Frames still to draw again since a skipped draw was found: its answer comes in with the wait for some frame's
-/// pixels, which may be that frame's or one drawn ahead of it (a render keeps up to 3 in flight: raea-render output.rs
+/// pixels, which may be that frame's or one drawn ahead of it (a render keeps up to 3 in flight: raea-runtime-render output.rs
 /// frames_run), so the frame being read back and the 3 after it are drawn again.
 static REDRAW_LEFT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
 const IN_FLIGHT: u32 = 3;

@@ -1,8 +1,8 @@
-//! raea-render as a library: raea's render engine. An edit is a Program (rows spawned and keyed per frame, ir.rs), made by
+//! raea-runtime-render as a library: raea's render engine. An edit is a Program (rows spawned and keyed per frame, ir.rs), made by
 //! raea from a composition (or by raea-runtime-export's encode from an HTML page); it's drawn by Bevy (engine.rs). Renders to
 //! files, the direct GPU path and the sound are raea-runtime-export's encode; the media verbs are raea-runtime-media's.
 
-// the image codecs raea-render links (PNG, JPEG), shared with dependents (the media verbs among them) without a second copy
+// the image codecs raea-runtime-render links (PNG, JPEG), shared with dependents (the media verbs among them) without a second copy
 pub use image;
 pub mod engine;
 
@@ -30,7 +30,7 @@ pub fn inserted_of(p: &Program) -> Vec<Tup> {
 
 // a path-traced camera's accumulation started again on the next draw (RAEA_LIGHT_SPP's frames, docs/realism.feature LT1)
 #[cfg(feature = "raytracing")]
-pub use raea_render_raytrace::restart_pathtracer;
+pub use raea_runtime_render_raytrace::restart_pathtracer;
 
 pub fn dir_of(path: &str) -> PathBuf {
     dunce::canonicalize(Path::new(path).parent().filter(|d| !d.as_os_str().is_empty()).unwrap_or(Path::new("."))).unwrap_or_else(|_| PathBuf::from("."))

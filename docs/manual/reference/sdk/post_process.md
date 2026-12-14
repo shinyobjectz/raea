@@ -105,7 +105,7 @@ The whole frame drawn as a model's look draws its model: every part of the scene
 fog and blur inside it. Put it inside the Canvas3D. mode="paint" or "cartoon" draws every standard material as
 paint (engine/runtime/render paint.rs):
 
-Bevy: `bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_render::engine::paint::Paint>>`.
+Bevy: `bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_runtime_render::engine::paint::Paint>>`.
 
 Takes [`LookProps`](3d.md#lookprops)'s props.
 

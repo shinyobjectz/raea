@@ -78,8 +78,8 @@ use raea_sys_shader as shader_ext;
 use raea_sys_post::motion_blur;
 // Bevy plugins compiled in by a crate that registers them, driven by generic rows and stepped by the frame index
 use raea_runtime_plugins as plugins;
-/// raea's modules as Bevy plugins, gathered in RaeaPlugins (raea-render-plugins)
-pub use raea_render_plugins as raea_plugins;
+/// raea's modules as Bevy plugins, gathered in RaeaPlugins (raea-runtime-render-plugins)
+pub use raea_runtime_render_plugins as raea_plugins;
 
 pub struct Engine {
     app: App,
@@ -271,7 +271,7 @@ impl Engine {
         if cut {
             self.app.world_mut().insert_resource(raea_sys_frame::shots::Cut(f));
             #[cfg(feature = "raytracing")]
-            raea_render_raytrace::cut(self.app.world_mut());
+            raea_runtime_render_raytrace::cut(self.app.world_mut());
         }
         if !self.prestep || f <= 0 || (plugins::active(self.app.world()) && !cut) {
             return;

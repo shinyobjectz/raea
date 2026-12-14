@@ -11,7 +11,7 @@ raea-core-ease = { path = "../../core/ease" }
 # the command line's flags
 raea-core-args = { path = "../../core/args" }
 raea-sys-frame = { path = "../../systems/frame" }
-raea-render = { path = "../render", default-features = false, features = ["native"] }
+raea-runtime-render = { path = "../render", default-features = false, features = ["native"] }
 # renders to files: RenderOpts, render, render_fed, render_file
 raea-runtime-export = { path = "../export" }
 raea-io-media = { path = "../../io/media", default-features = false }

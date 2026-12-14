@@ -26,7 +26,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use raea_io_media::{Audio, Backend, EncodeOpts, Frame, Info};
-use raea_render::image;
+use raea_runtime_render::image;
 use serde_json::{Value, json};
 
 // `raea media|ffmpeg|ffprobe|render` as one in-process command line

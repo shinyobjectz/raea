@@ -50,7 +50,7 @@ impl EndChecks {
     }
 
     /// The findings, each said on stderr, and what the manifest says of the parts (none when no frame had any); `mark`
-    /// after each step (raea-render's mem_mark: the footprint, with RAEA_MEM_MARKS).
+    /// after each step (raea-runtime-render's mem_mark: the footprint, with RAEA_MEM_MARKS).
     pub fn told(self, mark: impl Fn(&str)) -> (Vec<Finding>, Option<Value>) {
         if !self.any {
             return (Vec::new(), None);

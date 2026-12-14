@@ -124,7 +124,7 @@ exclude = [
 # raea's version, once: every crate takes it (version.workspace = true), `raea --version` prints it from a checkout as
 # VERSION-checkout, and a release's tag must name it (release.yml checks; tools/release.sh writes the tag's into the
 # archive). Left at their own: the crates in workspaces of their own, and a few under other lanes' work for now
-# (apps/play, raea-sys-rt, raea-sys-gi, raea-render-raytrace, the lightbake crates and lightbench).
+# (apps/play, raea-sys-rt, raea-sys-gi, raea-runtime-render-raytrace, the lightbake crates and lightbench).
 [workspace.package]
 version = "0.2.0"
 
@@ -134,7 +134,7 @@ reqwest = { version = "0.12", default-features = false, features = ["json", "rus
 
 [profile.release]
 debug = "line-tables-only"
-# incremental: a one-file change in raea-render rebuilds raea in 7-22 s against 44-130 s without it (measured 10-25,
+# incremental: a one-file change in raea-runtime-render rebuilds raea in 7-22 s against 44-130 s without it (measured 10-25,
 # under load; 7-12 s against 99-108 s again 10-26), for 5-40 GB of target/release/incremental (the sweep trims it).
 # P26 frames, off vs on (content/reel/v, 161 frames, 10-26): every frame passes both ways; 150 match exactly or differ
 # only as two runs of one binary do, and 5 (looks/ink's three, cli @156, ads @249) differ in at most 5 pixels, SSIM
@@ -178,7 +178,7 @@ debug = "line-tables-only"
 # raea-web's wasm (apps/web, docs/web-export.md): what a browser downloads. opt-level s, fat LTO, one codegen unit,
 # no symbols (wasm32 has no unwinding: panics abort). Measured 11-06 on meadow-low in Chrome on the M5 Mac, brotli'd
 # after wasm-opt: z 7.2 MB but frames 6x slower than 3's (1326 ms against 219, the clouds then simulated: z gives up the
-# inlining the ECS's systems need); 3 9.0 MB; s 7.9 MB (with the Bevy features raea-render's `native` holds) at 17 ms a
+# inlining the ECS's systems need); 3 9.0 MB; s 7.9 MB (with the Bevy features raea-runtime-render's `native` holds) at 17 ms a
 # frame, as 3, once the clouds are cards and the frame is the GPU's
 [profile.web]
 inherits = "release"

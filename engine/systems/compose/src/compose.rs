@@ -211,7 +211,7 @@ impl ScheduleBuildPass for Around {
 const PREPASS_FNV: u64 = 0x6f99_db37_c7ad_5c56;
 const PBR_PREPASS_FNV: u64 = 0x07c2_2c70_e879_b290;
 
-const ALPHA_FN: &str = "/// raea (raea-render engine/compose.rs): a mesh's composition pass, its MeshTag's two low bits, in the normal's alpha: 1 for
+const ALPHA_FN: &str = "/// raea (raea-runtime-render engine/compose.rs): a mesh's composition pass, its MeshTag's two low bits, in the normal's alpha: 1 for
 /// the scene's (as Bevy writes it), 0, 1/3 and 2/3 for passes 1 to 3
 fn raea_pass_alpha(tag: u32) -> f32 {
     let t = tag & 3u;

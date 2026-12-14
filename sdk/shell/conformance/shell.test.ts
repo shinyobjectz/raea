@@ -150,7 +150,7 @@ describe.skipIf(!engine)("raea's commands", () => {
     const said = missing.stdout + missing.stderr;
     expect(said).toContain("/edits/nope.mp4");
     expect(said).not.toContain(sh.fs.root);
-    // rrl the language (2026-10-17) and raea-render's command line (2026-10-23) are retired: no rrl or raea-render command
+    // rrl the language (2026-10-17) and raea-runtime-render's command line (2026-10-23) are retired: no rrl or raea-runtime-render command
     expect((await sh.exec("rrl")).exitCode).not.toBe(0);
     expect((await sh.exec("rdb")).exitCode).not.toBe(0);
   });

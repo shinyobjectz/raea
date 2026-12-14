@@ -245,7 +245,7 @@ mod tests {
 }
 
 /// Runs `f` in `cwd` with this process's stdout and stderr captured (into temporary files, so a long output can't
-/// block), then puts both back: how an in-process command line (raea-render, raea) answers a shell that can't spawn processes
+/// block), then puts both back: how an in-process command line (raea-runtime-render, raea) answers a shell that can't spawn processes
 /// (the iPhone). One at a time: the descriptors and the working folder are the process's own.
 #[cfg(unix)]
 pub fn capture<T>(cwd: &std::path::Path, f: impl FnOnce() -> T) -> R<(T, String, String)> {

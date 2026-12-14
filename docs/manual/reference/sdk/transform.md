@@ -30,7 +30,7 @@ import { eulerOf, Quat, surfaceTurn, Transform } from "raea/transform"
 
 A part's Euler angles of a quaternion: a composition's `rotation` [x, y, z] is composed as three.js composes it,
 Quat::from_euler(EulerRot::XYZ, x, y, z) (engine/runtime/scene `local`; the YXZ rot_x/rot_y/rot_z of
-raea-render's rows are read back from the world matrix), so this is that order's inverse.
+raea-runtime-render's rows are read back from the world matrix), so this is that order's inverse.
 
 ```ts
 function eulerOf(q: [number, number, number, number]): Vec3

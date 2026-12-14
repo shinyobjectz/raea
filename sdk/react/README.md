@@ -1,7 +1,7 @@
 # react
 
 `raea-runtime-react` and its CLI, `raea`: the engine that runs [`raea`](../motion) compositions. React runs on
-V8 inside Bevy; each frame's tree is read back and lowered to [`raea-render`](../../engine/runtime/render) rows, which Bevy draws.
+V8 inside Bevy; each frame's tree is read back and lowered to [`raea-runtime-render`](../../engine/runtime/render) rows, which Bevy draws.
 
     raea render EDIT.tsx -o OUT.mp4 | OUT.png | DIR   [--frame N | --at A,B]
     raea play EDIT.tsx           play live in a window (games take keyboard and pointer input)

@@ -1,4 +1,4 @@
-//! The few places where Bevy's render API reaches into raea-render's own passes, kept here so a Bevy release that moves them
+//! The few places where Bevy's render API reaches into raea-runtime-render's own passes, kept here so a Bevy release that moves them
 //! changes this file and not each pass.
 
 use bevy::render::render_resource::TextureView;

@@ -90,7 +90,7 @@ pub fn models_rows(tracks: &[Track], names: &[String], p: &mut Program) {
         if first.get("flat") == Some(&Value::Bool(true)) {
             row.insert("flat".into(), V::N(1.0));
         }
-        // screens on its materials and nodes hidden (<Model screens hide>, raea-render's screen.rs): the first frame's
+        // screens on its materials and nodes hidden (<Model screens hide>, raea-runtime-render's screen.rs): the first frame's
         screen_columns(p, &mut row, &id, &its);
         node_columns(p, &mut row, &id, &its);
         if let Some(s) = first.get("surfaces") {
@@ -106,7 +106,7 @@ pub fn models_rows(tracks: &[Track], names: &[String], p: &mut Program) {
             row.insert("toon".into(), V::S(t.to_string()));
         }
         grid_columns(&mut row, first);
-        // a look (raea-render's look.rs): which one keyed by the frame, the rest the first frame's
+        // a look (raea-runtime-render's look.rs): which one keyed by the frame, the rest the first frame's
         if its.iter().any(|i| i.props.contains_key("look")) {
             column(p, &mut row, &id, "look", &its.iter().map(|i| look_of(&i.props)).collect::<Vec<_>>());
             for (prop, col) in [("pixelSize", "look_px"), ("lift", "look_lift"), ("gain", "look_gain")] {
@@ -138,7 +138,7 @@ pub fn models_rows(tracks: &[Track], names: &[String], p: &mut Program) {
     }
 }
 
-/// pictures in space (raea-render's panel: unlit, painted once, moved by the GPU)
+/// pictures in space (raea-runtime-render's panel: unlit, painted once, moved by the GPU)
 pub fn panels_rows(tracks: &[Track], names: &[String], p: &mut Program) {
     for (k, (_, track)) in tracks.iter().enumerate() {
         let its = filled(&track);
@@ -150,7 +150,7 @@ pub fn panels_rows(tracks: &[Track], names: &[String], p: &mut Program) {
             screen_columns(p, &mut row, &id, &its);
         } else {
             // a picture that changes (an ImagePlane playing frames: src={`g${f}.png`}): every picture it shows, one a
-            // line, and which one each frame (keyed); raea-render swaps the texture (scene3d::sync_pictures). Without this the
+            // line, and which one each frame (keyed); raea-runtime-render swaps the texture (scene3d::sync_pictures). Without this the
             // first frame's picture was held for the whole run.
             keyed_strings(p, &mut row, &id, "src", &srcs_of(&its));
         }
@@ -202,7 +202,7 @@ pub fn decals_rows(tracks: &[Track], p: &mut Program) {
     }
 }
 
-/// footage behind the 3D (raea-render's plate: a video frame per frame on the camera's far plane, unlit): its source time
+/// footage behind the 3D (raea-runtime-render's plate: a video frame per frame on the camera's far plane, unlit): its source time
 /// keyed, the clip and its lens's distortion the first frame's
 pub fn plates_rows(tracks: &[Track], p: &mut Program) {
     for (k, (_, track)) in tracks.iter().enumerate() {
@@ -275,7 +275,7 @@ pub fn fires_rows(tracks: &[Track], p: &mut Program) {
                 row.insert(prop.into(), V::N(x));
             }
         }
-        // a simulated volume (<Smoke>, <Cloud>, <Contrail>): its spec, for raea-render's volume.rs, and how much of the light
+        // a simulated volume (<Smoke>, <Cloud>, <Contrail>): its spec, for raea-runtime-render's volume.rs, and how much of the light
         // it stops in the shadow maps (1 unless the SDK says otherwise; 0 casts none)
         if let Some(sim) = first.get("sim").filter(|s| s.is_object()) {
             row.insert("sim".into(), V::S(sim.to_string()));

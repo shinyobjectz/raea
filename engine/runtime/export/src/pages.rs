@@ -1,4 +1,4 @@
-//! The frames' pages settled before raea-render reads them; each is written once as an asset by raea_runtime_export::pagestore.
+//! The frames' pages settled before raea-runtime-render reads them; each is written once as an asset by raea_runtime_export::pagestore.
 
 use super::*;
 pub(crate) use crate::pagestore::{pages_written, store_clear, store_page};

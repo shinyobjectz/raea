@@ -1,4 +1,4 @@
-id: "raea-lightbench"
+id: "raea-tool-bench-lightbench"
 language: "rust"
 layer: "tool"
 tags: [tools, project, public]

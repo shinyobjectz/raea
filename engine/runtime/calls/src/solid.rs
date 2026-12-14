@@ -116,7 +116,7 @@ fn bake(m: &Manifold) -> R<String> {
     Ok(format!("obj({:?})", path.display().to_string()))
 }
 
-/// Polygons given as [[[x, y], ...], ...] in the polygon string raea-render's shape language reads.
+/// Polygons given as [[[x, y], ...], ...] in the polygon string raea-runtime-render's shape language reads.
 fn polygons_text(v: &Value) -> R<String> {
     let polys = v.get("polygons").and_then(Value::as_array).ok_or("polygons: [[[x, y], ...], ...]")?;
     let mut out = Vec::new();
@@ -235,7 +235,7 @@ pub(super) fn call(st: &mut State, name: &str, v: &Value) -> R<Value> {
                 o => Err(format!("no query {o}: volume, bounds, triangles, empty, slice, area, genus, min_gap, ray")),
             }
         }
-        // the rest of Manifold: each a new solid with the expression that rebuilds it (raea-render's shape language)
+        // the rest of Manifold: each a new solid with the expression that rebuilds it (raea-runtime-render's shape language)
         "solid.op" => {
             let base = st.solid(u(v, "id")?)?;
             let fun = s(v, "fn")?;

@@ -24,7 +24,7 @@ pub fn render_creation() -> bevy::render::settings::RenderCreation {
     }
 }
 
-/// Set by a render that walks its frames in order (raea-render's render): the pool's budget drops to 32 MiB.
+/// Set by a render that walks its frames in order (raea-runtime-render's render): the pool's budget drops to 32 MiB.
 pub static LINEAR_RENDER: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// The GPU frame pool's budget: RAEA_POOL_MB, else 32 MiB for a render that walks its frames in order (it reuses

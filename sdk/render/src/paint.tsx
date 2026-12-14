@@ -1,4 +1,4 @@
-// Simulated volumes (re-exported by raea/3d): <Volume>, a fluid simulated on a grid in the engine (raea-render's
+// Simulated volumes (re-exported by raea/3d): <Volume>, a fluid simulated on a grid in the engine (raea-runtime-render's
 // volume.rs), stepped 30 times a second from the start, so any frame alone equals that frame in play; under
 // <Look mode="paint" | "cartoon"> it's cut into the look's flat tones with torn edges, otherwise drawn as a soft lit
 // volume. Smoke, clouds and contrails are recipes over it (examples/volumes), as are a boat's wake and bunting
@@ -151,7 +151,7 @@ export interface VolumeProps extends VolumeCommon {
 /** A simulated volume: density and heat in a box, put in by its sources and puffs, lifted by heat, weighed down,
  * carried by the wind and its own curls, drawn lit and shadowed by itself. Smoke, a cloud or a contrail is a choice of
  * these (examples/volumes).
- * Simulated and raymarched by engine/runtime/render volume.rs: @bevy bevy_pbr::mesh_material::MeshMaterial3d<raea_render::engine::volume::VolumeMaterial>
+ * Simulated and raymarched by engine/runtime/render volume.rs: @bevy bevy_pbr::mesh_material::MeshMaterial3d<raea_runtime_render::engine::volume::VolumeMaterial>
  */
 export function Volume(props: VolumeProps) {
   const size = vec("Volume", "size", props.size);

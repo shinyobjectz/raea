@@ -109,7 +109,7 @@ impl Engine {
         // videos were refused at frame 0, B057): its accumulation starts again here and the frame is taken once it
         // holds its samples (<Pathtracer samples>, RAEA_LIGHT_SPP), as draw_samples takes a still
         #[cfg(feature = "raytracing")]
-        let traced_spp = raea_render_raytrace::pathtracing(self.app.world_mut()).then(|| raea_render_raytrace::fresh_samples(self.app.world_mut()) as usize);
+        let traced_spp = raea_runtime_render_raytrace::pathtracing(self.app.world_mut()).then(|| raea_runtime_render_raytrace::fresh_samples(self.app.world_mut()) as usize);
         #[cfg(not(feature = "raytracing"))]
         let traced_spp: Option<usize> = None;
         let mut prev: Option<Vec<u8>> = None;

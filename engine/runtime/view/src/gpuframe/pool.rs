@@ -139,12 +139,12 @@ pub fn gpu_frame_pass(world: &mut World) {
             match (pool.ts.as_ref(), pair) {
                 (Some((q, _, _)), Some(i)) => {
                     let st = wgpu::util::DeviceExt::create_buffer_init(&device, &wgpu::util::BufferInitDescriptor { label: None, contents: &d, usage: wgpu::BufferUsages::COPY_SRC });
-                    let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("raea-render engine") });
+                    let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("raea-runtime-render engine") });
                     enc.write_timestamp(q, i);
                     enc.copy_buffer_to_buffer(&st, 0, dst, 0, d.len() as u64);
                     enc.write_timestamp(q, i + 1);
                     queue.submit([enc.finish()]);
-                    raea_gpu_device::submitted(&queue, "render", "raea-render engine");
+                    raea_gpu_device::submitted(&queue, "render", "raea-runtime-render engine");
                 }
                 _ => queue.write_buffer(dst, 0, &d),
             }
@@ -186,7 +186,7 @@ pub fn gpu_frame_pass(world: &mut World) {
     let params = wgpu::util::DeviceExt::create_buffer_init(&device, &wgpu::util::BufferInitDescriptor { label: None, contents: &words, usage: wgpu::BufferUsages::STORAGE });
     let (comp, nv12) = (pool.comp.clone().unwrap(), pool.nv12.clone().unwrap());
     let (fbuf, obuf) = (pool.frame.as_ref().unwrap(), pool.overlay.as_ref().unwrap());
-    let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("raea-render engine") });
+    let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("raea-runtime-render engine") });
     {
         let (sh, gx, gy) = shape(&device, w * h);
         let mut e: Vec<wgpu::BindGroupEntry> = planes.iter().enumerate().map(|(k, b)| wgpu::BindGroupEntry { binding: k as u32, resource: b.as_entire_binding() }).collect();

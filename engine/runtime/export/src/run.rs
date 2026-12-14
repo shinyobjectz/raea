@@ -36,7 +36,7 @@ pub fn run_bundle_to_terminal(bundle: &Path, secs: f64) -> R<(i32, String)> {
     ran
 }
 
-/// The composition's sound alone, mixed and mastered as a render's is (its <Mix>'s loudness and ceiling through raea-render's
+/// The composition's sound alone, mixed and mastered as a render's is (its <Mix>'s loudness and ceiling through raea-runtime-render's
 /// master row): React is stepped through every frame for its sounds, with no page painted and no video decoded. Live
 /// play hands this to the mixer, so a timeline sounds as its render does.
 pub fn sound_only(js: &Path, dir: &Path) -> R<Option<raea_io_media::Audio>> {
@@ -56,7 +56,7 @@ pub fn master_gain(js: &Path, dir: &Path) -> R<Option<(f64, f64)>> {
 
 /// A composition's 3D as the rows its render draws (camera, lights, meshes, their motion keyed by frame): React stepped
 /// through every frame for its 3D, no page painted. None when it has none. Live play draws a 3D scene from this
-/// (raea-render's engine, live), so the scene played is the scene rendered.
+/// (raea-runtime-render's engine, live), so the scene played is the scene rendered.
 pub fn scene_program(js: &Path, dir: &Path) -> R<Option<raea_core_program::ir::Program>> {
     scene_program_to(js, dir, 0)
 }

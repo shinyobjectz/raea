@@ -47,7 +47,7 @@ pub fn light_sets(its: &[Item], p: &mut Program, row: &mut BTreeMap<String, V>, 
 /// A row's columns that change as a set, one set a frame (RR1). One set for the whole piece: its columns on the row, as
 /// always. Sets that change (a sky in one shot, fog in the next, a grade that ramps): each different one in
 /// `frame_sets` (a JSON list of objects) and the frame's index into it in `frame_set_i` (keyed, stepped), which
-/// raea-render lays onto the row each frame (raea-sys-frame tables.rs) for the systems that follow it (raea-sys-post's
+/// raea-runtime-render lays onto the row each frame (raea-sys-frame tables.rs) for the systems that follow it (raea-sys-post's
 /// sync for the camera, sync_light_sets for a light).
 pub fn sets(per: Vec<BTreeMap<String, V>>, p: &mut Program, row: &mut BTreeMap<String, V>, id: &str) {
     let mut list: Vec<BTreeMap<String, V>> = Vec::new();

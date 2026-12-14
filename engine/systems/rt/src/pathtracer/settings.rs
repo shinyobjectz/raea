@@ -1,6 +1,6 @@
 //! <Pathtracer>'s settings beside Bevy's Pathtracer (skills/raea/3d/light.md): how many times a render draws each
 //! frame, each draw one more sample a pixel (`samples`), and whether the traced air walks the fog volumes (`media`).
-//! Here, not in raea-render-raytrace, because raea-sys-fog reads `media` and a system can't use the runtime layer.
+//! Here, not in raea-runtime-render-raytrace, because raea-sys-fog reads `media` and a system can't use the runtime layer.
 //! RAEA_LIGHT_SPP and RAEA_PT_MEDIA=0 override them on every camera, said once.
 use bevy::prelude::*;
 use bevy::render::extract_component::ExtractComponent;

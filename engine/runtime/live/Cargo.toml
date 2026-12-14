@@ -17,7 +17,7 @@ raea-runtime-sound = { path = "../sound", default-features = false }
 raea-runtime-export = { path = "../export" }
 # which of a part's columns a running world takes frame by frame (live_dynamic): the rest a props change is held on
 raea-runtime-scene = { path = "../scene" }
-raea-render = { path = "../render", default-features = false, features = ["native"] }
+raea-runtime-render = { path = "../render", default-features = false, features = ["native"] }
 raea-gpu-device = { path = "../../gpu/device" }
 raea-io-net = { path = "../../io/net" }
 raea-io-trace = { path = "../../io/trace" }

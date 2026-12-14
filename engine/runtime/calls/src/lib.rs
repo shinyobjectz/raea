@@ -211,7 +211,7 @@ pub fn register() {
             ("print", "{ text: string; err?: boolean }", "null", "one line of a headless run's output (err: for stderr, on a terminal)"),
             ("blender.post", "{ sid: string; ops: unknown[] }", "{ r: Record<string, unknown>; n: number; err?: { i: number; type: string; msg: string; trace: string } }", "a batch of raea/blender's operations run by the Blender `raea blender run SCRIPT.ts` started (integrations/blender/sdk)"),
             ("solid.make", "{ fn: \"box\" | \"rounded_box\" | \"sphere\" | \"cylinder\" | \"cone\" | \"torus\" | \"text3d\"; args: (number | string)[] }", SOLID, "a Manifold solid from a primitive"),
-            ("solid.expr", "{ expr: string }", SOLID, "a Manifold solid from an expression (raea-render's mesh shape language)"),
+            ("solid.expr", "{ expr: string }", SOLID, "a Manifold solid from an expression (raea-runtime-render's mesh shape language)"),
             ("solid.combine", "{ fn: \"union\" | \"minus\" | \"intersect\" | \"hull\"; ids: number[] }", SOLID, "a boolean or hull of solids"),
             ("solid.move", "{ id: number; fn: \"move\" | \"rotate\" | \"scale\"; args: number[] }", SOLID, "a solid translated, turned (degrees) or scaled"),
             ("solid.query", "{ id: number; what: \"volume\" | \"bounds\" | \"triangles\" | \"empty\" | \"slice\" | \"area\" | \"genus\" | \"min_gap\" | \"ray\"; z?: number; other?: number; args?: number[] }", &format!("number | boolean | {BOUNDS} | {{ area: number; contours: number; polygons: [number, number][][] }} | {{ distance: number; position: [number, number, number]; normal: [number, number, number] }}[]"), "a solid's volume, bounds, triangle count, emptiness, cross-section at z, area, genus, gap to another (searching z far) or ray hits (args from, to)"),
@@ -321,7 +321,7 @@ pub fn register() {
         }
         #[cfg(feature = "ml")]
         ml::register();
-        // bevy.world.send, bevy.world.answer: a live game's queued world calls (engine/runtime/plugins/src/bevy_world, drained by raea-render)
+        // bevy.world.send, bevy.world.answer: a live game's queued world calls (engine/runtime/plugins/src/bevy_world, drained by raea-runtime-render)
         raea_runtime_plugins::register_world_natives();
     });
 }

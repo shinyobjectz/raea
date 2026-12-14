@@ -4,7 +4,7 @@ version.workspace = true
 edition = "2024"
 license = "FSL-1.1-ALv2"
 publish = false
-description = "Bevy plugins compiled into raea's engine, each behind a feature (sdk/raea/docs/bevy-plugins.md): declared in a project's package.json, resolved here by tools/bevy-plugins.sh, registered with raea-render's plugin hooks, driven from TSX by generic reflect rows and from TypeScript by bevy_remote's method table, stepped by the frame index; a plugin's adapter (adapters) and its calls (calls) when it needs them"
+description = "Bevy plugins compiled into raea's engine, each behind a feature (sdk/raea/docs/bevy-plugins.md): declared in a project's package.json, resolved here by tools/bevy-plugins.sh, registered with raea-runtime-render's plugin hooks, driven from TSX by generic reflect rows and from TypeScript by bevy_remote's method table, stepped by the frame index; a plugin's adapter (adapters) and its calls (calls) when it needs them"
 
 [dependencies]
 raea-io-home = { path = "../../io/home" }

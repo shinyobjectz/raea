@@ -39,7 +39,7 @@ fn a_resource_from_json_and_the_schema() {
     assert!(s["types"].get("glam::Vec3").is_some());
 }
 
-/// raea-render's host methods: world.spawn_entity reads an Entity field by name (a ChildOf naming its parent), a saved
+/// raea-runtime-render's host methods: world.spawn_entity reads an Entity field by name (a ChildOf naming its parent), a saved
 /// world loads back with its references remapped to the new entities, and the diagnostics list entity_count
 #[test]
 fn world_save_and_load() {

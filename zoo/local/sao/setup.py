@@ -1,10 +1,10 @@
-"""Stable Audio Open Small (stabilityai/stable-audio-open-small, Stability AI Community License) for raea-render's asset
+"""Stable Audio Open Small (stabilityai/stable-audio-open-small, Stability AI Community License) for raea-runtime-render's asset
 store: `make("sao", prompt, seed, {seconds})` renders one sound locally (run.py, copied in beside the models). On a Mac
 it runs on Core ML (the packages are mlboydaisuke/Stable-Audio-Open-Small-CoreML); on Linux and Windows on ONNX Runtime
 (the same weights as three fp32 graphs, atauser001/stable-audio-open-small-onnx: 2 GB, with onnxruntime-gpu and its
 CUDA libraries where nvidia-smi finds a GPU, else onnxruntime; RAEA_SAO_CUDA=1|0 decides). RAEA_SAO_BACKEND=coreml|onnx
 picks the backend. Installs into
-$RAEA_SAO (default ~/.cache/raea-sao); raea-render runs this the first time a sound is asked for and nothing is
+$RAEA_SAO (default ~/.cache/raea-sao); raea-runtime-render runs this the first time a sound is asked for and nothing is
 installed, and `raea setup-audio` runs it on purpose (zoo/local/local_setup.py: how, on any OS).
 
 What it fetches, once: the models at a pinned revision, each checked against its SHA-256; t5-base's tokenizer.json

@@ -71,7 +71,7 @@ pub fn nv12_pass(world: &mut World) {
             wgpu::BindGroupEntry { binding: 2, resource: shape.as_entire_binding() },
         ],
     });
-    let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("raea-render engine") });
+    let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("raea-runtime-render engine") });
     {
         let mut pass = enc.begin_compute_pass(&Default::default());
         pass.set_pipeline(&pipeline);

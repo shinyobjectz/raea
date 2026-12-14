@@ -57,8 +57,8 @@ pub mod bevy_world;
 mod tests;
 
 /// What a plugin crate registers: its name, what it adds to the App, and optionally a change to DefaultPlugins (a
-/// plugin that switches on bevy_winit must turn WinitPlugin off: raea-render drives its own updates and has no window).
-/// `on_demand` is for a plugin that only an App which names it gets (a network peer's server or client half): raea-render's
+/// plugin that switches on bevy_winit must turn WinitPlugin off: raea-runtime-render drives its own updates and has no window).
+/// `on_demand` is for a plugin that only an App which names it gets (a network peer's server or client half): raea-runtime-render's
 /// Engine leaves it out, and `install_named` adds it.
 pub struct Registered {
     pub name: &'static str,
@@ -82,7 +82,7 @@ pub fn names() -> Vec<&'static str> {
     PLUGINS.lock().unwrap().iter().map(|r| r.name).collect()
 }
 
-/// Bevy's plugin group for one of raea's Engines (raea-render's, the page's BlitzPage): each registered plugin's change
+/// Bevy's plugin group for one of raea's Engines (raea-runtime-render's, the page's BlitzPage): each registered plugin's change
 /// to it, and Bevy's window plugin left out. The Engines are headless, and what shows one in a window makes that window
 /// itself; WinitPlugin would make an event loop in every App, and winit allows one a process, so a process's second App
 /// panicked "Failed to build event loop: RecreationAttempt" (#182: Linux, a build cargo had unified bevy_winit into).

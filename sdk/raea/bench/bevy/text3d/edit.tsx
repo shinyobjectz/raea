@@ -1,5 +1,5 @@
 // Text in the 3D world: "RAEA" animates in letter by letter on a lit stage. Each glyph is
-// its own entity (<RichText>, raea-render's text3d.rs): the word rises in with the 2D `pop` and `rise` moves staggered 4 frames
+// its own entity (<RichText>, raea-runtime-render's text3d.rs): the word rises in with the 2D `pop` and `rise` moves staggered 4 frames
 // a letter, each letter spinning up from flat with a spring written in the same code a 2D title uses; the last word,
 // a <Span> in another face and colour, types on with `reveal`. A warm spot rakes across it and throws the letters'
 // shadows on the floor, a cool rim light from behind, and a pillar passes in front (the text is occluded, not drawn

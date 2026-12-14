@@ -546,7 +546,7 @@ Feature: React Three Fiber both ways: an R3F scene drawn by raea, a raea composi
       # Status (11-15): R3F23a and R3F23b written, unit-tested and in the tree. The engine's camera into an image is a
       # "rendercam" row (raea_runtime_scene::look rendercam.rs: its image in `into`, since a live row's `target` names the row
       # a component is on; `on` keyed by step; the ambient light on its own layers, the screen camera's likewise), spawned
-      # by raea-render's render_camera (raea-sys-frame camera.rs into_image: IntoImage, no MSAA or dither, Hdr for a
+      # by raea-runtime-render's render_camera (raea-sys-frame camera.rs into_image: IntoImage, no MSAA or dither, Hdr for a
       # float image); every "render:" source resolves through raea-sys-frame's render_image.rs. sdk/r3f: a target is
       # named "render:<texture uuid>@WxH:WxH" (a resized target is a new image), counted as drawn on the GPU once a pass
       # drew into it (targets.ts onGpu: three's PMREM stand-in isn't), read with v turned over as a flipY picture is
@@ -651,7 +651,7 @@ Feature: React Three Fiber both ways: an R3F scene drawn by raea, a raea composi
       And #130's five cases each draw the plane at its expected size and place
       Status (11-15): done. The cause was the engine's, not <R3F>'s: a camera in a page element
         is drawn as the element's box's own view (a SubCameraView: the box's size as the full view, offset by its
-        place), but raea-render's tag_row_view gave every camera on the Engine's target a w x h Viewport on the frames
+        place), but raea-runtime-render's tag_row_view gave every camera on the Engine's target a w x h Viewport on the frames
         before the page had laid the box out, and skipped a camera with a Viewport after that, so the box's view never
         came and the page's was cropped to the box (raea's own camera in a box too). The Viewport it gives is now taken
         off when a box comes (the new crate raea-sys-viewbox, with its tests). #130's cases: 600 x 600 at fov 90, 80 px

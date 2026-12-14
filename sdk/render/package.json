@@ -27,10 +27,10 @@
   "raea": {
     "plugins": {
       "render": {
-        "crate": "raea-render",
+        "crate": "raea-runtime-render",
         "raea": true,
         "types": [
-          "raea_render::"
+          "raea_runtime_render::"
         ],
         "note": "RaeaPlugins: raea's looks, fog, fire, splats, screens, outlines and passes (engine/runtime/render/src/engine/raea_plugins.rs), in every Engine"
       }

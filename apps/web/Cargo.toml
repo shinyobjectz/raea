@@ -4,13 +4,13 @@ version.workspace = true
 edition = "2024"
 license = "FSL-1.1-ALv2"
 publish = false
-description = "raea in a browser (docs/web-export.md M2): raea-render's 3D engine on WebGPU in a page's canvas, fed each frame's scene as live play feeds it"
+description = "raea in a browser (docs/web-export.md M2): raea-runtime-render's 3D engine on WebGPU in a page's canvas, fed each frame's scene as live play feeds it"
 
 [lib]
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-raea-render = { path = "../../engine/runtime/render", default-features = false, features = ["web"] }
+raea-runtime-render = { path = "../../engine/runtime/render", default-features = false, features = ["web"] }
 raea-runtime-scene = { path = "../../engine/runtime/scene" }
 raea-core-scene = { path = "../../engine/core/scene" }
 bevy = { version = "=0.20.0", default-features = false, features = ["std", "default_app", "3d_bevy_render", "ui_bevy_render", "webgpu"] }

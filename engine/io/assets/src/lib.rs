@@ -18,7 +18,7 @@ use sha2::{Digest, Sha256};
 
 // splats trained from footage: Store::splat (assets/splat.rs, zoo/local/splat)
 mod splat;
-// baked simulations as a mesh a frame (.rseq): zoo/local/goo writes them, raea-render's engine/meshseq.rs plays them
+// baked simulations as a mesh a frame (.rseq): zoo/local/goo writes them, raea-runtime-render's engine/meshseq.rs plays them
 pub mod meshseq;
 pub use splat::{ensure_splat, splat_dir, splat_params};
 

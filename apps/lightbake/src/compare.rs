@@ -56,7 +56,7 @@ pub fn rmse(a: &Path, b: &Path) -> R<f64> {
 
 /// A raea frame against the Cycles still: RMSE, and the mean and worst tile in stops.
 fn measure(got: &(PathBuf, Ran), cycles: &Path) -> R<Value> {
-    let d = raea_light::metric::distance(&raea_light::metric::load(&got.0)?, &raea_light::metric::load(cycles)?)?;
+    let d = raea_runtime_light::metric::distance(&raea_runtime_light::metric::load(&got.0)?, &raea_runtime_light::metric::load(cycles)?)?;
     Ok(json!({ "rmse": round_to(rmse(&got.0, cycles)?, 4), "mean_stops": round_to(d.mean as f64, 4), "worst_stops": round_to(d.worst as f64, 4), "render": got.1.json() }))
 }
 

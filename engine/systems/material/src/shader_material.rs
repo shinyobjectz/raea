@@ -5,7 +5,7 @@
 //! made from the source's hash), so two materials with different WGSL are two pipelines of the same type.
 //!
 //! The source the TypeScript gives (`wesl`, or `wgsl`, which is the same thing: WESL is a superset of WGSL) is wrapped
-//! in a WESL module raea-render writes, since Bevy 0.20 compiles shader imports with WESL (naga_oil and its `#import` are gone):
+//! in a WESL module raea-runtime-render writes, since Bevy 0.20 compiles shader imports with WESL (naga_oil and its `#import` are gone):
 //!   `import bevy_pbr::render::forward_io::VertexOutput;` and the mesh view bindings (globals.time)
 //!   the uniform slots in `@group(constants::MATERIAL_BIND_GROUP)`, with an accessor for each named uniform: `u_tint()`
 //!   (vec4), `u_speed()` (f32)...

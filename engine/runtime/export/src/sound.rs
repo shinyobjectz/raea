@@ -2,7 +2,7 @@
 
 use super::*;
 
-/// The frames' sound bounced through the one mixer core (raea-mixer), mastered as live play masters it: the gain raea-render
+/// The frames' sound bounced through the one mixer core (raea-mixer), mastered as live play masters it: the gain raea-runtime-render
 /// works out for the <Mix> (what a game's live voices get, motion::master_gain) and the limiter at its ceiling; without
 /// a <Mix>, the limiter at -1 dBFS. None when nothing sounds.
 pub(crate) fn core_bounce(frames: &[(i64, Frame)], notes: &[raea_sys_mix::ToneCue], fps: f64, p: &raea_core_program::ir::Program, rows: &[raea_core_program::eval::Tup], dir: &Path) -> R<Option<raea_io_media::Audio>> {
@@ -45,7 +45,7 @@ pub(crate) fn core_sound(s: &Sound) -> raea_sys_mix::Sound {
     raea_sys_mix::Sound { key: s.key.as_str().into(), file: Path::new(&s.src).into(), at: s.at, volume: s.volume as f32, rate: s.rate, fade_in: s.fade_in.unwrap_or(0.0), fade_out: s.fade_out.unwrap_or(0.0), bus: s.bus.as_deref().map(Into::into) }
 }
 
-/// The one mixer core's master for these frames, and their bounce through it: with a <Mix>, the gain raea-render works out
+/// The one mixer core's master for these frames, and their bounce through it: with a <Mix>, the gain raea-runtime-render works out
 /// for it and its ceiling, held after AAC on Apple (raea_sys_mix::offline::master_mix): where the encoder lifts the
 /// true peak over the ceiling, the limiter's ceiling goes down by the overshoot and the frames are bounced again (twice
 /// at most). Live play is given the same (master-gain), so its tap is still the bounce.
@@ -71,7 +71,7 @@ pub(crate) fn core_master_gain(js: &Path, dir: &Path) -> R<Option<(f64, f64)>> {
 }
 
 /// React stepped through every frame for its sounds and notes, as the render steps it: the frames' cues, whether there's
-/// a <Mix>, their raea-render program and rows, and the fps. With `need_mix`, None at once when the first frame has no <Mix>.
+/// a <Mix>, their raea-runtime-render program and rows, and the fps. With `need_mix`, None at once when the first frame has no <Mix>.
 #[allow(clippy::type_complexity)]
 pub(crate) fn core_cues(js: &Path, dir: &Path, need_mix: bool) -> R<Option<(Vec<raea_sys_mix::offline::Cue>, Option<(f64, f64)>, raea_core_program::ir::Program, Vec<raea_core_program::eval::Tup>, f64)>> {
     raea_runtime_react::native::speech_in_background();
@@ -111,7 +111,7 @@ pub(crate) fn core_cues(js: &Path, dir: &Path, need_mix: bool) -> R<Option<(Vec<
     }
     drop(app);
     let p = program(&frames, w, h, fps, false);
-    let rows = raea_render::inserted_of(&p);
+    let rows = raea_runtime_render::inserted_of(&p);
     let cues: Vec<raea_sys_mix::offline::Cue> = frames
         .iter()
         .zip(&notes)

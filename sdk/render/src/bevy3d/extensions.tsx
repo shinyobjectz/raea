@@ -24,7 +24,7 @@ export interface GridExtensionProps {
 }
 
 /** raea's grid over a StandardMaterial, as an ExtendedMaterial's extension (engine/runtime/render grid.rs):
- * @bevy bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_render::engine::grid::Grid>> */
+ * @bevy bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_runtime_render::engine::grid::Grid>> */
 export function GridExtension(_: GridExtensionProps): ReactNode {
   throw new TypeError("GridExtension goes in an ExtendedMaterial: <ExtendedMaterial base={<StandardMaterial />} extension={<GridExtension cell={0.5} />} />");
 }

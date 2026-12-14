@@ -151,7 +151,7 @@ impl Live {
         let Some(rx) = &self.scene_rx else { return };
         match rx.try_recv() {
             Ok(Ok(Some(prog))) => {
-                match raea_render::engine::Engine::new_live(&prog, &raea_render::inserted_of(&prog), &self.dir) {
+                match raea_runtime_render::engine::Engine::new_live(&prog, &raea_runtime_render::inserted_of(&prog), &self.dir) {
                     Ok(e) => self.scene = Some(e),
                     Err(e) => eprintln!("raea live: the 3D didn't open: {e}"),
                 }

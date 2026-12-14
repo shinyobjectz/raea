@@ -14,7 +14,7 @@ use bevy::prelude::*;
 // the frame's system sets, raea-sys-frame's: a plugin orders its systems by them
 pub use raea_sys_frame::{FrameSystems, Scene3dSystems};
 
-// raea's modules, by the names Engine::new installs them under (raea-render's engine.rs)
+// raea's modules, by the names Engine::new installs them under (raea-runtime-render's engine.rs)
 use raea_runtime_plugins as plugins;
 use raea_runtime_scene3d as scene3d;
 use raea_sys_compose::{compose, passes};

@@ -106,8 +106,8 @@ const vec = (owner: string, k: string, v: unknown) => {
 /** A gaussian splat: a reconstructed scene or object, drawn back to front for the frame's camera, behind any mesh in
  * front of it, through the frame's look. Animate it with reveal, assemble, disperse, explode, wave, twist, morph and
  * pulse, all values of the frame.
- * @bevy bevy_pbr::mesh_material::MeshMaterial3d<raea_render::engine::splat::SplatMaterial>
- * @bevy bevy_pbr::mesh_material::MeshMaterial3d<raea_render::engine::splat::SplatMask>
+ * @bevy bevy_pbr::mesh_material::MeshMaterial3d<raea_runtime_render::engine::splat::SplatMaterial>
+ * @bevy bevy_pbr::mesh_material::MeshMaterial3d<raea_runtime_render::engine::splat::SplatMask>
  */
 export function Splat(props: SplatProps) {
   const o = "Splat";

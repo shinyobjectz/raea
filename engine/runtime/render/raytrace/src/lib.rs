@@ -1,5 +1,5 @@
-//! raea-render's ray tracing: the traced scene (raea-sys-rt's binder) and the path tracer,
-//! for a scene whose camera asks for <Pathtracer> or under RAEA_LIGHT=pathtracer. raea-render brings this crate in under
+//! raea-runtime-render's ray tracing: the traced scene (raea-sys-rt's binder) and the path tracer,
+//! for a scene whose camera asks for <Pathtracer> or under RAEA_LIGHT=pathtracer. raea-runtime-render brings this crate in under
 //! its `raytracing` feature and adds it to an engine only when the program asks. raea's real-time traced light is raea
 //! GI (raea-sys-rt gi.rs, the traced preset), which needs none of this; Bevy's Solari, its MetalFX denoiser and scaler
 //! were deleted (renderer plan R9).
@@ -18,7 +18,7 @@ pub fn add(app: &mut App) {
     force::add(app);
 }
 
-/// The program asks for the path tracer (a camera's Pathtracer component; `prog` is raea-render's Program), or
+/// The program asks for the path tracer (a camera's Pathtracer component; `prog` is raea-runtime-render's Program), or
 /// RAEA_LIGHT forces it.
 pub fn wanted(prog: &impl std::fmt::Debug) -> bool {
     force::needs_tracer() || format!("{prog:?}").contains("raea_sys_rt::pathtracer::Pathtracer")

@@ -8,7 +8,7 @@ use bevy::render::{sync_world::RenderEntity, MainWorld};
 use bevy::transform::components::GlobalTransform;
 
 // raea: `reset` is one-shot, as SolariLighting's is (realtime/extract.rs): cleared in the main world once it's
-// extracted. It stayed set, so a cut under the path tracer (raea-render-raytrace `cut`) restarted its accumulation
+// extracted. It stayed set, so a cut under the path tracer (raea-runtime-render-raytrace `cut`) restarted its accumulation
 // on every frame after it, and a reference never converged (docs/realism.feature LT1).
 // raea: the camera restarts the accumulation when it has moved, its transform's value against the one last extracted,
 // not when its transform was written: a composition that sets its camera every update (a game's, whose camera is

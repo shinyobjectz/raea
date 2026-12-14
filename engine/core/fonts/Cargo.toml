@@ -7,5 +7,5 @@ description = "raea's bundled faces, picked by family name the same on every mac
 publish = false
 
 [dependencies]
-# WOFF2 to TrueType for code that reads outlines itself (raea-render's text3d)
+# WOFF2 to TrueType for code that reads outlines itself (raea-runtime-render's text3d)
 wuff = "0.2"

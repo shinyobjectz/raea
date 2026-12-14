@@ -1,6 +1,6 @@
 //! `raea-game` (src/bin/raea-game.rs, feature `player`), an exported game's player (sdk/react/docs/game-export.md), which
 //! `raea export-game` (raea_runtime_live::game) puts beside the game it packages: it opens a window and plays the game at
-//! its rate with keys and pointer, its sound on the one mixer core and its 3D on raea-render's engine. F11, Cmd+F or Ctrl+Cmd+F
+//! its rate with keys and pointer, its sound on the one mixer core and its 3D on raea-runtime-render's engine. F11, Cmd+F or Ctrl+Cmd+F
 //! toggles fullscreen; Cmd+Q or Cmd+W quits.
 //!
 //!   raea-game [--game DIR]                                     play (the package's own game by default)

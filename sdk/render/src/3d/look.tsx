@@ -230,7 +230,7 @@ const CARTOON = { bands: 2, grain: 0.06, rag: 1.5, boil: 2, shadow: "#f2c7b8" };
 /** The whole frame drawn as a model's look draws its model: every part of the scene in the one grain, its bloom,
  * fog and blur inside it. Put it inside the Canvas3D. mode="paint" or "cartoon" draws every standard material as
  * paint (engine/runtime/render paint.rs):
- * @bevy bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_render::engine::paint::Paint>>
+ * @bevy bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_runtime_render::engine::paint::Paint>>
  */
 export function Look(props: LookProps) {
   const frame = useCurrentFrame();

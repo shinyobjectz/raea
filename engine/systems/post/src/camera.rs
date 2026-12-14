@@ -151,7 +151,7 @@ pub fn sync(world: &mut World, extra: &[Group]) {
 mod tests {
     use super::*;
 
-    /// A world with one camera whose row is a live row (`rows`' first), as raea-render's FrameRows lends it.
+    /// A world with one camera whose row is a live row (`rows`' first), as raea-runtime-render's FrameRows lends it.
     fn world(row: Vals) -> (World, Entity) {
         let mut w = World::new();
         w.init_resource::<Assets<bevy::light::atmosphere::ScatteringMedium>>();

@@ -1,7 +1,7 @@
 // avian3d through the generated SDK (sdk/raea/docs/bevy-plugins.md): balls and crates dropped on a tilted floor, a
 // gravity resource, bounciness and friction, and a crate kicked sideways at frame 60 (a component row from a frame).
 // Every physics component comes from raea/plugins/avian (sdk/plugins/src/avian.gen.tsx), written by raea-bevy-sdk
-// from avian's TypeRegistry; no raea-render system is per component. Render and play
+// from avian's TypeRegistry; no raea-runtime-render system is per component. Render and play
 // must agree: sdk/raea/bench/bevy/check.sh with RAEA_BIN=bevy-plugins/motion.sh.
 import { AbsoluteFill, Composition, registerRoot } from "raea";
 import { Sphere } from "raea/3d";

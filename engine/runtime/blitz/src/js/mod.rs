@@ -39,7 +39,7 @@ pub(crate) fn feed_var(name: &str) -> Option<String> {
 }
 
 /// Every schedule of a page's App, its render world's too, on the single-threaded executor, as live play's engine
-/// (raea-render engine.rs, lightspeed F2): a page's systems are few, and the multi-threaded executor spawned a task per
+/// (raea-runtime-render engine.rs, lightspeed F2): a page's systems are few, and the multi-threaded executor spawned a task per
 /// system a frame (ZeroHeap: pong's frame at about 4000 Rust allocations against its budget of 172)
 pub fn one_thread(app: &mut App) {
     use bevy::ecs::schedule::{Schedules, SingleThreadedExecutor};

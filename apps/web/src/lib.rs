@@ -1,4 +1,4 @@
-//! raea in a browser (docs/web-export.md M2): raea-render's 3D engine, compiled to wasm32, drawing on WebGPU into a
+//! raea in a browser (docs/web-export.md M2): raea-runtime-render's 3D engine, compiled to wasm32, drawing on WebGPU into a
 //! page's canvas. The page hands each frame's scene (the `data-3d` parts its React tree rendered, as the tree of
 //! `{kind, props, shape, kids}` that native play reads from its own page) and the frame's number; the scene becomes rows
 //! as live play makes them (raea-runtime-scene's LiveScene), and only what changed is set on the engine, which draws
@@ -9,7 +9,7 @@
 
 use std::path::Path;
 
-use raea_render::engine::{Engine, Opening};
+use raea_runtime_render::engine::{Engine, Opening};
 use raea_runtime_scene::{LiveScene, Shot};
 use wasm_bindgen::prelude::*;
 
@@ -60,7 +60,7 @@ impl Raea {
                 return Ok(false);
             }
             let p = self.ls.open(shot, self.w, self.h, self.fps);
-            let mut o = Engine::begin(&p, &raea_render::inserted_of(&p), Path::new(""), None, true).map_err(|e| JsError::new(&format!("the 3D didn't open: {e}")))?;
+            let mut o = Engine::begin(&p, &raea_runtime_render::inserted_of(&p), Path::new(""), None, true).map_err(|e| JsError::new(&format!("the 3D didn't open: {e}")))?;
             self.window = Some(canvas::attach(o.world_mut(), &self.canvas));
             self.opening = Some(o);
             return Ok(false);

@@ -1,13 +1,13 @@
 //! The Bevy world from TypeScript, one layer for every runtime. Each host used to carry its
 //! own in-process Bevy Remote Protocol bridge (raea-runtime-bevy-plugins' bridge.rs for BevyApp programs, the legacy app's world.rs
-//! for spaces); both now run their calls here, and so does a live game on raea-render's Engine (through the queue below).
+//! for spaces); both now run their calls here, and so does a live game on raea-runtime-render's Engine (through the queue below).
 //!
 //!   call(world, method, params)   one BRP method run now on the World: the App's bevy_remote method table when it
 //!                                 has one (BRP's built-ins plus whatever a plugin added: avian3d/cast_ray,
 //!                                 lightyear/connect, raea/state.get), else BRP's built-in handlers called directly
-//!                                 (an App without RemotePlugin: raea-render's)
+//!                                 (an App without RemotePlugin: raea-runtime-render's)
 //!   EntityNames                   how the host names entities: `entity`, `parent` and each of `entities` in the
-//!                                 params may be a host name (the legacy app: {testId} or {el}; raea-render: a part's name or row id),
+//!                                 params may be a host name (the legacy app: {testId} or {el}; raea-runtime-render: a part's name or row id),
 //!                                 resolved at each call; bits pass as they are
 //!   Watches, watch, changed       a read run every frame, answered only when its answer changed (a signal)
 //!   raea/observe {key, ...}      an observer inside the App (G16b): on a reflected event's trigger, or a component
@@ -122,7 +122,7 @@ fn remote_one(world: &mut World, name: &str, params: Value) -> Option<R<Value>> 
     })
 }
 
-/// Methods a host adds or takes over (raea-render: world.spawn_entity and world.insert_components through its reflect
+/// Methods a host adds or takes over (raea-runtime-render: world.spawn_entity and world.insert_components through its reflect
 /// processor, so a Handle field takes a path or an inline asset and an Entity field a name; raea/world.save and
 /// raea/world.load; raea/diagnostics). Asked before BRP's own table, with the params' entities already resolved.
 #[derive(Resource, Default, Clone)]
@@ -327,7 +327,7 @@ pub fn answer(ticket: u64) -> Option<Value> {
     QUEUE.lock().unwrap().answers.get(&ticket).cloned()
 }
 
-/// Set once an App that names entities as the edit does (raea-render's Engine) runs the queue: the process's other
+/// Set once an App that names entities as the edit does (raea-runtime-render's Engine) runs the queue: the process's other
 /// Apps (React's, sdk/react shared.rs) then leave the calls to it, and with RAEA_ENGINE_READS their reads too.
 pub static CLAIMED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
@@ -343,7 +343,7 @@ pub fn drain_unclaimed(world: &mut World) {
     }
 }
 
-/// The queued calls run on this World, in the order sent (an exclusive system: raea-render's Engine runs it each update).
+/// The queued calls run on this World, in the order sent (an exclusive system: raea-runtime-render's Engine runs it each update).
 pub fn drain(world: &mut World) {
     let asked = std::mem::take(&mut QUEUE.lock().unwrap().asked);
     if asked.is_empty() {

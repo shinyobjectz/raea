@@ -1,10 +1,10 @@
 [package]
-name = "raea-render-raytrace"
+name = "raea-runtime-render-raytrace"
 version = "0.1.0"
 edition = "2024"
 license = "FSL-1.1-ALv2"
 publish = false
-description = "raea-render's ray tracing: the traced scene and the path tracer for a scene whose camera asks for it"
+description = "raea-runtime-render's ray tracing: the traced scene and the path tracer for a scene whose camera asks for it"
 
 [dependencies]
 # <Pathtracer>'s settings (PathtracerSettings), registered here

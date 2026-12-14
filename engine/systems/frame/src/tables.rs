@@ -1,6 +1,6 @@
 //! A row's per-frame tables: columns that change from one frame to the next as a set, written by raea_runtime_scene::look as a
 //! JSON list of the distinct sets (the list column) and the frame's index into it (the index column: keyed, stepped,
-//! -1 for none). raea-render lays the frame's set onto the row (FrameRows::vals), so every system reads a frame's own
+//! -1 for none). raea-runtime-render lays the frame's set onto the row (FrameRows::vals), so every system reads a frame's own
 //! values: a <Look> and <Outline> on the camera row (frame_looks), and any row's other sets (frame_sets):
 //! the camera's post-processing (the sky, bloom, fog, tone mapping, exposure, the grade, AO
 //! and anti-aliasing, shadows, volumetric fog) and a light's colour, shadows and shafts.
@@ -75,7 +75,7 @@ pub fn onto(v: &mut BTreeMap<String, V>, tables: &Tables) {
 }
 
 /// `list` (frames, in order) cut where a row's look or effects change (Cuts), in order: each run starts with a frame
-/// whose look or effects are new, which raea-render draws the careful way after a warm-up.
+/// whose look or effects are new, which raea-runtime-render draws the careful way after a warm-up.
 pub fn runs<'a>(prog: &raea_core_program::ir::Program, list: &'a [i64]) -> Vec<&'a [i64]> {
     let cuts = Cuts::of(prog);
     let mut runs = Vec::new();

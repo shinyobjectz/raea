@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 thread_local! {
     /// The edit's folder, for the files 3D parts name (set by whoever builds the rows on this thread: a render, or
-    /// live play's thread building its 3D), so the rows carry paths that hold wherever raea-render runs.
+    /// live play's thread building its 3D), so the rows carry paths that hold wherever raea-runtime-render runs.
     static MEDIA_DIR: std::cell::RefCell<Option<PathBuf>> = const { std::cell::RefCell::new(None) };
 }
 
@@ -16,7 +16,7 @@ pub fn set_media_dir(dir: &Path) {
 /// A /media/... URL (staticFile) as a file: absolute from the edit's folder when that's known and the file is there,
 /// else a path from the edit's folder, its segments decoded.
 pub fn src_path(src: &str) -> String {
-    // a picture inline (data:image/png;base64,..., data:image/svg+xml;utf8,<svg>): raea-render decodes it in memory, as written
+    // a picture inline (data:image/png;base64,..., data:image/svg+xml;utf8,<svg>): raea-runtime-render decodes it in memory, as written
     if src.starts_with("data:") {
         return src.to_string();
     }

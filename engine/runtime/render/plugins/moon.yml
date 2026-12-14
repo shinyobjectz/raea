@@ -1,4 +1,4 @@
-id: "raea-render-plugins"
+id: "raea-runtime-render-plugins"
 language: "rust"
 layer: "library"
 tags: [runtime, brick, public]

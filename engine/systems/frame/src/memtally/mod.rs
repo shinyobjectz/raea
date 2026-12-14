@@ -12,7 +12,7 @@ static MARKS: AtomicU64 = AtomicU64::new(0);
 /// Apps tallied so far, to name each one.
 static APPS: AtomicU32 = AtomicU32::new(0);
 
-/// A mark was made (raea-render's `mem_mark`): each App tallied prints its assets at its next update.
+/// A mark was made (raea-runtime-render's `mem_mark`): each App tallied prints its assets at its next update.
 pub fn marked() {
     MARKS.fetch_add(1, Ordering::Relaxed);
 }

@@ -1,6 +1,6 @@
 //! The scene as the GPU's ray tracer sees it (wgpu's ray queries; on Apple silicon the hardware's): a BLAS a mesh,
 //! built from the mesh's own vertex and index buffers where Bevy keeps them, and a TLAS of every visible, opaque mesh
-//! instance each frame. Shadows traced against the real geometry, not a shadow map or the screen: raea-render's passes.rs's `sun`
+//! instance each frame. Shadows traced against the real geometry, not a shadow map or the screen: raea-runtime-render's passes.rs's `sun`
 //! (how much of the sun's disc each point sees) and `sky` (how much of its hemisphere is open) read it.
 //! Glass and other see-through materials stay out of it, so the sun and the sky reach through windows.
 //! Only built when a traced pass is asked for (passes::wanted), and only where the device has ray queries.
@@ -176,7 +176,7 @@ fn gather(
     let t0 = std::time::Instant::now();
     instances.0.clear();
     instances.1.clear();
-    // the mesh traced: an entity's RaytracingMesh3d where it has one (raea-render-raytrace's twin of its mesh, the same
+    // the mesh traced: an entity's RaytracingMesh3d where it has one (raea-runtime-render-raytrace's twin of its mesh, the same
     // triangles laid out as Solari's scene reads them), so the scene binder's slots and this list name the same meshes
     // (PT2's soft scene shares these trees)
     for (mesh, t, vis, mat, no_shadow, aabb, twin) in &meshes {

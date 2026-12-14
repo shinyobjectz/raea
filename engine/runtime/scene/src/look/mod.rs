@@ -1,4 +1,4 @@
-//! A 3D composition's look as raea-render row columns: the camera (where it is and looks, keyed), its lens and motion
+//! A 3D composition's look as raea-runtime-render row columns: the camera (where it is and looks, keyed), its lens and motion
 //! blur, the frame's looks (grade, paint, outline), and a part's surface (toon, paint, grid).
 
 use std::collections::BTreeMap;
@@ -26,7 +26,7 @@ pub use active::*;
 /// Bloom of intensity 1: Bevy's natural preset.
 pub const BLOOM: f64 = 0.15;
 
-/// A MeshToonMaterial's static values as raea-render's `toon` column reads them (engine/runtime/render/src/engine/toon.rs): steps or bands, the
+/// A MeshToonMaterial's static values as raea-runtime-render's `toon` column reads them (engine/runtime/render/src/engine/toon.rs): steps or bands, the
 /// shadow colour, rim, highlight and outline. A model's also carries its colour override and the glTF material it's for.
 pub fn toon_spec(p: &Map<String, Value>, model: bool) -> Value {
     let mut o = Map::new();
@@ -76,7 +76,7 @@ pub fn toon_spec(p: &Map<String, Value>, model: bool) -> Value {
     Value::Object(o)
 }
 
-/// A model's surface override (raea-render's surface.rs): the material's props as a mesh row's columns, and the glTF material
+/// A model's surface override (raea-runtime-render's surface.rs): the material's props as a mesh row's columns, and the glTF material
 /// it names, if one.
 pub fn surface_spec(p: &Map<String, Value>) -> Value {
     let mut o = Map::new();
@@ -163,7 +163,7 @@ pub fn linear_keys(vals: &[f64]) -> Vec<(i64, f64, String)> {
     vals.iter().enumerate().filter(|(f, _)| keep(*f)).map(|(f, v)| (f as i64, *v, "linear".to_string())).collect()
 }
 
-/// A model's look as raea-render's look column has it: 0 solid, 1 pixel, 2 site.
+/// A model's look as raea-runtime-render's look column has it: 0 solid, 1 pixel, 2 site.
 pub fn look_of(props: &Map<String, Value>) -> f64 {
     match props.get("look").and_then(Value::as_str) {
         Some("pixel") => 1.0,
@@ -172,7 +172,7 @@ pub fn look_of(props: &Map<String, Value>) -> f64 {
     }
 }
 
-/// The paint look's keyed values on one frame (raea-render's look.rs and paint.rs read them): its tone bands, paper grain,
+/// The paint look's keyed values on one frame (raea-runtime-render's look.rs and paint.rs read them): its tone bands, paper grain,
 /// how far edges wander, the wander's seed (the SDK folds a boil's beat into it), and how far the wind has carried the
 /// cloud shadows and blown the grass.
 pub fn paint_keyed(l: &Map<String, Value>) -> [(&'static str, f64); 7] {
@@ -295,7 +295,7 @@ pub fn outline_fixed(o: &Map<String, Value>) -> BTreeMap<String, V> {
 /// The frame's look (a <Look> and an <Outline>) on the camera row. One look for the whole piece: its columns on the
 /// row, as always. Looks that change (a paint scene after a plain one, then a cartoon one, in one composition): each
 /// different one's columns in `frame_looks` (a JSON list of objects) and the frame's index into it in `frame_look_i`
-/// (keyed, stepped; -1 for none), which raea-render lays onto the row each frame (FrameRows::vals).
+/// (keyed, stepped; -1 for none), which raea-runtime-render lays onto the row each frame (FrameRows::vals).
 pub fn frame_looks(all: &[Vec<Item>], p: &mut Program, row: &mut BTreeMap<String, V>) {
     let looks: Vec<Option<&Map<String, Value>>> = all.iter().map(|its| its.iter().find(|i| i.kind == "framelook").map(|i| &*i.props)).collect();
     let lines: Vec<Option<&Map<String, Value>>> = all.iter().map(|its| its.iter().find(|i| i.kind == "outline").map(|i| &*i.props)).collect();
@@ -368,7 +368,7 @@ pub fn layers_column(row: &mut BTreeMap<String, V>, props: &Map<String, Value>) 
 }
 
 /// The composition passes the piece's parts name (`pass`; "scene", everyone's, aside), in order of first appearance,
-/// at most raea-render's three (engine/compose.rs: the normal prepass's alpha carries the pass in two bits).
+/// at most raea-runtime-render's three (engine/compose.rs: the normal prepass's alpha carries the pass in two bits).
 pub fn pass_names(all: &[Vec<Item>]) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     for it in all.iter().flatten() {

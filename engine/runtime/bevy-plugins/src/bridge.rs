@@ -9,7 +9,7 @@
 //! Two hosts use the bridge:
 //! - **raea's native calls `bevy.app.*`.** These are for a TypeScript program (`raea-bevy-sdk motion run`), which gets
 //!   a plain headless App with the plugins it names. The program steps it by frames (one TimeUpdateStrategy step and a
-//!   frame of the plugin clock each, so a plugin steps exactly as it does under raea-render's Engine), calls its methods, and
+//!   frame of the plugin clock each, so a plugin steps exactly as it does under raea-runtime-render's Engine), calls its methods, and
 //!   can serve it to a BRP client over HTTP (the dev tool). Apps stepped together go in lockstep; that is a network's
 //!   peers, whose shared mock clock advances once a frame through `on_step`.
 //! - **`remote_call`.** A host that holds its own World passes it, and a space's

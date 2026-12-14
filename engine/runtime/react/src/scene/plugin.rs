@@ -41,11 +41,11 @@ pub(crate) struct SceneRows {
 
 impl Plugin for ScenePlugin {
     fn build(&self, app: &mut App) {
-        app.insert_resource(raea_render::engine::SceneTarget { target: self.target.clone(), size: self.size })
+        app.insert_resource(raea_runtime_render::engine::SceneTarget { target: self.target.clone(), size: self.size })
             .insert_resource(SceneRows { ls: LiveScene::default(), open: false, dir: self.dir.clone(), frame: self.frame, next: 0 })
             .init_resource::<SceneFrame>()
             .add_systems(First, scene_frame.in_set(SceneSystems::Frame))
-            .add_systems(Update, scene_rows.in_set(SceneSystems::Rows).before(raea_render::engine::raea_plugins::Scene3dSystems));
+            .add_systems(Update, scene_rows.in_set(SceneSystems::Rows).before(raea_runtime_render::engine::raea_plugins::Scene3dSystems));
     }
 }
 
@@ -76,17 +76,17 @@ pub(crate) fn scene_rows_into(world: &mut World, s: &mut SceneRows) -> R<()> {
     let (rows, gone) = if s.open {
         s.ls.frame(f)
     } else {
-        let (w, h) = world.resource::<raea_render::engine::SceneTarget>().size;
+        let (w, h) = world.resource::<raea_runtime_render::engine::SceneTarget>().size;
         let p = s.ls.open(f, w, h, 30.0);
         s.open = true;
-        (raea_render::inserted_of(&p), Vec::new())
+        (raea_runtime_render::inserted_of(&p), Vec::new())
     };
     if !gone.is_empty() {
-        raea_render::engine::remove_rows_from(world, &gone)?;
+        raea_runtime_render::engine::remove_rows_from(world, &gone)?;
     }
     if !rows.is_empty() {
         // a glTF model spawned here loads over the frames after, as any Bevy App's does
-        raea_render::engine::apply_rows(world, &s.dir, &rows)?;
+        raea_runtime_render::engine::apply_rows(world, &s.dir, &rows)?;
     }
     Ok(())
 }

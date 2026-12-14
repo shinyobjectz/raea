@@ -1,5 +1,5 @@
-//! The process's one shared GPU device (One renderer: one device, one frame graph): Bevy's renderer (raea-render's engine),
-//! the kernels of the direct render (raea-render's gpuview) and the stage's present (present.rs) all run on it, so a
+//! The process's one shared GPU device (One renderer: one device, one frame graph): Bevy's renderer (raea-runtime-render's engine),
+//! the kernels of the direct render (raea-runtime-render's gpuview) and the stage's present (present.rs) all run on it, so a
 //! texture one of them draws is one the others can read. Made once, on first use, as Bevy's renderer asks for its own
 //! device (its Functionality priority: every feature the adapter has, less mappable primary buffers on a
 //! discrete GPU).
@@ -118,7 +118,7 @@ fn make() -> Result<Handles, String> {
     }))
     .map_err(|e| format!("GPU device: {e}"))?;
     // GPU errors nothing caught, and the device lost, in the run's trace, put to the subsystem whose labels they name
-    // (quads, Bevy rendering on this device, raea-render, video; the driver when none): telemetry
+    // (quads, Bevy rendering on this device, raea-runtime-render, video; the driver when none): telemetry
     telemetry::watch(&device, "quads");
     Ok((instance, adapter, device, queue))
 }

@@ -64,14 +64,14 @@ raea WearExtension  raea's surface shader that chips, grimes and rusts a Standar
 raea ProceduralExtension  raea's MaterialExtension that draws wood, stone, brick, tiles and the rest on a StandardMaterial with dust, dirt and worn edges (engine/systems/procmat); Bevy has none
 raea ToonExtension   raea's MaterialExtension for toon bands (ExtendedMaterial's extension)
 raea ToonMaterial    StandardMaterial with ToonExtension (S2a's table: raea's)
-raea Fisheye         a lens pass after tone mapping (raea-render's lens)
-raea Fire            raea's fire volume (raea-render's fire.rs)
-raea Splat           a Gaussian splat (raea-render's splat material)
+raea Fisheye         a lens pass after tone mapping (raea-runtime-render's lens)
+raea Fire            raea's fire volume (raea-runtime-render's fire.rs)
+raea Splat           a Gaussian splat (raea-runtime-render's splat material)
 raea Screen          a live picture (a page, a game) on a quad in the scene
 raea ImagePlane      a picture on an unlit card in the scene
 raea Shape2D         a flat shape in frame px over the 3D (Mesh2d with a ColorMaterial, placed as the page places things)
 raea Refinish        the glTF materials of every <Model> inside re-covered
-raea RichText        3D text in runs (raea-render's text3d), as HTML's rich text reads
+raea RichText        3D text in runs (raea-runtime-render's text3d), as HTML's rich text reads
 raea Span            a run of a RichText (HTML's <span>, inside RichText only)
 raea Text3D          solid 3D letters as a mesh's geometry (Manifold's text3d)
 raea BufferMesh      a mesh from its own vertex buffers (Bevy's Mesh built from attributes, as JSX)

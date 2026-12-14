@@ -1,5 +1,5 @@
 //! A render's frame pages written once each as assets (assets/HASH.png, straight alpha), on workers: the next frame
-//! starts while one is written, and every page is written before raea-render reads them (raea-runtime-export).
+//! starts while one is written, and every page is written before raea-runtime-render reads them (raea-runtime-export).
 
 use std::path::{Path, PathBuf};
 
@@ -9,7 +9,7 @@ type R<T> = Result<T, String>;
 static WRITERS: std::sync::Mutex<Vec<std::thread::JoinHandle<R<()>>>> = std::sync::Mutex::new(Vec::new());
 static PENDING: std::sync::LazyLock<std::sync::Mutex<std::collections::HashSet<PathBuf>>> = std::sync::LazyLock::new(Default::default);
 
-/// Every page written: before raea-render reads them.
+/// Every page written: before raea-runtime-render reads them.
 pub fn pages_written() -> R<()> {
     let jobs: Vec<_> = std::mem::take(&mut *WRITERS.lock().unwrap());
     for j in jobs {
@@ -36,7 +36,7 @@ pub fn store_page(page: &[u8], w: u32, h: u32, work: &Path) -> R<Option<String>>
     let p = work.join("assets").join(format!("{hash}.png"));
     if !p.exists() && PENDING.lock().unwrap().insert(p.clone()) {
         // premultiplied to straight, as a PNG holds it; written on a worker so the next frame can start (WRITERS,
-        // joined before raea-render reads the pages)
+        // joined before raea-runtime-render reads the pages)
         let mut straight = page.to_vec();
         let path = p.clone();
         let job = std::thread::spawn(move || {

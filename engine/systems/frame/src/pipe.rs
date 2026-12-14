@@ -1,4 +1,4 @@
-//! Pipelined updates: Bevy's PipelinedRenderingPlugin (which raea-render's engine turns off) done inside the engine's
+//! Pipelined updates: Bevy's PipelinedRenderingPlugin (which raea-runtime-render's engine turns off) done inside the engine's
 //! own update. An update renders the frame the update before extracted, on a thread of its own, while the main world
 //! runs this frame's schedule; then this frame is extracted into the render world, which waits there, home in the App,
 //! for the next update (or `flush`). A frame's readback so comes back an update later, which the engine's `frames` and

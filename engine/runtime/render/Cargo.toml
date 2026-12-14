@@ -1,5 +1,5 @@
 [package]
-name = "raea-render"
+name = "raea-runtime-render"
 version.workspace = true
 edition = "2024"
 license = "FSL-1.1-ALv2"
@@ -36,7 +36,7 @@ raea-sys-compose = { path = "../../systems/compose" }
 raea-sys-material = { path = "../../systems/material" }
 raea-sys-toon = { path = "../../systems/toon" }
 # raea's modules as Bevy plugins (RaeaPlugins), a crate of their own
-raea-render-plugins = { path = "plugins" }
+raea-runtime-render-plugins = { path = "plugins" }
 # shaders written in TypeScript, and three.js's: a ShaderMaterial's GLSL and a node material's WGSL (docs/r3f.feature R3F11)
 raea-sys-shader = { path = "../../systems/shader" }
 raea-sys-post = { path = "../../systems/post" }
@@ -46,7 +46,7 @@ serde_json = { version = "1", features = ["float_roundtrip"] }
 # the direct render's views, the 2D rows, clips' masks and the paint device (engine/runtime/view)
 raea-runtime-view = { path = "../view", optional = true }
 raea-sys-page = { path = "../../systems/page", optional = true }
-# the shared device; its passes' errors, stalls and latency in the run's trace, as raea-render's
+# the shared device; its passes' errors, stalls and latency in the run's trace, as raea-runtime-render's
 raea-gpu-device = { path = "../../gpu/device", optional = true }
 raea-io-trace = { path = "../../io/trace", optional = true }
 # the same wgpu Bevy uses (the NV12 pass records on its device)
@@ -56,12 +56,12 @@ bytemuck = "1"
 raea-io-media = { path = "../../io/media", default-features = false, features = ["soft-audio", "apple"], optional = true }
 
 # the traced scene and the path tracer (the raytracing feature)
-raea-render-raytrace = { path = "raytrace", optional = true }
+raea-runtime-render-raytrace = { path = "raytrace", optional = true }
 
 [features]
 # native: everything that only exists to render on the machine itself (clips' decoders, the GPU frame path and its
 # traces, the direct views, and Bevy's built-in font, JPEG, SMAA's and area lights' tables and gamepads, which a
-# page's download goes without); without it raea-render is the program format and the 3D engine, which is what a browser build needs (docs/web-export.md, milestone 1)
+# page's download goes without); without it raea-runtime-render is the program format and the 3D engine, which is what a browser build needs (docs/web-export.md, milestone 1)
 native = ["bevy/default_font", "bevy/jpeg", "bevy/smaa_luts", "bevy/area_light_luts", "bevy/bevy_gilrs", "dep:raea-sys-page", "bevy/experimental_pbr_pcss", "raea-runtime-scene3d/pcss", "dep:raea-runtime-view", "raea-runtime-scene3d/native", "raea-sys-frame/native", "raea-sys-splat/native", "raea-sys-material/native", "dep:raea-io-media", "dep:raea-gpu-device", "dep:raea-io-trace"]
 # web: the 3D engine on WebGPU in a browser (wasm32-unknown-unknown, without native)
 web = ["bevy/webgpu"]
@@ -69,8 +69,8 @@ web = ["bevy/webgpu"]
 # (lightspeed R7: about 1 MB of code no game uses)
 default = ["native", "h264", "av1", "scripts", "network"]
 # the traced scene and raea's reference path tracer
-raytracing = ["native", "dep:raea-render-raytrace"]
-# the soft backend's H.264 (openh264): mezzanines, raea-render export's GOPs, portable video decode; an exported game's
+raytracing = ["native", "dep:raea-runtime-render-raytrace"]
+# the soft backend's H.264 (openh264): mezzanines, raea-runtime-render export's GOPs, portable video decode; an exported game's
 # player goes without it and decodes video on the platform (lightspeed R7)
 h264 = ["native", "raea-io-media/h264"]
 av1 = ["native", "raea-io-media/av1"]
@@ -79,5 +79,5 @@ av1 = ["native", "raea-io-media/av1"]
 scripts = ["native"]
 network = ["native"]
 # per-system spans as a chrome trace (RUST_LOG=info, trace-*.json in the working directory): nothing enables it; a
-# developer profiling a build passes --features raea-render/trace by hand
+# developer profiling a build passes --features raea-runtime-render/trace by hand
 trace = ["bevy/trace", "bevy/trace_chrome"]

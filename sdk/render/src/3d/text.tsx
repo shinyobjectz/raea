@@ -190,7 +190,7 @@ export function RichText(props: RichTextProps) {
   // one clock (docs/stage-guards.feature SG5): `at` and `exitAt` are frames of this Sequence
   checkSequenceFrames(owner, props.name, [["at", props.at], ["exitAt", props.exitAt]], durationInFrames);
   const runs = textRuns(owner, props);
-  // the glyphs: every character that isn't a space, with its byte in the joined text (raea-render lays the text out whole)
+  // the glyphs: every character that isn't a space, with its byte in the joined text (raea-runtime-render lays the text out whole)
   type G = { ch: string; at: number; span: number; color: string; line: number; word: number; inWord: number };
   const gs: G[] = [];
   let byte = 0, line = 0, word = -1, inWord = 0, gap = true;

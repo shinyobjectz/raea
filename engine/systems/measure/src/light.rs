@@ -126,7 +126,7 @@ fn pano(path: &str) -> Result<Arc<Pano>, String> {
 }
 
 impl Pano {
-    /// Its light along a world direction, as raea-render's environment.rs maps it (+Y up, -Z the picture's middle).
+    /// Its light along a world direction, as raea-runtime-render's environment.rs maps it (+Y up, -Z the picture's middle).
     fn at(&self, d: Vec3) -> Vec3 {
         let u = 0.5 + d.x.atan2(-d.z) / TAU;
         let v = d.y.clamp(-1.0, 1.0).acos() / PI;

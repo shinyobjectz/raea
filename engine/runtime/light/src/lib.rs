@@ -140,7 +140,7 @@ pub fn render_with(scene: &Scene, label: &str, env: &[(&str, String)], at: &[i64
         return Err(format!("{} on {label}: render failed: {why}", scene.name));
     }
     // a scene lit only by point or spot lights isn't traced: the path tracer's frame is raster without shadow maps
-    // (raea-render-raytrace solari.rs `untraced`), no truth to measure against (the lightbench room's was)
+    // (raea-runtime-render-raytrace solari.rs `untraced`), no truth to measure against (the lightbench room's was)
     if label == "pathtracer" && String::from_utf8_lossy(&run.stderr).contains("nothing is traced") {
         return Err(format!("{}: the path tracer traced nothing (its only lights are point or spot lights, which it doesn't sample), so it has no reference", scene.name));
     }

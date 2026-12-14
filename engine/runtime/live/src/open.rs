@@ -134,11 +134,11 @@ impl Live {
             live.app.world().resource::<raea_runtime_react::ReplayFeed>().feed(b.clone());
         }
         live.app.update();
-        // 3D: its rows (the scene_program a 3D render uses) and raea-render's live engine opened now, so the first frame draws
+        // 3D: its rows (the scene_program a 3D render uses) and raea-runtime-render's live engine opened now, so the first frame draws
         // its scene under the page as the render does (it came from a thread a few frames late, and only with --3d)
         if baked.has_3d {
             if let Some(prog) = raea_runtime_export::scene_program(&live.js, &dir)? {
-                live.scene = Some(raea_render::engine::Engine::new_live(&prog, &raea_render::inserted_of(&prog), &dir).map_err(|e| format!("the 3D didn't open: {e}"))?);
+                live.scene = Some(raea_runtime_render::engine::Engine::new_live(&prog, &raea_runtime_render::inserted_of(&prog), &dir).map_err(|e| format!("the 3D didn't open: {e}"))?);
             }
         }
         live.baked = Some(std::sync::Arc::new(baked));

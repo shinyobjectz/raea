@@ -1,10 +1,10 @@
 // gap: G17
-// Handles through world calls, world save/load and diagnostics (raea-render's host methods in engine/runtime/plugins/src/bevy_world's Methods
+// Handles through world calls, world save/load and diagnostics (raea-runtime-render's host methods in engine/runtime/plugins/src/bevy_world's Methods
 // table, G17b and G18), from a render's TypeScript (raea/world):
 //   middle     world.spawn_entity with a Mesh3d as "shape:box(...)" and an inline StandardMaterial: plain BRP can't read a
-//              handle field; raea-render's Fields processor builds both, so a red box appears
+//              handle field; raea-runtime-render's Fields processor builds both, so a red box appears
 //   top left   raea/world.save of the named entities: green once Bevy's DynamicWorld of them comes back as JSON
-//              holding both <Entity> parts (the load of it is raea-render's world_save_and_load test: a render answers a call a
+//              holding both <Entity> parts (the load of it is raea-runtime-render's world_save_and_load test: a render answers a call a
 //              frame later, so a load chained on the save's answer lands after the frame is read)
 //   top right  raea/diagnostics: green once Bevy's DiagnosticsStore lists fps and entity_count (their values come in
 //              over the first frames of a live game)

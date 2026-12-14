@@ -13240,18 +13240,18 @@ dependencies = [
  "raea-io-trace",
  "raea-io-workspace",
  "raea-layers-export",
- "raea-light",
  "raea-playable",
- "raea-render",
  "raea-runtime-bevy-plugins",
  "raea-runtime-bundle",
  "raea-runtime-check",
  "raea-runtime-export",
+ "raea-runtime-light",
  "raea-runtime-live",
  "raea-runtime-media",
  "raea-runtime-native",
  "raea-runtime-plugins",
  "raea-runtime-react",
+ "raea-runtime-render",
  "raea-runtime-sandbox-wsx",
  "raea-runtime-sound",
  "raea-runtime-wear",
@@ -13332,7 +13332,7 @@ dependencies = [
  "raea-core-args",
  "raea-core-ease",
  "raea-io-home",
- "raea-light",
+ "raea-runtime-light",
  "serde_json",
  "sha2 0.10.9",
 ]
@@ -13772,29 +13772,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "raea-light"
-version = "0.2.0"
-dependencies = [
- "image",
- "raea-core-args",
- "raea-core-facts",
- "raea-io-home",
- "raea-io-trace",
- "raea-zoo-prompts",
- "serde_json",
-]
-
-[[package]]
-name = "raea-lightbench"
-version = "0.1.0"
-dependencies = [
- "bevy",
- "bytemuck",
- "meshopt",
- "wgpu",
-]
-
-[[package]]
 name = "raea-page-host"
 version = "0.2.0"
 dependencies = [
@@ -13851,81 +13828,6 @@ dependencies = [
  "regex",
  "serde_json",
  "zip",
-]
-
-[[package]]
-name = "raea-render"
-version = "0.2.0"
-dependencies = [
- "bevy",
- "bytemuck",
- "dunce",
- "image",
- "raea-core-facts",
- "raea-core-program",
- "raea-core-shape",
- "raea-gpu-device",
- "raea-io-media",
- "raea-io-trace",
- "raea-render-plugins",
- "raea-render-raytrace",
- "raea-runtime-plugins",
- "raea-runtime-scene3d",
- "raea-runtime-view",
- "raea-sys-compose",
- "raea-sys-engine-shaders",
- "raea-sys-environment",
- "raea-sys-fog",
- "raea-sys-frame",
- "raea-sys-material",
- "raea-sys-page",
- "raea-sys-post",
- "raea-sys-procmat",
- "raea-sys-rt",
- "raea-sys-screen",
- "raea-sys-shader",
- "raea-sys-splat",
- "raea-sys-sprite",
- "raea-sys-toon",
- "raea-sys-viewbox",
- "serde_json",
- "wgpu",
-]
-
-[[package]]
-name = "raea-render-plugins"
-version = "0.2.0"
-dependencies = [
- "bevy",
- "raea-runtime-plugins",
- "raea-runtime-scene3d",
- "raea-sys-compose",
- "raea-sys-compute",
- "raea-sys-environment",
- "raea-sys-fog",
- "raea-sys-frame",
- "raea-sys-framepass",
- "raea-sys-gi",
- "raea-sys-lod",
- "raea-sys-material",
- "raea-sys-parity",
- "raea-sys-post",
- "raea-sys-procmat",
- "raea-sys-rt",
- "raea-sys-screen",
- "raea-sys-shader",
- "raea-sys-splat",
- "raea-sys-sprite",
- "raea-sys-toon",
-]
-
-[[package]]
-name = "raea-render-raytrace"
-version = "0.1.0"
-dependencies = [
- "bevy",
- "raea-sys-post",
- "raea-sys-rt",
 ]
 
 [[package]]
@@ -14146,10 +14048,10 @@ dependencies = [
  "raea-io-media",
  "raea-io-net",
  "raea-io-trace",
- "raea-render",
  "raea-runtime-blitz",
  "raea-runtime-page",
  "raea-runtime-react",
+ "raea-runtime-render",
  "raea-runtime-scene",
  "raea-runtime-scene3d",
  "raea-runtime-sound",
@@ -14164,6 +14066,19 @@ dependencies = [
  "serde_json",
  "twox-hash",
  "wgpu",
+]
+
+[[package]]
+name = "raea-runtime-light"
+version = "0.2.0"
+dependencies = [
+ "image",
+ "raea-core-args",
+ "raea-core-facts",
+ "raea-io-home",
+ "raea-io-trace",
+ "raea-zoo-prompts",
+ "serde_json",
 ]
 
 [[package]]
@@ -14183,10 +14098,10 @@ dependencies = [
  "raea-io-media",
  "raea-io-net",
  "raea-io-trace",
- "raea-render",
  "raea-runtime-export",
  "raea-runtime-page",
  "raea-runtime-react",
+ "raea-runtime-render",
  "raea-runtime-scene",
  "raea-runtime-scene3d",
  "raea-runtime-sound",
@@ -14208,9 +14123,9 @@ dependencies = [
  "raea-core-args",
  "raea-core-ease",
  "raea-io-media",
- "raea-render",
  "raea-runtime-blitz",
  "raea-runtime-export",
+ "raea-runtime-render",
  "raea-sys-frame",
  "serde_json",
 ]
@@ -14248,11 +14163,11 @@ dependencies = [
  "raea-core-wire",
  "raea-io-home",
  "raea-io-net",
- "raea-render",
  "raea-runtime-blitz",
  "raea-runtime-bundle",
  "raea-runtime-native",
  "raea-runtime-react",
+ "raea-runtime-render",
  "raea-runtime-view",
  "raea-sys-page",
  "raea-sys-screen",
@@ -14292,13 +14207,13 @@ dependencies = [
  "raea-io-home",
  "raea-io-media",
  "raea-io-trace",
- "raea-render",
  "raea-runtime-bevy-plugins",
  "raea-runtime-blitz",
  "raea-runtime-bundle",
  "raea-runtime-calls",
  "raea-runtime-native",
  "raea-runtime-plugins",
+ "raea-runtime-render",
  "raea-runtime-scene",
  "raea-runtime-view",
  "raea-sys-bake",
@@ -14308,6 +14223,81 @@ dependencies = [
  "raea-zoo-prompts",
  "serde_json",
  "xxhash-rust",
+]
+
+[[package]]
+name = "raea-runtime-render"
+version = "0.2.0"
+dependencies = [
+ "bevy",
+ "bytemuck",
+ "dunce",
+ "image",
+ "raea-core-facts",
+ "raea-core-program",
+ "raea-core-shape",
+ "raea-gpu-device",
+ "raea-io-media",
+ "raea-io-trace",
+ "raea-runtime-plugins",
+ "raea-runtime-render-plugins",
+ "raea-runtime-render-raytrace",
+ "raea-runtime-scene3d",
+ "raea-runtime-view",
+ "raea-sys-compose",
+ "raea-sys-engine-shaders",
+ "raea-sys-environment",
+ "raea-sys-fog",
+ "raea-sys-frame",
+ "raea-sys-material",
+ "raea-sys-page",
+ "raea-sys-post",
+ "raea-sys-procmat",
+ "raea-sys-rt",
+ "raea-sys-screen",
+ "raea-sys-shader",
+ "raea-sys-splat",
+ "raea-sys-sprite",
+ "raea-sys-toon",
+ "raea-sys-viewbox",
+ "serde_json",
+ "wgpu",
+]
+
+[[package]]
+name = "raea-runtime-render-plugins"
+version = "0.2.0"
+dependencies = [
+ "bevy",
+ "raea-runtime-plugins",
+ "raea-runtime-scene3d",
+ "raea-sys-compose",
+ "raea-sys-compute",
+ "raea-sys-environment",
+ "raea-sys-fog",
+ "raea-sys-frame",
+ "raea-sys-framepass",
+ "raea-sys-gi",
+ "raea-sys-lod",
+ "raea-sys-material",
+ "raea-sys-parity",
+ "raea-sys-post",
+ "raea-sys-procmat",
+ "raea-sys-rt",
+ "raea-sys-screen",
+ "raea-sys-shader",
+ "raea-sys-splat",
+ "raea-sys-sprite",
+ "raea-sys-toon",
+]
+
+[[package]]
+name = "raea-runtime-render-raytrace"
+version = "0.1.0"
+dependencies = [
+ "bevy",
+ "raea-sys-post",
+ "raea-sys-rt",
 ]
 
 [[package]]
@@ -14996,6 +14986,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "raea-tool-bench-lightbench"
+version = "0.1.0"
+dependencies = [
+ "bevy",
+ "bytemuck",
+ "meshopt",
+ "wgpu",
+]
+
+[[package]]
 name = "raea-tool-bench-notice"
 version = "0.2.0"
 dependencies = [
@@ -15029,7 +15029,7 @@ dependencies = [
  "bevy",
  "console_error_panic_hook",
  "raea-core-scene",
- "raea-render",
+ "raea-runtime-render",
  "raea-runtime-scene",
  "raw-window-handle",
  "serde_json",

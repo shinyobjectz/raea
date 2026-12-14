@@ -1,4 +1,4 @@
-// A material's overlays, drawn over its standard surface: graph paper (`grid`, raea-render's grid.rs), a paint look's
+// A material's overlays, drawn over its standard surface: graph paper (`grid`, raea-runtime-render's grid.rs), a paint look's
 // breakup (`paint`, paint.rs), wear (`wear`, a surface shader of raea's own, worn.ts) and a procedural surface
 // (`procedural`, engine/systems/procmat). Their props and checks; 3d.tsx's materials take them all, a Model takes `grid`.
 import { toHex } from "./colour";

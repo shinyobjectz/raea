@@ -146,7 +146,7 @@ pub(crate) fn bevy_over_3d(world: &mut World, page: &mut raea_runtime_page::Bevy
 }
 
 /// A fed render's frame buffer for the bevy_ui page (what Blitz's quads::page_buffer is for its page): w x h RGBA8 on
-/// the shared device, which raea-render's fed render composites and encodes.
+/// the shared device, which raea-runtime-render's fed render composites and encodes.
 pub(crate) fn bevy_fed_buffer(w: u32, h: u32) -> R<wgpu::Buffer> {
     let g = raea_runtime_view::gpuview::paint_device().ok_or("a fed render needs the shared GPU device")?;
     Ok(g.device.create_buffer(&wgpu::BufferDescriptor {
@@ -158,7 +158,7 @@ pub(crate) fn bevy_fed_buffer(w: u32, h: u32) -> R<wgpu::Buffer> {
 }
 
 /// One frame of a fed render on the bevy_ui page: the page laid over the frame's 3D (drawn live, bevy_over_3d), or
-/// the page alone, written into the frame buffer raea-render takes; the frame's sound, mix and screens as Blitz's fed frame carries them.
+/// the page alone, written into the frame buffer raea-runtime-render takes; the frame's sound, mix and screens as Blitz's fed frame carries them.
 pub(crate) fn bevy_fed(world: &mut World, page: &mut raea_runtime_page::BevyPage, cx: &mut Ctx, buf: &wgpu::Buffer, fps: f64) -> R<Frame> {
     let g = raea_runtime_view::gpuview::paint_device().ok_or("a fed render needs the shared GPU device")?;
     // on the GPU (B1d), unless the frames are dumped as files or RAEA_FEED_CPU=1 asks for the readback it replaced
@@ -283,7 +283,7 @@ pub(crate) fn bevy_page_sync(world: &mut World, page: &mut raea_runtime_page::Be
             push_sound(cx, &props, &node.map(|n| format!("n{n}")).unwrap_or_default());
         }
     }
-    // 3D: rows for raea-render, drawn under the page; the elements holding it see through, the nearest one's colour its clear
+    // 3D: rows for raea-runtime-render, drawn under the page; the elements holding it see through, the nearest one's colour its clear
     cx.scene = scene_of(world);
     page_with_holders(world, page, cx)
 }

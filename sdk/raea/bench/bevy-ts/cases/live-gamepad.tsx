@@ -1,5 +1,5 @@
 // gap: G3b
-// A live gamepad through Bevy's own input (bevy_gilrs in raea-render's default build): play reads every Gamepad entity the
+// A live gamepad through Bevy's own input (bevy_gilrs in raea-runtime-render's default build): play reads every Gamepad entity the
 // 3D's Bevy App has (gilrs makes them from the real pads) and marks their buttons and axes on the live wire
 // ("Pad0:South"), which useInput().gamepads reads. No pad is plugged into a test machine, so this case makes one the
 // way gilrs does: Bevy's RawGamepadEvent messages (a connection, which gilrs also writes as a GamepadConnectionEvent,

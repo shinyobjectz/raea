@@ -1134,7 +1134,7 @@ Reached (tiers 1-3): **1586**. The ratchet (`tools/sdk-coverage --check`, in too
 | `raea_runtime_bevy_plugins::lightyear::Teleport` | event | 2 | lightyear.Teleport (raea/plugins/lightyear) |
 | `raea_runtime_bevy_plugins::tnua::TnuaInput` | component | 2 | tnua.TnuaInput (raea/plugins/tnua) |
 | `raea_core_ease::spec::Animation` | component | 1 | Animate (sdk/math/src/animate/components.tsx) |
-| `raea_render_raytrace::RenderScale` | component | unmapped |  |
+| `raea_runtime_render_raytrace::RenderScale` | component | unmapped |  |
 | `raea_runtime_plugins::character::CharacterGoal` | component | unmapped |  |
 | `raea_runtime_plugins::character::CharacterPose` | component | unmapped |  |
 | `raea_sys_engine_shaders::consts::ShaderConstants` | component | unmapped |  |

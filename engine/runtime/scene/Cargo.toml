@@ -4,7 +4,7 @@ version.workspace = true
 edition = "2024"
 license = "FSL-1.1-ALv2"
 publish = false
-description = "A composition's 3D as raea-render rows: the camera, lights, meshes, models and pictures, keyed per frame, its 2D parts' rows (scene2d: sprites and 2D shapes), and live play's row changes"
+description = "A composition's 3D as raea-runtime-render rows: the camera, lights, meshes, models and pictures, keyed per frame, its 2D parts' rows (scene2d: sprites and 2D shapes), and live play's row changes"
 
 [dependencies]
 raea-core-ease = { path = "../../core/ease" }

@@ -92,10 +92,10 @@ for tool in ffprobe "$R ffprobe"; do
   python3 -I -c "import sys; sys.exit(abs($(pj "v['duration']") - $d) > 0.05)" && ok "probe duration $(pj "round(v['duration'],3)") (${${tool%% *}:t} $d)" || bad "probe duration $(pj "v['duration']") vs ${${tool%% *}:t} $d"
   [ "$(pj "f\"{v['width']},{v['height']}\"")" = "$wh" ] && ok "probe size $wh (${${tool%% *}:t})" || bad "probe size $(pj "f\"{v['width']},{v['height']}\"") vs ${${tool%% *}:t} $wh"
 done
-# the still: SSIM against ffmpeg's and raea-render's
+# the still: SSIM against ffmpeg's and raea-runtime-render's
 ffmpeg -v error -y -ss 1 -i $in -frames:v 1 $W/ff.png; $R ffmpeg -v error -y -ss 1 -i $in -frames:v 1 $W/rdb.png
 for ref in ff rdb; do s=$(ssim $W/still.png $W/$ref.png); python3 -I -c "import sys; sys.exit(${s:-0} < 0.98)" && ok "still SSIM $s against $ref" || bad "still SSIM ${s:-none} against $ref"; done
-# the trim: frames and length against ffmpeg's and raea-render's trims; the pictures by SSIM
+# the trim: frames and length against ffmpeg's and raea-runtime-render's trims; the pictures by SSIM
 ffmpeg -v error -y -ss 1 -t 2 -i $in $W/ff-trim.mp4; $R ffmpeg -v error -y -ss 1 -t 2 -i $in $W/rdb-trim.mp4
 # a file's video as it's shown: width,height (a 90/270 rotation swaps them),frames
 info() { python3 -I - "$1" <<'PY'
@@ -117,7 +117,7 @@ for ref in ff-trim rdb-trim; do
     python3 -I -c "import sys; sys.exit(abs($l1 - ($l2)) > 0.5)" && ok "trim's sound $l1 LUFS ($ref $l2)" || bad "trim's sound $l1 LUFS vs $ref $l2"
   fi
 done
-# the remux: the same packets as ffmpeg's and raea-render's -c copy (frames, length; the pictures equal)
+# the remux: the same packets as ffmpeg's and raea-runtime-render's -c copy (frames, length; the pictures equal)
 ffmpeg -v error -y -i $in -c copy $W/ff-remux.mp4; $R ffmpeg -v error -y -i $in -c copy $W/rdb-remux.mp4
 for ref in ff-remux rdb-remux; do
   n1=$(info $W/remux.mp4 | cut -d, -f3); n2=$(info $W/$ref.mp4 | cut -d, -f3)
@@ -142,7 +142,7 @@ if ffprobe -v error -select_streams a -show_entries stream=codec_type -of csv=p=
 fi
 n1=$(info $W/heavy-trim.mp4 | cut -d, -f3); n2=$(info $W/ff-trim-av.mp4 | cut -d, -f3)
 python3 -I -c "import sys; sys.exit(abs($n1 - $n2) > 1)" && ok "native trim frames $n1 (ffmpeg $n2)" || bad "native trim frames $n1 vs ffmpeg $n2"
-# the sound, decoded: 16 kHz mono and at its own rate, mediabunny and raea-render each against ffmpeg (plain decodes, packets
+# the sound, decoded: 16 kHz mono and at its own rate, mediabunny and raea-runtime-render each against ffmpeg (plain decodes, packets
 # end to end: a phone's audio timestamp gap closes up in all three)
 cmp16() {
   python3 -I - $1 $2 $3 <<'PY'

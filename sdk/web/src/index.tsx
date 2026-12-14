@@ -1,5 +1,5 @@
 // raea in a browser (docs/web-export.md M3): a registered composition played live in a page, its React in the
-// browser's own engine and its page as real DOM, its 3D drawn by raea's own engine (raea-web: raea-render on wasm32 and
+// browser's own engine and its page as real DOM, its 3D drawn by raea's own engine (raea-web: raea-runtime-render on wasm32 and
 // WebGPU) into a canvas under the page. A Clock is stepped 1/fps at a time off requestAnimationFrame with the person's
 // input recorded per frame (useInput reads it), the frame's data-3d parts are collected and handed to the engine, and
 // only what changed crosses (collect.ts). The same edit.tsx renders natively with `raea render`.

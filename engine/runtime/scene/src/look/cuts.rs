@@ -1,7 +1,7 @@
 //! The paint look's worlds on the camera row (a <Look cuts>).
 use super::*;
 
-/// The paint look's worlds (a <Look cuts>: raea-render's paint.rs, paint_world.wesl): each of up to four cuts' centre,
+/// The paint look's worlds (a <Look cuts>: raea-runtime-render's paint.rs, paint_world.wesl): each of up to four cuts' centre,
 /// radius, style, scale and amount on the camera row, one value a frame. No columns while no look has cuts.
 pub fn paint_cut_rows(looks: &[Option<&Map<String, Value>>], p: &mut Program, row: &mut BTreeMap<String, V>, first: &Map<String, Value>) {
     if !looks.iter().flatten().any(|l| matches!(l.get("cuts"), Some(Value::Array(_)))) {
@@ -34,7 +34,7 @@ pub fn cut_colours(row: &mut BTreeMap<String, V>, first: &Map<String, Value>) {
     }
 }
 
-/// a material's `paint` (under a paint look): its breakup, patches of noise in their own colour (raea-render's paint.rs)
+/// a material's `paint` (under a paint look): its breakup, patches of noise in their own colour (raea-runtime-render's paint.rs)
 pub fn paint_columns(row: &mut BTreeMap<String, V>, props: &Map<String, Value>) {
     let Some(g) = props.get("paint").and_then(Value::as_object) else { return };
     // its world (a <Look cuts>): alone, it leaves the breakup off

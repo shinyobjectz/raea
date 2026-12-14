@@ -1,5 +1,5 @@
 //! The view a camera on the Engine's target draws: the frame above its tag row, or the box a page lays out for it
-//! (Engine::set_view_box). raea-render's Engine gives the target and the box.
+//! (Engine::set_view_box). raea-runtime-render's Engine gives the target and the box.
 
 use bevy::camera::RenderTarget;
 use bevy::prelude::*;

@@ -54,7 +54,7 @@ pub fn face(family: &str, weight: u16, italic: bool) -> Option<&'static [u8]> {
 }
 
 /// The bundled face for `family` as TrueType/OpenType bytes (WOFF2 decoded), for code that reads outlines itself
-/// (raea-render's text3d). None when no bundled face matches.
+/// (raea-runtime-render's text3d). None when no bundled face matches.
 pub fn face_ttf(family: &str, weight: u16, italic: bool) -> Option<Vec<u8>> {
     face(family, weight, italic).and_then(|w| wuff::decompress_woff2(w).ok())
 }

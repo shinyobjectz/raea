@@ -77,7 +77,7 @@ pub fn install(app: &mut App) {
     render_app.add_systems(Core3d, draw.in_set(Core3dSystems::EarlyPostProcess));
 }
 
-/// the i-th of the Halton sequence in base b, in 0-1 (a jitter's places; raea-render-raytrace's upscale uses it too)
+/// the i-th of the Halton sequence in base b, in 0-1 (a jitter's places; raea-runtime-render-raytrace's upscale uses it too)
 pub fn halton(mut i: u32, b: u32) -> f32 {
     let (mut f, mut r) = (1.0, 0.0);
     while i > 0 {

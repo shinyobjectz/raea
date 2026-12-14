@@ -1,4 +1,4 @@
-//! An edit rendered to a file: by Bevy (raea-render's engine) or, without 3D, the direct GPU or CPU path
+//! An edit rendered to a file: by Bevy (raea-runtime-render's engine) or, without 3D, the direct GPU or CPU path
 //! (raea-runtime-view), with its sound mixed on the one mixer core and encoded as the options say (render.rs, sound.rs),
 //! and HTML compositions lowered to an edit and a Blitz page (html.rs).
 
@@ -8,8 +8,8 @@ use raea_core_program::{eval, ir, timeline};
 
 use eval::Tup;
 use ir::{Program, V};
-use raea_render::engine;
-pub use raea_render::{dir_of, inserted_of};
+use raea_runtime_render::engine;
+pub use raea_runtime_render::{dir_of, inserted_of};
 
 pub mod html;
 mod sound;
@@ -93,7 +93,7 @@ pub fn render_file(edit: &str, out: &Path, opts: &RenderOpts) -> Result<(), Stri
     if edit.ends_with(".html") || edit.ends_with(".htm") {
         return html::render_file(edit, out, opts);
     }
-    Err(format!("{edit}: raea-render renders HTML compositions; a composition renders with `raea render EDIT.tsx`"))
+    Err(format!("{edit}: raea-runtime-render renders HTML compositions; a composition renders with `raea render EDIT.tsx`"))
 }
 
 /// Where an edit with clips shows none, and where an edit with sound has none, as spans over a quarter second.

@@ -36,7 +36,7 @@ export interface FireProps {
  * on its surroundings. Every pixel of it is a function of the frame (rising 3D noise in a tapering envelope), so a
  * render of any frame equals its play. Stand it on its fuel (a pyre, a brazier); put embers and smoke round it
  * yourself.
- * @bevy bevy_pbr::mesh_material::MeshMaterial3d<raea_render::engine::fire::FireMaterial> */
+ * @bevy bevy_pbr::mesh_material::MeshMaterial3d<raea_runtime_render::engine::fire::FireMaterial> */
 export function Fire(props: FireProps) {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();

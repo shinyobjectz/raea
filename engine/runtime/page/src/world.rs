@@ -47,7 +47,7 @@ pub struct WorldPage {
 pub struct PageTextures(pub HashMap<u64, Handle<Image>>);
 
 /// A <Screen>'s nested composition in a plain App: a document of its own at the screen's size (BlitzPage's sync_sub),
-/// painted by PagePlugin into its own image, which is copied into raea-render's screen of that name each frame
+/// painted by PagePlugin into its own image, which is copied into raea-runtime-render's screen of that name each frame
 /// (`copy_screens`, GPU to GPU, as Engine::copy_screen does in live play).
 pub(crate) struct WorldScreen {
     pub(crate) page: Entity,
@@ -282,9 +282,9 @@ pub(crate) fn drop_doc(world: &mut World, page: Entity) {
     world.despawn(page);
 }
 
-/// Which page image goes into which screen's image this frame: each <Screen>'s, once raea-render has made the screen.
+/// Which page image goes into which screen's image this frame: each <Screen>'s, once raea-runtime-render has made the screen.
 pub(crate) fn screen_copies(world: &mut World) {
-    let screens = raea_render::engine::screen_images(world);
+    let screens = raea_runtime_render::engine::screen_images(world);
     let mut copies = Vec::new();
     if let Some(wp) = world.get_resource::<WorldPage>() {
         for (name, s) in &wp.screens {
@@ -330,7 +330,7 @@ pub(crate) fn same_target(a: &bevy::camera::RenderTarget, b: &bevy::camera::Rend
 #[allow(clippy::type_complexity, clippy::too_many_arguments)]
 pub fn world_page_show(
     mut wp: ResMut<WorldPage>,
-    target: Option<Res<raea_render::engine::SceneTarget>>,
+    target: Option<Res<raea_runtime_render::engine::SceneTarget>>,
     mut cameras: Query<(Entity, &mut bevy::camera::RenderTarget, &mut Camera), With<Camera3d>>,
     mut images: ResMut<Assets<Image>>,
     mut shows: ResMut<raea_sys_page::view3d::ElementImages>,

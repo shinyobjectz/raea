@@ -43,7 +43,7 @@ pub(crate) type Told = (Vec<raea_core_facts::Finding>, Option<serde_json::Value>
 
 /// The end checks' findings and what they saw, a memory mark after each step.
 pub(crate) fn ended(e: raea_sys_faults::endchecks::EndChecks) -> Told {
-    e.told(raea_render::engine::mem_mark)
+    e.told(raea_runtime_render::engine::mem_mark)
 }
 
 /// `--frame N`, 0 when it isn't given (render --review).

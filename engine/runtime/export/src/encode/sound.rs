@@ -29,7 +29,7 @@ pub fn sound_core(prog: &Program, tl: &timeline::Timeline, rows: &[Tup], dir: &P
     Ok(Some(a))
 }
 
-/// Each frame's cues for the mixer core, from the rows: the sounds (the same rows raea-render's lanes sound: audio rows, clips
+/// Each frame's cues for the mixer core, from the rows: the sounds (the same rows raea-runtime-render's lanes sound: audio rows, clips
 /// with a gain or a sound, a quiet clip unless it lies over one that sounds) with their source time, volume, rate,
 /// fades and bus, and the edit's Tone (`tone` and `tone_ev` rows). Rows a TSX render wrote carry the element's key, its
 /// exact volume, source time and rate (`snd_key`, `snd_vol`, `snd_at`, `snd_rate`, `snd_bus`), so the core plays them as the TSX played; hand-written rows play

@@ -3,7 +3,7 @@
 //! screen camera is (camera.rs's placed); its image is `into` (not `target`, which a live row reads as the row a
 //! component is on); `on` is keyed where it doesn't draw every frame (`active` false, or no such camera that frame);
 //! it has no tone curve unless it names one (three writes a target linear), and the ambient light on its own layers.
-//! The engine spawns it as a camera on that image (raea-render's render_camera), before the screen's by its `order`.
+//! The engine spawns it as a camera on that image (raea-runtime-render's render_camera), before the screen's by its `order`.
 
 use super::*;
 

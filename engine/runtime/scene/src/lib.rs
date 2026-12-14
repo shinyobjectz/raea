@@ -1,9 +1,9 @@
-//! A composition's 3D (the data-3d elements of raea/3d, read by read3d) as raea-render rows: camera, lights, meshes,
+//! A composition's 3D (the data-3d elements of raea/3d, read by read3d) as raea-runtime-render rows: camera, lights, meshes,
 //! glTF models and pictures in space, with every value that changes from frame to frame keyed on each frame. Rows
 //! are matched across frames by identity, not by position in the tree: a part's `name` if it has one, else its
 //! kind and shape (or source), counted in tree order. A part missing from some frames gets a `visible` column, so one
 //! that appears later (inside a Sequence) shows in play exactly when it shows in a render. Groups compose their
-//! transforms into their children's, in world space. The columns are raea-render's (engine/runtime/scene3d/src/lib.rs).
+//! transforms into their children's, in world space. The columns are raea-runtime-render's (engine/runtime/scene3d/src/lib.rs).
 
 use std::collections::BTreeMap;
 
@@ -128,14 +128,14 @@ fn walk(n: &Node3, parent: Mat4, out: &mut Vec<Item>) {
             bevy_parts(n, &mut it);
             out.push(it)
         }
-        // a picture in space or a live picture on a quad (<Screen>, raea-render screen.rs: a panel with a `screen`
+        // a picture in space or a live picture on a quad (<Screen>, raea-runtime-render screen.rs: a panel with a `screen`
         // column), with its layer key (bevy_parts)
         "ImagePlane" | "Screen" => {
             let mut it = item("panel", parent * local(&n.props), None);
             bevy_parts(n, &mut it);
             out.push(it)
         }
-        // a picture pressed onto whatever surface its box crosses (<Decal>: raea-render's forward decal, its +y out of the surface)
+        // a picture pressed onto whatever surface its box crosses (<Decal>: raea-runtime-render's forward decal, its +y out of the surface)
         "Decal" => out.push(item("decal", parent * local(&n.props), None)),
         // footage behind the 3D, filling the camera's view (<Plate>, <Matchmove>): not moved by groups
         "Plate" => out.push(item("plate", Mat4::IDENTITY, None)),
@@ -158,7 +158,7 @@ fn walk(n: &Node3, parent: Mat4, out: &mut Vec<Item>) {
             }
         }
         k if BY_PARENT.iter().any(|(n, _)| *n == k) => out.push(item(BY_PARENT.iter().find(|(n, _)| *n == k).map_or("", |&(_, i)| i), parent, None)),
-        // text in the 3D world (<RichText>): a block and its glyphs (raea-render's text3d.rs)
+        // text in the 3D world (<RichText>): a block and its glyphs (raea-runtime-render's text3d.rs)
         "RichText" => out.push(item("text", parent * local(&n.props), None)),
         "FogVolume" => out.push(item("fogvolume", parent * local(&n.props), None)),
         "Fire" => out.push(item("fire", parent * local(&n.props), None)),
@@ -185,13 +185,13 @@ fn walk(n: &Node3, parent: Mat4, out: &mut Vec<Item>) {
 
 
 /// The <BevyComponent> children of a part (a Mesh, a Model, a light, the camera) onto its item as `components`: Bevy's
-/// own reflected components, or a compiled-in plugin's, applied by raea-render through the TypeRegistry (plugins.rs).
+/// own reflected components, or a compiled-in plugin's, applied by raea-runtime-render through the TypeRegistry (plugins.rs).
 fn bevy_parts(n: &Node3, it: &mut Item) {
     let mut comps: Vec<Value> = n.kids.iter().filter(|k| &*k.kind == "BevyComponent").map(|k| Value::Object((*k.props).clone())).collect();
     // <SolariLighting> (raea_sys_rt::gi::Traced; Bevy's SolariLighting from a project bundled before R9) is the traced
     // preset: the camera asks for raea GI as `<Camera3d traced>` does, and Solari's old components (its settings, scale)
     // go, deleted with it (renderer plan R9)
-    const GONE: [&str; 3] = ["bevy_solari::", "raea_sys_rt::gi::Traced", "raea_render_raytrace::"];
+    const GONE: [&str; 3] = ["bevy_solari::", "raea_sys_rt::gi::Traced", "raea_runtime_render_raytrace::"];
     let solari = |c: &Value| c.get("type").and_then(Value::as_str).is_some_and(|t| GONE.iter().any(|g| t.starts_with(g)));
     if comps.iter().any(|c| c.get("type").and_then(Value::as_str).is_some_and(|t| t == "raea_sys_rt::gi::Traced" || t == "bevy_solari::realtime::SolariLighting")) {
         comps.retain(|c| !solari(c));
@@ -334,7 +334,7 @@ mod solari_tests {
     #[test]
     fn solari_lighting_asks_for_the_traced_preset() {
         let solari = node("BevyComponent", serde_json::json!({ "type": "raea_sys_rt::gi::Traced", "value": null }), vec![]);
-        let settings = node("BevyComponent", serde_json::json!({ "type": "raea_render_raytrace::RenderScale", "value": {} }), vec![]);
+        let settings = node("BevyComponent", serde_json::json!({ "type": "raea_runtime_render_raytrace::RenderScale", "value": {} }), vec![]);
         let other = node("BevyComponent", serde_json::json!({ "type": "bevy_core_pipeline::Skybox", "value": {} }), vec![]);
         let camera = node("PerspectiveCamera", serde_json::json!({}), vec![solari, settings, other]);
         let mut it = Item { kind: "camera", props: Default::default(), shape: None, material: None, at: None, world: Mat4::IDENTITY };

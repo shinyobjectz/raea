@@ -198,7 +198,7 @@ const LIVE_PAST: i64 = 3600;
 
 /// A bundled composition rendered by the engine, in this process: React on V8 inside Bevy steps
 /// its Clock; each frame's page goes through Blitz, its <Video> decoded natively, its 3D as rows; the frames become one
-/// raea-render program drawn by raea-render into `out` (.mp4, .png for one frame, a folder of PNGs). `dir` is where relative media resolves. `wanted`: the frames (all when None).
+/// raea-runtime-render program drawn by raea-runtime-render into `out` (.mp4, .png for one frame, a folder of PNGs). `dir` is where relative media resolves. `wanted`: the frames (all when None).
 /// The iPhone's entry, with no command line's flags (render_bundle_as takes them).
 pub fn render_bundle(js: &Path, dir: &Path, out: &Path, wanted: Option<Vec<i64>>) -> R<String> {
     render_bundle_as(js, dir, out, wanted, &RenderArgs::default())
@@ -314,7 +314,7 @@ pub(crate) fn render_bundle_with(js: &Path, dir: &Path, out: &Path, wanted: Opti
     }
     if fed {
         if let Some(p) = scene {
-            aov_on(raea_render::engine::Engine::open_in(&mut cx.scene3d, &p, dir)?, a);
+            aov_on(raea_runtime_render::engine::Engine::open_in(&mut cx.scene3d, &p, dir)?, a);
             raea_runtime_react::startup_mark("the 3D's engine open");
         }
         if live3d {
@@ -327,7 +327,7 @@ pub(crate) fn render_bundle_with(js: &Path, dir: &Path, out: &Path, wanted: Opti
         let programmed = scene.is_some();
         match scene {
             Some(p) => {
-                aov_on(raea_render::engine::Engine::open_in(&mut cx.scene3d, &p, dir)?, a);
+                aov_on(raea_runtime_render::engine::Engine::open_in(&mut cx.scene3d, &p, dir)?, a);
                 raea_runtime_react::startup_mark("the 3D's engine open");
             }
             None => cx.live3d = Some(LiveScene::default()),
@@ -352,7 +352,7 @@ pub(crate) fn render_bundle_with(js: &Path, dir: &Path, out: &Path, wanted: Opti
             if i == 0 && programmed && raea_runtime_page::VIEW_BOX.lock().unwrap().is_some() {
                 let upto = wanted.iter().max().map_or(0, |m| m + 1);
                 if let Some(p) = scene_program_checked(js, dir, upto, Some(&wanted), a.alpha)? {
-                    aov_on(raea_render::engine::Engine::open_in(&mut cx.scene3d, &p, dir)?, a);
+                    aov_on(raea_runtime_render::engine::Engine::open_in(&mut cx.scene3d, &p, dir)?, a);
                     px = bevy_over_3d(app.world_mut(), pg, &mut cx, fps)?;
                 }
             }
@@ -427,10 +427,10 @@ pub(crate) fn render_bundle_with(js: &Path, dir: &Path, out: &Path, wanted: Opti
     write_manifest(&mut cx, (w, h, fps, total), clipping, |cx| heard(&frames, &tones, cx, fps))?;
 
     let ext = out_ext(out);
-    // raea-render's IR built directly from the frames and drawn by raea-render (checked equal to the retired rrl's compile of the same
+    // raea-runtime-render's IR built directly from the frames and drawn by raea-runtime-render (checked equal to the retired rrl's compile of the same
     // frames on the goldens, a video edit and a gain ramp before the switch)
     let p = program(&frames, w, h, fps, a.alpha);
-    let rows = raea_render::inserted_of(&p);
+    let rows = raea_runtime_render::inserted_of(&p);
     let png = ext == "png";
     let target = if png { work.join("png") } else { out.to_path_buf() };
     // the sound: the one mixer core's bounce of the frames, as the fed render and play make it
@@ -444,7 +444,7 @@ pub(crate) fn render_bundle_with(js: &Path, dir: &Path, out: &Path, wanted: Opti
     let tr = std::time::Instant::now();
     crate::encode::render(&p, &rows, &work, &target, &opts)?;
     if times {
-        eprintln!("raea times: raea-render's render (pages composited over the clips, encoded) {:.0} ms", tr.elapsed().as_secs_f64() * 1e3);
+        eprintln!("raea times: raea-runtime-render's render (pages composited over the clips, encoded) {:.0} ms", tr.elapsed().as_secs_f64() * 1e3);
     }
     if png {
         let f = std::fs::read_dir(&target).map_err(|e| e.to_string())?.filter_map(|e| e.ok().map(|e| e.path())).find(|p| p.extension().is_some_and(|x| x == "png")).ok_or("no frame drawn")?;
@@ -461,7 +461,7 @@ pub(crate) fn render_bundle_with(js: &Path, dir: &Path, out: &Path, wanted: Opti
 }
 
 /// An engine for the scene path, drawing the guide data when `--aov` asked for it.
-pub(crate) fn aov_on(e: &mut raea_render::engine::Engine, a: &RenderArgs) {
+pub(crate) fn aov_on(e: &mut raea_runtime_render::engine::Engine, a: &RenderArgs) {
     if a.aov {
         e.want_aov();
     }
@@ -469,7 +469,7 @@ pub(crate) fn aov_on(e: &mut raea_render::engine::Engine, a: &RenderArgs) {
 
 /// Frame i's guide data (RT1) as mlxdlss run-sequence reads it: DIR/motion/frame-NNNNN.f32 (H x W x 2 float32) and
 /// DIR/depth/frame-NNNNN.f32 (H x W float32), little-endian, rows top to bottom.
-fn write_aov(out: &Path, i: usize, e: Option<&mut raea_render::engine::Engine>) -> R<()> {
+fn write_aov(out: &Path, i: usize, e: Option<&mut raea_runtime_render::engine::Engine>) -> R<()> {
     let a = e.and_then(|e| e.take_aov()).ok_or_else(|| format!("frame {i}: --aov, but the frame drew no motion vectors or depth (a 3D camera draws them)"))?;
     for (sub, v) in [("motion", &a.motion), ("depth", &a.depth)] {
         let d = out.join(sub);

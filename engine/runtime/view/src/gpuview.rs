@@ -237,12 +237,12 @@ impl GpuView {
         staging.unmap();
         let i = 8 + 2 * self.ts_uploads;
         self.ts_uploads += 1;
-        let mut enc = self.gpu.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("raea-render frame") });
+        let mut enc = self.gpu.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("raea-runtime-render frame") });
         enc.write_timestamp(q, i);
         enc.copy_buffer_to_buffer(&staging, 0, &b, 0, size);
         enc.write_timestamp(q, i + 1);
         self.gpu.queue.submit([enc.finish()]);
-        raea_gpu_device::submitted(&self.gpu.queue, "render", "raea-render frame");
+        raea_gpu_device::submitted(&self.gpu.queue, "render", "raea-runtime-render frame");
         b
     }
 

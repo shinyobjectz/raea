@@ -1,6 +1,6 @@
 // Simulated volumes in the scene's light: three <Cloud>s over a ground plane and a few things on it, a low sun behind
 // them (volumetric, soft shadows) and a <FogVolume> of haze under <VolumetricFog mode="froxel">. The clouds are drawn
-// into the sun's shadow maps (raea-render's volume_shadow.wesl), so their shadows sweep the ground and the things as they
+// into the sun's shadow maps (raea-runtime-render's volume_shadow.wesl), so their shadows sweep the ground and the things as they
 // drift, and the sun's shafts break through the gaps between them in the haze. A long bar with shadow="only" hangs
 // over the right of the field, unseen: only its shadow and the gap it cuts in the shafts show. Every value is the
 // frame's, so render equals play (check.sh).

@@ -10,7 +10,7 @@
 //!
 //! The elements go in a body the page's size whose face is Inter (the page's default), the
 //! space's brand kit first as a `<style>`; a composition's own `<style>`s are elements like any other (raea_runtime_blitz::js's
-//! css.rs reads them). 3D isn't drawn here: its rows go to raea-render as before, and the elements holding it are made see
+//! css.rs reads them). 3D isn't drawn here: its rows go to raea-runtime-render as before, and the elements holding it are made see
 //! through (`sync`'s `holders`), so the page lies over it. It is raea's one page: renders read it back, live
 //! play draws it on the process's shared device and shows its texture.
 
@@ -88,7 +88,7 @@ impl RaeaPlugin {
 
 impl Plugin for RaeaPlugin {
     fn build(&self, app: &mut App) {
-        use raea_render::engine::raea_plugins::{RaeaPlugins, Scene3dPlugin};
+        use raea_runtime_render::engine::raea_plugins::{RaeaPlugins, Scene3dPlugin};
         let dir = self.bundle.parent().map(std::path::Path::to_path_buf).unwrap_or_default();
         app.add_plugins((RaeaPlugins, Scene3dPlugin, raea_runtime_react::ReactPlugin::new(self.bundle.clone())));
         app.add_plugins(raea_runtime_react::scene::ScenePlugin { target: self.target.clone(), size: self.size, dir: dir.clone(), frame: self.frame });

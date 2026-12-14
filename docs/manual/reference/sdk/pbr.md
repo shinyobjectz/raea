@@ -76,7 +76,7 @@ on its surroundings. Every pixel of it is a function of the frame (rising 3D noi
 render of any frame equals its play. Stand it on its fuel (a pyre, a brazier); put embers and smoke round it
 yourself.
 
-Bevy: `bevy_pbr::mesh_material::MeshMaterial3d<raea_render::engine::fire::FireMaterial>`.
+Bevy: `bevy_pbr::mesh_material::MeshMaterial3d<raea_runtime_render::engine::fire::FireMaterial>`.
 
 Takes [`FireProps`](3d.md#fireprops)'s props.
 
@@ -106,7 +106,7 @@ Used in: [3d/fog_volumes](https://github.com/shinyobjectz/raea/blob/main/sdk/rae
 
 raea's grid over a StandardMaterial, as an ExtendedMaterial's extension (engine/runtime/render grid.rs):
 
-Bevy: `bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_render::engine::grid::Grid>>`.
+Bevy: `bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_runtime_render::engine::grid::Grid>>`.
 
 | Prop | Type | What it does |
 | --- | --- | --- |
@@ -215,7 +215,7 @@ A gaussian splat: a reconstructed scene or object, drawn back to front for the f
 front of it, through the frame's look. Animate it with reveal, assemble, disperse, explode, wave, twist, morph and
 pulse, all values of the frame.
 
-Bevy: `bevy_pbr::mesh_material::MeshMaterial3d<raea_render::engine::splat::SplatMaterial>`, `bevy_pbr::mesh_material::MeshMaterial3d<raea_render::engine::splat::SplatMask>`.
+Bevy: `bevy_pbr::mesh_material::MeshMaterial3d<raea_runtime_render::engine::splat::SplatMaterial>`, `bevy_pbr::mesh_material::MeshMaterial3d<raea_runtime_render::engine::splat::SplatMask>`.
 
 Takes [`SplatProps`](3d.md#splatprops)'s props.
 
@@ -256,7 +256,7 @@ Also takes the props of [`ToonExtensionProps`](#toonextensionprops).
 raea's ToonMaterial: a StandardMaterial's colour, texture and emission drawn in bands, as
 `<ExtendedMaterial base={<StandardMaterial />} extension={<ToonExtension />} />` is (the old MeshToonMaterial).
 
-Bevy: `bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_render::engine::toon::ToonExt>>`, `bevy_pbr::mesh_material::MeshMaterial3d<raea_render::engine::toon::OutlineMaterial>`.
+Bevy: `bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_runtime_render::engine::toon::ToonExt>>`, `bevy_pbr::mesh_material::MeshMaterial3d<raea_runtime_render::engine::toon::OutlineMaterial>`.
 
 Also takes the props of [`StandardMaterialProps`](#standardmaterialprops) (`material`, `base_color`, `base_color_texture`, `emissive`, `alpha_mode`); [`ToonExtensionProps`](#toonextensionprops).
 
@@ -267,7 +267,7 @@ carried by the wind and its own curls, drawn lit and shadowed by itself. Smoke, 
 these (examples/volumes).
 Simulated and raymarched by engine/runtime/render volume.rs:
 
-Bevy: `bevy_pbr::mesh_material::MeshMaterial3d<raea_render::engine::volume::VolumeMaterial>`.
+Bevy: `bevy_pbr::mesh_material::MeshMaterial3d<raea_runtime_render::engine::volume::VolumeMaterial>`.
 
 Takes [`VolumeProps`](3d.md#volumeprops)'s props.
 

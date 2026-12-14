@@ -355,8 +355,8 @@ export type ToonMaterialProps = Pick<StandardMaterialProps, "base_color" | "base
 
 /** raea's ToonMaterial: a StandardMaterial's colour, texture and emission drawn in bands, as
  *  `<ExtendedMaterial base={<StandardMaterial />} extension={<ToonExtension />} />` is (the old MeshToonMaterial).
- * @bevy bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_render::engine::toon::ToonExt>>
- * @bevy bevy_pbr::mesh_material::MeshMaterial3d<raea_render::engine::toon::OutlineMaterial> */
+ * @bevy bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_runtime_render::engine::toon::ToonExt>>
+ * @bevy bevy_pbr::mesh_material::MeshMaterial3d<raea_runtime_render::engine::toon::OutlineMaterial> */
 export function ToonMaterial(p: ToonMaterialProps) {
   // the extension's fields to ToonExtension, the rest to the base (which refuses what a toon surface has no use for)
   const base: Record<string, unknown> = {}, t: Record<string, unknown> = {};

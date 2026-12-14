@@ -1,5 +1,5 @@
 # Splat training: footage of a real place or thing made a 3D Gaussian splat (raea's asset store runs this;
-# raea_render::assets::Store::splat, `raea make splat train`). Writes OUT/splat.ply and OUT/splat.ply.json.
+# raea_runtime_render::assets::Store::splat, `raea make splat train`). Writes OUT/splat.ply and OUT/splat.ply.json.
 #
 #   python run.py --input VIDEO|IMAGE_DIR --out DIR --brush BIN [--frames N] [--steps N] [--max-res PX] [--from S]
 #                 [--seconds N] [--max-splats N] [--matte none|black] [--match sequential|exhaustive] [--eval-every N]

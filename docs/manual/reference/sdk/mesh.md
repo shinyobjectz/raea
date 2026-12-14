@@ -130,7 +130,7 @@ element inside as a page layer in the world at it, or on it with layer="surface"
 Bevy: `bevy_mesh::components::Mesh3d`, `bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::pbr_material::StandardMaterial>
 castShadow={false} and receiveShadow={false} put Bevy's markers on it:`, `bevy_light::NotShadowCaster`, `bevy_light::NotShadowReceiver
 `layers` is its RenderLayers (a light's and a camera's too):`, `bevy_camera::visibility::render_layers::RenderLayers
-shadow="only" draws it with the shadow-only material (engine/runtime/render shadow_only.rs):`, `bevy_pbr::mesh_material::MeshMaterial3d<raea_render::engine::shadow_only::ShadowOnlyMaterial>`.
+shadow="only" draws it with the shadow-only material (engine/runtime/render shadow_only.rs):`, `bevy_pbr::mesh_material::MeshMaterial3d<raea_runtime_render::engine::shadow_only::ShadowOnlyMaterial>`.
 
 | Prop | Type | What it does |
 | --- | --- | --- |
@@ -483,7 +483,7 @@ type MeshAttribute = [MeshVertexAttribute, (number | number[])[]]
 | Field | Type | What it is |
 | --- | --- | --- |
 | `name` | `string` | the entity's name, for picking and the inspector |
-| `src` (required) | `string` | a.rseq (zoo/local/goo writes them; raea_render::meshseq) |
+| `src` (required) | `string` | a.rseq (zoo/local/goo writes them; raea_runtime_render::meshseq) |
 | `frame` (required) | `number` | which of its frames (clamped) |
 | `position` | `Vec3` | where it stands, metres (x, y, z) |
 | `rotation` | `Vec3` | its rotation, Euler angles in radians (x, y, z) |

@@ -1,4 +1,4 @@
-//! A shape expression that is a sphere alone, which a renderer draws as its own sphere mesh (raea-render: Bevy's
+//! A shape expression that is a sphere alone, which a renderer draws as its own sphere mesh (raea-runtime-render: Bevy's
 //! Sphere::mesh(), as a Bevy Mesh3d's is) rather than as Manifold's; a cuboid alone likewise (Bevy's Cuboid mesh).
 
 /// A sphere alone, as its expression asks for it

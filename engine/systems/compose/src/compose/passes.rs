@@ -5,7 +5,7 @@ use super::*;
 use raea_core_ease::num::fnv1a;
 
 /// Bevy's two prepass shaders patched once each has loaded (dof.rs's swap where Bevy loads them can't be used: Bevy
-/// loads pbr_prepass.wesl as a library as its plugin builds, before raea-render's install runs). The shader assets are
+/// loads pbr_prepass.wesl as a library as its plugin builds, before raea-runtime-render's install runs). The shader assets are
 /// changed in place, so the pipelines that use them are made again, as a hot reload would; it lands in the engine's
 /// warm-up updates, before any frame is taken.
 pub fn prepass_pass(assets: Res<AssetServer>, mut shaders: ResMut<Assets<Shader>>, mut handles: Local<Vec<(Handle<Shader>, bool)>>) {

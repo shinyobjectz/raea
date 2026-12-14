@@ -1,8 +1,8 @@
 //! Motion read back into keys: a tracked element's position over frames, split into moves, each fitted
-//! with raea-render's own easing functions (engine/runtime/render/src/eval.rs ease_fn: linear, in, out, inout, all cubic): for every start and
+//! with raea-runtime-render's own easing functions (engine/runtime/render/src/eval.rs ease_fn: linear, in, out, inout, all cubic): for every start and
 //! end frame near the move and every ease, the start value and the distance that fit best (least squares; the frames
 //! read are the only data, so a move can start before its element is first seen, as a fade-in does); of the fits
-//! about as good as the best, the shortest move is kept. The keys come out as raea-render writes them: (frame, value) at each end and the ease between.
+//! about as good as the best, the shortest move is kept. The keys come out as raea-runtime-render writes them: (frame, value) at each end and the ease between.
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
 pub struct Key {

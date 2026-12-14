@@ -494,9 +494,9 @@ def kind():
 
 def work_ms(out):
     """What raea's own clocks (RAEA_TIMES) say a run's frames took in all, ms: React, the page recorded and collected,
-    and raea-render's pass (the clips read, the draw, the encode). None when the run didn't say."""
+    and raea-runtime-render's pass (the clips read, the draw, the encode). None when the run didn't say."""
     a = re.search(r"raea times: react (\d+) ms, page recorded and submitted (\d+) ms, page collected and stored (\d+) ms", out)
-    b = re.search(r"raea times: raea-render's render[^\n]*? (\d+) ms", out)
+    b = re.search(r"raea times: raea-(?:runtime-)?render's render[^\n]*? (\d+) ms", out)  # raea-render's in releases before the crate's rename
     return sum(map(int, a.groups())) + int(b.group(1)) if a and b else None
 
 

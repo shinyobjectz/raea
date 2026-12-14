@@ -1,7 +1,7 @@
 // Ideate's 3D scene drawn by raea (12-02, Shane: "lets do webgpu… raea id prefer that"): the scene the maker wrote
 // (src/harness/voice-views.ts Scene: things placed in metres, a sky, fog, ground, the light's time, a camera) built
 // with raea's own components (Canvas3D, Mesh3d, StandardMaterial, raea's lights, camera and fog) and played by
-// @raea/web on raea's engine (raea-web: raea-render on wasm32, WebGPU) in the page. The same components render
+// @raea/web on raea's engine (raea-web: raea-runtime-render on wasm32, WebGPU) in the page. The same components render
 // natively with `raea render`. Bundled with build.ts into vendor/raea3d/scene.js; the engine's module is loaded
 // from where the caller says (it's too large for the dashboard's own files).
 //   const s = await playScene(stage, scene, { engine: "https://…/raea_web.js" })   s.set(scene); s.stop()

@@ -8,7 +8,7 @@ use bevy::camera::{ClearColorConfig, RenderTarget};
 use bevy::image::ImageSampler;
 use bevy::prelude::*;
 use bevy::window::{RawHandleWrapper, WindowRef, WindowResolution, WindowWrapper};
-use raea_render::engine::Engine;
+use raea_runtime_render::engine::Engine;
 use raw_window_handle::{DisplayHandle, HandleError, HasDisplayHandle, HasWindowHandle, RawDisplayHandle, RawWindowHandle, WebCanvasWindowHandle, WebDisplayHandle, WindowHandle};
 use wasm_bindgen::JsValue;
 

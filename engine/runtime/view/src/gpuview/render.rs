@@ -117,7 +117,7 @@ impl GpuView {
                 None => &self.out,
             };
             let slot = n % RING;
-            let mut enc = self.gpu.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("raea-render frame") });
+            let mut enc = self.gpu.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("raea-runtime-render frame") });
             if let Some(q) = self.ts.as_ref() {
                 enc.write_timestamp(q, 6);
             }
@@ -127,7 +127,7 @@ impl GpuView {
                 enc.resolve_query_set(q, 0..16, &resolve, 0);
             }
             let sub = self.gpu.queue.submit([enc.finish()]);
-            raea_gpu_device::submitted(&self.gpu.queue, "render", "raea-render frame");
+            raea_gpu_device::submitted(&self.gpu.queue, "render", "raea-runtime-render frame");
             let ready = Arc::new(AtomicBool::new(false));
             let r2 = ready.clone();
             ring[slot].slice(..).map_async(wgpu::MapMode::Read, move |_| r2.store(true, Ordering::Release));

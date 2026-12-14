@@ -196,7 +196,7 @@ export interface Mesh3dProps extends Omit<MeshProps, "position" | "rotation" | "
  * @bevy bevy_light::NotShadowReceiver
  * `layers` is its RenderLayers (a light's and a camera's too): @bevy bevy_camera::visibility::render_layers::RenderLayers
  * shadow="only" draws it with the shadow-only material (engine/runtime/render shadow_only.rs):
- * @bevy bevy_pbr::mesh_material::MeshMaterial3d<raea_render::engine::shadow_only::ShadowOnlyMaterial> */
+ * @bevy bevy_pbr::mesh_material::MeshMaterial3d<raea_runtime_render::engine::shadow_only::ShadowOnlyMaterial> */
 export function Mesh3d({ transform, visibility, detail, children: own, ...rest }: Mesh3dProps) {
   const id = useId();
   if (visibility === "Hidden") return null;

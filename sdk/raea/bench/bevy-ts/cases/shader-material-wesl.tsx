@@ -1,6 +1,6 @@
 // gap: G20
 // The shader-material case's material written in WESL, Bevy 0.20's standard shader language (<ShaderMesh wesl>):
-// raea-render wraps it as a WESL module (import statements, @group(constants::MATERIAL_BIND_GROUP)): a 3 m square whose red is its uv.x times the
+// raea-runtime-render wraps it as a WESL module (import statements, @group(constants::MATERIAL_BIND_GROUP)): a 3 m square whose red is its uv.x times the
 // uniform `gain` and whose blue is the uniform colour `tint`'s; a 2-pixel picture made in code as the texture `pic`
 // puts green on its top half only.
 // probe: 10 44 r<100 b>150 g<80

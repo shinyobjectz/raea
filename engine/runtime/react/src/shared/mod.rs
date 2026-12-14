@@ -291,7 +291,7 @@ fn engine_asks(world: &mut World) {
     apply(world, queued);
 }
 
-/// The channel in an Engine's App (raea-render's plugin "react_share", registered unless RAEA_ENGINE_READS=0): React's
+/// The channel in an Engine's App (raea-runtime-render's plugin "react_share", registered unless RAEA_ENGINE_READS=0): React's
 /// asks handed on by its App run here, after the queue's calls, and what changes goes back to React. It starts with
 /// the watches still live, for an Engine made after them.
 pub fn engine_side(app: &mut App) {

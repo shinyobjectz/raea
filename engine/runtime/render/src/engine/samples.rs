@@ -9,7 +9,7 @@ impl Engine {
     pub fn draw_samples(&mut self, f: i64) {
         // and after a load or a cut, raea GI's world cache learned at this frame first (as many updates again)
         #[cfg(feature = "raytracing")]
-        let (spp, warm) = (raea_render_raytrace::fresh_samples(self.app.world_mut()), raea_render_raytrace::gi::take_warm(self.app.world_mut()));
+        let (spp, warm) = (raea_runtime_render_raytrace::fresh_samples(self.app.world_mut()), raea_runtime_render_raytrace::gi::take_warm(self.app.world_mut()));
         #[cfg(not(feature = "raytracing"))]
         let (spp, warm) = (1, 0);
         self.draw(f);

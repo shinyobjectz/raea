@@ -45,7 +45,7 @@ pub struct BlitzPage {
     subs: HashMap<String, Sub>,
     /// a render's clock: this frame (s), the frame before it (s) and its frame rate
     clock: Option<(f64, f64, f64)>,
-    /// RAEA_PAGE_DUMP writes this page (`dump`); off for a page beside the composition's (raea-render's image rows)
+    /// RAEA_PAGE_DUMP writes this page (`dump`); off for a page beside the composition's (raea-runtime-render's image rows)
     dumps: bool,
 }
 
@@ -237,7 +237,7 @@ impl BlitzPage {
         if let Some(render_creation) = render {
             group = group.set(bevy::render::RenderPlugin { render_creation, ..default() });
         }
-        // the registered Bevy plugins' changes, as raea-render's Engine's, and no WinitPlugin (raea_runtime_plugins::group):
+        // the registered Bevy plugins' changes, as raea-runtime-render's Engine's, and no WinitPlugin (raea_runtime_plugins::group):
         // two Apps in a process can't each make an event loop (the plugin build's page panicked; #182 on Linux)
         app.add_plugins(raea_runtime_plugins::group(group)).add_plugins(PagePlugin);
         app.finish();

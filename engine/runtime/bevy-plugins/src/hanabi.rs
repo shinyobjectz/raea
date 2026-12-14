@@ -64,7 +64,7 @@ fn main_camera(mut commands: Commands, cams: Query<Entity, With<Camera3d>>, main
     }
 }
 
-/// hanabi's `x11` feature switches bevy_winit on; raea-render drives its own updates and has no window.
+/// hanabi's `x11` feature switches bevy_winit on; raea-runtime-render drives its own updates and has no window.
 pub(crate) fn group(b: PluginGroupBuilder) -> PluginGroupBuilder {
     b.disable::<bevy::winit::WinitPlugin>()
 }

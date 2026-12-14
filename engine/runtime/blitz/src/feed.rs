@@ -1,5 +1,5 @@
 //! The page handed to a render's encoder on the GPU: the page's picture, alone or laid
-//! over a 3D target, written into the packed RGBA8 buffer raea-render's fed render composites and encodes. Nothing comes
+//! over a 3D target, written into the packed RGBA8 buffer raea-runtime-render's fed render composites and encodes. Nothing comes
 //! back to the CPU here; the encoder's NV12 is the render's one copy.
 //!
 //! Each texture is copied as stored (sRGB-encoded bytes) into a buffer the pass reads, so the bytes are the ones a

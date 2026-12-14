@@ -17,7 +17,7 @@ struct VertexBuffer { vertices: array<PackedVertex> }
 struct IndexBuffer { indices: array<u32> }
 
 // raea: the vertex colour after the tangent (Bevy lays a mesh's attributes out by id: position, normal, uv, tangent,
-// colour). A mesh without one is traced white (raea-render-raytrace solari.rs traceable)
+// colour). A mesh without one is traced white (raea-runtime-render-raytrace solari.rs traceable)
 struct PackedVertex {
     a: vec4<f32>,
     b: vec4<f32>,

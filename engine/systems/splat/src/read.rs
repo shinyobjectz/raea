@@ -299,7 +299,7 @@ pub(crate) fn read_splat(b: &[u8]) -> Result<Raw, String> {
 }
 
 /// Niantic's .spz (versions 2 and 3): gzip of a 16-byte header and the splats' fields one after another, fixed
-/// point. Decompressed by the system's gzip (native only), so raea-render takes no inflate crate for it.
+/// point. Decompressed by the system's gzip (native only), so raea-runtime-render takes no inflate crate for it.
 #[cfg(feature = "native")]
 pub(crate) fn read_spz(b: &[u8]) -> Result<Raw, String> {
     let d = {

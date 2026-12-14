@@ -55,10 +55,10 @@ pub struct Live {
     /// place of the elements' own sounds: what the render's track is, loudness and ceiling included
     master: Option<std::sync::mpsc::Receiver<R<Option<PathBuf>>>>,
     master_wav: Option<PathBuf>,
-    /// a 3D scene's rows (motion::scene_program), being built on a thread, then raea-render's engine drawing them under the
+    /// a 3D scene's rows (motion::scene_program), being built on a thread, then raea-runtime-render's engine drawing them under the
     /// page on the paint device: the same 3D a render draws
     scene_rx: Option<std::sync::mpsc::Receiver<R<Option<raea_core_program::ir::Program>>>>,
-    scene: Option<raea_render::engine::Engine>,
+    scene: Option<raea_runtime_render::engine::Engine>,
     /// a game's 3D, played live: its rows made from each frame's own state (motion::live_scene), drawn by `scene`
     live3d: Option<raea_runtime_react::scene::LiveScene>,
     /// the frame last stepped (what the 3D draws)
@@ -277,7 +277,7 @@ impl Live {
     }
 
     /// A composition's 3D drawn under the page as its render draws it: its rows built on a thread from now (React
-    /// stepped through every frame), then raea-render's engine opened on this thread and drawing each frame presented.
+    /// stepped through every frame), then raea-runtime-render's engine opened on this thread and drawing each frame presented.
     pub fn scene_3d(&mut self) {
         // played live, the 3D follows each frame's state already (live3d)
         if self.scene_rx.is_some() || self.scene.is_some() || self.live3d.is_some() {
@@ -296,7 +296,7 @@ impl Live {
     pub fn wait_3d(&mut self, secs: f64) -> R<()> {
         if let Some(rx) = self.scene_rx.take() {
             match rx.recv_timeout(std::time::Duration::from_secs_f64(secs)) {
-                Ok(Ok(Some(prog))) => self.scene = Some(raea_render::engine::Engine::new_live(&prog, &raea_render::inserted_of(&prog), &self.dir).map_err(|e| format!("the 3D didn't open: {e}"))?),
+                Ok(Ok(Some(prog))) => self.scene = Some(raea_runtime_render::engine::Engine::new_live(&prog, &raea_runtime_render::inserted_of(&prog), &self.dir).map_err(|e| format!("the 3D didn't open: {e}"))?),
                 Ok(Ok(None)) => {}
                 Ok(Err(e)) => return Err(format!("the 3D's rows failed: {e}")),
                 Err(e) => return Err(format!("the 3D's rows didn't arrive: {e}")),

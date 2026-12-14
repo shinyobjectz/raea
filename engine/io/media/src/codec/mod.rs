@@ -102,7 +102,7 @@ pub trait VideoDecoder {
         None
     }
     /// The keyframes' indices (presentation order), where a decoder can start without anything before it: lets a
-    /// render decode groups of pictures in parallel (raea-render cpuview). None where the backend doesn't know them.
+    /// render decode groups of pictures in parallel (raea-runtime-render cpuview). None where the backend doesn't know them.
     fn keyframes(&self) -> Option<Vec<usize>> {
         None
     }

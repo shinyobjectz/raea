@@ -1104,7 +1104,7 @@ raea_runtime_bevy_plugins::lightyear::Session	state
 raea_runtime_bevy_plugins::lightyear::Teleport	event
 raea_runtime_bevy_plugins::tnua::TnuaInput	component
 raea_core_ease::spec::Animation	component
-raea_render_raytrace::RenderScale	component
+raea_runtime_render_raytrace::RenderScale	component
 raea_runtime_plugins::character::CharacterGoal	component
 raea_runtime_plugins::character::CharacterPose	component
 raea_sys_engine_shaders::consts::ShaderConstants	component

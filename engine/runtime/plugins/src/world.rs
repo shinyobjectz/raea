@@ -3,7 +3,7 @@
 
 use super::*;
 
-/// The World methods raea-render gives every host (engine/runtime/plugins/src/bevy_world's Methods table, asked before BRP's own):
+/// The World methods raea-runtime-render gives every host (engine/runtime/plugins/src/bevy_world's Methods table, asked before BRP's own):
 ///   world.spawn_entity, world.insert_components  BRP's, with each component read by the Fields processor (a Handle
 ///                       field as a path, an inline asset, a shape, buffers or a primitive; an Entity field as a name)
 ///   raea/world.save     {entities?: [bits]}: Bevy's DynamicWorld of those entities (default: every named one) and

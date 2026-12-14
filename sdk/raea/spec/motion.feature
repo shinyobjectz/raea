@@ -281,7 +281,7 @@ Feature: raea, the behaviour of its API
         unregistered frames slerped, the path smoothed `smooth` frames) and prints an APPLIED line with the frames
         registered, the reprojection error, the fov and the camera's height; a shot with too little parallax falls back
         to rotation only (homographies) or static, and says so in `mode` and `notes`; a bad flag is REFUSED by name
-      And the solve is kept in the edit's asset store (raea-render Store::matchmove), keyed by the clip's content and the params,
+      And the solve is kept in the edit's asset store (raea-runtime-render Store::matchmove), keyed by the clip's content and the params,
         so `<Matchmove>` with the same params finds it; the solver installs itself on first use (zoo/local/setup.sh matchmove)
       And the solved world is in metres with +Y up and the ground (the RANSAC plane facing the cameras' up) at y = 0, the
         origin where frame 0's centre ray meets it, frame 0 looking down -Z, scaled so the camera stands `height` (1.6)
@@ -293,7 +293,7 @@ Feature: raea, the behaviour of its API
       And a frame of another shape than the footage (9:16 from 16:9) sees a window of it: the footage scaled to cover the
         frame (times `zoom`), `crop` (0 left .. 1 right, or [x, y]; may change per frame) placing the window, and the
         camera's `view` {width, height, x, y} making the projection off-axis so the 3D stays locked to it
-        (conformance/matchmove.test.tsx; raea-render engine::matchmove tests)
+        (conformance/matchmove.test.tsx; raea-runtime-render engine::matchmove tests)
     Scenario: Toon surfaces and ink outlines (MeshToonMaterial)
       Then `raea/3d` has MeshToonMaterial {color, steps = 2 (1-8) | bands: [{at, color?}] (darkest first),
         shadowColor (by default color darker in Oklab, its hue nudged towards violet, never grey), rim: true | {intensity,
@@ -470,7 +470,7 @@ Feature: raea, the behaviour of its API
       And `simplify(tolerance)`, `refineToLength(length)` and `refineToTolerance(tolerance)` re-mesh a solid;
         `minGap(other, searchLength)` is the closest distance up to searchLength; `rayCast(from, to)` lists where the
         segment meets the surface, nearest first, each {distance (0..1 along it), position, normal}
-      And every one has an expression that rebuilds it (refine_length, refine_tolerance, simplify in raea-render's shape
+      And every one has an expression that rebuilds it (refine_length, refine_tolerance, simplify in raea-runtime-render's shape
         language; pieces and point hulls written under their hash), so a Mesh draws it
     Scenario: The SDK can't be lost
       Then sdk/raea/conformance/solid.test.ts names every export of solid.ts (Solid's methods, manifold's, CrossSection's,
@@ -489,7 +489,7 @@ Feature: raea, the behaviour of its API
         `<BevyResource type value>` inside the Canvas3D a `resource` row; type is a full reflected type path and value
         the JSON Bevy's reflect serde reads (a struct an object, a newtype its inner value, an enum "Unit" or
         {Variant: ...}, a Vec3 [x, y, z]); a value that changes from a frame on is a new row from that frame
-      And raea-render applies each through the TypeRegistry (TypedReflectDeserializer, then ReflectComponent::insert): a struct
+      And raea-runtime-render applies each through the TypeRegistry (TypedReflectDeserializer, then ReflectComponent::insert): a struct
         with a default may leave fields out, one without must be whole (else an error, never a panic); an unknown type
         is an error naming it; an edit with these rows in a build with no plugin is refused
       And `<Mesh driven>` gives the mesh's Transform to the plugin after the first frame

@@ -202,7 +202,7 @@ const PAUSE = `<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true
 /* ---------- a 3D environment: the place blocked out in shapes, lit for its time of day, under its sky; the camera
    moves as it asks (orbit, push, drift) until it's dragged, and an object new in the scene grows into place ---------- */
 const SUN = { dawn: [0.35, 0.12, 0.8, 1.1], day: [0.2, 0.9, 0.4, 2.4], dusk: [-0.6, 0.12, 0.4, 1.2], night: [0.3, 0.6, -0.5, 0.25], studio: [0.4, 0.8, 0.6, 2] }
-/** raea's engine on the web (raea-web: raea-render on wasm32 and WebGPU), served from raea's media bucket: too large
+/** raea's engine on the web (raea-web: raea-runtime-render on wasm32 and WebGPU), served from raea's media bucket: too large
  *  for the dashboard's own files. Its build is pinned: a new one goes up beside it under its own commit. */
 export const RAEA_WEB = "https://media.raea.io/web/ad67361/raea_web.js"
 

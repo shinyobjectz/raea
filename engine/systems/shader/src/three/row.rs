@@ -1,4 +1,4 @@
-//! A raea-render mesh row's `three` column (R3F's reader writes it, docs/r3f.feature R3F11): its material with its
+//! A raea-runtime-render mesh row's `three` column (R3F's reader writes it, docs/r3f.feature R3F11): its material with its
 //! pictures found, and the mesh given what the shader reads.
 
 use super::*;

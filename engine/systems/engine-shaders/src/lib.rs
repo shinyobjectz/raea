@@ -8,7 +8,7 @@
 //!   that file, so a session editing an engine shader renders it at once (raea says how many differ from the binary's).
 //!
 //! A shader a crate passes to wgpu itself (include_str!, not one of Bevy's embedded assets) is read the same way when
-//! the crate asks through `text` and names it with `declare` (raea-render-raytrace's); the rest of those (filters,
+//! the crate asks through `text` and names it with `declare` (raea-runtime-render-raytrace's); the rest of those (filters,
 //! three-shader) don't yet.
 //!
 //! A shader its plugin loaded as it was built (load_shader_library!) is swapped in Assets<Shader> as its first load

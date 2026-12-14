@@ -9,7 +9,7 @@ import { node } from "./all";
 export interface MeshSequenceProps {
   /** the entity's name, for picking and the inspector */
   name?: string;
-  /** a .rseq (zoo/local/goo writes them; raea_render::meshseq) */
+  /** a .rseq (zoo/local/goo writes them; raea_runtime_render::meshseq) */
   src: string;
   /** which of its frames (clamped) */
   frame: number;

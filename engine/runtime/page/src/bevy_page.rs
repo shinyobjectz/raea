@@ -33,7 +33,7 @@ pub struct BevyPage {
 impl BevyPage {
     /// A page `w` x `h` for the composition in `dir` (its media resolve from there), in raea's bundled faces.
     pub fn new(w: u32, h: u32, dir: &Path) -> R<BevyPage> {
-        // on the shared device (raea-render's engine and the legacy app's renderer are there too), so live play's picture is a texture
+        // on the shared device (raea-runtime-render's engine and the legacy app's renderer are there too), so live play's picture is a texture
         // they draw as it is
         let fonts = raea_io_home::home().join("engine/core/fonts");
         let page = raea_runtime_blitz::motion::BlitzPage::new_on(w, h, Some(&fonts), Some(raea_runtime_view::render_creation()))?;
@@ -243,7 +243,7 @@ impl BevyPage {
         self.under = on;
     }
 
-    /// The 3D frame under the page: the top left `w` x `h` of `src` (raea-render's target on the shared device), copied there on
+    /// The 3D frame under the page: the top left `w` x `h` of `src` (raea-runtime-render's target on the shared device), copied there on
     /// the GPU.
     pub fn set_under(&mut self, src: &wgpu::Texture, w: u32, h: u32) {
         self.page.place_under(UNDER, &src.clone().into(), w, h);

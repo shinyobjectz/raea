@@ -3,7 +3,7 @@
 # A project names its plugins in package.json under raea.plugins (raea.bevy.plugins, its first name, is still read);
 # this script turns every declaration into
 # engine/runtime/bevy-plugins (its declared dependencies and features, and src/declared.rs, which registers each plugin with
-# raea-render), builds raea-bevy-sdk with the plugins a project asks for, and generates that project's TypeScript from the
+# raea-runtime-render), builds raea-bevy-sdk with the plugins a project asks for, and generates that project's TypeScript from the
 # built App's TypeRegistry, with a lock that fails loudly when a plugin's version moves without a regeneration.
 #
 #   tools/bevy-plugins.sh sync [PACKAGE.json ...]   write engine/runtime/bevy-plugins from the declarations (default: every
@@ -239,7 +239,7 @@ cmd_sync() {
       fdeps="${fdeps:+$fdeps, }\"dep:$dname\""
     done
     echo "$name = [$fdeps$(needs_of "$spec")]" >> "$feats"
-    # the registration raea-render sees, and what the generator and the bridge read
+    # the registration raea-runtime-render sees, and what the generator and the bridge read
     local prefixes headless ondemand plugin adapter rcrate
     rcrate=${crate//-/_}
     prefixes=$(jq -c --arg c "$rcrate" '.types // ["\($c)::"]' <<<"$spec" | jq -r '[.[] | "\"\(.)\""] | join(", ")')
@@ -315,7 +315,7 @@ cmd_sync() {
     echo "/// The Bevy minor these plugins were resolved for."
     echo "pub const BEVY: &str = \"$minor\";"
     echo
-    echo "/// Registers every plugin this build has (by feature) with raea-render's hooks. Call before the first Engine or App."
+    echo "/// Registers every plugin this build has (by feature) with raea-runtime-render's hooks. Call before the first Engine or App."
     echo "pub fn install() {"
     cat "$reg"
     echo "}"

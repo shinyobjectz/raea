@@ -1,5 +1,5 @@
 // gap: G20
-// A material written in WGSL from TSX (<ShaderMesh>, raea-render's generic ShaderMaterial: one AsBindGroup of uniform slots
+// A material written in WGSL from TSX (<ShaderMesh>, raea-runtime-render's generic ShaderMaterial: one AsBindGroup of uniform slots
 // and textures, its fragment shader picked per material in specialize): a 3 m square whose red is its uv.x times the
 // uniform `gain` and whose blue is the uniform colour `tint`'s; a 2-pixel picture made in code as the texture `pic`
 // puts green on its top half only.

@@ -21,7 +21,7 @@ const UPSTREAM_FNV: u64 = 0x9fbb_17b4_41d1_9a99;
 const ALPHA: &str = "import package::effect_stack::chromatic_aberration::{source_texture, common_sampler, chromatic_aberration_settings};
 
 /// raea: the coverage under chromatic_aberration's samples (chromatic_aberration.wesl's path, averaged), so the
-/// paint look's sky still shows where nothing was drawn (raea-render engine/effect_stack.rs)
+/// paint look's sky still shows where nothing was drawn (raea-runtime-render engine/effect_stack.rs)
 fn raea_aberration_alpha(start_pos: vec2<f32>) -> f32 {
     let end_pos = mix(start_pos, vec2(0.5), chromatic_aberration_settings.intensity);
     let texel_length = length((end_pos - start_pos) * vec2<f32>(textureDimensions(source_texture)));

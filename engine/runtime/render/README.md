@@ -1,6 +1,6 @@
-# raea-render
+# raea-runtime-render
 
-`raea-render`: raea's render engine. `raea` compositions are lowered to its program (rows spawned once, keyed per
+`raea-runtime-render`: raea's render engine. `raea` compositions are lowered to its program (rows spawned once, keyed per
 frame) by [`sdk/react/`](../../../sdk/react) and drawn here, so a render and a live play draw from the same rows with the
 same code.
 

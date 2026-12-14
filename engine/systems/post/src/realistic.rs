@@ -11,7 +11,7 @@
 //!
 //! `<Camera3d realistic>` puts it on that camera (ssao, bloom, smaa: the measured candidate), the camera row's
 //! `realistic` taken on and off by camera.rs's groups like the other post effects. RAEA_LIGHT=raster-real puts it on every 3D camera, Solari and the path tracer taken off as RAEA_LIGHT=raster does
-//! (raea-render-raytrace's force.rs), so `raea light check` measures it beside raster on unedited scenes;
+//! (raea-runtime-render-raytrace's force.rs), so `raea light check` measures it beside raster on unedited scenes;
 //! RAEA_LIGHT=raster-real:ssao+ssr+taa puts on only the parts named (PARTS), so each part can be measured alone. What a
 //! scene already has (its own bloom, AO or anti-aliasing) is kept.
 
@@ -22,7 +22,7 @@ use bevy::post_process::bloom::Bloom;
 use bevy::prelude::*;
 
 /// RAEA_LIGHT (docs/realism.feature LT1), read once: the light path every camera is put on whatever the composition
-/// asks, if it names one. raea-render-raytrace's force.rs reads it here too.
+/// asks, if it names one. raea-runtime-render-raytrace's force.rs reads it here too.
 pub fn light() -> Option<&'static str> {
     static ON: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
     ON.get_or_init(|| std::env::var("RAEA_LIGHT").ok().filter(|v| !v.is_empty())).as_deref()

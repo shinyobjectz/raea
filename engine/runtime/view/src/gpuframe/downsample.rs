@@ -1,4 +1,4 @@
-//! A supersampled frame's readback shrunk to the frame's size (RAEA_SS, raea-render's target.rs), on the CPU.
+//! A supersampled frame's readback shrunk to the frame's size (RAEA_SS, raea-runtime-render's target.rs), on the CPU.
 
 /// sRGB bytes -> linear, as a table
 fn srgb_to_linear_table() -> &'static [f32; 256] {

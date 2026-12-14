@@ -258,11 +258,11 @@ pub(crate) fn meshes_rows(tr: &Tracks, names: &[String], p: &mut Program) {
         if its[0].props.get("shadow").or(its[0].props.get("castShadow")) == Some(&Value::Bool(false)) {
             row.insert("shadow".into(), V::N(0.0));
         }
-        // `shadow: "only"`: it casts shadows but isn't drawn (raea-render's shadow_only.rs)
+        // `shadow: "only"`: it casts shadows but isn't drawn (raea-runtime-render's shadow_only.rs)
         if its[0].props.get("shadow").and_then(Value::as_str) == Some("only") {
             row.insert("shadow_only".into(), V::N(1.0));
         }
-        // `shadow: "catch"`: only the shadows falling on it are drawn (raea-render's shadow_catch.rs)
+        // `shadow: "catch"`: only the shadows falling on it are drawn (raea-runtime-render's shadow_catch.rs)
         if its[0].props.get("shadow").and_then(Value::as_str) == Some("catch") {
             row.insert("shadow_catch".into(), V::N(1.0));
         }
@@ -310,7 +310,7 @@ pub(crate) fn entities_rows(tr: &Tracks, p: &mut Program) {
 
 /// text in the 3D world (<RichText>): the block (its runs, em, alignment and surface from its first frame; its
 /// placement keyed), then a row for each of its glyphs, under it: each glyph's motion about its own centre keyed like
-/// a mesh's (x, y, z, rot_*, scale_*, col_*, opacity, visible), its place in the block raea-render's to lay out (text3d.rs)
+/// a mesh's (x, y, z, rot_*, scale_*, col_*, opacity, visible), its place in the block raea-runtime-render's to lay out (text3d.rs)
 pub(crate) fn texts_rows(tr: &Tracks, names: &[String], p: &mut Program) {
     for (k, (_, track)) in tr.texts.iter().enumerate() {
         let its = filled(track);

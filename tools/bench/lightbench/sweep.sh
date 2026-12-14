@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # LightBench's sweeps (docs/lightbench.feature LB4): light counts by mode, then detail by distance and field of view,
 # at a fixed resolution, each a headless run of the release build. Prints one line a run; frames go to OUT.
-# usage: tools/bench/lightbench/sweep.sh OUT_DIR   (build first: cargo build --release -p raea-lightbench)
+# usage: tools/bench/lightbench/sweep.sh OUT_DIR   (build first: cargo build --release -p raea-tool-bench-lightbench)
 set -euo pipefail
 out="${1:?usage: sweep.sh OUT_DIR}"
 mkdir -p "$out"
 root="$(cd "$(dirname "$0")/../../.." && pwd)"
 lb="$root/target/release/lightbench"
-[ -x "$lb" ] || { echo "no $lb: cargo build --release -p raea-lightbench" >&2; exit 1; }
+[ -x "$lb" ] || { echo "no $lb: cargo build --release -p raea-tool-bench-lightbench" >&2; exit 1; }
 run() { "$lb" --t 0 --size 1280x720 "$@" 2>/dev/null | grep -E '^(FRAME|LOD|RAYS|GPU)' || { echo "FAILED: $*" >&2; return 1; }; }
 
 echo "# frame time (the GPU waited for each frame) by light count and mode"

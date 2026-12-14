@@ -1,10 +1,10 @@
-//! The frames as one raea-render program, and the sound lint over it.
+//! The frames as one raea-runtime-render program, and the sound lint over it.
 
 use super::*;
 use raea_core_ease::num::round_to;
 
-/// The frames as raea-render's IR: pages as image rows, sound as audio rows, 3D as camera, light and mesh rows (docs:
-/// TypeScript-only editing, phase 5: raea-render's IR is the contract; rrl the language, which this once went through, is
+/// The frames as raea-runtime-render's IR: pages as image rows, sound as audio rows, 3D as camera, light and mesh rows (docs:
+/// TypeScript-only editing, phase 5: raea-runtime-render's IR is the contract; rrl the language, which this once went through, is
 /// retired). A column that changes frame by frame is keyed (linear) and its row holds the first frame's value.
 /// `alpha` (`render --alpha`): nothing under the pages, so what the composition leaves empty stays transparent.
 pub(crate) fn program(frames: &[(i64, Frame)], w: u32, h: u32, fps: f64, alpha: bool) -> raea_core_program::ir::Program {
@@ -57,7 +57,7 @@ pub(crate) fn program_of(frames: &[(i64, Frame)], w: u32, h: u32, fps: f64, has3
     for (k, (hash, a, b)) in runs.iter().enumerate() {
         p.spawns.push(("image".into(), vec![row(&format!("page{k}"), vec![("src", V::S(format!("asset:{hash}"))), ("x", V::N(0.0)), ("y", V::N(0.0)), ("w", V::N(w as f64)), ("h", V::N(h as f64)), ("from", V::N(*a as f64)), ("to", V::N(*b as f64)), ("z", V::N(10.0))])]));
     }
-    // each <Screen>'s pictures on the bevy_ui page: a row per run of frames showing the same one, which raea-render's engine
+    // each <Screen>'s pictures on the bevy_ui page: a row per run of frames showing the same one, which raea-runtime-render's engine
     // draws into the screen's image (engine/runtime/render/src/engine/screen_page.rs)
     let mut shown: BTreeMap<String, Vec<(String, usize, usize)>> = BTreeMap::new();
     for (i, (_, f)) in frames.iter().enumerate() {
@@ -103,7 +103,7 @@ pub(crate) fn program_of(frames: &[(i64, Frame)], w: u32, h: u32, fps: f64, has3
                 p.keys.insert((id.clone(), "snd_vol".into()), list[k..=j].iter().map(|(f, s)| (*f as i64, s.volume, "step".to_string())).collect());
             }
             // what the mixer core needs to play these rows exactly as the frames played: the element's key, its exact
-            // first volume, source time, rate and bus (snd_*: raea-render's lanes read src_in and gain; the core reads these)
+            // first volume, source time, rate and bus (snd_*: raea-runtime-render's lanes read src_in and gain; the core reads these)
             cols.push(("snd_key", V::S(s0.key.clone())));
             cols.push(("snd_vol", V::N(s0.volume)));
             cols.push(("snd_at", V::N(s0.at)));

@@ -183,11 +183,11 @@ Feature: raealism: raea's own real-time realism renderer, measured against raea'
         throwing "Can't find variable: raea") and the glade (foliage, sun through leaves)
       And the plan
         | crate                 | file                       | lines | job                                                       |
-        | raea-light            | src/lib.rs                 | 260   | `raea light check`: scenes, references kept, paths, live  |
-        | raea-light            | src/metric.rs              | 190   | stops on 8x8 blocks, worst tile, flicker against the shot |
-        | raea-render-raytrace  | src/force.rs               | 70    | RAEA_LIGHT: every camera on one path                      |
-        | raea-render-raytrace  | src/lib.rs                 | 55    | restart_pathtracer, Solari wanted when forced             |
-        | raea-render           | src/lib.rs                 | 40    | restart_pathtracer for the frame loop                     |
+        | raea-runtime-light            | src/lib.rs                 | 260   | `raea light check`: scenes, references kept, paths, live  |
+        | raea-runtime-light            | src/metric.rs              | 190   | stops on 8x8 blocks, worst tile, flicker against the shot |
+        | raea-runtime-render-raytrace  | src/force.rs               | 70    | RAEA_LIGHT: every camera on one path                      |
+        | raea-runtime-render-raytrace  | src/lib.rs                 | 55    | restart_pathtracer, Solari wanted when forced             |
+        | raea-runtime-render           | src/lib.rs                 | 40    | restart_pathtracer for the frame loop                     |
         | raea-runtime-export   | src/bevy_frame.rs          | 340   | RAEA_LIGHT_SPP: a frame drawn N times, accumulated afresh |
         | bevy_solari           | src/pathtracer/extract.rs  | 40    | raea: the path tracer's reset one-shot, as Solari's       |
         | raea              | src/cli.rs                 | 384   | the `light` verb                                          |

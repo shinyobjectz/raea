@@ -1,8 +1,8 @@
-"""Splat training for raea-render's asset store: `Store::splat(input, {frames, steps, ...})` makes a 3D Gaussian splat
+"""Splat training for raea-runtime-render's asset store: `Store::splat(input, {frames, steps, ...})` makes a 3D Gaussian splat
 from footage (frames read through PyAV, then COLMAP through pycolmap: BSD, then Brush: Apache-2.0, Rust + wgpu: Metal on
 a Mac, Vulkan or DX12 elsewhere) and keeps the .ply and its sidecar, cached by the input's content and the params.
 run.py is copied in beside the venv; Brush is its v0.3.0 release build for this OS, checked against its SHA-256.
-Installs into $RAEA_SPLAT (default ~/.cache/raea-splat); raea-render runs this the first time a splat is asked for, and
+Installs into $RAEA_SPLAT (default ~/.cache/raea-splat); raea-runtime-render runs this the first time a splat is asked for, and
 `raea make splat setup` runs it on purpose, on any OS (zoo/local/local_setup.py). Size: about 360 MB (the venv, Brush's binary).
 No model weights."""
 

@@ -252,7 +252,7 @@ export interface NativeCalls {
   "solid.decompose": { args: { id: number }; answer: { id: number; expr: string }[] };
   /** a solid written as OBJ or glTF binary */
   "solid.export": { args: { id: number; path: string; format?: "obj" | "glb" }; answer: { bytes: number } };
-  /** a Manifold solid from an expression (raea-render's mesh shape language) */
+  /** a Manifold solid from an expression (raea-runtime-render's mesh shape language) */
   "solid.expr": { args: { expr: string }; answer: { id: number; expr: string } };
   /** a cross-section extruded: args height, divisions, twist degrees, top scale x, y */
   "solid.extrude": { args: { polygons: [number, number][][]; args: number[] }; answer: { id: number; expr: string } };

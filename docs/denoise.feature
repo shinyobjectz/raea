@@ -25,7 +25,7 @@ Feature: raea Denoise: one denoiser and upscaler raea owns, on every OS and GPU
 
   Background:
     Given Solari's real-time lighting from raea's vendored bevy_solari (vendor/bevy_solari), wgpu 30, Bevy 0.20
-    And raea-render-raytrace, at about 1,900 of its 2,000 lines, so the denoiser is a crate of its own
+    And raea-runtime-render-raytrace, at about 1,900 of its 2,000 lines, so the denoiser is a crate of its own
 
   Rule: Measured before it's built
 

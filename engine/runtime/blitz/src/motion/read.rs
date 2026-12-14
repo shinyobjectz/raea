@@ -34,7 +34,7 @@ impl BlitzPage {
         }
     }
 
-    /// RAEA_PAGE_DUMP leaves this page out: a page beside the composition's (raea-render's image rows, rows2d.rs) wrote
+    /// RAEA_PAGE_DUMP leaves this page out: a page beside the composition's (raea-runtime-render's image rows, rows2d.rs) wrote
     /// its page.html over the composition's.
     pub fn not_dumped(&mut self) {
         self.dumps = false;

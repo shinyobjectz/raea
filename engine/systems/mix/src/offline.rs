@@ -187,7 +187,7 @@ pub type Encode<'a> = Option<&'a dyn Fn(&raea_io_media::Audio) -> Result<raea_io
 /// What raea masters a piece to when it has no <Mix>: the major platforms' loudness (LUFS) and a -1 dBTP ceiling
 pub const MIX: (f64, f64) = (-14.0, -1.0);
 
-/// The master over a raw bounce, the one function every render uses (react's fed and page renders, raea-render's SQL renders, a
+/// The master over a raw bounce, the one function every render uses (react's fed and page renders, raea-runtime-render's SQL renders, a
 /// play's master-gain): with a <Mix> (`mix`: target LUFS, ceiling dBTP), the gain from the raw sound to the target, then
 /// the limiter at the ceiling, the ceiling lowered by any overshoot `encode` (an AAC round trip) puts back (twice at most);
 /// without one, MIX; the leveller (nodes::LEVEL) rounds the loud passages first, and the gain is made up for what it

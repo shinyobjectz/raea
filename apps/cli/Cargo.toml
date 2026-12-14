@@ -39,7 +39,7 @@ raea-runtime-sound = { path = "../../engine/runtime/sound", features = ["seedlin
 raea-runtime-export = { path = "../../engine/runtime/export" }
 raea-runtime-live = { path = "../../engine/runtime/live" }
 raea-core-alloc = { path = "../../engine/core/alloc" }
-raea-render = { path = "../../engine/runtime/render", default-features = false }
+raea-runtime-render = { path = "../../engine/runtime/render", default-features = false }
 raea-runtime-native = { path = "../../engine/runtime/native", default-features = false, features = ["shell", "modules"] }
 raea-io-trace = { path = "../../engine/io/trace" }
 raea-io-media = { path = "../../engine/io/media", default-features = false, features = ["apple"] }
@@ -50,7 +50,7 @@ raea-runtime-sandbox-wsx = { path = "../../engine/runtime/sandbox/wsx" }
 serde = "1"
 serde_json = "1"
 # `raea light check` (docs/realism.feature LT1)
-raea-light = { path = "../../engine/runtime/light" }
+raea-runtime-light = { path = "../../engine/runtime/light" }
 # `raea fix`: a problem looked up in raea's own fixes and the library of community ones the release ships
 raea-sys-fixes = { path = "../../engine/systems/fixes" }
 regex = "1"

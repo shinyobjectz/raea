@@ -1,5 +1,5 @@
 // Textures given inline as data: URLs (sdk/raea/bench/bevy/check.sh): an SVG label (data:image/svg+xml, utf8) on a box
-// and on an ImagePlane, and a PNG checker (data:image/png;base64) on a second box. raea-render decodes them in memory; before
+// and on an ImagePlane, and a PNG checker (data:image/png;base64) on a second box. raea-runtime-render decodes them in memory; before
 // 2026-10-18 a data: URL was read as a file path and the render refused.
 import { AbsoluteFill, Composition, registerRoot, useCurrentFrame } from "raea";
 import { ImagePlane } from "raea/3d";

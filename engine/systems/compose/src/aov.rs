@@ -1,5 +1,5 @@
 //! RT1: each frame's motion vectors and depth read back from the 3D cameras' prepasses, the
-//! guide data a neural or denoising pass after the render needs (MLX-DLSS's run-sequence, MetalFX). raea-render's
+//! guide data a neural or denoising pass after the render needs (MLX-DLSS's run-sequence, MetalFX). raea-runtime-render's
 //! Engine asks for it before the first draw (want_aov: `prepasses` on every 3D camera) and reads each frame's first
 //! draw (`read`).
 

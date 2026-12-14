@@ -3,7 +3,7 @@
 # Look's white sky with depth of field on the camera.
 #   sky     the sky stays white (every channel >= 200 at a corner) on every frame, the spike's included: Bevy's effect
 #           stack wrote alpha 1 on every pixel, so once the aberration passed its 1e-4 cut-off the paint look's sky came
-#           out black (raea-render engine/effect_stack.rs)
+#           out black (raea-runtime-render engine/effect_stack.rs)
 #   pure    frames 30 (the spike) and 50 (after it) rendered in one run with 5 and 26 equal each rendered alone: the
 #           aberration is each frame's own, not the first frame's of whatever the render held (scene3d.rs, keyed)
 #   fringes the spike's frame differs from frame 5 (no aberration) around the shapes: the aberration is drawn at all

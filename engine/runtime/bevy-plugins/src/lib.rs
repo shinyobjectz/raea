@@ -1,6 +1,6 @@
 //! Bevy plugins in raea's engine (sdk/raea/docs/bevy-plugins.md). A project declares its plugins in package.json
 //! (raea.plugins, or raea.bevy.plugins, its first name); tools/bevy-plugins.sh resolves the declarations into this crate's dependencies and features and
-//! into src/declared.rs, which registers each plugin with raea-render's hooks (engine/runtime/plugins/src/lib.rs). Every Engine
+//! into src/declared.rs, which registers each plugin with raea-runtime-render's hooks (engine/runtime/plugins/src/lib.rs). Every Engine
 //! made afterwards adds the plugins, steps them by the frame index, and applies TSX's component rows through the
 //! TypeRegistry; `bridge` gives TypeScript a plain headless App with any of them, and bevy_remote's method table to call
 //! into it. What a plugin needed by hand (its adapter or its calls) is a module here, named by its declaration.
@@ -89,7 +89,7 @@ add_once_tuple!(A MA, B MB, C MC, D MD);
 /// One declared plugin, as tools/bevy-plugins.sh resolved it.
 #[derive(Clone, Debug)]
 pub struct Declared {
-    /// its name in the declaration, which is also its cargo feature and its name in raea-render's registry
+    /// its name in the declaration, which is also its cargo feature and its name in raea-runtime-render's registry
     pub name: &'static str,
     pub krate: &'static str,
     /// the source resolved for this Bevy, as TOML (`version = "=0.7.0"`, `git = ..., rev = ...`)
@@ -104,7 +104,7 @@ pub struct Declared {
     pub on_demand: bool,
 }
 
-/// Every plugin this build has: registered with raea-render, plus the bridge's own natives (`bevy.app.*`). Call before the
+/// Every plugin this build has: registered with raea-runtime-render, plus the bridge's own natives (`bevy.app.*`). Call before the
 /// first Engine.
 pub fn install_all() {
     install();

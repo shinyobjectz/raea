@@ -136,10 +136,10 @@ pub fn scene_frames(js: &Path, dir: &Path, upto: i64, whole: bool, wanted: &[i64
     Ok(Some((frames, w, h, fps)))
 }
 
-/// A live game's 3D (Live): the frame just stepped's scene, as play computed it, made into rows for raea-render's live engine:
+/// A live game's 3D (Live): the frame just stepped's scene, as play computed it, made into rows for raea-runtime-render's live engine:
 /// the engine opened at the first frame with any 3D (from that frame's rows, as a render's program holds them there),
 /// then each frame only what changed set on it (LiveScene). A new page size starts the engine again.
-pub fn live_scene(world: &mut World, ls: &mut LiveScene, engine: &mut Option<raea_render::engine::Engine>, size: (u32, u32), fps: f64, dir: &Path) -> R<()> {
+pub fn live_scene(world: &mut World, ls: &mut LiveScene, engine: &mut Option<raea_runtime_render::engine::Engine>, size: (u32, u32), fps: f64, dir: &Path) -> R<()> {
     if engine.as_ref().is_some_and(|e| e.size() != size) {
         *engine = None;
         ls.reset();
@@ -153,7 +153,7 @@ pub fn live_scene(world: &mut World, ls: &mut LiveScene, engine: &mut Option<rae
         None => {
             let clear = scene_clear(world);
             let p = ls.open(Shot { scene: &scene, clear: clear.as_deref() }, size.0, size.1, fps);
-            let e = raea_render::engine::Engine::open_in(engine, &p, dir).map_err(|e| format!("the 3D didn't open: {e}"))?;
+            let e = raea_runtime_render::engine::Engine::open_in(engine, &p, dir).map_err(|e| format!("the 3D didn't open: {e}"))?;
             e.set_rows(&[])?;
         }
         Some(e) => {
@@ -190,8 +190,8 @@ pub(crate) fn engine_before(app: &App, cx: &mut Ctx, f: i64) {
     raea_runtime_react::shared::engine_flush(app.world().resource::<ReactOutbox>());
 }
 
-/// The render with its pages handed to raea-render on the GPU: raea-render asks for each frame in order, the frame is stepped and its
-/// page painted into one page buffer on the paint device, and raea-render composites it as it is and encodes it (no page
+/// The render with its pages handed to raea-runtime-render on the GPU: raea-runtime-render asks for each frame in order, the frame is stepped and its
+/// page painted into one page buffer on the paint device, and raea-runtime-render composites it as it is and encodes it (no page
 /// file, no page read back; gate 5 of no-V8). The sound is the frames' sound rows, mixed once the last frame is made.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn render_fed(app: &mut App, js: &Path, w: u32, h: u32, fps: f64, total: i64, cx: &mut Ctx, out: &Path, work: &Path, wanted: &[i64], bevy: &mut raea_runtime_page::BevyPage) -> R<String> {
@@ -212,7 +212,7 @@ pub(crate) fn render_fed(app: &mut App, js: &Path, w: u32, h: u32, fps: f64, tot
     // RAEA_FRAME_LOG=FILE: a fed render (an .mp4 or .mov of a piece with 3D; not --frame or --at, which write none)
     // writes one line a frame (ms, tab-separated): frame, react (the frame's commit settled), sync (the frame's page
     // and 3D made: the page synced and drawn by bevy_ui, the 3D drawn under it), gpu (the wait for the frame's GPU
-    // work, in raea-render)
+    // work, in raea-runtime-render)
     let frame_log = std::env::var_os("RAEA_FRAME_LOG").map(PathBuf::from);
     let mut logged: Vec<(i64, f64, f64)> = Vec::new();
     if frame_log.is_some() {
@@ -254,7 +254,7 @@ pub(crate) fn render_fed(app: &mut App, js: &Path, w: u32, h: u32, fps: f64, tot
             if programmed && !restepped && raea_runtime_page::VIEW_BOX.lock().unwrap().is_some() {
                 restepped = true;
                 if let Some(p) = scene_program_checked(js, &dir, total, Some(wanted), cx.args.alpha)? {
-                    aov_on(raea_render::engine::Engine::open_in(&mut cx.scene3d, &p, &dir)?, &cx.args);
+                    aov_on(raea_runtime_render::engine::Engine::open_in(&mut cx.scene3d, &p, &dir)?, &cx.args);
                     if let Some(m) = cx.manifest.as_mut() {
                         m.pop();
                     }
@@ -282,8 +282,8 @@ pub(crate) fn render_fed(app: &mut App, js: &Path, w: u32, h: u32, fps: f64, tot
             }
             notes.borrow_mut().push(tone);
             frames.borrow_mut().push((f, fr));
-            if f as usize % raea_render::engine::mark_every() == 0 {
-                raea_render::engine::mem_mark(&format!("frame {f}"));
+            if f as usize % raea_runtime_render::engine::mark_every() == 0 {
+                raea_runtime_render::engine::mem_mark(&format!("frame {f}"));
             }
             Ok(page.clone())
         },
@@ -320,7 +320,7 @@ pub(crate) fn render_fed(app: &mut App, js: &Path, w: u32, h: u32, fps: f64, tot
         std::fs::write(&path, out).map_err(|e| format!("{}: {e}", path.display()))?;
     }
     r?;
-    raea_render::engine::mem_mark("end: the frames, sound and video done");
+    raea_runtime_render::engine::mem_mark("end: the frames, sound and video done");
     let n = frames.borrow().len();
     // 3D parts passing through each other on screen: on stderr, and in the manifest for the legacy app's checks
     let found = FED_CLIPPING.lock().unwrap().take().and_then(|t| t.join().ok());
@@ -331,5 +331,5 @@ pub(crate) fn render_fed(app: &mut App, js: &Path, w: u32, h: u32, fps: f64, tot
     };
     write_manifest(cx, (w, h, fps, total), clipping, |cx| heard(&frames.borrow(), &notes.borrow(), cx, fps))?;
     let ms = t0.elapsed().as_secs_f64() * 1e3 / n.max(1) as f64;
-    Ok(format!("APPLIED  {n} frames rendered to {} ({ms:.1} ms a frame, pages handed to raea-render on the GPU)", out.display()))
+    Ok(format!("APPLIED  {n} frames rendered to {} ({ms:.1} ms a frame, pages handed to raea-runtime-render on the GPU)", out.display()))
 }

@@ -103,7 +103,7 @@ pub fn placed(all: &[Vec<Item>], p: &mut Program, row: &mut BTreeMap<String, V>,
     if its.iter().any(|c| c.props.contains_key("ortho")) {
         column(p, row, id, "ortho", &its.iter().map(|c| n(&c.props, "ortho", 0.0)).collect::<Vec<_>>());
     }
-    // which way is up (`up`; +Y by default): a camera that rolls, as a solved one does (raea-render's up_x/y/z, Matchmove)
+    // which way is up (`up`; +Y by default): a camera that rolls, as a solved one does (raea-runtime-render's up_x/y/z, Matchmove)
     keyed_vec(p, row, id, &its, "up", &["up_x", "up_y", "up_z"], &[0.0, 1.0, 0.0]);
     // a Camera3d's Transform rotation (`rotation`, a quaternion on every frame), exact, which the engine places it by over
     // its look-at point
@@ -111,7 +111,7 @@ pub fn placed(all: &[Vec<Item>], p: &mut Program, row: &mut BTreeMap<String, V>,
         quat_columns(p, row, id, "rot", &its.iter().map(Some).collect::<Vec<_>>());
     }
     // a window on a larger view (`view`: its full size and this frame's offset, in frame pixels): a crop of
-    // footage keeps its lens's centre (raea-render's camera view_*, Matchmove's 9:16 from 16:9)
+    // footage keeps its lens's centre (raea-runtime-render's camera view_*, Matchmove's 9:16 from 16:9)
     if its.iter().any(|c| c.props.get("view").is_some_and(Value::is_object)) {
         let view = |c: &Item, k: &str| c.props.get("view").and_then(|v| v.get(k)).and_then(Value::as_f64).unwrap_or(0.0);
         for (k, col) in [("width", "view_w"), ("height", "view_h"), ("x", "view_x"), ("y", "view_y")] {

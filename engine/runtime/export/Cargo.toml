@@ -4,7 +4,7 @@ version.workspace = true
 edition = "2024"
 license = "FSL-1.1-ALv2"
 publish = false
-description = "A composition rendered to frames and files: React stepped frame by frame, its pages, 3D and sound made into one raea-render program; and its commits baked by frame; and an edit rendered to a file (encode): Bevy's 3D or the direct GPU path, its sound mixed on the one mixer core, encoded, HTML compositions lowered to an edit and a Blitz page"
+description = "A composition rendered to frames and files: React stepped frame by frame, its pages, 3D and sound made into one raea-runtime-render program; and its commits baked by frame; and an edit rendered to a file (encode): Bevy's 3D or the direct GPU path, its sound mixed on the one mixer core, encoded, HTML compositions lowered to an edit and a Blitz page"
 
 [dependencies]
 raea-core-ease = { path = "../../core/ease" }
@@ -17,7 +17,7 @@ raea-io-assets = { path = "../../io/assets" }
 raea-runtime-react = { path = "../react", default-features = false }
 raea-runtime-page = { path = "../page" }
 raea-runtime-sound = { path = "../sound", default-features = false }
-raea-render = { path = "../render", default-features = false, features = ["native", "raytracing"] }
+raea-runtime-render = { path = "../render", default-features = false, features = ["native", "raytracing"] }
 # a GPU that stopped drawing fails the render (gpu::said)
 raea-sys-frame = { path = "../../systems/frame", features = ["native"] }
 # the draws a render takes of each frame (<Pathtracer samples>)

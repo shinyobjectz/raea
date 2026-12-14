@@ -5,7 +5,7 @@
 /// The Bevy minor these plugins were resolved for.
 pub const BEVY: &str = "0.20";
 
-/// Registers every plugin this build has (by feature) with raea-render's hooks. Call before the first Engine or App.
+/// Registers every plugin this build has (by feature) with raea-runtime-render's hooks. Call before the first Engine or App.
 pub fn install() {
     #[cfg(feature = "aseprite")]
     raea_runtime_plugins::register(raea_runtime_plugins::Registered { name: "aseprite", install: |app| { crate::AddOnce::add_once(bevy_aseprite_ultra::AsepriteUltraPlugin, app); app.register_type::<bevy_aseprite_ultra::prelude::AseAnimation>().register_type_data::<bevy_aseprite_ultra::prelude::AseAnimation, ::bevy::ecs::reflect::ReflectComponent>(); app.register_type::<bevy_aseprite_ultra::prelude::AnimationState>().register_type_data::<bevy_aseprite_ultra::prelude::AnimationState, ::bevy::ecs::reflect::ReflectComponent>(); app.register_type::<bevy_aseprite_ultra::prelude::AseSlice>().register_type_data::<bevy_aseprite_ultra::prelude::AseSlice, ::bevy::ecs::reflect::ReflectComponent>(); app.register_type::<bevy_aseprite_ultra::prelude::AnimationEvents>().register_type_data::<bevy_aseprite_ultra::prelude::AnimationEvents, ::bevy::ecs::reflect::ReflectMessage>(); }, group: None, on_demand: false });

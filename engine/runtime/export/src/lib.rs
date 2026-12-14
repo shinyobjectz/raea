@@ -11,8 +11,8 @@
 //!     camera, light and mesh rows: ECS entities in Bevy, the 3D drawn under the page (the page's elements that hold
 //!     the scene have their backgrounds cleared to show it; their colour becomes the scene's clear colour).
 //!
-//! The frames become one raea-render program (the painted pages as image rows, each for the frames it shows; the sound and 3D
-//! as rows, keyed by frame), built as raea-render's IR directly and drawn by raea-render.
+//! The frames become one raea-runtime-render program (the painted pages as image rows, each for the frames it shows; the sound and 3D
+//! as rows, keyed by frame), built as raea-runtime-render's IR directly and drawn by raea-runtime-render.
 //!
 //!   raea render EDIT.tsx -o OUT (a video, a still or a folder) [--frame N | --at A,B] [--composition ID]
 //!                     [--w 1080 --h 1920 --fps 30 --frames N]   (for a default export without a <Composition>)
@@ -63,7 +63,7 @@ pub(crate) struct Sound {
     rate: f64,
     /// the element (its React node): one stretch per element
     key: String,
-    /// seconds of fade at the element's start and end (data-fade-in/out), applied by raea-render at the audio rate
+    /// seconds of fade at the element's start and end (data-fade-in/out), applied by raea-runtime-render at the audio rate
     fade_in: Option<f64>,
     fade_out: Option<f64>,
     /// the bus it plays into (data-bus)
@@ -137,7 +137,7 @@ pub struct Frame {
     /// the page is the frame before's (nothing changed, nothing painted)
     same: bool,
     /// each <Screen>'s picture this frame on the bevy_ui page: its name and the asset (as `page`), drawn into its image
-    /// by raea-render's engine (the `screenpage` rows)
+    /// by raea-runtime-render's engine (the `screenpage` rows)
     screens: Vec<(String, String)>,
 }
 
@@ -163,7 +163,7 @@ pub(crate) struct Ctx<'a> {
     said: std::collections::BTreeMap<String, (i64, i64)>,
     /// a fed render's 3D (render_fed): the scene's rows opened as a live engine, each frame drawn into its target and
     /// the page painted over it, as play draws it (Live::prepare)
-    scene3d: Option<raea_render::engine::Engine>,
+    scene3d: Option<raea_runtime_render::engine::Engine>,
     /// a game's fed render: its 3D made from each frame's own scene as the frame is stepped (live_scene), as play
     /// draws it, rather than from rows made beforehand for the whole composition; `scene3d` opens at the first frame
     /// with any 3D
@@ -172,7 +172,7 @@ pub(crate) struct Ctx<'a> {
     brand: Option<String>,
 }
 
-/// A sound to generate (<Audio src={sao("…", {seconds})} /> or a TokenSynth note): made once through raea-render's store (cached by its own
+/// A sound to generate (<Audio src={sao("…", {seconds})} /> or a TokenSynth note): made once through raea-runtime-render's store (cached by its own
 /// index, counted in $RAEA_GEN_LEDGER against the run's cap), then played as the file it made. False when it couldn't
 /// be made (said once): the element is left out. The spec always said the renderer generates these; until 2026-10-17
 /// nothing did, and every generated sound was silent.

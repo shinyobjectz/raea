@@ -66,8 +66,8 @@ impl Engine {
         // the traced preset: a <Camera3d traced> turns raea GI on before its plugins install
         raea_sys_post::ask_traced(prog);
         #[cfg(feature = "raytracing")]
-        if raea_render_raytrace::wanted(prog) {
-            raea_render_raytrace::add(&mut app);
+        if raea_runtime_render_raytrace::wanted(prog) {
+            raea_runtime_render_raytrace::add(&mut app);
         }
         app
         .init_resource::<Clock>()

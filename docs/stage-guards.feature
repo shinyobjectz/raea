@@ -66,7 +66,7 @@ Feature: Stage guards: a 3D render an agent can't break
       Given the plan
         | crate              | file                                    | lines | job                                                                                  |
         | (script)           | frame-pure-3d (deleted 12-13)           | 50    | each repro rendered as one sequence (PNGs, one process) and four frames alone (--frame N); frame N of both compared, SSIM 0.999 or more, lossless; fails naming the repro and frame |
-        | raea-render (test) | engine/runtime/render/tests/diag/*.tsx          | 110   | kept-props, kept-props2 (its brand-logo picture row left out), kept-props3 moved in from the project, with what each shows |
+        | raea-runtime-render (test) | engine/runtime/render/tests/diag/*.tsx          | 110   | kept-props, kept-props2 (its brand-logo picture row left out), kept-props3 moved in from the project, with what each shows |
         | (L1)               | tools/agents/check                      | +4    | the "3d frame purity" step, when engine/core/scene, engine/runtime/scene(3d), engine/runtime/live, engine/runtime/render's engine, engine/runtime/scene3d/src/text3d.rs or sdk/render/src/3d changes |
       Then the test fails on main today on radius, half_size, Text3D letters, RichText words, colour and size, the row
         taken over, and the atlas's cut glyph, and passes on transform scale, material colour, pictures and the reveal
@@ -145,7 +145,7 @@ Feature: Stage guards: a 3D render an agent can't break
         | crate              | file                                        | lines | job                                                                              |
         | bevy_rich_text3d   | vendor/bevy_rich_text3d/src/tess.rs         | +5    | the atlas image's size read after the glyph is allocated, in both branches (stroked, filled) |
         | (workspace)        | Cargo.toml, vendor/vendor.toml              | +8    | the [patch] and the vendor entry: why, and the exit (an upstream release that reads the size after allocating) |
-        | raea-render (test) | engine/runtime/render/tests/diag/glyph-atlas-probe.tsx | 35 | "cold" (the film's glyph set into a fresh atlas) and "warm" (six Inter weights first, out of shot) |
+        | raea-runtime-render (test) | engine/runtime/render/tests/diag/glyph-atlas-probe.tsx | 35 | "cold" (the film's glyph set into a fresh atlas) and "warm" (six Inter weights first, out of shot) |
         | (script)           | frame-pure-3d (deleted 12-13)               | +25   | a repro with cold and warm compositions: the two frames must match            |
       Then glyph-atlas-probe.tsx draws every glyph whole with no warm-up text
       And projects/mobile-ads components/stage.tsx Warm() comes out once the project renders on a raea with SG3 (0.1.9)
@@ -159,7 +159,7 @@ Feature: Stage guards: a 3D render an agent can't break
       Given the plan
         | crate              | file                                  | lines | job                                                                              |
         | raea-sys-frame     | engine/systems/frame/src/store.rs            | +25   | despawn: try_despawn; a row whose entity had already gone leaves the store and is named (its kind and id) in the error; the store test |
-        | raea-render        | engine/runtime/render/src/engine/spawn.rs, engine.rs | +8 | remove_rows_from and Engine::remove_rows return it                           |
+        | raea-runtime-render        | engine/runtime/render/src/engine/spawn.rs, engine.rs | +8 | remove_rows_from and Engine::remove_rows return it                           |
         | raea-runtime-export | engine/runtime/export/src/fed.rs, bevy_frame.rs | +4 | a render fails on it, with the frame                                             |
         | raea-runtime-react, raea-web | scene/plugin.rs, lib.rs       | +2    | a plain App and the web player pass it on                                        |
       Then "Could not despawn entity" is an error naming the part and the frame, never a log line
@@ -431,7 +431,7 @@ Feature: Stage guards: a 3D render an agent can't break
       # (tools/film.sh). Its 35 chunks on that route: 0 errors.
       # Status 11-22 (branch stage-guards-22): why. A part a scene leaves is hidden, not despawned (its row stays, from
       # the first frame the render holds to its last), and Solari traced hidden parts unless <SolariLighting dynamic>, a
-      # trial, was on (raea-render-raytrace solari.rs `hidden` ran only under it). So every place's parts, the ones a
+      # trial, was on (raea-runtime-render-raytrace solari.rs `hidden` ran only under it). So every place's parts, the ones a
       # film had left and the ones still to come, stayed in the traced scene unseen and shaded whatever was on screen.
       # A render's rows are every part any of its frames has; a frame rendered alone holds only its own, so it had
       # none of them. kept-scenes.tsx (a black open, a yard, a room): on 0.1.9 the yard at frame 30 0.923 SSIM to the

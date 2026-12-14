@@ -57,7 +57,7 @@ pub fn switch(name: &str, value: &str) -> bool {
 }
 
 /// Whether a render's next drawn frame takes WARM_UPDATES more updates first, so the world cache starts the shot
-/// learned: set at load and on a cut (raea-render-raytrace's `cut`). Cold, the trailer room's desk top darkened over
+/// learned: set at load and on a cut (raea-runtime-render-raytrace's `cut`). Cold, the trailer room's desk top darkened over
 /// its first 40-90 held frames as the cells learned their openness (counted as boiling, worst square 7.8%).
 #[derive(Resource)]
 pub struct Warm(pub bool);

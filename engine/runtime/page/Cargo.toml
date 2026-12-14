@@ -11,7 +11,7 @@ raea-runtime-view = { path = "../view" }
 raea-io-net = { path = "../../io/net" }
 raea-io-home = { path = "../../io/home" }
 raea-runtime-react = { path = "../react", default-features = false }
-raea-render = { path = "../render", default-features = false, features = ["native"] }
+raea-runtime-render = { path = "../render", default-features = false, features = ["native"] }
 # a <Screen> panel in Bevy's picking (world_input.rs)
 raea-sys-screen = { path = "../../systems/screen" }
 raea-runtime-blitz = { path = "../blitz" }

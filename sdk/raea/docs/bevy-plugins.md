@@ -1,7 +1,7 @@
 # Bevy plugins in raea: how they join, and TypeScript generated from them (2026-10-18)
 
-raea draws 3D with Bevy 0.20. Agents never write Rust: they write TSX against `raea/3d`, which becomes raea-render rows,
-which raea-render's engine (`engine/runtime/render/src/engine.rs`) turns into Bevy entities. This page answers three questions:
+raea draws 3D with Bevy 0.20. Agents never write Rust: they write TSX against `raea/3d`, which becomes raea-runtime-render rows,
+which raea-runtime-render's engine (`engine/runtime/render/src/engine.rs`) turns into Bevy entities. This page answers three questions:
 
 - Can a Bevy plugin join that engine?
 - Does a plugin need a TypeScript SDK?
@@ -42,7 +42,7 @@ The declaration below is for adding a plugin to the catalog, which is raea's job
 ### The declaration, and how the build resolves it
 
 A project's package.json names its plugins under `raea.plugins` (`raea.bevy.plugins`, its first name, is still read). Each key is the plugin's name, which is also its
-cargo feature and its name in raea-render's registry. The bench's declaration is `sdk/raea/bench/bevy-plugins/package.json`:
+cargo feature and its name in raea-runtime-render's registry. The bench's declaration is `sdk/raea/bench/bevy-plugins/package.json`:
 
 ```json
 "avian": {
@@ -91,7 +91,7 @@ tools/bevy-plugins.sh check DIR                 # fails loudly on drift
 version of a plugin. It picks each source for the tree's Bevy minor (read from the plugin crate's exact `bevy` pin), so
 a plugin without a version for that minor is an error that names it. It then writes:
 - the crate's dependencies and features, between markers in `engine/runtime/bevy-plugins/Cargo.toml`;
-- `engine/runtime/bevy-plugins/src/declared.rs`, which holds each plugin's registration with raea-render, the modules its escape hatches
+- `engine/runtime/bevy-plugins/src/declared.rs`, which holds each plugin's registration with raea-runtime-render, the modules its escape hatches
   live in, and the list the generator and the bridge read.
 
 **Why a generated plugin crate.** There were three ways to resolve a declaration:
@@ -103,7 +103,7 @@ a plugin without a version for that minor is an error that names it. It then wri
   its own feature, so:
   - the default build doesn't compile it;
   - a build's size is what its plugins add (the table under "Binary size": avian about 17 MB, tweening 0.24 MB);
-  - only the plugin crates, raea-render's dependents and the final link rebuild, as long as the plugin doesn't change Bevy's
+  - only the plugin crates, raea-runtime-render's dependents and the final link rebuild, as long as the plugin doesn't change Bevy's
     features (see the next point).
 
   The upgrade cost per Bevy bump is one line per plugin in each declaration (its version for the new minor), then a
@@ -134,7 +134,7 @@ It prints the diff.
 ### What's generated
 
 `raea-bevy-sdk --plugin NAME --prefix P...` starts raea's App with the plugins and walks its TypeRegistry
-(`raea_render::engine::plugins::schema`). The walk now records each type's role from its type data: component and resource as
+(`raea_runtime_render::engine::plugins::schema`). The walk now records each type's role from its type data: component and resource as
 before, plus `event` (ReflectEvent), `message` (ReflectMessage), `state` (ReflectState and ReflectFreelyMutableState)
 and `computed_state`. `<plugin>.gen.tsx` has:
 - **types**: a TypeScript type for every reflected type the roots reach, with no `any`:
@@ -181,9 +181,9 @@ The bridge has two hosts:
 - **`raea/bevy`** (sdk/app/src/bevy.ts), for a TypeScript program run by `raea-bevy-sdk motion run`.
   - `BevyApp.open({ plugins, fps, serve? })` is raea-runtime-native's `bevy.app.open`. It makes a headless App
     (MinimalPlugins, TransformPlugin, what the plugins' `headless` asks for, BRP), adds exactly the plugins named
-    (`raea_render::engine::plugins::install_named`), and runs Startup.
+    (`raea_runtime_render::engine::plugins::install_named`), and runs Startup.
   - `app.step(n)` advances Time by one frame per step with the plugin clock advancing, so a plugin steps exactly as it
-    does under raea-render's Engine.
+    does under raea-runtime-render's Engine.
   - `BevyApp.stepTogether(apps, n)` steps several Apps in lockstep. Hooks registered with `bridge::on_step` (such as
     lightyear's mock clock) run once per frame for all of them.
   - `app.call(method, params)` runs any method.
@@ -194,7 +194,7 @@ The bridge has two hosts:
 - **`bridge::remote_call(world, name, args)`**, for a host that holds its own World: the same methods without the host
   depending on bevy_remote.
 
-Under raea-render's Engine (a render or a live play), a plugin's `calls` module adds BRP to the Engine's App too, so the same
+Under raea-runtime-render's Engine (a render or a live play), a plugin's `calls` module adds BRP to the Engine's App too, so the same
 methods exist there. A live game doesn't call them yet (see "Not done yet").
 
 ### The three proofs
@@ -233,7 +233,7 @@ replicated. `lightyear/start` now inserts `Linked` on the server entity.
 | generic plugins | `InputPlugin::<A>` and the like need a concrete type, which the adapter names | `adapter` |
 | assets and closures | a `Handle<EffectAsset>` or a tween's lens isn't data, so a reflected component of ours builds it from numbers (hanabi's `Particles`) | `adapter` |
 | determinism fixes | an OS seed, per-update work held to `advancing`, WinitPlugin turned off | `adapter` |
-| windowed tools | bevy-inspector-egui needs a window and egui's renderer; raea-render and the headless Apps have neither, so BRP over HTTP is the dev tool | – |
+| windowed tools | bevy-inspector-egui needs a window and egui's renderer; raea-runtime-render and the headless Apps have neither, so BRP over HTTP is the dev tool | – |
 
 ### The catalog: every Bevy feature and the ecosystem's plugins (2026-10-22)
 
@@ -434,7 +434,7 @@ needed. On 0.20, `insert_template` could replace `ReflectComponent::insert` in `
 ## The short answers
 
 **Plugins are acceptable, with conditions.** A plugin is compiled into raea behind a cargo feature and registered with
-raea-render's plugin hooks. Its components are then driven from TSX by one generic row kind. To keep a render equal to its play,
+raea-runtime-render's plugin hooks. Its components are then driven from TSX by one generic row kind. To keep a render equal to its play,
 a plugin must be **step-driven and deterministic**:
 
 - its state at frame f must be f steps from the load, whatever way f was reached;
@@ -442,7 +442,7 @@ a plugin must be **step-driven and deterministic**:
 - it may not change state on updates that don't step a frame;
 - it may not use randomness or threads that change results.
 
-raea-render now provides the frame clock that makes this possible. Each plugin still has to be checked against it.
+raea-runtime-render now provides the frame clock that makes this possible. Each plugin still has to be checked against it.
 - avian3d physics passes with SSIM 1.000000 once its `parallel` feature is off.
 - bevy_hanabi GPU particles pass the 0.999 gate (worst 0.99990 against play, 0.99991 against seeks) after two
   hand-written fixes. Its opaque particles match exactly; its alpha-blended ones do not.
@@ -454,7 +454,7 @@ Bevy's TypeRegistry. It emits:
 - a TypeScript type for every reflected component, resource and every type their fields reach;
 - one typed TSX wrapper per component and per resource.
 
-raea-render applies the wrappers' rows through `ReflectComponent::insert`, so no plugin needs a hand-written raea-render system per
+raea-runtime-render applies the wrappers' rows through `ReflectComponent::insert`, so no plugin needs a hand-written raea-runtime-render system per
 component. The generator can't reach anything that isn't reflected plain data:
 - assets behind `Handle<T>` (a particle effect, a mesh, a material);
 - closures and trait objects (a tween's lens);
@@ -468,7 +468,7 @@ Those parts stay hand-written, as a small adapter per plugin.
 | step | where | what |
 |---|---|---|
 | compile it in | `bevy-plugins/` (crate `raea-runtime-bevy-plugins`), one cargo feature per plugin | the plugin is an optional dependency; none is in the default build |
-| register it | `raea_runtime_bevy_plugins::install()` calls `raea_render::engine::plugins::register` | a name, an `install(&mut App)`, and optionally a change to `DefaultPlugins` |
+| register it | `raea_runtime_bevy_plugins::install()` calls `raea_runtime_render::engine::plugins::register` | a name, an `install(&mut App)`, and optionally a change to `DefaultPlugins` |
 | build the App | `Engine::build` (engine/runtime/render/src/engine.rs) | `plugins::group` applies the DefaultPlugins changes, then `plugins::install` adds each plugin and the frame clock |
 | drive it from TSX | `<BevyComponent type value from>` and `<BevyResource type value>` in `sdk/raea/src/3d.tsx`, and `<Mesh driven>` | they become `component` and `resource` rows (`engine/runtime/scene`) |
 | apply the rows | `plugins::apply_rows` at load, `timed_rows` from a frame | JSON goes through `TypedReflectDeserializer` and is inserted with `ReflectComponent::insert`; a `driven` mesh's Transform belongs to the plugin, and `sync_meshes` leaves it alone |
@@ -488,7 +488,7 @@ plugins tried have releases for 0.19:
 
 They are pinned with `=` in `engine/runtime/bevy-plugins/Cargo.toml`.
 - **Bevy features.** A plugin's Bevy features are unified into ours, so check each one. bevy_hanabi asks for `x11`,
-  which switches on `bevy_winit`. Its `WinitPlugin` would then try to open an event loop inside raea-render's App (raea-render has no
+  which switches on `bevy_winit`. Its `WinitPlugin` would then try to open an event loop inside raea-runtime-render's App (raea-runtime-render has no
   window and drives its own updates), so hanabi's registration turns `WinitPlugin` off through the `group` hook.
 - **Default features.** Turn them off and choose the plugin's features one by one. For avian, that drops its debug
   gizmos, scene and picking support.
@@ -506,13 +506,13 @@ render plugin that takes `RenderDevice` and `RenderQueue` from the render world 
 
 ### Determinism: render equals play
 
-raea-render draws a frame with as many `app.update()` calls as it needs:
+raea-runtime-render draws a frame with as many `app.update()` calls as it needs:
 - a render waits for a tagged readback;
 - live play draws at display rate;
 - a seek jumps.
 
 A plugin left on Bevy's automatic time would advance by wall-clock time, a different amount on every update and in
-every run. With a plugin installed, raea-render makes Bevy's clock the frame index instead (`engine/runtime/plugins/src/lib.rs`):
+every run. With a plugin installed, raea-runtime-render makes Bevy's clock the frame index instead (`engine/runtime/plugins/src/lib.rs`):
 
 - **One step per frame.** `TimeUpdateStrategy::ManualDuration` is set before every update. An update that draws frame
   f right after frame f - 1 advances Time by exactly 1/fps, with `Time<Fixed>` at the same step, so FixedUpdate runs
@@ -569,7 +569,7 @@ The rules for any plugin follow from this:
 
 The default build doesn't grow:
 - the plugins are optional dependencies behind features;
-- raea-render gained only `serde`, which was already in the tree;
+- raea-runtime-render gained only `serde`, which was already in the tree;
 - react's Cargo.lock gained 52 entries for the optional crates, none of which the default build compiles.
 
 A plugin build with all three compiled in 2 min 47 s from a warm target directory.
@@ -578,7 +578,7 @@ A plugin build with all three compiled in 2 min 47 s from a warm target director
 
 `apps/cli/src/bin/raea-bevy-sdk.rs` generates the SDK, and `engine/runtime/plugins/src/lib.rs` holds the walk and the insert path.
 
-1. **Start raea's App.** It registers the compiled plugins, makes a real `raea_render::engine::Engine` with one camera row, and
+1. **Start raea's App.** It registers the compiled plugins, makes a real `raea_runtime_render::engine::Engine` with one camera row, and
    reads its World.
 2. **Walk the TypeRegistry** (`plugins::schema`). It takes every registered type with `ReflectComponent` or
    `ReflectResource` under a prefix (by default the compiled plugins' crates), or each type named with `--type`, and
@@ -625,10 +625,10 @@ A plugin build with all three compiled in 2 min 47 s from a warm target director
 
    The guard checks that FromReflect succeeds, or that the type has ReflectDefault or ReflectFromWorld. `resource` rows
    go through `insert_reflect_resource`: in 0.19 resources are components on a resource entity. A new plugin needs no
-   raea-render code at all for its reflected components.
+   raea-runtime-render code at all for its reflected components.
 
 The generated TypeScript type-checks under `tsc --strict`. Generated wrappers reject wrong values: `<RigidBody
-value="Bouncy" />` is TS2322. raea-render's unit tests (`engine::plugins::tests`) cover a partial struct, an enum, a resource,
+value="Bouncy" />` is TS2322. raea-runtime-render's unit tests (`engine::plugins::tests`) cover a partial struct, an enum, a resource,
 refusals and the schema.
 
 ## The three plugins tried
@@ -682,7 +682,7 @@ components: Transform, the four lights, DistanceFog, Bloom, Tonemapping, Project
   - Generated: a Transform is its own component, and meshes and materials are assets (`Handle<Mesh>`,
     `Handle<StandardMaterial>`) that the generator can't reach at all. `StandardMaterial` isn't a component.
 - **Animation.**
-  - Ours: a value that changes is a keyed column, interpolated by raea-render per frame.
+  - Ours: a value that changes is a keyed column, interpolated by raea-runtime-render per frame.
   - Generated: each change of value is a new component row, deserialized and inserted on its frame. That is fine for
     settings that change now and then, and wasteful for a value that moves every frame.
 - **Validation.**
@@ -720,7 +720,7 @@ be treated as non-exact.
 - **Wall-clock plugins**: anything reading `Instant::now()`, real-time timers, or frame-rate-dependent smoothing outside
   Time.
 - **Networked plugins** (replication, matchmaking, remote assets): the frame no longer depends only on the edit.
-- **Plugins that need a window or event loop** (winit-driven input, egui-style UI). raea-render drives updates and has no window.
+- **Plugins that need a window or event loop** (winit-driven input, egui-style UI). raea-runtime-render drives updates and has no window.
 - **Thread-count-dependent plugins**: parallel solvers or reductions whose order follows the task pool.
 - **Plugins whose randomness comes from the OS, or that re-seed per update**, unless an adapter fixes it as hanabi's
   does.
@@ -745,8 +745,8 @@ be treated as non-exact.
    play. GPU particles come second: opaque presets first, blended ones gated loosely. Tweening isn't worth adopting.
 
 Live games call plugin methods since 2026-10-22: `raea/world`'s `send(method, params)` queues a call
-(`bevy.world.send`), raea-render's Engine runs it at the start of its next update through engine/runtime/plugins/src/bevy_world (the one BRP
-layer bridge.rs, the legacy shell's world.rs and raea-render share), and `answer(ticket)` reads it from the next frame
+(`bevy.world.send`), raea-runtime-render's Engine runs it at the start of its next update through engine/runtime/plugins/src/bevy_world (the one BRP
+layer bridge.rs, the legacy shell's world.rs and raea-runtime-render share), and `answer(ticket)` reads it from the next frame
 (sdk/raea/bench/bevy-ts/cases/live-plugin.tsx casts avian3d/cast_ray from a live game). A `BevyApp` program can also
 run TypeScript systems in a named schedule of its frame (`app.system("Update", fn)`, `bevy.app.run`).
 

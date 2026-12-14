@@ -87,7 +87,7 @@ The player finds its game in `../Resources/game`, or in `game/` beside the execu
 - V8 runs the game, linked into the player (docs/decisions/one-js-engine.md).
 - Blitz lays out the page and the GPU compositor presents it.
 - Sound goes through the one mixer core (Firewheel), with the stored master applied before the clock starts.
-- 3D goes through raea-render's live engine on Bevy, drawn from each frame's own state.
+- 3D goes through raea-runtime-render's live engine on Bevy, drawn from each frame's own state.
 
 It opens a window shaped like the composition, as large as fits in 85% of the screen. It plays at the composition's
 rate, presented every display refresh with vsync. Keys and the pointer are the game's input, and the pointer is mapped
@@ -174,7 +174,7 @@ What's still in the player and could go:
 
 - swc, through raea_runtime_native::modules (`js-exec`, and bake.rs's spans);
 - the encoders raea-media brings (rav1e, openh264's encoder);
-- sqlparser, through raea-render;
+- sqlparser, through raea-runtime-render;
 - rusqlite, through raea-runtime-native.
 
 Each of these is a feature split across crates other agents own.

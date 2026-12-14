@@ -1,4 +1,4 @@
-// raea/arena: the frame a game is drawn in, and the words on it (docs/handoff/feed.md, games). The field is
+// raea/arena: the frame a game is drawn in, and the words on it. The field is
 // drawn in the game's own units and scaled whole into the stage's middle, the way bench Pong scales its court, so it
 // plays at any stage size; the score, a banner and the controls hint each have a band of their own, sized from the
 // stage, so no word ever lands on another or on the score.

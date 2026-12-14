@@ -4,7 +4,7 @@
 //   package.json's name) or, for a Python repo, `uvx --from git+URL NAME`;
 // - a skill's SKILL.md is fetched from GitHub (a folder, a file or a repo's root) or any link to a .md, and read into
 //   the agent's context by the page; raea's own skill (raea, or a link to it in one of raea's repositories) comes from
-//   the raea on this machine, `raea skill NAME`, for its version, never a GitHub HEAD (raea docs/skills.feature SK6).
+//   the raea on this machine, `raea skill NAME`, for its version, never a GitHub HEAD.
 // What can't be made real fails with a sentence saying why, which the page shows.
 import { execFile } from "node:child_process"
 import type * as acp from "@agentclientprotocol/sdk"

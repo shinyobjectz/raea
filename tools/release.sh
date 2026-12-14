@@ -42,7 +42,7 @@ esac
 name=raea-$version-$platform
 stage=$(mktemp -d)/raea
 mkdir -p "$stage/bin" "$stage/share/raea" "$out"
-# the skills gate (docs/skills.feature SK9): the committed tree at REF against this release's raea, so a stale reference,
+# the skills gate: the committed tree at REF against this release's raea, so a stale reference,
 # a flag no verb takes or a dead link refuses the release
 gate=$(mktemp -d)
 # Windows makes no symlinks: tar fails on each of the tree's (sdk/*/node_modules, old content links), which the skills
@@ -74,7 +74,7 @@ else
   fi
 fi
 rm -rf "$gate"
-# the skills' changes since the last release, for its notes (SK9): RAEA_SINCE names where that was (a ref, or a date
+# the skills' changes since the last release, for its notes: RAEA_SINCE names where that was (a ref, or a date
 # like 2026-10-31), else the last v* tag; written beside the archive as raea-VERSION-skills.md
 since=${RAEA_SINCE:-$(git describe --tags --abbrev=0 --match 'v*' "$ref" 2>/dev/null || true)}
 {
@@ -181,7 +181,7 @@ copy sdk/react/js/node_modules "$stage/share/raea/sdk/react/js"
 rm -rf "$stage/share/raea/zoo/local"/*/__pycache__ "$skills"
 printf '%s\n' "$version" > "$stage/share/raea/VERSION"
 # each skill's front matter names the raea it shipped with, so an agent holding an older or newer copy than its raea
-# can tell, and reads `raea skill` instead (docs/skills.feature SK6; `raea skills install` stamps the same way)
+# can tell, and reads `raea skill` instead (`raea skills install` stamps the same way)
 for md in "$stage"/share/raea/skills/*/SKILL.md; do
   perl -0pi -e 's/\A---\n(.*?)\n---\n/"---\n" . join("\n", grep { !\/^version:\/ } split(\/\n\/, $1)) . "\nversion: '"$version"'\n---\n"/se' "$md"
 done

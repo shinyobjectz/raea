@@ -7,7 +7,9 @@ Memory notes, prompts and other docs point here instead of restating it. `tools/
 |---|---|
 | `map.md` | the layers, who owns each, the services and what builds them; the procedure below |
 | `facts.tsv` | each fact about a source file, the one module that makes it, and who reads it |
-| `glossary.tsv` | the concepts and the word for each, for people to read; `tools/legacy-names.tsv` is the patterns the legacy-names gate refuses, each the enforcement of a glossary decision, with what to say instead |
+| `glossary.tsv` | the concepts and the word for each, for people to read |
+| `retired.tsv` | the patterns `tools/retired.sh` (the retired gate) refuses, each the enforcement of a glossary row, with what to say instead |
+| `retired.skip.tsv` | the files that gate doesn't hold, and why; a spec's scenarios tagged `@history` (what it replaced) aren't held either |
 | `broken.tsv` | what is broken now and what was fixed: each row's probe exits 0 when the defect is gone |
 | `census.scopes` | the folders the census counts on their own (an imported app), so neither side pays for the other; the census itself is below |
 

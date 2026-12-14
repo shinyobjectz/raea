@@ -1,5 +1,5 @@
 //! An object's parts (NAME.parts.ts, `parts()` from "raea/brief"), written before any geometry and frozen when
-//! building starts (docs/handoff/solids.md, "The plan is the contract"; named parts since 11-20, so "plan" is only a
+//! building starts (named parts since 11-20, so "plan" is only a
 //! project's plan.ts, docs/plan.feature PL8a). Generic over what's made: a crown, a feather and a rocking horse are all a concept and a tree of
 //! named parts, each with a level, a count, and a material and style it has or inherits.
 

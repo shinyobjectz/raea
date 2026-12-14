@@ -1,4 +1,4 @@
-// raea's own skills come from the raea on this machine (raea docs/skills.feature SK6), whatever link names them; any
+// raea's own skills come from the raea on this machine, whatever link names them; any
 // other skill is still fetched. A stand-in raea prints what it was asked.
 import { chmodSync, mkdtempSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"

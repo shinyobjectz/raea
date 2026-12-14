@@ -1,5 +1,5 @@
 // Grok Bot (xAI's desktop agent, made by Anysphere: /Applications/Grok Bot.app, bundle com.anysphere.sand) as an app
-// raea connects to, not an AI raea runs (raea docs/skills.feature SK13). Read from its app.asar, 1.1.0 (11-14): Grok
+// raea connects to, not an AI raea runs. Read from its app.asar, 1.1.0 (11-14): Grok
 // Bot has no ACP and no command line, and its agent works on a computer of its own in the cloud, so raea can't start
 // it or give it a session. Its skills are held on that computer and its MCP servers on the person's account, a
 // server's command running there, not here. What reaches this computer is its Execution on this computer (the Bot runs a

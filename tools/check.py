@@ -20,7 +20,7 @@ OUT = ROOT / "target" / "check"
 LOCATED = re.compile(r"^([^\s:]+):(\d+): (error|warning|note)\[([\w:-]+)\] (.*)$")
 # a repo path, with its line when one follows
 PATH = re.compile(r"(?<![\w/.@-])((?:[\w@.+-]+/)+[\w@+-]+(?:\.\w+)?|[\w@+-]+\.(?:rs|ts|tsx|sh|py|toml|tsv|json|md|lock))(?::(\d+))?")
-# the gate's own name in front of a line ("size: ", "FAIL tsc: ", "legacy names: ")
+# the gate's own name in front of a line ("size: ", "FAIL tsc: ", "retired: ")
 PREFIX = re.compile(r"^(?:(?:FAIL|PASS)\s+)?[a-z][a-z0-9 -]{0,24}:\s+")
 WARN, NOTE = re.compile(r"\bwarn(ing)?\b", re.I), re.compile(r"\bnote\b", re.I)
 # a ratchet that could be lowered

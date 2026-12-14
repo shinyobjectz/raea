@@ -111,7 +111,7 @@ pub fn args(model: &str, inputs: &Map<String, J>, media: &[String], out: &Path, 
 }
 
 /// The settings a step gets when it doesn't name its own (an `x_<name>` always wins), from what scenes found
-/// generated props need (docs/handoff/solids.md, the 11-06 research):
+/// generated props need (the 11-06 research):
 /// - `orientation=align_image` for an image or views: the model faces the way the picture does, where Tripo's own
 ///   default turns it to +X (every H3.1 prop came out facing sideways);
 /// - `face_limit=30000` on the H series, whose own default is adaptive up to 1.5-2M triangles (40-68 MB a prop); the P

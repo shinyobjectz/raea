@@ -1,4 +1,4 @@
-// MIDI out of and into a listen item (docs/handoff/feed.md, Next: tools on listen items, step 4). Out: the notes its
+// MIDI out of and into a listen item. Out: the notes its
 // render played (the manifest's, a track per Music part) as a Standard MIDI File at the composition's tempo. In: a .mid
 // file's track written into a named Part (host/music.ts withMidi): the track named as the part, else the first with
 // notes. The file format is the SDK's own (sdk/audio/src/midi.ts), which @raea/audio/music's toMidi writes too.

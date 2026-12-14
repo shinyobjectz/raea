@@ -3,7 +3,7 @@
 //!
 //! A model's MLX path is written as plain functions over a [`weights::Weights`] map keyed by the checkpoint's own
 //! tensor names, so it reads the same safetensors files its PyTorch and ONNX paths do, with the layers in [`nn`]
-//! matching PyTorch's numerics. No model uses it yet (IDOL, its first, is held: docs/handoff/idol.md).
+//! matching PyTorch's numerics. No model uses it yet (IDOL, its first, is held).
 //!
 //! Precision: MLX runs f32 matmuls (and attention) on the GPU in TF32 unless MLX_ENABLE_TF32=0 is in the environment
 //! when the process makes its first matmul, process-wide (like PyTorch's `allow_tf32`; about 1e-3 relative). A model

@@ -1,4 +1,4 @@
-//! `raea doctor [--fix]` (docs/skills.feature SK10): drift between a project's files and what this raea reads. A
+//! `raea doctor [--fix]`: drift between a project's files and what this raea reads. A
 //! workspace or project file missing what this version writes (or not included from the repo's git config), and an
 //! agent's copy of the raea skill from another version. `raea context` runs the same checks and prints CONTEXT_STALE
 //! when any finds something, so they stay cheap: file reads and git config, no engine.

@@ -53,8 +53,7 @@ Feature: MLX: local models on Apple silicon's GPU (engine/systems/mlx, raea-sys-
 
   Rule: models use it
     Scenario: MX5. The first model runs on MLX on the Mac
-      # IDOL (one image to a 3D Gaussian splat) was to be the first. It was held 11-10 (docs/handoff/idol.md, "Parked
-      #   11-10"), with its six-network seam agreed.
+      # IDOL (one image to a 3D Gaussian splat) was to be the first. It was held 11-10, with its six-network seam agreed.
       # Next candidates:
       #   - SigLIP (perception's embeddings), which Core ML's GPU computes wrong on this Mac
       #   - any local model whose ONNX run on the Mac's CPU is too slow to use

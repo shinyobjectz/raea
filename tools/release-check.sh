@@ -3,8 +3,7 @@
 # windows-verify job runs it again on a fresh Windows runner, from the archive alone): unpacked into a fresh folder,
 # with RAEA_NO_TREE=1 so it can't be reading a checkout, its raea renders a frame (and a 3D one), has the plugin catalog, prints a
 # craft guide, compiles styles.gen into its bundle and maps a song; its binaries name none of raea's API, nothing in it looks like a
-# key, and a Windows archive holds no Microsoft file (the CRT comes from the VC++ redistributable;
-# docs/handoff/ports.md).
+# key, and a Windows archive holds no Microsoft file (the CRT comes from the VC++ redistributable).
 #
 #   tools/release-check.sh ARCHIVE     raea-VERSION-PLATFORM.tar.gz, .zip or .AppImage
 set -eu

@@ -23,7 +23,7 @@ Feature: The raea manual: one set of docs for agents first and developers second
   Scenario: DM1. A page's form
     Then a page is docs/manual/<section>/<name>.md with front matter: `title`, `summary` (one sentence, used in the
       sidebar's tooltip, llms.txt and search), `order` (its place in the section), and `sources` (the paths whose
-      change can make it wrong, as SK4 reads `<!-- sources: -->`)
+      change can make it wrong, as tools/skills-sections.sh reads `<!-- sources: -->`)
     And it opens with what the reader can do after reading it, then the shortest working example, then the details
     And each section is a heading an agent can link to: `/docs/<section>/<name>#<heading-slug>`
     And examples are fenced with their language; a TSX example that is a whole file names it: ```tsx file=hello.tsx
@@ -32,7 +32,7 @@ Feature: The raea manual: one set of docs for agents first and developers second
       isn't obvious; output is shown in a separate block marked `text`
     And no page names another product as a foil (sdk/raea/README.md rule 3); a page may name a tool raea works with
       (Blender, ffmpeg, Claude Code) by its name
-    And words follow docs/system/glossary.tsv, and none is a pattern tools/legacy-names.tsv refuses (its gate)
+    And words follow docs/system/glossary.tsv, and none is a pattern docs/system/retired.tsv refuses (its gate)
 
   Scenario: DM2. The sections, in reading order
     Then the sections are:

@@ -41,7 +41,7 @@ Its backend is `src/v8host.rs`.
   JavaScriptCore and QuickJS-ng builds, and `raea setup godot` falls back to GodotJS's V8 editors. No V8 editor has
   been built here yet, and raea's own v0.1.1 editors predate the switch (docs/system/broken.tsv B037).
 
-`tools/legacy-names.sh` fails the gate when any of the removed names comes back in code or docs. Apart from the
+`tools/retired.sh` fails the gate when any of the removed names comes back in code or docs. Apart from the
 files that check skips for every name (the changelogs, docs/system/broken.tsv), this file is the one place allowed to
 name them.
 

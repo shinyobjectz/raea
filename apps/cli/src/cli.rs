@@ -165,7 +165,7 @@ pub fn run(args: &[String]) -> R<String> {
         let apps = format!("       {}\n       {}\n       {}\n       {}\n", raea_app_make::solid::USAGE, format!("{GOAL_USAGE}\n       {}", raea_app_make::USAGE), raea_app_direction::notes::USAGE, raea_sys_index::cli::USAGE);
         return Ok(usage::under_make(&format!("raea: renders, plays and checks raea compositions (React and TypeScript) on the GPU.\n\nusage: {usage}\n       raea init [--layout feature]   (a project's files where they're missing: edit.tsx, cuts.ts, components/, AGENTS.md; --layout feature lays a new project out by feature, as a Bevy project is: space.json, package.json, src/main.tsx and a file a feature)\n       raea cut TAKE \"line\" ... | --at A-B ... [--append]   (cuts.ts and words.json: a take under media/ cut in the pauses around each line it says, transcribed first if it has no TAKE.words.json; or at those seconds)\n       raea words FILE [-o OUT.words.json]   (what FILE says, word by word, into its words.json beside it: parakeet-mlx on a Mac, the farm's Whisper on a raea cloud box)\n       raea frame TAKE [--at S]   (how a take fits the edit: a talking take for <FaceFrame>, a screen for <ScreenFit>, from where its face is)\n       raea make component list [WORDS] [--json] | raea make component show NAME [--json] | raea make component add NAME ... [--shared] [--force]   (a ready component or set copied into components/, or the workspace's shared/components/ with --shared, yours to change; WORDS search the library by use and by how people ask: text/reveal, \"count up\", \"chat input\", template; show tells one in full: what it draws, when to use it and when not, its props)\n       raea brand DOMAIN|URL   (the brand kit read from its website on this machine: brand/brand.css, brand/brand.json, BRAND.md, logos in media/brand; says when a plain fetch saw too little)\n       raea guide [NAME]   (craft, the floor read before any edit; the modes: pitch, explain, story, play, tool; motion, music, layout and the rest; bevy and bevy/NAME for 3D)\n       raea context PROJECT   (what to read before working on a project: taste, brief, look, the floor and its modes' guides)\n{apps}       raea play EDIT.tsx [--input | --input-script KEYS.json] [--size WxH] [--seconds N|end]   (a game, live; also: --input-log FILE --offscreen --snapshot T FILE --json FILE --seek F FILE --pick X,Y --view YAW,PITCH,DISTANCE --scrub N --baked --autoplay --no-vsync --master --3d)\n       {export_game}   (a game as a program of its own: a Mac app or a command)\n       {}   ({})\n       {capcut}\n       {layers}\n       {xml}\n       {physics}   (the bakes <Physics> and <Goo> make)\n       {bake}\n       {wear}   (a .glb's weathering causes for raea/wear: the model with a second UV set and its cause maps, made once in the asset store)\n       {splat}   (footage trained into a Gaussian splat for <Splat>; setup installs its tools)\n       raea run SCRIPT.ts   (a TypeScript program on the engine, headless: its default export is called, what it prints is the answer; a check like a room's checkLayout; also: --timeout S)\n       raea gen image|video|music|sfx|speech|mesh|text \"PROMPT\" | gen plan|run FLOW.ts|FLOW.json | gen models | gen balance   (generated media through made.app, fal, Replicate, OpenRouter, Modal, Fish or Tripo: raea gen alone lists its flags)\n       {neural_usage}   (DLSS 5 neural rendering on a `render --aov` folder, with its motion and depth: your own MLX-DLSS build and weights, RAEA_MLXDLSS and RAEA_DLSS_MODEL)\n       {light_usage}   (each scene on each light path against its path-traced reference: distance in stops, the worst tile, a moving shot's flicker, a frame's cost; DIR/report.json)\n       raea mezz [--check] PATH...   (an intra-only ProRes copy of each long-GOP source over 1080p, for smooth scrubbing; --check says which would get one)\n       raea traces [show [N|last|DIR]]   (the sessions raea left, newest first: how each ended, its glitches; show tells one in full)", raea_app_playable::USAGE, raea_app_playable::ABOUT)));
     }
-    // `--version`: the release's version, which a skill's front matter names (docs/skills.feature SK6)
+    // `--version`: the release's version, which a skill's front matter names
     if args.len() == 1 && matches!(args[0].as_str(), "--version" | "-V") {
         return Ok(skill::version());
     }
@@ -195,22 +195,22 @@ pub fn run(args: &[String]) -> R<String> {
     if args[0] == "project" {
         return raea_app_workspace::project(&args[1..]);
     }
-    // `skill [NAME]` and `skills install --agent A`: the skills this raea ships, for its version (SK6)
+    // `skill [NAME]` and `skills install --agent A`: the skills this raea ships, for its version
     if args[0] == "skill" {
         return skill::skill(&args[1..]);
     }
     if args[0] == "skills" {
         return skill::install(&args[1..]);
     }
-    // `doctor [--fix] [DIR]`: the project's drift from this raea (SK10); its next steps are `goal next`
+    // `doctor [--fix] [DIR]`: the project's drift from this raea; its next steps are `goal next`
     if args[0] == "doctor" { return skill::doctor(&args[1..]); }
     // `setup motion [--check]`: what `raea make motion` runs on here, made or checked: MLX's models on a Mac, the PyTorch
     // environment and its weights elsewhere (apps/tools motion.rs)
     if args[0] == "setup" && args.get(1).map(String::as_str) == Some("motion") {
         return tools::motion::setup(&args[2..]);
     }
-    // `setup blender|godot|forma`, `blender ...`, `godot ...` and `forma ...`: Blender and Godot scripted, forma run (SK11,
-    // apps/engines, integrations/forma)
+    // `setup blender|godot|forma`, `blender ...`, `godot ...` and `forma ...`: Blender and Godot scripted, forma run (apps/engines,
+    // integrations/forma)
     if let Some(done) = raea_app_engines::cli(args) {
         return done;
     }
@@ -218,7 +218,7 @@ pub fn run(args: &[String]) -> R<String> {
     if args[0] == "spec" {
         return spec::spec_cli(&args[1..]);
     }
-    // `hook [AGENT]`: every agent harness's tool hooks (A5d): raea show over Preview, the one check as a turn ends (SK10)
+    // `hook [AGENT]`: every agent harness's tool hooks (A5d): raea show over Preview, the one check as a turn ends
     if args[0] == "hook" { return tools::agent_hooks::hook::hook(&args[1..]); }
     if args[0] == "check" { return goal_ts(&[&["goal".to_string()], args].concat()); }
     // `check-source ID ...`: one of raea check's Rust sources, run by its orchestrator (sdk/goal/src/run.ts), unlisted

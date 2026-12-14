@@ -77,7 +77,7 @@ Why each field exists:
   its code without its assets; the component's own code then fails at render naming the fix (`raea make component add NAME`
   or `raea doctor --fix` fetches what's missing). Code stays usable everywhere; assets stay out of JSON.
 - **engine**: shadcn items have no version range because React's surface is stable. raea's isn't yet (prop names,
-  Bevy versions). An item names the raea it was checked on, and `raea doctor` (SK10) reports items outside the
+  Bevy versions). An item names the raea it was checked on, and `raea doctor` reports items outside the
   install's version.
 - **contracts and controls**: what the guide's contract table says, as data, so a scene planner and the app's
   Controls panel can read them without running the code.

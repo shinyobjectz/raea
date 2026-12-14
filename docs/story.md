@@ -14,7 +14,7 @@ curves, knowledge, causes and tension, the exact checks, 12 lenses, compiling to
 `raea check`. Measured 11-22 against plain prompts (below), it makes a script better as the **editor** of a draft (read
 back, checked, fixed by beat) and worse as the language a script is drafted in, so on 12-13 everything built for
 drafting in story data was cut: choice points and seeded sampling, mutation, story lines, windows and the state at a
-beat, typed questions for a decision model, storylets with Ink and Yarn, the paused small-model training, and the
+beat, typed questions for a check model, storylets with Ink and Yarn, the paused small-model training, and the
 writer function. Git holds them (before this change) if a real use comes.
 
 **A prompt is not a system (Shane, 12-13).** "It's really about what is a prompt and what is a system": every model call
@@ -323,7 +323,7 @@ Within an account, the audience is the same, so distribution is held as far as t
 - **What carries into the stack:**
   - The launch lens's priors are the shape of the films that won, as norms, not as causes: 40 to 60 s, a voice, the
     problem in the viewer's words, a named proof (a number, a benchmark, a raise), how to start.
-  - Taste for the decision model comes from Shane's notes, not from engagement, which mostly measures the news.
+  - Taste for the check model comes from Shane's notes, not from engagement, which mostly measures the news.
 
 ## Measured: the same prompts with and without it (11-22)
 

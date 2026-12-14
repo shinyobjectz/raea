@@ -176,6 +176,7 @@ Feature: Notice: a 3D scene's faults weighed as a viewer of the shot would see t
         1391's 34°, in the hand that knots, still stands
       Still open: the skin against what the hand holds, not bone segments; stretches that hover at a line merged
 
+    @history
     Scenario: NT12. A vision model given the scene's context (removed: docs/check.feature, a model's opinion is no check)
       When `raea scene faults EDIT.tsx --composition ID --ask N`
       Then each of the N likeliest faults is rendered on the frame it shows largest on, ringed (its spots' places on

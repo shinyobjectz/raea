@@ -24,9 +24,9 @@ tasks:
     inputs: ["**/*"]
     outputs: ["target/check/system.json"]
   system-tests:
-    description: "the census against a change's base commit (a drop, a rise, a Census-Raise line) and the legacy names' sorted lists, each on a tiny repo"
+    description: "the census against a change's base commit (a drop, a rise, a Census-Raise line) and the retired lists (sorted), each on a tiny repo"
     command: "tools/check --gate system-tests --tests -- python3 tools/test_system.py"
-    inputs: ["tools/system.py", "tools/test_system.py", "zoo/prompts/sinks/*.yml", "tools/legacy-names.sh", "tools/legacy-names.tsv", "tools/legacy-names.skip.tsv"]
+    inputs: ["tools/system.py", "tools/test_system.py", "zoo/prompts/sinks/*.yml", "tools/retired.sh", "docs/system/retired.tsv", "docs/system/retired.skip.tsv"]
     outputs: ["target/check/system-tests.json"]
   zoo:
     description: "every model the code names has a zoo row, and no vendor's host or key is named outside zoo/"
@@ -71,11 +71,11 @@ tasks:
     command: "tools/check --gate layers -- bash tools/layers.sh"
     inputs: ["**/moon.yml", "**/Cargo.toml", "**/package.json", ".moon/workspace.yml", "tools/layers.sh"]
     outputs: ["target/check/layers.json"]
-  legacy-names:
-    description: "the one retired-names gate: no file says a pattern tools/legacy-names.tsv refuses, each the enforcement of a docs/system/glossary.tsv decision, and each with what to say instead"
-    command: "tools/check --gate legacy-names -- bash tools/legacy-names.sh"
+  retired:
+    description: "the one retired-names gate: no file says a pattern docs/system/retired.tsv refuses, each the enforcement of a docs/system/glossary.tsv decision, and each with what to say instead"
+    command: "tools/check --gate retired -- bash tools/retired.sh"
     inputs: ["**/*"]
-    outputs: ["target/check/legacy-names.json"]
+    outputs: ["target/check/retired.json"]
   size:
     description: "a code file is at most 500 lines (tools/size.allow holds any that may only shrink)"
     command: "tools/check --gate size -- bash tools/size.sh"

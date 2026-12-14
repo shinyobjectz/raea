@@ -1,4 +1,4 @@
-//! Organic solids as signed distance fields (docs/handoff/solids.md, "Growth for organic shapes"; the 11-06 research:
+//! Organic solids as signed distance fields (the 11-06 research:
 //! a plain union of spheres and cylinders tops out at tubes-and-balls, smooth unions are what make a creature, a
 //! limb or a branch read as one thing). A field is a tree of primitives (sphere, box, round cone, tube, torus,
 //! ellipsoid), blends (union, smooth union, subtract, intersect, each smooth with a reach k), and modifiers (move,

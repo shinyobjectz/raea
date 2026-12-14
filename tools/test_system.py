@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""tools/system.sh's census against the base commit, and tools/legacy-names.sh's sorted lists, each on a tiny repo of
+"""tools/system.sh's census against the base commit, and tools/retired.sh's sorted lists, each on a tiny repo of
 its own (the system-tests gate). Prints "(pass) NAME" or "(fail) NAME" per case, as bun does; exit 1 on a failure."""
 import pathlib, shutil, subprocess, sys, tempfile
 
@@ -24,7 +24,7 @@ def repo(files):
     d = pathlib.Path(tempfile.mkdtemp(prefix="census-"))
     made.append(d)
     (d / "tools").mkdir()
-    for f in ("system.py", "legacy-names.sh"):
+    for f in ("system.py", "retired.sh"):
         shutil.copy(TOOLS / f, d / "tools" / f)
     write(d, {"docs/system/broken.tsv": "id\tfix\tstatus\twhat\tevidence\tprobe\n", "docs/system/census.scopes": "app\n",
               **files})
@@ -110,29 +110,33 @@ commit(d := repo(BASE), "nothing yet")
 code, out = check(d, W)
 case("what isn't committed yet is counted", code == 1 and "env-read rose by 1" in out, out)
 
-rows = {"tools/legacy-names.tsv": "gone-b\tsay b\ngone-a\tsay a\n",
-        "tools/legacy-names.skip.tsv": "tools/legacy-names.skip.tsv\tits lists\ntools/legacy-names.tsv\tits lists\nx.md\twhy\n",
+rows = {"docs/system/retired.tsv": "gone-b\tsay b\ngone-a\tsay a\n",
+        "docs/system/retired.skip.tsv": "docs/system/retired.skip.tsv\tits lists\ndocs/system/retired.tsv\tits lists\nx.md\twhy\n",
         "x.md": "gone-a\n", "y.md": "fine\n"}
 d = repo(rows)
-r = sh(d, "bash", "tools/legacy-names.sh")
-case("legacy names: an unsorted list fails", r.returncode == 1 and "isn't sorted" in r.stdout, r.stdout + r.stderr)
-write(d, {"tools/legacy-names.tsv": "gone-a\tsay a\ngone-b\tsay b\n"})
-r = sh(d, "bash", "tools/legacy-names.sh")
-case("legacy names: a sorted list passes, its skip list honoured", r.returncode == 0, r.stdout + r.stderr)
+r = sh(d, "bash", "tools/retired.sh")
+case("retired: an unsorted list fails", r.returncode == 1 and "isn't sorted" in r.stdout, r.stdout + r.stderr)
+write(d, {"docs/system/retired.tsv": "gone-a\tsay a\ngone-b\tsay b\n"})
+r = sh(d, "bash", "tools/retired.sh")
+case("retired: a sorted list passes, its skip list honoured", r.returncode == 0, r.stdout + r.stderr)
 write(d, {"y.md": "gone-b\n"})
-r = sh(d, "bash", "tools/legacy-names.sh")
-case("legacy names: a gone name fails with what to say", r.returncode == 1 and 'y.md:1: "gone-b" is retired; say say b' in r.stdout,
+r = sh(d, "bash", "tools/retired.sh")
+case("retired: a gone name fails with what to say", r.returncode == 1 and 'y.md:1: "gone-b" is retired; say say b' in r.stdout,
      r.stdout + r.stderr)
-write(d, {"tools/legacy-names.tsv": "gone-a\tsay a\ngone-b\tsay b\tkeep/** y.md\n"})
-r = sh(d, "bash", "tools/legacy-names.sh")
-case("legacy names: a word is still the word where its row keeps it", r.returncode == 0, r.stdout + r.stderr)
+write(d, {"docs/system/retired.tsv": "gone-a\tsay a\ngone-b\tsay b\tkeep/** y.md\n"})
+r = sh(d, "bash", "tools/retired.sh")
+case("retired: a word is still the word where its row keeps it", r.returncode == 0, r.stdout + r.stderr)
 write(d, {"z.md": "gone-b\n"})
-r = sh(d, "bash", "tools/legacy-names.sh")
-case("legacy names: and refused everywhere else", r.returncode == 1 and 'z.md:1: "gone-b"' in r.stdout and "y.md" not in r.stdout,
+r = sh(d, "bash", "tools/retired.sh")
+case("retired: and refused everywhere else", r.returncode == 1 and 'z.md:1: "gone-b"' in r.stdout and "y.md" not in r.stdout,
      r.stdout + r.stderr)
-write(d, {"tools/legacy-names.tsv": "gone-a\tsay a\ngone-a\tsay a\n"})
-r = sh(d, "bash", "tools/legacy-names.sh")
-case("legacy names: a doubled row fails", r.returncode == 1, r.stdout + r.stderr)
+write(d, {"z.md": "fine\n", "s.feature": "Feature: s\n  @history\n  Scenario: S1\n    Then gone-a is refused\n\n  Scenario: S2\n    Then gone-a is said\n"})
+r = sh(d, "bash", "tools/retired.sh")
+case("retired: a spec's @history scenario isn't held, and the scenario after it is",
+     r.returncode == 1 and 's.feature:7: "gone-a"' in r.stdout and "s.feature:4" not in r.stdout, r.stdout + r.stderr)
+write(d, {"docs/system/retired.tsv": "gone-a\tsay a\ngone-a\tsay a\n"})
+r = sh(d, "bash", "tools/retired.sh")
+case("retired: a doubled row fails", r.returncode == 1, r.stdout + r.stderr)
 for d in made:
     shutil.rmtree(d)
 sys.exit(failed)

@@ -1,15 +1,15 @@
 #!/bin/bash
-# The raea skill's generated references (docs/skills.feature SK1-SK2): the hand-written core, skills/raea/SKILL.md,
+# The raea skill's generated references: the hand-written core, skills/raea/SKILL.md,
 # links these instead of repeating them, so a verb, a flag, a feed tool or an export changes its reference in the
 # same commit.
 #
 #   tools/skills.sh gen     write skills/raea/reference/{cli,feed,files,sdk,app,platforms}.md. The craft guides need no
 #                           copy: skills/raea is their one home, and `raea guide` reads them there (apps/cli/src/guide.rs)
-#   tools/skills.sh check   the drift gate (SK3, in L0): fails on a stale reference, a flag a verb
+#   tools/skills.sh check   the drift gate (in L0): fails on a stale reference, a flag a verb
 #                           doesn't take, a RAEA_* variable nothing reads, a relative link that goes nowhere, or a code
 #                           file under skills/ (no_code below), each with its file, line and fix. apps/cli/conformance/surface.test.ts checks the verbs and
 #                           guides named, and tools/context-examples.sh the examples; this doesn't repeat them.
-#                           It also warns (SK4) when a change touches a source a section names in its
+#                           It also warns when a change touches a source a section names in its
 #                           `<!-- sources: PATH ... -->` line and leaves the section alone: the landing message answers
 #                           it ("checked, still true", or the edit). SKILLS_CHANGED lists the changed files (L0 passes
 #                           its own); else the changes since origin/main.
@@ -322,7 +322,7 @@ check() {
   done
   # surface coverage: a warning per verb, SDK entry or feed tool nothing teaches yet (tools/skills.sh coverage lists all)
   coverage | awk -F'\t' -v sk="$SK/raea" '$3 == "untaught" { k = $1 == "verb" ? "raea " $2 : $1 == "module" ? "raea/" $2 : "the feed tool " $2; print "skills: coverage: " k " is in raea, but no guide or router says when to use it; fix: teach it in the router for its domain (" sk "/DOMAIN.md) or its guide (skills/raea/craft), or add it to COVERAGE_SKIP with why" }'
-  # retired words are tools/legacy-names.sh's (its own gate, over skills/ as over everything)
+  # retired words are tools/retired.sh's (its own gate, over skills/ as over everything)
   # 2. flags: each `raea VERB ... --flag` in a code span or block, against the verb's flags in raea help --json
   touch "$tmp/flags"
   [ $stale_help = 1 ] || "$R" help --json | jq -r '.verbs[] | select(.own_parser | not) | "\(.verb)\t\([.flags[].flag] | join(" "))"' > "$tmp/flags"

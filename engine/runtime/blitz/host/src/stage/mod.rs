@@ -1,4 +1,4 @@
-//! The live stage (docs/handoff/feed.md, tools on play items): a game item's composition played live in the page, never
+//! The live stage: a game item's composition played live in the page, never
 //! a video. A thread of its own runs raea-runtime-react's live engine (live.rs: React -> ECS -> the bevy_ui page) at the
 //! composition's rate, pauses and steps it, and hands each painted frame (a texture on the shared device, which this
 //! app renders on: main.rs) to Bevy, where it's copied on the GPU into the stage's image. The page shows that image in

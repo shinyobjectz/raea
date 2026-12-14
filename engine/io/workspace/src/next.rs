@@ -1,4 +1,4 @@
-//! `raea goal next` (docs/skills.feature SK10): the two or three useful next steps for a project, read from its files: the
+//! `raea goal next`: the two or three useful next steps for a project, read from its files: the
 //! brief (what it still needs, from the raea CLI's brief doctor), the storyboard its modes want, its compositions, and
 //! from the project's record (docs/direction.feature DR3) its renders and their checks and what each found. A menu for
 //! the agent or the person to pick from; nothing runs.

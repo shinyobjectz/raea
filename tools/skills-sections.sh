@@ -1,5 +1,5 @@
 # Sourced by tools/skills.sh (its sections): the hand-written sections of the
-# skill and the craft guides that name their sources (`<!-- sources: PATH ... -->`), cochange()'s SK4 warning when a
+# skill and the craft guides that name their sources (`<!-- sources: PATH ... -->`), cochange()'s warning when a
 # change touches a section's sources and leaves the section alone (check runs it), and stale(), every such section by
 # how many commits to its sources it has missed (`tools/skills.sh stale`). Reads SK and texts() from skills.sh.
 
@@ -14,7 +14,7 @@ sections() {
   done
 }
 
-# a change to a section's sources that leaves the section alone (SK4): a warning, answered in the landing message
+# a change to a section's sources that leaves the section alone: a warning, answered in the landing message
 cochange() {
   local changed
   if [ -n "${SKILLS_CHANGED:-}" ]; then changed=$SKILLS_CHANGED

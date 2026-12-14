@@ -34,7 +34,7 @@ export async function record(at: string, keys = "", seconds: number | "end" = "e
   return log
 }
 
-/** A game's first check (docs/handoff/feed.md, games): it plays live offscreen for a few seconds with raea's own keys
+/** A game's first check: it plays live offscreen for a few seconds with raea's own keys
  *  (up, down, nothing), silent, its input logged. Throws raea's refusal, or when no frame was stepped. */
 export async function playLive(at: string, seconds = 3): Promise<{ log: string; stepped: number }> {
   const tsx = resolve(at)

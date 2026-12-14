@@ -66,6 +66,7 @@ RAEA_LIGHT=solari\b	RAEA_GI=1 (the traced preset) or RAEA_LIGHT=pathtracer (the 
 RAEA_SOLARI_[A-Z_]+	nothing: Solari is gone; the traced preset is raea GI (<Camera3d traced>, RAEA_GI_*), the reference <Pathtracer> (RAEA_LIGHT_SPP, RAEA_RT_*)
 SolariSettings\b	nothing: <SolariLighting> takes no props; it is <Camera3d traced>
 ["'`]raea/(animate|bevy3d|dev_tools|easing|glb|interpolate|matchmove|media|mix|overlay|paint|panel|pick|region|registry|screen|solid|song|splat|spring|timeline|words)["'`]	the prelude ("raea"), a Bevy-named module (raea/math, raea/animation, raea/audio, raea/video, raea/3d, raea/asset, raea/lint) or the file itself (@raea/PACKAGE/FILE, as sdk/tsconfig.base.json maps it)
+[Dd]ecision models?\b	check model (the model a check asks inside a run: Clef-Omni for picture and sound; docs/system/glossary.tsv)
 [Jj]ava[Ss]cript[Cc]ore	V8, raea's one JS engine (docs/decisions/one-js-engine.md)
 [Qq]uick[Jj][Ss]	V8, raea's one JS engine (docs/decisions/one-js-engine.md)
 \b((apps|sdk)/playable|engine/bevy-plugins|engine/io/provenance)([^[:alnum:]_-]|$)	integrations/playable (crates/playable, sdk); engine/runtime/bevy-plugins; nothing for provenance (no export is signed until Adobe approves raea's signing)
@@ -85,6 +86,7 @@ check( [^ `]+)* --(taste|things)\b	raea check (no model grades taste; 3D is chec
 check( [^ `]+)? --quick\b	render, then raea check OUT.mp4 (nothing runs after a save)
 craft/story/sample\.md	craft/story/write.md
 docs/(fingerprint\.(md|feature)|manual/fingerprint)\b	docs/review.feature R7 (a note's marks), docs/check.feature (the one check); the rest was deleted 12-13
+docs/skills\.feature	nothing: no spec owns raea's skills (its citations went 12-13); skills/raea/SKILL.md and tools/skills.sh say how they are built
 engine/runtime/(cut|goal)-plan	sdk/goal/src/packs/ (cut.ts, goal.ts)
 fingerprint (serve|stop)\b	nothing: raea fingerprint, the taste heads over the index's rows, was deleted 12-13 (docs/check.feature); a person's notes are raea check's notes source
 fingerprint reembed\b	nothing: raea fingerprint, the taste heads over the index's rows, was deleted 12-13 (docs/check.feature); a person's notes are raea check's notes source
@@ -94,11 +96,12 @@ fingerprint-things/src/(things|geometry)\.rs	nothing: raea fingerprint, the tast
 io/clef/src/(client|media|route|cache)\b	engine/systems/fingerprint/src/critic.rs, the one part kept (the critic `fingerprint read` asks)
 io/clef/src/(client|media|route|cache)\b	nothing: the critic `raea fingerprint read` asked went with it, 12-13
 judge\((story|s|launch|flat|w), 	checkStory(story, telling, lenses) (raea/story: the one check, one name)
+legacy[-_ ]names?\b	retired: tools/retired.sh is the gate, docs/system/retired.tsv the patterns it refuses and docs/system/retired.skip.tsv the files it skips (the 12-13 move gave the gate and its lists the glossary's one word)
 make-checks	goal-checks (raea cloud: the brief's goals checked at every stop)
 make: (cut|scene|kit|shot|goal)\(	goal: cut(...), rules(...) (brief.ts's `goal`)
 make\.feature	docs/goal.feature
 naming-check\.ts	raea/goal's naming pack
-plan\.org	brief.ts's `plan` (raea goal tasks; docs/plan.feature, MK40, MK44)
+plan\.org	brief.ts's `plan` (raea goal tasks; docs/plan.feature, MK40, MK44); skills/raea/reference/files.md lists .raea/plan.org.was, the file the one move keeps	skills/raea/reference/files.md
 plan\.ts beside (its|the) brief	brief.ts's `plan` (raea goal tasks; MK44)
 raea (clothes|motion|solid|wear|splat|physics|bake|sao|tokensynth|sounds|component)( |`|$)	raea make clothes, motion, solid... (MK45: the asset tools are under make)
 raea (media )?shots\b	nothing: raea shots drew WPT reftest pages for the UI parity suite, gone with it (12-13); raea render PAGE.html -o OUT.png draws a page
@@ -124,7 +127,7 @@ raea notes check\b	raea check [EDIT.tsx] --only notes (raea check's notes source
 raea rune\b	raea app check APP.tsx (the web target, Blitz on Bevy)
 raea scene (lint|explain|faults|light|stage|lod)\b	raea check EDIT.tsx (raea check's scene source: scene.contact, scene.stage, scene.lod, scene.light, scene.clearance, scene.faults, scene.motion; --world for its facts; --real KEY / --fine KEY for a verdict; tools/bench/notice for training)
 raea sound check	raea check: its sound pack
-raea transcribe\b	raea words
+raea transcribe\b	raea words; a raea cloud box keeps `raea transcribe` as an alias of its own `raea words`, where sdk/cloud/image/raea.sh and sdk/cloud/server/words.ts say why	sdk/cloud/image/raea.sh sdk/cloud/server/words.ts
 raea words check	raea check: its words pack holds an export to CUT.lines.txt
 raea world\b	raea check EDIT.tsx --world (a composition's frames as facts: --frames N|A-B|A,B, --find JSON, --json)
 raea-runtime-(cut|goal)-plan	sdk/goal (raea/goal)
@@ -144,8 +147,8 @@ story\.judge\b|storyJudge\b|openrouter_judge2?\b	story.rank (a blind ranking in 
 story\.write\b|storyWrite\b	story.extract reads a draft back (docs/story.md: a script is drafted, not written in story data)
 system\.sh census --update\b	nothing: the census holds no numbers to update (it compares with the base commit; docs/system/map.md, "The census")
 text/org	text/typescript (a plan is plan.ts)
-tools/(gate\.sh|no-void\.sh|bench/tsc([^[:alnum:]_]|$))	tools/check (every gate a moon task): the names gate is tools/legacy-names.sh, the tsc ratchet tools/tsc.sh
+tools/(gate\.sh|no-void\.sh|bench/tsc([^[:alnum:]_]|$))	tools/check (every gate a moon task): the retired gate is tools/retired.sh, the tsc ratchet tools/tsc.sh
 tools/(linux-box|linux-check)\.sh|deploy/sprites/	nothing: the Linux probe Sprite and the Sprites org's scripts are gone (the boxes moved to Fly on 12-03); CI's engine (ubuntu-24.04) job checks Linux, sdk/cloud/deploy/fly/box.sh makes boxes
 tools/bench/(scoreboard\.sh|ci/record\.jq|solids/proto)	nothing: lightspeed's scoreboard went with its harnesses (12-13), and raea/render's solid.ts is the SDK's solids
-tools/names\.(sh|allow)|skills\.glossary\.md|RAEA_GLOSSARY\b	tools/legacy-names.sh, the one retired-names gate: docs/system/glossary.tsv says the word, tools/legacy-names.tsv refuses each pattern it retired
+tools/names\.(sh|allow)|skills\.glossary\.md|RAEA_GLOSSARY\b	tools/retired.sh, the one retired-names gate: docs/system/glossary.tsv says the word, docs/system/retired.tsv refuses each pattern it retired
 use_jsc\b	no engine flag: GodotJS builds V8 by default (integrations/godot/tools/build)

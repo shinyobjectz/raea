@@ -1,4 +1,4 @@
-// A game's critique (docs/handoff/feed.md, games): the game played live offscreen (headless, never a video in its place)
+// A game's critique: the game played live offscreen (headless, never a video in its place)
 // with a key script, its live frames read back; rules from the play and from its input log replayed frame for frame;
 // then clef on the live frames with the rubric's play questions. A rule failed or a clef "poor" is P1. The findings
 // take the video critique's shape (host/critique.ts), so the play item's test item and gate read them the same way.

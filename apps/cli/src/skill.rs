@@ -1,4 +1,4 @@
-//! `raea skill` and `raea skills install` (docs/skills.feature SK6): the agent skills this raea ships, version-matched.
+//! `raea skill` and `raea skills install`: the agent skills this raea ships, version-matched.
 //! An agent can hold a skill from an older or newer install than its `raea`; the copy's front matter names the version it
 //! came with (`version:`, stamped by tools/release.sh and by `skills install`), and when that differs from
 //! `raea --version` the agent reads `raea skill` instead.
@@ -6,7 +6,7 @@ use super::*;
 
 pub const USAGE: &str = "raea skill [NAME] [--reference cli|feed|files|sdk] | raea skills install --agent claude|codex|kimi|gemini|grokbot [--pin MOVE]... [--no-mcp] [--no-hooks]   (the agent skill this raea ships, for its version, which raea --version prints: an agent whose copy names another version reads this; install puts raea's skills where that agent reads skills, adds the blender and forma MCP servers unless --no-mcp, makes each --pin MOVE a /MOVE of its own, and adds raea's hooks to that agent unless --no-hooks (raea hook AGENT: media opened in the Mac's viewer goes to raea show, and the one check runs as a turn ends; nothing is checked after a save); a skill folder that's a link is left as it is; grokbot, the Grok Bot app, keeps its skills on its own computer, so its copy is staged on this Mac (RAEA_GROKBOT_HOME moves it) with the grokbot:// links that finish it in Grok Bot, and gets no hooks or MCP server)";
 
-/// `raea doctor [--fix] [DIR]` (SK10): what doesn't match this raea, an agent's skill reinstalled by --fix.
+/// `raea doctor [--fix] [DIR]`: what doesn't match this raea, an agent's skill reinstalled by --fix.
 pub fn doctor(args: &[String]) -> R<String> {
     let again = |agent: &str| install(&["install".into(), "--agent".into(), agent.into(), "--no-mcp".into()]);
     raea_app_workspace::doctor::doctor(args, &tools::agent_skills::agents(), &version(), &again)
@@ -106,18 +106,18 @@ pub fn install(args: &[String]) -> R<String> {
     }
     let old = to.join("raea-bevy"); // an older raea's copy (stamped `version:`), whose text is the raea skill's 3d.md now
     if std::fs::read_to_string(old.join("SKILL.md")).is_ok_and(|t| t.contains("\nversion: ")) && std::fs::remove_dir_all(&old).is_ok() { out += &format!("{}: removed, now raea's 3d.md\n", old.display()); }
-    // pinned moves (SK10): a skill per move, so an agent's /quieter loads the one guide
+    // pinned moves: a skill per move, so an agent's /quieter loads the one guide
     for (i, a) in args.iter().enumerate() {
         if a == "--pin" {
             let m = args.get(i + 1).ok_or("--pin takes a move: quieter, bolder, layout, adapt...")?;
             out += &tools::agent_mcp::pin(&to, m, &v)?;
         }
     }
-    // Grok Bot (SK13): no hooks or MCP server; its copy gets a preface and the links that finish it (agent_grokbot.rs)
+    // Grok Bot: no hooks or MCP server; its copy gets a preface and the links that finish it (agent_grokbot.rs)
     if agent == "grokbot" { return tools::agent_grokbot::stage(&to, out); }
-    // every agent's hooks (A5d, SK10), in its own config: --no-hooks leaves it alone
+    // every agent's hooks (A5d), in its own config: --no-hooks leaves it alone
     if !args.iter().any(|a| a == "--no-hooks") { out += &tools::agent_hooks::install(agent)?; }
-    // the MCP servers raea offers (SK11): blender, for a running Blender, and forma (FM6); --no-mcp leaves the agent's servers alone
+    // the MCP servers raea offers: blender, for a running Blender, and forma (FM6); --no-mcp leaves the agent's servers alone
     if !args.iter().any(|a| a == "--no-mcp") {
         out += &tools::agent_mcp::offer(agent)?;
         out += "\n";

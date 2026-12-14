@@ -1,7 +1,7 @@
 @spec
 Feature: raea cloud: a synced folder is pictured, understood, embedded and organized for the person
   Shane, 2026-11-24: "when i have a data sync, we should auto index/tag and relate them to the appropriate folders or
-  have an ai agent or our ask/decision model api if available otherwise use their subscription agent and tag or
+  have an ai agent or our [check model] api if available otherwise use their subscription agent and tag or
   auto-organize the assets or files or folders so we can help understand what purpose they are for and predict what
   they mean/do. also make sure we embed all the assets based on embedding type. this will mean if we have a client
   library, we want to relate a client based folder to that library, or if disorganized we go file by file."

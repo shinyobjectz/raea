@@ -1,5 +1,5 @@
-//! A picked element's prop changed on the play stage, written into the game's composition as its next version
-//! (docs/handoff/feed.md, tools on play items, step 4). The stage names an element by the component it was rendered
+//! A picked element's prop changed on the play stage, written into the game's composition as its next version.
+//! The stage names an element by the component it was rendered
 //! in and its kind (live play's `data-raea-owner`), so the file's element is found as the app's host finds a clip's
 //! <Audio> (apps/app/host/clips.ts): the elements of that kind inside that component that set the prop. The prop's
 //! value is written where it's written out: the literal itself (`height: 300`), or the top-level constant it names

@@ -1,4 +1,4 @@
-//! A model measured before a scene uses it, and fixed on the way in (docs/handoff/solids.md; the 11-06 research on
+//! A model measured before a scene uses it, and fixed on the way in (the 11-06 research on
 //! generated props). Generators and downloads hand over models at any scale, facing any way, with their origin
 //! anywhere, at a million triangles, with loose fragments and holes: every scene that took generated props had to fix
 //! the same things by hand. `check` measures them and says each in scene lint's shape (`found[]` of `{check, level,

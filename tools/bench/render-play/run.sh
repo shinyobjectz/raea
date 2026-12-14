@@ -1,5 +1,5 @@
 #!/bin/bash
-# Render = play (docs/handoff/blitz-bridge.md, done-when 3): each row of rows.tsv is played live offscreen with its
+# Render = play: each row of rows.tsv is played live offscreen with its
 # input, snapshotted at its moments, and the input the play logged (--input-log) is rendered at the same frames
 # (render --input); the two pictures are compared by SSIM. A row passes at 1.000000 on every frame, or, when rows.tsv
 # explains it, at >= 0.999. One line a row (PASS, EXPLAINED or FAIL, each frame's SSIM), then a tally; exits 1 on a FAIL.

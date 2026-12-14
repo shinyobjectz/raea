@@ -1,4 +1,4 @@
-//! `raea setup blender` and `raea blender run` (docs/skills.feature SK11). Blender is GPL, so raea never bundles it: it
+//! `raea setup blender` and `raea blender run`. Blender is GPL, so raea never bundles it: it
 //! finds the person's Blender, or downloads the current LTS from blender.org into ~/.raea/tools/blender, and runs it as
 //! its own program. The setup also installs two add-ons into that Blender: raea's own (integrations/blender/sdk/python/raea_blender),
 //! so a TypeScript script drives the Blender the person has open (RAEA_BLENDER=live; integrations/blender/specs/blender.feature BL28), and

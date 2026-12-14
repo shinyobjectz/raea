@@ -1,4 +1,4 @@
-// What a listen item's render played, as tracks (docs/handoff/feed.md, Next: tools on listen items): the render's
+// What a listen item's render played, as tracks: the render's
 // manifest (NAME.render.json, `raea render --manifest`) lists what was heard, and the host groups it for the listen
 // view: a track per Music part with its notes, a track per bus for the clips played into it, and the lines said.
 import { existsSync, readFileSync } from "node:fs"

@@ -1,5 +1,5 @@
 //! What an agent writes for raea, as Rust types: a project's brief, a script (storyboard or screenplay), a person's
-//! taste and an object's parts. The agent writes them as TypeScript modules (docs/handoff/authoring.md); `raea run`
+//! taste and an object's parts. The agent writes them as TypeScript modules; `raea run`
 //! evaluates one, and its default export arrives here as JSON. The TypeScript declarations are generated from these
 //! types (`declarations`), so what tsc checks is exactly what this module reads.
 

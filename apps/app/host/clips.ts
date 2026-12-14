@@ -1,5 +1,5 @@
-// A listen item's clips moved, trimmed or re-gained on its tracks, written back into the composition (docs/handoff/
-// feed.md, Next: tools on listen items, step 3). The manifest keys a clip by its element, which the TSX doesn't name,
+// A listen item's clips moved, trimmed or re-gained on its tracks, written back into the composition.
+// The manifest keys a clip by its element, which the TSX doesn't name,
 // so the host finds its <Audio> by what it plays: a sao() sound by its prompt, a file by its name. A clip moved is its
 // own <Sequence>'s `from` moved (an <Audio> alone in a Sequence), or the <Audio> put in one; its start trimmed is its
 // startFrom; its length is that Sequence's durationInFrames; its gain is its gainDb (a volume becomes one); a sao()

@@ -1,4 +1,4 @@
-// raea/brief: what an agent writes for raea as data (docs/handoff/authoring.md, docs/projects.feature PJ0). A spec is a
+// raea/brief: what an agent writes for raea as data (docs/projects.feature PJ0). A spec is a
 // module whose default export is one of these values; it renders nothing and imports nothing that renders.
 //
 //   // brief.ts

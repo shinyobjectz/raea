@@ -108,7 +108,7 @@ export function clipSeconds(v: View, fps: number): number | null {
 
 // ---- questions ------------------------------------------------------------------------------------------------------
 export type Scope = "render" | "hook" | "sheet" | "session" | "moment" | "page" | "turntable";
-/** What calibration measured (checks.rs calibrate()): separation on examples people marked and the cut it chose. */
+/** What calibration measured, kept on the check: separation on examples people marked and the cut it chose (nothing in raea computes it now). */
 export interface Calibration { auc: number; cut: number; n: number; marked: string }
 /** A check warns only once calibration has measured it; until then it's advisory and only recorded. */
 type Standing = { status?: "advisory"; calibration?: null } | { status: "warn"; calibration: Calibration };

@@ -1,10 +1,9 @@
-Feature: one check (12-04, Shane: "fix how every agent checks its work ... removing ask and judge completely and all
-  that exists is check as the overarching method")
+Feature: one check (12-04, Shane: "fix how every agent checks its work ... all that exists is check as the overarching
+  method")
 
-  Round 26's agents met about nine ways to check their work (the check, seen and judge verbs under raea goal, raea ask, raea
-  check's taste, the old frames command, a lines.txt words check, raea cloud's stop critic and run eval, and the render and
-  publish tools' own copies), two of them broken on the boxes, and 183 findings on 10 cuts of which about 10 were real
-  faults. Every agent, on raea cloud, in the desktop app or with the raea skill, now has one: `raea check`.
+  Round 26's agents met about nine ways to check their work (CK8 names them), two of them broken on the boxes, and 183
+  findings on 10 cuts of which about 10 were real faults. Every agent, on raea cloud, in the desktop app or with the
+  raea skill, now has one: `raea check`.
 
   Rule: every rule lives in one of three places, or nowhere (12-04, Shane)
     Built in: a component or an SDK default that can't produce the fault (captions from the words file, in the safe area;
@@ -15,16 +14,14 @@ Feature: one check (12-04, Shane: "fix how every agent checks its work ... remov
     Context the agent retrieves while it makes the work: craft and taste (how captions read, pacing, a hook, a brand's
       look, the person's past notes) live in the skill, the guides and memory. Nothing grades the work against them.
     A rule that fits none of these isn't a rule: no ritual (the agent saying it looked: `seen`) and no model's opinion
-      of the work (taste, a critic, a judge, an ask).
+      of the work (a taste score, or a model asked whether it is good).
 
   Scenario: CK0 one verb
     Given any project
     When an agent or a person runs `raea check [FILE...] [--at edit|render|publish|done]`
     Then it runs every rule the project's goal holds at that moment, and nothing else checks the work
     And the check under `raea goal`, its old name, still runs as `raea check`, for boxes and tools on an older raea
-    And `raea ask`, `raea goal judge`, `raea judge` and `raea goal seen` are gone: raea says so, and names `raea check`
-    And so is `raea fingerprint`, every verb of it (deleted 12-13: heads over encoders that scored the work against a
-      person's taste; their notes are the notes source's)
+    And the verbs it replaced are refused with where they went (CK8)
 
   Scenario: CK1 run once, after the render
     Given a render that wrote OUT.mp4 (on this machine, or on raea cloud's farm and checked by the box that sent it)
@@ -48,8 +45,8 @@ Feature: one check (12-04, Shane: "fix how every agent checks its work ... remov
     Then captions, placement and size read the texts raea drew from it, never by reading the frames
     And text in the source footage (a sign, a phone's screen) is never counted as the edit's
 
-  Scenario: CK4 no critic, no ritual in the loop
-    Then no check asks a model to judge the work, and no check waits for the agent to say it looked
+  Scenario: CK4 no model's opinion, no ritual in the loop
+    Then no check asks a model what it thinks of the work, and no check waits for the agent to say it looked
     And a check that can't run on a machine (Mac, Linux, Windows, a raea cloud box) is removed, not left waiting
 
   Scenario: CK5 a brief that can't break the check
@@ -59,8 +56,7 @@ Feature: one check (12-04, Shane: "fix how every agent checks its work ... remov
 
   Scenario: CK6 one set of instructions
     Then raea's skill, its guides, `raea help`, the AGENTS.md raea writes, raea cloud's method, workflows and skills, and
-      the desktop app all name `raea check` as the one way to check, and none names ask, judge, seen, frames check or a
-      lines.txt words check
+      the desktop app all name `raea check` as the one way to check, and none names a way CK8 lists as gone
 
   Scenario: CK7 one orchestrator, its sources, one record
     Given `raea check` on any target
@@ -70,9 +66,22 @@ Feature: one check (12-04, Shane: "fix how every agent checks its work ... remov
       the folder with .raea/project, else the one with brief.ts, and the check says where (or that none is kept)
     And one fault that two sources measure is one finding: a rendered cut's clipped title is the render's
       (`render.clipped`), not a floor one and a render one
-    And raea cloud's farm measures a cut's floor with `raea check-source floor`, and `raea floor` is refused with where it went
+    And raea cloud's farm measures a cut's floor with `raea check-source floor`
     And `raea check EDIT.tsx|NAME.story.ts` runs the world source (`world.ID`: taste lines, the notes' asks, a project's
       .ts checks) and then the newest render's file sources; `--only ID` takes a rule's id bare or as `world.ID`
     And the record source sets each entry against the one before of its kind (record::compare), so `raea check --json`
       marks each finding new or carried since which entry and lists what was fixed (`--since ENTRY`, `--open`,
-      `--about NAME`); `raea findings`, which read the record back apart from the check, is refused with where it went
+      `--about NAME`)
+
+  @history
+  Scenario: CK8 the ways it replaced, refused with where they went
+    Given the nine ways round 26's agents met: the check, seen and judge verbs under raea goal, raea ask, raea check's
+      taste, the old frames command, a lines.txt words check, raea cloud's stop critic and run eval, and the render and
+      publish tools' own copies
+    Then `raea ask`, `raea goal judge`, `raea judge` and `raea goal seen` are gone: raea says so, and names `raea check`
+      (apps/cli/src/goal.rs gone())
+    And so is `raea fingerprint`, every verb of it (deleted 12-13: heads over encoders that scored the work against a
+      person's taste; their notes are the notes source's)
+    And `raea floor` (the floor source's old verb) and `raea findings` (which read the record back apart from the
+      check) are refused with where they went
+    And no instruction names ask, judge, seen, frames check or a lines.txt words check

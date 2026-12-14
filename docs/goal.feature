@@ -5,19 +5,18 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
   planning, executing, checking etc." And on the measuring verbs: "top level. because ultimately things like
   workflows would have and build out multiple goals and they must be achieved and planned for accordingly." And:
   "goals can be structured in a workflow, or a plan or brief designed as one step that attributes to a certain part of
-  a workflow." This file was docs/make.feature until then (MK45).
+  a workflow." This file took over the make spec then (MK45).
 
   Shane, 2026-11-23, after a deep dive into apekshik's AnyScene, AnyKit and AnyShot (github.com/apekshik, MIT): "lets
   take all three learn form them and adopt that review loop internally wholesale. i think this is ley for us. all 11
   points seem relevant to adopt or itnegrate intoexisting systems, or converting into a typescript planning and review
-  sdk as part of it". Decided the same day: the contract goes on brief.ts; the gate uses `raea ask`; internal and cloud
-  are built together. Plan: ~/.claude/plans/dreamy-floating-dijkstra-of-771a18a0-2207-4b03-80e7-ddbec117bc80.md.
+  sdk as part of it". Decided the same day: the contract goes on brief.ts; internal and cloud are built together. Plan: ~/.claude/plans/dreamy-floating-dijkstra-of-771a18a0-2207-4b03-80e7-ddbec117bc80.md.
 
   What the three repos showed (their builder/CRAFT.md and agent/KIT.md say it outright): the quality came from a loop,
   not a model or a setting. Render it and look; name the problem precisely; fix it in a script so a rebuild keeps it;
   check the fix from a view that shows it (a camera 30 cm off the floor shows a floating chair a wide shot hides); get
-  an independent critic, because the builder stops seeing its own flaws. And a Stop hook that won't let the agent end
-  until every deliverable exists and the critic passes, with a cap and a stall rule so it can't loop forever.
+  an independent reviewer, because the builder stops seeing its own flaws. And a Stop hook that won't let the agent end
+  until every deliverable exists and the review passes, with a cap and a stall rule so it can't loop forever.
 
   The model this file sets:
     1. One loop, three kinds of job: a scene (a dressed, lit place from references or a brief), a kit (a set of props
@@ -27,9 +26,8 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
        reference or was invented; every dial its value, where the value came from, and what it meant here.
     3. Done is decided in code (`raea check`), never by the agent saying so, and enforced where the agent stops:
        the Stop hook of every agent raea installs hooks for, locally and on raea cloud.
-    4. Three tiers of gate, each gating once it has earned it: measured checks always; `raea ask` questions one by one,
-       once each is calibrated on the person's labels; a fresh critic's fixes always (fixed or answered), its score
-       once `raea judge calibrate` agrees with the person's eye.
+    4. Measured checks only: raea check's packs and the project's own checks. No model's opinion of the work holds
+       it (check.feature CK4, which ended the three tiers MK4-MK6 set).
     5. Every job ends with its notes, including what the skill got wrong for it, so the next job starts from them.
     6. Every object is planned at a level of detail, by how large it is meant to be seen, and every render says
        when a shot shows one closer than that (MK21-MK24).
@@ -37,10 +35,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
   Background:
     Given raea's scene loop as advice (skills/raea/3d/scenes.md, from the 11-06 research): brief, routing,
       build big to small, `raea render --review` (hero, front, right, top, iso and low cameras in colour and clay;
-      engine/core/scene/src/review), `raea judge` (frozen rubric; clef, kimi or claude; pass, done, stall in code; apps/judge),
-      `raea scene lint` (raea_sys_faults::contact) and `raea gen check`
-    And `raea ask` (gone since, docs/check.feature CK4): typed clef questions with a ledger that calibrates each question
-      on labels
+      engine/core/scene/src/review), and raea check's scene source (raea_sys_faults::contact) and mesh source
     And the raea plugin's hooks (skills/hooks/hooks.json -> `raea hook claude`, engine/runtime/check hook.rs), whose Stop
       branch already blocks a turn's end to hand over what the person sent from the app
     And the project's record (.raea/record/, engine/core/facts record.rs): what each render and check found, and when
@@ -52,7 +47,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
     Scenario: MK0. The contract: `make` on brief.ts
       Given a brief.ts whose default export has `goal: kit({...})`, `scene({...})` or `shot({...})` (raea/brief)
       Then engine/core/facts/src/brief reads it as `Make`: its kind, references, style (one paragraph: era, palette, materials, wear and
-        one fictional maker), dials, objects, shots, deliverables and a round cap (8 by default)
+        one fictional maker), dials, objects, shots and deliverables (a `rounds` still parses, read by nothing)
       And each object has an id, a label, one size (`h`, `dims` [w, d, h] or `max` for things that lie flat), a route
         (solid, rule, gen, library, picture), a prompt, `source` (reference or invented), a `crop` in reference 0, a
         place (x, y, z, rot) for a scene, the generator it was picked from and why, and the fixes made by script
@@ -74,11 +69,8 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
         | shot  | shots/<name>.png or shots/<name>.mp4 per shot                                                            |
       And NOTES.md beside the brief, with a "What the skill got wrong" section
       And each gate's state: the record's last render or check of every composition the plan names is newer than the
-        file and found no error; the critic has judged a round newer than the newest deliverable; each blocking defect
-        of that round is fixed (the round passed) or answered in NOTES.md by its id
-      And the judge's rounds, passes in a row and stall, read from review/judge.log.jsonl as `raea judge` keeps them
-      And `done` is true when nothing is missing and every gate is clear, and also when the job is capped (its rounds
-        reached the cap) or stalled; a capped or stalled job is delivered short, with what's missing listed
+        file and found no error
+      And `done` is true when nothing is missing and every gate is clear
 
     @needs:MK1 @done
     Scenario: MK2. The Stop hook: the agent can't end a job that isn't done
@@ -89,15 +81,15 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
         says so), as PL7's keeper stops after asks that change nothing
       And a project without `make` is never blocked, and a brief that doesn't load blocks nothing (the hook says why)
 
-    @needs:MK2 @done
+    @needs:MK2 @done @history
     Scenario: MK3. Gates in plan.org (superseded by MK40: `--plan` is gone)
       Given the project's plan.org (docs/plan.feature)
       Then `raea check`'s report (review/goal.json) writes each gate as a check line under the job's task (sdk/task `setCheck`), so
         the person, the app and the cloud see the same list the hook holds the agent to
 
-  Rule: the three tiers of gate (MK4-MK6)
+  Rule: the three tiers of gate (MK4-MK6), ended by check.feature CK4
 
-    @needs:MK1 @done
+    @needs:MK1 @done @history
     Scenario: MK4. Defects as calibrated ask questions
       Given the judge's yes/no defects (apps/judge rubric.rs: floating, intersecting, blobby, stand_in, clones,
         flat_colour, plastic, ...) and the loop's own (a cohesion outlier on a reference sheet, a real brand, garbled
@@ -106,7 +98,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
       And it gates once `raea ask calibrate` passes it on the person's labels (16 problem, 16 clean, held-out AUC 0.8);
         until then its answer shows in the status as advice
 
-    @needs:MK1 @done
+    @needs:MK1 @done @history
     Scenario: MK5. A rubric per kind for the fresh critic
       Then `raea judge --kind scene|kit|shot` asks the kind's categories (scene: layout, props, screens and signage,
         materials, light, atmosphere, plausibility, composition; kit: cohesion, reference fidelity, brief, mesh,
@@ -114,7 +106,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
       And the critic is told the bar is a production base an artist then refines, judged at normal viewing distance,
         no points off for choices that differ from the reference, at most five fixes, most damaging first
 
-    @needs:MK5 @done
+    @needs:MK5 @done @history
     Scenario: MK6. The critic's score gates once it is calibrated
       Given `raea judge calibrate` reporting agreement with the person's eye for a kind
       Then that kind's jobs also need two fresh passes in a row to be done; before that, fixed-or-answered is enough
@@ -124,16 +116,16 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
     @done
     Scenario: MK7. Grounding at contact points
       Given a part whose box bottom isn't where it touches down (splayed feet, a handle, an origin offset)
-      Then `raea scene lint` casts rays down from its lowest vertices (its feet), ignoring itself, volumes and decals,
+      Then raea check's scene source (`raea check EDIT.tsx`, scene.contact) casts rays down from its lowest vertices (its feet), ignoring itself, volumes and decals,
         and reports `floats` (the gap, and a `{y, dy}` fix that settles it down) or `sunk` (a fix that raises it);
         a part whose feet reach nothing reads as mounted (a wall or ceiling holds it) or as a warning in the air, so
         signs, pendants and lamps on cords aren't errors; a stool whose box clips a table's edge rests by its feet
 
     @done
     Scenario: MK8. The clip check, for every level
-      Then `raea scene lint` (raea_sys_faults::contact) reports clips with their depth and the move that clears them
+      Then raea check's scene source (scene.contact, raea_sys_faults::contact) reports clips with their depth and the move that clears them
         (`{part, axis, by}`), and faces z-fighting: two parts' faces in one plane over each other (an error from
-        1 cm², a warning under), and doubled faces inside one model (a warning), on every lint, no flag needed
+        1 cm², a warning under), and doubled faces inside one model (a warning), on every check, no flag needed
 
     @done
     Scenario: MK9. Re-drop after every move
@@ -159,7 +151,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
 
     @needs:MK11 @done
     Scenario: MK12. Prep and LOD
-      Then `raea make prep` fits each pick with `raea gen check -o` (front +z, real metres, bottom-centre) and writes a
+      Then `raea make prep` fits each pick with `raea check MODEL.glb --fit FIXED.glb` (front +z, real metres, bottom-centre) and writes a
         quarter-triangle ID_lod1.glb (blender/decimate.py), each with its .glb.json saying how it was made
 
     @needs:MK12 @done
@@ -184,7 +176,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
 
     @needs:MK14 @done
     Scenario: MK16. Clearance on every frame
-      Then `raea scene stage --clearance 0.45` finds every run of frames where the camera is nearer a solid than that
+      Then `raea check EDIT.tsx --only scene.clearance --clearance 0.45` finds every run of frames where the camera is nearer a solid than that
         (a box first, a model's triangles when its box comes close; inside a part said so), leaving out volumes,
         particles, decals, see-through parts (glass) and anything under 5 cm
 
@@ -192,8 +184,8 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
     Scenario: MK17. Shots from words and from a floor plan
       Then the shot-language guide (bevy/shots) maps a crew's words to moves (push in, truck, reveal, rack focus,
         walkthrough at 0.4-0.6 m/s and 1.5-1.7 m); a path drawn on `raea make blockout`'s floor plan (its metres, x right,
-        z away from the entrance) is `walkPath(points)`: an even walking pace at eye height, corners rounded (the grade presets
-        gradeLook() offered went 12-13: no predefined looks)
+        z away from the entrance) is `walkPath(points)`: an even walking pace at eye height, corners rounded (no grade presets: no
+        predefined looks)
 
   Rule: the plan, drawn (MK18)
 
@@ -219,7 +211,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
       And a part's plan is its own `lod` (Mesh3d, Model, and every part inside an Entity with a transform or a Group
         that has one), else the `lod` of the plan's object of its name
       When a frame shows a planned part at a finer level than its plan (raea_sys_faults::lod_plan)
-      Then the render's end checks and `raea scene stage` say `lod-closer`: the part, its plan,
+      Then the render's end checks and `raea check EDIT.tsx` (scene.lod) say `lod-closer`: the part, its plan,
         the level it is seen at, how much of the frame it spans at its largest and on which frame, how many frames it
         is closer on, and the fix (build it for that level and plan it there, or keep the camera off it)
       And one level finer is a warning, two or more an error, which fails the render as any error does
@@ -235,8 +227,8 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
         name and its `lod`, so the blockout is held to the plan it draws
 
     @needs:MK21 @done
-    Scenario: MK23. `raea scene lod`: every part's plan beside what the frames show
-      When `raea scene lod EDIT.tsx [--from N] [--to N] [--json]` steps the frames without drawing
+    Scenario: MK23. scene.lod: every part's plan beside what the frames show
+      When `raea check EDIT.tsx --only scene.lod [--frames A-B] [--json]` steps the frames without drawing
       Then it lists every part: its planned level, the finest level a frame shows it at, how much of the frame it
         spans there, on which frame, and how many frames it is in; parts seen closer than planned first (the widest
         gap on top), then the rest of the planned, then the parts with no plan by how large they get
@@ -291,9 +283,9 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
       And its words must be heard after its last change (FILE.words.json, `raea words`), and in them or its render's
         text (FILE.render.json): every `say` phrase ("say"), no `never` phrase, with the second it's heard ("never"),
         and the CTA in its last `within` seconds, 85% of its words in order ("cta")
-      And its frames check must have run after its last change (FILE.frames-check.json, `raea frames check`) with no
-        error: no face cut by the frame or a seam, no text under the size floor ("frames")
-      And the cut job has no critic tier yet: the person's review is its critic
+      And the frames pack, over its frames as the scene reader saw them after its last change (FILE.scene.json), finds
+        no error: no face cut by the frame or a seam, no text under the size floor ("frames")
+      And past the packs, the person's review is the cut's
 
   Rule: any goal, held to rules (MK28-MK29)
     Shane, 11-26, asking whether raea make is just a version of /goal: "when we use these things, they should just
@@ -312,17 +304,15 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
         file that must exist: a deliverable) or `says` (words that must be true of the work)
       And `doctor` names what it lacks: no goal, no rules, an id that isn't [a-z0-9_] or is listed twice, a rule with
         none or more than one of run, file and says, a timeout with no run
-      And a goal job needs no NOTES.md "What the skill got wrong" section (no skill made it) and has no render critic
+      And a goal job needs no NOTES.md "What the skill got wrong" section (no skill made it)
 
     @needs:MK28
-    Scenario: MK29. Held by a command's exit and a fresh critic, never the agent's word
+    Scenario: MK29. Held by a command's exit, never the agent's word
       Given a goal job
       Then `raea check` runs every `run` rule at every status, the Stop hook's included, and holds the job on one
         that fails or outlives its timeout, with its exit code and last line ("run")
-      And a `says` rule is clear only when review/judge/NAME.json, written by `raea goal judge [DIR] [--by claude|kimi|clef]`
-        (a fresh session that may only read: Read, Grep and Glob), found it true at a time no earlier than the work's
-        newest file, the job's own review/, .raea/, NOTES.md, .git and node_modules left out, compared at whole seconds
-        ("says")
+      And a `says` rule is checked by nothing: the check's doctor says so and asks for a `run` or a `file` rule, or
+        leaves the words to the person's review (check.feature CK4)
       And `file` rules are its deliverables, listed under missing
       And raea.app's /goal is this job: it writes the rules first, and only the status ends the loop
 
@@ -333,8 +323,8 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
       Then raea cloud has "Scene from references" (plan, spend, first cut, deliver), "Kit from style" (reference
         sheet, spend, deliver) and "Shots of a scene" (framing, deliver) as skill templates (GET|POST
         /v1/skills/templates), each with a workflow whose agent steps are checked by a `raea check` line: run as
-        `raea check --at done --json` on the box in the project's folder, "says done" holding on its done and "raea make
-        status: critic, review/refs.png" on each named gate and file
+        `raea check --at done --json` on the box in the project's folder, "says done" holding on its done and on each
+        named gate and file
 
     @needs:MK19 @done
     Scenario: MK20. Retry-safe jobs and a live view
@@ -354,12 +344,8 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
     from one SDK the whole time"; "be sure to completely remove any skill/cli/context that would be now dead or
     misleading"; "delete anything that is now legacy".
 
-    What it replaces. Six rule systems said overlapping things in four places: `raea make status`'s gates in Rust
-    (cut-plan, goal-plan, apps/make status.rs), `raea check PROJECT`'s taste rules and project checks (apps/direction),
-    `raea notes check`'s asks (apps/direction notes/), `raea check VIDEO`'s floor (engine/runtime/check), the box's `raea words check`,
-    `raea frames check` and `raea sound check` (sdk/cloud/server), and raea cloud's own gates (make-checks.ts, the
-    naming and count checks, the publish gate) beside five method paragraphs in every project's first message. An
-    agent met each with its own command, report and wording, and the prose told it what the code didn't hold.
+    What it replaces: six rule systems that said overlapping things in four places, each with its own command, report
+    and wording, and the prose told an agent what the code didn't hold (MK41 names them).
 
     The model this rule sets:
       1. One rule type: raea/check's `check()`. A taste line's check, an ask's, raea's own packs and a project's own
@@ -397,7 +383,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
       And `packs` switches raea's packs by name (`{ surprise: true, place: false }`); a cut of footage has words,
         sound, frames, place, floor, stills, seen, naming, sizes, count, quotes, open, say, never, cta and shape on,
         surprise off; a rules goal has deliverables and stills on, and run and says wherever a goal has rules of
-        those; a scene, kit or shot has deliverables, record, critic, notes and stills on; a project with no `goal` is
+        those; a scene, kit or shot has deliverables, record, notes and stills on; a project with no `goal` is
         held to the floor: frames, floor, seen and stills
       And the presets are raea/goal's (sdk/goal, `@raea/goal`), and raea/brief hands them on, so a brief imports one
         module
@@ -448,34 +434,25 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
       And the box's offload.ts runs nothing of its own after a render: its words, frames and sound calls are gone
 
     @needs:MK32
-    Scenario: MK35. Publish: nothing made goes out that fails, or that no one looked at
+    Scenario: MK35. Publish: nothing made goes out that fails
       Given raea cloud's publish tool (apps/site/cloud harness/tools/video.ts) and a video the agent made (anything
         outside media/, which is what it was handed)
       When the agent publishes it
       Then the tool runs `raea check FILE --at publish` on the box and refuses on an error, quoting each finding
         with its fix, so a cut that fails can't reach a review
-      And the seen pack holds it until its contact sheet has been shown since its last render (FILE.seen.json: the
-        render's time and size, what the agent said it sees and would change, at least 80 characters), and the
-        surprise pack, when on, until it names its moment in seconds and what it is
-      And it holds a video until its design is judged too, on its frames at full size (FILE.looks/, six through the
-        cut, made by `raea goal seen FILE`): `--look "..."`, at least 80 characters on its type, captions, cards and
-        end beside a reference and what was changed, since a sheet's tiles show what happens and never how it looks
-        (12-01, Shane on client D: "why do components not look good. is it even proofing or reviewing the work?")
-      And on a Mac the same packs hold through `raea goal seen FILE` (the sheet, shown in the raea app with
-        `raea show`) and `raea goal seen FILE "WHAT I SEE AND WOULD CHANGE"`, which write FILE.seen.json; raea cloud's
-        publish tool writes it through the same command
+      And no ritual holds it: the seen and look waits, which held a video until the agent wrote what it saw, went
+        12-04 (check.feature CK4)
       And tools/video.ts keeps no check of its own, and its render tool publishes nothing
 
     @needs:MK32
     Scenario: MK36. Done: the Stop hook and raea cloud's stops
       Given the end of an agent's turn, or a raea cloud stop or delivery
-      Then the Stop hook and raea cloud (bot.ts makeIn, make-checks.ts) run `raea check --at done --json` and hold
-        on what it says, as they held on `raea make status` before (three blocks with the same list go through, MK2)
+      Then the Stop hook and raea cloud (bot.ts makeIn, goal-checks.ts) run `raea check --at done --json` and hold
+        on what it says (three blocks with the same list go through, MK2)
       And at a stop, before the work is finished, the contract must exist and quote the brief; at delivery every rule
-        must pass (make-checks.ts keeps only the mapping of review/goal.json onto raea cloud's checks)
-      And `raea make status` is gone
+        must pass (goal-checks.ts keeps only the mapping of review/goal.json onto raea cloud's checks)
 
-    @needs:MK30
+    @needs:MK30 @history
     Scenario: MK37. The box's checks are packs: words, sound, frames, place
       Given sdk/cloud/server's words.ts compare, sound.ts, frames.ts and place.ts (raea #267)
       Then they are packs in sdk/goal/src/packs/, with their tests (made-up takes; scene reads of three interview
@@ -484,7 +461,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
       And `raea frames place TAKE` is `raea make place TAKE`, and `raea words FILE` (a transcript, not a check) stays
       And `raea words check`, `raea frames check` and `raea sound check` are gone
 
-    @needs:MK30
+    @needs:MK30 @history
     Scenario: MK38. Rust's gates are packs: count, quotes, open, say, never, cta, shape, run, file, says
       Given engine/runtime/cut-plan's and engine/runtime/goal-plan's gates and their tests
       Then each is a pack in TypeScript with the same tests, and Rust keeps only what reads a brief's data
@@ -503,7 +480,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
       Then each is a pack: naming and sizes on for a cut, seen on for a cut, surprise off unless the brief turns it on
       And raea cloud's own copies of them are gone
 
-    @needs:MK31
+    @needs:MK31 @history
     Scenario: MK40. The plan in TypeScript, and raea cloud's queue as rows
       # Shane 11-29, asked whether raea cloud's stored plans move too: "Cloud too"; then "SQLite rows, no file".
       Given a project's plan.org (docs/plan.feature), its to-do list in the raea app, `raea make status --plan` (MK3) and
@@ -519,8 +496,13 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
       And sdk/task's Org reader and writer (org.ts), Org's names in the plan spec, the skill and the tools, the
         /plan.org and /plan.ts routes, raea cloud's plan serializer and MK3's `--plan` are gone
 
-    @needs:MK33 @needs:MK34 @needs:MK35 @needs:MK36 @needs:MK37 @needs:MK38 @needs:MK39 @needs:MK40
+    @needs:MK33 @needs:MK34 @needs:MK35 @needs:MK36 @needs:MK37 @needs:MK38 @needs:MK39 @needs:MK40 @history
     Scenario: MK41. What this made legacy is deleted, and nothing still points at it
+      # What it replaced: `raea make status`'s gates in Rust (cut-plan, goal-plan, apps/make status.rs), `raea check
+      # PROJECT`'s taste rules and project checks (apps/direction), `raea notes check`'s asks (apps/direction notes/),
+      # `raea check VIDEO`'s floor (engine/runtime/check), the box's `raea words check`, `raea frames check` and `raea
+      # sound check` (sdk/cloud/server), and raea cloud's own gates (make-checks.ts, the naming and count checks, the
+      # publish gate) beside five method paragraphs in every project's first message.
       Then these are gone, with no alias: `raea make status`, `raea notes check`, `raea words check`, `raea frames
         check`, `raea sound check`, `raea frames place`, `--plan`, plan.org, the hook's quick path, engine/runtime/cut-plan and
         engine/runtime/goal-plan, sdk/cloud/server's check code, raea cloud's make-checks logic, publish gate, naming and count
@@ -532,7 +514,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
       And `rg` over raea, raea-platform, raea-skills and raea-feed finds none of the gone names outside this file and
         the changelog: the skills (skills/raea), the guides (sdk/guides), the manual (docs/manual), the help text,
         soul.ts, AGENTS.md templates and the box's instructions name only `raea check` and its moments
-      And tools/legacy-names.sh is that search, run by CI's gates
+      And tools/retired.sh is that search, run by CI's gates
 
     @needs:MK41
     Scenario: MK42. Released, then client D re-cut on it
@@ -579,11 +561,11 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
       And `raea make` is making a finished asset: `make clothes`, `make motion`, `make solid`, `make wear`, `make splat`,
         `make physics`, `make bake`, `make sao`, `make tokensynth`, `make sounds`, `make component`, and a scene, kit
         or shot goal's steps (`make blockout|refs|gen|pick-sheet|pick|prep|kit|framing|lenschart|place`)
-      And the instruments stay top-level, shared by every goal: `check`, `world`, `ask`, `judge`, `findings`, `scene`,
-        `media`, `words`, `song`, `track`; they measure and never decide done
-      And an old name is refused with where it went (`raea make check` is gone, `raea check` is the one check; `raea
-        clothes` is now `raea make clothes`), never run under it; a name older than the release before is no verb at all
-      And docs/make.feature is this file, and the help, the manual, the guides and the skill teach only the new names
+      And the instruments stay top-level, shared by every goal: `check`, `media`, `words`, `song`, `track`; they measure
+        and never decide done
+      And a verb that moved is refused with where it went (apps/cli/src/goal.rs), never run under its old name; a name
+        older than the release before is no verb at all
+      And the help, the manual, the guides and the skill teach only the new names (tools/retired.sh holds them to it)
 
     @needs:MK31
     Scenario: MK46. Goals and workflows: one goal is one step
@@ -604,7 +586,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
     @done
     Scenario: MK47. No rule a project registers runs inside an agent's loop
       Given taste lines (the person's, the workspace's, the project's) and a person's signed asks
-      Then none runs inside an agent's loop: the taste pack is gone and `raea check --taste` is refused (apps/cli/src/goal.rs
+      Then none runs inside an agent's loop: the taste pack is gone and its flag is refused (apps/cli/src/goal.rs
         gone()), so the one check (check.feature) is the only check an agent's work meets
       And the story SDK's checks are a goal's `checks`, never a file of their own
 
@@ -614,9 +596,9 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
     # against (the original footage is lost and the one study with data is small; Mobbs et al., 2006, found the effect
     # in fMRI), Eisenstein's collision of shots, Murch's six reasons for a cut weighed emotion 51%, story 23%, rhythm
     # 10%, eye trace 7%, the screen's plane 5%, its 3D space 4%, given up from the bottom. Murch's weights are his
-    # judgment, not measurements: raea uses them as an order, never as a score. The story SDK says what a piece is
+    # own weighing, not measurements: raea uses them as an order, never as a score. The story SDK says what a piece is
     # about; these say what each cut does to it. Status 11-29: built in raea #269. 12-06: the montage pack and the beat
-    # critic are out (check.feature: one check, nothing grades an agent's plan); the craft stays in the guide.
+    # model are out (check.feature: one check, nothing grades an agent's plan); the craft stays in the guide.
 
     @done
     Scenario: MK48. A cut's beats are the agent's plan, in its notes, never brief.ts
@@ -626,10 +608,10 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
       And a brief.ts that still has `beats` is read as before (engine/core/facts/src/brief keeps the field) and nothing grades them
 
     @done
-    Scenario: MK49. No critic judges a cut's emotion or story
+    Scenario: MK49. No model scores a cut's emotion or story
       Given a cut
-      Then no model is asked whether it makes the viewer feel its beats: `raea goal judge` is gone (apps/cli/src/goal.rs
-        gone()), and emotion and story stay the editor's, from the guide, never a score
+      Then no model is asked whether it makes the viewer feel its beats (apps/cli/src/goal.rs gone() refuses the verbs
+        that did), and emotion and story stay the editor's, from the guide, never a score
 
     @done
     Scenario: MK50. No pack measures a cut against the agent's own plan

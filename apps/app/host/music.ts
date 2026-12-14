@@ -1,5 +1,5 @@
-// A listen item's notes edited on the piano roll, written back into the composition (docs/handoff/feed.md, Next:
-// tools on listen items, step 3). The render's manifest keys each note it played music:PART:pass:event:note
+// A listen item's notes edited on the piano roll, written back into the composition.
+// The render's manifest keys each note it played music:PART:pass:event:note
 // (raea/music), so a note moved on the roll is its Part's event `event` moved, in every pass of a loop; the
 // host finds that event in the TSX with the TypeScript compiler and rewrites its time, note, duration and velocity in
 // the composition's own notation ("0:1:0", "8n", "F2"). A Sequence's steps take a new pitch only (their times are

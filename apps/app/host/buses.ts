@@ -1,5 +1,5 @@
-// A listen item's buses turned up or down on its faders, written back into the composition (docs/handoff/feed.md,
-// Next: tools on listen items, step 3). A bus is a Channel of raea/tone (`Tone.buses.music`), and its level is
+// A listen item's buses turned up or down on its faders, written back into the composition.
+// A bus is a Channel of raea/tone (`Tone.buses.music`), and its level is
 // a top-level `Tone.buses.music.volume.value = -3;` in the file: the host reads those, sets the one it has, and adds a
 // line after the imports for a bus that has none (importing the tone module when the file doesn't).
 import ts from "typescript"

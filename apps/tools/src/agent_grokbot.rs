@@ -1,5 +1,5 @@
 //! Grok Bot (xAI's desktop agent, made by Anysphere: /Applications/Grok Bot.app, bundle com.anysphere.sand) as a
-//! `raea skills install --agent grokbot` target (docs/skills.feature SK13). Read from its app.asar, 1.1.0 (11-14):
+//! `raea skills install --agent grokbot` target. Read from its app.asar, 1.1.0 (11-14):
 //! Grok Bot keeps nothing on this Mac that raea could write. Its agent runs on a computer of its own in the cloud (its
 //! "box"), its skills are held there, and its MCP servers belong to the person's account (Settings → Integrations →
 //! Add a custom connector), a server's command running on that computer, not here. It has no hooks, no CLI and no ACP.

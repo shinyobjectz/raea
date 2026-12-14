@@ -1,4 +1,4 @@
-//! `raea hook [AGENT]` (docs/agents.feature A5d, A5e; docs/skills.feature SK10): one runner for every agent harness's
+//! `raea hook [AGENT]` (docs/agents.feature A5d, A5e): one runner for every agent harness's
 //! tool hooks, whichever harness runs the agent (Claude Code, Codex, Gemini CLI, Kimi Code; `raea skills install
 //! --agent A` adds them, and they hold inside the raea app too, which leaves each agent its own shell). Before a shell
 //! command: media opened in the Mac's viewer or a browser is stopped once while the raea app is installed, the reason

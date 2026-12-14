@@ -1,5 +1,5 @@
-// A listen item's lines reworded on its tracks, written back into the composition (docs/handoff/feed.md, Next: tools on
-// listen items, step 3). The manifest gives a line by what it says, so the host finds that text written out once in
+// A listen item's lines reworded on its tracks, written back into the composition.
+// The manifest gives a line by what it says, so the host finds that text written out once in
 // the file (a <Speech text="..."> or a line's `text: "..."`) and writes the new words in its place; the next render
 // says them anew (a line is made and cached by its text).
 import ts from "typescript"

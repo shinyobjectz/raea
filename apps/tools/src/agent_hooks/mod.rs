@@ -1,4 +1,4 @@
-//! The hooks `raea skills install` adds an agent (docs/agents.feature A5d, A5e; docs/skills.feature SK10), the same two
+//! The hooks `raea skills install` adds an agent (docs/agents.feature A5d, A5e), the same two
 //! for every harness, each written where and how that harness reads hooks: before a shell command, `raea hook AGENT`
 //! steers media opened in the Mac's viewer to `raea show`; after a file is saved, it checks nothing (a render checks its
 //! own output, docs/check.feature CK1) and only hands the session what the person sent from the raea app

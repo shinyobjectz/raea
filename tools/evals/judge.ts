@@ -45,7 +45,7 @@ import { hookAndGaps, type HookFinding } from "../../sdk/check/src/packs/hook.ts
 import { cutJudgeFn, cutPairFn, type CutJudgeOut, type CutPairOut } from "../../zoo/fns.ts";
 import { raea } from "../../zoo/ids.ts";
 import { call, FnError, textSender, type Called, type Fn } from "../../zoo/providers/fns.ts";
-import { logSpend, spentText, underCap } from "./spend.ts";
+import { beforeSpending, cloud, cloudFlags, logSpend } from "./spend.ts";
 
 type J = Record<string, any>;
 export type Word = { text: string; start: number; end: number };
@@ -145,8 +145,6 @@ export function prep(video: string, out: string, brief: string, references: stri
 
 /** what one answer may take: over it, raea cloud ends the agent and the call fails (fail fast, never a hang) */
 const BUDGET_S = 20 * 60;
-/** where a subscription judge is asked: raea cloud, a workspace's sign-ins, the key that may ask them */
-export const cloud = { api: "https://api.raea.cloud", workspace: "default", key: "" };
 
 /** A `send` for a subscription judge: the workspace's own sign-in of `provider`, asked on `model` (and `effort`, its
  *  thought level) by raea cloud as its agent on one of the workspace's boxes, the request's sheets sent with the
@@ -262,7 +260,7 @@ if (import.meta.main) {
   const free = rest.filter((x, i) => !x.startsWith("-") && !valued.has(rest[i - 1]));
   const textArg = (k: string, d: string) => { const v = flag(k, d); return v.startsWith("@") ? readFileSync(v.slice(1), "utf8").trim() : v; };
   const record = (row: J) => { const out = flag("--out"); if (out) appendFileSync(out, JSON.stringify(row) + "\n"); };
-  Object.assign(cloud, { api: flag("--api", cloud.api), workspace: flag("--workspace", cloud.workspace), key: textArg("--key", "") });
+  cloudFlags(rest);
   if (cmd === "prep") {
     const p = prep(free[0], flag("-o"), textArg("--brief", "(none)"), textArg("--refs", "(none)"), Number(flag("--every", "1.5")));
     console.log(`prep: ${p.video}, ${p.seconds.toFixed(1)} s, ${p.sheets.length} sheets, ${p.words.length} words, ${p.airgaps?.length ?? 0} air gaps -> ${flag("-o")}`);
@@ -272,7 +270,7 @@ if (import.meta.main) {
     const answered = new Set(out && existsSync(out) ? lines(out).filter((r) => r.kind === "rubric" && r.by === by && r.out).map((r) => name(r.pack)) : []);
     const todo = free.filter((d) => !answered.has(name(d)));
     judgeOf(by);
-    console.log(spentText(await underCap(cloud)));
+    await beforeSpending();
     let usd = 0, asked = 0;
     await Promise.all(Array.from({ length: Number(flag("--jobs", "1")) }, async () => {
       for (let dir = todo.shift(); dir; dir = todo.shift()) {
@@ -294,7 +292,7 @@ if (import.meta.main) {
   } else if (cmd === "pair") {
     const by = flag("--by");
     judgeOf(by);
-    console.log(spentText(await underCap(cloud)));
+    await beforeSpending();
     const r = await pair(free[0], free[1], by);
     logSpend(r.ab.usd + r.ba.usd, `evals ${cutPairFn.id} (${r.ab.model}), 1 pair`);
     record({ kind: "pair", a: free[0], b: free[1], by, model: r.ab.model, version: r.ab.version, rubric: cutJudgeFn.version, better: r.better, flip: r.flip, ab: r.ab.out, ba: r.ba.out });

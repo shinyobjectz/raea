@@ -5,10 +5,10 @@ import { storyExtractFn } from "../../zoo/fns.ts";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { agree, agreePicks, cloud, deadAir, ITEMS, JUDGES, RUBRIC, scoreRows, transcriptText } from "./judge.ts";
+import { agree, agreePicks, deadAir, ITEMS, JUDGES, RUBRIC, scoreRows, transcriptText } from "./judge.ts";
 import { loop, type Entry } from "./loop.ts";
 import { withSystem } from "./score.ts";
-import { MONTH_CAP_USD, underCap } from "./spend.ts";
+import { cloud, MONTH_CAP_USD, underCap } from "./spend.ts";
 
 const w = (text: string, start: number, end: number) => ({ text, start, end });
 
@@ -138,3 +138,33 @@ test("a batch starts under the month's cap: raea cloud's evals share plus the ho
     globalThis.fetch = real;
   }
 });
+
+test("every entry point refuses before it spends at or over the month's cap: spend.ts check, score.ts and optimize.py", async () => {
+  // a stubbed month (raea cloud's GET /v1/settings/models) and antsy (its account: $15.50 under evals)
+  const dir = mkdtempSync(path.join(tmpdir(), "evals-cap-")), seen: string[] = [];
+  let usd = 100;
+  const server = Bun.serve({ port: 0, fetch: (req) => {
+    seen.push(`${req.method} ${new URL(req.url).pathname} ${req.headers.get("authorization")} ${req.headers.get("x-raea-workspace")}`);
+    return Response.json({ month: { month: "2026-12", starts: "2026-12-01T00:00:00.000Z", evals: { usd, api_usd: null, calls: 3 } } });
+  } });
+  writeFileSync(path.join(dir, "antsy"), `#!/bin/sh\necho '{"rows":[{"for":"evals","usd":15.5},{"for":"other","usd":99}]}'\n`, { mode: 0o755 });
+  writeFileSync(path.join(dir, "key"), "k\n");
+  writeFileSync(path.join(dir, "rows.jsonl"), "");
+  const flags = ["--key", `@${dir}/key`, "--workspace", "ws", "--api", `http://127.0.0.1:${server.port}`];
+  const run = async (...cmd: string[]) => {
+    const p = Bun.spawn(["sh", "-c", 'PATH="$0:$PATH" exec "$@"', dir, ...cmd, ...flags], { cwd: path.join(import.meta.dir, "../.."), stdout: "pipe", stderr: "pipe" });
+    return { code: await p.exited, out: await new Response(p.stdout).text(), err: await new Response(p.stderr).text() };
+  };
+  const check = ["bun", "tools/evals/spend.ts", "check"], score = ["bun", "tools/evals/score.ts", "story.extract", "--rows", `${dir}/rows.jsonl`];
+  try {
+    expect(await run(...check)).toEqual({ code: 0, out: "", err: expect.stringContaining("evals 2026-12: $115.50 of the $120 cap") });
+    expect(seen).toEqual(["GET /v1/settings/models Bearer k ws"]);
+    expect(JSON.parse((await run(...score)).out).done).toBe(0);
+    usd = MONTH_CAP_USD - 15.5;
+    for (const cmd of [check, score, ["python3", "-I", "tools/evals/optimize.py", "compare", "story.extract", "--rows", dir, "--run-dir", `${dir}/out`]])
+      expect(await run(...cmd)).toEqual({ code: 1, out: "", err: expect.stringMatching(/\$120\.00 of the \$120 cap.*No batch starts/) });
+    expect(new Set(seen)).toEqual(new Set(["GET /v1/settings/models Bearer k ws"]));
+  } finally {
+    server.stop(true);
+  }
+}, 60_000);

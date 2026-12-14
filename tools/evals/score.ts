@@ -1,9 +1,10 @@
 // One function at one prompt over eval rows, offline: each row's input asked of the function (with a candidate prompt
 // in its own's place, GEPA's: tools/evals/optimize.py), each answer scored by the function's own metric, with feedback
-// a reflection model reads. Never a gate, never in a run. Each call's cost goes to antsy spend as the eval layer's
-// (spend.ts).
+// a reflection model reads. Never a gate, never in a run. Each call's cost goes to antsy spend as the eval layer's, and
+// no row is asked when the layer's month is at or over its cap (spend.ts: read with raea cloud's flags, --key needed).
 //
-//   bun tools/evals/score.ts FN [--rows ROWS.jsonl] [--split S] [--system CANDIDATE.txt] [--out SCORES.jsonl] [--cap 2] [--jobs 8]
+//   bun tools/evals/score.ts FN --key KEY|@FILE [--workspace WS] [--api URL] [--rows ROWS.jsonl] [--split S]
+//       [--system CANDIDATE.txt] [--out SCORES.jsonl] [--cap 2] [--jobs 8]
 //
 // ROWS.jsonl holds eval rows ({id, split, input, expect, attach?}, zoo/fns/<fn>/evals.jsonl's shape); without it, the
 // function's own eval set (zoo/fns/<fn>/evals.jsonl, read by apps/app/host/evals/fns.ts rows), --split S of it. A candidate replaces the
@@ -17,7 +18,7 @@ import { misses, rows as evalRows } from "../../apps/app/host/evals/fns.ts";
 import { feedbackOne, scoreOne } from "../../sdk/story/eval/extract.ts";
 import { ALL } from "../../zoo/fns.ts";
 import { call, FnError, type Fn } from "../../zoo/providers/fns.ts";
-import { logSpend } from "./spend.ts";
+import { beforeSpending, cloudFlags, logSpend } from "./spend.ts";
 
 type J = Record<string, any>;
 export type Row = { id: string; split?: string; input: J; expect: unknown; attach?: J[] };
@@ -74,6 +75,7 @@ if (import.meta.main) {
   const rows = (flag("--rows") ? readFileSync(flag("--rows"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as Row) : (evalRows(fnId) as Row[]))
     .filter((r) => !flag("--split") || r.split === flag("--split"));
   const system = flag("--system") ? readFileSync(flag("--system"), "utf8") : undefined;
+  await beforeSpending(cloudFlags(rest));
   const r = await score(fnId, rows, { system, cap: Number(flag("--cap", "2")), jobs: Number(flag("--jobs", "8")), out: flag("--out") || undefined });
   const last = { done: r.scored.length, version: r.version, mean: r.mean, usd: r.usd };
   if (flag("--out")) appendFileSync(flag("--out"), JSON.stringify(last) + "\n");

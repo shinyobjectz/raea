@@ -7,6 +7,7 @@ its reflection model the zoo key `raea/evals` (its `reflect` id) and its task mo
 candidate only when it beats the live prompt on held-out rows beyond noise; `judge.ts` holds the judges, an id of the
 zoo key `raea/evals` each (a subscription's, asked through raea cloud on a workspace's own sign-in, or OpenRouter's), which answer `cut.judge` (a finished cut, item by item of the rubric, the
 rubric's one copy being that function's answer fields; its `dead_air` is raea check's air-gap measure, never a judge's) and `cut.pair` (two cuts, asked in both orders), and measures
-their agreement with a person's notes and blind picks; `loop.ts` reads the loop's numbers from run records.
+their agreement with a person's notes and blind picks; `loop.ts` reads the loop's numbers from run records. `spend.ts`
+holds the layer's month cap, which score, GEPA and each judge batch check before they spend (`spend.ts check`).
 
 Each file's header gives its usage; the pull request that added them (#753) lists the CLI.

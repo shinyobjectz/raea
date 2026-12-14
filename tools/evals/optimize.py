@@ -2,10 +2,13 @@
 a run, never a gate. The task model is the function's own production model (its zoo/fns.tsv row): tools/evals/score.ts
 asks it and scores each answer by the function's metric, with feedback (Python never renders a prompt). The reflection
 model writes the candidate prompts: Codex CLI on its subscription, the zoo id raea/evals reflect (zoo/ids.tsv), at xhigh.
+Nothing is asked at or over the eval layer's month cap: `bun tools/evals/spend.ts check` runs before the first score and
+each GEPA step (score.ts checks again), with judge.ts's raea cloud flags, the key read once and passed on stdin.
 
-    uv run --with gepa==0.1.4 python tools/evals/optimize.py optimize FN --rows DIR --run-dir OUT [--train 60] [--val 30]
-        [--calls 400] [--cap 15]
-    uv run --with gepa==0.1.4 python tools/evals/optimize.py compare FN --rows DIR --run-dir OUT [--test 100] [--cap 10]
+    uv run --with gepa==0.1.4 python tools/evals/optimize.py optimize FN --rows DIR --run-dir OUT --key KEY|@FILE
+        [--train 60] [--val 30] [--calls 400] [--cap 15]
+    uv run --with gepa==0.1.4 python tools/evals/optimize.py compare FN --rows DIR --run-dir OUT --key KEY|@FILE
+        [--test 100] [--cap 10]
 
 DIR holds train.jsonl, val.jsonl and test.jsonl: eval rows ({id, input, expect}, zoo/fns/<fn>/evals.jsonl's shape), or
 story rows ({i, kind, prompt, answer}, sdk/story/eval/extract.ts rows). Train and val are apart (story rows split by
@@ -29,6 +32,8 @@ from zoo_fns import FNS  # noqa: E402
 
 REFLECT = IDS["raea/evals"]["openai_reflect"]
 BUDGET_S = 20 * 60
+# raea cloud's flags for spend.ts and score.ts, the key on their stdin (main sets both)
+CLOUD, KEY = [], ""
 
 
 def arg(k, d=None):
@@ -45,11 +50,16 @@ def rows(path):
     return out
 
 
+def under_cap():
+    """spend.ts check: False at or over the month's cap, or when the month can't be read (it says which)."""
+    return subprocess.run(["bun", str(ROOT / "tools/evals/spend.ts"), "check", *CLOUD], input=KEY, text=True, timeout=120).returncode == 0
+
+
 class Spend:
     usd = 0.0
 
     def __call__(self, _state):
-        return self.usd >= float(arg("--cap", "15"))
+        return self.usd >= float(arg("--cap", "15")) or not under_cap()
 
 
 SPEND = Spend()
@@ -59,11 +69,11 @@ def score(fn, batch, system=None, cap=5.0):
     """score.ts over the batch: one {id, score, feedback, out, parts} a row, in the batch's order."""
     with tempfile.TemporaryDirectory() as d:
         (Path(d) / "rows.jsonl").write_text("".join(json.dumps(r) + "\n" for r in batch))
-        cmd = ["bun", str(ROOT / "tools/evals/score.ts"), fn, "--rows", f"{d}/rows.jsonl", "--out", f"{d}/out.jsonl", "--cap", str(cap)]
+        cmd = ["bun", str(ROOT / "tools/evals/score.ts"), fn, "--rows", f"{d}/rows.jsonl", "--out", f"{d}/out.jsonl", "--cap", str(cap), *CLOUD]
         if system is not None:
             (Path(d) / "system.txt").write_text(system)
             cmd += ["--system", f"{d}/system.txt"]
-        p = subprocess.run(cmd, capture_output=True, text=True, timeout=BUDGET_S)
+        p = subprocess.run(cmd, input=KEY, capture_output=True, text=True, timeout=BUDGET_S)
         got = [json.loads(x) for x in (Path(d) / "out.jsonl").read_text().splitlines()] if (Path(d) / "out.jsonl").exists() else []
         if p.returncode != 0:
             raise RuntimeError(f"score.ts {fn}: {(p.stderr or p.stdout).strip().splitlines()[-1:]}")
@@ -153,5 +163,10 @@ if __name__ == "__main__":
     if fn not in FNS:
         sys.exit(f"gepa: {fn} isn't a zoo function")
     d, out = Path(arg("--rows")), Path(arg("--run-dir"))
+    key = arg("--key", "")
+    KEY = Path(key[1:]).read_text().strip() if key.startswith("@") else key
+    CLOUD = ["--key", "@/dev/stdin", *[x for k in ("--workspace", "--api") if arg(k) for x in (k, arg(k))]]
+    if not under_cap():
+        sys.exit(1)
     out.mkdir(parents=True, exist_ok=True)
     {"optimize": optimize, "compare": compare}[verb](fn, d, out)

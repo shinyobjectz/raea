@@ -256,9 +256,11 @@ for job in ("jk1", "jk2", "jk3"):
     shutil.copy(os.path.join(root, "one.png"), os.path.join(root, "jobs", job, "work", "logo.png"))
 lines.clear()
 g, c = Flat(root, name="T4"), Flat(root)
-o = {"gpus": 2, "cpus": 8, "keys": kept, "raea": "test"}
+o = {"gpus": 2, "cpus": 32, "keys": kept, "raea": "test"}
 assert fp.raea_render(["render", "a.tsx", "-o", "out/a.mp4"], {**o, "id": "jk1"}, os.path.join(root, "jobs", "jk1", "work"), log, g, {}, keyed, cpu_render=c) == 0, lines
 assert not g.calls and drawn(c) == 600 and frames_in("jk1") == 600, (g.calls, drawn(c), lines)
+# a 20 s cut goes out as 10 parts of FLAT_PART frames, not one per container the job may have (32)
+assert sum(x[0] == "run" for x in c.calls) == 10 and fp.FLAT_PART == 64, c.calls
 lines.clear()
 g, c = Flat(root, name="T4"), Flat(root)
 assert fp.raea_render(["render", "a.tsx", "-o", "out/a.mp4", "--manifest", "out/a.json"], {**o, "id": "jk2"}, os.path.join(root, "jobs", "jk2", "work"), log, g, {}, keyed, cpu_render=c) == 0, lines
@@ -393,9 +395,21 @@ ok("the bill: each container from its boot or the job's start to its last run, p
 b = fp.Bill()
 b.add({"task": "g", "kind": "T4", "boot": b.t0, "end": b.t0 + 15, "cores": 1.0})
 b.add({"task": "c1", "kind": "CPU", "boot": b.t0, "end": b.t0 + 95, "cores": 7.0})
-want = fp.prices.cost("T4", 2, 8, 20) + fp.prices.cost("CPU", 7.0, 8, 100)
-assert "1 GPU and 1 CPU containers up 120 s" in b.line() and abs(b.usd() - want) < 1e-9, (b.line(), want)
-ok("the bill prices a container with no GPU as one, and the cores a run kept busy above what it reserves")
+want = fp.prices.cost("T4", 2, 8, 15 + fp.BOOT + fp.SCALEDOWN) + fp.prices.cost("CPU", 7.0, 8, 95 + fp.BOOT + fp.PART_SCALEDOWN)
+assert f"1 GPU and 1 CPU containers up {20 + 95 + fp.BOOT + fp.PART_SCALEDOWN} s in all, {fp.SCALEDOWN + fp.PART_SCALEDOWN} s of it idle after their last run; at most 7.0 of 4 cores busy" in b.line() and abs(b.usd() - want) < 1e-9, (b.line(), want)
+ok("the bill prices a container with no GPU as one, the cores a run kept busy above what it reserves, and each one's idle time after its last run")
+# what Modal bills a 2D cut's parts: 32 containers, each 20 s of frames, at 4 cores and 8 GiB
+b = fp.Bill()
+[b.add({"task": f"p{i}", "kind": "CPU", "boot": b.t0, "end": b.t0 + 20}) for i in range(32)]
+assert abs(b.usd() - 32 * fp.prices.cost("CPU", 4, 8, 20 + fp.BOOT + fp.PART_SCALEDOWN)) < 1e-9 and fp.PART_SCALEDOWN <= 30, b.line()
+ok("a cut's 32 parts are billed their frames, boot and idle tail, and the tail is at most 30 s each")
+# and its coordinator, booted for it 2 s before the job began, with the 4 spare ones Modal keeps up beside it
+parts = b.usd()
+b.coordinator(boot=b.t0 - 2, began=b.t0 - 2, cpu=8, gib=8, idle=300, spare=4)
+up = b.coord[0]
+assert 300 + fp.BOOT < up < 300 + fp.BOOT + 5 and abs(b.usd() - parts - 5 * fp.prices.cost(fp.CPU, 8, 8, up)) < 1e-9, b.line()
+assert f"32 CPU containers up {32 * (20 + fp.BOOT + fp.PART_SCALEDOWN)} s in all, {32 * fp.PART_SCALEDOWN} s of it idle after their last run, and its coordinator and 4 spare ones up {up:.0f} s each" in b.line(), b.line()
+ok("the bill counts the job's coordinator and its spares, each up from its boot to its idle time's end")
 
 # a GPU run with no answer yet is said in the log, not waited on in silence; its answer still comes back
 class SlowCall:
@@ -582,9 +596,10 @@ ok("a job that fails at frame 0, at its first run or run whole ends its log with
 
 said = []
 os.makedirs(os.path.join(root, "jobs", "jr-ok", "work"), exist_ok=True)
-assert fp.dispatch(["render", "a.tsx", "-o", "out/a.mp4"], {"id": "jr-ok", "gpus": 1}, os.path.join(root, "jobs", "jr-ok", "work"), lambda t, err=False: said.append((t, err)), FakeGpu(root, 12), None, {}, run) == 0, said
-assert not any(err or "failed" in t for t, err in said) and "billed about" in said[-1][0], said
-ok("a job that renders says no failure, and its last line is its bill")
+coord = {"boot": time.time(), "began": time.time(), "cpu": 8, "gib": 8, "idle": 300, "spare": 4}
+assert fp.dispatch(["render", "a.tsx", "-o", "out/a.mp4"], {"id": "jr-ok", "gpus": 1, "coordinator": coord}, os.path.join(root, "jobs", "jr-ok", "work"), lambda t, err=False: said.append((t, err)), FakeGpu(root, 12), None, {}, run) == 0, said
+assert not any(err or "failed" in t for t, err in said) and "billed about" in said[-1][0] and "its coordinator and 4 spare ones up" in said[-1][0], said
+ok("a job that renders says no failure, and its last line is its bill, its coordinator's in it")
 
 # a CPU run that died of SIGILL goes back, the log naming its CPU in a note (Zen 3 dies on some hosts only: the farm's
 # own, never an error in the render's answer for the agent); one refused on a host lavapipe can't draw on (farm.py

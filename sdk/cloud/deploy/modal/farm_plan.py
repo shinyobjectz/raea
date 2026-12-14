@@ -115,7 +115,11 @@ CPU_PARTS = 2
 # and its wait were 15-25 s of every render), each run at least FLAT_PART frames, on as many containers as the job may
 # have. A 1080x1920 ad cut drew 0.46-0.69 s a frame on a container with no GPU (11-30, 12-03), which FLAT_FRAME_S plans
 # the bill by.
-FLAT_PART = 24
+# 64 since 12-13 (24 before): a 36 s cut on 8, 16 and 32 parts drew in 56, 56 and 57-86 s, its parts billed $0.033,
+# $0.054 and $0.098 (Bill), so past about 8 more parts only cost more; but one run in three answered late, and is sent
+# again only at 1.5 times the slowest part (on 9 parts of 120 frames the cut then took 128 s). So a 20 s cut goes out
+# as 10 parts, a 36 s one as 17, and only one over 68 s as 32
+FLAT_PART = 64
 FLAT_FRAME_S = 0.6
 # a run still out once this share of a job's runs are in, and after HEDGE_AFTER times the slowest finished one (or
 # HEDGE_MIN_S more than it), is sent again to another container, and the first answer is kept (12-03: one of 21 runs took
@@ -190,14 +194,33 @@ def price(kind, seconds, cpu=None, memory_gib=None, busy=0.0):
 
 SCALEDOWN = 2  # s a GPU container stays up after its last run (farm.py), billed
 BOOT = 3  # s a container is billed before its Python starts: the bench's cold starts on T4, L40S, RTX PRO 6000 (3-4 s)
+# s a job's part with no GPU (farm.py raea_cpu_run) stays up after its last run, billed. 300 until 12-13 (the farm's other
+# CPU functions'): a 36 s cut's 32 parts each billed 300 s idle for 15-25 s of frames, nine tenths of what Modal billed.
+# 20 still lets a job's runs sent again (a hedge, a crashed host's run) land on a part that has finished
+PART_SCALEDOWN = 20
+
+
+def idle_s(kind):
+    """the seconds a container of `kind` stays up, billed, after its last run"""
+    return PART_SCALEDOWN if kind == CPU else SCALEDOWN
 
 
 class Bill:
-    """What Modal bills for a job's GPU containers: each one's life from its boot (or the job's start, for one an
-    earlier job left up) to its last run's end, plus BOOT and SCALEDOWN, at its kind's price with what `job` ("raea", "blender") reserves."""
+    """What Modal bills for a job's containers: each one's life from its boot (or the job's start, for one an earlier job
+    left up) to its last run's end, plus BOOT and the time it stays up idle after (idle_s), at its kind's price with
+    what `job` ("raea", "blender") reserves."""
 
     def __init__(self, job="raea"):
-        self.t0, self.tasks, self.cores, self.peak_mb, self.cpu, self.gib = time.time(), {}, 0.0, 0, *RESERVED[job]
+        self.t0, self.tasks, self.cores, self.busiest, self.peak_mb, self.cpu, self.gib = time.time(), {}, 0.0, None, 0, *RESERVED[job]
+        self.coord = None
+
+    def coordinator(self, boot, began, cpu, gib, idle, spare):
+        """the job's coordinator (farm.py coordinate): from its boot, or the job's start on one an earlier job left up, to
+        now, plus BOOT and `idle`; and the `spare` ones Modal keeps up beside it as long (buffer_containers), which a
+        job alone pays for whole. A 36 s cut's 8 parts were $0.033 of the $0.33 Modal billed it, its coordinators
+        most of the rest (12-13)"""
+        up = time.time() - max(boot, began) + (BOOT if boot >= began else 0) + idle
+        self.coord = (up, spare, prices.cost(CPU, cpu, gib, up) * (1 + spare))
 
     def add(self, r):
         if isinstance(r, dict) and r.get("task"):
@@ -205,20 +228,24 @@ class Bill:
             k, b0, e0, c0 = self.tasks.get(r["task"], (r.get("kind"), b, e, 0.0))
             # a container's cores: its busiest run's, an upper bound on what it's billed above its reservation
             self.tasks[r["task"]] = (k or r.get("kind"), min(b, b0), max(e, e0), max(c0, r.get("cores") or 0))
-            self.cores, self.peak_mb = max(self.cores, r.get("cores") or 0), max(self.peak_mb, r.get("peak_mb") or 0)
+            if (r.get("cores") or 0) > self.cores:
+                self.cores, self.busiest = r["cores"], k or r.get("kind")
+            self.peak_mb = max(self.peak_mb, r.get("peak_mb") or 0)
         return r
 
     def usd(self):
-        return sum(price(k or "L4", e - b + BOOT + SCALEDOWN, *((None, None) if k == CPU else (self.cpu, self.gib)), busy=c) for k, b, e, c in self.tasks.values())
+        return (self.coord[2] if self.coord else 0) + sum(price(k or "L4", e - b + BOOT + idle_s(k), *((None, None) if k == CPU else (self.cpu, self.gib)), busy=c) for k, b, e, c in self.tasks.values())
 
     def line(self):
-        up = [(k or "L4", e - b + BOOT + SCALEDOWN) for k, b, e, _ in self.tasks.values()]
-        # the busiest run's cores and biggest process, against what a GPU container reserves (farm.py on())
-        used = f"; at most {self.cores:.1f} of {self.cpu} cores busy and {self.peak_mb / 1024:.1f} of {self.gib} GB in one process" if self.cores else ""
-        flat = sum(1 for k, _ in up if k == CPU)
+        up = [(k or "L4", e - b + BOOT + idle_s(k), idle_s(k)) for k, b, e, _ in self.tasks.values()]
+        # the busiest run's cores and biggest process, against what its container reserves (farm.py on(), RESERVED)
+        cpu, gib = RESERVED["cpu"] if self.busiest == CPU else (self.cpu, self.gib)
+        used = f"; at most {self.cores:.1f} of {cpu} cores busy and {self.peak_mb / 1024:.1f} of {gib} GB in one process" if self.cores else ""
+        flat = sum(1 for k, _, _ in up if k == CPU)
+        coord = f", and its coordinator and {self.coord[1]} spare ones up {self.coord[0]:.0f} s each" if self.coord else ""
         # the containers by what they are: a job with no 3D has one GPU container (frame 0's) and the rest with none
         what = f"{len(up)} GPU containers" if not flat else f"{len(up) - flat} GPU and {flat} CPU containers"
-        return f"raea farm: billed about ${self.usd():.3f}: {what} up {sum(s for _, s in up):.0f} s in all{used}"
+        return f"raea farm: billed about ${self.usd():.3f}: {what} up {sum(s for _, s, _ in up):.0f} s in all, {sum(i for _, _, i in up):.0f} s of it idle after their last run{coord}{used}"
 
 
 def encode(frames_dir, out, fps, sound, run, start=0, frames=None):
@@ -803,7 +830,8 @@ def raea_render(args, opts, work, log, render, cpu_env, run, reload=lambda: None
     else:
         k = gpus_for(left, frame_s, cold_s, most)
         m = parts_per_gpu(left, k, frame_s, max(start_s, PART_START) if video else start_s, CPU_PARTS if flat else PARTS)
-    cost = price(gpu_kind, p["s"]) + price(kind, (r0["s"] if r0 else 0) + k * m * start_s + (k - 1) * (cold_s - start_s) + left * frame_s, busy=(r0 or {}).get("cores") or 0)
+    # each container's boot and its idle time after its last run are billed as its frames are (Bill)
+    cost = price(gpu_kind, p["s"] + (0 if p.get("keys") else BOOT + idle_s(gpu_kind))) + price(kind, (r0["s"] if r0 else 0) + k * m * start_s + (k - 1) * (cold_s - start_s) + left * frame_s + k * (BOOT + idle_s(kind)), busy=(r0 or {}).get("cores") or 0)
     parts = f" in {k * m} parts" if m > 1 else ""
     on = f"{k} {kind}s" if not flat else f"{k} containers with no GPU ({'its 3D drawn in software' if has3d else 'no 3D in it'})"
     if r0:
@@ -1039,6 +1067,8 @@ def dispatch(args, opts, work, log, render, blender_render, cpu_env, run, reload
         code = r["code"]
         if code:
             log(failed(f"raea {' '.join(args)[:120]} (run whole)", r), err=True)
+    if opts.get("coordinator"):
+        bill.coordinator(**opts["coordinator"])
     log(bill.line())
     if code:
         log(last_word(code, errs), err=True)

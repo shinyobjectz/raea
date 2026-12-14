@@ -406,7 +406,9 @@ exit 0
   assert.equal(o.why, why)
   assert.equal(o.billed_usd, 0.005)
   assert.equal(readJob([[1, "raea farm: joined out/a.mp4 in 0.2 s"]]).why, undefined)
-  console.log("ok a failed farm job's reading says the step that failed and why")
+  const idle = readJob([[60, "raea farm: billed about $0.261: 0 GPU and 12 CPU containers up 660 s in all, 240 s of it idle after their last run, and its coordinator and 4 spare ones up 383 s each; at most 4.6 of 4 cores busy and 2.8 of 8 GB in one process"]])
+  assert.deepEqual([idle.billed_usd, idle.cpu_containers, idle.up_s, idle.idle_s, idle.spare_coordinators, idle.coordinator_s, idle.cores, idle.peak_gb], [0.261, 12, 660, 240, 4, 383, 4.6, 2.8])
+  console.log("ok a failed farm job's reading says the step that failed and why, and a bill its idle seconds")
 }
 
 // a box's log names the request that started it or kept it up after a quiet minute, and only that one

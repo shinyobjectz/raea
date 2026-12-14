@@ -430,15 +430,14 @@ class Log:
         logs[f"{self.id}:exit"] = code
 
 
-# a GPU stays up this long after its last run, billed (farm_plan.SCALEDOWN): at 60 s, the farm's jobs of 11-17 billed
-# about five times their GPUs' working seconds
-SCALEDOWN = 2
-# a container with no GPU stays up this long: an agent renders its cuts one after another and each again after an
-# edit, and at 2 s every render's containers started cold, about 20 s of a 54 s draw (12-01). A minute of 16 idle ones
-# is about $0.06, which a job's own bill (farm_plan.Bill) leaves out: the next job may be the one that uses it. 180 since
-# 12-03: an agent renders all its cuts at once, then each one its fix touched a minute or two later, and every one of
-# those started cold at 60 (Shane: "no workflow should take more than 20 minutes")
-# 300 since 12-06: an agent's passes over its cuts came about four minutes apart, so each pass started its containers cold
+# how long a GPU, and a job's part with no GPU, stay up after their last run: farm_plan's, which its Bill prices
+SCALEDOWN = planner().SCALEDOWN
+PART_SCALEDOWN = planner().PART_SCALEDOWN
+# the farm's other containers with no GPU (the coordinator, a job's packing and removal, the floor, the scenes) stay up
+# this long: an agent renders its cuts one after another and each again after an edit, and at 2 s every render's
+# containers started cold, about 20 s of a 54 s draw (12-01). 180 since 12-03: an agent renders all its cuts at once,
+# then each one its fix touched a minute or two later, and every one of those started cold at 60 (Shane: "no workflow
+# should take more than 20 minutes"). 300 since 12-06: an agent's passes over its cuts came about four minutes apart
 CPU_SCALEDOWN = 300
 
 
@@ -516,7 +515,7 @@ def raea_run(id: str, args: list[str], frames: list[int] | None = None, first: i
     return raea_frames(id, args, frames, first, probe, video, env or None)
 
 
-@app.function(cpu=farm_cpu[0], memory=farm_cpu[1] * 1024, volumes={ROOT: vol, "/models": models}, timeout=6 * 3600, max_containers=CPUS, scaledown_window=CPU_SCALEDOWN)
+@app.function(cpu=farm_cpu[0], memory=farm_cpu[1] * 1024, volumes={ROOT: vol, "/models": models}, timeout=6 * 3600, max_containers=CPUS, scaledown_window=PART_SCALEDOWN)
 def raea_cpu_run(id: str, args: list[str], frames: list[int] | None = None, first: int = 0, probe: bool = False, video: bool = False, nv: bool = False) -> dict:
     """raea_run on a container with no GPU (lavapipe draws), for a video with no 3D in it: the planner sends those
     here after frame 0 (farm_plan.raea_render), and a run that fails here or has 3D in it goes back to a GPU."""
@@ -968,6 +967,7 @@ def blender_run(id: str, blend: str, start: int, end: int, opts: dict) -> dict:
 # the coordinator's reserved CPU (a floor it can burst over): its keys read on it, CPU-bound (12-07 crowd test: 5-7 s alone,
 # 20-31 s among other pieces' jobs, on twice the CPU-seconds)
 COORD_CPU = float(os.environ.get("RAEA_FARM_COORD_CPU", "8"))
+COORD_GIB = 8
 
 
 # spare coordinators kept warm while any job runs, and each kept up a while after its job: a job's coordinator otherwise
@@ -976,7 +976,7 @@ COORD_CPU = float(os.environ.get("RAEA_FARM_COORD_CPU", "8"))
 COORD_BUFFER = int(os.environ.get("RAEA_FARM_COORD_BUFFER", "4"))
 
 
-@app.function(cpu=COORD_CPU, memory=8192, volumes={ROOT: vol}, timeout=24 * 3600, secrets=[secret], buffer_containers=COORD_BUFFER, scaledown_window=CPU_SCALEDOWN)
+@app.function(cpu=COORD_CPU, memory=COORD_GIB * 1024, volumes={ROOT: vol}, timeout=24 * 3600, secrets=[secret], buffer_containers=COORD_BUFFER, scaledown_window=CPU_SCALEDOWN)
 def coordinate(id: str, args: list[str], opts: dict):
     import farm_media
     import farm_plan
@@ -1028,7 +1028,9 @@ def coordinate(id: str, args: list[str], opts: dict):
         exe = os.path.realpath(raea_path())
         st = os.stat(exe)
         opts = {**opts, "share_bundle": lambda: share_bundle(id), "here": lambda: copy_here(id), "keys": f"{ROOT}/kept", "raea": f"{exe}:{st.st_size}:{int(st.st_mtime)}", "proxies": f"{ROOT}/proxies", "proxy_commit": vol.commit, "commit": vol.commit,
-                "proxy_make": lambda todo: raea_proxy.starmap(todo, order_outputs=False, return_exceptions=True)}
+                "proxy_make": lambda todo: raea_proxy.starmap(todo, order_outputs=False, return_exceptions=True),
+                # this container and its spares, for the job's bill
+                "coordinator": {"boot": BOOTED, "began": t_start[0], "cpu": COORD_CPU, "gib": COORD_GIB, "idle": CPU_SCALEDOWN, "spare": COORD_BUFFER}}
         code = farm_plan.dispatch(args, {**opts, "id": id}, work, log, raea_run, blender_run, CPU_ENV, run, vol.reload, raea_cpu_run if opts.get("cpus") else None)
     except Exception as e:  # the job's own failure, said in its log; the farm goes on
         log(f"raea farm: {e!r}", err=True)

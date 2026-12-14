@@ -6,7 +6,7 @@
 //
 // OUT.json: wall (s from the submit to the video here, on disk), sent and back (bytes), frames, w, h, frame_ms and
 // start_s (the farm's timed first run), runs ([{frames, kind, s}]), join_s, billed_usd, up_s (its containers' life
-// in all), cores and peak_gb (the busiest run's), first_s (when the first run of frames had landed), exit, and for a job
+// in all, idle_s of it after their last runs; coordinator_s, each of its coordinator's and spare_coordinators'), cores and peak_gb (the busiest run's), first_s (when the first run of frames had landed), exit, and for a job
 // that failed, why (the step that failed and its own words, the farm's last line).
 import { spawn, spawnSync } from "node:child_process"
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs"
@@ -24,8 +24,8 @@ export function read(lines: [number, string][]) {
     else if ((m = l.match(/([\d.]+) ms a frame, ([\d.]+) s to start; (\d+) frames left on (\d+) (\S+?)s?(?: with no GPU \(no 3D in it\))?(?: in (\d+) parts)?, about \$([\d.]+)/))) Object.assign(o, { frame_ms: num(m[1]), start_s: num(m[2]), gpus: num(m[4]), parts: num(m[6] ?? m[4]), estimate_usd: num(m[7]) })
     else if ((m = l.match(/(\d+) frames on a (\S+) in ([\d.]+) s/))) (o.runs as object[]).push({ frames: num(m[1]), kind: m[2], s: num(m[3]), at })
     else if ((m = l.match(/joined .* in ([\d.]+) s/))) Object.assign(o, { join_s: num(m[1]), joined_at: at })
-    else if ((m = l.match(/billed about \$([\d.]+): (\d+) GPU(?: and (\d+) CPU)? containers up ([\d.]+) s in all(?:; at most ([\d.]+) of (\d+) cores busy and ([\d.]+) of (\d+) GB)?/)))
-      Object.assign(o, { billed_usd: num(m[1]), containers: num(m[2]), cpu_containers: m[3] ? num(m[3]) : 0, up_s: num(m[4]), cores: m[5] ? num(m[5]) : undefined, reserved_cores: m[6] ? num(m[6]) : undefined, peak_gb: m[7] ? num(m[7]) : undefined, reserved_gb: m[8] ? num(m[8]) : undefined })
+    else if ((m = l.match(/billed about \$([\d.]+): (\d+) GPU(?: and (\d+) CPU)? containers up ([\d.]+) s in all(?:, ([\d.]+) s of it idle after their last run)?(?:, and its coordinator and (\d+) spare ones up ([\d.]+) s each)?(?:; at most ([\d.]+) of (\d+) cores busy and ([\d.]+) of (\d+) GB)?/)))
+      Object.assign(o, { billed_usd: num(m[1]), containers: num(m[2]), cpu_containers: m[3] ? num(m[3]) : 0, up_s: num(m[4]), idle_s: m[5] ? num(m[5]) : undefined, spare_coordinators: m[6] ? num(m[6]) : undefined, coordinator_s: m[7] ? num(m[7]) : undefined, cores: m[8] ? num(m[8]) : undefined, reserved_cores: m[9] ? num(m[9]) : undefined, peak_gb: m[10] ? num(m[10]) : undefined, reserved_gb: m[11] ? num(m[11]) : undefined })
     else if ((m = l.match(/(\d+) runs kept from an earlier render hold (\d+) of (\d+) frames/))) Object.assign(o, { kept_runs: num(m[1]), kept_frames: num(m[2]) })
     else if (l.includes("nothing to draw: every frame is in a run kept")) o.all_kept = true
     else if ((m = l.match(/its frames' keys read in ([\d.]+) s/))) Object.assign(o, { keys_s: num(m[1]) })
@@ -99,7 +99,7 @@ async function main() {
     const gpus = flag("--gpus")
     const { exit, files } = await cloud.job(args, folder, {
       as: "gz",
-      farm: { ...(gpus ? { gpus: Number(gpus) } : {}), ...(flag("--cpus") ? { cpus: Number(flag("--cpus")) } : {}) },
+      farm: { ...(gpus ? { gpus: Number(gpus) } : {}), ...(flag("--cpus") ? { cpus: Number(flag("--cpus")) } : {}), ...(flag("--kept") === "0" ? { kept: false } : {}) },
       onOutput: (t) =>
         t.split("\n").filter(Boolean).forEach((l) => {
           lines.push([now(), l])

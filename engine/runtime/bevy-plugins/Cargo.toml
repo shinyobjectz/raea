@@ -67,7 +67,7 @@ bevy_skein = { version = "=0.7.0-rc.1", optional = true, default-features = fals
 bevy_smud = { version = "=0.15.0", optional = true, default-features = false, features = [] }
 bevy_sprite3d = { version = "=10.1.0", optional = true, default-features = false, features = [] }
 bevy_spritesheet_animation = { version = "=8.0.1", optional = true, default-features = false, features = ["3d"] }
-raea-bench-swatch = { path = "../../../tools/bench/bridge/swatch", optional = true, default-features = false, features = [] }
+raea-bench-swatch = { path = "swatch", optional = true, default-features = false, features = [] }
 bevy_rich_text3d = { version = "=0.8.0", optional = true, default-features = false, features = ["reflect"] }
 bevy_ecs_tiled = { version = "=0.14.0", optional = true, default-features = false, features = ["render", "png", "user_properties"] }
 bevy_ecs_tilemap = { version = "=0.20.0", optional = true, default-features = false, features = ["render"] }

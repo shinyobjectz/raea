@@ -81,7 +81,7 @@ members = [
     "tools/bench/lightbench",
     "tools/bench/notice",
     "tools/bench/dual",
-    "tools/bench/bridge/swatch",
+    "engine/runtime/bevy-plugins/swatch",
     "engine/core/alloc",
     "engine/runtime/bundle",
     "engine/runtime/shape-web",

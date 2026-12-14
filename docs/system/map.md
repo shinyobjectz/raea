@@ -63,6 +63,23 @@ a base only wires bricks together. `.moon/workspace.yml` holds the rules, and `t
 The root project (`repo`, the development project) holds the repo's gates as tasks (`.moon/tasks/check.yml`), which
 `tools/check` runs: an exception to a gate is a row in `broken.tsv`, not a line in an allow file.
 
+Each top folder holds one kind of thing. `tools/layers.sh` fails a project whose role its folder doesn't hold, and
+`zoo/check.sh --code` fails a local runner outside `zoo/local/`:
+
+| Folder | Holds | Never |
+|---|---|---|
+| `apps/` | the programs people run (projects) and their entry points (bases: CLI verbs, host shells); a brick only as a part of the one project folder it sits in, used by nothing outside it | a brick another folder uses |
+| `engine/` | the Rust engine's bricks by layer (`core`, `io`, `gpu`, `systems`, `runtime`; the layer is the folder's), and builds that are only the engine (its web and shape wasm, the page host) | a base; TypeScript packages |
+| `sdk/` | the TypeScript packages (`@raea/*`), their bases (`sdk/shell`, `sdk/web`), the cloud's deploy (`sdk/cloud`) | Rust crates |
+| `integrations/` | `<name>/`: one outside tool or engine's whole connection (Rust, TypeScript, skill, spec), one copy each | a second copy of an integration anywhere |
+| `skills/` | every skill and craft guide agents read, one copy each | a second copy of a guide |
+| `zoo/` | every model and how it runs: the registry, the hosted vendors' clients, the Modal apps, and `local/`, what raea installs on first use and runs on this machine | a vendor host, key variable or model id written elsewhere (`zoo/check.sh --code`) |
+| `docs/` | specs, the manual, and `system/` (this map, facts, glossary, the broken register) | code |
+| `tools/` | the repo's gates, scripts and benches, for developing raea | what a release ships or runs (B111: `ensure.sh` still does) |
+| `vendor/` | copies of third-party crates (`vendor.toml` says why each is here and what drops it), each with its licence | raea's own code |
+| `examples/` | small projects that show one feature each | anything raea itself imports (B112: the app host still does) |
+| `LICENSES/` | written by `tools/licenses.sh`, never by hand: the licence files of the crates.io crates the plugin catalog builds in, which the release ships; vendor/ keeps its own | a licence of raea's own |
+
 A Rust brick under `engine/systems` is Bevy plugins. Its lib.rs doc says what they read, write and emit and names its
 public `SystemSet`s; other bricks order against those sets, never against its system functions. Its test is one line,
 `raea_sys_frame::plugin_test!(render, needs, plugins)` (`engine/systems/frame/src/test_app.rs`), which fails when two

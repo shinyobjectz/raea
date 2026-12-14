@@ -1420,11 +1420,11 @@
           "crate": "raea-bench-swatch",
           "note": "a Blitz widget crate with no Bevy in it (docs/sdk.feature S8b): its tag is drawn in every page",
           "versions": {
-            "0.20": { "path": "../../bench/bridge/swatch" }
+            "0.20": { "path": "swatch" }
           },
           "library": true,
           "widgets": { "x-swatch": "raea_bench_swatch::Swatch::default()" },
-          "proof": "a page widget, not a Bevy plugin: drawn on a page, proved by tools/bench/bridge/swatch/widget.tsx"
+          "proof": "a page widget, not a Bevy plugin: drawn on a page, proved by engine/runtime/bevy-plugins/swatch/widget.tsx"
         }
       }
   }

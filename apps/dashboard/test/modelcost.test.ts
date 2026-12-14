@@ -49,6 +49,18 @@ test("one subscription in several workspaces: its part of the one price, across 
   expect(subscriptionWords({ how: "subscription", subscription: { name: "Claude Pro", usd_month: 20, assumed: false }, sharing: { known: false, why: "Anthropic didn't say which account it is (it answered 403)" } })).toBe("Claude Pro, $20.00 a month · counted on its own: Anthropic didn't say which account it is (it answered 403)")
 })
 
+test("a share estimated from runs that reported no price: the line and Settings' month say over how many, and at what", () => {
+  const estimated = { runs: 295, each_usd: 2.16 }
+  const h = costFacts({ lines: [line({ estimated, unreported: 1, runs: 1, api_usd: null, share: 0.003367, usd: 0.34 })] })
+  expect(h).toContain("$0.34 so far: 0.3% of Claude Ultra's $200 in 2026-12 (assumed)")
+  expect(h).toContain("estimated: 295 runs with no price counted at $2.16 each, the mean of the priced ones")
+  const pool = { workspaces: 3, runs: 296, unpriced: 295, api_usd: 2.16 }
+  const rows = monthRows({ month: "2026-12", final: false, data: [{ sign_in: { id: "cl_1", label: "Studio Gemini", how: "subscription" }, subscription: { ...line().subscription, assumed: false }, runs: 20, unreported: 20, tokens: line().tokens, api_usd: null, share: 0.067568, estimated, pool, usd: 13.51, per_run_usd: 0.68 }] }, (r: { sub: string }) => r.sub)
+  expect(rows[0]).toEndWith("20 reported no tokens · estimated: 295 runs with no price counted at $2.16 each, the mean of the priced ones")
+  // nothing estimated, nothing said
+  expect(costFacts({ lines: [line()] })).not.toContain("estimated")
+})
+
 test("where a subscription comes from: read from the sign-in, set here (and what the sign-in says when that's another), or assumed and why", () => {
   const at = 1_765_000_000_000
   const read = { id: "ai-ultra-5x", name: "Google AI Ultra 5x", by: "Google's answer for the account (g1-ultra-lite-tier: Google AI Ultra)", at }

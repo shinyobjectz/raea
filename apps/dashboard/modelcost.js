@@ -53,6 +53,10 @@ export function subscriptionWords(m) {
 /** where a subscription's month is shared: " across 2 workspaces" */
 const across = (p) => (!p ? "" : p.workspaces > 1 ? ` across ${p.workspaces} workspaces` : " across its sign-ins here")
 
+/** a share counted with runs that reported no price, each at the mean of the month's priced runs: "estimated: 295
+ *  runs with no price counted at $2.16 each, the mean of the priced ones" */
+const estimatedWords = (e) => (!e ? "" : `estimated: ${e.runs} run${e.runs === 1 ? "" : "s"} with no price counted at ${usd(e.each_usd)} each, the mean of the priced ones`)
+
 /** one sign-in's part of some runs, in words */
 function lineWords(l) {
   const so = l.final ? "" : " so far"
@@ -65,6 +69,7 @@ function lineWords(l) {
     tokens(l.tokens),
     ...l.limits.map((w) => `${w.used_pct}% of ${w.label.toLowerCase()}`),
     l.unreported && l.unreported < l.runs ? `${l.unreported} of ${l.runs} runs reported no tokens` : "",
+    estimatedWords(l.estimated),
     l.unpriced.length ? `no API price for ${l.unpriced.join(", ")}` : "",
     l.backfilled ? "read back from the run's record" : "",
   ].filter(Boolean)
@@ -86,7 +91,7 @@ export function monthRows(month, row, ic = "") {
   return month.data.map((l) => row({
     ic,
     title: esc(`${l.sign_in.label}, ${month.month}${month.final ? "" : " so far"}`),
-    sub: esc([`${l.runs} run${l.runs === 1 ? "" : "s"}`, tokens(l.tokens), l.api_usd != null ? `${usd(l.api_usd)} at API prices` : "", l.pool ? `${l.share != null ? `${pct(l.share)} of` : "part of"} the subscription's month${across(l.pool)} (${usd(l.pool.api_usd)} at API prices in all)` : "", l.per_run_usd != null ? `${usd(l.per_run_usd)} a run${month.final ? "" : " so far"}` : "", l.unreported ? `${l.unreported} reported no tokens` : ""].filter(Boolean).join(" · ")),
+    sub: esc([`${l.runs} run${l.runs === 1 ? "" : "s"}`, tokens(l.tokens), l.api_usd != null ? `${usd(l.api_usd)} at API prices` : "", l.pool ? `${l.share != null ? `${pct(l.share)} of` : "part of"} the subscription's month${across(l.pool)} (${usd(l.pool.api_usd)} at API prices in all)` : "", l.per_run_usd != null ? `${usd(l.per_run_usd)} a run${month.final ? "" : " so far"}` : "", l.unreported ? `${l.unreported} reported no tokens` : "", estimatedWords(l.estimated)].filter(Boolean).join(" · ")),
     // shared: its part of the one price; else the whole price (or an API key's dollars)
     v: l.usd == null ? "" : l.sign_in.how === "api_key" ? usd(l.usd) : l.pool && l.subscription ? `${usd(l.usd)} of ${usd(l.subscription.usd_month)} a month` : `${usd(l.usd)} a month`,
     q: "usage cost tokens subscription month model",

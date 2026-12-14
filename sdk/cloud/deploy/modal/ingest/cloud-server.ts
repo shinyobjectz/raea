@@ -10,11 +10,11 @@ import os from "node:os"
 import path from "node:path"
 import { Readable } from "node:stream"
 import { pipeline } from "node:stream/promises"
-import { type CloudKind, fragmentOf, MODEL, queryVectors } from "./cloud.ts"
+import { type FragmentKind, fragmentOf, MODEL, queryVectors } from "./cloud.ts"
 
 const TOKEN = process.env.RAEA_INGEST_TOKEN ?? ""
 const MAX_BYTES = 2 * 1024 ** 3
-const KINDS: CloudKind[] = ["video", "image", "audio", "doc"]
+const KINDS: FragmentKind[] = ["video", "image", "audio", "doc"]
 
 const send = (res: ServerResponse, status: number, body: unknown) => res.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify(body))
 const read = (req: IncomingMessage) =>

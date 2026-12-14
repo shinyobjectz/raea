@@ -6,10 +6,10 @@ import os from "node:os"
 import path from "node:path"
 import { Readable } from "node:stream"
 import { pipeline } from "node:stream/promises"
-import { type CloudKind, fragmentOf } from "./cloud.ts"
+import { type FragmentKind, fragmentOf } from "./cloud.ts"
 
 const [input, output] = process.argv.slice(2)
-const job = JSON.parse(readFileSync(input, "utf8")) as { url: string; name: string; kind: CloudKind }
+const job = JSON.parse(readFileSync(input, "utf8")) as { url: string; name: string; kind: FragmentKind }
 const dir = mkdtempSync(path.join(os.tmpdir(), "raea-cloud-job-"))
 const started = Date.now()
 try {

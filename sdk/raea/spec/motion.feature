@@ -141,7 +141,9 @@ Feature: raea, the behaviour of its API
         Video's box: cover fills the box and crops the overflow, object-position picks which part of the overflow
         stays, scale zooms about the box's centre after the fit
       And `framing="face"` (ours) chooses that for the take at each clip: cover at scale 1, positioned so the
-        largest face's eyes sit 38% down the box and the face is centred across, keeping the frame filled; a take
+        largest face's eyes sit 38% down the box and the face is centred across, keeping the frame filled, from the
+        faces the index found in the take (footage/faces.json beside it, or in a footage/ above it; the same file on
+        every platform, a take it doesn't name refuses the render, the render finds no faces of its own); a take
         with a small webcam tile is scaled until the tile fills the box. `punchIn` multiplies the scale (1.15 is the
         usual). object-position and scale given explicitly win over framing
     Scenario: Media imported as modules (a renderer requirement)

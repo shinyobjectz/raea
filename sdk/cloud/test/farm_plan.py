@@ -359,8 +359,6 @@ os.makedirs(os.path.join(pw, "media"))
 run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc=s=640x360:r=30", "-f", "lavfi", "-i", "sine=f=440:r=48000", "-t", "2", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", os.path.join(pw, "media", "a.mp4")])
 for n in ("b.mp4", "c.mp4"):
     shutil.copy(os.path.join(pw, "media", "a.mp4"), os.path.join(pw, "media", n))
-with open(os.path.join(pw, "media", "a.faces.json"), "w") as f:
-    json.dump({"take": {"bytes": 1, "modified": 1}, "every": 0.5, "eyes": [[0.5, 0.4]]}, f)
 store = os.path.join(root, "proxies")
 plans = farm_proxy.plan({"media/a.mp4": [100, 200], "media/b.mp4": [600, 340], "media/c.mp4": None}, pw, run, store)
 assert [(os.path.basename(p[0]), p[2], p[3]) for p in plans] == [("a.mp4", 356, 200)], plans
@@ -373,11 +371,10 @@ assert farm_proxy.use(plans, make, log) == 1 and len(made) == 1
 a = os.path.join(pw, "media", "a.mp4")
 said = subprocess.run(["ffprobe", "-v", "error", "-count_frames", "-show_entries", "stream=codec_type,width,height,nb_read_frames", "-of", "csv=p=0", a], capture_output=True, text=True).stdout.split()
 assert os.path.islink(a) and said[0].startswith("video,356,200,60") and said[1].startswith("audio"), said
-assert json.load(open(os.path.join(pw, "media", "a.faces.json")))["take"]["bytes"] == os.path.getsize(made[0][1])
 # b.mp4 is the same file under another name: its copy is found by its hash, nothing made again
 plans = farm_proxy.plan({"media/b.mp4": [100, 200]}, pw, run, store)
 assert farm_proxy.use(plans, make, log) == 1 and len(made) == 1 and os.path.realpath(os.path.join(pw, "media", "b.mp4")) == os.path.realpath(made[0][1])
-ok("clips drawn far smaller than they are read from copies at that size (every frame, the sound, the face track kept); others whole")
+ok("clips drawn far smaller than they are read from copies at that size (every frame, the sound); others whole")
 
 # a frame's time is raea's own clocks over the whole frame when the run says them, not its React line
 assert fp.timed({"s": 20.0, "ms": 47.0, "work_ms": 1208.0}, 8) == (0.151, 20.0 - 0.151 * 8)

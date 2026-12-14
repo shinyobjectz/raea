@@ -56,7 +56,7 @@ that moves each (when there is one) and the files that name them.
 | `~/.raea/app-host.json` |  | apps/app/host/host-file.ts, apps/app/host/server.ts, apps/cli/src/app.ts, engine/systems/fixes/raea.tsv |
 | `~/.raea/app-prefs.json` | `RAEA_APP_PREFS` | apps/app/host/app-prefs.ts |
 | `~/.raea/avatars` | `RAEA_AVATARS` | apps/app/host/avatars.ts |
-| `~/.raea/bin` |  | apps/tools/src/song.rs, engine/io/assets/src/lib.rs, engine/runtime/bundle/src/inproc/mod.rs, engine/runtime/page/src/facetrack.rs |
+| `~/.raea/bin` |  | apps/tools/src/song.rs, engine/io/assets/src/lib.rs, engine/runtime/bundle/src/inproc/mod.rs |
 | `~/.raea/blender/live.json` |  | apps/engines/src/blender.rs |
 | `~/.raea/cache` | `RAEA_CLOUD_MEDIA` | apps/app/host/cloud-media.ts, apps/app/host/emoji3d.ts, apps/app/host/storage/usage.ts, apps/app/host/take.ts |
 | `~/.raea/cache/cloud-media` |  | apps/app/host/cloud-media.ts, apps/app/host/storage/usage.ts |

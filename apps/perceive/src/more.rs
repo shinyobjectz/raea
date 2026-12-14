@@ -1,4 +1,4 @@
-//! raea-perceive's commands from read-lines on: text, eyes and faces, the coach and camera from stills, cuts,
+//! raea-perceive's commands from read-lines on: text and faces, the coach and camera from stills, cuts,
 //! denoise, stems, speech, beats, the song map, TransNet, flow, tracking, hands and the hair check.
 
 use super::*;
@@ -23,33 +23,6 @@ pub(crate) fn run(args: &[String], flag: &dyn Fn(&str) -> Option<String>) -> Res
                 };
                 let lines: Vec<_> = lines.iter().map(|(t, c, b)| json!({"text": t, "confidence": c, "box": b})).collect();
                 println!("{}", json!({"file": path, "lines": lines}));
-            }
-            Ok(())
-        }
-        #[cfg(target_vendor = "apple")]
-        Some("eyes") => {
-            // eyes IMG...: a line per picture with the largest face's eyes, their midpoint in shares of the picture
-            // from the top left, or null with no face: where <Video framing="face"> holds them (sdk/react
-            // engine/runtime/page/src/facetrack.rs). The face mesh's iris centres (points 468 and 473); BlazeFace's eye keypoints when
-            // the mesh sees no face (they sit a few pixels low on a small face: 0.327 of face.mp4's height where
-            // the irises are at 0.305)
-            let m = raea_sys_vision::face::models()?;
-            for path in args[1..].iter().filter(|a| !a.starts_with("--")) {
-                let Ok(img) = image::open(path) else { continue };
-                let img = img.to_rgba8();
-                let (w, h) = (img.width() as usize, img.height() as usize);
-                let eyes = match raea_sys_vision::face::detect(&m, img.as_raw(), w, h, true)? {
-                    None => None,
-                    Some(c) => {
-                        let mesh = raea_sys_vision::face::mesh(&m, img.as_raw(), w, h, c)?.filter(|m| m.points.len() > 473);
-                        let (r, l) = match &mesh {
-                            Some(m) => ([m.points[468][0], m.points[468][1]], [m.points[473][0], m.points[473][1]]),
-                            None => (c.eyes[0], c.eyes[1]),
-                        };
-                        Some(json!([(r[0] + l[0]) / 2.0 / w as f64, (r[1] + l[1]) / 2.0 / h as f64]))
-                    }
-                };
-                println!("{}", json!({"file": path, "eyes": eyes}));
             }
             Ok(())
         }

@@ -6,7 +6,7 @@ shots	index	index media cuts; apps/cli cutplan.ts; engine/systems/vision; the fe
 words	index	index segments (Groq, whisper-base, parakeet); prep via farm /v1/words; raea cut; the feed's take cache; the check on the render	cut (take, Captions), check	word level, seconds, model named; Groq only in the cloud
 levels	index	farm_words.py; apps/cli pace.ts; sdk/check media.ts and packs/sound.ts; sdk/video airgaps.ts	cut, check	the quiet rule lives in one module
 places	index	sdk/check run.ts takeGaps; snap.ts; packs/clean.ts; packs/sound.ts; sdk/video take.tsx; airgaps.ts; pace.ts	cut (take), check	the check's editPoints, stored beside the words
-scene	index	prep faces.py; raea cut faces.ts; render facetrack; the feed's take.ts; the check's farm /v1/scene on the render	cut, check	faces, people, text and eye line, in the TAKE.scene.json shape
+scene	index	prep faces.py; raea cut faces.ts; the feed's take.ts; the check's farm /v1/scene on the render	cut, render, check	faces, people, text and eye line, in the TAKE.scene.json shape
 vectors	index	EmbeddingGemma 2 (index); SigLIP 2 p16-224 (raea index: the fast pass and search); bge-small on Workers AI	search	one space per modality
 tags	index	platform tagger.ts (Gemini); the feed's zero-shot labels; a person's tags	search, brief	one list, each with by
 posters	index	index posters; ingest /v1/frame; the dashboard; the box's media still; engine/systems/index; the feed's posters.ts	library views	one rule

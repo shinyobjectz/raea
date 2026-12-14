@@ -99,26 +99,8 @@ def use(plans, make, log, reload=lambda: None):
             tmp = f"{path}.proxy-link"
             os.symlink(copy, tmp)
             os.replace(tmp, path)
-            keep_faces(path, copy)
             used += 1
     if plans:
         log(f"raea farm: {used} clips read from copies at the size they're drawn ({made} made now, {used - made if used >= made else 0} kept from before)")
     return used
 
-
-def keep_faces(path, copy):
-    """A framed take's face track (TAKE.faces.json, made from the original by the keys pass) stamped for the copy, so
-    the page frames on the original's faces and doesn't find them again in the copy (engine/runtime/page/src/faces.rs reads a
-    track only when its stamp is the take's own size and time)"""
-    side = os.path.splitext(path)[0] + ".faces.json"
-    if not os.path.exists(side):
-        return
-    try:
-        with open(side) as f:
-            t = json.load(f)
-        st = os.stat(copy)
-        t["take"] = {"bytes": st.st_size, "modified": int(st.st_mtime)}
-        with open(side, "w") as f:
-            f.write(json.dumps(t) + "\n")
-    except Exception:
-        pass

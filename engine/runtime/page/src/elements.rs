@@ -125,7 +125,7 @@ pub(crate) fn walk(react: &World, e: Entity, parent: u64, at: At, dir: &Path, ho
                     None
                 }
             };
-            let fit = file.as_ref().and_then(|f| video_fit(props, f, at_s));
+            let fit = file.as_ref().and_then(|f| video_fit(props, f, at_s, dir));
             if let Some(file) = file {
                 videos.push(VideoAt { id, file, at: at_s, fit });
             }
@@ -195,8 +195,8 @@ pub(crate) fn media_urls(text: &str, dir: &Path) -> String {
 /// A <Video>'s crop (raea-runtime-blitz's `fit_rect`) at source time `at`, from its framing="face" and punchIn (motion.feature,
 /// "How a Video fills its box"): the largest face's eyes 38% down the box and the face centred across, at cover times
 /// punchIn; punchIn alone zooms on the middle. An objectPosition or transform in its style is the author's framing,
-/// and wins. A take framing="face" can't frame (no raea-perceive, no face in it) refuses the render, never centred.
-pub(crate) fn video_fit(props: Option<&Map<String, Value>>, file: &Path, at: f64) -> Option<VideoFit> {
+/// and wins. A take framing="face" can't frame (no faces.json names it, no face in it) refuses the render, never centred.
+pub(crate) fn video_fit(props: Option<&Map<String, Value>>, file: &Path, at: f64, dir: &Path) -> Option<VideoFit> {
     let p = props?;
     let face = p.get("data-framing").and_then(Value::as_str) == Some("face");
     let punch = raea_runtime_react::scene::num(p, "data-punch-in").filter(|s| *s > 0.0);
@@ -211,7 +211,7 @@ pub(crate) fn video_fit(props: Option<&Map<String, Value>>, file: &Path, at: f64
     if !face {
         return Some(VideoFit { at: (0.5, 0.5), to: (0.5, 0.5), scale });
     }
-    match crate::facetrack::track(file) {
+    match crate::facetrack::track(file, dir) {
         Ok(t) => t.eyes_at(at).map(|eyes| VideoFit { at: eyes, to: (0.5, 0.38), scale }),
         Err(e) => {
             REFUSED.with(|c| c.borrow_mut().push(e));

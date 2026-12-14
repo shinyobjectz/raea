@@ -26,10 +26,3 @@ blitz-traits = "=0.3.0-beta.4"
 keyboard-types = "0.8"
 raea-runtime-native = { path = "../native", default-features = false, features = ["shell"] }
 raea-runtime-bundle = { path = "../bundle" }
-# a take's face track (facetrack.rs): the media backend clips decode with (media_backend)
-raea-sys-frame = { path = "../../systems/frame" }
-# raea-perceive, which finds the eyes
-raea-io-assets = { path = "../../io/assets" }
-raea-io-media = { path = "../../io/media", default-features = false, features = ["soft-audio", "apple"] }
-# a sample made small and written as a PNG for raea-perceive
-image = { version = "0.25", default-features = false, features = ["png"] }

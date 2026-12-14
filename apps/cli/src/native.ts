@@ -313,8 +313,12 @@ function frame(a: { take: string; at?: number }): string {
   const [aspect, editAspect] = [sw / Math.max(sh, 1), edit.width / edit.height];
   const pct = (v: number) => `${Math.round(v * 100)}%`;
   const lines = [`${file} at ${t.toFixed(1)} s: ${sw}x${sh} (${aspect.toFixed(2)}:1); the edit is ${edit.width}x${edit.height}`];
-  if (face)
-    lines.push(`a face at x ${pct(face.x + face.w / 2)} y ${pct(face.y + face.h / 2)}, ${pct(face.h)} of the height: a talking take. <FaceFrame src={...} /> (raea make component add face-frame) finds the face and keeps it framed for the edit's shape as it moves; punchIn={1.15} to tighten on a key line`);
+  const seen = (f: Box) => `a face at x ${pct(f.x + f.w / 2)} y ${pct(f.y + f.h / 2)}, ${pct(f.h)} of the height: a talking take.`;
+  // <FaceFrame> frames on faces.json's faces (the render's facetrack.rs), so only a take faces.json names is offered it
+  if (face && kept)
+    lines.push(`${seen(face)} <FaceFrame src={...} /> (raea make component add face-frame) keeps the face framed for the edit's shape as it moves, from footage/faces.json; punchIn={1.15} to tighten on a key line`);
+  else if (face)
+    lines.push(`${seen(face)} footage/faces.json doesn't name this take, so <FaceFrame> (framing="face") can't frame it: place the face with objectPosition on its <Video>`);
   else if (aspect > editAspect * 1.3)
     lines.push(`no face, and wider than the edit: a cover crop keeps only the middle ${pct(editAspect / aspect)} of its width. <ScreenFit src={...} aspect={${aspect.toFixed(3)}} /> (raea make component add screen-fit) shows it whole, with room above and below for a headline and captions`);
   else lines.push(`no face here: it fills the frame as it is (a <Video> with objectFit "cover"); try another --at if a person should be in it`);

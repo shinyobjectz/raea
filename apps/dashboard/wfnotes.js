@@ -23,7 +23,7 @@ const count = (e, w) => (e === null || e === undefined ? "no check yet" : `${e} 
 function pieceHtml(i) {
   const [name, hint] = OWNER[i.owner] ?? [i.owner, ""]
   return `<li class="wfn-piece"><span class="wfn-owner wfn-${esc(i.owner)}" title="${esc(hint)}">${esc(name)}</span>
-    <div><q>${esc(i.quote)}</q><p>${esc(i.change)}</p><small>${esc(i.target)}${i.step ? ` · blames “${esc(i.step)}”` : ""}</small></div></li>`
+    <div><q>${esc(i.quote)}</q><p>${esc(i.change)}</p>${i.words ? `<p class="wfn-words">“${esc(i.words)}”</p>` : ""}<small>${esc(i.target)}${i.step ? ` · blames “${esc(i.step)}”` : ""}</small></div></li>`
 }
 
 function draftsHtml(n) {
@@ -111,7 +111,7 @@ function css() {
 .wfn-pieces { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .wfn-piece { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 10px; align-items: start; padding: 8px 10px; border-radius: 9px; background: var(--col); }
 .wfn-piece q { font-size: 12.5px; color: var(--ink-2); }
-.wfn-piece p { margin: 2px 0; font-size: 13px; }
+.wfn-piece p { margin: 2px 0; font-size: 13px; } .wfn-words { color: var(--ink-2); font-style: italic; }
 .wfn-owner { font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); text-align: center; }
 .wfn-strategy { color: var(--accent-ink); }
 .wfn-check, .wfn-capability { color: var(--ink); }

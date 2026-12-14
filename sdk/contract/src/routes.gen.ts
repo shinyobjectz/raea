@@ -79,8 +79,7 @@ export const ROUTES = {
   },
   "notes": {
     "keys": [
-      "raea/claude-sonnet-5.5",
-      "raea/glm-5.3-flash"
+      "raea/claude-sonnet-5.5"
     ],
     "calls": [
       "/v1/notes",

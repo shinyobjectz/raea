@@ -17,6 +17,7 @@
           "target",
           "step",
           "change",
+          "words",
           "why"
         ],
         "properties": {
@@ -46,6 +47,10 @@
           "change": {
             "type": "string",
             "description": "what should change in that owner, one or two sentences"
+          },
+          "words": {
+            "type": "string",
+            "description": "strategy: the sentences to add to that part, said to the agent; taste: the rule as the person would say it; empty for the other owners"
           },
           "why": {
             "type": "string",

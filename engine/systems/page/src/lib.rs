@@ -13,8 +13,8 @@
 //!   `render_to_texture` into the page's texture. That's Vello's non-robust path, which never reads anything back
 //!   (B1f); the texture is `Rgba8Unorm` with `STORAGE_BINDING`, sampled by Bevy as sRGB through a view format.
 //!
-//! Above it: raea_page::twins (elements as Bevy entities), raea_page::dom (TSX roots on a page),
-//! raea_page::input (pointer and keys) and raea-page (a composition's page).
+//! Above it: raea_runtime_blitz::twins (elements as Bevy entities), raea_runtime_blitz::dom (TSX roots on a page),
+//! raea_runtime_blitz::input (pointer and keys) and raea-runtime-blitz (a composition's page).
 //!
 //! Plugin PaintPlugin: reads each Page and Docs and writes PageImage, images and the Vello scenes, in its public sets
 //! PageSystems (PostUpdate: Commands, Restyle, Layout, Twins, Paint, in that order). No messages.
@@ -131,7 +131,7 @@ pub fn config(at: Page) -> DocumentConfig {
     config
 }
 
-/// A page's image made, or remade at its pixel size: `Rgba8UnormSrgb`, premultiplied, as raea_page::js's page (its
+/// A page's image made, or remade at its pixel size: `Rgba8UnormSrgb`, premultiplied, as raea_runtime_blitz::js's page (its
 /// offscreen target), so whatever draws or reads one page draws or reads the other.
 fn size_images(mut commands: Commands, pages: Query<(Entity, &Page, Option<&PageImage>)>, mut images: ResMut<Assets<Image>>) {
     for (e, page, have) in &pages {
@@ -279,19 +279,19 @@ fn bump_guard(device: &wgpu::Device, w: u32, h: u32) -> Result<(), String> {
     // more than the same sizes at 1080p
     if total > raea_gpu_device::check::bump_fits(1920, 1080, u64::MAX)? && !SAID.lock().unwrap_or_else(|e| e.into_inner()).contains(&(w, h)) {
         SAID.lock().unwrap_or_else(|e| e.into_inner()).push((w, h));
-        eprintln!("raea-page: a {w}x{h} page's Vello bump buffers are {} MB of GPU memory, grown with its size past 1080p's", total >> 20);
+        eprintln!("raea-runtime-blitz: a {w}x{h} page's Vello bump buffers are {} MB of GPU memory, grown with its size past 1080p's", total >> 20);
     }
     Ok(())
 }
 
-/// The page system: documents restyled, laid out and painted each frame, drawn by Vello on Bevy's device. raea-page's
+/// The page system: documents restyled, laid out and painted each frame, drawn by Vello on Bevy's device. raea-runtime-blitz's
 /// PagePlugin adds it with the twins, the overlay and getComputedStyle.
 pub struct PaintPlugin;
 
 impl Plugin for PaintPlugin {
     fn build(&self, app: &mut App) {
         // a character the font list's faces don't have: CoreText's pick after the list's first face, as Chrome takes
-        // it (whichever font context the page's documents share: raea-page's or bevy_text's)
+        // it (whichever font context the page's documents share: raea-runtime-blitz's or bevy_text's)
         #[cfg(target_vendor = "apple")]
         parley::set_fallback_hook(crate::fonts::coretext_fallback);
         parley::set_missing_hook(crate::fonts::missing);

@@ -91,7 +91,7 @@ impl<K: Copy + Eq + Hash + Send + 'static> Net<K> {
 const NO_STORE: &str = "no storage (BEVY_TSX_STORAGE isn't set)";
 
 /// localStorage's kept values for `{area}`, as `net.storage.get` answers them, for a host to register as a synchronous
-/// call too: sdk/ui's storage.ts reads them before the page's own code runs, as a browser has them (raea_page::js
+/// call too: sdk/ui's storage.ts reads them before the page's own code runs, as a browser has them (raea_runtime_blitz::js
 /// net.rs). Read only at load, so a page that reads its settings then saves them doesn't save its defaults over them.
 pub fn storage_get(args: &Value) -> Result<Value, String> {
     get(args)

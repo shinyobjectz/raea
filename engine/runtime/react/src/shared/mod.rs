@@ -168,12 +168,12 @@ pub fn setup(app: &mut App) {
             let path = v.get("path").and_then(Value::as_str).ok_or("no path: a type path, as bevy.ts's handles name it")?;
             Ok((path.to_string(), v.get("entity").and_then(Value::as_u64)))
         }
-        raea_native::register("world.write", "{ path: string; entity?: number; value: unknown }", "null", "a value React sets in a resource or a component, by its type path and reflected form (@raea/app's setResource, setComponent; B3 H4)", |v| {
+        raea_runtime_native::register("world.write", "{ path: string; entity?: number; value: unknown }", "null", "a value React sets in a resource or a component, by its type path and reflected form (@raea/app's setResource, setComponent; B3 H4)", |v| {
             let (path, entity) = named(&v)?;
             ASKS.lock().unwrap().push(Ask::Write { path, entity, value: v.get("value").cloned().unwrap_or(Value::Null) });
             Ok(Value::Null)
         });
-        raea_native::register("world.watch", "{ path: string; entity?: number } | { key: string; method: string; params?: unknown }", "null", "React reads a resource or a component (useResource, useComponent), or any BRP read by its key (useQuery): the World sends it each frame it changes", |v| {
+        raea_runtime_native::register("world.watch", "{ path: string; entity?: number } | { key: string; method: string; params?: unknown }", "null", "React reads a resource or a component (useResource, useComponent), or any BRP read by its key (useQuery): the World sends it each frame it changes", |v| {
             let ask = match v.get("key").and_then(Value::as_str) {
                 Some(key) => {
                     let method = v.get("method").and_then(Value::as_str).ok_or("world.watch: a key's watch names its method")?;
@@ -190,29 +190,29 @@ pub fn setup(app: &mut App) {
             ASKS.lock().unwrap().push(ask);
             Ok(Value::Null)
         });
-        raea_native::register("world.observe", "{ key: string; event?: string; entity?: number; on?: string; component?: string }", "null", "React observes an event (or a component's hook) in the World (useObserver): what it sees each frame is sent to React", |v| {
+        raea_runtime_native::register("world.observe", "{ key: string; event?: string; entity?: number; on?: string; component?: string }", "null", "React observes an event (or a component's hook) in the World (useObserver): what it sees each frame is sent to React", |v| {
             if v.get("key").and_then(Value::as_str).is_none() {
                 return Err("world.observe: a key".into());
             }
             ASKS.lock().unwrap().push(Ask::Observe { params: v.clone() });
             Ok(Value::Null)
         });
-        raea_native::register("world.unobserve", "{ key: string }", "null", "React's observer is gone", |v| {
+        raea_runtime_native::register("world.unobserve", "{ key: string }", "null", "React's observer is gone", |v| {
             let key = v.get("key").and_then(Value::as_str).ok_or("world.unobserve: a key")?;
             ASKS.lock().unwrap().push(Ask::Unobserve { key: key.into() });
             Ok(Value::Null)
         });
-        raea_native::register("world.system", "{ key: string; query?: unknown }", "null", "a React system (useSystem): each frame, the frame's number and its world.query's rows are sent to React, which runs it and writes back", |v| {
+        raea_runtime_native::register("world.system", "{ key: string; query?: unknown }", "null", "a React system (useSystem): each frame, the frame's number and its world.query's rows are sent to React, which runs it and writes back", |v| {
             let key = v.get("key").and_then(Value::as_str).ok_or("world.system: a key")?;
             ASKS.lock().unwrap().push(Ask::System { key: key.into(), query: v.get("query").filter(|q| !q.is_null()).cloned() });
             Ok(Value::Null)
         });
-        raea_native::register("world.unsystem", "{ key: string }", "null", "React's system is gone", |v| {
+        raea_runtime_native::register("world.unsystem", "{ key: string }", "null", "React's system is gone", |v| {
             let key = v.get("key").and_then(Value::as_str).ok_or("world.unsystem: a key")?;
             ASKS.lock().unwrap().push(Ask::Unsystem { key: key.into() });
             Ok(Value::Null)
         });
-        raea_native::register("world.unwatch", "{ path: string; entity?: number } | { key: string }", "null", "React's last reader of a watched value is gone", |v| {
+        raea_runtime_native::register("world.unwatch", "{ path: string; entity?: number } | { key: string }", "null", "React's last reader of a watched value is gone", |v| {
             let ask = match v.get("key").and_then(Value::as_str) {
                 Some(key) => Ask::UnwatchRead { key: key.into() },
                 None => {
@@ -418,7 +418,7 @@ const TWIN: &str = "raea/twin";
 
 fn twin(world: &mut World, p: &Value) -> Value {
     let Some(op) = p.get("op").and_then(Value::as_u64) else { return Value::Null };
-    world.query::<(Entity, &raea_page::twins::PageElement)>().iter(world).find(|(_, el)| el.op == Some(op)).map(|(e, _)| json!(e.to_bits())).unwrap_or(Value::Null)
+    world.query::<(Entity, &raea_runtime_blitz::twins::PageElement)>().iter(world).find(|(_, el)| el.op == Some(op)).map(|(e, _)| json!(e.to_bits())).unwrap_or(Value::Null)
 }
 
 #[derive(SystemParam)]

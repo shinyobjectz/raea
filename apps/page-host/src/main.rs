@@ -6,7 +6,7 @@
 //! BUNDLE is built JS (an app's Blitz build). --css: the page's own CSS, laid out as Chrome lays out a page; without
 //! it, bevy_ui's kinds. --root: where the page's own-origin fetches are read from (RAEA_PAGE_ROOT). --size: the
 //! window, default 1440x900. RAEA_PAGE_BRP_PORT (default: a free one), RAEA_PAGE_MCP_PORT (default 7477; 0: none),
-//! RAEA_PAGE_PICK=0: the page's pointers and keys dispatched by the host (page::input) instead of through raea-page's
+//! RAEA_PAGE_PICK=0: the page's pointers and keys dispatched by the host (page::input) instead of through raea-runtime-blitz's
 //! picking route, the default. RAEA_FINE_RESTYLE=0: an attribute change restyles its element's parent's whole subtree
 //! (Blitz's own way; the host's default is the fine restyle, docs/timeline.feature TL13a). The page's
 //! `<img data-raea-stage>` plays a composition live (stage/).
@@ -34,7 +34,7 @@ fn args() -> Result<Args, String> {
         match a.as_str() {
             // a list as PATH is (`;` on Windows, where `:` is in every C:\ path)
             "--css" => css = Some(std::env::split_paths(&val()?).map(|p| p.to_string_lossy().into_owned()).collect()),
-            // read by raea-page's net.rs (page_roots), a list as PATH is
+            // read by raea-runtime-blitz's net.rs (page_roots), a list as PATH is
             "--root" => unsafe { std::env::set_var("RAEA_PAGE_ROOT", val()?) },
             "--size" => {
                 let v = val()?;

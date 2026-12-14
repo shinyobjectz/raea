@@ -22,11 +22,11 @@ pub const SOURCE_USAGE: &str = "raea check-source notes [EDIT.tsx|PROJECT] [--co
 
 /// `raea check-source notes [EDIT.tsx|PROJECT] ...`: its lines, and its report: the compositions checked, what the
 /// asks' checks found (a refused ask an error on its note), what waits, and each ask's line, its clips' and the tally.
-pub fn source(args: &[String], host: &Host) -> R<raea_app_check::source::Ran> {
+pub fn source(args: &[String], host: &Host) -> R<raea_runtime_check::source::Ran> {
     let target = PathBuf::from(raea_core_args::words(args, &["--composition", "--only", "--render", "-o"]).first().copied().unwrap_or("."));
     let here = if target.is_dir() { target.clone() } else { target.parent().filter(|p| !p.as_os_str().is_empty()).map_or_else(|| PathBuf::from("."), Path::to_path_buf) };
     let here = dunce::canonicalize(&here).map_err(|e| format!("{}: {e}", here.display()))?;
-    let none = |says: String| raea_app_check::source::Ran { lines: vec![says.clone()], report: json!({"notes": false, "says": says, "files": [], "findings": [], "asks": []}), bad: false };
+    let none = |says: String| raea_runtime_check::source::Ran { lines: vec![says.clone()], report: json!({"notes": false, "says": says, "files": [], "findings": [], "asks": []}), bad: false };
     let Some(project) = record::up(&here, ".raea/project") else {
         return Ok(none(format!("{} isn't in a raea project (no .raea/project at or above it), so it has no notes", here.display())));
     };
@@ -76,7 +76,7 @@ pub fn source(args: &[String], host: &Host) -> R<raea_app_check::source::Ran> {
     lines.extend(asks.iter().map(|a| format!("note {a}")));
     lines.push(format!("raea check-source notes: {}", finding::count(&found)));
     let bad = found.iter().any(|f| f.severity == Level::Error);
-    Ok(raea_app_check::source::Ran { lines, report: json!({"notes": true, "files": files, "findings": found, "waits": waits, "asks": asks}), bad })
+    Ok(raea_runtime_check::source::Ran { lines, report: json!({"notes": true, "files": files, "findings": found, "waits": waits, "asks": asks}), bad })
 }
 
 #[cfg(test)]

@@ -8,7 +8,7 @@
 import { BevyComponent, BevyResource } from "raea/3d";
 import { component, resource, event, message, state } from "raea/bevy";
 
-/** raea_bevy_plugins::tnua::TnuaInput */
+/** raea_runtime_bevy_plugins::tnua::TnuaInput */
 export interface TnuaInput {
   motion: [number, number, number];
   jump: boolean;
@@ -16,9 +16,9 @@ export interface TnuaInput {
   dash: boolean;
 }
 
-/** raea_bevy_plugins::tnua::TnuaInput (component); default {"motion":[0.0,0.0,0.0],"jump":false,"crouch":false,"dash":false} */
+/** raea_runtime_bevy_plugins::tnua::TnuaInput (component); default {"motion":[0.0,0.0,0.0],"jump":false,"crouch":false,"dash":false} */
 export function TnuaInput(props: { value?: Partial<TnuaInput>; from?: number }) {
-  return <BevyComponent type="raea_bevy_plugins::tnua::TnuaInput" value={props.value ?? {"motion":[0.0,0.0,0.0],"jump":false,"crouch":false,"dash":false}} from={props.from} />;
+  return <BevyComponent type="raea_runtime_bevy_plugins::tnua::TnuaInput" value={props.value ?? {"motion":[0.0,0.0,0.0],"jump":false,"crouch":false,"dash":false}} from={props.from} />;
 }
 
 /** tnua's settings: each one given is its resource, set at load (left out, the plugin's default). */
@@ -35,8 +35,8 @@ export function TnuaSettings(props: {
 /** Typed handles for a TypeScript App (raea/bevy): `app.spawn(with(tnua.X, value))`, `app.trigger(tnua.E, value)`. */
 export const tnua = {
   plugin: "tnua" as const,
-  /** raea_bevy_plugins::tnua::TnuaInput (component) */
-  TnuaInput: component<TnuaInput>("raea_bevy_plugins::tnua::TnuaInput"),
+  /** raea_runtime_bevy_plugins::tnua::TnuaInput (component) */
+  TnuaInput: component<TnuaInput>("raea_runtime_bevy_plugins::tnua::TnuaInput"),
 };
 
 void BevyResource;

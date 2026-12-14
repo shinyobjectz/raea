@@ -56,7 +56,7 @@ fn run(args: Vec<String>) {
                 fail("--alpha writes PNGs (OUT.png or a folder): video here is H.264 or HEVC, which hold no alpha");
             }
             raea_runtime_export::encode::render_file(&arg(1), &out, &opts).unwrap_or_else(|e| fail(e));
-            if let Some(note) = raea_page::not_applied::said() {
+            if let Some(note) = raea_runtime_blitz::not_applied::said() {
                 println!("{note}");
             }
         }

@@ -130,7 +130,7 @@ fn fetch(family: &str) -> Vec<(Bytes, f32, bool)> {
     }
     match stand_in(family) {
         Some(s) => {
-            bevy::log::info!("raea-page: {family:?} isn't on Google Fonts: drawn in {s:?}, its closest free family");
+            bevy::log::info!("raea-runtime-blitz: {family:?} isn't on Google Fonts: drawn in {s:?}, its closest free family");
             fetch_google(s)
         }
         None => faces,
@@ -156,7 +156,7 @@ fn fetch_google(family: &str) -> Vec<(Bytes, f32, bool)> {
     let css = match raea_io_net::cache::read(&url).and_then(|b| String::from_utf8(b).map_err(|e| e.to_string())) {
         Ok(css) => css,
         Err(e) => {
-            bevy::log::debug!("raea-page: no Google Fonts family {family:?} ({e})");
+            bevy::log::debug!("raea-runtime-blitz: no Google Fonts family {family:?} ({e})");
             return Vec::new();
         }
     };
@@ -173,7 +173,7 @@ fn fetch_google(family: &str) -> Vec<(Bytes, f32, bool)> {
             Some((Bytes::from(ttf), weight, italic))
         })
         .collect();
-    bevy::log::info!("raea-page: Google Fonts {family:?}, {} faces", faces.len());
+    bevy::log::info!("raea-runtime-blitz: Google Fonts {family:?}, {} faces", faces.len());
     faces
 }
 

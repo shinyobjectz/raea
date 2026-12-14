@@ -1,7 +1,7 @@
 //! wsxc IN.wasm OUT.cwasm: a WASI module compiled ahead of time for Pulley, the interpreter the iPhone runs.
 fn main() -> wasmtime::Result<()> {
     let a: Vec<String> = std::env::args().collect();
-    let mut cfg = wsx::config()?;
+    let mut cfg = raea_runtime_sandbox_wsx::config()?;
     if std::env::var_os("WSX_SIZE").is_some() {
         cfg.cranelift_opt_level(wasmtime::OptLevel::SpeedAndSize);
     }

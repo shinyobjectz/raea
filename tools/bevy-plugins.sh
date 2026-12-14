@@ -355,7 +355,7 @@ out_of() { # DIR
 
 cmd_features() { # DIR
   local f; f=$(decl_of "$1")
-  { echo bevy-plugins; cargo_names "$f" | sed 's|^|raea-bevy-plugins/|'; } | paste -sd, -
+  { echo bevy-plugins; cargo_names "$f" | sed 's|^|raea-runtime-bevy-plugins/|'; } | paste -sd, -
 }
 
 cmd_build() { # DIR
@@ -372,7 +372,7 @@ cmd_build() { # DIR
 
 # the version Cargo.lock resolved for a crate (several: the one the plugin crate links)
 locked_version() {
-  (cd "$ROOT" && cargo tree -p raea-bevy-plugins --features "$2" -e normal --depth 1 --prefix none -f '{p}' 2>/dev/null) | awk -v c="$1" '$1 == c { print $2; exit }'
+  (cd "$ROOT" && cargo tree -p raea-runtime-bevy-plugins --features "$2" -e normal --depth 1 --prefix none -f '{p}' 2>/dev/null) | awk -v c="$1" '$1 == c { print $2; exit }'
 }
 
 # raea's own plugin's handle, for one that names no types: what a plugin list takes, marked as raea's

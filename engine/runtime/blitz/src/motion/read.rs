@@ -83,7 +83,7 @@ impl BlitzPage {
         let render = self.app.get_sub_app(bevy::render::RenderApp).ok_or("the page's render world")?;
         let device = render.world().resource::<bevy::render::renderer::RenderDevice>().wgpu_device().clone();
         let queue = render.world().resource::<bevy::render::renderer::RenderQueue>().clone();
-        let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("raea-page read") });
+        let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("raea-runtime-blitz read") });
         let mut out = Vec::new();
         for (image, w, h, label) in images {
             let tex = self.gpu(image).ok_or("the page's picture isn't on the GPU yet")?;

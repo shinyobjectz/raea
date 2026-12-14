@@ -19,7 +19,7 @@ pub(crate) struct Bridge<'a> {
     pub(crate) forwards: &'a mut Vec<(Entity, NodeId, UiEvent)>,
 }
 
-/// A pointer event's payload for the element at `rect` (raea_page::js's: where in the element as fractions of its size, the
+/// A pointer event's payload for the element at `rect` (raea_runtime_blitz::js's: where in the element as fractions of its size, the
 /// client point, the button, the press count, the modifiers).
 pub(crate) fn pointer_json(e: &BlitzPointerEvent, rect: Option<blitz_dom::BoundingRect>, detail: u32) -> Value {
     let (x, y) = (e.coords.client_x as f64, e.coords.client_y as f64);
@@ -62,14 +62,14 @@ impl Bridge<'_> {
     pub(crate) fn send(&mut self, d: &mut BaseDocument, n: NodeId, ev: Ev) -> bool {
         let Some(id) = self.nodes.id_of(n).filter(|id| self.nodes.hears(*id, ev)) else { return false };
         if let Some(Err(e)) = self.deliver(d, &wire::event(id, ev, Value::Null).to_string()) {
-            eprintln!("raea-page: js: an event threw: {e}");
+            eprintln!("raea-runtime-blitz: js: an event threw: {e}");
         }
         let batches = std::mem::take(&mut self.out.borrow_mut().flushed);
         commit(d, self.nodes, batches);
         true
     }
 
-    /// raea_page::js's menus (`menu` on a popup, `menuItem` on each item; its host.rs): the focus moves through the items
+    /// raea_runtime_blitz::js's menus (`menu` on a popup, `menuItem` on each item; its host.rs): the focus moves through the items
     /// with the arrows (a `menu="row"` with left and right), Home and End; Enter, Space or a click is an item's
     /// onSelect; Escape is the menu's onClose, and so is a press outside it. Whether the event was the menu's (its
     /// default and the page's handlers then skipped).
@@ -191,7 +191,7 @@ impl EventHandler for Bridge<'_> {
         let hearer = path.iter().find_map(|n| self.nodes.id_of(*n).filter(|id| self.nodes.hears(*id, ev)).map(|id| (id, *n)));
         // RAEA_PAGE_EVENTS=1: each DOM event the bridge sees and who hears it
         if raea_io_trace::stat("RAEA_PAGE_EVENTS") {
-            eprintln!("raea-page: event {ev:?} target {} hearer {:?}", event.target, hearer.map(|h| h.0));
+            eprintln!("raea-runtime-blitz: event {ev:?} target {} hearer {:?}", event.target, hearer.map(|h| h.0));
         }
         let msg = match (&event.data, hearer) {
             (DomEventData::PointerDown(p) | DomEventData::PointerUp(p) | DomEventData::PointerMove(p), Some((id, n))) => {
@@ -232,7 +232,7 @@ impl EventHandler for Bridge<'_> {
                         }
                         wire::event(id, ev, v)
                     }
-                    // a key nothing focused hears: the root's `keydown` or `keyup` host event, as raea_page::js's host
+                    // a key nothing focused hears: the root's `keydown` or `keyup` host event, as raea_runtime_blitz::js's host
                     // sends them (sdk/ui's dom.ts hears both; a dropped keyup left a window listener's key held)
                     None => wire::named(if ev == Ev::KeyDown { "keydown" } else { "keyup" }, v),
                 }
@@ -252,7 +252,7 @@ impl EventHandler for Bridge<'_> {
         if !(self.bevy_ui && right)
             && let Some(Err(e)) = self.deliver(&mut d, &msg.to_string())
         {
-            eprintln!("raea-page: js: an event threw: {e}");
+            eprintln!("raea-runtime-blitz: js: an event threw: {e}");
         }
         // its commit, applied before the default action runs; its `prevented`, Blitz's prevent_default
         let (batches, mut prevented) = {
@@ -271,7 +271,7 @@ impl EventHandler for Bridge<'_> {
             let before = d.get_focussed_node_id();
             let msg = wire::event(id, Ev::ContextMenu, pointer_json(p, d.get_client_bounding_rect(n), 1));
             if let Some(Err(e)) = self.deliver(&mut d, &msg.to_string()) {
-                eprintln!("raea-page: js: an event threw: {e}");
+                eprintln!("raea-runtime-blitz: js: an event threw: {e}");
             }
             let batches = std::mem::take(&mut self.out.borrow_mut().flushed);
             commit(&mut d, self.nodes, batches);
@@ -280,7 +280,7 @@ impl EventHandler for Bridge<'_> {
         }
         // a press whose handler moved the focus: Blitz's press default (the target's focus, else none) would undo it
         prevented |= self.bevy_ui && ev == Ev::PointerDown && d.get_focussed_node_id() != focus;
-        // Enter in a multiline="shift" field is its handler's key, not a line break (raea_page::js's host breaks it on Shift+Enter)
+        // Enter in a multiline="shift" field is its handler's key, not a line break (raea_runtime_blitz::js's host breaks it on Shift+Enter)
         if let DomEventData::KeyDown(k) = &event.data
             && k.key == keyboard_types::Key::Named(keyboard_types::NamedKey::Enter)
             && !k.modifiers.shift()
@@ -290,7 +290,7 @@ impl EventHandler for Bridge<'_> {
         }
         if prevented {
             if raea_io_trace::stat("RAEA_PAGE_EVENTS") {
-                eprintln!("raea-page: event {ev:?} prevented");
+                eprintln!("raea-runtime-blitz: event {ev:?} prevented");
             }
             state.prevent_default();
         }

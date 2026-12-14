@@ -1,5 +1,5 @@
 // The agent shell's own verbs (init ...) on the native `raea`, which runs this file on its V8 with Node's core
-// (engine/runtime/react/src/scene.rs shell(), raea_native::js::run_node), so each verb has one source: this package's
+// (engine/runtime/react/src/scene.rs shell(), raea_runtime_native::js::run_node), so each verb has one source: this package's
 // handler. The host's ops it needs are answered here, one more with each verb ported; the rest refuse.
 //
 //   native.ts RAEA VERB ARGS...    RAEA: the native raea's path, for the engine's own verbs

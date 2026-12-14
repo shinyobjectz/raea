@@ -4,7 +4,7 @@ use super::*;
 
 /// The page's root element's inline style (the app's look under the space: its background, ink and type).
 /// bevy_ui's element kinds (<node>, <image>, <text>) as a bevy_ui `Node` is by default: the user agent sheet for a
-/// space written for raea_page::js's host, under the space's own styles (src/bevy_ui.css).
+/// space written for raea_runtime_blitz::js's host, under the space's own styles (src/bevy_ui.css).
 pub const BEVY_UI_CSS: &str = include_str!("../bevy_ui.css");
 /// Page `page`'s video frames are placed by its caller (an HTML composition's seek: html.rs), each where the seek
 /// says; its streams still tell the JS their events, but don't draw.
@@ -14,8 +14,8 @@ pub fn place_videos_itself(world: &mut World, page: Entity) {
     }
 }
 
-/// The page's presses as raea_page::js's host sends a bevy_ui root's (the legacy app's space was written for them): a press keeps a
-/// focus its handler moved (raea_page::js focuses before the handler runs: the note field's autoFocus on the press that
+/// The page's presses as raea_runtime_blitz::js's host sends a bevy_ui root's (the legacy app's space was written for them): a press keeps a
+/// focus its handler moved (raea_runtime_blitz::js focuses before the handler runs: the note field's autoFocus on the press that
 /// pins it), and a right press is its contextmenu, with no pointerdown or pointerup (a card's onPointerDown opens
 /// it). A page left as it opened has Chrome's.
 pub fn bevy_ui_presses(world: &mut World, page: Entity) {
@@ -182,11 +182,11 @@ impl Plugin for HostPlugin {
 /// snapshot, the one a composition's `page.layout` answers too (docs/layout-reads.feature LR1).
 pub use raea_sys_page::snapshot;
 
-/// After the page's layout: each root's snapshot to its JS's `__ui_layout`, as raea_page::js's dom.rs sends bevy_ui's (the
+/// After the page's layout: each root's snapshot to its JS's `__ui_layout`, as raea_runtime_blitz::js's dom.rs sends bevy_ui's (the
 /// DOM layer's geometry: getBoundingClientRect, client and scroll sizes, hit tests, the observers, rAF). Per element,
 /// in page px: id, x, y, w, h, scrollLeft, scrollTop, scrollWidth, scrollHeight, padding l t r b, border l t r b, z.
 /// "" when it's the same as last frame's. What the JS committed from it (rAF, observers) is applied now and painted
-/// next frame, as raea_page::js's is.
+/// next frame, as raea_runtime_blitz::js's is.
 pub fn layout_out(world: &mut World, mut last: Local<HashMap<Entity, String>>) {
     let Some(mut roots) = world.remove_non_send::<Roots>() else { return };
     for r in &mut roots.0 {
@@ -210,7 +210,7 @@ pub fn layout_out(world: &mut World, mut last: Local<HashMap<Entity, String>>) {
         };
         let arg = if last.get(&r.page) == Some(&json) { String::new() } else { json.clone() };
         match r.js(world, |js| js.call("__ui_layout", &[Arg::Str(&arg)])) {
-            Some(Err(e)) => eprintln!("raea-page: js: __ui_layout threw: {e}"),
+            Some(Err(e)) => eprintln!("raea-runtime-blitz: js: __ui_layout threw: {e}"),
             Some(Ok(_)) => {
                 last.insert(r.page, json);
             }

@@ -1,4 +1,4 @@
-//! A page's `video` and `audio` sources (raea_page::dom's media.rs draws and tells them), decoded by raea-media on a
+//! A page's `video` and `audio` sources (raea_runtime_blitz::dom's media.rs draws and tells them), decoded by raea-media on a
 //! thread of their own. Images are raea-sys-page's (decode.rs).
 
 pub mod stream {

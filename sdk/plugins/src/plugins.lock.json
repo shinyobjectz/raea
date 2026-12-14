@@ -277,7 +277,7 @@
       "schema": "988ca8e7adeec24b"
     },
     "swatch": {
-      "crate": "raea-bench-swatch",
+      "crate": "raea-runtime-bevy-plugins-swatch",
       "version": "v0.1.0",
       "schema": "29d3be85d09e76b5"
     }

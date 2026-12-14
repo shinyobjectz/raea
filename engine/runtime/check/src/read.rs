@@ -1,5 +1,5 @@
 //! What `raea check` reads of a video: through FFmpeg where it's on the PATH (the reference its rules were tuned on),
-//! else through raea's own decoders (raea-app-media), so `raea check` works wherever `raea media probe` and `raea media
+//! else through raea's own decoders (raea-runtime-media), so `raea check` works wherever `raea media probe` and `raea media
 //! loudness` do, with nothing to install. 0.1.7 refused any video without FFmpeg, which Windows never has (Shane 11-18:
 //! "can we make it so ffmpeg does work the way we need it?"). RAEA_CHECK_NATIVE=1 reads natively with FFmpeg there too;
 //! tests/parity.rs holds the two to the same answers. Each reader names the FFmpeg command it stands in for.
@@ -18,7 +18,7 @@ pub fn native() -> bool {
 }
 
 fn open(video: &str) -> R<(Box<dyn VideoDecoder>, raea_io_media::Info)> {
-    let d = raea_app_media::open_video(Path::new(video))?;
+    let d = raea_runtime_media::open_video(Path::new(video))?;
     let info = d.info().clone();
     Ok((d, info))
 }
@@ -46,7 +46,7 @@ pub struct Probe {
 /// format entries, or raea's own probe without FFmpeg
 pub fn probe(video: &str) -> R<Probe> {
     if native() {
-        let p = raea_app_media::probe_of(Path::new(video))?;
+        let p = raea_runtime_media::probe_of(Path::new(video))?;
         let v = p.video.as_ref().ok_or("no video stream")?;
         let picture = p.track.as_ref().map_or(v.duration, |t| t.duration);
         return Ok(Probe { w: v.width as f64, h: v.height as f64, duration: p.duration.max(picture), picture, audio: p.audio.is_some(), fps: v.fps });
@@ -89,25 +89,25 @@ fn last_packet_end(video: &str) -> Option<f64> {
 pub fn lumas(video: &str) -> R<(Vec<f32>, f64)> {
     let (mut d, info) = open(video)?;
     let mut out = Vec::new();
-    for (_, at) in raea_app_media::frames_of(Path::new(video), &info, None, None) {
-        let (y, ..) = raea_app_media::yuv(d.frame_nv12_at(at)?);
+    for (_, at) in raea_runtime_media::frames_of(Path::new(video), &info, None, None) {
+        let (y, ..) = raea_runtime_media::yuv(d.frame_nv12_at(at)?);
         out.push(y.iter().map(|&p| gray(p) as f32).sum::<f32>() / (y.len().max(1) as f32 * 255.0));
     }
-    Ok((out, raea_app_media::standard_fps(info.fps)))
+    Ok((out, raea_runtime_media::standard_fps(info.fps)))
 }
 
 /// `ffmpeg -i V -vf fps=0.5,crop=W:H:0:0,format=gray -f rawvideo -` (picture.rs blotching): every 2 s, the picture's
 /// top-left W x H in grey
 pub fn crops(video: &str, w: usize, h: usize, mut each: impl FnMut(&[u8])) -> R<()> {
     let (mut d, info) = open(video)?;
-    let frames = raea_app_media::frames_of(Path::new(video), &info, None, None);
-    for (tick, _) in raea_app_media::times(raea_app_media::video_span(Path::new(video), &info), None, None, 0.5) {
+    let frames = raea_runtime_media::frames_of(Path::new(video), &info, None, None);
+    for (tick, _) in raea_runtime_media::times(raea_runtime_media::video_span(Path::new(video), &info), None, None, 0.5) {
         // the last frame before the tick's middle, as the fps filter picks it (by the frames' own times: a read at the
         // middle less a microsecond came back a frame late)
         let Some(&(_, at)) = frames.iter().take_while(|(pts, _)| *pts < tick + 1.0).last() else { continue };
         let f = d.frame_nv12_at(at)?;
         let fw = f.width as usize;
-        let (y, ..) = raea_app_media::yuv(f);
+        let (y, ..) = raea_runtime_media::yuv(f);
         let crop: Vec<u8> = (0..h.min(y.len() / fw.max(1))).flat_map(|r| y[r * fw..r * fw + w.min(fw)].iter().map(|&p| gray(p))).collect();
         each(&crop);
     }
@@ -120,7 +120,7 @@ pub fn flash_frames(video: &str, w: usize, h: usize, mut each: impl FnMut(f64, &
     let (mut d, info) = open(video)?;
     let mut buf = vec![0u8; w * 2 * h * 3];
     let mut n = 0;
-    for (pts, at) in raea_app_media::frames_of(Path::new(video), &info, None, None) {
+    for (pts, at) in raea_runtime_media::frames_of(Path::new(video), &info, None, None) {
         let f = d.frame_at(at)?;
         let (sw, sh) = (f.width as usize, f.height as usize);
         for y in 0..h {
@@ -150,7 +150,7 @@ pub fn flash_frames(video: &str, w: usize, h: usize, mut each: impl FnMut(f64, &
 /// `ffmpeg -i V -vn -ac 1 -ar RATE -f f32le -` (sound.rs sound): the sound folded to mono at `rate`
 pub fn mono(video: &str, rate: u32) -> R<Vec<f32>> {
     if native() {
-        return Ok(raea_app_media::audio_folded(Path::new(video), rate, true, None, None, false)?.channels.swap_remove(0));
+        return Ok(raea_runtime_media::audio_folded(Path::new(video), rate, true, None, None, false)?.channels.swap_remove(0));
     }
     ffmpeg_f32(video, 1, rate)
 }
@@ -169,7 +169,7 @@ fn ffmpeg_f32(video: &str, channels: u32, rate: u32) -> R<Vec<f32>> {
 /// -1.6 dBTP read as full scale (11-19, the walkaround's flat tops).
 pub fn channels(video: &str, rate: u32) -> R<Vec<Vec<f32>>> {
     if native() {
-        return Ok(raea_app_media::audio_folded(Path::new(video), rate, false, None, None, false)?.channels);
+        return Ok(raea_runtime_media::audio_folded(Path::new(video), rate, false, None, None, false)?.channels);
     }
     let x = ffmpeg_f32(video, 2, rate)?;
     Ok(vec![x.iter().step_by(2).copied().collect(), x.iter().skip(1).step_by(2).copied().collect()])
@@ -178,14 +178,14 @@ pub fn channels(video: &str, rate: u32) -> R<Vec<Vec<f32>>> {
 /// `ffmpeg -i V -vn -af ebur128=metadata=1,ametadata=print:key=lavfi.r128.M:file=- -f null -` (sound.rs sound): the
 /// momentary loudness (400 ms) every 100 ms, each time and its LUFS
 pub fn meter(video: &str) -> R<(Vec<f64>, Vec<f64>)> {
-    let a = raea_app_media::audio_folded(Path::new(video), raea_io_media::audio::RATE, false, None, None, false)?;
+    let a = raea_runtime_media::audio_folded(Path::new(video), raea_io_media::audio::RATE, false, None, None, false)?;
     let n = (a.duration() * 10.0).floor() as usize;
     Ok(((0..n).map(|i| i as f64 / 10.0).collect(), raea_io_media::audio::momentary(&a, 10.0, n)))
 }
 
 /// `ffmpeg -i V -an -vf freezedetect=n=NOISE_DB:d=MIN -f null -`'s log (sound.rs freezes reads it either way)
 pub fn freezes(video: &str, noise_db: f64, min: f64) -> R<String> {
-    let found = raea_app_media::freezes(Path::new(video), 10f64.powf(noise_db / 20.0), min)?;
+    let found = raea_runtime_media::freezes(Path::new(video), 10f64.powf(noise_db / 20.0), min)?;
     Ok(found.into_iter().map(|(s, end)| match end {
         Some((d, e)) => format!("freeze_start: {s}\nfreeze_duration: {d}\nfreeze_end: {e}\n"),
         None => format!("freeze_start: {s}\n"),
@@ -209,6 +209,6 @@ pub fn contrast(video: &str, at: f64, crop: [u32; 4], color: &str) -> Option<f64
 /// raea_sys_measure::loudness's read (`ffmpeg -i V -vn -af ebur128=peak=true -f null -`): the integrated loudness and
 /// true peak, None when there's no sound
 pub fn loudness(video: &str) -> Option<(f64, Option<f64>)> {
-    let a = raea_app_media::audio_folded(Path::new(video), raea_io_media::audio::RATE, false, None, None, false).ok().filter(|a| a.len() > 0)?;
+    let a = raea_runtime_media::audio_folded(Path::new(video), raea_io_media::audio::RATE, false, None, None, false).ok().filter(|a| a.len() > 0)?;
     Some((raea_io_media::audio::lufs(&a), Some(raea_io_media::audio::true_peak_db(&a))))
 }

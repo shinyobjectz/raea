@@ -1,6 +1,6 @@
 // Portions ported from HyperFrames (Apache-2.0, https://github.com/heygen-com/hyperframes); see NOTICE.
 // An HTML composition on bevy_ui: an HTML composition page (HTML, CSS, GSAP and the
-// page's own scripts) run in a raea_page::js root, its elements dom.ts's, so its scripts work on a DOM and every element is
+// page's own scripts) run in a raea_runtime_blitz::js root, its elements dom.ts's, so its scripts work on a DOM and every element is
 // a bevy_ui entity. The host (engine/runtime/blitz/src/js src/html_page.rs) mounts this bundle with `__html` set (the page's
 // source, its file and folder, the folder's files) and drives it a frame at a time:
 //

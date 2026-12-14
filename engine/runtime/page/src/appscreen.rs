@@ -1,9 +1,9 @@
 //! App screens (`<Screen app="kit.tsx">`): each one's module, its default export a React
 //! component given `{width, height}`, runs on @raea/ui's react-dom in a Blitz document of its own at the screen's
-//! size, on a page App of its own (raea-page's BlitzPage), so it is stepped exactly once a frame however often the
+//! size, on a page App of its own (raea-runtime-blitz's BlitzPage), so it is stepped exactly once a frame however often the
 //! composition's page is synced or drawn. A step sends the input routed to it as Blitz's pointer, wheel and key
 //! events, then runs one update that runs its JS (its frame, timers and commits) with the JS clock held at the
-//! frame's time (raea_native::jsengine `at_clock`), and paints it. A render and its play step it on the same frames
+//! frame's time (raea_runtime_native::jsengine `at_clock`), and paints it. A render and its play step it on the same frames
 //! with the same input, so the screen shows the same picture in both. Its picture goes where a nested <Screen>'s
 //! goes: its texture on the shared device in play (Engine::copy_screen), read back in a render.
 //!
@@ -20,8 +20,8 @@ use bevy::render::settings::RenderCreation;
 use bevy::window::{CursorLeft, CursorMoved, WindowEvent};
 use blitz_traits::events::{BlitzKeyEvent, KeyState, UiEvent};
 use keyboard_types::{Code, Key, Location, Modifiers};
-use raea_page::motion::BlitzPage;
-use raea_page::dom::host::{self, WindowInput};
+use raea_runtime_blitz::motion::BlitzPage;
+use raea_runtime_blitz::dom::host::{self, WindowInput};
 
 type R<T> = Result<T, String>;
 
@@ -119,9 +119,9 @@ impl AppScreen {
         app.init_resource::<StepNow>();
         app.add_systems(PreUpdate, step_once.in_set(raea_sys_page::PageSystems::Step));
         let world = app.world_mut();
-        world.init_resource::<raea_page::js::HostCalls>();
-        world.insert_resource(raea_page::js::UiFrame(f.max(0) as u64));
-        let root = raea_native::jsengine::at_clock(ms_at(f, fps), || host::mount(world, w.max(1), h.max(1), &code, &[], Some(raea_sys_page::fonts::context(&fonts))))?;
+        world.init_resource::<raea_runtime_blitz::js::HostCalls>();
+        world.insert_resource(raea_runtime_blitz::js::UiFrame(f.max(0) as u64));
+        let root = raea_runtime_native::jsengine::at_clock(ms_at(f, fps), || host::mount(world, w.max(1), h.max(1), &code, &[], Some(raea_sys_page::fonts::context(&fonts))))?;
         // as raea's page host mounts an app (apps/page-host page.rs)
         host::add_style(world, root, "html, body { height: 100%; }");
         if !css.trim().is_empty() {
@@ -142,10 +142,10 @@ impl AppScreen {
         self.was = input.clone();
         let root = self.root;
         let page = &mut self.page;
-        raea_native::jsengine::at_clock(ms_at(f, fps), || {
+        raea_runtime_native::jsengine::at_clock(ms_at(f, fps), || {
             page.at_frame(f, fps);
             let world = page.app().world_mut();
-            world.insert_resource(raea_page::js::UiFrame(f.max(0) as u64));
+            world.insert_resource(raea_runtime_blitz::js::UiFrame(f.max(0) as u64));
             for (press, ev) in events {
                 // each press a click of its own (a double click needs presses closer than a frame apart)
                 if press {
@@ -204,7 +204,7 @@ impl AppScreen {
             None => {}
         }
         for dy in &now.wheel {
-            // Blitz's wheel is Bevy's way up (raea_page::dom gives the DOM -y)
+            // Blitz's wheel is Bevy's way up (raea_runtime_blitz::dom gives the DOM -y)
             put(&mut self.window, WindowEvent::MouseWheel(MouseWheel { unit: MouseScrollUnit::Pixel, x: 0.0, y: -(*dy as f32), window, phase: TouchPhase::Moved }), false);
         }
         let mods = mods_of(&now.keys);

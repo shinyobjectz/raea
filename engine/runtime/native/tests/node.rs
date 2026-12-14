@@ -64,7 +64,7 @@ out.req = createRequire(import.meta.url)("cjs-pkg").helper;
 process.stdout.write(JSON.stringify(out));
 process.exit(5);
 "#);
-    let r = raea_native::js::run_node(&d.join("tool.ts"), &[d.display().to_string(), "x".into(), "y".into()], String::new(), Duration::from_secs(20));
+    let r = raea_runtime_native::js::run_node(&d.join("tool.ts"), &[d.display().to_string(), "x".into(), "y".into()], String::new(), Duration::from_secs(20));
     let _ = std::fs::remove_dir_all(&d);
     assert_eq!(r.exit, 5, "process.exit(5); stderr: {}", r.stderr);
     let got: serde_json::Value = serde_json::from_str(&r.stdout).unwrap_or_else(|e| panic!("{e}: {} / {}", r.stdout, r.stderr));
@@ -86,8 +86,8 @@ fn a_script_that_sets_exit_code_exits_with_it() {
     std::fs::create_dir_all(&d).unwrap();
     std::fs::write(d.join("set.ts"), "process.stderr.write(\"refused\\n\");\nprocess.exitCode = 3;\n").unwrap();
     std::fs::write(d.join("plain.ts"), "process.stdout.write(\"ok\");\n").unwrap();
-    let set = raea_native::js::run_node(&d.join("set.ts"), &[], String::new(), Duration::from_secs(20));
-    let plain = raea_native::js::run_node(&d.join("plain.ts"), &[], String::new(), Duration::from_secs(20));
+    let set = raea_runtime_native::js::run_node(&d.join("set.ts"), &[], String::new(), Duration::from_secs(20));
+    let plain = raea_runtime_native::js::run_node(&d.join("plain.ts"), &[], String::new(), Duration::from_secs(20));
     let _ = std::fs::remove_dir_all(&d);
     // as Node: the status it set, and what it wrote before ending
     assert_eq!((set.exit, set.stderr.as_str()), (3, "refused\n"));
@@ -120,7 +120,7 @@ process.stdout.write(JSON.stringify({
   url: [fileURLToPath(pathToFileURL(path.resolve("a b#1.txt"))) === path.resolve("a b#1.txt"), pathToFileURL("/x y").href.startsWith("file:///")],
 }));
 "#).unwrap();
-    let r = raea_native::js::run_node(&d.join("system.ts"), &[], String::new(), Duration::from_secs(20));
+    let r = raea_runtime_native::js::run_node(&d.join("system.ts"), &[], String::new(), Duration::from_secs(20));
     let _ = std::fs::remove_dir_all(&d);
     let got: serde_json::Value = serde_json::from_str(&r.stdout).unwrap_or_else(|e| panic!("{e}: {} / {}", r.stdout, r.stderr));
     let kind = match std::env::consts::OS { "macos" => "Darwin", "windows" => "Windows_NT", "linux" => "Linux", os => os };
@@ -140,7 +140,7 @@ process.stdout.write(JSON.stringify({
     let platform = match std::env::consts::OS { "macos" => "darwin", "windows" => "win32", os => os };
     let probe = d.with_extension("platform.ts");
     std::fs::write(&probe, "process.stdout.write(process.platform + ' ' + process.arch);\n").unwrap();
-    let r = raea_native::js::run_node(&probe, &[], String::new(), Duration::from_secs(20));
+    let r = raea_runtime_native::js::run_node(&probe, &[], String::new(), Duration::from_secs(20));
     let _ = std::fs::remove_file(&probe);
     let arch = match std::env::consts::ARCH { "x86_64" => "x64", "aarch64" => "arm64", a => a };
     assert_eq!(r.stdout, format!("{platform} {arch}"));
@@ -163,7 +163,7 @@ process.stdout.write(JSON.stringify([slow.error && slow.error.code, slow.status,
     )
     .unwrap();
     let t = std::time::Instant::now();
-    let r = raea_native::js::run_node(&d.join("t.ts"), &[], String::new(), Duration::from_secs(20));
+    let r = raea_runtime_native::js::run_node(&d.join("t.ts"), &[], String::new(), Duration::from_secs(20));
     let _ = std::fs::remove_dir_all(&d);
     assert!(t.elapsed() < Duration::from_secs(10), "the slow program wasn't stopped: {:?}", t.elapsed());
     let got: serde_json::Value = serde_json::from_str(&r.stdout).unwrap_or_else(|e| panic!("{e}: {} / {}", r.stdout, r.stderr));
@@ -200,7 +200,7 @@ async function main(): Promise<number> {
 main().then((c) => process.exit(c));
 setTimeout(() => console.log("a timer after exit runs not"), 5);
 "#);
-    let r = raea_native::js::run_node(&d.join("tool.ts"), &[d.display().to_string()], "edits".into(), Duration::from_secs(20));
+    let r = raea_runtime_native::js::run_node(&d.join("tool.ts"), &[d.display().to_string()], "edits".into(), Duration::from_secs(20));
     assert_eq!(r.exit, 3, "process.exit's code from a promise's callback: {}", r.stderr);
     assert_eq!(r.stdout.trim(), r#"{"jsx":"jsx:a","Fragment":"frag","del":"del","title":"a brief","stdin":"edits"}"#, "{}", r.stderr);
 }

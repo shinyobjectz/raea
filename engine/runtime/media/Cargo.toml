@@ -1,5 +1,5 @@
 [package]
-name = "raea-app-media"
+name = "raea-runtime-media"
 version.workspace = true
 edition = "2024"
 license = "FSL-1.1-ALv2"
@@ -15,7 +15,7 @@ raea-render = { path = "../render", default-features = false, features = ["nativ
 # renders to files: RenderOpts, render, render_fed, render_file
 raea-runtime-export = { path = "../export" }
 raea-io-media = { path = "../../io/media", default-features = false }
-raea-page = { path = "../blitz" }
+raea-runtime-blitz = { path = "../blitz" }
 serde_json = "1"
 # a model's lower levels of detail (lod.rs): the simplifier Bevy's meshlets use
 meshopt = "0.6.2"

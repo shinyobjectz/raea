@@ -1,4 +1,4 @@
-//! A page root's JS engine: raea_native::jsengine's V8, with the natives a root's bundle
+//! A page root's JS engine: raea_runtime_native::jsengine's V8, with the natives a root's bundle
 //! talks to the host through, so nothing engine-specific reaches the host or the bundle.
 //!
 //! The natives every root gets before the prelude runs: `__ui_flush(json)` (a batch of ops), `__ui_emit(name, json)`
@@ -9,8 +9,8 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-pub use raea_native::jsengine::{Arg, JsEngine, Upkeep, now_ms};
-use raea_native::jsengine::{Native, Ret, arg, clock};
+pub use raea_runtime_native::jsengine::{Arg, JsEngine, Upkeep, now_ms};
+use raea_runtime_native::jsengine::{Native, Ret, arg, clock};
 
 /// What a root's JS handed the host since it was last drained.
 #[derive(Default)]
@@ -27,7 +27,7 @@ pub type Shared = Rc<RefCell<Outbox>>;
 
 /// A fresh engine whose natives write into `out`.
 pub fn start(out: Shared) -> Result<Box<dyn JsEngine>, String> {
-    let mut js = raea_native::jsengine::start()?;
+    let mut js = raea_runtime_native::jsengine::start()?;
     let natives: [(&str, Native); 6] = [
         ("__ui_flush", {
             let o = out.clone();
@@ -67,7 +67,7 @@ pub fn start(out: Shared) -> Result<Box<dyn JsEngine>, String> {
 /// `__ui_log`: warnings and errors always, the rest with BEVY_TSX_TRACE (or the feed's RAEA_FEED_BEVY_TRACE).
 pub fn log(level: &str, text: &str) {
     if level != "0" || crate::js::trace().is_some() {
-        eprintln!("raea_page::js: js: {text}");
+        eprintln!("raea_runtime_blitz::js: js: {text}");
     }
 }
 

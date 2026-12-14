@@ -94,18 +94,18 @@ fn overlay(view: ViewQuery<(Entity, &ViewTarget)>, overlays: Res<Overlays>, imag
             count: None,
         };
         let layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
-            label: Some("raea-page overlay"),
+            label: Some("raea-runtime-blitz overlay"),
             entries: &[tex(0), tex(1), wgpu::BindGroupLayoutEntry { binding: 2, visibility: wgpu::ShaderStages::FRAGMENT, ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering), count: None }],
         });
-        let pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: Some("raea-page overlay"), bind_group_layouts: &[Some(&layout)], immediate_size: 0 });
-        let module = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("raea-page overlay"), source: wgpu::ShaderSource::Wgsl(WGSL.into()) });
-        let sampler = device.create_sampler(&wgpu::SamplerDescriptor { label: Some("raea-page overlay"), mag_filter: wgpu::FilterMode::Linear, min_filter: wgpu::FilterMode::Linear, ..default() });
+        let pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: Some("raea-runtime-blitz overlay"), bind_group_layouts: &[Some(&layout)], immediate_size: 0 });
+        let module = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("raea-runtime-blitz overlay"), source: wgpu::ShaderSource::Wgsl(WGSL.into()) });
+        let sampler = device.create_sampler(&wgpu::SamplerDescriptor { label: Some("raea-runtime-blitz overlay"), mag_filter: wgpu::FilterMode::Linear, min_filter: wgpu::FilterMode::Linear, ..default() });
         (layout, pipeline_layout, module, sampler)
     });
     let format = target.main_texture_format();
     let pipeline = pipes.by_format.entry(format).or_insert_with(|| {
         device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
-            label: Some("raea-page overlay"),
+            label: Some("raea-runtime-blitz overlay"),
             layout: Some(pipeline_layout),
             vertex: wgpu::VertexState { module, entry_point: Some("vs"), compilation_options: default(), buffers: &[] },
             fragment: Some(wgpu::FragmentState { module, entry_point: Some("fs"), compilation_options: default(), targets: &[Some(wgpu::ColorTargetState { format, blend: None, write_mask: wgpu::ColorWrites::ALL })] }),
@@ -118,7 +118,7 @@ fn overlay(view: ViewQuery<(Entity, &ViewTarget)>, overlays: Res<Overlays>, imag
     });
     let post = target.post_process_write();
     let bind = device.create_bind_group(&wgpu::BindGroupDescriptor {
-        label: Some("raea-page overlay"),
+        label: Some("raea-runtime-blitz overlay"),
         layout,
         entries: &[
             wgpu::BindGroupEntry { binding: 0, resource: wgpu::BindingResource::TextureView(post.source) },
@@ -127,7 +127,7 @@ fn overlay(view: ViewQuery<(Entity, &ViewTarget)>, overlays: Res<Overlays>, imag
         ],
     });
     let mut pass = ctx.command_encoder().begin_render_pass(&wgpu::RenderPassDescriptor {
-        label: Some("raea-page overlay"),
+        label: Some("raea-runtime-blitz overlay"),
         color_attachments: &[Some(wgpu::RenderPassColorAttachment { view: post.destination, depth_slice: None, resolve_target: None, ops: wgpu::Operations::default() })],
         depth_stencil_attachment: None,
         timestamp_writes: None,

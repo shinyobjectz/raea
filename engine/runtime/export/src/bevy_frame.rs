@@ -172,12 +172,12 @@ pub(crate) fn bevy_fed(world: &mut World, page: &mut raea_runtime_page::BevyPage
 }
 
 thread_local! {
-    /// The pass a fed render's frames go through into its buffer (raea-page's feed.rs), made at the first frame.
-    static FEED: std::cell::RefCell<Option<raea_page::feed::Feed>> = const { std::cell::RefCell::new(None) };
+    /// The pass a fed render's frames go through into its buffer (raea-runtime-blitz's feed.rs), made at the first frame.
+    static FEED: std::cell::RefCell<Option<raea_runtime_blitz::feed::Feed>> = const { std::cell::RefCell::new(None) };
 }
 
 /// bevy_fed's frame with nothing read back: the page drawn, then copied into the frame
-/// buffer by raea-page's feed pass, laid over the 3D's target there with bevy_over_3d's arithmetic, or the 3D's
+/// buffer by raea-runtime-blitz's feed pass, laid over the 3D's target there with bevy_over_3d's arithmetic, or the 3D's
 /// target put in the page's layered slot as live play puts it. Each <Screen>'s picture goes to the 3D's screen on the
 /// GPU too; read back only on a frame where a screen has no image in the 3D yet (its first).
 pub(crate) fn bevy_fed_gpu(world: &mut World, page: &mut raea_runtime_page::BevyPage, cx: &mut Ctx, buf: &wgpu::Buffer, fps: f64, device: &wgpu::Device, queue: &wgpu::Queue) -> R<()> {
@@ -221,7 +221,7 @@ pub(crate) fn bevy_fed_gpu(world: &mut World, page: &mut raea_runtime_page::Bevy
     }
     let tex = page.texture().ok_or("the page's picture isn't on the GPU yet")?;
     let opaque = cx.scene3d.is_some() || cx.live3d.is_some();
-    FEED.with(|f| f.borrow_mut().get_or_insert_with(|| raea_page::feed::Feed::new(device)).run(device, queue, &tex, under.as_ref(), opaque, page.w, page.h, buf));
+    FEED.with(|f| f.borrow_mut().get_or_insert_with(|| raea_runtime_blitz::feed::Feed::new(device)).run(device, queue, &tex, under.as_ref(), opaque, page.w, page.h, buf));
     Ok(())
 }
 

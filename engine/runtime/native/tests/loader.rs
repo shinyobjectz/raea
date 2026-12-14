@@ -2,7 +2,7 @@
 
 use std::path::PathBuf;
 
-use raea_native::modules::{Loader, ModuleId, Prebuilt, RefusalKind};
+use raea_runtime_native::modules::{Loader, ModuleId, Prebuilt, RefusalKind};
 
 fn space(name: &str, files: &[(&str, &str)]) -> PathBuf {
     let d = std::env::temp_dir().join(format!("raea-modules-{name}-{}", std::process::id()));

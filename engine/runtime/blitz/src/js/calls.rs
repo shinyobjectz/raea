@@ -177,7 +177,7 @@ impl SpaceActions {
 pub type SyncFn = fn(&Value) -> Result<Value, String>;
 
 /// A synchronous call answered from the calling root's state: what its host passed `with_sync_ctx` around the JS call
-/// (raea-page's `PageSync`, raea_page::js's own `RootSync`), to downcast.
+/// (raea-runtime-blitz's `PageSync`, raea_runtime_blitz::js's own `RootSync`), to downcast.
 pub type SyncCtxFn = fn(&mut dyn std::any::Any, &Value) -> Result<Value, String>;
 
 #[derive(Clone, Copy)]

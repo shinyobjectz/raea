@@ -49,7 +49,7 @@ pub fn view(app: &mut App, image: vello::peniko::ImageData, texture: Option<wgpu
 
 /// A texture an element shows (`view_at`): its box from `origin` at the placeholder's size, and whether it's a
 /// camera's picture, premultiplied in its stored values, made straight on the way as raea's render makes its layered
-/// 3D (B5: as raea_page::js's page does, its `place_premultiplied`).
+/// 3D (B5: as raea_runtime_blitz::js's page does, its `place_premultiplied`).
 pub struct Placed {
     pub texture: wgpu::Texture,
     pub origin: (u32, u32),
@@ -84,14 +84,14 @@ pub fn draw(mut scenes: ResMut<Scenes>, mut vello: ResMut<Vello>, device: Res<Re
     let premul = premul.get_or_insert_with(|| Premul::new(device));
     // the host's 3D views: each image's texture drawn in place of its placeholder (it changes each frame); a
     // premultiplied one's straight copy, made first
-    let mut straighten = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("raea-page views made straight") });
+    let mut straighten = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("raea-runtime-blitz views made straight") });
     straightened.retain(|id, _| image_views.iter().any(|v| v.2 && v.1.id() == *id));
     // the premultiplied texture made straight into `out` (its whole size, so a box of it is cut as from the texture)
     let unpremul = |encoder: &mut wgpu::CommandEncoder, pipeline: &wgpu::RenderPipeline, src: &wgpu::TextureView, out: &wgpu::Texture| {
-        let bind = device.create_bind_group(&wgpu::BindGroupDescriptor { label: Some("raea-page view made straight"), layout: &premul.layout, entries: &[wgpu::BindGroupEntry { binding: 0, resource: wgpu::BindingResource::TextureView(src) }] });
+        let bind = device.create_bind_group(&wgpu::BindGroupDescriptor { label: Some("raea-runtime-blitz view made straight"), layout: &premul.layout, entries: &[wgpu::BindGroupEntry { binding: 0, resource: wgpu::BindingResource::TextureView(src) }] });
         let view = out.create_view(&default());
         let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
-            label: Some("raea-page view made straight"),
+            label: Some("raea-runtime-blitz view made straight"),
             color_attachments: &[Some(wgpu::RenderPassColorAttachment { view: &view, depth_slice: None, resolve_target: None, ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT), store: wgpu::StoreOp::Store } })],
             ..default()
         });
@@ -175,7 +175,7 @@ pub fn draw(mut scenes: ResMut<Scenes>, mut vello: ResMut<Vello>, device: Res<Re
         renderer.override_image(&image, at);
     }
     let passes = passes.get_or_insert_with(|| crate::filters::Passes::new(device));
-    let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("raea-page premul") });
+    let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("raea-runtime-blitz premul") });
     for &(ref handle, px, ref scene, ref layers, print, straight, linear) in &todo {
         let Some(gpu) = images.get(handle) else { continue };
         if !views && !REDRAW_FULL.load(std::sync::atomic::Ordering::Relaxed) && prints.get(&handle.id()) == Some(&print) {
@@ -192,7 +192,7 @@ pub fn draw(mut scenes: ResMut<Scenes>, mut vello: ResMut<Vello>, device: Res<Re
                 renderer.mark_override_image_dirty(&before.image);
             }
             let drawn = passes.texture(device, layer.size, TextureFormat::Rgba8Unorm, TextureUsages::STORAGE_BINDING | TextureUsages::TEXTURE_BINDING | TextureUsages::RENDER_ATTACHMENT | skipped::USAGE);
-            let mut passes_encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("raea-page filters") });
+            let mut passes_encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("raea-runtime-blitz filters") });
             match &layer.linear {
                 // a pattern tile's gradient, drawn exactly (filters.rs Linear)
                 Some(l) => passes.linear(device, &mut passes_encoder, l, &drawn),
@@ -202,10 +202,10 @@ pub fn draw(mut scenes: ResMut<Scenes>, mut vello: ResMut<Vello>, device: Res<Re
                     }
                     let params = vello::RenderParams { base_color: vello::peniko::Color::TRANSPARENT, width: layer.size.0, height: layer.size.1, antialiasing_method: vello::AaConfig::Area };
                     if let Err(why) = bump_guard(device, layer.size.0, layer.size.1) {
-                        error!("raea-page: {why}");
+                        error!("raea-runtime-blitz: {why}");
                         raea_gpu_device::check::refuse(why);
                     } else if let Err(err) = skipped::render(renderer, device, &queue, &layer.scene, &drawn, &params, "a filtered layer") {
-                        error!("raea-page: {err}");
+                        error!("raea-runtime-blitz: {err}");
                     }
                 }
             }
@@ -225,7 +225,7 @@ pub fn draw(mut scenes: ResMut<Scenes>, mut vello: ResMut<Vello>, device: Res<Re
             bump_use("page", scene, px.x, px.y);
         }
         if let Err(why) = bump_guard(device, px.x, px.y) {
-            error!("raea-page: {why}");
+            error!("raea-runtime-blitz: {why}");
             raea_gpu_device::check::refuse(why);
             for layer in layers {
                 renderer.override_image(&layer.image, None);
@@ -243,20 +243,20 @@ pub fn draw(mut scenes: ResMut<Scenes>, mut vello: ResMut<Vello>, device: Res<Re
             renderer.override_image(&layer.image, None);
         }
         if raea_io_trace::stat("RAEA_TRACE") {
-            eprintln!("trace raea-page: page drawn {}x{}, full bump {}, {}", px.x, px.y, REDRAW_FULL.load(std::sync::atomic::Ordering::Relaxed), drew.as_ref().map_or_else(Clone::clone, |_| "ok".into()));
+            eprintln!("trace raea-runtime-blitz: page drawn {}x{}, full bump {}, {}", px.x, px.y, REDRAW_FULL.load(std::sync::atomic::Ordering::Relaxed), drew.as_ref().map_or_else(Clone::clone, |_| "ok".into()));
         }
         if let Err(err) = drew {
-            error!("raea-page: {err}");
+            error!("raea-runtime-blitz: {err}");
             continue;
         }
         let bind = device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: Some("raea-page premul"),
+            label: Some("raea-runtime-blitz premul"),
             layout: &premul.layout,
             entries: &[wgpu::BindGroupEntry { binding: 0, resource: wgpu::BindingResource::TextureView(&view) }],
         });
         let target = gpu.texture.create_view(&wgpu::TextureViewDescriptor { format: Some(TextureFormat::Rgba8UnormSrgb), ..default() });
         let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
-            label: Some("raea-page premul"),
+            label: Some("raea-runtime-blitz premul"),
             color_attachments: &[Some(wgpu::RenderPassColorAttachment {
                 view: &target,
                 depth_slice: None,
@@ -287,7 +287,7 @@ pub fn draw(mut scenes: ResMut<Scenes>, mut vello: ResMut<Vello>, device: Res<Re
 /// The texture Vello draws a page into: Rgba8Unorm with storage binding, read by the premultiply pass.
 pub fn storage(device: &wgpu::Device, px: UVec2) -> wgpu::Texture {
     device.create_texture(&wgpu::TextureDescriptor {
-        label: Some("raea-page vello"),
+        label: Some("raea-runtime-blitz vello"),
         size: Extent3d { width: px.x, height: px.y, depth_or_array_layers: 1 },
         mip_level_count: 1,
         sample_count: 1,

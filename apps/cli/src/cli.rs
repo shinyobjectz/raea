@@ -6,18 +6,18 @@ pub fn register_sandbox() {
     if !dir.is_dir() {
         return;
     }
-    match wsx::Sandbox::new(&dir) {
-        Ok(sb) => wsx::register(sb, std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."))),
+    match raea_runtime_sandbox_wsx::Sandbox::new(&dir) {
+        Ok(sb) => raea_runtime_sandbox_wsx::register(sb, std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."))),
         Err(e) => eprintln!("raea: the sandbox's tools didn't load ({}): {e}", dir.display()),
     }
 }
 
 pub fn cli(args: &[String]) -> i32 {
     // the media verbs (`media probe|still|sheet|...`, `ffmpeg`, `ffprobe`: raea-media, no ffmpeg binary) and an HTML
-    // composition's render are raea-app-media's (engine/runtime/media/src/command.rs)
+    // composition's render are raea-runtime-media's (engine/runtime/media/src/command.rs)
     let html = args.first().map(String::as_str) == Some("render") && args.get(1).is_some_and(|e| e.ends_with(".html") || Path::new(e).join("index.html").is_file());
     if html || matches!(args.first().map(String::as_str), Some("media" | "ffmpeg" | "ffprobe")) {
-        return raea_app_media::command(args);
+        return raea_runtime_media::command(args);
     }
     // `app check APP.tsx`: an app on the web target, headless (apps/targets)
     if args.first().map(String::as_str) == Some("app") {
@@ -102,19 +102,19 @@ const CHECK: raea_app_direction::check::Host = raea_app_direction::check::Host {
 /// raea check's sources this binary holds beside engine/runtime/check's: the world source (a composition's or a story's checks,
 /// DR4) and the notes source (the person's notes' asks, DR6), lent its TS evaluator and bundle runner, the scene
 /// source (a composition's 3D frames stepped, nothing drawn) and the mesh source (a model measured and fitted).
-pub(crate) const SOURCES: &[raea_app_check::source::Source] = &[
-    raea_app_check::source::Source { id: "world", usage: raea_app_direction::check::SOURCE_USAGE, run: |a| raea_app_direction::check::source(a, &CHECK) },
-    raea_app_check::source::Source { id: "notes", usage: raea_app_direction::notes::SOURCE_USAGE, run: notes },
-    raea_app_check::source::Source { id: "scene", usage: raea_app_scene::SOURCE_USAGE, run: |a| ran(raea_app_scene::source(a)) },
-    raea_app_check::source::Source { id: "mesh", usage: tools::generate::MESH_USAGE, run: |a| ran(tools::generate::mesh(a)) },
+pub(crate) const SOURCES: &[raea_runtime_check::source::Source] = &[
+    raea_runtime_check::source::Source { id: "world", usage: raea_app_direction::check::SOURCE_USAGE, run: |a| raea_app_direction::check::source(a, &CHECK) },
+    raea_runtime_check::source::Source { id: "notes", usage: raea_app_direction::notes::SOURCE_USAGE, run: notes },
+    raea_runtime_check::source::Source { id: "scene", usage: raea_app_scene::SOURCE_USAGE, run: |a| ran(raea_app_scene::source(a)) },
+    raea_runtime_check::source::Source { id: "mesh", usage: tools::generate::MESH_USAGE, run: |a| ran(tools::generate::mesh(a)) },
 ];
 /// The notes source, lent the host the world source has: an ask's check is one of the world's rules.
-fn notes(args: &[String]) -> R<raea_app_check::source::Ran> {
+fn notes(args: &[String]) -> R<raea_runtime_check::source::Ran> {
     raea_app_direction::notes::source(args, &CHECK)
 }
 /// A source's lines, report and whether it found an error, as raea check's sources answer.
-fn ran(got: R<(Vec<String>, serde_json::Value, bool)>) -> R<raea_app_check::source::Ran> {
-    got.map(|(lines, report, bad)| raea_app_check::source::Ran { lines, report, bad })
+fn ran(got: R<(Vec<String>, serde_json::Value, bool)>) -> R<raea_runtime_check::source::Ran> {
+    got.map(|(lines, report, bad)| raea_runtime_check::source::Ran { lines, report, bad })
 }
 
 /// `raea run SCRIPT.ts`: a TypeScript program against the engine, headless (the native calls: solids, ECS
@@ -222,7 +222,7 @@ pub fn run(args: &[String]) -> R<String> {
     if args[0] == "hook" { return tools::agent_hooks::hook::hook(&args[1..]); }
     if args[0] == "check" { return goal_ts(&[&["goal".to_string()], args].concat()); }
     // `check-source ID ...`: one of raea check's Rust sources, run by its orchestrator (sdk/check/src/run.ts), unlisted
-    if args[0] == "check-source" { std::process::exit(raea_app_check::source::cli(&args[1..], SOURCES)); }
+    if args[0] == "check-source" { std::process::exit(raea_runtime_check::source::cli(&args[1..], SOURCES)); }
     if args[0] == "notes" { std::process::exit(raea_app_direction::notes::cli(&args[1..], spec::spec_json)); } // a person's notes as files, restated as asks, each checked by raea check's notes source (DR5, DR6)
     if args[0] == "index" { std::process::exit(raea_sys_index::cli::cli(&args[1..])); } // every picture on a folder or a drive searchable by words (docs/index.feature IX13)
     if args[0] == "traces" { return traces(args); }
@@ -316,11 +316,11 @@ pub fn run(args: &[String]) -> R<String> {
         // the native calls' TypeScript, from the registry (sdk/raea/src/native-calls.ts): every call a composition's
         // thread answers
         raea_runtime_react::register_natives();
-        let ts = raea_native::typescript();
+        let ts = raea_runtime_native::typescript();
         match flag(args, "-o") {
             Some(o) => {
                 std::fs::write(&o, &ts).map_err(|e| format!("{o}: {e}"))?;
-                return Ok(format!("APPLIED  {} native calls' types written to {o}", raea_native::calls().len()));
+                return Ok(format!("APPLIED  {} native calls' types written to {o}", raea_runtime_native::calls().len()));
             }
             None => return Ok(ts),
         }

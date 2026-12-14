@@ -33,7 +33,7 @@ pub(crate) fn register() {
          goo),
     ];
     for (name, takes, gives, doc, f) in calls {
-        raea_native::register(name, takes, gives, doc, move |v| at(|p| f(p, v)));
+        raea_runtime_native::register(name, takes, gives, doc, move |v| at(|p| f(p, v)));
     }
 }
 

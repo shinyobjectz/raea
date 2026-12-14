@@ -360,8 +360,8 @@ Reached (tiers 1-3): **1586**. The ratchet (`tools/sdk-coverage --check`, in too
 | `bevy_enhanced_input::action::TriggerState` | component | 2 | enhanced_input.TriggerState (raea/plugins/enhanced_input) |
 | `bevy_enhanced_input::action::events::ActionEvents` | component | 2 | enhanced_input.ActionEvents (raea/plugins/enhanced_input) |
 | `bevy_enhanced_input::action::mock::ActionMock` | component | 2 | enhanced_input.ActionMock (raea/plugins/enhanced_input) |
-| `bevy_enhanced_input::action::relationship::ActionOf<raea_bevy_plugins::enhanced_input::OnFoot>` | component | 2 | enhanced_input.ActionOfRaeaBevyPluginsEnhancedInputOnFoot (raea/plugins/enhanced_input) |
-| `bevy_enhanced_input::action::relationship::Actions<raea_bevy_plugins::enhanced_input::OnFoot>` | component | 2 | enhanced_input.ActionsRaeaBevyPluginsEnhancedInputOnFoot (raea/plugins/enhanced_input) |
+| `bevy_enhanced_input::action::relationship::ActionOf<raea_runtime_bevy_plugins::enhanced_input::OnFoot>` | component | 2 | enhanced_input.ActionOfRaeaBevyPluginsEnhancedInputOnFoot (raea/plugins/enhanced_input) |
+| `bevy_enhanced_input::action::relationship::Actions<raea_runtime_bevy_plugins::enhanced_input::OnFoot>` | component | 2 | enhanced_input.ActionsRaeaBevyPluginsEnhancedInputOnFoot (raea/plugins/enhanced_input) |
 | `bevy_enhanced_input::action::value::ActionValue` | component | 2 | enhanced_input.ActionValue (raea/plugins/enhanced_input) |
 | `bevy_enhanced_input::binding::Binding` | component | 2 | enhanced_input.Binding (raea/plugins/enhanced_input) |
 | `bevy_enhanced_input::binding::relationship::BindingOf` | component | 2 | enhanced_input.BindingOf (raea/plugins/enhanced_input) |
@@ -379,8 +379,8 @@ Reached (tiers 1-3): **1586**. The ratchet (`tools/sdk-coverage --check`, in too
 | `bevy_enhanced_input::condition::release::Release` | component | 2 | enhanced_input.Release (raea/plugins/enhanced_input) |
 | `bevy_enhanced_input::condition::tap::Tap` | component | 2 | enhanced_input.Tap (raea/plugins/enhanced_input) |
 | `bevy_enhanced_input::condition::toggle::Toggle` | component | 2 | enhanced_input.Toggle (raea/plugins/enhanced_input) |
-| `bevy_enhanced_input::context::ContextActivity<raea_bevy_plugins::enhanced_input::OnFoot>` | component | 2 | enhanced_input.ContextActivityRaeaBevyPluginsEnhancedInputOnFoot (raea/plugins/enhanced_input) |
-| `bevy_enhanced_input::context::ContextPriority<raea_bevy_plugins::enhanced_input::OnFoot>` | component | 2 | enhanced_input.ContextPriorityRaeaBevyPluginsEnhancedInputOnFoot (raea/plugins/enhanced_input) |
+| `bevy_enhanced_input::context::ContextActivity<raea_runtime_bevy_plugins::enhanced_input::OnFoot>` | component | 2 | enhanced_input.ContextActivityRaeaBevyPluginsEnhancedInputOnFoot (raea/plugins/enhanced_input) |
+| `bevy_enhanced_input::context::ContextPriority<raea_runtime_bevy_plugins::enhanced_input::OnFoot>` | component | 2 | enhanced_input.ContextPriorityRaeaBevyPluginsEnhancedInputOnFoot (raea/plugins/enhanced_input) |
 | `bevy_enhanced_input::context::GamepadDevice` | component | 2 | enhanced_input.GamepadDevice (raea/plugins/enhanced_input) |
 | `bevy_enhanced_input::context::input_reader::ActionSources` | resource | 2 | enhanced_input.ActionSources (raea/plugins/enhanced_input) |
 | `bevy_enhanced_input::modifier::accumulate_by::AccumulateBy` | component | 2 | enhanced_input.AccumulateBy (raea/plugins/enhanced_input) |
@@ -1100,8 +1100,8 @@ Reached (tiers 1-3): **1586**. The ratchet (`tools/sdk-coverage --check`, in too
 | `ghx_proc_gen::generator::model::ModelInstance` | component | 2 | proc_gen.ModelInstance (raea/plugins/proc_gen) |
 | `ghx_proc_gen::generator::model::ModelRotation` | component | 2 | proc_gen.ModelRotation (raea/plugins/proc_gen) |
 | `ghx_proc_gen::generator::rules::ModelInfo` | component | 2 | proc_gen.ModelInfo (raea/plugins/proc_gen) |
-| `leafwing_input_manager::action_state::ActionState<raea_bevy_plugins::leafwing::GameAction>` | component | 2 | leafwing.ActionStateGameAction (raea/plugins/leafwing) |
-| `leafwing_input_manager::input_map::InputMap<raea_bevy_plugins::leafwing::GameAction>` | component | 2 | leafwing.InputMapGameAction (raea/plugins/leafwing) |
+| `leafwing_input_manager::action_state::ActionState<raea_runtime_bevy_plugins::leafwing::GameAction>` | component | 2 | leafwing.ActionStateGameAction (raea/plugins/leafwing) |
+| `leafwing_input_manager::input_map::InputMap<raea_runtime_bevy_plugins::leafwing::GameAction>` | component | 2 | leafwing.InputMapGameAction (raea/plugins/leafwing) |
 | `lightyear_connection::client_of::ClientOf` | component | 2 | lightyear.ClientOf (raea/plugins/lightyear) |
 | `lightyear_core::interpolation::Interpolated` | component | 2 | lightyear.Interpolated (raea/plugins/lightyear) |
 | `lightyear_core::prediction::Predicted` | component | 2 | lightyear.Predicted (raea/plugins/lightyear) |
@@ -1115,24 +1115,24 @@ Reached (tiers 1-3): **1586**. The ratchet (`tools/sdk-coverage --check`, in too
 | `lightyear_replication::prespawn::PreSpawned` | component | 2 | lightyear.PreSpawned (raea/plugins/lightyear) |
 | `lightyear_replication::receive::Persistent` | component | 2 | lightyear.Persistent (raea/plugins/lightyear) |
 | `lightyear_replication::send::ReplicatedFrom` | component | 2 | lightyear.ReplicatedFrom (raea/plugins/lightyear) |
-| `raea_bevy_plugins::adapters::easings::EaseSpriteColor` | component | 2 | easings.EaseSpriteColor (raea/plugins/easings) |
-| `raea_bevy_plugins::adapters::easings::EaseTransform` | component | 2 | easings.EaseTransform (raea/plugins/easings) |
-| `raea_bevy_plugins::adapters::enoki::Sparks` | component | 2 | enoki.Sparks (raea/plugins/enoki) |
-| `raea_bevy_plugins::adapters::ldtk::CurrentLevel` | component | 2 | ldtk.CurrentLevel (raea/plugins/ldtk) |
-| `raea_bevy_plugins::adapters::light_2d::Lighting2d` | component | 2 | light_2d.Lighting2d (raea/plugins/light_2d) |
-| `raea_bevy_plugins::adapters::rapier2d::ColliderShape` | component | 2 | rapier2d.ColliderShape (raea/plugins/rapier2d) |
-| `raea_bevy_plugins::adapters::rapier3d::ColliderShape` | component | 2 | rapier3d.ColliderShape (raea/plugins/rapier3d) |
-| `raea_bevy_plugins::adapters::spritesheet::SheetAnimation` | component | 2 | spritesheet.SheetAnimation (raea/plugins/spritesheet) |
-| `raea_bevy_plugins::adapters::text3d::Label3d` | component | 2 | text3d.Label3d (raea/plugins/text3d) |
-| `raea_bevy_plugins::calls::sprite3d::SpriteQuad` | component | 2 | sprite3d.SpriteQuad (raea/plugins/sprite3d) |
-| `raea_bevy_plugins::enhanced_input::OnFoot` | component | 2 | enhanced_input.OnFoot (raea/plugins/enhanced_input) |
-| `raea_bevy_plugins::hanabi::Particles` | component | 2 | hanabi.Particles (raea/plugins/hanabi) |
-| `raea_bevy_plugins::lightyear::Announce` | message | 2 | lightyear.Announce (raea/plugins/lightyear) |
-| `raea_bevy_plugins::lightyear::Announced` | resource | 2 | lightyear.Announced (raea/plugins/lightyear) |
-| `raea_bevy_plugins::lightyear::Position` | component | 2 | lightyear.Position (raea/plugins/lightyear) |
-| `raea_bevy_plugins::lightyear::Session` | state | 2 | lightyear.Session (raea/plugins/lightyear) |
-| `raea_bevy_plugins::lightyear::Teleport` | event | 2 | lightyear.Teleport (raea/plugins/lightyear) |
-| `raea_bevy_plugins::tnua::TnuaInput` | component | 2 | tnua.TnuaInput (raea/plugins/tnua) |
+| `raea_runtime_bevy_plugins::adapters::easings::EaseSpriteColor` | component | 2 | easings.EaseSpriteColor (raea/plugins/easings) |
+| `raea_runtime_bevy_plugins::adapters::easings::EaseTransform` | component | 2 | easings.EaseTransform (raea/plugins/easings) |
+| `raea_runtime_bevy_plugins::adapters::enoki::Sparks` | component | 2 | enoki.Sparks (raea/plugins/enoki) |
+| `raea_runtime_bevy_plugins::adapters::ldtk::CurrentLevel` | component | 2 | ldtk.CurrentLevel (raea/plugins/ldtk) |
+| `raea_runtime_bevy_plugins::adapters::light_2d::Lighting2d` | component | 2 | light_2d.Lighting2d (raea/plugins/light_2d) |
+| `raea_runtime_bevy_plugins::adapters::rapier2d::ColliderShape` | component | 2 | rapier2d.ColliderShape (raea/plugins/rapier2d) |
+| `raea_runtime_bevy_plugins::adapters::rapier3d::ColliderShape` | component | 2 | rapier3d.ColliderShape (raea/plugins/rapier3d) |
+| `raea_runtime_bevy_plugins::adapters::spritesheet::SheetAnimation` | component | 2 | spritesheet.SheetAnimation (raea/plugins/spritesheet) |
+| `raea_runtime_bevy_plugins::adapters::text3d::Label3d` | component | 2 | text3d.Label3d (raea/plugins/text3d) |
+| `raea_runtime_bevy_plugins::calls::sprite3d::SpriteQuad` | component | 2 | sprite3d.SpriteQuad (raea/plugins/sprite3d) |
+| `raea_runtime_bevy_plugins::enhanced_input::OnFoot` | component | 2 | enhanced_input.OnFoot (raea/plugins/enhanced_input) |
+| `raea_runtime_bevy_plugins::hanabi::Particles` | component | 2 | hanabi.Particles (raea/plugins/hanabi) |
+| `raea_runtime_bevy_plugins::lightyear::Announce` | message | 2 | lightyear.Announce (raea/plugins/lightyear) |
+| `raea_runtime_bevy_plugins::lightyear::Announced` | resource | 2 | lightyear.Announced (raea/plugins/lightyear) |
+| `raea_runtime_bevy_plugins::lightyear::Position` | component | 2 | lightyear.Position (raea/plugins/lightyear) |
+| `raea_runtime_bevy_plugins::lightyear::Session` | state | 2 | lightyear.Session (raea/plugins/lightyear) |
+| `raea_runtime_bevy_plugins::lightyear::Teleport` | event | 2 | lightyear.Teleport (raea/plugins/lightyear) |
+| `raea_runtime_bevy_plugins::tnua::TnuaInput` | component | 2 | tnua.TnuaInput (raea/plugins/tnua) |
 | `raea_core_animate::spec::Animation` | component | 1 | Animate (sdk/math/src/animate/components.tsx) |
 | `raea_render_raytrace::RenderScale` | component | unmapped |  |
 | `raea_runtime_plugins::character::CharacterGoal` | component | unmapped |  |
@@ -1231,7 +1231,7 @@ Reached (tiers 1-3): **1586**. The ratchet (`tools/sdk-coverage --check`, in too
 | `yarn` | declared | blocked upstream | bevy_yarnspinner's latest release (0.9.0) is on bevy ^0.19. Exit: a release of bevy_yarnspinner on Bevy 0.20 |
 | `yoleck` | declared | 3 | raea.plugins: "yoleck" (bevy-yoleck) |
 | `trenchbroom` | declared | 3 | raea.plugins: "trenchbroom" (bevy_trenchbroom) |
-| `swatch` | declared | 3 | raea.plugins: "swatch" (raea-bench-swatch): compiled in, no Plugin to register |
+| `swatch` | declared | 3 | raea.plugins: "swatch" (raea-runtime-bevy-plugins-swatch): compiled in, no Plugin to register |
 
 ## CSS properties (stylo, servo)
 

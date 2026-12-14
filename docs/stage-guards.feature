@@ -513,7 +513,7 @@ Feature: Stage guards: a 3D render an agent can't break
         | raea_sys_faults::stage      | engine/systems/faults/src/stage/mod.rs      | +14   | check_with and told take each frame's page                            |
         | raea_sys_faults::stage      | engine/systems/faults/src/stage/framing.rs  | +16   | the backdrop rule shared; the page's words and videos fill the frame (SG14) |
         | raea-runtime-export | engine/runtime/export/src/run.rs     | +5    | a still's end checks wait for its page                                |
-        | raea-page           | engine/runtime/blitz/src/motion/manifest.rs | +45 | the manifest's pictures (img, svg, background image or colour) and words marked allowOverlap |
+        | raea-runtime-blitz           | engine/runtime/blitz/src/motion/manifest.rs | +45 | the manifest's pictures (img, svg, background image or colour) and words marked allowOverlap |
         | raea-runtime-page   | engine/runtime/page/src/bevy_page.rs | +2    | a frame's manifest entry carries them                                 |
       Then a page text box that covers more than 10% of a 3D part's projected box is an error, unless one of them says
         allowOverlap
@@ -596,7 +596,7 @@ Feature: Stage guards: a 3D render an agent can't break
         | raea_sys_faults::stage | engine/systems/faults/src/stage/framing.rs  | 314   | the share of the frame any part covers (a grid of their boxes), and the shot's subject cut by the edge |
         | raea_sys_faults::stage | engine/systems/faults/src/stage/manifest.rs | +17   | a CSS background over half the frame is the page's ground, not shown                                   |
         | @raea/render   | sdk/render/src/3d/label.tsx   | +2    | a Label writes its point (data-points)                                                                 |
-        | raea-page      | engine/runtime/blitz/src/motion/manifest.rs | +17 | the manifest carries a Label's point on its words (`points`)                                         |
+        | raea-runtime-blitz      | engine/runtime/blitz/src/motion/manifest.rs | +17 | the manifest carries a Label's point on its words (`points`)                                         |
         | raea_sys_faults::stage | engine/systems/faults/src/stage/framing.rs  | +20   | the named part nearest a Label's point is the shot's subject; its cut an error                         |
       Then the part a shot is about (one a Label or pin points at, else the nearest named part) cut by the frame's edge
         for more than 10 frames is an error

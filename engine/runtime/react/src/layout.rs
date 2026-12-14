@@ -87,7 +87,7 @@ fn read(request: String) -> Result<String, String> {
 
 /// The native call (thread.rs's register_natives).
 pub(crate) fn register() {
-    raea_native::register(
+    raea_runtime_native::register(
         "page.layout",
         "{ styles?: number[] }",
         "string",

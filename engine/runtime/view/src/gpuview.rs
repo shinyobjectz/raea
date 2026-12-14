@@ -50,7 +50,7 @@ pub struct GpuView {
     /// the next frame's overlay, painting on the GPU while this frame composites: its frame, digest and paint
     ahead: Option<(i64, u64, Vec<u8>)>,
     /// an HTML composition's page (html.rs): the overlay instead of the 2D rows
-    page: Option<raea_page::html::HtmlPage>,
+    page: Option<raea_runtime_blitz::html::HtmlPage>,
     /// the page the caller handed for the next frame, already on this device (render_nv12_fed): the overlay as it is
     fed: Option<wgpu::Buffer>,
     comp: raea_sys_k::Compiled,
@@ -191,7 +191,7 @@ impl GpuView {
 
     /// The overlay's digest at frame f: every 2D row's values and whether it shows (as the engine's overlay memo).
     /// The page as the overlay (html.rs).
-    pub fn set_page(&mut self, page: raea_page::html::HtmlPage) {
+    pub fn set_page(&mut self, page: raea_runtime_blitz::html::HtmlPage) {
         self.page = Some(page);
     }
 

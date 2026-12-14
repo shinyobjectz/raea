@@ -1,4 +1,4 @@
-id: "raea-bench-swatch"
+id: "raea-runtime-bevy-plugins-swatch"
 language: "rust"
 layer: "library"
 tags: [runtime, brick, public]

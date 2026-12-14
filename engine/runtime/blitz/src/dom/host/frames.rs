@@ -79,7 +79,7 @@ pub fn mount(world: &mut World, w: u32, h: u32, code: &str, preamble: &[String],
     world.init_resource::<HostCalls>();
     world.init_resource::<SpaceActions>();
     world.init_resource::<PageAsks>();
-    // a page's fetch of its own origin is a file under its roots (net.rs page_fetch), or its host's (RAEA_PAGE_HOST: host.rs); the rest goes out as raea_page::js's
+    // a page's fetch of its own origin is a file under its roots (net.rs page_fetch), or its host's (RAEA_PAGE_HOST: host.rs); the rest goes out as raea_runtime_blitz::js's
     if !world.contains_resource::<PageFetch>() {
         world.insert_resource(PageFetch);
         world.resource_mut::<HostCalls>().on("net.fetch", |_w, args, answer| {
@@ -193,7 +193,7 @@ pub(crate) fn mount_frames(world: &mut World, roots: &mut Roots) {
         let path = url::Url::parse(&url).and_then(|u| u.join(&src)).ok().and_then(|u| u.to_file_path().ok());
         let net = raea_sys_page::net::FrameNet { roots: raea_sys_page::net::page_roots() };
         let Some(code) = path.as_deref().and_then(|p| net.confined(p)).and_then(|p| std::fs::read_to_string(p).ok()) else {
-            eprintln!("raea-page: a frame's script {src} isn't a file inside the page's root");
+            eprintln!("raea-runtime-blitz: a frame's script {src} isn't a file inside the page's root");
             continue;
         };
         // its URL as the frame's location (the page's http://localhost/, as @raea/ui's is), its origin opaque or not
@@ -212,7 +212,7 @@ pub(crate) fn mount_frames(world: &mut World, roots: &mut Roots) {
         }
         match root {
             Ok(r) => roots.0.push(r),
-            Err(e) => eprintln!("raea-page: a frame's script {src}: {e}"),
+            Err(e) => eprintln!("raea-runtime-blitz: a frame's script {src}: {e}"),
         }
     }
 }

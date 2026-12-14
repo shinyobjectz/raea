@@ -1,10 +1,10 @@
-//! An HTML composition on raea-render's GPU path. The Blitz page (raea-page's html.rs), its
+//! An HTML composition on raea-render's GPU path. The Blitz page (raea-runtime-blitz's html.rs), its
 //! scripts on @raea/ui's DOM, draws the whole page, its `<video>`s included, as the overlay over transparency, a frame at a time;
 //! its `<audio>`, and each `<video>` with sound, become sound rows.
 
 use std::path::{Path, PathBuf};
 
-pub use raea_page::html::HtmlPage;
+pub use raea_runtime_blitz::html::HtmlPage;
 
 use raea_core_program::eval::Tup;
 use raea_core_program::ir::{Program, V};

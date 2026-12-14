@@ -12,7 +12,7 @@ export const geo = new Map<number, number[]>();
 
 export const STRIDE = 18;
 
-// the viewport before the first snapshot: what the host knew as the bundle loaded (raea_page::js's __ui_viewport), so
+// the viewport before the first snapshot: what the host knew as the bundle loaded (raea_runtime_blitz::js's __ui_viewport), so
 // innerWidth and media queries read in a first render are the page's
 const vp0 = (globalThis as { __ui_viewport?: { w: number; h: number; dpr: number } }).__ui_viewport;
 
@@ -449,7 +449,7 @@ export function install() {
   // React's handlers on the root container run from its listeners, in both phases
   reactContainer(rootContainer);
   trackFocusVisible();
-  // raea-page's <iframe> documents (RAEA_PAGE_IFRAMES): a frame's own window (its URL,
+  // raea-runtime-blitz's <iframe> documents (RAEA_PAGE_IFRAMES): a frame's own window (its URL,
   // parent and top, origin) set over what's installed here, before the app's modules run; nothing without the global
   g.__raea_frame?.installed?.();
 }

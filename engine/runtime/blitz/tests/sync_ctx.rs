@@ -1,4 +1,4 @@
-//! A context host call (raea_page::js::calls::on_sync_ctx) answered from the calling root's state (raea-page's PageSync):
+//! A context host call (raea_runtime_blitz::js::calls::on_sync_ctx) answered from the calling root's state (raea-runtime-blitz's PageSync):
 //! called from the bundle as it mounts and from a timer in a step, it has the root's page, its document and what the
 //! JS flushed just before (wire.callSync flushes first), which it can commit then; called with nothing lent, it's an
 //! error. Its own binary: the
@@ -7,7 +7,7 @@
 use std::sync::Mutex;
 
 use bevy::prelude::*;
-use raea_page::dom::host::{self, HostStepPlugin, PageSync};
+use raea_runtime_blitz::dom::host::{self, HostStepPlugin, PageSync};
 use raea_sys_page::{Docs, PageClock, PageSystems};
 use serde_json::{Value, json};
 
@@ -27,8 +27,8 @@ fn seen(ctx: &mut dyn std::any::Any, args: &Value) -> Result<Value, String> {
 
 #[test]
 fn a_context_call_gets_its_page() {
-    raea_page::js::calls::on_sync_ctx("test.seen", seen);
-    let outside: Value = serde_json::from_str(&raea_page::js::calls::sync("test.seen", "{}")).unwrap();
+    raea_runtime_blitz::js::calls::on_sync_ctx("test.seen", seen);
+    let outside: Value = serde_json::from_str(&raea_runtime_blitz::js::calls::sync("test.seen", "{}")).unwrap();
     assert_eq!(outside["err"], "test.seen: called outside a step");
 
     let mut app = App::new();

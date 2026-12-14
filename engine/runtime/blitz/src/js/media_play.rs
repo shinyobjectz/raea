@@ -238,7 +238,7 @@ impl<'a> Player<'a> {
                 Source::Video(_) => raea_io_media::preferred().into_iter().find_map(|b| b.decode_audio(self.path).ok()).filter(|a| a.len() > 0),
             };
             let volume = self.volume;
-            self.sound = Some(audio.and_then(|a| Sound::open(a, self.muted).inspect(|s| s.set_volume(volume)).inspect_err(|e| bevy::log::debug!("raea_page::js: media plays on the wall's clock: {e}")).ok()));
+            self.sound = Some(audio.and_then(|a| Sound::open(a, self.muted).inspect(|s| s.set_volume(volume)).inspect_err(|e| bevy::log::debug!("raea_runtime_blitz::js: media plays on the wall's clock: {e}")).ok()));
         }
         (self.cursor, self.lap, self.skipped) = ((t * self.fps).floor() as i64, 0.0, 0);
         self.told = None;

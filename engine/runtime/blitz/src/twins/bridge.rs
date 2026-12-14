@@ -142,7 +142,7 @@ impl<R: OpIds> Default for BridgePlugin<R> {
     }
 }
 
-/// Each React root's op ids by its page (raea_page::dom's Roots), so a twin keeps its element's op id; `()` for an
+/// Each React root's op ids by its page (raea_runtime_blitz::dom's Roots), so a twin keeps its element's op id; `()` for an
 /// App whose pages are only HTML.
 pub trait OpIds: 'static {
     fn op_ids(&self, page: Entity) -> Option<&HashMap<u64, NodeId>>;
@@ -200,7 +200,7 @@ fn twins<R: OpIds, const BOXES: bool>(
     mut conflicts: MessageWriter<PageConflict>,
 ) {
     let mut report = |twin: Entity, property: &str| {
-        error!("raea-page: a system wrote {property} on {twin}, which is the page's; the page's value stays");
+        error!("raea-runtime-blitz: a system wrote {property} on {twin}, which is the page's; the page's value stays");
         conflicts.write(PageConflict { twin, property: property.into(), owner: Owner::Page });
     };
     // RAEA_TWIN_SYNC_LIGHT=1 (a trial, off by default): an event's sync spawns and despawns twins and sets their
@@ -298,7 +298,7 @@ fn twins<R: OpIds, const BOXES: bool>(
 pub mod dom {
     use bevy::prelude::*;
     use blitz_traits::events::*;
-    // the data's types, for a handler outside raea-page
+    // the data's types, for a handler outside raea-runtime-blitz
     pub use blitz_traits::events::{BlitzFocusEvent, BlitzPointerEvent, BlitzPointerId, BlitzWheelDelta, MouseEventButton};
     pub use blitz_traits::NodeId;
 
@@ -419,7 +419,7 @@ impl<H: EventHandler> EventHandler for Forward<'_, H> {
 /// The twins brought to the pages now, outside their set: before an event's delivery, after a host step's commits.
 pub fn sync_twins<R: OpIds>(world: &mut World) {
     if let Err(e) = world.run_system_cached(twins::<R, false>) {
-        warn!("raea-page: twins: {e}");
+        warn!("raea-runtime-blitz: twins: {e}");
     }
 }
 

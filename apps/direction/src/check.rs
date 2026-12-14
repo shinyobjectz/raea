@@ -217,7 +217,7 @@ fn check_one(tsx: &Path, id: Option<String>, rules: &[Rule], args: &[String], wh
                 let a = [r["out"].as_str().unwrap_or("").to_string(), "--manifest".into(), r["manifest"].as_str().unwrap_or("").to_string()];
                 // still-max stands in for the floor's frozen, loudness for its loudness
                 held_on.extend(held.iter().map(|h| (if h.0 == "still-max" { "frozen" } else { h.0 }, a[0].clone())));
-                for mut f in raea_app_check::floor(&a, &held, &[])? {
+                for mut f in raea_runtime_check::floor(&a, &held, &[])? {
                     let Some(k) = held.iter().position(|h| h.0 == f.source) else { continue };
                     f.evidence.by = bys[k].clone();
                     f.r#where.file = Some(a[0].clone());
@@ -353,7 +353,7 @@ pub(crate) fn is_video(out: &str) -> bool {
 /// `raea check-source world EDIT.tsx|NAME.story.ts ...`: its lines, and its report: the files checked, what was found
 /// (each where it was found), what waits and for what, the notes' asks' lines and each composition's newest video
 /// render.
-pub fn source(args: &[String], host: &Host) -> R<raea_app_check::source::Ran> {
+pub fn source(args: &[String], host: &Host) -> R<raea_runtime_check::source::Ran> {
     let target = raea_core_args::words(args, &["--composition", "--only", "--render", "--frames", "--find", "-o"]).first().map(PathBuf::from).ok_or("raea check-source world: which EDIT.tsx or NAME.story.ts?")?;
     // the facts its checks run over, printed: no rule runs
     if args.iter().any(|a| a == "--world") {
@@ -400,7 +400,7 @@ pub fn source(args: &[String], host: &Host) -> R<raea_app_check::source::Ran> {
     }
     lines.push(format!("raea check-source world: {}", finding::count(&found)));
     let bad = found.iter().any(|f| f.severity == Level::Error);
-    Ok(raea_app_check::source::Ran { lines, report: json!({"files": files, "findings": found, "waits": waits, "renders": renders, "held": held, "3d": three_d}), bad })
+    Ok(raea_runtime_check::source::Ran { lines, report: json!({"files": files, "findings": found, "waits": waits, "renders": renders, "held": held, "3d": three_d}), bad })
 }
 
 /// A finding with the file it was found in, where it names none.

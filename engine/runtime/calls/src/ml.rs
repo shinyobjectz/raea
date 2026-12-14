@@ -116,7 +116,7 @@ const LINE: &str = "text: string; voice?: string; seed?: number; temperature?: n
 
 /// Registers the ml.* and speech.* calls (native::register calls it once).
 pub fn register() {
-    use raea_native::register as reg;
+    use raea_runtime_native::register as reg;
     reg("ml.load", "{ src: string; provider?: \"cpu\" | \"coreml\"; threads?: number; optimization?: number }", &format!("{{ id: number; file: string; inputs: {IO}; outputs: {IO}; deterministic: boolean }}"), "an ONNX model loaded (or the session already loaded for it): its inputs and outputs; held until ml.release", |v| {
         let src = v.get("src").and_then(Value::as_str).ok_or("src: the model's path")?;
         let provider = match v.get("provider").and_then(Value::as_str).unwrap_or("cpu") {

@@ -8,7 +8,7 @@ fn words_in_a_pill_inside_a_plain_block_carry_the_pill_s_size() {
     std::fs::create_dir_all(&d).unwrap();
     let f = d.join("pill.html");
     std::fs::write(&f, r#"<html><body style="margin:0"><div style="text-align:center"><span style="display:inline-block;font-size:64px;font-weight:900;color:#000;background:#fff100">What do dogs think? 🐶</span></div><p style="font-size:30px;color:#fff">own <b>words</b></p></body></html>"#).unwrap();
-    let mut page = raea_page::motion::BlitzPage::new_on(1080, 1920, None, None).unwrap();
+    let mut page = raea_runtime_blitz::motion::BlitzPage::new_on(1080, 1920, None, None).unwrap();
     page.open_html(&f, None).unwrap();
     page.draw();
     let (_, text, _) = page.manifest();

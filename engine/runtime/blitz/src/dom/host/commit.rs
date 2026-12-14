@@ -2,14 +2,14 @@
 
 use super::*;
 
-/// The timers due now, one call each, as raea_page::js's host runs them (a timer's microtasks before the next timer's).
+/// The timers due now, one call each, as raea_runtime_blitz::js's host runs them (a timer's microtasks before the next timer's).
 pub(crate) fn timers(js: &mut dyn JsEngine) {
     let now = crate::js::js::now_ms();
     for _ in 0..1000 {
         match js.call("__ui_timers", &[Arg::Num(now)]) {
             Some(Ok(n)) if n == 0.0 => {}
             Some(Err(e)) => {
-                eprintln!("raea-page: js: a timer threw: {e}");
+                eprintln!("raea-runtime-blitz: js: a timer threw: {e}");
                 break;
             }
             _ => break,
@@ -22,7 +22,7 @@ pub(crate) fn commit(doc: &mut BaseDocument, nodes: &mut Nodes, batches: Vec<Str
     for b in batches {
         match wire::decode(&b) {
             Ok(o) => ops::apply(doc, nodes, o),
-            Err(e) => eprintln!("raea-page: {e}"),
+            Err(e) => eprintln!("raea-runtime-blitz: {e}"),
         }
     }
 }
@@ -80,7 +80,7 @@ pub(crate) fn drain(world: &mut World, r: &mut Root) -> bool {
             world.non_send_mut::<Docs>().0.insert(r.page, doc);
         }
     }
-    // an img's source in or failed: raea_page::js's media event (sdk/ui's dom layer fires `load` or `error` at it)
+    // an img's source in or failed: raea_runtime_blitz::js's media event (sdk/ui's dom layer fires `load` or `error` at it)
     if let Some(doc) = world.non_send_mut::<Docs>().0.get_mut(&r.page)
         && !doc.image_loads.is_empty()
     {

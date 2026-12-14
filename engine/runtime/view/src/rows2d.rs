@@ -1,12 +1,12 @@
 //! An edit's image rows (the pages raea painted, each on the frames it shows) drawn by Blitz: one `<img>` per
-//! row on a raea-page page, the row's values at the frame as its inline style, over transparent. The engine's overlay
+//! row on a raea-runtime-blitz page, the row's values at the frame as its inline style, over transparent. The engine's overlay
 //! (engine.rs), the direct render's (gpuview.rs) and the CPU's (cpuview.rs) all draw them here.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use raea_core_wire::tree::Want;
-use raea_page::motion::BlitzPage as Page;
+use raea_runtime_blitz::motion::BlitzPage as Page;
 use serde_json::{Map, Value, json};
 
 type R<T> = Result<T, String>;

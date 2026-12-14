@@ -1,4 +1,4 @@
-// The web globals bundled packages expect (raea-native's shims in the engine; bun's own under plain bun): the same
+// The web globals bundled packages expect (raea-runtime-native's shims in the engine; bun's own under plain bun): the same
 // answers in both, so a package behaves the same on the Mac, the iPhone and in tests.
 import { describe, expect, test } from "bun:test";
 

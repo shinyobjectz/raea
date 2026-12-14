@@ -158,7 +158,7 @@ fn replay_keys(frame: Res<InputFrame>, mut rep: ResMut<InputReplay>, mut keyboar
     let down = now.iter().filter(|k| !held.contains(k)).map(|k| (k, ButtonState::Pressed));
     for (n, state) in up.chain(down).collect::<Vec<_>>() {
         let Some(logical_key) = key(n) else {
-            warn!("raea-page: the input log's key {n:?} isn't one Bevy names");
+            warn!("raea-runtime-blitz: the input log's key {n:?} isn't one Bevy names");
             continue;
         };
         let text = (state == ButtonState::Pressed).then(|| match &logical_key {

@@ -1,4 +1,4 @@
-id: "raea-native"
+id: "raea-runtime-native"
 language: "rust"
 layer: "library"
 tags: [runtime, brick, public]

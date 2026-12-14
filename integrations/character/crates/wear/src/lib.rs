@@ -29,7 +29,7 @@ pub const USAGE: &str = "raea make wear bake REQUEST.json [-o OUT.json]";
 pub fn register(place: Place) {
     // the registry takes a plain function, so the place is kept beside it (the first runtime's)
     let _ = PLACE.set(place);
-    raea_native::register("wear.bake", TAKES, GIVES, ABOUT, |v| {
+    raea_runtime_native::register("wear.bake", TAKES, GIVES, ABOUT, |v| {
         let p = *PLACE.get().ok_or("wear.bake: the runtime didn't say where the composition is")?;
         bake_in(&(p.dir)().unwrap_or_else(|| PathBuf::from(".")), p.media, v)
     });

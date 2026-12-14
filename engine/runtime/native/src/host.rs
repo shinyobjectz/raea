@@ -1,5 +1,5 @@
 //! The native-call layer on a JS engine: `__raea_call` (the registry, under this thread's allow list) and the web shims
-//! bundles expect, on any engine raea_native::jsengine has.
+//! bundles expect, on any engine raea_runtime_native::jsengine has.
 
 use crate::jsengine::{JsEngine, Ret, arg};
 

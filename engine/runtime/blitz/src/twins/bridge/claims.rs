@@ -43,7 +43,7 @@ pub(crate) struct Claim {
 pub(crate) fn apply_commands(mut docs: NonSendMut<Docs>, mut queue: ResMut<PageQueue>, mut claims: ResMut<Claims>, elements: Query<&PageElement>, rendered: Query<(), With<Rendered>>, mut conflicts: MessageWriter<PageConflict>) {
     let mut report = |twin: Entity, property: String, owner: Owner| {
         let by = if owner == Owner::React { "a system" } else { "React" };
-        error!("raea-page: {by} wrote {property} on {twin}, which is {owner:?}'s; {owner:?}'s value stays");
+        error!("raea-runtime-blitz: {by} wrote {property} on {twin}, which is {owner:?}'s; {owner:?}'s value stays");
         conflicts.write(PageConflict { twin, property, owner });
     };
     claims.0.retain(|twin, _| elements.contains(*twin));

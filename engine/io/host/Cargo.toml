@@ -15,7 +15,7 @@ recorded = ["os"]
 calls = ["dep:raea-io-net", "raea-io-net/ws"]
 # calls/serve.rs: T2b's recorded calls and the local servers they're made against, for each target's test
 serve = ["calls", "dep:tungstenite"]
-# shell/: the agent shell's natives, which raea-native seeds its registry with
+# shell/: the agent shell's natives, which raea-runtime-native seeds its registry with
 shell = ["dep:raea-io-home", "dep:dunce", "dep:sha2", "dep:flate2", "dep:rusqlite", "dep:htmd", "dep:tar"]
 # shell/net.rs: the shell's network, plain HTTP(S) under a policy, through raea-io-net; an exported game's player goes without
 shell-net = ["shell", "dep:raea-io-net", "dep:url"]

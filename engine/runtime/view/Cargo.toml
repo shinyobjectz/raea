@@ -18,7 +18,7 @@ raea-sys-k = { path = "../../systems/k" }
 raea-sys-frame = { path = "../../systems/frame", features = ["native"] }
 raea-gpu-device = { path = "../../gpu/device" }
 raea-io-media = { path = "../../io/media", default-features = false, features = ["soft-audio", "apple"] }
-raea-page = { path = "../blitz" }
+raea-runtime-blitz = { path = "../blitz" }
 bevy = { version = "=0.20.0", default-features = false, features = ["std", "default_app", "3d_bevy_render", "ui_bevy_render"] }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "hdr"] }
 wgpu = "=30.0.1"

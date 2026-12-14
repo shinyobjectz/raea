@@ -109,7 +109,7 @@ pub fn shell(args: &[String]) -> R<String> {
     }
     let me = std::env::current_exe().map_err(|e| e.to_string())?;
     let argv: Vec<String> = std::iter::once(me.display().to_string()).chain(args.iter().cloned()).collect();
-    let r = raea_native::js::run_node(&script, &argv, String::new(), std::time::Duration::from_secs(3600));
+    let r = raea_runtime_native::js::run_node(&script, &argv, String::new(), std::time::Duration::from_secs(3600));
     if r.exit != 0 {
         return Err(format!("{}{}", r.stdout, r.stderr).trim().to_string());
     }

@@ -1,7 +1,7 @@
 @spec
 Feature: raea/wear, weathering that has a cause
   Shane, 2026-11-17, pointing at a geometry-nodes damage kit (grunge masks by AO or rules, edge wear, streaks,
-  rule-based scatter, broken windows, cracked roads) and at a leaf made from stacks of procedural masks: a raea-native
+  rule-based scatter, broken windows, cracked roads) and at a leaf made from stacks of procedural masks: a raea-runtime-native
   version, "realistic procedural and highly intelligent seeding ... for what makes sense on wear, wear by material,
   crumbling infrastructure, doors, walls, plates", and the same for how textures are built and made cheap.
 

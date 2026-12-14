@@ -19,7 +19,7 @@ fn init() {
     static INIT: Once = Once::new();
     INIT.call_once(|| {
         if let Err(e) = v8::icu::set_common_data_78(deno_core_icudata::ICU_DATA) {
-            eprintln!("raea_native::jsengine: v8: ICU data refused ({e}); Intl falls back to V8's own");
+            eprintln!("raea_runtime_native::jsengine: v8: ICU data refused ({e}); Intl falls back to V8's own");
         }
         let platform = v8::new_default_platform(0, false).make_shared();
         v8::V8::initialize_platform(platform);

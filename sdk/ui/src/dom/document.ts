@@ -138,7 +138,7 @@ export class TreeWalker_ {
 
 // ---------------------------------------------------------------- document
 
-// document.fonts where the host loads the page's @font-face faces itself (raea-page's Blitz page says so with
+// document.fonts where the host loads the page's @font-face faces itself (raea-runtime-blitz's Blitz page says so with
 // `__ui_fonts`): load() and ready settle once none is still loading, as a FontFaceSet's do. Elsewhere it's absent,
 // and a page that checks for it draws at once (the bevy_ui page has its faces before the page runs).
 export const fontWaits: (() => void)[] = [];

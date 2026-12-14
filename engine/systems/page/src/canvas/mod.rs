@@ -13,7 +13,7 @@
 //! bevy_image. A video drawn is its frame at the time the call gives, decoded on the CPU by raea-media (its file found
 //! by `videos`: a Blitz page's own roots), so nothing is read back from a GPU.
 //!
-//! getImageData is `read`, the synchronous host call `canvas.read` a host registers (raea-page, among its native
+//! getImageData is `read`, the synchronous host call `canvas.read` a host registers (raea-runtime-blitz, among its native
 //! calls): the list replayed on a bitmap of its own on the JS's thread and the rectangle's pixels sent back, not
 //! premultiplied, as base64.
 
@@ -46,7 +46,7 @@ pub mod svg;
 
 use paint::*;
 
-/// A canvas's bitmap as its list drew it, apart from any page (raea-page's Blitz page keeps one per canvas too).
+/// A canvas's bitmap as its list drew it, apart from any page (raea-runtime-blitz's Blitz page keeps one per canvas too).
 pub struct Replay {
     pm: sk::Pixmap,
     generation: u64,
@@ -84,7 +84,7 @@ impl Replay {
     }
 }
 
-/// Where a canvas's videos' and pictures' files are, for a host that draws canvases (raea-page's Blitz page: the page's
+/// Where a canvas's videos' and pictures' files are, for a host that draws canvases (raea-runtime-blitz's Blitz page: the page's
 /// roots, so a /media/ src is the project's file); until one is given a src is read as a file path.
 pub fn videos(find: fn(&str) -> Option<std::path::PathBuf>) {
     *VIDEO_PATHS.write().unwrap() = Some(find);
@@ -93,7 +93,7 @@ pub fn videos(find: fn(&str) -> Option<std::path::PathBuf>) {
 /// The fonts a canvas was last drawn in (`canvas.read` has no World to ask).
 static FONTS: std::sync::Mutex<Option<std::sync::Arc<usvg::fontdb::Database>>> = std::sync::Mutex::new(None);
 
-/// Where the page's fonts are now, for `canvas.read`, from a host that has them (raea-page's Blitz page: blitz-dom's
+/// Where the page's fonts are now, for `canvas.read`, from a host that has them (raea-runtime-blitz's Blitz page: blitz-dom's
 /// font database). Without it a read used the fonts the last shown canvas was drawn in, and a canvas read back just
 /// after the page added a face (Excalidraw drawing each element onto a canvas of its own once Excalifont was in) came
 /// back in the fallback, until some shown canvas was drawn again.
@@ -275,7 +275,7 @@ mod tests {
     }
 }
 
-/// Text options for a canvas drawn without a Bevy world's fonts (raea-page's Blitz page): the faces in `db` (the
+/// Text options for a canvas drawn without a Bevy world's fonts (raea-runtime-blitz's Blitz page): the faces in `db` (the
 /// system's and the page's own @font-face faces, blitz-dom's SVG faces), with Chrome's generic families on macOS
 pub fn page_fonts(db: &std::sync::Arc<usvg::fontdb::Database>) -> usvg::Options<'static> {
     let mut last = PAGE_FONTS.lock().unwrap();

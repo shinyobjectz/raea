@@ -82,23 +82,23 @@ export interface ReplicatedFrom {
   receiver: string | number /* an Entity: its bits, or in a Canvas3D a part's name or row id */;
 }
 
-/** raea_bevy_plugins::lightyear::Announce */
+/** raea_runtime_bevy_plugins::lightyear::Announce */
 export interface Announce {
   text: string;
 }
 
-/** raea_bevy_plugins::lightyear::Announced */
+/** raea_runtime_bevy_plugins::lightyear::Announced */
 export type Announced = (string)[];
 
-/** raea_bevy_plugins::lightyear::Position */
+/** raea_runtime_bevy_plugins::lightyear::Position */
 export type Position = [number, number, number];
 
-/** raea_bevy_plugins::lightyear::Session */
+/** raea_runtime_bevy_plugins::lightyear::Session */
 export type Session =
   | "Lobby"
   | "Playing";
 
-/** raea_bevy_plugins::lightyear::Teleport */
+/** raea_runtime_bevy_plugins::lightyear::Teleport */
 export interface Teleport {
   to: [number, number, number];
 }
@@ -212,14 +212,14 @@ export function ReplicatedFrom(props: { value: ReplicatedFrom; from?: number }) 
   return <BevyComponent type="lightyear_replication::send::ReplicatedFrom" value={props.value ?? null} from={props.from} />;
 }
 
-/** raea_bevy_plugins::lightyear::Announced (resource); default [] */
+/** raea_runtime_bevy_plugins::lightyear::Announced (resource); default [] */
 export function AnnouncedResource(props: { value?: Announced }) {
-  return <BevyResource type="raea_bevy_plugins::lightyear::Announced" value={props.value ?? []} />;
+  return <BevyResource type="raea_runtime_bevy_plugins::lightyear::Announced" value={props.value ?? []} />;
 }
 
-/** raea_bevy_plugins::lightyear::Position (component); default [0.0,0.0,0.0] */
+/** raea_runtime_bevy_plugins::lightyear::Position (component); default [0.0,0.0,0.0] */
 export function Position(props: { value?: Position; from?: number }) {
-  return <BevyComponent type="raea_bevy_plugins::lightyear::Position" value={props.value ?? [0.0,0.0,0.0]} from={props.from} />;
+  return <BevyComponent type="raea_runtime_bevy_plugins::lightyear::Position" value={props.value ?? [0.0,0.0,0.0]} from={props.from} />;
 }
 
 /** aeronet_io::Session (component) */
@@ -266,7 +266,7 @@ export function LightyearSettings(props: {
   return (
     <>
       {props.PredictionMetrics !== undefined && <BevyResource type="lightyear_prediction::diagnostics::PredictionMetrics" value={props.PredictionMetrics} />}
-      {props.Announced !== undefined && <BevyResource type="raea_bevy_plugins::lightyear::Announced" value={props.Announced} />}
+      {props.Announced !== undefined && <BevyResource type="raea_runtime_bevy_plugins::lightyear::Announced" value={props.Announced} />}
       {props.NoClearBuffers !== undefined && <BevyResource type="aeronet_io::packet::NoClearBuffers" value={props.NoClearBuffers} />}
     </>
   );
@@ -301,16 +301,16 @@ export const lightyear = {
   Persistent: component<Persistent>("lightyear_replication::receive::Persistent"),
   /** lightyear_replication::send::ReplicatedFrom (component) */
   ReplicatedFrom: component<ReplicatedFrom>("lightyear_replication::send::ReplicatedFrom"),
-  /** raea_bevy_plugins::lightyear::Announce (message) */
-  Announce: message<Announce>("raea_bevy_plugins::lightyear::Announce"),
-  /** raea_bevy_plugins::lightyear::Announced (resource) */
-  Announced: resource<Announced>("raea_bevy_plugins::lightyear::Announced"),
-  /** raea_bevy_plugins::lightyear::Position (component) */
-  Position: component<Position>("raea_bevy_plugins::lightyear::Position"),
-  /** raea_bevy_plugins::lightyear::Session (state) */
-  Session: state<Session>("raea_bevy_plugins::lightyear::Session"),
-  /** raea_bevy_plugins::lightyear::Teleport (event) */
-  Teleport: event<Teleport>("raea_bevy_plugins::lightyear::Teleport"),
+  /** raea_runtime_bevy_plugins::lightyear::Announce (message) */
+  Announce: message<Announce>("raea_runtime_bevy_plugins::lightyear::Announce"),
+  /** raea_runtime_bevy_plugins::lightyear::Announced (resource) */
+  Announced: resource<Announced>("raea_runtime_bevy_plugins::lightyear::Announced"),
+  /** raea_runtime_bevy_plugins::lightyear::Position (component) */
+  Position: component<Position>("raea_runtime_bevy_plugins::lightyear::Position"),
+  /** raea_runtime_bevy_plugins::lightyear::Session (state) */
+  Session: state<Session>("raea_runtime_bevy_plugins::lightyear::Session"),
+  /** raea_runtime_bevy_plugins::lightyear::Teleport (event) */
+  Teleport: event<Teleport>("raea_runtime_bevy_plugins::lightyear::Teleport"),
   /** aeronet_io::Session (component) */
   Session_: component<Session_>("aeronet_io::Session"),
   /** aeronet_io::SessionEndpoint (component) */

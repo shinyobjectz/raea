@@ -168,7 +168,7 @@ pub fn install(app: &mut App, fps: f64) {
     install_list(app, fps, list);
 }
 
-/// Adds the plugins named, in that order, and the frame clock: a host's own headless App (raea-bevy-plugins' bridge,
+/// Adds the plugins named, in that order, and the frame clock: a host's own headless App (raea-runtime-bevy-plugins' bridge,
 /// which TypeScript drives) gets exactly the plugins it asks for. An unregistered name is an error that lists the
 /// registered ones.
 pub fn install_named(app: &mut App, fps: f64, names: &[&str]) -> Result<(), String> {

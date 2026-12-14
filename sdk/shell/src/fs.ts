@@ -1,4 +1,4 @@
-// The agent's project folder as just-bash's filesystem: every call goes to raea-native's fs.* (Rust), which keeps the
+// The agent's project folder as just-bash's filesystem: every call goes to raea-runtime-native's fs.* (Rust), which keeps the
 // shell inside the folder, records each command as one action row (files read and written, before and after, by
 // content hash) and can undo and redo any command. Paths are the shell's ("/" is the project's root).
 import type { BufferEncoding, CpOptions, DirentEntry, FileContent, FsStat, IFileSystem, MkdirOptions, ReadFileOptions, RmOptions, WriteFileOptions } from "just-bash/browser";

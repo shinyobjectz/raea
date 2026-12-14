@@ -44,7 +44,7 @@ pub struct Feed {
 
 impl Feed {
     pub fn new(device: &wgpu::Device) -> Feed {
-        let module = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("raea-page feed"), source: wgpu::ShaderSource::Wgsl(WGSL.into()) });
+        let module = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("raea-runtime-blitz feed"), source: wgpu::ShaderSource::Wgsl(WGSL.into()) });
         let storage = |binding, read_only| wgpu::BindGroupLayoutEntry {
             binding,
             visibility: wgpu::ShaderStages::COMPUTE,
@@ -52,7 +52,7 @@ impl Feed {
             count: None,
         };
         let layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
-            label: Some("raea-page feed"),
+            label: Some("raea-runtime-blitz feed"),
             entries: &[
                 storage(0, true),
                 storage(1, true),
@@ -65,9 +65,9 @@ impl Feed {
                 },
             ],
         });
-        let pl = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: Some("raea-page feed"), bind_group_layouts: &[Some(&layout)], immediate_size: 0 });
+        let pl = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: Some("raea-runtime-blitz feed"), bind_group_layouts: &[Some(&layout)], immediate_size: 0 });
         let pipeline = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
-            label: Some("raea-page feed"),
+            label: Some("raea-runtime-blitz feed"),
             layout: Some(&pl),
             module: &module,
             entry_point: Some("main"),
@@ -80,10 +80,10 @@ impl Feed {
     /// Staging buffer `i` of at least `size` bytes (a copy's destination the pass reads; never mapped).
     fn staged(&mut self, device: &wgpu::Device, i: usize, size: u64) -> wgpu::Buffer {
         while self.staged.len() <= i {
-            self.staged.push((device.create_buffer(&wgpu::BufferDescriptor { label: Some("raea-page feed staging"), size: 4, usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false }), 4));
+            self.staged.push((device.create_buffer(&wgpu::BufferDescriptor { label: Some("raea-runtime-blitz feed staging"), size: 4, usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false }), 4));
         }
         if self.staged[i].1 < size {
-            self.staged[i] = (device.create_buffer(&wgpu::BufferDescriptor { label: Some("raea-page feed staging"), size, usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false }), size);
+            self.staged[i] = (device.create_buffer(&wgpu::BufferDescriptor { label: Some("raea-runtime-blitz feed staging"), size, usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false }), size);
         }
         self.staged[i].0.clone()
     }
@@ -93,7 +93,7 @@ impl Feed {
     #[allow(clippy::too_many_arguments)]
     pub fn run(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, page: &wgpu::Texture, under: Option<&wgpu::Texture>, opaque: bool, w: u32, h: u32, out: &wgpu::Buffer) {
         let stride = (w * 4).div_ceil(256) * 256;
-        let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("raea-page feed") });
+        let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("raea-runtime-blitz feed") });
         let mut stage = |i: usize, tex: &wgpu::Texture, encoder: &mut wgpu::CommandEncoder| {
             let buf = self.staged(device, i, (stride * h) as u64);
             encoder.copy_texture_to_buffer(
@@ -109,10 +109,10 @@ impl Feed {
             None => page_buf.clone(),
         };
         let params = [w, h, stride / 4, stride / 4, if under.is_some() { 1 } else if opaque { 2 } else { 0 }, 0, 0, 0];
-        let uniform = device.create_buffer(&wgpu::BufferDescriptor { label: Some("raea-page feed"), size: 32, usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
+        let uniform = device.create_buffer(&wgpu::BufferDescriptor { label: Some("raea-runtime-blitz feed"), size: 32, usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
         queue.write_buffer(&uniform, 0, &params.iter().flat_map(|v: &u32| v.to_le_bytes()).collect::<Vec<u8>>());
         let bind = device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: Some("raea-page feed"),
+            label: Some("raea-runtime-blitz feed"),
             layout: &self.layout,
             entries: &[
                 wgpu::BindGroupEntry { binding: 0, resource: page_buf.as_entire_binding() },
@@ -122,7 +122,7 @@ impl Feed {
             ],
         });
         {
-            let mut pass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor { label: Some("raea-page feed"), timestamp_writes: None });
+            let mut pass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor { label: Some("raea-runtime-blitz feed"), timestamp_writes: None });
             pass.set_pipeline(&self.pipeline);
             pass.set_bind_group(0, &bind, &[]);
             pass.dispatch_workgroups(w.div_ceil(16), h.div_ceil(16), 1);

@@ -11,7 +11,7 @@ use std::sync::Arc;
 
 use serde_json::{Value, json};
 
-/// `__raea_call` and the web shims on raea's JS engine (raea_native::jsengine's V8)
+/// `__raea_call` and the web shims on raea's JS engine (raea_runtime_native::jsengine's V8)
 pub mod host;
 
 /// The web shims' source (plain JS, run once per context after the host's own prelude), for either engine: the globals

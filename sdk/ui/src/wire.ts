@@ -1,4 +1,4 @@
-// The wire between React (react.ts) and the page that turns ops into its document (raea-page's ops.rs applies them to
+// The wire between React (react.ts) and the page that turns ops into its document (raea-runtime-blitz's ops.rs applies them to
 // Blitz's DOM). Typed and versioned: each batch is `{v, ops}`, and the host refuses a version it doesn't speak.
 // Coalescing, the handler registry and the host bindings live here once.
 //
@@ -257,7 +257,7 @@ export function call<T = unknown>(name: string, args: unknown = null): Promise<T
   });
 }
 
-/** A host call answered before it returns (the host's `__ui_sync`, raea_page::js src/calls.rs), for a web API that returns
+/** A host call answered before it returns (the host's `__ui_sync`, raea_runtime_blitz::js src/calls.rs), for a web API that returns
  *  at once with what only the host has (a canvas's pixels). Throws the host's error; undefined where there's no host. */
 export function callSync<T = unknown>(name: string, args: unknown = null): T | undefined {
   if (typeof g.__ui_sync !== "function") return undefined;

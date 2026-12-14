@@ -124,7 +124,7 @@ pub use raea_sys_bake::{making, making_secs};
 
 /// `matchmove.solve`: the solve a <Matchmove> draws from, made on first use (the composition's folder's store).
 pub fn register() {
-    raea_native::register(
+    raea_runtime_native::register(
         "matchmove.solve",
         "{ src: string; from?: number; seconds?: number; subject?: [number, number, number, number] | null; height?: number; fov?: number; smooth?: number }",
         "{ mode: \"sfm\" | \"rotation\" | \"static\"; width: number; height: number; fps: number; from: number; seconds: number; frames: number; fov: number; focal: number; k1: number; registered: number; error: number | null; camera_height: number; scale: number; cameras: { t: number; position: [number, number, number]; quaternion: [number, number, number, number]; solved: boolean }[]; points: [number, number, number][]; ground: { y: number; normal: [number, number, number] }; cut: string | null; notes: string[]; asset: string; file: string }",

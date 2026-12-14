@@ -1,7 +1,7 @@
 //! HTML compositions on the Blitz page: an HTML composition page (HTML, CSS, GSAP
-//! and its own scripts) mounted by the host (host.rs) with @raea/ui's HTML runtime (sdk/ui/src/html.ts, raea_page::js's
+//! and its own scripts) mounted by the host (host.rs) with @raea/ui's HTML runtime (sdk/ui/src/html.ts, raea_runtime_blitz::js's
 //! html_page::bundle), so the page's scripts work on a DOM whose elements are a Blitz document's, which stylo styles,
-//! Taffy lays out and Vello paints as Chrome would. The same open, seek and frame as raea_page::js's HtmlPage (bevy_ui),
+//! Taffy lays out and Vello paints as Chrome would. The same open, seek and frame as raea_runtime_blitz::js's HtmlPage (bevy_ui),
 //! which this replaces.
 
 use std::path::Path;
@@ -89,7 +89,7 @@ impl HtmlPage {
             }
             std::thread::sleep(std::time::Duration::from_micros(200));
         }
-        Err(format!("raea-page html: no {name} in {MAX_UPDATES} updates"))
+        Err(format!("raea-runtime-blitz html: no {name} in {MAX_UPDATES} updates"))
     }
 
     /// The page at `t` seconds: its scripts' timelines, clips, CSS animations and videos where they are then.
@@ -99,7 +99,7 @@ impl HtmlPage {
         let done = self.wait_for("html.seeked", |v| (v["t"].as_f64().unwrap_or(f64::NAN) - t).abs() < 1e-9)?;
         // each video's frame placed now, as the runtime says its time is, not when a stream gets there
         let world = self.page.app().world_mut();
-        let roots = world.remove_non_send::<Roots>().ok_or("raea-page html: no roots")?;
+        let roots = world.remove_non_send::<Roots>().ok_or("raea-runtime-blitz html: no roots")?;
         let placed = {
             let mut docs = world.non_send_mut::<Docs>();
             match (docs.0.get_mut(&self.root), roots.0.iter().find(|r| r.page == self.root)) {
@@ -112,7 +112,7 @@ impl HtmlPage {
         for (file, r) in placed {
             if let Err(e) = r {
                 if self.bad.insert(file) {
-                    warn!("raea-page html: {e}");
+                    warn!("raea-runtime-blitz html: {e}");
                     self.probe.warnings.push(e);
                 }
             }

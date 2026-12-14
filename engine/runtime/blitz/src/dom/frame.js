@@ -1,4 +1,4 @@
-// raea-page: a frame's own window, while iframes are on (host.rs's mount_frames). The
+// raea-runtime-blitz: a frame's own window, while iframes are on (host.rs's mount_frames). The
 // host sets __raea_frame = { url, opaque } before this; @raea/ui's DOM calls installed() once its globals are in, before
 // the frame's modules run: its URL as location, parent and top as its parent's window (postMessage, which the host
 // takes to the parent's root), and an opaque origin ("null") when its sandbox has no allow-same-origin.

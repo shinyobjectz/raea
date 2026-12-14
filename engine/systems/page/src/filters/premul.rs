@@ -1,4 +1,4 @@
-//! raea-page's last pass, with the other fullscreen passes a page runs: Vello's straight, sRGB-encoded storage
+//! raea-runtime-blitz's last pass, with the other fullscreen passes a page runs: Vello's straight, sRGB-encoded storage
 //! texture made into a page's premultiplied image, and a premultiplied picture (a camera's) made straight for Vello's atlas.
 
 use wgpu::{TextureDimension, TextureFormat, TextureUsages};
@@ -20,9 +20,9 @@ pub const PREMUL_WGSL: &str = include_str!("premul.wgsl");
 
 impl Premul {
     pub fn new(device: &wgpu::Device) -> Premul {
-        let module = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("raea-page premul"), source: wgpu::ShaderSource::Wgsl(PREMUL_WGSL.into()) });
+        let module = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("raea-runtime-blitz premul"), source: wgpu::ShaderSource::Wgsl(PREMUL_WGSL.into()) });
         let layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
-            label: Some("raea-page premul"),
+            label: Some("raea-runtime-blitz premul"),
             entries: &[wgpu::BindGroupLayoutEntry {
                 binding: 0,
                 visibility: wgpu::ShaderStages::FRAGMENT,
@@ -30,9 +30,9 @@ impl Premul {
                 count: None,
             }],
         });
-        let pl = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: Some("raea-page premul"), bind_group_layouts: &[Some(&layout)], immediate_size: 0 });
+        let pl = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: Some("raea-runtime-blitz premul"), bind_group_layouts: &[Some(&layout)], immediate_size: 0 });
         let make = |entry: &str| device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
-            label: Some("raea-page premul"),
+            label: Some("raea-runtime-blitz premul"),
             layout: Some(&pl),
             vertex: wgpu::VertexState { module: &module, entry_point: Some("vs"), compilation_options: Default::default(), buffers: &[] },
             fragment: Some(wgpu::FragmentState {
@@ -55,7 +55,7 @@ impl Premul {
 /// A straight copy's texture: sRGB-encoded, as Vello's atlas takes a picture's texels.
 pub fn straight_target(device: &wgpu::Device, size: wgpu::Extent3d) -> wgpu::Texture {
     device.create_texture(&wgpu::TextureDescriptor {
-        label: Some("raea-page view made straight"),
+        label: Some("raea-runtime-blitz view made straight"),
         size,
         mip_level_count: 1,
         sample_count: 1,

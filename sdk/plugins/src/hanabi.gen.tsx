@@ -103,7 +103,7 @@ export interface EffectSpawner {
   active: boolean;
 }
 
-/** raea_bevy_plugins::hanabi::Particles */
+/** raea_runtime_bevy_plugins::hanabi::Particles */
 export interface Particles {
   rate: number;
   lifetime: number;
@@ -132,9 +132,9 @@ export function EffectSpawner(props: { value: EffectSpawner; from?: number }) {
   return <BevyComponent type="bevy_hanabi::spawn::EffectSpawner" value={props.value ?? null} from={props.from} />;
 }
 
-/** raea_bevy_plugins::hanabi::Particles (component) */
+/** raea_runtime_bevy_plugins::hanabi::Particles (component) */
 export function Particles(props: { value?: Partial<Particles>; from?: number }) {
-  return <BevyComponent type="raea_bevy_plugins::hanabi::Particles" value={props.value ?? {"rate":200.0,"lifetime":1.5,"speed":3.0,"spread":0.3499999940395355,"size":0.05000000074505806,"color":[1.0,0.6000000238418579,0.20000000298023224,1.0],"gravity":4.0,"capacity":4096,"seed":1,"opaque":true}} from={props.from} />;
+  return <BevyComponent type="raea_runtime_bevy_plugins::hanabi::Particles" value={props.value ?? {"rate":200.0,"lifetime":1.5,"speed":3.0,"spread":0.3499999940395355,"size":0.05000000074505806,"color":[1.0,0.6000000238418579,0.20000000298023224,1.0],"gravity":4.0,"capacity":4096,"seed":1,"opaque":true}} from={props.from} />;
 }
 
 /** hanabi's settings: each one given is its resource, set at load (left out, the plugin's default). */
@@ -157,8 +157,8 @@ export const hanabi = {
   EffectProperties: component<EffectProperties>("bevy_hanabi::properties::EffectProperties"),
   /** bevy_hanabi::spawn::EffectSpawner (component) */
   EffectSpawner: component<EffectSpawner>("bevy_hanabi::spawn::EffectSpawner"),
-  /** raea_bevy_plugins::hanabi::Particles (component) */
-  Particles: component<Particles>("raea_bevy_plugins::hanabi::Particles"),
+  /** raea_runtime_bevy_plugins::hanabi::Particles (component) */
+  Particles: component<Particles>("raea_runtime_bevy_plugins::hanabi::Particles"),
 };
 
 void BevyResource;

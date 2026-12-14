@@ -6,7 +6,7 @@
 //! reading; a project's own styles.gen.ts only declares `css` for its type-checker. The compile is the legacy app's
 //! (apps/legacy/shell/src/tailwind.rs, which this follows byte for byte, but for the classes inside a
 //! template's `${...}`, which it finds). Tailwind's compiler runs on raea's
-//! V8 (raea-native's js-exec), from the package raea ships (sdk/react/tw/node_modules/tailwindcss under
+//! V8 (raea-runtime-native's js-exec), from the package raea ships (sdk/react/tw/node_modules/tailwindcss under
 //! raea_io_home::home(): the checkout's, or an install's share/raea).
 #[cfg(feature = "modules")]
 use std::collections::BTreeMap;
@@ -116,8 +116,8 @@ fn compile(code: &[PathBuf], theme: &str) -> R<String> {
         }
     }
     let input = json!({ "candidates": candidates(code), "theme": theme, "files": files }).to_string();
-    let entry = raea_native::js::Entry::Code { text: COMPILE.into(), ts: false, dir: pkg.clone() };
-    let run = raea_native::js::run(&pkg, &pkg, entry, Vec::new(), Default::default(), input, Vec::new(), std::time::Duration::from_secs(60));
+    let entry = raea_runtime_native::js::Entry::Code { text: COMPILE.into(), ts: false, dir: pkg.clone() };
+    let run = raea_runtime_native::js::run(&pkg, &pkg, entry, Vec::new(), Default::default(), input, Vec::new(), std::time::Duration::from_secs(60));
     if run.exit != 0 {
         return Err(format!("tailwind: {}", run.stderr.chars().take(400).collect::<String>()));
     }

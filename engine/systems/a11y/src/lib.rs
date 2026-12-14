@@ -13,7 +13,7 @@
 //!   spinbutton, progressbar or field, required, read-only, invalid, modal, multiselectable, haspopup.
 //! - Hidden: display none, visibility hidden, `hidden`, aria-hidden (each with what's inside it).
 //!
-//! `records` builds the tree for a page's elements (raea-page's Blitz page answers `Facts`) and reads it back through
+//! `records` builds the tree for a page's elements (raea-runtime-blitz's Blitz page answers `Facts`) and reads it back through
 //! accesskit_consumer (AccessKit's own reading of a tree, what its platform adapters use) as the records the parity
 //! harness compares with Chrome's.
 
@@ -302,7 +302,7 @@ pub fn tree<K: Copy + Eq + std::hash::Hash>(els: HashMap<K, El<K>>, roots: HashM
     (TreeUpdate { nodes, tree: Some(Tree::new(window)), tree_id: TreeId::ROOT, focus: focus_id }, tested)
 }
 
-/// A page's elements (the Blitz page's, raea-page's host) as records (raea-page-host's `a11y` method), by test id, read through
+/// A page's elements (the Blitz page's, raea-runtime-blitz's host) as records (raea-page-host's `a11y` method), by test id, read through
 /// accesskit_consumer. `roots` is each element's root (whose `id`s it looks up), `id_of` its AccessKit id (not
 /// u64::MAX, the window's).
 pub fn records<K: Copy + Eq + std::hash::Hash>(els: HashMap<K, El<K>>, roots: HashMap<K, K>, facts: &dyn Facts<K>, focus: Option<K>, id_of: impl Fn(K) -> u64) -> Value {

@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 use bevy::prelude::*;
 use raea_io_host::calls::serve;
 use raea_io_host::os::recorded;
-use raea_page::dom::host::{self, HostStepPlugin, PageAsks};
+use raea_runtime_blitz::dom::host::{self, HostStepPlugin, PageAsks};
 use raea_sys_page::{Docs, PageClock, PageSystems};
 
 /// `script` mounted on a page of its own and stepped until it emits its record.

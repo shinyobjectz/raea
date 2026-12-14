@@ -1,4 +1,4 @@
-id: "raea-page"
+id: "raea-runtime-blitz"
 language: "rust"
 layer: "library"
 tags: [runtime, brick, public]

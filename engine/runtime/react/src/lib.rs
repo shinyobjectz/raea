@@ -176,7 +176,7 @@ impl Plugin for ReactPlugin {
             .name("raea-runtime-react js".into())
             .spawn(move || {
                 layout::ASK.with(|a| *a.borrow_mut() = Some(js_ask));
-                // V8 (raea_native::jsengine), its JIT allowed on a Mac by the entitlement tools/link-jit.sh signs in
+                // V8 (raea_runtime_native::jsengine), its JIT allowed on a Mac by the entitlement tools/link-jit.sh signs in
                 js_thread(bundle, tx, out_rx, js_state)
             })
             .expect("the JS thread");
@@ -253,7 +253,7 @@ pub fn startup_mark(what: &str) {
 /// the Engine, and the Engine's reads.
 pub fn start() {
     #[cfg(feature = "bevy-plugins")]
-    raea_bevy_plugins::install_all();
+    raea_runtime_bevy_plugins::install_all();
     startup_mark("bevy plugins installed");
     // render and play run a world's calls on the Engine, whose names are the edit's, made after the page's first
     // frames: React's App leaves the queue to it (shared.rs drains it only in a plain App's process)

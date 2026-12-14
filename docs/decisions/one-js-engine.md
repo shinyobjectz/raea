@@ -5,7 +5,7 @@ Decided by Shane on 2026-12-10. Built on branch `engine-v8` (E1) and `engine-one
 ## The decision
 
 raea runs JavaScript on V8 and nothing else, through the `v8` crate (Deno's rusty_v8), on every platform. The one
-seam stays: `raea_native::jsengine`'s `JsEngine` trait, which every host (appscreen, js, native, react) uses.
+seam stays: `raea_runtime_native::jsengine`'s `JsEngine` trait, which every host (appscreen, js, native, react) uses.
 Its backend is `src/v8host.rs`.
 
 ## Why
@@ -29,14 +29,14 @@ Its backend is `src/v8host.rs`.
   used. (Other crates still pull `objc2`, `miniz_oxide` and `iana-time-zone`; jsengine no longer does.)
 - The `portable` feature in jsengine, js, native, blitz/host, rune and rune/js, and every user of it.
 - `BEVY_TSX_ENGINE`, which picked an engine at run time, and the `Engine` enum with it: a host calls
-  `raea_native::jsengine::start()`. ui-parity's `--engine` option went too.
+  `raea_runtime_native::jsengine::start()`. ui-parity's `--engine` option went too.
 - `RAEA_JSC_RELEASE_S`, `RAEA_JSC_EDEN` and the trait's `release_memory`, `collect_young` and `idle`, which gave
   JavaScriptCore's free pages back, ran its young collections and its GC timers between frames. V8's nearest call,
   its memory-pressure notification, is a full collection, not a page release, so calling it every few seconds would
   be a different (and costlier) thing under the old name; the steps went instead. The heap log (`RAEA_INSPECT`,
   `RAEA_JS_HEAP_S`) stays, on V8's heap statistics.
 - The iOS target: `tools/bench/rerender/ios`, the `target_os = "ios"` branches in `engine/io/host/src/os`, `engine/io/trace`
-  and `engine/runtime/view`, the "ios" answer of raea-native's `host.platform`, and the iPhone in the CLI's help.
+  and `engine/runtime/view`, the "ios" answer of raea-runtime-native's `host.platform`, and the iPhone in the CLI's help.
 - GodotJS's build scripts (`integrations/godot/tools/build`) now build GodotJS's V8 backend (no engine flag) in place of its
   JavaScriptCore and QuickJS-ng builds, and `raea setup godot` falls back to GodotJS's V8 editors. No V8 editor has
   been built here yet, and raea's own v0.1.1 editors predate the switch (docs/system/broken.tsv B037).

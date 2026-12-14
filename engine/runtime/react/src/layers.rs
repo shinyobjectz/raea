@@ -1,15 +1,15 @@
 //! A page in the 3D world (world and surface modes): [`PageLayer`] on an entity
-//! draws a page's image on it, lit or unlit, and puts it in Bevy's picking (raea-page's PageView on a mesh: clicks,
+//! draws a page's image on it, lit or unlit, and puts it in Bevy's picking (raea-runtime-blitz's PageView on a mesh: clicks,
 //! hover and keys reach the page through its UVs).
 //!
 //! - World: a quad of the page's aspect in the scene, `width` wide in world units, either face, with depth (it sorts
 //!   with the 3D and the 3D occludes it).
 //! - Surface: the page on the entity's own mesh, through its UVs (a screen, a label on a box, a curved panel).
 //!
-//! The page's image is premultiplied (raea-page's premul pass), drawn as such. A page that's resized gets its new image.
+//! The page's image is premultiplied (raea-runtime-blitz's premul pass), drawn as such. A page that's resized gets its new image.
 
 use bevy::prelude::*;
-use raea_page::input::pick::PageView;
+use raea_runtime_blitz::input::pick::PageView;
 use raea_sys_page::{Page, PageImage};
 
 /// How a page is placed in the world.
@@ -88,14 +88,14 @@ fn place_layers(
 mod tests {
     use super::*;
     use bevy::ecs::system::RunSystemOnce;
-    use raea_page::twins::{PageCommands, PageQuery};
+    use raea_runtime_blitz::twins::{PageCommands, PageQuery};
 
     /// A layer's place in the world is the ECS's (B3 H9): the page's own transforms, React's through its ops and a
     /// system's through PageCommands, move what's drawn on the layer, never the layer's Transform.
     #[test]
     fn a_pages_transforms_never_move_its_layer() {
         let mut app = App::new();
-        app.add_plugins((MinimalPlugins, bevy::asset::AssetPlugin::default(), raea_page::PagePlugin, PageLayersPlugin))
+        app.add_plugins((MinimalPlugins, bevy::asset::AssetPlugin::default(), raea_runtime_blitz::PagePlugin, PageLayersPlugin))
             .init_asset::<Image>()
             .init_asset::<Mesh>()
             .init_asset::<StandardMaterial>();

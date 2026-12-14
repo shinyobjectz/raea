@@ -30,7 +30,7 @@ pub struct UiCam(pub Entity);
 #[derive(Resource, Clone, Copy)]
 pub struct LaunchSize(pub UVec2);
 
-/// The page takes its pointers through raea-page's picking route and its keys through KeysPlugin, and its JS steps in
+/// The page takes its pointers through raea-runtime-blitz's picking route and its keys through KeysPlugin, and its JS steps in
 /// PageSystems::Step (HostStepPlugin, H8); off, page::input dispatches and page::step steps.
 pub fn picking() -> bool {
     PICKING.load(std::sync::atomic::Ordering::Relaxed)
@@ -69,12 +69,12 @@ impl Plugin for HostPlugin {
     }
 }
 
-/// The page's plugins: raea-page's, its host (raea_page::js's calls on a Blitz page), and with picking the bridge's route,
+/// The page's plugins: raea-runtime-blitz's, its host (raea_runtime_blitz::js's calls on a Blitz page), and with picking the bridge's route,
 /// keys and step.
 pub fn page_plugins(app: &mut App, picking: bool) {
-    app.add_plugins((raea_page::PagePlugin, raea_page::dom::host::HostPlugin)).init_resource::<raea_page::js::UiFrame>();
+    app.add_plugins((raea_runtime_blitz::PagePlugin, raea_runtime_blitz::dom::host::HostPlugin)).init_resource::<raea_runtime_blitz::js::UiFrame>();
     if picking {
-        app.add_plugins((raea_page::input::pick::PickPlugin, raea_page::input::keys::KeysPlugin, raea_page::dom::host::HostStepPlugin));
+        app.add_plugins((raea_runtime_blitz::input::pick::PickPlugin, raea_runtime_blitz::input::keys::KeysPlugin, raea_runtime_blitz::dom::host::HostStepPlugin));
     }
 }
 

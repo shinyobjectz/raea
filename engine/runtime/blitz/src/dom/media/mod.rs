@@ -1,13 +1,13 @@
-//! The host page's `video` and `audio` (raea_page::js's media_html.rs, on the Blitz page): a source is decoded by raea-media
-//! on a thread of its own (raea_page::js's stream), what it tells goes to the element's JS as raea_page::js's `media` host event
+//! The host page's `video` and `audio` (raea_runtime_blitz::js's media_html.rs, on the Blitz page): a source is decoded by raea-media
+//! on a thread of its own (raea_runtime_blitz::js's stream), what it tells goes to the element's JS as raea_runtime_blitz::js's `media` host event
 //! (`loadedmetadata`, `loadeddata`, `seeked`, `error`: sdk/ui's dom layer fires each at the element), and a video's
 //! frame is its picture, which its natural size is. Its poster shows until the first seek; with none, the frame does.
 //! A seek is the prop `__seek` ([time, n], set by the dom layer's `currentTime`); playing is `__play` ([on, time, n,
 //! loop], set by `play()` and `pause()`), `__muted` the element's muted and `__volume` its volume. Playing, the decoder's frames come on the
-//! source's clock (its sound's: raea_page::js media_play.rs), each a `time` news for the element's currentTime, with
+//! source's clock (its sound's: raea_runtime_blitz::js media_play.rs), each a `time` news for the element's currentTime, with
 //! `timeupdate` four times a second as a browser's, `playing` once it's going, and `ended` at its end. A playing
 //! video's frames come ahead of their time, each with the moment it is due: at each sync (the page's own frame) the
-//! one due then is shown, so the picture keeps the page's rhythm whatever the decoder's. raea_page::dom's
+//! one due then is shown, so the picture keeps the page's rhythm whatever the decoder's. raea_runtime_blitz::dom's
 //! page host keeps one `Medias` and syncs it after each commit.
 
 use std::collections::{HashMap, VecDeque};
@@ -148,7 +148,7 @@ pub fn sync(doc: &mut BaseDocument, nodes: &Nodes, medias: &mut Medias, out: &mu
                 Msg::Fail(err) => {
                     // a seek that failed lands nowhere: the frames after it aren't held back for it
                     m.seeking = None;
-                    bevy::log::warn!("raea-page: media: {err}");
+                    bevy::log::warn!("raea-runtime-blitz: media: {err}");
                     out.push(json!({"id": id, "type": "error", "message": err}));
                 }
                 Msg::Frame(t, f, halves) => {
@@ -260,7 +260,7 @@ pub fn sync(doc: &mut BaseDocument, nodes: &Nodes, medias: &mut Medias, out: &mu
                     m.shown_gap.0 = Some(began);
                     let took = s.0.elapsed().as_secs_f64();
                     if took >= 1.0 {
-                        eprintln!("raea-page: video {took:.2} s: {} frames shown ({w}x{h}), {} passed over before the page drew, picture set avg {:.2} ms max {:.2} ms, longest gap {:.0} ms; the page synced {} times, longest apart {:.0} ms; shown late avg {:.1} ms max {:.1} ms", s.1, s.2, s.3 / s.1.max(1) as f64, s.4, m.shown_gap.1, m.paced.0, m.paced.1, m.paced.2 / s.1.max(1) as f64, m.paced.3);
+                        eprintln!("raea-runtime-blitz: video {took:.2} s: {} frames shown ({w}x{h}), {} passed over before the page drew, picture set avg {:.2} ms max {:.2} ms, longest gap {:.0} ms; the page synced {} times, longest apart {:.0} ms; shown late avg {:.1} ms max {:.1} ms", s.1, s.2, s.3 / s.1.max(1) as f64, s.4, m.shown_gap.1, m.paced.0, m.paced.1, m.paced.2 / s.1.max(1) as f64, m.paced.3);
                         *s = (std::time::Instant::now(), 0, 0, 0.0, 0.0);
                         m.shown_gap.1 = 0.0;
                         m.paced = (0, 0.0, 0.0, 0.0);

@@ -1,4 +1,4 @@
-id: "wsx"
+id: "raea-runtime-sandbox-wsx"
 language: "rust"
 layer: "library"
 tags: [runtime, brick, public]

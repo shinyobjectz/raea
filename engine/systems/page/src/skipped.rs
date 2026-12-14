@@ -63,15 +63,15 @@ pub fn render(renderer: &mut vello::Renderer, device: &wgpu::Device, queue: &wgp
     if left_out > 0 {
         let side = vello::low_level::vello_encoding::max_atlas_size();
         let why = format!("{what} ({}x{}) was drawn without {left_out} of its images: Vello's image atlas ({side} px a side, this GPU's largest texture) has no room for them. Each element with a filter or a perspective transform is an image the size of what it draws, so fewer of them, or smaller ones, draw it", params.width, params.height);
-        bevy::log::error!("raea-page: {why}");
+        bevy::log::error!("raea-runtime-blitz: {why}");
         raea_gpu_device::check::refuse(why);
     }
     if !check {
         return Ok(());
     }
     DEVICE.get_or_init(|| device.clone());
-    let buf = device.create_buffer(&wgpu::BufferDescriptor { label: Some("raea-page drawn?"), size: 4, usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ, mapped_at_creation: false });
-    let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("raea-page drawn?") });
+    let buf = device.create_buffer(&wgpu::BufferDescriptor { label: Some("raea-runtime-blitz drawn?"), size: 4, usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ, mapped_at_creation: false });
+    let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("raea-runtime-blitz drawn?") });
     enc.copy_texture_to_buffer(texel, wgpu::TexelCopyBufferInfo { buffer: &buf, layout }, one);
     *LAST.lock().unwrap_or_else(|e| e.into_inner()) = Some(queue.submit([enc.finish()]));
     let (read, what, (w, h)) = (buf.clone(), what.to_string(), (params.width, params.height));
@@ -81,7 +81,7 @@ pub fn render(renderer: &mut vello::Renderer, device: &wgpu::Device, queue: &wgp
         if skipped {
             if !STAY_FULL.swap(true, Ordering::Relaxed) {
                 vello::low_level::vello_encoding::set_bump_full(true);
-                eprintln!("raea-page: {what} ({w}x{h}) is past raea's Vello buffers and wasn't drawn: it's drawn again, and every page from now on, at Vello's own sizes");
+                eprintln!("raea-runtime-blitz: {what} ({w}x{h}) is past raea's Vello buffers and wasn't drawn: it's drawn again, and every page from now on, at Vello's own sizes");
             }
             raea_gpu_device::check::skipped_draw(format!("{what} ({w}x{h}) wasn't drawn: its scene is past Vello's bump buffers even at Vello's own sizes (fewer full-frame layers under one filter, or a smaller render, draws it)"));
         }

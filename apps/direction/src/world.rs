@@ -137,7 +137,7 @@ pub(crate) fn render_of(args: &[String]) -> Result<Render, String> {
 
 /// `raea check-source world EDIT.tsx --world ...`: the frames as facts, its lines (each frame's resources and entities,
 /// or what `--find` found) and its report's `facts` (one world, or a list of them; with `--find`, what each found).
-pub fn facts(edit: &std::path::Path, args: &[String]) -> Result<raea_app_check::source::Ran, String> {
+pub fn facts(edit: &std::path::Path, args: &[String]) -> Result<raea_runtime_check::source::Ran, String> {
     if edit.extension().is_none_or(|x| x != "tsx") {
         return Err(format!("--world reads a composition's frames: {} is no EDIT.tsx", edit.display()));
     }
@@ -156,7 +156,7 @@ pub fn facts(edit: &std::path::Path, args: &[String]) -> Result<raea_app_check::
         lines.extend(resources(w));
         lines.extend(shown.into_iter().map(line));
     }
-    Ok(raea_app_check::source::Ran { lines, report: json!({"facts": facts}), bad: false })
+    Ok(raea_runtime_check::source::Ran { lines, report: json!({"facts": facts}), bad: false })
 }
 
 #[cfg(test)]

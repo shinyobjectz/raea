@@ -1,4 +1,4 @@
-id: "raea-app-media"
+id: "raea-runtime-media"
 language: "rust"
 layer: "library"
 tags: [runtime, brick, public]

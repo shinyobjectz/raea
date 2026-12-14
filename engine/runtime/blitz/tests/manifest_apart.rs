@@ -16,7 +16,7 @@ fn word_spans_scaled_into_the_space_between_are_near_and_spans_with_no_space_tou
         row(700, r#"<span>no</span><span>space</span>"#.to_string()),
     );
     std::fs::write(&f, html).unwrap();
-    let mut page = raea_page::motion::BlitzPage::new_on(1080, 1920, None, None).unwrap();
+    let mut page = raea_runtime_blitz::motion::BlitzPage::new_on(1080, 1920, None, None).unwrap();
     page.open_html(&f, None).unwrap();
     page.draw();
     let (_, text, _) = page.manifest();

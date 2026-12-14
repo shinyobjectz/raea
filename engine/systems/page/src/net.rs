@@ -79,7 +79,7 @@ impl NetProvider for FileNet {
             "http" | "https" => match raea_io_net::cache::read(url.as_str()) {
                 Ok(b) => Some(b),
                 Err(e) => {
-                    bevy::log::warn!("raea-page: {e}");
+                    bevy::log::warn!("raea-runtime-blitz: {e}");
                     None
                 }
             },
@@ -87,7 +87,7 @@ impl NetProvider for FileNet {
         };
         // a load that fails still answers (empty), so the document doesn't wait for it
         if bytes.is_none() && (!matches!(url.scheme(), "http" | "https") || url.host_str() == Some("localhost")) {
-            bevy::log::warn!("raea-page: {url} isn't a file, a data URL or a URL that reads");
+            bevy::log::warn!("raea-runtime-blitz: {url} isn't a file, a data URL or a URL that reads");
         }
         if bytes.is_none() {
             // listed once more when the render ends, with the CSS the page dropped (#34)
@@ -130,7 +130,7 @@ impl NetProvider for FrameNet {
         let url = request.url;
         let bytes = file_path(&url).and_then(|p| self.confined(&p)).and_then(|p| std::fs::read(p).ok());
         if bytes.is_none() {
-            bevy::log::warn!("raea-page: a frame's {url} isn't a file inside the page's root");
+            bevy::log::warn!("raea-runtime-blitz: a frame's {url} isn't a file inside the page's root");
         }
         handler.bytes(url.to_string(), Bytes::from(bytes.unwrap_or_default()));
     }
@@ -149,7 +149,7 @@ pub fn page_path(src: &str) -> String {
     path.to_string()
 }
 
-/// Blitz's image decoder (blitz-dom's IMAGE_DECODER): every format raea_page::js's page decodes, as it does. A data URL's
+/// Blitz's image decoder (blitz-dom's IMAGE_DECODER): every format raea_runtime_blitz::js's page decodes, as it does. A data URL's
 /// format is its MIME type's, a file's its extension's; SVG and what Bevy doesn't read fall to Blitz's own.
 pub fn install_decoder() {
     let _ = blitz_dom::net::IMAGE_DECODER.set(|url, bytes| {
@@ -169,7 +169,7 @@ pub fn install_decoder() {
 /// A page's fetch of its own origin (sdk/ui's platform.ts sends fetch as the host call "net.fetch", and the page is
 /// http://localhost/): the file under the page's roots (RAEA_PAGE_ROOT, FrameNet's confinement), as the server that
 /// serves the page answers it, 404 when there's none; the app's `fetch("/media/x.mp3")` as in Chrome. None for any
-/// other URL, or with no roots, which go out as raea_page::js's fetch does.
+/// other URL, or with no roots, which go out as raea_runtime_blitz::js's fetch does.
 pub fn page_fetch(args: &serde_json::Value) -> Option<serde_json::Value> {
     use base64::Engine as _;
     let url = args["url"].as_str()?;

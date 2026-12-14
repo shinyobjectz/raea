@@ -1,5 +1,5 @@
 //! `raea-bevy-sdk [--prefix P]... [--type PATH]... [-o OUT.ts] [--schema OUT.json] [--title TEXT]`: TypeScript for a
-//! Bevy plugin, generated from raea's own Bevy App (sdk/raea/docs/bevy-plugins.md). The plugins this build has (raea-bevy-plugins'
+//! Bevy plugin, generated from raea's own Bevy App (sdk/raea/docs/bevy-plugins.md). The plugins this build has (raea-runtime-bevy-plugins'
 //! features, such as `avian`, `hanabi` and `tweening`) are registered, an Engine is made, and its
 //! TypeRegistry is walked (raea_runtime_plugins::schema): every reflected component and resource under a prefix (by
 //! default the compiled plugins' crates), or each named type, with its fields, enum variants and default. The output
@@ -32,7 +32,7 @@ fn ts_name(short: &str) -> String {
 }
 
 /// The crate raea's own types for a plugin live in (its adapters, calls and bridge modules)
-const RAEA_OWN: [&str; 1] = ["raea_bevy_plugins::"];
+const RAEA_OWN: [&str; 1] = ["raea_runtime_bevy_plugins::"];
 
 /// The roots in the order they take names: the plugin's own first (its first prefix, and raea's types for it, in
 /// RAEA_OWN), then those of the crates it brings in (its other prefixes). A name two of them share is the plugin's
@@ -201,14 +201,14 @@ fn main() {
         return;
     }
     #[cfg(feature = "bevy-plugins")]
-    raea_bevy_plugins::install_all();
+    raea_runtime_bevy_plugins::install_all();
     // raea itself, with the plugins: a plugin build is its own binary, so the default raea never changes
     if args.first().map(String::as_str) == Some("motion") {
         raea_runtime_react::CLI.get_or_init(|| raea_cli::cli);
         std::process::exit(raea_cli::cli(&args[1..]));
     }
     #[cfg(feature = "bevy-plugins")]
-    let (compiled, default_prefixes) = { raea_runtime_plugins::choose_every(true); (raea_bevy_plugins::compiled(), raea_bevy_plugins::prefixes()) }; // the generator walks every compiled plugin's types, chosen or not
+    let (compiled, default_prefixes) = { raea_runtime_plugins::choose_every(true); (raea_runtime_bevy_plugins::compiled(), raea_runtime_bevy_plugins::prefixes()) }; // the generator walks every compiled plugin's types, chosen or not
     #[cfg(not(feature = "bevy-plugins"))]
     let (compiled, default_prefixes): (Vec<&str>, Vec<&str>) = (Vec::new(), Vec::new());
     let mut prefixes = flag_all(&args, "--prefix");
@@ -390,8 +390,8 @@ mod tests {
 
     #[test]
     fn a_plugins_own_types_take_names_before_its_dependencies() {
-        let prefixes = ["lightyear", "bevy_replicon::", "raea_bevy_plugins::lightyear::", "aeronet_io::"].map(String::from);
-        let roots = ["aeronet_io::Session", "bevy_replicon::Replicated", "lightyear_core::Tick", "raea_bevy_plugins::lightyear::Session"].map(String::from).to_vec();
-        assert_eq!(own_first(roots, &prefixes), ["lightyear_core::Tick", "raea_bevy_plugins::lightyear::Session", "aeronet_io::Session", "bevy_replicon::Replicated"]);
+        let prefixes = ["lightyear", "bevy_replicon::", "raea_runtime_bevy_plugins::lightyear::", "aeronet_io::"].map(String::from);
+        let roots = ["aeronet_io::Session", "bevy_replicon::Replicated", "lightyear_core::Tick", "raea_runtime_bevy_plugins::lightyear::Session"].map(String::from).to_vec();
+        assert_eq!(own_first(roots, &prefixes), ["lightyear_core::Tick", "raea_runtime_bevy_plugins::lightyear::Session", "aeronet_io::Session", "bevy_replicon::Replicated"]);
     }
 }

@@ -7,7 +7,7 @@
 //! dispatchEvent that reports what it got, and a location.
 
 use bevy::prelude::*;
-use raea_page::dom::host::{self, HostStepPlugin, PageAsks};
+use raea_runtime_blitz::dom::host::{self, HostStepPlugin, PageAsks};
 use raea_sys_page::{Docs, PageClock, PageSystems};
 
 /// a window's Event, dispatchEvent and location for the raw pages

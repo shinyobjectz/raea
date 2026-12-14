@@ -3,12 +3,12 @@
 //! answers out), its elements are a Blitz document's (ops.rs), and Blitz does with input what a browser does: hit
 //! testing, hover, the press's focus, text fields' editing and IME, scrolling, each as a default action that runs
 //! after the element's handlers unless one prevented it. The handlers run inside Blitz's event dispatch: an event goes
-//! to the nearest element up from its target that listens for it (as raea_page::js's host sends it), its commit is applied
+//! to the nearest element up from its target that listens for it (as raea_runtime_blitz::js's host sends it), its commit is applied
 //! to the document there and then, and its `prevented` is Blitz's prevent_default, so the default action sees what the
-//! handler did. What needs the World (host calls, asks, watches) is drained after the event, as raea_page::js's host drains
+//! handler did. What needs the World (host calls, asks, watches) is drained after the event, as raea_runtime_blitz::js's host drains
 //! after each delivery.
 //!
-//! The JS engines, the prelude, host calls and space actions are raea_page::js's own (crate::js::js, crate::js::calls), so a
+//! The JS engines, the prelude, host calls and space actions are raea_runtime_blitz::js's own (crate::js::js, crate::js::calls), so a
 //! bundle can't tell which page it's on.
 
 use std::collections::HashMap;
@@ -60,7 +60,7 @@ pub struct Root {
     views: raea_sys_page::view3d::Views,
     /// document.fonts waiting (load, ready): the drains since it asked, answered once no @font-face face is loading
     fonts_wait: Option<u32>,
-    /// its presses as raea_page::js's host sends a bevy_ui root's (bevy_ui_presses): one whose handler moved the focus
+    /// its presses as raea_runtime_blitz::js's host sends a bevy_ui root's (bevy_ui_presses): one whose handler moved the focus
     /// keeps it, and a right press is its contextmenu alone
     bevy_ui: bool,
     /// its videos' frames are placed by the caller (place_videos_itself), not drawn from their streams
@@ -71,7 +71,7 @@ pub struct Root {
     frames_seen: std::collections::HashSet<(NodeId, String)>,
     /// a context call committed the JS's writes before the drain did (PageSync::commit)
     synced: bool,
-    /// with RAEA_INSPECT, its JS engine's heap logged (raea_native::jsengine::Upkeep)
+    /// with RAEA_INSPECT, its JS engine's heap logged (raea_runtime_native::jsengine::Upkeep)
     upkeep: crate::js::js::Upkeep,
 }
 

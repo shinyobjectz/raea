@@ -1,5 +1,5 @@
 [package]
-name = "raea-app-check"
+name = "raea-runtime-check"
 version.workspace = true
 edition = "2024"
 license = "FSL-1.1-ALv2"
@@ -19,7 +19,7 @@ raea-io-media = { path = "../../io/media", default-features = false }
 # caption contrast and loudness, measured as the world source measures a render (DR2)
 raea-sys-measure = { path = "../../systems/measure" }
 # what read.rs reads of a video when FFmpeg isn't installed: raea's own decoders
-raea-app-media = { path = "../media" }
+raea-runtime-media = { path = "../media" }
 # cause.rs's blotching samples, read and written as PNG
 image = { version = "0.25", default-features = false, features = ["png"] }
 # brief.ts found as raea finds a project (plain paths on Windows): make.rs, text.rs

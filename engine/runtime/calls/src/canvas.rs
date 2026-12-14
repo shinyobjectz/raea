@@ -32,9 +32,9 @@ pub fn register() {
         ),
     ];
     for (name, args, answer, doc, f) in text {
-        raea_native::register(name, args, answer, doc, move |a| raea_sys_page::canvas::with_page_fonts(f, a));
+        raea_runtime_native::register(name, args, answer, doc, move |a| raea_sys_page::canvas::with_page_fonts(f, a));
     }
-    raea_native::register(
+    raea_runtime_native::register(
         "fonts.load",
         "{ family: string }",
         "{ faces: number }",
@@ -44,7 +44,7 @@ pub fn register() {
             Ok(serde_json::json!({ "faces": raea_sys_page::fonts::google::load_now(family) }))
         },
     );
-    raea_native::register(
+    raea_runtime_native::register(
         "fonts.face",
         "{ family: string; url: string }",
         "{ faces: number }",
@@ -54,7 +54,7 @@ pub fn register() {
             Ok(serde_json::json!({ "faces": raea_sys_page::fonts::google::face_now(family, url) }))
         },
     );
-    raea_native::register(
+    raea_runtime_native::register(
         "canvas.read",
         "{ width: number; height: number; __canvas2d: unknown; x: number; y: number; w: number; h: number }",
         "{ data: string }",

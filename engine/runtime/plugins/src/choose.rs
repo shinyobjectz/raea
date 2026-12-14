@@ -24,7 +24,7 @@ pub struct Entry {
 static CATALOG: Mutex<Vec<Entry>> = Mutex::new(Vec::new());
 static EVERY: AtomicBool = AtomicBool::new(false);
 
-/// The catalog this build has: every declared plugin it compiled in (raea-bevy-plugins' install_all).
+/// The catalog this build has: every declared plugin it compiled in (raea-runtime-bevy-plugins' install_all).
 pub fn catalog(entries: Vec<Entry>) {
     *CATALOG.lock().unwrap() = entries;
 }

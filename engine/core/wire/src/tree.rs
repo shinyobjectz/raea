@@ -1,7 +1,7 @@
 //! What a renderer's page shares: a tree of elements the renderer describes each
 //! frame (`Want`s), diffed against the last into the wire's ops (created, updated, removed, children put in order), so
 //! a frame depends only on its tree. raea's page describes its React tree (engine/runtime/page/src/lib.rs), raea-render's 2D
-//! rows describe themselves (engine/runtime/view/src/rows2d.rs); raea-page's Blitz page applies the ops to a Blitz document
+//! rows describe themselves (engine/runtime/view/src/rows2d.rs); raea-runtime-blitz's Blitz page applies the ops to a Blitz document
 //! (engine/runtime/blitz/src/motion.rs). The bevy_ui page that drew them is gone.
 
 use std::collections::{HashMap, HashSet};
@@ -34,7 +34,7 @@ pub struct VideoAt {
     pub fit: Option<VideoFit>,
 }
 
-/// A framed video's crop (raea-page's `fit_rect`): the frame covers the element's box at `scale` (1 = cover, punchIn
+/// A framed video's crop (raea-runtime-blitz's `fit_rect`): the frame covers the element's box at `scale` (1 = cover, punchIn
 /// multiplies it), placed so the point `at` of the frame (shares of its picture: the eyes) lands on `to` in the box
 /// (shares: 0.5, 0.38), as near as the frame still fills the box.
 #[derive(Clone, Copy, Debug, PartialEq)]

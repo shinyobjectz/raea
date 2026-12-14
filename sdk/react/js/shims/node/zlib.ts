@@ -1,4 +1,4 @@
-// node:zlib on raea's V8: the synchronous gzip and deflate calls packages use, done natively (raea-native's zlib.*,
+// node:zlib on raea's V8: the synchronous gzip and deflate calls packages use, done natively (raea-runtime-native's zlib.*,
 // flate2). Bytes in as any buffer or view, a Uint8Array out.
 const call = (name: string, args: unknown) => JSON.parse((globalThis as any).__raea_call(name, JSON.stringify(args)));
 const b64 = (b: Uint8Array): string => {

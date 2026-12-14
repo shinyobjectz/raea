@@ -1,5 +1,5 @@
 [package]
-name = "wsx"
+name = "raea-runtime-sandbox-wsx"
 version = "0.1.0"
 edition = "2021"
 [workspace]

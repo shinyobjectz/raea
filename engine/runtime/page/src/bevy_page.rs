@@ -4,7 +4,7 @@ use super::*;
 
 pub struct BevyPage {
     /// the page under it: Blitz's (stylo, Blitz's layout, Vello on the GPU)
-    pub(crate) page: raea_page::motion::BlitzPage,
+    pub(crate) page: raea_runtime_blitz::motion::BlitzPage,
     pub w: u32,
     pub h: u32,
     pub(crate) dir: PathBuf,
@@ -36,7 +36,7 @@ impl BevyPage {
         // on the shared device (raea-render's engine and the legacy app's renderer are there too), so live play's picture is a texture
         // they draw as it is
         let fonts = raea_io_home::home().join("engine/core/fonts");
-        let page = raea_page::motion::BlitzPage::new_on(w, h, Some(&fonts), Some(raea_runtime_view::render_creation()))?;
+        let page = raea_runtime_blitz::motion::BlitzPage::new_on(w, h, Some(&fonts), Some(raea_runtime_view::render_creation()))?;
         Ok(BevyPage { page, w, h, dir: dir.to_path_buf(), slot: None, view: None, in_box: false, under: false, app_screens: Vec::new(), apps: Default::default(), walk: Walk::default(), surf: None, keyed: None, drawn: HashMap::new() })
     }
 
@@ -172,13 +172,13 @@ impl BevyPage {
         self.page.frame()
     }
 
-    /// The first thing the page shows that isn't black, and where it's written (raea-page's visible_paint): a frame all
+    /// The first thing the page shows that isn't black, and where it's written (raea-runtime-blitz's visible_paint): a frame all
     /// black while it's there was lost (#96).
     pub fn visible_paint(&mut self) -> Option<String> {
         self.page.visible_paint()
     }
 
-    /// Whether the page's GPU still runs work (raea-page's gpucheck).
+    /// Whether the page's GPU still runs work (raea-runtime-blitz's gpucheck).
     pub fn canary(&self) -> R<()> {
         self.page.canary()
     }

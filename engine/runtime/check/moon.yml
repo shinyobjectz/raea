@@ -1,4 +1,4 @@
-id: "raea-app-check"
+id: "raea-runtime-check"
 language: "rust"
 layer: "library"
 tags: [runtime, brick, public]

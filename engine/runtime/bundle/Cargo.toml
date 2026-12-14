@@ -7,8 +7,8 @@ publish = false
 description = "A composition's TSX bundled into one script the engine runs, with its entry, cache and styles, by raea-bundle's library loaded at run time (inproc)"
 
 [features]
-# styles.gen.ts's Tailwind compile, run as an ES module on the engine (raea-native's js-exec)
-modules = ["raea-native/modules"]
+# styles.gen.ts's Tailwind compile, run as an ES module on the engine (raea-runtime-native's js-exec)
+modules = ["raea-runtime-native/modules"]
 
 [dependencies]
 raea-core-ease = { path = "../../core/ease" }
@@ -20,7 +20,7 @@ dunce = "1"
 # raea's home (the checkout's, or an install's share/raea): the SDK packages, the bundler's library, Tailwind's package
 raea-io-home = { path = "../../io/home" }
 raea-core-scene = { path = "../../core/scene" }
-raea-native = { path = "../native", default-features = false, features = ["shell"] }
+raea-runtime-native = { path = "../native", default-features = false, features = ["shell"] }
 # an imported long-GOP source's optimized copy, named in the export cache's key (its probe: AVFoundation on Apple, the
 # soft backend's container reader elsewhere)
 raea-io-media = { path = "../../io/media", default-features = false, features = ["apple", "soft-audio"] }

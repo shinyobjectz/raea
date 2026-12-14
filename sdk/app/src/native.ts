@@ -1,4 +1,4 @@
-// The engine's native calls (`__raea_call(name, json) -> json`, raea-native's registry): present when this code runs
+// The engine's native calls (`__raea_call(name, json) -> json`, raea-runtime-native's registry): present when this code runs
 // inside raea's V8 (raea render, run or test, the apps, the iPhone); absent under plain bun, where the callers
 // fall back or say what's needed. Names, arguments and answers are typed by native-calls.ts, generated from the registry.
 

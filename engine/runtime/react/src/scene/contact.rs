@@ -19,7 +19,7 @@ fn sky_call(v: &Value) -> Result<Value, String> {
 }
 
 pub(crate) fn register() {
-    raea_native::register(
+    raea_runtime_native::register(
         "scene.sky",
         "{ src: string; rotation?: number }",
         "{ sun: { dir: [number, number, number]; elevation: number; horizontal: number; cct: number | null } | null; sky: { horizontal: number; luminance: number; cct: number | null } }",
@@ -40,6 +40,6 @@ pub(crate) fn register() {
          raea_sys_faults::contact::bounds),
     ];
     for (name, takes, gives, doc, f) in models {
-        raea_native::register(name, takes, gives, doc, move |v| f(&media(name, v, GLB)?, v));
+        raea_runtime_native::register(name, takes, gives, doc, move |v| f(&media(name, v, GLB)?, v));
     }
 }

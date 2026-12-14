@@ -40,13 +40,13 @@ raea-runtime-export = { path = "../../engine/runtime/export" }
 raea-runtime-live = { path = "../../engine/runtime/live" }
 raea-core-alloc = { path = "../../engine/core/alloc" }
 raea-render = { path = "../../engine/runtime/render", default-features = false }
-raea-native = { path = "../../engine/runtime/native", default-features = false, features = ["shell", "modules"] }
+raea-runtime-native = { path = "../../engine/runtime/native", default-features = false, features = ["shell", "modules"] }
 raea-io-trace = { path = "../../engine/io/trace" }
 raea-io-media = { path = "../../engine/io/media", default-features = false, features = ["apple"] }
 # npm packages for a project (`raea add|remove|install`): raea's own package manager
 raea-io-npm = { path = "../../engine/io/npm" }
 # the agent's sandbox (WASI tools on Wasmtime/Pulley) as wsx.* native calls
-wsx = { path = "../../engine/runtime/sandbox/wsx" }
+raea-runtime-sandbox-wsx = { path = "../../engine/runtime/sandbox/wsx" }
 serde = "1"
 serde_json = "1"
 # `raea light check` (docs/realism.feature LT1)
@@ -55,7 +55,7 @@ raea-light = { path = "../../engine/runtime/light" }
 raea-sys-fixes = { path = "../../engine/systems/fixes" }
 regex = "1"
 # the app crates' verbs: `raea check`, `raea ci`, and the local tools' (sao, tokensynth, setup-audio, sounds, splat)
-raea-app-check = { path = "../../engine/runtime/check" }
+raea-runtime-check = { path = "../../engine/runtime/check" }
 raea-app-direction = { path = "../direction" }
 # `raea index`: every picture on a folder or a drive searchable by words, embedded by SigLIP 2 on this machine (docs/index.feature IX13)
 raea-sys-index = { path = "../../engine/systems/index" }
@@ -73,7 +73,7 @@ raea-app-make = { path = "../make" }
 # sound.rs: a render's sound alone, bundled and stepped for its sounds, mixed and mastered as the video's is
 raea-runtime-bundle = { path = "../../engine/runtime/bundle" }
 raea-sys-mix = { path = "../../engine/systems/mix" }
-raea-app-media = { path = "../../engine/runtime/media" }
+raea-runtime-media = { path = "../../engine/runtime/media" }
 # `raea app check` on the web target (headless)
 raea-app-targets = { path = "../targets" }
 # `raea playable`: a game as a playable ad for each network (integrations/playable/specs/playables.feature PA13)
@@ -81,7 +81,7 @@ raea-app-playable = { path = "../../integrations/playable/crates/playable" }
 raea-app-capcut = { path = "../../integrations/capcut/crates/export" }
 raea-app-layers = { path = "../../integrations/layers/crates/export" }
 raea-app-play = { path = "../play", features = ["ml"] }
-raea-bevy-plugins = { path = "../../engine/runtime/bevy-plugins", optional = true }
+raea-runtime-bevy-plugins = { path = "../../engine/runtime/bevy-plugins", optional = true }
 # raea-bevy-sdk's reflection of the plugin build's App: the type registry, a one-camera program, the animation type
 bevy = { version = "=0.20.0", default-features = false }
 raea-core-program = { path = "../../engine/core/program" }
@@ -90,15 +90,15 @@ raea-core-animate = { path = "../../engine/core/animate" }
 # the plugin catalog in the macOS build: every plugin compiled in, added to an App only when
 # its project chooses it. Windows and Linux follow once their builders have built and checked it (tools/nobuild.sh catalog)
 [target.'cfg(target_os = "macos")'.dependencies]
-raea-bevy-plugins = { path = "../../engine/runtime/bevy-plugins", features = ["catalog"] }
+raea-runtime-bevy-plugins = { path = "../../engine/runtime/bevy-plugins", features = ["catalog"] }
 raea-runtime-react = { path = "../../engine/runtime/react", default-features = false, features = ["bevy-plugins"] }
 
 [features]
-# Bevy plugins compiled in (raea-bevy-plugins), as tools/bevy-plugins.sh names them: bevy-plugins,raea-bevy-plugins/avian,...
-bevy-plugins = ["dep:raea-bevy-plugins", "raea-runtime-react/bevy-plugins"]
+# Bevy plugins compiled in (raea-runtime-bevy-plugins), as tools/bevy-plugins.sh names them: bevy-plugins,raea-runtime-bevy-plugins/avian,...
+bevy-plugins = ["dep:raea-runtime-bevy-plugins", "raea-runtime-react/bevy-plugins"]
 # every plugin engine/runtime/bevy-plugins declares but those it leaves out of its catalog, each added to an App only when its
 # project chooses it (raea_runtime_plugins::choose)
-catalog = ["bevy-plugins", "raea-bevy-plugins/catalog"]
+catalog = ["bevy-plugins", "raea-runtime-bevy-plugins/catalog"]
 
 [package.metadata.cargo-shear]
 # depended on only to turn its features on (raea-runtime-sound's seedling and ml)

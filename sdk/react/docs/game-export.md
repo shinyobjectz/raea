@@ -172,10 +172,10 @@ target/release, so raea's build is unchanged.
 
 What's still in the player and could go:
 
-- swc, through raea_native::modules (`js-exec`, and bake.rs's spans);
+- swc, through raea_runtime_native::modules (`js-exec`, and bake.rs's spans);
 - the encoders raea-media brings (rav1e, openh264's encoder);
 - sqlparser, through raea-render;
-- rusqlite, through raea-native.
+- rusqlite, through raea-runtime-native.
 
 Each of these is a feature split across crates other agents own.
 

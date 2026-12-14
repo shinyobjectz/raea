@@ -33,7 +33,7 @@ pub fn watch(world: &mut World, root: Entity, v: &Value) {
         v["key"] = Value::from(key_of(root, k));
     }
     if let Err(e) = raea_runtime_plugins::bevy_world::watch(world, &v) {
-        eprintln!("raea_page::js: {e}");
+        eprintln!("raea_runtime_blitz::js: {e}");
     }
 }
 

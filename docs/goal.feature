@@ -399,7 +399,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
     Scenario: MK32. One runner: `raea check`
       Given a project folder, with or without brief.ts
       When `raea check [FILE...] [--at edit|render|publish|done] [--json] [--only ID,...]` runs
-      Then raea runs sdk/check/src/run.ts on its own engine with Node's core (raea_native::js::run_node, which resolves
+      Then raea runs sdk/check/src/run.ts on its own engine with Node's core (raea_runtime_native::js::run_node, which resolves
         raea/* and @raea/* from sdk/tsconfig.base.json), the same file a box can run with node: it imports brief.ts,
         picks the rules whose `at` has the moment, runs them over the files the moment names (the files given; at
         publish and done, every deliverable and every video or still made under out/), and prints each finding with

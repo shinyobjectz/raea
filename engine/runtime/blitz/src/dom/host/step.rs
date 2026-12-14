@@ -2,7 +2,7 @@
 
 use super::*;
 
-/// One frame of every root (raea_page::js's host's step): the frame number set, its timers run, then its host events and
+/// One frame of every root (raea_runtime_blitz::js's host's step): the frame number set, its timers run, then its host events and
 /// answers delivered in order, each one's commit applied before the next.
 pub fn step(world: &mut World) {
     let Some(mut roots) = world.remove_non_send::<Roots>() else { return };
@@ -39,7 +39,7 @@ pub fn step(world: &mut World) {
                 _ => continue,
             };
             if let Err(e) = r.js(world, |j| j.eval(&js, "message.js")) {
-                eprintln!("raea-page: js: a message listener threw: {e}");
+                eprintln!("raea-runtime-blitz: js: a message listener threw: {e}");
             }
         }
         if r.ticking {
@@ -48,10 +48,10 @@ pub fn step(world: &mut World) {
         let _ = r.js.call("__ui_setFrame", &[Arg::Num(frame as f64)]);
         r.js(world, timers);
         committed |= drain(world, r);
-        // (a delivery can queue more: its answers come next frame, as raea_page::js's do)
+        // (a delivery can queue more: its answers come next frame, as raea_runtime_blitz::js's do)
         for m in std::mem::take(&mut r.queue) {
             if let Some(Err(e)) = r.js(world, |js| js.call("__ui_deliver", &[Arg::Str(&m.to_string())])) {
-                eprintln!("raea-page: js: an event threw: {e}");
+                eprintln!("raea-runtime-blitz: js: an event threw: {e}");
             }
             committed |= drain(world, r);
         }

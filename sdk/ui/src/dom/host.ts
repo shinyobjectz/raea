@@ -43,7 +43,7 @@ export function wireOf(tag: string, props: Record<string, unknown>, el?: Element
   else if (out.style && typeof out.style === "object") out.style = wireStyle(out.style as Record<string, unknown>);
   let kind = tag;
   if (htmlDoc) {
-    // (`$root`: which it is, for a host that makes them the document's own; raea-page's ops.rs)
+    // (`$root`: which it is, for a host that makes them the document's own; raea-runtime-blitz's ops.rs)
     if (tag === "html" || tag === "body") {
       kind = "div";
       out.$root = tag;

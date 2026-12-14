@@ -2,13 +2,13 @@
 name = "raea-runtime-react"
 version.workspace = true
 edition = "2024"
-description = "React inside Bevy: React's commits become Bevy entities, drawn by bevy_ui (raea-page's js)"
+description = "React inside Bevy: React's commits become Bevy entities, drawn by bevy_ui (raea-runtime-blitz's js)"
 license = "FSL-1.1-ALv2"
 
 [features]
-# Bevy plugins (raea-bevy-plugins): physics, GPU particles, tweens; raea-bevy-sdk generates their TypeScript
-bevy-plugins = ["dep:raea-bevy-plugins"]
-avian = ["bevy-plugins", "raea-bevy-plugins/avian"]
+# Bevy plugins (raea-runtime-bevy-plugins): physics, GPU particles, tweens; raea-bevy-sdk generates their TypeScript
+bevy-plugins = ["dep:raea-runtime-bevy-plugins"]
+avian = ["bevy-plugins", "raea-runtime-bevy-plugins/avian"]
 default = ["h264", "av1", "scripts", "modules", "network", "ml"]
 # ONNX models and Pocket TTS speech for compositions (raea-runtime-calls: raea-zoo's ml and raea-sys-speech)
 ml = ["raea-runtime-calls/ml"]
@@ -17,17 +17,17 @@ ml = ["raea-runtime-calls/ml"]
 h264 = ["raea-render/h264", "raea-io-media/h264"]
 # raea-render's AV1 media backend: raea keeps it; the game player (--no-default-features) goes without (lightspeed R7)
 av1 = ["raea-render/av1"]
-# an HTML composition's <script>s and the TypeScript toolchain in process (raea-native's modules:
+# an HTML composition's <script>s and the TypeScript toolchain in process (raea-runtime-native's modules:
 # swc and deno_ast, for js-exec, the module seam and the incremental bake's function spans): raea keeps both;
 # the game player (--no-default-features) goes without (lightspeed R7)
 scripts = ["surfaces", "raea-render/scripts"]
-# app screens (`<Screen app>`, raea-runtime-page's screen.rs): a component on @raea/ui's react-dom in a raea_page::js root of its own.
+# app screens (`<Screen app>`, raea-runtime-page's screen.rs): a component on @raea/ui's react-dom in a raea_runtime_blitz::js root of its own.
 # raea keeps it; the game player takes it only when asked (raea-app-game `--features player,surfaces`, which export-game checks)
 surfaces = []
-modules = ["raea-native/modules", "raea-runtime-bundle/modules"]
+modules = ["raea-runtime-native/modules", "raea-runtime-bundle/modules"]
 # the network (the engine's http(s) assets, the shell's net.*: ureq + rustls): raea keeps it; the game player
 # goes without and reads the fonts its export packaged (raea_runtime_live::game::FONTS)
-network = ["raea-render/network", "raea-native/net"]
+network = ["raea-render/network", "raea-runtime-native/net"]
 
 [dependencies]
 raea-core-ease = { path = "../../core/ease" }
@@ -41,7 +41,7 @@ raea-io-assets = { path = "../../io/assets" }
 raea-io-home = { path = "../../io/home" }
 raea-io-trace = { path = "../../io/trace" }
 # the one native-call layer (registry, generated types and web shims) and the JS engine React runs on (V8)
-raea-native = { path = "../native", default-features = false, features = ["shell"] }
+raea-runtime-native = { path = "../native", default-features = false, features = ["shell"] }
 # the same Bevy and feature set as raea-render, so the two share one build
 bevy = { version = "=0.20.0", default-features = false, features = ["std", "default_app", "default_font", "multi_threaded", "3d_bevy_render", "ui_bevy_render", "png", "tonemapping_luts", "ktx2", "zstd_rust", "jpeg", "webp", "gif", "bmp", "system_font_discovery"] }
 serde_json = { version = "1", features = ["raw_value"] }
@@ -62,7 +62,7 @@ raea-runtime-scene = { path = "../scene" }
 raea-sys-faults = { path = "../../systems/faults" }
 raea-sys-measure = { path = "../../systems/measure" }
 # the Blitz page, RAEA_PAGE=blitz until it is raea's page (B5)
-raea-page = { path = "../blitz" }
+raea-runtime-blitz = { path = "../blitz" }
 raea-sys-page = { path = "../../systems/page" }
 # raea: <Video>/<Audio> decoded natively at their source times (the platform's decoders, Symphonia)
 raea-io-media = { path = "../../io/media", default-features = false, features = ["soft-audio", "apple"] }
@@ -72,7 +72,7 @@ raea-render = { path = "../render", default-features = false, features = ["nativ
 # the animation substrate (a frame-pure fork of Animato): motion's <Animate> declarations sampled from the frame clock
 raea-core-animate = { path = "../../core/animate", features = ["bevy"] }
 # Bevy plugins compiled into the engine, each behind a feature (sdk/raea/docs/bevy-plugins.md); none by default
-raea-bevy-plugins = { path = "../bevy-plugins", optional = true }
+raea-runtime-bevy-plugins = { path = "../bevy-plugins", optional = true }
 raea-sys-bake = { path = "../../systems/bake" }
 
 [package.metadata.cargo-shear]

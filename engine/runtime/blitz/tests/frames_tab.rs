@@ -7,7 +7,7 @@ use bevy::prelude::*;
 use blitz_dom::local_name;
 use blitz_traits::events::{BlitzKeyEvent, KeyState, UiEvent};
 use keyboard_types::{Code, Key, Location, Modifiers, NamedKey};
-use raea_page::dom::host::{self, HostStepPlugin};
+use raea_runtime_blitz::dom::host::{self, HostStepPlugin};
 use raea_sys_page::{Docs, PageClock, PageSystems};
 
 /// a window's Event and location for the raw pages (frames.js and frame.js use them)

@@ -187,7 +187,7 @@ impl Sound {
             }
             s.wrote(from, p, when, starts);
         };
-        let stream = dev.build_output_stream(&def.config(), callback, |e| eprintln!("raea_page::js: media sound: {e}"), None).map_err(|e| format!("audio stream: {e}"))?;
+        let stream = dev.build_output_stream(&def.config(), callback, |e| eprintln!("raea_runtime_blitz::js: media sound: {e}"), None).map_err(|e| format!("audio stream: {e}"))?;
         Ok(Sound { stream, shared, rate, len: len as f64 / rate })
     }
 

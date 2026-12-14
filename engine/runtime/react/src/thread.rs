@@ -1,8 +1,8 @@
-//! The JS thread on raea's JS engine (raea_native::jsengine's V8): the prelude, the shims, the bundle, then timers and
+//! The JS thread on raea's JS engine (raea_runtime_native::jsengine's V8): the prelude, the shims, the bundle, then timers and
 //! Bevy's events.
 
 use super::*;
-use raea_native::jsengine::{Arg, Ret, arg, clock, now_ms};
+use raea_runtime_native::jsengine::{Arg, Ret, arg, clock, now_ms};
 
 /// `__raea_flush(json)`: a commit's ops to Bevy
 fn flush(a: &[String]) -> Result<Ret, String> {
@@ -52,7 +52,7 @@ fn log(a: &[String]) -> Result<Ret, String> {
 
 /// Every native call a composition's thread answers; `raea types` types this same list (sdk/raea/src/native-calls.ts).
 pub fn register_natives() {
-    raea_native::register("page.viewBox", "{}", "[number, number, number, number] | null", "the box (x, y, w, h in frame px) a camera in a page element draws its view in, as last laid out; null when it draws under the whole frame (3D picking in the box)", |_| Ok(serde_json::json!(*VIEW_BOX.lock().unwrap())));
+    raea_runtime_native::register("page.viewBox", "{}", "[number, number, number, number] | null", "the box (x, y, w, h in frame px) a camera in a page element draws its view in, as last laid out; null when it draws under the whole frame (3D picking in the box)", |_| Ok(serde_json::json!(*VIEW_BOX.lock().unwrap())));
     // the calls crate's, matchmove.solve (scene/track.rs), physics.* (engine/systems/bake), scene.* (scene/contact.rs), *.shot (engine/runtime/calls/src/shots.rs)
     [native::register, layout::register, scene::track::register, scene::physics::register, raea_runtime_calls::shots::register, raea_runtime_calls::canvas::register, scene::register_scene].iter().for_each(|r| r());
 }
@@ -70,14 +70,14 @@ pub(crate) fn js_thread(bundle: PathBuf, tx: Sender<Batch>, events: Receiver<Str
     };
     interactive_thread();
     js_runtime_starts();
-    let mut ctx = match raea_native::jsengine::start() {
+    let mut ctx = match raea_runtime_native::jsengine::start() {
         Ok(c) => c,
         Err(e) => {
             error!("raea-runtime-react: {e}");
             return;
         }
     };
-    let natives: [(&str, raea_native::jsengine::Native); 3] = [("__raea_flush", Box::new(flush)), ("__raea_log", Box::new(log)), ("__raea_now", clock())];
+    let natives: [(&str, raea_runtime_native::jsengine::Native); 3] = [("__raea_flush", Box::new(flush)), ("__raea_log", Box::new(log)), ("__raea_now", clock())];
     for (name, f) in natives {
         if let Err(e) = ctx.native(name, f) {
             error!("raea-runtime-react: {e}");
@@ -91,7 +91,7 @@ pub(crate) fn js_thread(bundle: PathBuf, tx: Sender<Batch>, events: Receiver<Str
             return;
         }
     }
-    if let Err(e) = raea_native::host::install(&mut *ctx) {
+    if let Err(e) = raea_runtime_native::host::install(&mut *ctx) {
         error!("raea-runtime-react: {e}");
         return;
     }

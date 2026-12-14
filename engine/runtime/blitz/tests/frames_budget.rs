@@ -5,12 +5,12 @@
 //! so the machine's load falls on both alike: the time is the medians' difference, the footprint (footprint(1)) what
 //! mounting the frames' page added. No paint: a frame's encode is its document's, and nothing when it isn't dirty.
 //!
-//!   cargo test -p raea-page --release --test frames_budget -- --ignored --nocapture
+//!   cargo test -p raea-runtime-blitz --release --test frames_budget -- --ignored --nocapture
 //!
 //! Ignored by default: it needs the app's build, and its times want a release build.
 
 use bevy::prelude::*;
-use raea_page::dom::host::{self, HostStepPlugin};
+use raea_runtime_blitz::dom::host::{self, HostStepPlugin};
 use raea_sys_page::{Docs, PageClock, PageSystems};
 use std::time::Instant;
 

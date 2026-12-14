@@ -278,7 +278,7 @@ fn the_skill_states_the_core_rules_as_motion_md_does() {
 }
 
 /// One of the sources the CLI hosts, by its id, as `raea check-source ID` runs it.
-fn hosted(id: &str) -> fn(&[String]) -> R<raea_app_check::source::Ran> {
+fn hosted(id: &str) -> fn(&[String]) -> R<raea_runtime_check::source::Ran> {
     SOURCES.iter().find(|s| s.id == id).map(|s| s.run).unwrap()
 }
 
@@ -290,7 +290,7 @@ fn the_notes_source_says_where_there_are_none() {
     let d = std::env::temp_dir().join(format!("raea-notes-src-{}", std::process::id()));
     std::fs::create_dir_all(d.join(".raea")).unwrap();
     let dir = d.display().to_string();
-    let says = |r: raea_app_check::source::Ran| (r.report["notes"] == false && !r.bad).then(|| r.report["says"].as_str().unwrap_or_default().to_string()).unwrap_or_default();
+    let says = |r: raea_runtime_check::source::Ran| (r.report["notes"] == false && !r.bad).then(|| r.report["says"].as_str().unwrap_or_default().to_string()).unwrap_or_default();
     assert!(says(notes(std::slice::from_ref(&dir)).unwrap()).contains("isn't in a raea project"), "no .raea/project yet");
     std::fs::write(d.join(".raea/project"), "").unwrap();
     assert!(says(notes(std::slice::from_ref(&dir)).unwrap()).contains("no notes in"));

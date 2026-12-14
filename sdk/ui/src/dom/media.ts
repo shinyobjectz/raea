@@ -31,7 +31,7 @@ export class HTMLImageElement_ extends HTMLElement_ {
 
 /** video and audio: the source's size and duration as the host decoded them; currentTime, whose set seeks the host's
  *  decoder (`__seek`: the time and a count); play() and pause(), which start and stop the host's player (`__play`: on,
- *  the time, a count and loop; raea_page::js media_play.rs plays on the sound's clock, its frames this element's
+ *  the time, a count and loop; raea_runtime_blitz::js media_play.rs plays on the sound's clock, its frames this element's
  *  picture), muted (`__muted`) and volume (`__volume`, 0..1). The host's news keeps currentTime (`time`) and fires playing, timeupdate and ended;
  *  play and pause fire here, as a browser fires them, when they're asked. */
 export class HTMLMediaElement_ extends HTMLElement_ {
@@ -217,7 +217,7 @@ export class HTMLHtmlElement_ extends HTMLElement_ {}
 export class HTMLHeadElement_ extends HTMLElement_ {}
 
 export class HTMLIFrameElement_ extends HTMLElement_ {
-  /** the frame's window as its parent sees it, raea-page's proxy (RAEA_PAGE_IFRAMES);
+  /** the frame's window as its parent sees it, raea-runtime-blitz's proxy (RAEA_PAGE_IFRAMES);
    *  undefined without it, as before */
   get contentWindow(): unknown {
     return g.__raea_frames?.window(this);

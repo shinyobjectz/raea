@@ -1,5 +1,5 @@
 [package]
-name = "raea-page"
+name = "raea-runtime-blitz"
 version.workspace = true
 edition = "2024"
 license = "FSL-1.1-ALv2"
@@ -48,7 +48,7 @@ raea-io-host = { path = "../../io/host", features = ["os", "calls"] }
 # the world API: BRP's methods run in-process, watched reads (shared with every raea runtime)
 serde = { version = "1", features = ["derive"] }
 # the JS engine (V8)
-raea-native = { path = "../native", default-features = false, features = ["shell"] }
+raea-runtime-native = { path = "../native", default-features = false, features = ["shell"] }
 # a playing video's or audio's sound out of the device (src/js/media_sound.rs), the cpal the mixer and the legacy app use
 cpal = "0.15"
 # webaudio's samples across the wire

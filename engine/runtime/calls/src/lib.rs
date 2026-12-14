@@ -197,7 +197,7 @@ pub fn call(name: &str, v: &Value) -> R<Value> {
     })
 }
 
-/// The calls above in raea-native's registry, with their TypeScript types (what `raea types` writes into
+/// The calls above in raea-runtime-native's registry, with their TypeScript types (what `raea types` writes into
 /// sdk/raea/src/native-calls.ts). Idempotent; every host running raea calls it before its first bundle.
 pub fn register() {
     static ONCE: std::sync::Once = std::sync::Once::new();
@@ -267,7 +267,7 @@ pub fn register() {
         // raea's command line, in this process (the engine's half of the shell's `raea`): run in `cwd` (a real folder)
         // with its output captured
         for (tool, doc) in [("raea", "raea's command line (render, play, guide, bundle, types; the media verbs: raea media, raea ffmpeg)")] {
-            raea_native::register(
+            raea_runtime_native::register(
                 &format!("cli.{tool}"),
                 "{ args: string[]; cwd: string }",
                 "{ exit: number; stdout: string; stderr: string }",
@@ -278,7 +278,7 @@ pub fn register() {
                     let cli = *CLI.get().ok_or("raea's command line isn't in this process")?;
                     #[cfg(unix)]
                     {
-                        let (exit, stdout, stderr) = raea_native::capture(&cwd, move || cli(&args))?;
+                        let (exit, stdout, stderr) = raea_runtime_native::capture(&cwd, move || cli(&args))?;
                         Ok(json!({"exit": exit, "stdout": stdout, "stderr": stderr}))
                     }
                     #[cfg(not(unix))]
@@ -290,13 +290,13 @@ pub fn register() {
             );
         }
         // the run's stat channels, and its timings and counters so far, from TypeScript
-        raea_native::register("stats.on", "{ channels: string[] }", "{ chosen: string[] }", "stat channels on for the rest of the run: a RAEA_ variable's name without RAEA_, in lower case (bevy_passes, bake_trace), or all; at a composition's top level, before the Engine opens", |v| {
+        raea_runtime_native::register("stats.on", "{ channels: string[] }", "{ chosen: string[] }", "stat channels on for the rest of the run: a RAEA_ variable's name without RAEA_, in lower case (bevy_passes, bake_trace), or all; at a composition's top level, before the Engine opens", |v| {
             raea_io_trace::choose_stats(&v["channels"].as_array().into_iter().flatten().filter_map(|n| n.as_str().map(str::to_string)).collect::<Vec<_>>());
             Ok(json!({"chosen": raea_io_trace::chosen_stats()}))
         });
-        raea_native::register("stats.read", "{}", "{ chosen: string[]; passes: Record<string, { n: number; mean_ms: number; max_ms: number }>; counters: Record<string, number> }", "the run so far: its stat channels, each timed pass's runs and mean and worst ms, each counter", |_| Ok(raea_io_trace::stats()));
+        raea_runtime_native::register("stats.read", "{}", "{ chosen: string[]; passes: Record<string, { n: number; mean_ms: number; max_ms: number }>; counters: Record<string, number> }", "the run so far: its stat channels, each timed pass's runs and mean and worst ms, each counter", |_| Ok(raea_io_trace::stats()));
         // an asset loaded now, before the frame that names it uses it, as the Engine loads a handle's (S2b useAsset)
-        raea_native::register("asset.load", "{ path: string }", "{ path: string; bytes: number; width?: number; height?: number }", "an asset by its path (absolute, or from the edit's folder), loaded now: the file found and read, a picture's size; an error when it isn't there (S2b useAsset)", |v| {
+        raea_runtime_native::register("asset.load", "{ path: string }", "{ path: string; bytes: number; width?: number; height?: number }", "an asset by its path (absolute, or from the edit's folder), loaded now: the file found and read, a picture's size; an error when it isn't there (S2b useAsset)", |v| {
             let p = s(v, "path")?;
             let path = asset_path(&p)?;
             let bytes = std::fs::metadata(&path).map_err(|e| format!("asset {p}: {e}"))?.len();
@@ -308,7 +308,7 @@ pub fn register() {
             Ok(out)
         });
         // a file's bytes read now, for a loader that parses them in JS (three's FileLoader under R3F: useGLTF)
-        raea_native::register("asset.read", "{ path: string }", "{ path: string; base64: string }", "a file's bytes (absolute, from the edit's folder, or an http(s) URL through raea's cache), read now, as base64 (R3F's loaders, docs/r3f.feature R3F13)", |v| {
+        raea_runtime_native::register("asset.read", "{ path: string }", "{ path: string; base64: string }", "a file's bytes (absolute, from the edit's folder, or an http(s) URL through raea's cache), read now, as base64 (R3F's loaders, docs/r3f.feature R3F13)", |v| {
             use base64::Engine as _;
             let p = s(v, "path")?;
             let path = asset_path(&p)?;
@@ -317,7 +317,7 @@ pub fn register() {
         });
         for (name, args, answer, doc) in calls.iter().copied().chain(ecs::CALLS.iter().copied()) {
             let n = name.to_string();
-            raea_native::register(name, args, answer, doc, move |v| call(&n, v));
+            raea_runtime_native::register(name, args, answer, doc, move |v| call(&n, v));
         }
         #[cfg(feature = "ml")]
         ml::register();

@@ -83,13 +83,13 @@ impl BlitzPage {
                     // RAEA_PAGE_VIDEOS=1: each video element's frame as placed (its mean, a black one stands out), or kept
                     if trace {
                         let mean = f.rgba.chunks_exact(4).map(|p| p[0] as u64 + p[1] as u64 + p[2] as u64).sum::<u64>() as f64 / (f.rgba.len() as f64 / 4.0 * 3.0);
-                        eprintln!("raea-page: video {} {} at {:.3} s: {}x{}, mean {mean:.1}{}", v.id, v.file.display(), v.at, f.width, f.height, if self.locate(v.id).is_none() { " (no element)" } else { "" });
+                        eprintln!("raea-runtime-blitz: video {} {} at {:.3} s: {}x{}, mean {mean:.1}{}", v.id, v.file.display(), v.at, f.width, f.height, if self.locate(v.id).is_none() { " (no element)" } else { "" });
                     }
                     let crop = v.fit.and_then(|fit| self.box_of(v.id).and_then(|b| fit_rect(b[2], b[3], f.width, f.height, &fit)));
                     self.place_frame_in(v.id, f.width, f.height, &f.rgba, crop);
                     self.videos.shows(v);
                 }
-                None if trace => eprintln!("raea-page: video {} {} at {:.3} s: kept", v.id, v.file.display(), v.at),
+                None if trace => eprintln!("raea-runtime-blitz: video {} {} at {:.3} s: kept", v.id, v.file.display(), v.at),
                 None => {}
             }
         }
@@ -166,7 +166,7 @@ impl BlitzPage {
 
     /// Element `id`'s picture is the `w` x `h` box of `src` at `origin` (a texture on the page's device: a camera's view
     /// in its element's box), copied by Vello on the GPU each frame the page is drawn; no readback
-    /// (H7). A camera's picture, premultiplied in its stored values, is made straight on the way as raea_page::js's
+    /// (H7). A camera's picture, premultiplied in its stored values, is made straight on the way as raea_runtime_blitz::js's
     /// page makes it (B5: `place_premultiplied`). The box is kept inside the texture.
     pub fn place_texture_at(&mut self, id: u64, src: &bevy::render::render_resource::Texture, origin: (u32, u32), w: u32, h: u32, premultiplied: bool) {
         self.placed(id, src, origin, w, h, (premultiplied, false))

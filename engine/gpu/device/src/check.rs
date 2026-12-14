@@ -125,7 +125,7 @@ pub fn scene_black(set: Option<bool>) -> bool {
 
 static REFUSED: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
 
-/// A frame raea-page wouldn't draw (`bump_fits`), with the reason; `refused` hands it to the render reading the frame
+/// A frame raea-runtime-blitz wouldn't draw (`bump_fits`), with the reason; `refused` hands it to the render reading the frame
 /// back, which refuses the render with it (raea-render and sdk/react `black_checked`).
 pub fn refuse(why: String) {
     *REFUSED.lock().unwrap_or_else(|e| e.into_inner()) = Some(why);
@@ -136,7 +136,7 @@ pub fn refused() -> Option<String> {
     REFUSED.lock().unwrap_or_else(|e| e.into_inner()).take()
 }
 
-/// A page draw Vello skipped (raea-page skipped.rs: past its bump buffers, with no error), found as its read back came
+/// A page draw Vello skipped (raea-runtime-blitz skipped.rs: past its bump buffers, with no error), found as its read back came
 /// in, with what it says if Vello's own sizes skip it too.
 static SKIPPED: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
 /// Frames still to draw again since a skipped draw was found: its answer comes in with the wait for some frame's
@@ -150,7 +150,7 @@ pub fn skipped_draw(why: String) {
     SKIPPED.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert(why);
 }
 
-/// What makes the draws' read backs that are done answer (raea-page's non-blocking poll of its device, `on_settle`).
+/// What makes the draws' read backs that are done answer (raea-runtime-blitz's non-blocking poll of its device, `on_settle`).
 static SETTLE: std::sync::OnceLock<fn()> = std::sync::OnceLock::new();
 
 /// Called before each frame's check: by then the frame's draws are done on the GPU, so their read backs answer.
@@ -159,12 +159,12 @@ pub fn on_settle(settle: fn()) {
 }
 
 /// The fed render's frame `first`, checked before it goes to the encoder, where `skip_checked` could only draw the frames
-/// after (a skipped first frame went out black): once `wait` (raea-page's `wait_drawn`) has every draw's read back
+/// after (a skipped first frame went out black): once `wait` (raea-runtime-blitz's `wait_drawn`) has every draw's read back
 /// answered, a skipped draw has `paint` paint the frame again with Vello's own sizes; Err naming the frame when that's
 /// skipped too (#23).
 pub fn fed_checked<T>(f: i64, first: T, wait: fn(), redraw_full: fn(bool), paint: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
     wait();
-    // a frame raea-page refused (`refuse`) fails the render naming it, as a still's does (`black_checked`): the fed
+    // a frame raea-runtime-blitz refused (`refuse`) fails the render naming it, as a still's does (`black_checked`): the fed
     // render had no one to read the refusal, encoded the frame as it came and went on
     let unrefused = || refused().map_or(Ok(()), |why| Err(format!("frame {f}: {why}")));
     unrefused()?;
@@ -323,7 +323,7 @@ mod tests {
     }
 }
 
-/// A frame that came out all black drawn once more (`again`), with Vello's own bump buffers (`redraw_full`, raea-page's):
+/// A frame that came out all black drawn once more (`again`), with Vello's own bump buffers (`redraw_full`, raea-runtime-blitz's):
 /// a Vello overflow or a GPU fault (wgpu-hal's Metal backend doesn't report a command buffer that ended in error) draws
 /// a frame black and says nothing. kitchen/water.tsx came out so under a loaded GPU, 10-26. Black again too, or black
 /// once the render knows its scene draws black (`scene_black`), (true): the caller asks the GPUs (`black_twice`).

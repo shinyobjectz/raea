@@ -16,14 +16,14 @@ type R<T> = Result<T, String>;
 const GIVES: &str = "{ dir: string; frames: number }";
 
 pub fn register() {
-    raea_native::register(
+    raea_runtime_native::register(
         "blender.shot",
         "{ script?: string; file?: string; engine?: string; samples?: number; transparent?: boolean; args?: string[]; fps: number; width: number; height: number; frames: number }",
         GIVES,
         "a layer drawn by Blender (<BlenderShot>): a raea/blender script's scene or a .blend's animation rendered frame for frame, made once and kept (0000.png on in dir)",
         |v| shot("blender", v),
     );
-    raea_native::register(
+    raea_runtime_native::register(
         "godot.shot",
         "{ project?: string; script?: string; scene?: string; args?: string[]; fps: number; width: number; height: number; frames: number }",
         GIVES,

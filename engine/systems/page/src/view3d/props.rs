@@ -1,4 +1,4 @@
-//! A Bevy 3D view's camera and scene from an element's props: raea-page's Blitz page
+//! A Bevy 3D view's camera and scene from an element's props: raea-runtime-blitz's Blitz page
 //! makes `<view3d>` a box a camera renders into, and its `mesh3d` and `light3d` children the scene, with these.
 //!
 //! ```tsx
@@ -47,7 +47,7 @@ fn on(p: &Map<String, Value>, k: &str) -> bool {
     matches!(p.get(k), Some(Value::Bool(true))) || p.get(k).and_then(Value::as_str).is_some_and(|s| s != "false")
 }
 
-/// A view's projection from its props (raea-page's Blitz page builds its views with these too).
+/// A view's projection from its props (raea-runtime-blitz's Blitz page builds its views with these too).
 pub fn projection(p: &Map<String, Value>) -> Projection {
     if p.get("projection").and_then(Value::as_str) == Some("orthographic") {
         Projection::Orthographic(OrthographicProjection { scaling_mode: ScalingMode::FixedVertical { viewport_height: f(p, "viewHeight").unwrap_or(2.0) }, ..OrthographicProjection::default_3d() })

@@ -1,15 +1,15 @@
-//! A bundle on a Blitz page: mounted by raea-page's host, so its elements are an HTML
+//! A bundle on a Blitz page: mounted by raea-runtime-blitz's host, so its elements are an HTML
 //! document's that Blitz styles, lays out and hit tests as a browser does, and Vello paints on Bevy's device into the
 //! page's image. That image is drawn on the UI camera at the window's size; nothing else is in bevy_ui.
 //!
 //! The order in a frame (src/lib.rs): input injected (inject.rs) and turned into Blitz's UiEvents here, then an app's
 //! own events for the page, `step` (the page's JS: its frame, timers and host events), its asks; in PostUpdate
-//! raea-page restyles, lays out and paints; in Last the tree is read from the document (`tree`) for the `ui` method.
+//! raea-runtime-blitz restyles, lays out and paints; in Last the tree is read from the document (`tree`) for the `ui` method.
 
 use bevy::prelude::*;
 use bevy::window::{PrimaryWindow, WindowEvent};
 use raea_sys_page::Docs;
-use raea_page::dom::host::{self, Element, PageAsks, Roots, WindowInput};
+use raea_runtime_blitz::dom::host::{self, Element, PageAsks, Roots, WindowInput};
 use serde_json::{Value, json};
 
 use crate::inject::{Frame, Pending};
@@ -39,7 +39,7 @@ pub struct Mount {
     pub css: Option<Vec<String>>,
     /// the bundle's Tailwind build, when `css` is None
     pub styles: Option<String>,
-    /// its pointers through raea-page's picking route and its keys through KeysPlugin
+    /// its pointers through raea-runtime-blitz's picking route and its keys through KeysPlugin
     pub picking: bool,
     /// the page's size at launch, in points
     pub size: UVec2,
@@ -48,7 +48,7 @@ pub struct Mount {
 /// The bundle mounted on a page at `m.size`, and its image on the UI camera.
 pub fn mount(world: &mut World, m: Mount) -> Result<Entity, String> {
     let cam = world.resource::<crate::UiCam>().0;
-    world.init_resource::<raea_page::js::HostCalls>();
+    world.init_resource::<raea_runtime_blitz::js::HostCalls>();
     // bevy_text on the page's faces (B0d)
     raea_sys_page::fonts::share_with_text(world, std::path::Path::new(""));
     let page = host::mount(world, m.size.x, m.size.y, &m.code, &m.preamble, Some(system_fonts()))?;
@@ -63,7 +63,7 @@ pub fn mount(world: &mut World, m: Mount) -> Result<Entity, String> {
             }
         }
         None => {
-            // presses as raea_page::js sent a bevy_ui root's; a page of its own CSS hears Chrome's (P11 right-press:
+            // presses as raea_runtime_blitz::js sent a bevy_ui root's; a page of its own CSS hears Chrome's (P11 right-press:
             // pointerdown, mousedown, contextmenu, pointerup, mouseup, auxclick)
             host::bevy_ui_presses(world, page);
             host::add_style(world, page, host::BEVY_UI_CSS);
@@ -78,7 +78,7 @@ pub fn mount(world: &mut World, m: Mount) -> Result<Entity, String> {
     if m.picking {
         // the node itself isn't a hit (bevy_ui's backend would report it above the page's twins, and nothing would
         // reach the page): the page's elements are, through the view
-        world.entity_mut(shows).insert((raea_page::input::pick::PageView { page, pass_through: false, keys_when_unfocused: true }, bevy::picking::Pickable::IGNORE));
+        world.entity_mut(shows).insert((raea_runtime_blitz::input::pick::PageView { page, pass_through: false, keys_when_unfocused: true }, bevy::picking::Pickable::IGNORE));
     }
     Ok(page)
 }
@@ -96,7 +96,7 @@ pub fn size(win: Query<&Window, With<PrimaryWindow>>, page: Res<HostPage>, targe
     }
 }
 
-/// The page's image on the node that shows it, once raea-page made it (and again when a resize remade it).
+/// The page's image on the node that shows it, once raea-runtime-blitz made it (and again when a resize remade it).
 pub fn show(page: Res<HostPage>, images: Query<&raea_sys_page::PageImage>, mut shows: Query<(Entity, Option<&mut ImageNode>), With<Shows>>, mut commands: Commands) {
     let Ok(img) = images.get(page.0) else { return };
     for (e, node) in &mut shows {
@@ -122,7 +122,7 @@ pub fn read_input(mut evs: MessageReader<WindowEvent>, mut out: ResMut<Events>) 
 /// told to the space.
 pub fn input(world: &mut World, mut at: Local<WindowInput>) {
     let page = world.resource::<HostPage>().0;
-    world.resource_mut::<raea_page::js::UiFrame>().0 = world.resource::<Frame>().0;
+    world.resource_mut::<raea_runtime_blitz::js::UiFrame>().0 = world.resource::<Frame>().0;
     let evs = std::mem::take(&mut world.resource_mut::<Events>().0);
     for ev in &evs {
         if let WindowEvent::WindowResized(r) = ev {
@@ -146,7 +146,7 @@ pub fn input(world: &mut World, mut at: Local<WindowInput>) {
 /// (PressCount, a double click's 2 as the injector counts it); the pointers and keys are the route's and KeysPlugin's.
 pub fn frame_input(world: &mut World) {
     let page = world.resource::<HostPage>().0;
-    world.resource_mut::<raea_page::js::UiFrame>().0 = world.resource::<Frame>().0;
+    world.resource_mut::<raea_runtime_blitz::js::UiFrame>().0 = world.resource::<Frame>().0;
     let evs = std::mem::take(&mut world.resource_mut::<Events>().0);
     for ev in &evs {
         if let WindowEvent::WindowResized(r) = ev {
@@ -154,7 +154,7 @@ pub fn frame_input(world: &mut World) {
         }
     }
     let clicks = world.resource::<Pending>().clicks;
-    world.insert_resource(raea_page::input::pick::PressCount(clicks));
+    world.insert_resource(raea_runtime_blitz::input::pick::PressCount(clicks));
 }
 
 /// The window's IME on while a text field has the page's focus, as bevy_ui_widgets turns it on for bevy_ui's page:

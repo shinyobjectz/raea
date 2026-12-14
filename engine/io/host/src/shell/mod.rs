@@ -1,5 +1,5 @@
 //! The shell's natives, as raea's native calls: a project's files (fs), its network under a policy (net), SQLite (sql),
-//! and tar, gzip and HTML-to-markdown (archive). raea-native seeds the registry with them.
+//! and tar, gzip and HTML-to-markdown (archive). raea-runtime-native seeds the registry with them.
 
 mod archive;
 mod fs;

@@ -228,7 +228,7 @@ fn transpile(path: &Path, text: String) -> Result<String, String> {
 
 #[cfg(not(feature = "modules"))]
 fn transpile(path: &Path, _text: String) -> Result<String, String> {
-    Err(format!("{}: TypeScript needs raea-native's modules feature", path.display()))
+    Err(format!("{}: TypeScript needs raea-runtime-native's modules feature", path.display()))
 }
 
 // ---- the native ---------------------------------------------------------------------------------------------------
@@ -414,7 +414,7 @@ fn transpile_cjs(path: &Path, text: String) -> Result<String, String> {
 
 #[cfg(not(feature = "modules"))]
 fn transpile_cjs(path: &Path, _text: String) -> Result<String, String> {
-    Err(format!("{}: TypeScript needs raea-native's modules feature", path.display()))
+    Err(format!("{}: TypeScript needs raea-runtime-native's modules feature", path.display()))
 }
 
 /// child_process.spawnSync: the program run to its end, its output whole

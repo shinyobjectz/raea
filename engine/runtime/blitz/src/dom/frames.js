@@ -1,4 +1,4 @@
-// raea-page: a page's <iframe>s' windows, while iframes are on (host.rs's frames). An
+// raea-runtime-blitz: a page's <iframe>s' windows, while iframes are on (host.rs's frames). An
 // iframe's contentWindow (@raea/ui asks __raea_frames.window) is a cross-origin window: postMessage, which the host
 // takes to the frame's root, and itself as window, self and frames. A frame's message comes back as a message event on
 // this page's window, its source that same object, so `e.source === iframe.contentWindow` holds.

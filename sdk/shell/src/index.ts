@@ -1,6 +1,6 @@
 // @raea/shell: the agent's shell. just-bash (Apache-2.0, used unmodified as a dependency) runs the bash: parsing, pipes,
 // redirections, functions and its text tools, in TypeScript on raea's V8. Under it, the filesystem is the project
-// folder through raea-native (RaeaFs: nothing outside the folder, every command an action row, any command undone or
+// folder through raea-runtime-native (RaeaFs: nothing outside the folder, every command an action row, any command undone or
 // redone), and raea's own tools (raea, solid, ecs, media) are commands that call the engine natively.
 import { Bash, defineCommand, getCommandNames, getNetworkCommandNames, type CustomCommand } from "just-bash/browser";
 import { raeaHandler, type Host } from "../../../apps/cli/src/index";

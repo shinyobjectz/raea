@@ -1,5 +1,5 @@
 //! The Bevy world from TypeScript, one layer for every runtime. Each host used to carry its
-//! own in-process Bevy Remote Protocol bridge (raea-bevy-plugins' bridge.rs for BevyApp programs, the legacy app's world.rs
+//! own in-process Bevy Remote Protocol bridge (raea-runtime-bevy-plugins' bridge.rs for BevyApp programs, the legacy app's world.rs
 //! for spaces); both now run their calls here, and so does a live game on raea-render's Engine (through the queue below).
 //!
 //!   call(world, method, params)   one BRP method run now on the World: the App's bevy_remote method table when it

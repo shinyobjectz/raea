@@ -56,12 +56,12 @@ export interface ActionMock {
   enabled: boolean;
 }
 
-/** bevy_enhanced_input::action::relationship::ActionOf<raea_bevy_plugins::enhanced_input::OnFoot> */
+/** bevy_enhanced_input::action::relationship::ActionOf<raea_runtime_bevy_plugins::enhanced_input::OnFoot> */
 export interface ActionOfRaeaBevyPluginsEnhancedInputOnFoot {
   entity: string | number /* an Entity: its bits, or in a Canvas3D a part's name or row id */;
 }
 
-/** bevy_enhanced_input::action::relationship::Actions<raea_bevy_plugins::enhanced_input::OnFoot> */
+/** bevy_enhanced_input::action::relationship::Actions<raea_runtime_bevy_plugins::enhanced_input::OnFoot> */
 export interface ActionsRaeaBevyPluginsEnhancedInputOnFoot {
   entities: (string | number /* an Entity: its bits, or in a Canvas3D a part's name or row id */)[];
 }
@@ -474,12 +474,12 @@ export interface Toggle {
   actuated: boolean;
 }
 
-/** bevy_enhanced_input::context::ContextActivity<raea_bevy_plugins::enhanced_input::OnFoot> */
+/** bevy_enhanced_input::context::ContextActivity<raea_runtime_bevy_plugins::enhanced_input::OnFoot> */
 export interface ContextActivityRaeaBevyPluginsEnhancedInputOnFoot {
   active: boolean;
 }
 
-/** bevy_enhanced_input::context::ContextPriority<raea_bevy_plugins::enhanced_input::OnFoot> */
+/** bevy_enhanced_input::context::ContextPriority<raea_runtime_bevy_plugins::enhanced_input::OnFoot> */
 export interface ContextPriorityRaeaBevyPluginsEnhancedInputOnFoot {
   value: number;
 }
@@ -577,7 +577,7 @@ export type SwizzleAxis =
   | "YYY"
   | "ZZZ";
 
-/** raea_bevy_plugins::enhanced_input::OnFoot */
+/** raea_runtime_bevy_plugins::enhanced_input::OnFoot */
 export interface OnFoot {
 
 }
@@ -607,14 +607,14 @@ export function ActionMock(props: { value: ActionMock; from?: number }) {
   return <BevyComponent type="bevy_enhanced_input::action::mock::ActionMock" value={props.value ?? null} from={props.from} />;
 }
 
-/** bevy_enhanced_input::action::relationship::ActionOf<raea_bevy_plugins::enhanced_input::OnFoot> (component) */
+/** bevy_enhanced_input::action::relationship::ActionOf<raea_runtime_bevy_plugins::enhanced_input::OnFoot> (component) */
 export function ActionOfRaeaBevyPluginsEnhancedInputOnFoot(props: { value: ActionOfRaeaBevyPluginsEnhancedInputOnFoot; from?: number }) {
-  return <BevyComponent type="bevy_enhanced_input::action::relationship::ActionOf<raea_bevy_plugins::enhanced_input::OnFoot>" value={props.value ?? null} from={props.from} />;
+  return <BevyComponent type="bevy_enhanced_input::action::relationship::ActionOf<raea_runtime_bevy_plugins::enhanced_input::OnFoot>" value={props.value ?? null} from={props.from} />;
 }
 
-/** bevy_enhanced_input::action::relationship::Actions<raea_bevy_plugins::enhanced_input::OnFoot> (component) */
+/** bevy_enhanced_input::action::relationship::Actions<raea_runtime_bevy_plugins::enhanced_input::OnFoot> (component) */
 export function ActionsRaeaBevyPluginsEnhancedInputOnFoot(props: { value: ActionsRaeaBevyPluginsEnhancedInputOnFoot; from?: number }) {
-  return <BevyComponent type="bevy_enhanced_input::action::relationship::Actions<raea_bevy_plugins::enhanced_input::OnFoot>" value={props.value ?? null} from={props.from} />;
+  return <BevyComponent type="bevy_enhanced_input::action::relationship::Actions<raea_runtime_bevy_plugins::enhanced_input::OnFoot>" value={props.value ?? null} from={props.from} />;
 }
 
 /** bevy_enhanced_input::action::value::ActionValue (component) */
@@ -702,14 +702,14 @@ export function Toggle(props: { value?: Partial<Toggle>; from?: number }) {
   return <BevyComponent type="bevy_enhanced_input::condition::toggle::Toggle" value={props.value ?? {"actuation":0.5,"toggled":false,"actuated":false}} from={props.from} />;
 }
 
-/** bevy_enhanced_input::context::ContextActivity<raea_bevy_plugins::enhanced_input::OnFoot> (component); default {"active":true} */
+/** bevy_enhanced_input::context::ContextActivity<raea_runtime_bevy_plugins::enhanced_input::OnFoot> (component); default {"active":true} */
 export function ContextActivityRaeaBevyPluginsEnhancedInputOnFoot(props: { value?: Partial<ContextActivityRaeaBevyPluginsEnhancedInputOnFoot>; from?: number }) {
-  return <BevyComponent type="bevy_enhanced_input::context::ContextActivity<raea_bevy_plugins::enhanced_input::OnFoot>" value={props.value ?? {"active":true}} from={props.from} />;
+  return <BevyComponent type="bevy_enhanced_input::context::ContextActivity<raea_runtime_bevy_plugins::enhanced_input::OnFoot>" value={props.value ?? {"active":true}} from={props.from} />;
 }
 
-/** bevy_enhanced_input::context::ContextPriority<raea_bevy_plugins::enhanced_input::OnFoot> (component); default {"value":0} */
+/** bevy_enhanced_input::context::ContextPriority<raea_runtime_bevy_plugins::enhanced_input::OnFoot> (component); default {"value":0} */
 export function ContextPriorityRaeaBevyPluginsEnhancedInputOnFoot(props: { value?: Partial<ContextPriorityRaeaBevyPluginsEnhancedInputOnFoot>; from?: number }) {
-  return <BevyComponent type="bevy_enhanced_input::context::ContextPriority<raea_bevy_plugins::enhanced_input::OnFoot>" value={props.value ?? {"value":0}} from={props.from} />;
+  return <BevyComponent type="bevy_enhanced_input::context::ContextPriority<raea_runtime_bevy_plugins::enhanced_input::OnFoot>" value={props.value ?? {"value":0}} from={props.from} />;
 }
 
 /** bevy_enhanced_input::context::GamepadDevice (component); default "Any" */
@@ -772,9 +772,9 @@ export function SwizzleAxis(props: { value: SwizzleAxis; from?: number }) {
   return <BevyComponent type="bevy_enhanced_input::modifier::swizzle_axis::SwizzleAxis" value={props.value ?? null} from={props.from} />;
 }
 
-/** raea_bevy_plugins::enhanced_input::OnFoot (component); default {} */
+/** raea_runtime_bevy_plugins::enhanced_input::OnFoot (component); default {} */
 export function OnFoot(props: { value?: Partial<OnFoot>; from?: number }) {
-  return <BevyComponent type="raea_bevy_plugins::enhanced_input::OnFoot" value={props.value ?? {}} from={props.from} />;
+  return <BevyComponent type="raea_runtime_bevy_plugins::enhanced_input::OnFoot" value={props.value ?? {}} from={props.from} />;
 }
 
 /** enhanced_input's settings: each one given is its resource, set at load (left out, the plugin's default). */
@@ -801,10 +801,10 @@ export const enhancedInput = {
   ActionEvents: component<ActionEvents>("bevy_enhanced_input::action::events::ActionEvents"),
   /** bevy_enhanced_input::action::mock::ActionMock (component) */
   ActionMock: component<ActionMock>("bevy_enhanced_input::action::mock::ActionMock"),
-  /** bevy_enhanced_input::action::relationship::ActionOf<raea_bevy_plugins::enhanced_input::OnFoot> (component) */
-  ActionOfRaeaBevyPluginsEnhancedInputOnFoot: component<ActionOfRaeaBevyPluginsEnhancedInputOnFoot>("bevy_enhanced_input::action::relationship::ActionOf<raea_bevy_plugins::enhanced_input::OnFoot>"),
-  /** bevy_enhanced_input::action::relationship::Actions<raea_bevy_plugins::enhanced_input::OnFoot> (component) */
-  ActionsRaeaBevyPluginsEnhancedInputOnFoot: component<ActionsRaeaBevyPluginsEnhancedInputOnFoot>("bevy_enhanced_input::action::relationship::Actions<raea_bevy_plugins::enhanced_input::OnFoot>"),
+  /** bevy_enhanced_input::action::relationship::ActionOf<raea_runtime_bevy_plugins::enhanced_input::OnFoot> (component) */
+  ActionOfRaeaBevyPluginsEnhancedInputOnFoot: component<ActionOfRaeaBevyPluginsEnhancedInputOnFoot>("bevy_enhanced_input::action::relationship::ActionOf<raea_runtime_bevy_plugins::enhanced_input::OnFoot>"),
+  /** bevy_enhanced_input::action::relationship::Actions<raea_runtime_bevy_plugins::enhanced_input::OnFoot> (component) */
+  ActionsRaeaBevyPluginsEnhancedInputOnFoot: component<ActionsRaeaBevyPluginsEnhancedInputOnFoot>("bevy_enhanced_input::action::relationship::Actions<raea_runtime_bevy_plugins::enhanced_input::OnFoot>"),
   /** bevy_enhanced_input::action::value::ActionValue (component) */
   ActionValue: component<ActionValue>("bevy_enhanced_input::action::value::ActionValue"),
   /** bevy_enhanced_input::binding::Binding (component) */
@@ -839,10 +839,10 @@ export const enhancedInput = {
   Tap: component<Tap>("bevy_enhanced_input::condition::tap::Tap"),
   /** bevy_enhanced_input::condition::toggle::Toggle (component) */
   Toggle: component<Toggle>("bevy_enhanced_input::condition::toggle::Toggle"),
-  /** bevy_enhanced_input::context::ContextActivity<raea_bevy_plugins::enhanced_input::OnFoot> (component) */
-  ContextActivityRaeaBevyPluginsEnhancedInputOnFoot: component<ContextActivityRaeaBevyPluginsEnhancedInputOnFoot>("bevy_enhanced_input::context::ContextActivity<raea_bevy_plugins::enhanced_input::OnFoot>"),
-  /** bevy_enhanced_input::context::ContextPriority<raea_bevy_plugins::enhanced_input::OnFoot> (component) */
-  ContextPriorityRaeaBevyPluginsEnhancedInputOnFoot: component<ContextPriorityRaeaBevyPluginsEnhancedInputOnFoot>("bevy_enhanced_input::context::ContextPriority<raea_bevy_plugins::enhanced_input::OnFoot>"),
+  /** bevy_enhanced_input::context::ContextActivity<raea_runtime_bevy_plugins::enhanced_input::OnFoot> (component) */
+  ContextActivityRaeaBevyPluginsEnhancedInputOnFoot: component<ContextActivityRaeaBevyPluginsEnhancedInputOnFoot>("bevy_enhanced_input::context::ContextActivity<raea_runtime_bevy_plugins::enhanced_input::OnFoot>"),
+  /** bevy_enhanced_input::context::ContextPriority<raea_runtime_bevy_plugins::enhanced_input::OnFoot> (component) */
+  ContextPriorityRaeaBevyPluginsEnhancedInputOnFoot: component<ContextPriorityRaeaBevyPluginsEnhancedInputOnFoot>("bevy_enhanced_input::context::ContextPriority<raea_runtime_bevy_plugins::enhanced_input::OnFoot>"),
   /** bevy_enhanced_input::context::GamepadDevice (component) */
   GamepadDevice: component<GamepadDevice>("bevy_enhanced_input::context::GamepadDevice"),
   /** bevy_enhanced_input::context::input_reader::ActionSources (resource) */
@@ -867,8 +867,8 @@ export const enhancedInput = {
   SmoothNudge: component<SmoothNudge>("bevy_enhanced_input::modifier::smooth_nudge::SmoothNudge"),
   /** bevy_enhanced_input::modifier::swizzle_axis::SwizzleAxis (component) */
   SwizzleAxis: component<SwizzleAxis>("bevy_enhanced_input::modifier::swizzle_axis::SwizzleAxis"),
-  /** raea_bevy_plugins::enhanced_input::OnFoot (component) */
-  OnFoot: component<OnFoot>("raea_bevy_plugins::enhanced_input::OnFoot"),
+  /** raea_runtime_bevy_plugins::enhanced_input::OnFoot (component) */
+  OnFoot: component<OnFoot>("raea_runtime_bevy_plugins::enhanced_input::OnFoot"),
 };
 
 void BevyResource;

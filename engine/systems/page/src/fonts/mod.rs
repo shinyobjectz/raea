@@ -76,7 +76,7 @@ fn build(dir: &Path) -> (FontContext, Own) {
     files.sort();
     for p in files {
         let Some(ttf) = std::fs::read(&p).ok().and_then(|b| wuff::decompress_woff2(&b).ok()) else {
-            bevy::log::warn!("raea-page: {} doesn't decode", p.display());
+            bevy::log::warn!("raea-runtime-blitz: {} doesn't decode", p.display());
             continue;
         };
         let named = p.file_name().and_then(|f| index.get(f.to_str()?));
@@ -119,7 +119,7 @@ fn build(dir: &Path) -> (FontContext, Own) {
                 boost(&mut b);
                 cx.collection.register_fonts(Blob::from(b), None);
             }
-            Err(e) => bevy::log::warn!("raea-page: {path}: {e}"),
+            Err(e) => bevy::log::warn!("raea-runtime-blitz: {path}: {e}"),
         }
     }
     // serif, and so the standard face a list with no installed face falls to, is Times, as Chrome on macOS has it
@@ -144,13 +144,13 @@ pub fn missing(text: &str) {
         // Linux), as on a Mac
         let cjk = matches!(c, '\u{3000}'..='\u{30ff}' | '\u{3400}'..='\u{9fff}' | '\u{ac00}'..='\u{d7af}' | '\u{ff00}'..='\u{ffef}');
         let hint = if cjk && cfg!(not(target_vendor = "apple")) { " (install a CJK font, e.g. fonts-noto-cjk)" } else { "" };
-        bevy::log::warn!("raea-page: no font has {c:?} (U+{:04X}), so it draws as a missing glyph{hint}", c as u32);
+        bevy::log::warn!("raea-runtime-blitz: no font has {c:?} (U+{:04X}), so it draws as a missing glyph{hint}", c as u32);
     }
 }
 
 /// Chrome on macOS (as Safari) gives Times, Helvetica and Courier a taller ascent, to match their Microsoft
 /// counterparts: their ascent and descent rounded to whole pixels, then 15% of the sum added to the ascent
-/// (FontMetrics::AscentDescentWithHacks; raea_page::js's css.rs `extra`). That is per size in pixels, which no ascent in
+/// (FontMetrics::AscentDescentWithHacks; raea_runtime_blitz::js's css.rs `extra`). That is per size in pixels, which no ascent in
 /// the font's units gives at every size, so the system's faces are registered again marked for it, with the OS/2
 /// vendor `RaeA`, and the vendored parley_engine applies the hack to marked faces as it measures them: `line-height:
 /// normal` and where text sits in its line are Chrome's. `font` is a TrueType collection or a single face.

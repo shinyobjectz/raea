@@ -1,4 +1,4 @@
-id: "raea-bevy-plugins"
+id: "raea-runtime-bevy-plugins"
 language: "rust"
 layer: "library"
 tags: [runtime, brick, public]

@@ -2,7 +2,7 @@
 //! a video. A thread of its own runs raea-runtime-react's live engine (live.rs: React -> ECS -> the bevy_ui page) at the
 //! composition's rate, pauses and steps it, and hands each painted frame (a texture on the shared device, which this
 //! app renders on: main.rs) to Bevy, where it's copied on the GPU into the stage's image. The page shows that image in
-//! place of its `<img data-raea-stage>` (raea-page's ElementImages, H7), and drives the stage through host calls:
+//! place of its `<img data-raea-stage>` (raea-runtime-blitz's ElementImages, H7), and drives the stage through host calls:
 //!
 //!   stage.show {src, w, h, render?}
 //!                              the composition at `src` (a .tsx), laid out at w x h; src null: nothing. render: true
@@ -60,9 +60,9 @@ use bevy::render::render_resource::{CommandEncoderDescriptor, TextureFormat};
 use bevy::render::renderer::{RenderDevice, RenderQueue};
 use bevy::render::texture::GpuImage;
 use bevy::render::{Render, RenderApp, RenderSystems};
-use raea_page::js::calls::{Answer, HostCalls};
+use raea_runtime_blitz::js::calls::{Answer, HostCalls};
 use raea_sys_page::Docs;
-use raea_page::dom::host::Roots;
+use raea_runtime_blitz::dom::host::Roots;
 use raea_sys_page::view3d::ElementImages;
 use serde_json::{Value, json};
 

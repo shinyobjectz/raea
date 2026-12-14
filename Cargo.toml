@@ -256,7 +256,7 @@ blitz-paint = { path = "vendor/blitz-paint" }
 # element's natural height through aspect-ratio), and custom widgets without accessibility. Back to upstream
 # once Blitz has these.
 blitz-dom = { path = "vendor/blitz-dom" }
-# parley_engine 0.12.0 with Blink's macOS ascent hack, in pixels at each size, for the faces raea-page marks (Times,
+# parley_engine 0.12.0 with Blink's macOS ascent hack, in pixels at each size, for the faces raea-runtime-blitz marks (Times,
 # Helvetica, Courier; engine/systems/page/src/fonts/mod.rs; changes marked "raea:"). No upstream
 # equivalent: it is Chrome's quirk, not a font's.
 parley_engine = { path = "vendor/parley_engine" }
@@ -271,16 +271,16 @@ stylo = { path = "vendor/stylo" }
 # anyrender 0.14.0 with a blur's own y deviation and a filter primitive's linear-light flag, for SVG filters (changes
 # marked "raea:"). Back to upstream once anyrender's filter graph has both.
 anyrender = { path = "vendor/anyrender" }
-# anyrender_svg 0.15.0 with SVG masks, filter effects (on raea-page's GPU passes) and patterns, which it drew as error
+# anyrender_svg 0.15.0 with SVG masks, filter effects (on raea-runtime-blitz's GPU passes) and patterns, which it drew as error
 # boxes, and a drawing clipped to its viewport (changes marked "raea:"). Back to upstream
 # once anyrender_svg draws these.
 anyrender_svg = { path = "vendor/anyrender_svg" }
 # vello_encoding 0.11.0 with its seven bump buffers' sizes set by the embedder (linebender/vello#1861's
-# BumpAllocationSizes; changes marked "raea:"): raea-page sizes them for its pages, not Vello's 165 MiB of defaults.
+# BumpAllocationSizes; changes marked "raea:"): raea-runtime-blitz sizes them for its pages, not Vello's 165 MiB of defaults.
 # Back to upstream once #1861 lands.
 vello_encoding = { path = "vendor/vello_encoding" }
 # vello_shaders 0.11.0 with linear-light blending in the fine stage, switched by vello_encoding's set_blend_linear
-# (changes marked "raea:"): raea-page blends a bevy_ui page as Bevy does (bevy_ui on Blitz). No upstream
+# (changes marked "raea:"): raea-runtime-blitz blends a bevy_ui page as Bevy does (bevy_ui on Blitz). No upstream
 # equivalent yet (linebender/vello blends the encoded values).
 vello_shaders = { path = "vendor/vello_shaders" }
 # taffy 0.15.0 (Blitz's and Bevy UI's) with a flex line whose items overflow its container by less than

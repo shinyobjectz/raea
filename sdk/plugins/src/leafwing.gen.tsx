@@ -59,13 +59,13 @@ export interface ActionData {
   kind_data: ActionKindData;
 }
 
-/** leafwing_input_manager::action_state::ActionState<raea_bevy_plugins::leafwing::GameAction> */
+/** leafwing_input_manager::action_state::ActionState<raea_runtime_bevy_plugins::leafwing::GameAction> */
 export interface ActionStateGameAction {
   disabled: boolean;
   action_data: Record<string, ActionData>;
 }
 
-/** leafwing_input_manager::input_map::InputMap<raea_bevy_plugins::leafwing::GameAction> */
+/** leafwing_input_manager::input_map::InputMap<raea_runtime_bevy_plugins::leafwing::GameAction> */
 export interface InputMapGameAction {
   buttonlike_map: Record<string, (unknown /* std::boxed::Box<dyn leafwing_input_manager::user_input::trait_reflection::buttonlike::Buttonlike>: its own serde form */)[]>;
   axislike_map: Record<string, (unknown /* std::boxed::Box<dyn leafwing_input_manager::user_input::trait_reflection::axislike::Axislike>: its own serde form */)[]>;
@@ -74,14 +74,14 @@ export interface InputMapGameAction {
   associated_gamepad: string | number /* an Entity: its bits, or in a Canvas3D a part's name or row id */ | null;
 }
 
-/** leafwing_input_manager::action_state::ActionState<raea_bevy_plugins::leafwing::GameAction> (component) */
+/** leafwing_input_manager::action_state::ActionState<raea_runtime_bevy_plugins::leafwing::GameAction> (component) */
 export function ActionStateGameAction(props: { value: ActionStateGameAction; from?: number }) {
-  return <BevyComponent type="leafwing_input_manager::action_state::ActionState<raea_bevy_plugins::leafwing::GameAction>" value={props.value ?? null} from={props.from} />;
+  return <BevyComponent type="leafwing_input_manager::action_state::ActionState<raea_runtime_bevy_plugins::leafwing::GameAction>" value={props.value ?? null} from={props.from} />;
 }
 
-/** leafwing_input_manager::input_map::InputMap<raea_bevy_plugins::leafwing::GameAction> (component) */
+/** leafwing_input_manager::input_map::InputMap<raea_runtime_bevy_plugins::leafwing::GameAction> (component) */
 export function InputMapGameAction(props: { value: InputMapGameAction; from?: number }) {
-  return <BevyComponent type="leafwing_input_manager::input_map::InputMap<raea_bevy_plugins::leafwing::GameAction>" value={props.value ?? null} from={props.from} />;
+  return <BevyComponent type="leafwing_input_manager::input_map::InputMap<raea_runtime_bevy_plugins::leafwing::GameAction>" value={props.value ?? null} from={props.from} />;
 }
 
 /** leafwing's settings: each one given is its resource, set at load (left out, the plugin's default). */
@@ -98,10 +98,10 @@ export function LeafwingSettings(props: {
 /** Typed handles for a TypeScript App (raea/bevy): `app.spawn(with(leafwing.X, value))`, `app.trigger(leafwing.E, value)`. */
 export const leafwing = {
   plugin: "leafwing" as const,
-  /** leafwing_input_manager::action_state::ActionState<raea_bevy_plugins::leafwing::GameAction> (component) */
-  ActionStateGameAction: component<ActionStateGameAction>("leafwing_input_manager::action_state::ActionState<raea_bevy_plugins::leafwing::GameAction>"),
-  /** leafwing_input_manager::input_map::InputMap<raea_bevy_plugins::leafwing::GameAction> (component) */
-  InputMapGameAction: component<InputMapGameAction>("leafwing_input_manager::input_map::InputMap<raea_bevy_plugins::leafwing::GameAction>"),
+  /** leafwing_input_manager::action_state::ActionState<raea_runtime_bevy_plugins::leafwing::GameAction> (component) */
+  ActionStateGameAction: component<ActionStateGameAction>("leafwing_input_manager::action_state::ActionState<raea_runtime_bevy_plugins::leafwing::GameAction>"),
+  /** leafwing_input_manager::input_map::InputMap<raea_runtime_bevy_plugins::leafwing::GameAction> (component) */
+  InputMapGameAction: component<InputMapGameAction>("leafwing_input_manager::input_map::InputMap<raea_runtime_bevy_plugins::leafwing::GameAction>"),
 };
 
 void BevyResource;

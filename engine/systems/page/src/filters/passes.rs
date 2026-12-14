@@ -60,7 +60,7 @@ impl Passes {
             count: None,
         };
         let layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
-            label: Some("raea-page filters"),
+            label: Some("raea-runtime-blitz filters"),
             entries: &[
                 texture(0),
                 texture(1),
@@ -72,7 +72,7 @@ impl Passes {
                 },
             ],
         });
-        let module = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("raea-page filters"), source: wgpu::ShaderSource::Wgsl(WGSL.into()) });
+        let module = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("raea-runtime-blitz filters"), source: wgpu::ShaderSource::Wgsl(WGSL.into()) });
         Passes { layout, module, pipelines: HashMap::new(), pool: HashMap::new(), taken: vec![], lattices: HashMap::new() }
     }
 
@@ -81,7 +81,7 @@ impl Passes {
         self.pipelines
             .entry((entry, format))
             .or_insert_with(|| {
-                let pl = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: Some("raea-page filters"), bind_group_layouts: &[Some(layout)], immediate_size: 0 });
+                let pl = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: Some("raea-runtime-blitz filters"), bind_group_layouts: &[Some(layout)], immediate_size: 0 });
                 device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
                     label: Some(entry),
                     layout: Some(&pl),
@@ -107,7 +107,7 @@ impl Passes {
         let key = (w, h, format, usage.bits());
         let t = self.pool.get_mut(&key).and_then(Vec::pop).unwrap_or_else(|| {
             device.create_texture(&wgpu::TextureDescriptor {
-                label: Some("raea-page filters"),
+                label: Some("raea-runtime-blitz filters"),
                 size: wgpu::Extent3d { width: w, height: h, depth_or_array_layers: 1 },
                 mip_level_count: 1,
                 sample_count: 1,

@@ -44,7 +44,7 @@ impl AppPageWidgets for App {
 }
 
 /// What the App's declared Blitz extensions add to every page App: a raea.plugins entry's
-/// "widgets" are registered here once a process (raea-bevy-plugins' install_all, before any App is made), and each
+/// "widgets" are registered here once a process (raea-runtime-bevy-plugins' install_all, before any App is made), and each
 /// PaintPlugin runs them, so the render's and play's page Apps get them as a plain App's page does
 static PAGE_PLUGINS: std::sync::Mutex<Vec<fn(&mut App)>> = std::sync::Mutex::new(Vec::new());
 

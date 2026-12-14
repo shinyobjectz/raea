@@ -1,5 +1,5 @@
 /* bevy_ui's element kinds as a page draws them (host::BEVY_UI_CSS): what a bevy_ui `Node` is before any class or
-   style sets it (bevy_ui 0.20, Node::DEFAULT), for a space written for raea_page::js's host (void's: <node>, <image>,
+   style sets it (bevy_ui 0.20, Node::DEFAULT), for a space written for raea_runtime_blitz::js's host (void's: <node>, <image>,
    <text>) on a Blitz page. In its own layer, under every author style (Tailwind's layers included). */
 @namespace url(http://www.w3.org/1999/xhtml);
 @layer bevy-ui {

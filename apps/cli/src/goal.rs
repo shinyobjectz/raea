@@ -112,7 +112,7 @@ fn goal_run(args: &[String]) -> Result<i32, String> {
     }
     // `--apply -`: the edits on stdin, read here and handed to the run (it has no pipe of its own)
     let stdin = if ["--apply", "--put"].iter().any(|f| raea_core_args::flags(args, f).iter().any(|v| v == "-")) { std::io::read_to_string(std::io::stdin()).unwrap_or_default() } else { String::new() };
-    let r = raea_native::js::run_node(&script, &args[1..], stdin, std::time::Duration::from_secs(6 * 3600));
+    let r = raea_runtime_native::js::run_node(&script, &args[1..], stdin, std::time::Duration::from_secs(6 * 3600));
     print!("{}", r.stdout);
     eprint!("{}", r.stderr);
     Ok(r.exit)

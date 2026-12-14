@@ -1,10 +1,10 @@
-//! The shell's `js-exec` on raea's JS engine (raea_native::jsengine's V8): a script, or code given inline, run as an ES
-//! module in a fresh engine on its own thread. TypeScript and TSX are transpiled in process by raea_native::modules (deno_ast:
+//! The shell's `js-exec` on raea's JS engine (raea_runtime_native::jsengine's V8): a script, or code given inline, run as an ES
+//! module in a fresh engine on its own thread. TypeScript and TSX are transpiled in process by raea_runtime_native::modules (deno_ast:
 //! no bun); imports resolve only to files
 //! inside the project; console goes to the command's stdout and stderr; native calls are limited to an allow-list (no
 //! filesystem outside the shell's own project, no network); a run past its time is terminated.
 //!
-//! This is also the engine's module seam: `Loader` (raea_native::modules) resolves every import, rewritten into each module's
+//! This is also the engine's module seam: `Loader` (raea_runtime_native::modules) resolves every import, rewritten into each module's
 //! text as the URL the engine's module loader then fetches, so the agent's modules load live, file by file.
 
 use std::cell::RefCell;
@@ -74,7 +74,7 @@ fn out(a: &[String]) -> Result<Ret, String> {
     Ok(Ret::Undefined)
 }
 
-/// A module's text with each import rewritten to the URL raea_native::modules resolves it to (the module it names loaded and
+/// A module's text with each import rewritten to the URL raea_runtime_native::modules resolves it to (the module it names loaded and
 /// kept for the engine's fetch); an import that doesn't resolve stays, and fails as the engine loads it.
 fn rewrite(url: &str, js: &str) -> String {
     if NODE.with(|n| n.get()) {

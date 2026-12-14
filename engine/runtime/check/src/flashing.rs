@@ -1,7 +1,7 @@
 use super::*;
 use crate::flash::FlashScreen;
 
-/// The width each frame is decoded at for the flashing screen (raea_app_check::flash: its rule and its windows), twice over:
+/// The width each frame is decoded at for the flashing screen (raea_runtime_check::flash: its rule and its windows), twice over:
 /// the area sample and the point sample side by side
 const FLASH_W: usize = 192;
 
@@ -12,7 +12,7 @@ fn flash_h(probe: &Probe) -> usize {
     (((FLASH_W as f64 * probe.h / probe.w.max(1.0)) / 2.0).round() as usize * 2).max(6)
 }
 
-/// Freezes, flashing, flash frames and blotching, in that order, from one read of the picture (raea_app_check::read
+/// Freezes, flashing, flash frames and blotching, in that order, from one read of the picture (raea_runtime_check::read
 /// once.rs: one decode where there were four); each reads on its own where one read can't be had
 pub(crate) fn picture_rules(video: &str, probe: &Probe, taste: Option<&Taste>, issues: &mut Vec<Issue>, passed: &mut Vec<String>) -> R<()> {
     if !crate::read::once::can() {

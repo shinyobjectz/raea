@@ -1,0 +1,42 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "grounds",
+    "times",
+    "camera_moves",
+    "object_kinds",
+    "request"
+  ],
+  "properties": {
+    "grounds": {
+      "type": "string",
+      "description": "the ground's kinds, each separated by |"
+    },
+    "times": {
+      "type": "string",
+      "description": "the light's times of day, each separated by |"
+    },
+    "camera_moves": {
+      "type": "string",
+      "description": "the camera's moves, each separated by |"
+    },
+    "object_kinds": {
+      "type": "string",
+      "description": "an object's kinds, each separated by |"
+    },
+    "request": {
+      "type": "string",
+      "description": "what to make: the view's name and the ask, the view as it is now when it's being changed, the brief, the storyboard's frames and the liked references' ids"
+    }
+  },
+  "examples": [
+    {
+      "grounds": "grass|sand|water|stone|floor|snow|road|none",
+      "times": "dawn|day|dusk|night|studio",
+      "camera_moves": "orbit|push|drift|still",
+      "object_kinds": "box|sphere|cylinder|cone|torus|slab|figure|tree|rock|building|lamp|text",
+      "request": "Make the 3D scene \"The pier at dusk\": the end of a wooden pier at dusk, a coffee cart with a warm lit window, two people leaning on the rail, the sea beyond\n\nThe brief:\n## Logline\nHalvard Coffee: the last cup of the day, at the end of the pier.\n## Look\nWarm lamps against a blue sea; quiet."
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "aspects",
+    "shot_moves",
+    "shot_cuts",
+    "request"
+  ],
+  "properties": {
+    "aspects": {
+      "type": "string",
+      "description": "the frame's shapes, each separated by |"
+    },
+    "shot_moves": {
+      "type": "string",
+      "description": "a shot's camera moves, each separated by |"
+    },
+    "shot_cuts": {
+      "type": "string",
+      "description": "the cuts into a shot, each separated by |"
+    },
+    "request": {
+      "type": "string",
+      "description": "what to make: the view's name and the ask, the view as it is now when it's being changed, the brief, the storyboard's frames and the liked references' ids"
+    }
+  },
+  "examples": [
+    {
+      "aspects": "9:16|16:9|1:1|4:5",
+      "shot_moves": "push|pull|left|right|up|down|still",
+      "shot_cuts": "cut|dissolve|flash|whip",
+      "request": "Make the rough cut \"First cut\": 15 seconds from the storyboard, ending on the logo\n\nThe brief:\n## Logline\nMerrow Bikes: a commute that feels like a weekend.\n## Deliverable\nOne 15 second 9:16 spot.\n\nThe storyboard's frames:\n1. A rider wakes before the alarm (close) Says: \"Mondays used to start like this.\"\n2. The bike rolls out of a hallway into sun\n3. Wide: the rider coasts along a river path, smiling\n4. The Merrow logo on the frame tube Says: \"Merrow. Ride the long way.\""
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+ "max_tokens": 9000,
+ "messages": [
+  {
+   "content": "You make mood boards for a creative team's ideation session: the feeling of the work, in a few words, a palette and pictures. Be specific to this brief: no generic words.\n\nWrite JSON lines and nothing else: no prose, no code fences, no array around them. One complete JSON object per line, on one line.\n\nFirst line: {\"t\":\"head\",\"title\":\"…\",\"feel\":\"two sentences on the feeling\",\"type\":{\"face\":\"serif|sans|mono|display\",\"sample\":\"a line of the work's words to set in it\"}}\n\nThen lines of: {\"t\":\"word\",\"word\":\"one or two words\"} (4 to 8 of them), {\"t\":\"swatch\",\"hex\":\"#rrggbb\",\"name\":\"its name\"} (4 to 6), {\"t\":\"ref\",\"ref\":\"a liked reference's id\"} (the ones that fit, none if none), {\"t\":\"note\",\"note\":\"one line: a texture, a light, a sound, a rule\"} (up to 4).\n\nWhen you're changing a board that exists, write it all again, changed where the ask says.",
+   "role": "system"
+  },
+  {
+   "content": "Make the mood board: the feeling of the spring launch\n\nThe brief:\n## Logline\nTansy Tea: slow mornings, bright flavours.\n## Audience\nPeople who make a pot, not a bag.\n\nLiked references (ids for pictures): ref-1 \"Sunlit kitchen table\"; ref-2 \"Hand-thrown teapot\"",
+   "role": "user"
+  }
+ ],
+ "model": "google/gemini-3.8-flash",
+ "reasoning": {
+  "effort": "low"
+ },
+ "temperature": 0.7,
+ "usage": {
+  "include": true
+ }
+}

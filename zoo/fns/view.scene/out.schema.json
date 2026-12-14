@@ -1,0 +1,16 @@
+{
+  "type": "object",
+  "required": [
+    "t"
+  ],
+  "properties": {
+    "t": {
+      "type": "string",
+      "enum": [
+        "head",
+        "object"
+      ],
+      "description": "head first (the sky, the ground, the light, the camera), then one object a line"
+    }
+  }
+}

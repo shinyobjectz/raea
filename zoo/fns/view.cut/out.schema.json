@@ -1,0 +1,16 @@
+{
+  "type": "object",
+  "required": [
+    "t"
+  ],
+  "properties": {
+    "t": {
+      "type": "string",
+      "enum": [
+        "head",
+        "shot"
+      ],
+      "description": "head first (its title, shape, music and end card), then one shot a line, in order"
+    }
+  }
+}

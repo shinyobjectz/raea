@@ -136,6 +136,99 @@ export type Vars = {
   "ideate.asks.posts.in_references": Record<never, never>;
   "ideate.asks.rule.no_client": Record<never, never>;
   "ideate.asks.rule.kept": { client: string; rule: string };
+  "ideate.deck.slide.title": Record<never, never>;
+  "ideate.deck.slide.body": Record<never, never>;
+  "ideate.deck.slide.notes": Record<never, never>;
+  "ideate.deck.slide.kind": Record<never, never>;
+  "ideate.deck.slide.layout": Record<never, never>;
+  "ideate.deck.slide.ref": Record<never, never>;
+  "ideate.deck.slide.which": Record<never, never>;
+  "ideate.deck.set_making": Record<never, never>;
+  "ideate.deck.set_making.making": Record<never, never>;
+  "ideate.deck.set_making.why": Record<never, never>;
+  "ideate.deck.write_deck": Record<never, never>;
+  "ideate.deck.write_deck.title": Record<never, never>;
+  "ideate.deck.add_slide": Record<never, never>;
+  "ideate.deck.add_slide.after": Record<never, never>;
+  "ideate.deck.rewrite_slide": Record<never, never>;
+  "ideate.deck.move_slide": Record<never, never>;
+  "ideate.deck.move_slide.to": Record<never, never>;
+  "ideate.deck.move_slide.before": Record<never, never>;
+  "ideate.deck.move_slide.after": Record<never, never>;
+  "ideate.deck.remove_slide": Record<never, never>;
+  "ideate.deck.design_slide.background": Record<never, never>;
+  "ideate.deck.design_slide.picture": Record<never, never>;
+  "ideate.deck.design_slide.shade": Record<never, never>;
+  "ideate.deck.design_slide.elements": Record<never, never>;
+  "ideate.deck.design_slide.element.type": Record<never, never>;
+  "ideate.deck.design_slide.element.h": Record<never, never>;
+  "ideate.deck.design_slide.element.text": Record<never, never>;
+  "ideate.deck.design_slide.element.font": Record<never, never>;
+  "ideate.deck.design_slide.element.size": Record<never, never>;
+  "ideate.deck.design_slide.element.upper": Record<never, never>;
+  "ideate.deck.design_slide.element.tracking": Record<never, never>;
+  "ideate.deck.design_slide.element.leading": Record<never, never>;
+  "ideate.deck.design_slide.element.color": Record<never, never>;
+  "ideate.deck.design_slide.element.fill": Record<never, never>;
+  "ideate.deck.design_slide.element.stroke": Record<never, never>;
+  "ideate.deck.design_slide.element.radius": Record<never, never>;
+  "ideate.deck.design_slide.element.src": Record<never, never>;
+  "ideate.deck.design_slide.element.fit": Record<never, never>;
+  "ideate.deck.set_look": Record<never, never>;
+  "ideate.deck.set_look.name": Record<never, never>;
+  "ideate.deck.set_look.bg": Record<never, never>;
+  "ideate.deck.set_look.ink": Record<never, never>;
+  "ideate.deck.set_look.accent": Record<never, never>;
+  "ideate.deck.set_look.soft": Record<never, never>;
+  "ideate.deck.set_look.line": Record<never, never>;
+  "ideate.deck.set_look.on_accent": Record<never, never>;
+  "ideate.deck.set_look.colors": Record<never, never>;
+  "ideate.deck.set_look.heading_font": Record<never, never>;
+  "ideate.deck.set_look.body_font": Record<never, never>;
+  "ideate.deck.set_look.logo": Record<never, never>;
+  "ideate.deck.set_look.needs": Record<never, never>;
+  "ideate.deck.notes.empty": Record<never, never>;
+  "ideate.deck.lacks.why_now": Record<never, never>;
+  "ideate.deck.lacks.idea": Record<never, never>;
+  "ideate.deck.lacks.how": Record<never, never>;
+  "ideate.deck.lacks.proof": Record<never, never>;
+  "ideate.deck.lacks.ask": Record<never, never>;
+  "ideate.deck.notes.complete": Record<never, never>;
+  "ideate.deck.notes.long": Record<never, never>;
+  "ideate.deck.no_slides": Record<never, never>;
+  "ideate.deck.write_deck.none": Record<never, never>;
+  "ideate.deck.add_slide.untitled": Record<never, never>;
+  "ideate.deck.design_slide.none": Record<never, never>;
+  "ideate.deck.move_slide.where": Record<never, never>;
+  "ideate.deck.design_slide": { w: string; h: string };
+  "ideate.deck.set_look.set": { look: string };
+  "ideate.deck.notes.lacks": { lacks: string };
+  "ideate.deck.notes.crowded": { slides: string; words: string };
+  "ideate.deck.notes.labels": { slides: string };
+  "ideate.deck.no_slide": { which: string; deck: string };
+  "ideate.deck.write_deck.bare": { which: string; slides: string };
+  "ideate.deck.write_deck.every": Record<never, never>;
+  "ideate.deck.write_deck.some": { bare: string; all: string };
+  "ideate.deck.write_deck.written": { fill: string; notes: string };
+  "ideate.deck.add_slide.full": { most: string };
+  "ideate.deck.add_slide.added": { at: string; of: string; crowded: string };
+  "ideate.deck.rewrite_slide.done": { slide: string; crowded: string };
+  "ideate.deck.crowded": { words: string; most: string };
+  "ideate.deck.design_slide.off": { slide: string };
+  "ideate.deck.design_slide.done": { slide: string; n: string; s: string; dropped: string; off: string; tight: string };
+  "ideate.deck.design_slide.dropped": { n: string };
+  "ideate.deck.design_slide.off_canvas": { n: string };
+  "ideate.deck.deck_now": { deck: string };
+  "ideate.deck.move_slide.moved": { title: string; at: string; deck: string };
+  "ideate.deck.good": { words: string };
+  "ideate.deck.making.deck": { good: string };
+  "ideate.deck.making.deck.build": Record<never, never>;
+  "ideate.deck.making.deck.look": { look: string };
+  "ideate.deck.making.deck.now": { deck: string };
+  "ideate.deck.making.brief": { earlier: string };
+  "ideate.deck.making.brief.earlier": { deck: string };
+  "ideate.deck.making.choose": { unclear: string; good: string };
+  "ideate.deck.making.choose.unclear": Record<never, never>;
   "ideate.lookup.search_workspace.query": Record<never, never>;
   "ideate.lookup.search_workspace.in": Record<never, never>;
   "ideate.lookup.search_workspace.client": Record<never, never>;
@@ -246,6 +339,25 @@ export type Vars = {
   "ideate.so_far": { lines: string };
   "ideate.words_only": Record<never, never>;
   "ideate.go_on": Record<never, never>;
+  "ideate.views.open_view": Record<never, never>;
+  "ideate.views.open_view.kind": Record<never, never>;
+  "ideate.views.open_view.ask": Record<never, never>;
+  "ideate.views.open_view.title": Record<never, never>;
+  "ideate.views.make": { view: string; title: string; ask: string };
+  "ideate.views.make.from_brief": Record<never, never>;
+  "ideate.views.make.current": { view: string };
+  "ideate.views.make.brief": { brief: string };
+  "ideate.views.make.no_brief": Record<never, never>;
+  "ideate.views.make.frames": { frames: string };
+  "ideate.views.make.refs": { refs: string };
+  "ideate.views.stage.empty": Record<never, never>;
+  "ideate.views.stage": { views: string; looking: string };
+  "ideate.views.stage.looking": { view: string };
+  "ideate.views.result.building": { view: string };
+  "ideate.views.result.as_it_was": { view: string };
+  "ideate.views.result.up": { view: string; then: string };
+  "ideate.views.result.storyboard": Record<never, never>;
+  "ideate.views.result.deck": Record<never, never>;
   "init.agents_md.footage": { brand: string; render: string };
   "init.agents_md.code": { brand: string; render: string };
   "init.agents_md.brand": Record<never, never>;
@@ -802,6 +914,7 @@ export type Vars = {
   "tool.workspace_mcp.show.project": Record<never, never>;
   "tool.workspace_mcp.comment": Record<never, never>;
   "tool.workspace_mcp.get_project": Record<never, never>;
+  "view.lines": Record<never, never>;
   "words.verbatim": Record<never, never>;
 };
 export type Key = keyof Vars;
@@ -937,6 +1050,99 @@ export const PROMPTS: { readonly [K in Key]: { readonly version: string; readonl
   "ideate.asks.posts.in_references": {"version": "ideate.asks.posts.in_references@ab96114d2bf2", "text": "The strongest are in the brief's References, to open and watch."},
   "ideate.asks.rule.no_client": {"version": "ideate.asks.rule.no_client@0b38c1dd58b2", "text": "That client isn't in the workspace any more."},
   "ideate.asks.rule.kept": {"version": "ideate.asks.rule.kept@3d71f22d8d4b", "text": "Kept for {{client}}: \"{{rule}}\". Each of their projects from now on is held to it."},
+  "ideate.deck.slide.title": {"version": "ideate.deck.slide.title@0efd886a9b7c", "text": "the headline, under ten words: a claim the room can agree or argue with (\"Players quit on day two\"), not a label (\"The problem\")"},
+  "ideate.deck.slide.body": {"version": "ideate.deck.slide.body@1ecb185ce111", "text": "what's on the slide, Markdown: one line, or up to three short bullets. Under 45 words; the rest belongs in notes"},
+  "ideate.deck.slide.notes": {"version": "ideate.deck.slide.notes@7ea96c562508", "text": "what's said over the slide, a sentence or three: the argument, the numbers, the story"},
+  "ideate.deck.slide.kind": {"version": "ideate.deck.slide.kind@ba0a66836aca", "text": "what the slide does in the pitch"},
+  "ideate.deck.slide.layout": {"version": "ideate.deck.slide.layout@a2d566c9e9cc", "text": "how it's laid out, only when asked or when the default is wrong: cover (the opener), statement (one big claim), bullets (points), split (words beside its picture), metric (one big number, which leads the body: \"38% quit on day two\"), quote, closing (the ask, on the accent colour); auto lets the slide choose by what it holds"},
+  "ideate.deck.slide.ref": {"version": "ideate.deck.slide.ref@449b66b3da0e", "text": "a reference's id for the slide's picture, when a picture helps: one they liked, or one you put there with add_reference (their own past work, a product shot, a file from the library)"},
+  "ideate.deck.slide.which": {"version": "ideate.deck.slide.which@eebe163228a4", "text": "the slide: its number in the deck, or its title"},
+  "ideate.deck.set_making": {"version": "ideate.deck.set_making@f7539d1c49e8", "text": "Say which document this session makes: a brief (work to make: an ad, a film, a campaign asset) or a deck (a pitch to present: to win a client, sell an idea, get a budget or a yes). Call it once on your own when they didn't choose and you can tell from what they said, and again whenever they ask to switch. Say which in a word as you do."},
+  "ideate.deck.set_making.making": {"version": "ideate.deck.set_making.making@7b6bff12112b", "text": "what the session makes"},
+  "ideate.deck.set_making.why": {"version": "ideate.deck.set_making.why@742f94be5739", "text": "one short line on why"},
+  "ideate.deck.write_deck": {"version": "ideate.deck.write_deck@9cd817b53d17", "text": "Write the whole pitch deck at once, in order, every slide complete: its title, its body (what's on the slide: a line or two, or up to four points each starting with '- ') and, where it helps, notes (what's said over it). Never titles alone: a slide with no body is an empty slide. Replaces the deck there was, so use it to start or to restructure, not for a small change. It comes back with what a pitch still lacks."},
+  "ideate.deck.write_deck.title": {"version": "ideate.deck.write_deck.title@e3f98d196b47", "text": "the deck's title"},
+  "ideate.deck.add_slide": {"version": "ideate.deck.add_slide@447ce745944e", "text": "Add one slide to the deck."},
+  "ideate.deck.add_slide.after": {"version": "ideate.deck.add_slide.after@b1800cf37c58", "text": "put it after this slide (its number or its title); 0 puts it first; omitted: at the end"},
+  "ideate.deck.rewrite_slide": {"version": "ideate.deck.rewrite_slide@b52cddde0b0f", "text": "Rewrite one slide: only the fields you give change. An empty ref takes its picture off."},
+  "ideate.deck.move_slide": {"version": "ideate.deck.move_slide@8b21cabfcd48", "text": "Move one slide to a new place in the deck."},
+  "ideate.deck.move_slide.to": {"version": "ideate.deck.move_slide.to@eb3537f812f0", "text": "the place it should have, counting from 1"},
+  "ideate.deck.move_slide.before": {"version": "ideate.deck.move_slide.before@acfac62cf95c", "text": "or: the slide to put it before"},
+  "ideate.deck.move_slide.after": {"version": "ideate.deck.move_slide.after@c56f7e9289de", "text": "or: the slide to put it after"},
+  "ideate.deck.remove_slide": {"version": "ideate.deck.remove_slide@db7be53b3d07", "text": "Take one slide out of the deck."},
+  "ideate.deck.design_slide.background": {"version": "ideate.deck.design_slide.background@a4d50e400d8e", "text": "the canvas's colour: a look colour's name or a hex"},
+  "ideate.deck.design_slide.picture": {"version": "ideate.deck.design_slide.picture@efcd04c8663d", "text": "a picture under everything, full-bleed: a reference's id (one they liked, or put there with add_reference) or an https address"},
+  "ideate.deck.design_slide.shade": {"version": "ideate.deck.design_slide.shade@ffaddb68773c", "text": "with a picture: how dark a shade lies over it so words read, 0-0.9"},
+  "ideate.deck.design_slide.elements": {"version": "ideate.deck.design_slide.elements@dfaed477965a", "text": "what's on it, drawn in order (later ones on top)"},
+  "ideate.deck.design_slide.element.type": {"version": "ideate.deck.design_slide.element.type@63ba9a465c17", "text": "what it is"},
+  "ideate.deck.design_slide.element.h": {"version": "ideate.deck.design_slide.element.h@f877f4cf597d", "text": "height (a line: 0 for flat)"},
+  "ideate.deck.design_slide.element.text": {"version": "ideate.deck.design_slide.element.text@13e3aa64d1b7", "text": "text: the words, Markdown: lines, '- ' points, **bold**, *italic*"},
+  "ideate.deck.design_slide.element.font": {"version": "ideate.deck.design_slide.element.font@906fc71ab28c", "text": "text: head (the look's title face), body (its text face) or a typeface's name"},
+  "ideate.deck.design_slide.element.size": {"version": "ideate.deck.design_slide.element.size@2af5e0e4f37e", "text": "text: size in canvas px (a big title 120-200, a heading 64-96, text 36-48, a label 28)"},
+  "ideate.deck.design_slide.element.upper": {"version": "ideate.deck.design_slide.element.upper@7a73cb3f7626", "text": "text: in capitals"},
+  "ideate.deck.design_slide.element.tracking": {"version": "ideate.deck.design_slide.element.tracking@bcbe315d80a9", "text": "text: letter spacing in em (-0.04 for big titles, 0.1 for small capitals)"},
+  "ideate.deck.design_slide.element.leading": {"version": "ideate.deck.design_slide.element.leading@f557bf55fe02", "text": "text: line height, times the size"},
+  "ideate.deck.design_slide.element.color": {"version": "ideate.deck.design_slide.element.color@763e02a44745", "text": "text or a line: a look colour's name or a hex"},
+  "ideate.deck.design_slide.element.fill": {"version": "ideate.deck.design_slide.element.fill@4183528759bc", "text": "a box's colour (or a text's background): a look colour's name or a hex"},
+  "ideate.deck.design_slide.element.stroke": {"version": "ideate.deck.design_slide.element.stroke@1ddd136a3b10", "text": "an outline's colour"},
+  "ideate.deck.design_slide.element.radius": {"version": "ideate.deck.design_slide.element.radius@19764daa24b7", "text": "rounded corners, px"},
+  "ideate.deck.design_slide.element.src": {"version": "ideate.deck.design_slide.element.src@bc49ffc36740", "text": "image: a reference's id or an https address"},
+  "ideate.deck.design_slide.element.fit": {"version": "ideate.deck.design_slide.element.fit@86d346788dc4", "text": "image or logo: cover (fill the box, cropped) or contain (all of it)"},
+  "ideate.deck.set_look": {"version": "ideate.deck.set_look@cb9aac709f1b", "text": "Set the deck's look: its colours, its two typefaces and its logo, for every slide. When the deck is for a client, set it from their brand kit (open_client gives its colours, type and logo) as soon as you know whose deck it is, and whenever they ask for it on brand or a different look. A colour is a hex. bg, ink and accent are needed; soft (quieter text), line (rules), on_accent (text on the accent) and colors (the brand's others, for designed slides) are made from those when left out. A typeface is a name as the brand gives it (\"Söhne\", \"Playfair Display\"); a Google Fonts face is loaded, any other shows where it's installed. Say in a few words what you set."},
+  "ideate.deck.set_look.name": {"version": "ideate.deck.set_look.name@3ecc7f216ed6", "text": "what the look is called: the brand's name, or a word for it"},
+  "ideate.deck.set_look.bg": {"version": "ideate.deck.set_look.bg@e6dadd44df89", "text": "the slides' background, a hex"},
+  "ideate.deck.set_look.ink": {"version": "ideate.deck.set_look.ink@71cdd18488ae", "text": "the text, a hex"},
+  "ideate.deck.set_look.accent": {"version": "ideate.deck.set_look.accent@2cb07cb96287", "text": "the brand's colour for emphasis and the closing slide, a hex"},
+  "ideate.deck.set_look.soft": {"version": "ideate.deck.set_look.soft@c3e0152ff6d7", "text": "quieter text, a hex"},
+  "ideate.deck.set_look.line": {"version": "ideate.deck.set_look.line@2f0bf2c2602a", "text": "rules and edges, a hex"},
+  "ideate.deck.set_look.on_accent": {"version": "ideate.deck.set_look.on_accent@9ebd90d1b91f", "text": "text on the accent, a hex"},
+  "ideate.deck.set_look.colors": {"version": "ideate.deck.set_look.colors@aba309d82774", "text": "the brand's other colours, hexes"},
+  "ideate.deck.set_look.heading_font": {"version": "ideate.deck.set_look.heading_font@ab8aafb19985", "text": "the titles' typeface"},
+  "ideate.deck.set_look.body_font": {"version": "ideate.deck.set_look.body_font@4d690218995c", "text": "the text's typeface"},
+  "ideate.deck.set_look.logo": {"version": "ideate.deck.set_look.logo@9c36015cf13d", "text": "the logo's https address (open_client gives it); empty for none"},
+  "ideate.deck.set_look.needs": {"version": "ideate.deck.set_look.needs@a61d20eb6bb3", "text": "A look needs bg, ink and accent as hexes (#rrggbb)."},
+  "ideate.deck.notes.empty": {"version": "ideate.deck.notes.empty@ffcf3a95c22c", "text": "The deck is empty."},
+  "ideate.deck.lacks.why_now": {"version": "ideate.deck.lacks.why_now@9be0994f6c06", "text": "why now (the situation, the problem or the insight)"},
+  "ideate.deck.lacks.idea": {"version": "ideate.deck.lacks.idea@75d44939dafb", "text": "the idea in one line"},
+  "ideate.deck.lacks.how": {"version": "ideate.deck.lacks.how@1eac09980db8", "text": "how it works or what it looks like"},
+  "ideate.deck.lacks.proof": {"version": "ideate.deck.lacks.proof@ef9e911fc878", "text": "proof (past work, numbers, a reference from the workspace)"},
+  "ideate.deck.lacks.ask": {"version": "ideate.deck.lacks.ask@971532c5ffce", "text": "the ask or next step"},
+  "ideate.deck.notes.complete": {"version": "ideate.deck.notes.complete@27cbace6ef9b", "text": "It has the parts a pitch needs."},
+  "ideate.deck.notes.long": {"version": "ideate.deck.notes.long@c4ae8c6f05fa", "text": "That's long for a pitch: aim for 8 to 12, and merge or cut."},
+  "ideate.deck.no_slides": {"version": "ideate.deck.no_slides@9f5043758716", "text": "The deck has no slides yet: write it with write_deck."},
+  "ideate.deck.write_deck.none": {"version": "ideate.deck.write_deck.none@19968c633bd3", "text": "No slides came through: each needs a title. Try again with slides: [{ title, body, notes, kind }]."},
+  "ideate.deck.add_slide.untitled": {"version": "ideate.deck.add_slide.untitled@1e1e797978f9", "text": "A slide needs a title."},
+  "ideate.deck.design_slide.none": {"version": "ideate.deck.design_slide.none@21d651918f56", "text": "None of those elements could be drawn: each needs a type (text, box, image, logo, line), x, y, w and h, text its words, an image its src."},
+  "ideate.deck.move_slide.where": {"version": "ideate.deck.move_slide.where@e1d716b08993", "text": "Say where it goes: to (its new number), or before or after another slide."},
+  "ideate.deck.design_slide": {"version": "ideate.deck.design_slide@14480feb87a4", "text": "Lay one slide out by hand, when a layout can't do what it needs: a brand moment, words over a full-bleed picture, a comparison side by side, a diagram, a logo wall, a title set big and off-centre. The canvas is {{w}} x {{h}} pixels, 0,0 at the top left; keep words at least 100 px in from every edge and at least 28 px tall, and give everything room. Name colours by the look's names (bg, ink, soft, accent, onAccent, line) so the slide follows the deck's look, or a hex for a colour of the brand's own. It replaces the slide's design (the title, body and notes stay, for the outline and to say over it); elements: [] takes the design off. The slide shows its design until a layout is chosen for it (rewrite_slide layout \"free\" brings it back)."},
+  "ideate.deck.set_look.set": {"version": "ideate.deck.set_look.set@8e86c0947d57", "text": "{{look}} Every slide has it now."},
+  "ideate.deck.notes.lacks": {"version": "ideate.deck.notes.lacks@6c4cc90569f7", "text": "A pitch usually also needs: {{lacks}}. Add what fits, or leave it out on purpose."},
+  "ideate.deck.notes.crowded": {"version": "ideate.deck.notes.crowded@5e8709124252", "text": "Crowded: slide {{slides}}. Keep a slide under {{words}} words and move the rest to its notes."},
+  "ideate.deck.notes.labels": {"version": "ideate.deck.notes.labels@86211a7829d0", "text": "Slide {{slides}} has a label for a title: make it the claim the slide proves."},
+  "ideate.deck.no_slide": {"version": "ideate.deck.no_slide@4a13c0159144", "text": "There's no slide \"{{which}}\". The deck: {{deck}}. Name it by its number."},
+  "ideate.deck.write_deck.bare": {"version": "ideate.deck.write_deck.bare@405479fcea28", "text": "{{which}} has a title and nothing on it: write each one's body now with rewrite_slide ({{slides}}), before you say it's done."},
+  "ideate.deck.write_deck.every": {"version": "ideate.deck.write_deck.every@a52ca61e32bc", "text": "Every slide"},
+  "ideate.deck.write_deck.some": {"version": "ideate.deck.write_deck.some@f09c4ca1ed22", "text": "{{bare}} of the {{all}} slides"},
+  "ideate.deck.write_deck.written": {"version": "ideate.deck.write_deck.written@1dfeba204561", "text": "The deck is written.{{fill}} {{notes}}"},
+  "ideate.deck.add_slide.full": {"version": "ideate.deck.add_slide.full@7a57ee672c3b", "text": "A deck holds {{most}} slides at most: remove one first."},
+  "ideate.deck.add_slide.added": {"version": "ideate.deck.add_slide.added@d0087346cb1b", "text": "Added as slide {{at}} of {{of}}.{{crowded}}"},
+  "ideate.deck.rewrite_slide.done": {"version": "ideate.deck.rewrite_slide.done@4553e758149b", "text": "Slide {{slide}} rewritten.{{crowded}}"},
+  "ideate.deck.crowded": {"version": "ideate.deck.crowded@7f765424eb17", "text": "It's crowded ({{words}} words): keep it under {{most}} and move the rest to its notes."},
+  "ideate.deck.design_slide.off": {"version": "ideate.deck.design_slide.off@71b842950a77", "text": "Slide {{slide}}'s design is off: it's laid out by what it holds again."},
+  "ideate.deck.design_slide.done": {"version": "ideate.deck.design_slide.done@ce32c1e7ae17", "text": "Slide {{slide}} is designed: {{n}} element{{s}}.{{dropped}}{{off}}{{tight}}"},
+  "ideate.deck.design_slide.dropped": {"version": "ideate.deck.design_slide.dropped@8b84b8468a62", "text": "{{n}} couldn't be drawn and were left out."},
+  "ideate.deck.design_slide.off_canvas": {"version": "ideate.deck.design_slide.off_canvas@9c01999a2d50", "text": "{{n}} sit off the canvas."},
+  "ideate.deck.deck_now": {"version": "ideate.deck.deck_now@3352b41a4904", "text": "The deck now: {{deck}}."},
+  "ideate.deck.move_slide.moved": {"version": "ideate.deck.move_slide.moved@3868462d2b14", "text": "Moved \"{{title}}\" to {{at}}. The deck now: {{deck}}."},
+  "ideate.deck.good": {"version": "ideate.deck.good@5744a85d0bf8", "text": "What a good pitch deck needs: it is an argument in order, one idea a slide. Open on a title slide that says what's being proposed and for whom; then why now (their situation, the problem, the insight you found, from open_client and research, not guessed); the idea in one line; how it works and what it looks like (examples, a sample frame or concept, a reference); proof it will work (the workspace's past work through search_workspace and open_project, numbers, a case); the plan (deliverables, timeline), the budget when it's known; who does it; and end on the ask or next step. Eight to twelve slides. A slide's title is a claim, not a label. Its body is one line or up to three bullets, under {{words}} words; what you'd say over it goes in its notes. Give a slide a picture when it helps (ref: a reference they liked, or the workspace's own work or files put there with add_reference): proof and example slides nearly always want one."},
+  "ideate.deck.making.deck": {"version": "ideate.deck.making.deck@cf86fa348131", "text": "This session makes a pitch deck, not a brief: the document beside the call is the deck, an ordered set of slides. {{good}}"},
+  "ideate.deck.making.deck.build": {"version": "ideate.deck.making.deck.build@bdeb3ddd0949", "text": "How you build it: find the pitch first (who is in the room, what you want them to say yes to, the one thing they should remember), then lay the whole outline down with write_deck and say in a sentence how it runs. Fill it in a few slides at a time with rewrite_slide, add_slide, move_slide and remove_slide as you talk; name a slide by its number. Use everything else as you would for a brief (lookups, research, references, examples to swipe, show, asks, scratch notes): what you find goes onto slides. Don't write brief sections with write_section here unless they ask for one. They can edit any slide themselves, and reorder them. If they ask for a brief instead, call set_making and write the brief from what the deck says. Call ready when the deck argues its case from the first slide to the ask."},
+  "ideate.deck.making.deck.look": {"version": "ideate.deck.making.deck.look@dbab495ca660", "text": "How it looks: the deck has one look (set_look: colours, typefaces, logo), and each slide a layout chosen by what it holds. When it's for a client, put it in their brand with set_look from open_client's kit before they have to ask; when they ask for it on brand, do it then and there, never just say you will. Most slides read best on a layout; design one by hand (design_slide) when it needs more than a layout gives: the cover, a brand moment, words over a big picture, things side by side, a diagram. A designed slide is still one idea, in the look's colours and faces, with room around everything. {{look}}"},
+  "ideate.deck.making.deck.now": {"version": "ideate.deck.making.deck.now@54906770673f", "text": "The deck now:\n{{deck}}"},
+  "ideate.deck.making.brief": {"version": "ideate.deck.making.brief@721b0dc0abc2", "text": "This session makes a brief (the person chose it, or you did). If they ask for a pitch deck or slides instead, call set_making with deck, say so in a word, and build the deck from what the brief already holds.{{earlier}}"},
+  "ideate.deck.making.brief.earlier": {"version": "ideate.deck.making.brief.earlier@16f9babb904a", "text": "A deck from earlier in this session is kept beside it:\n{{deck}}"},
+  "ideate.deck.making.choose": {"version": "ideate.deck.making.choose@10bc0e8fa549", "text": "Brief or deck: an ideation session makes one of two documents, and they haven't chosen (two small buttons offered it as the session opened). A brief is for work to be made: an ad, a film, a set of assets, a campaign. A deck is a pitch to present: winning a client or an account, selling an idea upward, a proposal, a budget, anything they'll put in front of a room and talk through. On your opening words, before they've said what this is, don't choose: ask what they're making. As soon as they've said anything about it, decide from what they said and call set_making on that same turn, and say which in a word (\"I'll build this as a deck.\"); don't ask them to pick. {{unclear}}They can switch any time by asking. {{good}}"},
+  "ideate.deck.making.choose.unclear": {"version": "ideate.deck.making.choose.unclear@ea3d60c7d385", "text": "When it isn't clear, it's a brief."},
   "ideate.lookup.search_workspace.query": {"version": "ideate.lookup.search_workspace.query@efb0c10caf06", "text": "what to look for, in a few words"},
   "ideate.lookup.search_workspace.in": {"version": "ideate.lookup.search_workspace.in@2092233adde8", "text": "where to look"},
   "ideate.lookup.search_workspace.client": {"version": "ideate.lookup.search_workspace.client@d2c4a6c720a8", "text": "a client's id or name, to look in its things only"},
@@ -1047,6 +1253,25 @@ export const PROMPTS: { readonly [K in Key]: { readonly version: string; readonl
   "ideate.so_far": {"version": "ideate.so_far@09fa2164951b", "text": "The conversation so far:\n{{lines}}"},
   "ideate.words_only": {"version": "ideate.words_only@11e71139c5de", "text": "Say something to the person about it now, in words only: no calls this time."},
   "ideate.go_on": {"version": "ideate.go_on@e9bdd5e0bb23", "text": "Go on."},
+  "ideate.views.open_view": {"version": "ideate.views.open_view@242d6a237ce3", "text": "Put a view of the work on the stage, the big screen beside the call; it's also listed down the left, with every view this session has made, for them to go back to. Kinds: brief (the document), deck (the pitch deck), storyboard (the frames), board (a mood board: the feeling in words, a palette, the liked references, a type sample), cut (a rough cut: the story played as timed shots with their lines and camera moves, like an animatic), scene (a 3D environment: the place blocked out in shapes, with its sky, light and camera, to look around). brief, deck and storyboard are written with their own tools; open_view only brings one up. board, cut and scene are built for you in the background from ask: what to build, or for one that's already there, what to change, in plain complete words (the maker sees the brief, the storyboard and the liked references, never this conversation, so name what matters). It takes a few seconds; you hear when it's up. Use it whenever they say show me, what would it look like, let's see, or when seeing it would move the idea on."},
+  "ideate.views.open_view.kind": {"version": "ideate.views.open_view.kind@a1f8db4b437c", "text": "which view"},
+  "ideate.views.open_view.ask": {"version": "ideate.views.open_view.ask@dc2ecfca0653", "text": "board, cut, scene: what to build or change, complete, in plain words"},
+  "ideate.views.open_view.title": {"version": "ideate.views.open_view.title@4cbb1aa2bc7c", "text": "its name in the list, a few words (\"The harbour at dusk\")"},
+  "ideate.views.make": {"version": "ideate.views.make@7419641b08bc", "text": "Make the {{view}}{{title}}: {{ask}}"},
+  "ideate.views.make.from_brief": {"version": "ideate.views.make.from_brief@eda79555158d", "text": "from the brief"},
+  "ideate.views.make.current": {"version": "ideate.views.make.current@7c621ae057ce", "text": "It exists now; change it as asked:\n{{view}}"},
+  "ideate.views.make.brief": {"version": "ideate.views.make.brief@da3e7862c36e", "text": "The brief:\n{{brief}}"},
+  "ideate.views.make.no_brief": {"version": "ideate.views.make.no_brief@1410f3a190a4", "text": "The brief is still empty: build from the ask."},
+  "ideate.views.make.frames": {"version": "ideate.views.make.frames@e556dce2d82a", "text": "The storyboard's frames:\n{{frames}}"},
+  "ideate.views.make.refs": {"version": "ideate.views.make.refs@c640a8d82b57", "text": "Liked references (ids for pictures): {{refs}}"},
+  "ideate.views.stage.empty": {"version": "ideate.views.stage.empty@a672b7dee13c", "text": "The stage is empty so far: nothing has been put up yet."},
+  "ideate.views.stage": {"version": "ideate.views.stage@9f37b054efa2", "text": "On the stage: {{views}}. {{looking}}"},
+  "ideate.views.stage.looking": {"version": "ideate.views.stage.looking@45bbfa0f0f3d", "text": "They're looking at the {{view}}: \"this\", \"it\" and \"here\" most likely mean it."},
+  "ideate.views.result.building": {"version": "ideate.views.result.building@8c11e41a0ddf", "text": "The {{view}} is being built on the stage now, in the background. Keep talking; when it's up you'll hear what's in it."},
+  "ideate.views.result.as_it_was": {"version": "ideate.views.result.as_it_was@e5cc15e28975", "text": "The {{view}} is on the stage as it was. To build or change it, call open_view again with ask."},
+  "ideate.views.result.up": {"version": "ideate.views.result.up@203cc15593d7", "text": "The {{view}} is on the stage now.{{then}}"},
+  "ideate.views.result.storyboard": {"version": "ideate.views.result.storyboard@09b9af228aa0", "text": "Write or rewrite its frames with storyboard."},
+  "ideate.views.result.deck": {"version": "ideate.views.result.deck@d531ab0d847d", "text": "Write it with write_deck and the slide tools."},
   "init.agents_md.footage": {"version": "init.agents_md.footage@cd41c3db6bcc", "text": "# This project\n\nA video edit as a React + TypeScript project, rendered by raea.\n\n- edit.tsx: the composition. Change anything: layout, timing, which component plays when.\n- cuts.ts: the clips (`raea cut` writes it, with cuts.json and words.json beside it; re-run it rather than editing\n  by hand, or captions and checks lose their timing). It times each clip by its sound: a breath left at every join, long\n  pauses, fillers and false starts cut out, each clip's gainDb evening the voices, a jump cut marked for punchIn(i). components/: components you added (`raea make component add`), yours to change.\n{{brand}}\n{{render}}\n\n## raea (everything there is; import from \"raea\")\n\nTime: useCurrentFrame() (frames, from 0 inside the nearest Sequence), useVideoConfig() {width, height, fps,\ndurationInFrames}, interpolate(frame, [in...], [out...], {extrapolateLeft, extrapolateRight: \"clamp\", easing}),\nspring({frame, fps, config}), Easing.bezier(a, b, c, d) / Easing.inOut(...).\nLayout: <AbsoluteFill>, <Sequence from durationInFrames>, <Series><Series.Sequence durationInFrames>, <Loop>, <Freeze>.\nMedia: <Video src startFrom endAt volume playbackRate muted punchIn style>; a take cropped to another shape is placed on its\npeople: footage/faces.json, when the project has it, says where each face is in each take ({\"TAKE\": {w, h,\nt: [seconds], s: [[[cx, eyeY, faceW, faceH, score], ...] at each t]}, shares of the frame}), else measure it on\nthe take, never a guess. <Audio src startFrom endAt volume={n | (f) => n} gainDb fadeIn fadeOut>,\n<Img src>. Media files import as modules: import take from\n\"./media/x.mov\". Sound: decide what each scene is heard as first (silence, its own sound, effects, music), and make\nit as `raea guide sound` says; narration is <Speech text start> from raea/speech. <Mix lufs ceiling> masters the sound.\nWords: useWords() -> [{text, from, to}] (frames, the cuts' words), word(\"phrase\") -> the frame it's said,\nfindPhrase(words, \"phrase\", {occurrence, edge: \"start\" | \"end\"}).\nPlacement: <Captions said?> (said: each cut's own words) captions in the brand's style; titles go in <Region\nname=\"top\" | \"bottom\" | \"center\" | \"auto\" | \"full\">. Both keep clear of faces and the app's buttons: never type a\ntext's top or left.\nComposition: registerRoot(() => <Composition id component width height fps durationInFrames />).\nNot there: React hooks come from \"react\" (useMemo, useState), not from raea."},
   "init.agents_md.code": {"version": "init.agents_md.code@d3cf7d054fc5", "text": "# This project\n\nA piece made from code and rendered by raea: motion graphics, a 3D scene or a game. There is no footage to cut here.\n\n- The composition is a .tsx of your own (edit.tsx is a starter: replace it). Read the guide for the kind before you\n  write it: `raea guide motion` for motion graphics, `raea guide 3d` and then `raea guide bevy` for a 3D scene,\n  `raea guide playable` for a playable game (it says where its examples are). A playable's file registers one\n  composition a shape (portrait, landscape), since the playable plays whichever is nearest the screen's shape. The\n  video ad is that game rendered as it plays itself, never a second composition beside it.\n- Look before the full render: its first, middle and last frames (at 0,MID,LAST, drawn as the render line below\n  says) take seconds. Look at each one. The subject is whole, in frame and in front of everything; a 3D camera inside\n  or behind the set, an edge across the product, or a hard shadow from something out of shot is a fault. Text is\n  readable, in the brand's colours.\n{{brand}}\n{{render}}"},
   "init.agents_md.brand": {"version": "init.agents_md.brand@63d20f44d85e", "text": "- brand/brand.css: the brand's tokens (`raea brand DOMAIN` reads them from its site), loaded with the project's\n  Tailwind: `<style>{css}</style>`, css from \"./styles.gen\". Its colours and faces are the palette, as classes\n  (text-brand-accent, bg-brand-surface, text-brand-on-accent, text-brand-ink, brand-1/2/3, font-brand,\n  font-brand-body) or --brand-* variables; never a colour from outside it. Size, weight, layout and motion are yours,\n  chosen against the brand's own best work."},
@@ -1603,11 +1828,12 @@ export const PROMPTS: { readonly [K in Key]: { readonly version: string; readonl
   "tool.workspace_mcp.show.project": {"version": "tool.workspace_mcp.show.project@49d62307f2eb", "text": "show it again as a new version of this one"},
   "tool.workspace_mcp.comment": {"version": "tool.workspace_mcp.comment@8d4da7e761a3", "text": "Comment on a project, as the team does (@someone tells them)"},
   "tool.workspace_mcp.get_project": {"version": "tool.workspace_mcp.get_project@34d903a47c3f", "text": "A project: its status, who it waits on, its last stop and what it said, and who is in the loop"},
+  "view.lines": {"version": "view.lines@4900e0355175", "text": "Write JSON lines and nothing else: no prose, no code fences, no array around them. One complete JSON object per line, on one line."},
   "words.verbatim": {"version": "words.verbatim@fb0c170c3c1a", "text": "Um, so, uh, I- I think, like, this is, this is it. Uh, yeah."},
 };
 
 /** a hash over every key's version: the registry's words, in one name a run can record */
-export const BUNDLE = "c0a1e3132fa9";
+export const BUNDLE = "11abe5cf18c3";
 
 /** KEY's text with each {{var}} filled from VARS */
 export function say<K extends Key>(key: K, ...vars: keyof Vars[K] extends never ? [] : [Vars[K]]): Prompt {

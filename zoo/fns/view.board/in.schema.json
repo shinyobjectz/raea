@@ -1,0 +1,24 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "faces",
+    "request"
+  ],
+  "properties": {
+    "faces": {
+      "type": "string",
+      "description": "the type sample's faces, each separated by |"
+    },
+    "request": {
+      "type": "string",
+      "description": "what to make: the view's name and the ask, the view as it is now when it's being changed, the brief, the storyboard's frames and the liked references' ids"
+    }
+  },
+  "examples": [
+    {
+      "faces": "serif|sans|mono|display",
+      "request": "Make the mood board: the feeling of the spring launch\n\nThe brief:\n## Logline\nTansy Tea: slow mornings, bright flavours.\n## Audience\nPeople who make a pot, not a bag.\n\nLiked references (ids for pictures): ref-1 \"Sunlit kitchen table\"; ref-2 \"Hand-thrown teapot\""
+    }
+  ]
+}

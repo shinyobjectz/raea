@@ -9,11 +9,13 @@ use serde_json::{Value as J, json};
 use crate::openrouter::OpenRouter;
 
 /// How the answer is held to out.schema.json: by the provider (OpenRouter's structured output, only from providers
-/// that support it), or as a JSON object read leniently and checked here.
+/// that support it), as a JSON object read leniently and checked here, or as JSON lines (one object a line, each held
+/// to out.schema.json: an answer a caller can read as it streams).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Output {
     Schema,
     Json,
+    Lines,
 }
 
 /// A function as zoo/gen.py writes it: its version, its model by zoo key and the id that key sends, its templates and
@@ -177,6 +179,25 @@ pub fn lenient(text: &str) -> Option<J> {
     })
 }
 
+/// A `lines` answer: one JSON object a line (a fence, a line that isn't an object and a trailing comma passed over), in
+/// order; None when no line is one.
+pub fn lines(text: &str) -> Option<J> {
+    let out: Vec<J> = text
+        .lines()
+        .filter_map(|l| {
+            let t = l.trim();
+            let t = t.strip_prefix("```json").or_else(|| t.strip_prefix("```")).unwrap_or(t);
+            let t = t.strip_suffix("```").unwrap_or(t);
+            let t = t.strip_suffix(',').unwrap_or(t);
+            if !t.starts_with('{') {
+                return None;
+            }
+            serde_json::from_str::<J>(t).ok().filter(J::is_object)
+        })
+        .collect();
+    (!out.is_empty()).then_some(J::Array(out))
+}
+
 /// One of a function's JSON texts (zoo/gen.py writes only JSON it has read, so a failure here is a broken generator)
 fn parsed(text: &str, what: &str) -> J {
     serde_json::from_str(text).unwrap_or_else(|e| panic!("zoo/fns.rs: {what} isn't JSON ({e}): run python3 zoo/gen.py"))
@@ -215,7 +236,7 @@ impl Fn {
         if self.output == Output::Schema {
             body["response_format"] = json!({"type": "json_schema", "json_schema": {"name": self.id.replace(|c: char| !c.is_ascii_alphanumeric(), "_"), "strict": true, "schema": parsed(self.out_schema, "out_schema")}});
             body["provider"] = json!({"require_parameters": true});
-        } else {
+        } else if self.output == Output::Json {
             body["response_format"] = json!({"type": "json_object"});
         }
         Ok(body)
@@ -224,7 +245,10 @@ impl Fn {
     /// One call: the answer held to out.schema.json, with one re-ask on what's wrong.
     pub fn call(&self, client: &OpenRouter, input: &J) -> Result<Called, FnError> {
         let mut body = self.request(input)?;
-        let schema = parsed(self.out_schema, "out_schema");
+        let schema = match self.output {
+            Output::Lines => json!({"type": "array", "items": parsed(self.out_schema, "out_schema")}),
+            _ => parsed(self.out_schema, "out_schema"),
+        };
         let (mut cents, mut raw, mut kind, mut errors) = (0.0, String::new(), Kind::Parse, Vec::new());
         for n in 1..=2 {
             let v = client.chat(&body).map_err(|e| self.fail(Kind::Http, vec![e], raw.clone(), cents))?;
@@ -233,7 +257,9 @@ impl Fn {
             if v["choices"][0]["finish_reason"] == "length" {
                 return Err(self.fail(Kind::Finish, vec![format!("cut off at max_tokens {}", body["max_tokens"])], raw, cents));
             }
-            (kind, errors) = match lenient(&raw) {
+            let read = if self.output == Output::Lines { lines(&raw) } else { lenient(&raw) };
+            (kind, errors) = match read {
+                None if self.output == Output::Lines => (Kind::Parse, vec!["no line of the answer is a JSON object".to_string()]),
                 None => (Kind::Parse, vec!["the answer isn't one JSON object".to_string()]),
                 Some(out) => match schema_errors(&out, &schema, "$") {
                     e if e.is_empty() => return Ok(Called { out, version: self.version, model: body["model"].as_str().unwrap_or(self.model).to_string(), raw, cents, tries: n }),
@@ -271,6 +297,8 @@ mod tests {
         assert_eq!(lenient("```json\n{\"a\": 1}\n```"), Some(json!({"a": 1})));
         assert_eq!(lenient("Here: {\"a\": [2]} done"), Some(json!({"a": [2]})));
         assert_eq!(lenient("no json"), None);
+        assert_eq!(lines("```json\n{\"t\": 1},\nnot one\n{\"t\": 2}\n```"), Some(json!([{"t": 1}, {"t": 2}])));
+        assert_eq!(lines("no json"), None);
         let s = json!({"type": "object", "additionalProperties": false, "required": ["a"], "properties": {"a": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "integer", "maximum": 3}}]}}});
         assert!(schema_errors(&json!({"a": [1, 3]}), &s, "$").is_empty());
         assert_eq!(schema_errors(&json!({"a": [4], "b": 1}), &s, "$"), vec!["$.a[0]: 4 is over 3", "$: b isn't one of its fields"]);

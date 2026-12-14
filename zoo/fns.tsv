@@ -3,7 +3,7 @@
 # Columns, tab-separated: id  key  name  output  params  owner
 #   id      the function's name and its folder under zoo/fns
 #   key     the zoo.tsv key of the model it asks, through the zoo's OpenRouter client; name is its ids.tsv name there (- for the key's own id)
-#   output  schema (OpenRouter's structured output holds the answer to out.schema.json, from providers that support it) or json (a JSON object, read leniently and checked)
+#   output  schema (OpenRouter's structured output holds the answer to out.schema.json, from providers that support it), json (a JSON object, read leniently and checked) or lines (JSON lines, one object a line, each checked: an answer read as it streams)
 #   params  the request's other fields, as JSON (temperature, max_tokens, reasoning); Claude's 5.5 models on OpenRouter list no temperature, and a request with one finds no endpoint
 #   owner   the code that calls it
 story.extract	raea/story-bench	extractor	schema	{"temperature":1,"max_tokens":30000}	sdk/story: eval/extract.ts scores it on the labelled rows
@@ -30,3 +30,6 @@ swipe.read	raea/cloud-media	-	json	{"max_tokens":2400,"temperature":0,"reasoning
 cut.judge	raea/evals	-	schema	{"max_tokens":8000}	tools/evals/judge.ts rubric, offline only: a finished cut held to the craft rubric item by item (codex, antigravity, claude or OpenRouter answers)
 cut.pair	raea/evals	-	schema	{"max_tokens":4000}	tools/evals/judge.ts pair, offline only: two cuts of one brief, the one to ship, asked in both orders
 bench.bevy.write	raea/glm-5.3-flash	-	json	{"temperature":0.7,"max_tokens":65536}	sdk/raea/bench/bevy/eval/run.py: one composition from a 3D or game brief, the other craft guides read through the bench's craft tool (its evals are the bench's briefs; the bench renders each answer and holds it to the row)
+view.scene	raea/cloud-media	-	lines	{"max_tokens":9000,"temperature":0.7,"reasoning":{"effort":"low"}}	raea cloud (raea-platform harness/voice-views.ts, at its raea.pin): Ideate's 3D scene: the place blocked out in shapes, with its sky, light and camera, a line an object so the stage draws it as it comes
+view.cut	raea/cloud-media	-	lines	{"max_tokens":9000,"temperature":0.7,"reasoning":{"effort":"low"}}	raea cloud (raea-platform harness/voice-views.ts, at its raea.pin): Ideate's rough cut: the story laid on a clock, a line a shot (its seconds, its picture or card, its line and move), so the stage plays it as it comes
+view.board	raea/cloud-media	-	lines	{"max_tokens":9000,"temperature":0.7,"reasoning":{"effort":"low"}}	raea cloud (raea-platform harness/voice-views.ts, at its raea.pin): Ideate's mood board: the feeling of the work in words, a palette, the liked references and a type sample, a line an item so the stage draws it as it comes

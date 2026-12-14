@@ -1,0 +1,19 @@
+{
+  "type": "object",
+  "required": [
+    "t"
+  ],
+  "properties": {
+    "t": {
+      "type": "string",
+      "enum": [
+        "head",
+        "word",
+        "swatch",
+        "ref",
+        "note"
+      ],
+      "description": "head first (its title, feel and type), then its words, swatches, references and notes, one a line"
+    }
+  }
+}

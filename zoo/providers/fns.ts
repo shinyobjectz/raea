@@ -16,7 +16,7 @@ export type Schema = J;
 
 /** A function as zoo/gen.py writes it: its version, its model by zoo key and the id that key sends, its templates. */
 export type Fn<I, O> = {
-  id: string; version: string; key: string; model: string; output: "schema" | "json"; params: J;
+  id: string; version: string; key: string; model: string; output: "schema" | "json" | "lines"; params: J;
   system: string; user: string; reask: string; inSchema: Schema; outSchema: Schema; example: I;
   /** never set: carries the output's type */
   out?: O;
@@ -111,6 +111,17 @@ export function lenient(text: string): unknown {
   return a >= 0 && b > a ? tryParse(t.slice(a, b + 1)) : undefined;
 }
 
+/** A `lines` answer: one JSON object a line (a fence, a line that isn't an object and a trailing comma passed over), in
+ * order; undefined when no line is one. A caller that streams reads each line as it comes the same way. */
+export function lines(text: string): unknown[] | undefined {
+  const out = text.split("\n").flatMap((l) => {
+    const t = l.trim().replace(/^```(json)?|```$/g, "").replace(/,$/, "");
+    const j = t.startsWith("{") ? tryParse(t) : undefined;
+    return isObj(j) ? [j] : [];
+  });
+  return out.length ? out : undefined;
+}
+
 /** The request a call sends first (an input off in.schema.json throws before anything is sent). */
 export function request<I, O>(fn: Fn<I, O>, input: I, o: { model?: string; params?: J; attach?: J[] } = {}): J {
   const errors = schemaErrors(input, fn.inSchema, "input");
@@ -124,7 +135,7 @@ export function request<I, O>(fn: Fn<I, O>, input: I, o: { model?: string; param
   if (fn.output === "schema") {
     body.response_format = { type: "json_schema", json_schema: { name: fn.id.replace(/\W/g, "_"), strict: true, schema: fn.outSchema } };
     body.provider = { require_parameters: true };
-  } else body.response_format = { type: "json_object" };
+  } else if (fn.output === "json") body.response_format = { type: "json_object" };
   return body;
 }
 
@@ -162,8 +173,9 @@ export async function call<I, O>(fn: Fn<I, O>, input: I, o: CallOptions<O> = {})
     tokensOut += j.usage?.completion_tokens ?? 0;
     raw = j.choices?.[0]?.message?.content ?? "";
     if (j.choices?.[0]?.finish_reason === "length") throw new FnError("finish", version, [`cut off at max_tokens ${body.max_tokens}`], raw, undefined, usd, n);
-    out = lenient(raw);
-    [kind, errors] = out === undefined ? ["parse", ["the answer isn't one JSON object"]] : ["schema", schemaErrors(out, fn.outSchema)];
+    out = fn.output === "lines" ? lines(raw) : lenient(raw);
+    [kind, errors] = out === undefined ? ["parse", [fn.output === "lines" ? "no line of the answer is a JSON object" : "the answer isn't one JSON object"]]
+      : ["schema", schemaErrors(out, fn.output === "lines" ? { type: "array", items: fn.outSchema } : fn.outSchema)];
     if (!errors.length && o.check) [kind, errors] = ["check", await o.check(out as O)];
     if (!errors.length) return { out: out as O, version, model: body.model as string, raw, usd, tokensIn, tokensOut, tries: n, ms: performance.now() - t0 };
     messages.push({ role: "assistant", content: raw }, { role: "user", content: fill(fn.reask, { errors: errors.slice(0, 20).map((e) => `- ${e}`).join("\n") }) });

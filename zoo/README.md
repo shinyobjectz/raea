@@ -30,7 +30,9 @@ and a `[user]` section, `{{name}}` for each input), `in.schema.json` (the inputs
 (the answer). `gen.py` writes them into `fns.ts`, `fns.rs` and `python/zoo_fns.py`, each with its version, `id@hash`: a
 hash over everything the function asks with, so any edit is a new version and every answer says which one wrote it.
 The runtimes (`providers/fns.ts`, `providers/fns.rs`) render the request, ask through the zoo's one OpenRouter client
-(OpenRouter's structured output when the row says `schema`, from providers that support it), read the answer leniently,
+(OpenRouter's structured output when the row says `schema`, from providers that support it), read the answer leniently
+(a `lines` function's answer is JSON lines, one object a line, each held to out.schema.json: one a caller can draw as it
+streams, as Ideate's view makers `view.scene`, `view.cut` and `view.board` are read),
 hold it to `out.schema.json` and the caller's own check, re-ask once with what's wrong, and otherwise throw with the raw
 text: never a default. A caller that asks another model or other request fields than the row's (a bench's override)
 gets the version with `~` and a hash of what it sent instead, so a recorded answer never names a request it wasn't.

@@ -5,7 +5,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ALL } from "../fns.ts";
-import { call, canon, fill, textSender, type Fn, FnError, lenient, request, schemaErrors, versionOf } from "../providers/fns.ts";
+import { call, canon, fill, textSender, type Fn, FnError, lenient, lines, request, schemaErrors, versionOf } from "../providers/fns.ts";
 
 const fns = ALL as readonly Fn<Record<string, unknown>, unknown>[];
 
@@ -33,6 +33,22 @@ test("answers are read leniently and held to the schema", () => {
   expect(schemaErrors({}, s)).toEqual(["$: needs a"]);
   expect(fill("x {{a}} {{b}} {{ c }}", { a: "t", b: { z: 1, y: [true] } })).toBe('x t {"y":[true],"z":1} {{ c }}');
   expect(() => fill("{{gone}}", {})).toThrow();
+});
+
+test("a lines function's answer is each line's object, in order, each held to the schema, and asked for with no response format", async () => {
+  expect(lines('```json\n{"t": 1},\nnot one\n{"t": 2}\n```')).toEqual([{ t: 1 }, { t: 2 }]);
+  expect(lines("no json")).toBeUndefined();
+  const fn = { ...fns[0], output: "lines", outSchema: { type: "object", required: ["t"], properties: { t: { type: "integer" } } } } as Fn<Record<string, unknown>, unknown>;
+  const body = request(fn, fn.example);
+  expect(body.response_format).toBeUndefined();
+  const asked: string[] = [];
+  const send = async (b: Record<string, unknown>) => {
+    asked.push(JSON.stringify(b.messages));
+    return { choices: [{ message: { content: asked.length === 1 ? '{"t": "one"}\n{"t": 2}' : '{"t": 1}\n{"t": 2}' } }] };
+  };
+  const r = await call(fn, fn.example, { send, model: "a stand-in" });
+  expect(r.out).toEqual([{ t: 1 }, { t: 2 }]);
+  expect(asked[1]).toContain("$[0].t: expected integer");
 });
 
 test("a call on another model or other request fields than the row's reports a version that says so", () => {

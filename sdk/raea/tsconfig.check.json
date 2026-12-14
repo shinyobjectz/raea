@@ -8,6 +8,6 @@
     "types": ["bun-types", "react"]
   },
   "include": ["../raea/conformance/*.typetest.ts", "../*/src/**/*.ts", "../*/src/**/*.tsx", "../../content/**/*.ts", "../../content/**/*.tsx", "../../examples/**/*.ts", "../../examples/**/*.tsx", "../../integrations/*/sdk/src/**/*.ts", "../../integrations/*/sdk/src/**/*.tsx", "../../integrations/playable/examples/**/*.tsx"],
-  "//r3f": "sdk/r3f types against its own three and @react-three/fiber (its own install, its own tsconfig and bun test)",
+  "//r3f": "sdk/r3f types against its own three and @react-three/fiber with its own TypeScript (tools/tsc.sh checks it after this)",
   "exclude": ["../../content/**/target/**", "../../content/**/node_modules/**", "../r3f/**"]
 }

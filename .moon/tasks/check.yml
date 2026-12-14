@@ -123,7 +123,7 @@ tasks:
     outputs: ["target/check/taxonomy.json"]
     deps: ["sdk-packages"]
   tsc:
-    description: "the SDK's sources and the committed compositions type-check, as a ratchet (tools/tsc.known)"
+    description: "the SDK's sources and the committed compositions type-check, as a ratchet (tools/tsc.known); sdk/r3f with its own TypeScript, its heap capped at 2 GB"
     command: "tools/check --gate tsc -- bash tools/tsc.sh"
     inputs: ["sdk/**/*", "content/**/*", "examples/**/*", "integrations/**/*", "tools/tsc.sh", "tools/tsc.known"]
     outputs: ["target/check/tsc.json"]

@@ -22,38 +22,40 @@
 // than uv, a second render of the scene) is refused with the reason, as a material's graph is.
 import * as THREE from "three";
 import { MeshBasicNodeMaterial } from "three/webgpu";
-import { uv, vec4, wgslFn } from "three/tsl";
+import { float, uv, vec3, vec4, wgslFn } from "three/tsl";
 import { nodeStages } from "./tsl";
 import { Unsupported } from "./tsl-wgsl";
 
 type Node = ReturnType<typeof vec4>;
+// a reader's call: the uv as its one named argument (three's wgslFn types take none), and the node its WGSL returns
+const reader = <N = Node>(wgsl: string) => wgslFn(wgsl) as unknown as (args: { at: unknown }) => N;
 type FramePassAt = "before-main" | "after-main" | "before-tonemap" | "after-tonemap";
 
 // raea's frame reads as TSL nodes: each a WGSL function the builder writes into the pass, calling FramePass's own
-const frameFn = wgslFn("fn raea_tsl_frame(at: vec2<f32>) -> vec4<f32> { return frame(at); }");
-const depthFn = wgslFn("fn raea_tsl_depth(at: vec2<f32>) -> f32 { return depth(at); }");
-const normalFn = wgslFn("fn raea_tsl_normal(at: vec2<f32>) -> vec3<f32> { return normal(at); }");
-const positionFn = wgslFn("fn raea_tsl_position(at: vec2<f32>) -> vec3<f32> { return world_position(at); }");
+const frameFn = reader("fn raea_tsl_frame(at: vec2<f32>) -> vec4<f32> { return frame(at); }");
+const depthFn = reader<ReturnType<typeof float>>("fn raea_tsl_depth(at: vec2<f32>) -> f32 { return depth(at); }");
+const normalFn = reader<ReturnType<typeof vec3>>("fn raea_tsl_normal(at: vec2<f32>) -> vec3<f32> { return normal(at); }");
+const positionFn = reader<ReturnType<typeof vec3>>("fn raea_tsl_position(at: vec2<f32>) -> vec3<f32> { return world_position(at); }");
 
 // one reader per target name, so the builder writes each once
-const passFns = new Map<string, ReturnType<typeof wgslFn>>();
+const passFns = new Map<string, ReturnType<typeof reader<Node>>>();
 
 /** an earlier pass's own texture at `at`: the pass that wrote it had `out: { name }` (renderer step 2, G-b) */
 export const passTexture = (name: string, at: unknown): Node => {
   if (!/^[A-Za-z0-9_]+$/.test(name)) throw new TypeError(`passTexture: a pass target's name is letters, digits and _, got ${JSON.stringify(name)}`);
   let f = passFns.get(name);
-  if (!f) passFns.set(name, (f = wgslFn(`fn raea_tsl_pass_${name}(at: vec2<f32>) -> vec4<f32> { return textureSampleLevel(tex_${name}, samp_${name}, at, 0.0); }`)));
-  return f({ at }) as unknown as Node;
+  if (!f) passFns.set(name, (f = reader(`fn raea_tsl_pass_${name}(at: vec2<f32>) -> vec4<f32> { return textureSampleLevel(tex_${name}, samp_${name}, at, 0.0); }`)));
+  return f({ at });
 };
 
 /** the frame as drawn so far at `at` */
-export const frame = (at: unknown): Node => frameFn({ at }) as unknown as Node;
+export const frame = (at: unknown): Node => frameFn({ at });
 /** metres from the camera to what was drawn at `at` (1e30 where nothing was); turns the depth prepass on */
-export const sceneDepth = (at: unknown): Node => depthFn({ at }) as unknown as Node;
+export const sceneDepth = (at: unknown) => depthFn({ at });
 /** the world-space position of what was drawn at `at` (from the depth and the camera); turns the depth prepass on */
-export const scenePosition = (at: unknown): Node => positionFn({ at }) as unknown as Node;
+export const scenePosition = (at: unknown) => positionFn({ at });
 /** the world-space normal of what was drawn at `at`; turns the normal prepass on */
-export const sceneNormal = (at: unknown): Node => normalFn({ at }) as unknown as Node;
+export const sceneNormal = (at: unknown) => normalFn({ at });
 
 /** what tslPass hands <FramePass>: its WGSL, its uniforms this frame, its prepasses and slot */
 export interface TslPass {
@@ -77,8 +79,8 @@ const materials = new WeakMap<object, InstanceType<typeof MeshBasicNodeMaterial>
 
 /** A TSL node (a vec4 colour, or a vec3 drawn opaque) as <FramePass> props: `<FramePass {...tslPass(node)} />`.
  *  Call it each frame with the same node: its uniforms' values are read each call. */
-export function tslPass(node: Node, opts: { at?: FramePassAt; name?: string; out?: TslPass["out"] } = {}): TslPass {
-  if (!(node as { isNode?: boolean } | null)?.isNode) throw new TypeError("tslPass: a TSL node for the pixel's colour (a vec4, or a vec3), e.g. Fn(() => frame(uv()))()");
+export function tslPass(node: { readonly isNode: boolean }, opts: { at?: FramePassAt; name?: string; out?: TslPass["out"] } = {}): TslPass {
+  if (!node?.isNode) throw new TypeError("tslPass: a TSL node for the pixel's colour (a vec4, or a vec3), e.g. Fn(() => frame(uv()))()");
   let m = materials.get(node);
   if (!m) {
     m = new MeshBasicNodeMaterial();

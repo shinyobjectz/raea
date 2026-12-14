@@ -74,6 +74,17 @@ test("another repo's root: one say() over raea's keys and its own, and its check
   const named = gen("--check");
   expect(named.stdout).toContain("src/more.ts:1: site.nope is no key of zoo/prompts or prompts");
   expect(named.stdout).toContain("src/more.ts:2: site.hello takes ['name'], given ['who']");
+  // raea's keys whose code is this repo's (their head line names it, as its origin does) are its to use
+  put({ "src/more.ts": 'SAY("site.hello", { name: "x" });\n', "prompts/site.md": "owner: src; reader: a model\n\n## hello\nHi {{name}}, from the root.\n" });
+  expect(gen().status).toBe(0);
+  expect(gen("--check").stdout).not.toContain("tool.memory.forget");
+  expect(run("git", "remote", "add", "origin", "https://github.com/someone/raea-platform.git").status).toBe(0);
+  const theirs = gen("--check");
+  expect([theirs.status, theirs.stdout]).toEqual([1, expect.stringContaining("tool.memory.forget (zoo/prompts/tool.memory.md) is used nowhere: delete it")]);
+  put({ "src/memory.ts": 'SAY("tool.memory.forget");\n' });
+  expect(gen("--check").stdout).not.toContain("tool.memory.forget");
+  expect(gen("--check").stdout).toContain("tool.memory.remember (zoo/prompts/tool.memory.md) is used nowhere");
+
   put({ "prompts/guard.md": "owner: src; reader: a model\n\n## data\nMine.\n" });
   const clash = gen();
   expect([clash.status, clash.stderr.trim()]).toEqual([1, "zoo/gen_prompts.py: guard, guard.data are raea's (zoo/prompts/): a namespace is in one root"]);

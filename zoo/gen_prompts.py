@@ -20,7 +20,10 @@ that records it names every word the registry could have given it. A function's 
 
 Another repo's registry (raea-platform's prompts/, private) is a root of its own, in the same format, read by this file
 at the commit that repo pins (raea.pin). Its keys may say raea's; raea's never name its keys, and a namespace is in one
-root only. A root's README.md is about the root, not a namespace. The repo links this zoo at its top (sdk-links.sh), so
+root only. A root's README.md is about the root, not a namespace. A namespace of raea's whose code is that repo's (public
+words it says, no person, client, private service, pricing or strategy in them) names it in its head line, `owner: raea
+cloud (raea-platform <its file>, at its raea.pin); reader: ...`: raea's check doesn't ask raea's code to use its keys,
+and that repo's check (the repo its origin names) does. The repo links this zoo at its top (sdk-links.sh), so
 OUT imports raea's keys from there: one say() over both, BUNDLE the root's hash and RAEA_BUNDLE raea's.
 
     python3 zoo/gen_prompts.py --root DIR --out FILE           write FILE (TypeScript) from DIR's namespaces
@@ -48,6 +51,7 @@ RUST_WORDS = {"abstract", "as", "async", "await", "become", "box", "break", "con
               "final", "fn", "for", "gen", "if", "impl", "in", "let", "loop", "macro", "match", "mod", "move", "mut", "override", "priv", "pub",
               "ref", "return", "static", "struct", "super", "trait", "try", "type", "typeof", "unsafe", "unsized", "use", "virtual", "where", "while", "yield"}  # keywords and reserved words: r#name
 SHINGLE = 9
+ELSEWHERE = re.compile(r"owner: [^;(]*\(([a-z0-9-]+) [^;]*, at its raea\.pin\); reader: ")  # a namespace whose code is another repo's
 
 
 def read(zoo):
@@ -76,7 +80,7 @@ def read_root(d, label):
                 bad.append(f"{label}/{f.name}: {key} is empty, or has a {{{{ }}}} that isn't a {{{{name}}}}")
             names = list(dict.fromkeys(VAR.findall(text)))
             h = hashlib.sha256(text.encode()).hexdigest()[:12]
-            keys[key] = {"key": key, "version": f"{key}@{h}", "text": text, "vars": names, "file": f"{label}/{f.name}"}
+            keys[key] = {"key": key, "version": f"{key}@{h}", "text": text, "vars": names, "file": f"{label}/{f.name}", "repo": (ELSEWHERE.match(head) or [None, None])[1]}
     if bad:
         raise SystemExit("zoo/gen_prompts.py:\n  " + "\n  ".join(bad))
     bundle = hashlib.sha256("\n".join(sorted(k["version"] for k in keys.values())).encode()).hexdigest()[:12]
@@ -254,12 +258,13 @@ def shingles(text):
     return out
 
 
-def check(zoo, own=None, top=None, label="zoo/prompts"):
+def check(zoo, own=None, top=None, label="zoo/prompts", repo=None):
     """raea's registry over raea's code; with OWN, another root's keys (LABEL) over its repo's code at TOP, where a key
-    of either root may be said but only OWN's must be used, and raea's keys sharing words are raea's check's"""
+    of either root may be said but only OWN's (and raea's whose code is REPO's) must be used, and raea's keys sharing
+    words are raea's check's. raea's code needn't use a key whose code is another repo's"""
     raea, _ = read(zoo)
     keys, root, bad = {**raea, **(own or {})}, top or zoo.parent, []
-    mine = keys if own is None else own
+    mine = {k: v for k, v in raea.items() if not v["repo"]} if own is None else {**own, **{k: v for k, v in raea.items() if v["repo"] == repo}}
     used = dict.fromkeys(mine, 0)
     owner, pairs = {}, {}
     for k in keys.values():
@@ -267,7 +272,7 @@ def check(zoo, own=None, top=None, label="zoo/prompts"):
             if s in owner and owner[s] != k["key"]:
                 pairs.setdefault((owner[s], k["key"]), s)
             owner.setdefault(s, k["key"])
-    bad += [f"{a} and {b} both say \"{s}...\": keep it in one key" for (a, b), s in pairs.items() if a in mine or b in mine]
+    bad += [f"{a} and {b} both say \"{s}...\": keep it in one key" for (a, b), s in pairs.items() if own is None or a in mine or b in mine]
     copied = {s: k for s, k in owner.items() if k in mine}
     for f, text in code_files(root):
         line = lambda at: text.count("\n", 0, at) + 1
@@ -295,7 +300,9 @@ def check(zoo, own=None, top=None, label="zoo/prompts"):
     bad += [f"{k} ({keys[k]['file']}) is used nowhere: delete it" for k, n in used.items() if n == 0 and k in mine]
     for b in bad:
         print(f"zoo: {b}")
-    print(f"zoo: {len(mine)} prompt keys" + (f" in {label} (and raea's {len(raea)})" if own is not None else "") + f", {sum(used.values())} uses"
+    theirs = sum(1 for k in raea.values() if k["repo"] and (own is None or k["repo"] == repo))
+    print(f"zoo: {len(mine) if own is None else len(own)} prompt keys" + (f" in {label} (and raea's {len(raea)}" + (f", {theirs} of them this repo's to say" if theirs else "") + ")" if own is not None
+                                                                          else f" (and {theirs} another repo says)" if theirs else "") + f", {sum(used.values())} uses"
           + (f", {len(bad)} problems" if bad else ", each used and given its vars"))
     return 1 if bad else 0
 
@@ -322,8 +329,14 @@ def root_mode(zoo, a):
         return 0
     if not out.is_file() or out.read_text() != text:
         print(f"zoo: {rel(out)} is out of date: run python3 zoo/gen_prompts.py --root {rel(d)} --out {rel(out)}")
-        return 1 | check(zoo, own, top, rel(d))
-    return check(zoo, own, top, rel(d))
+        return 1 | check(zoo, own, top, rel(d), repo_of(top))
+    return check(zoo, own, top, rel(d), repo_of(top))
+
+
+def repo_of(top):
+    """the repo's name, as raea's head lines name it: its origin's last part (raea-platform), or its folder's"""
+    url = subprocess.run(["git", "-C", str(top), "remote", "get-url", "origin"], capture_output=True, text=True).stdout.strip()
+    return re.sub(r"\.git$", "", url.rstrip("/").rsplit("/", 1)[-1].rsplit(":", 1)[-1]) if url else top.name
 
 
 if __name__ == "__main__":

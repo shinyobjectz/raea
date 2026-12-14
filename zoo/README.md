@@ -82,7 +82,9 @@ prompts --out FILE`, run at its `raea.pin` from the zoo it links, writes its `sa
 Its keys may say raea's; raea never names its keys, and a namespace is in one root. Its gate runs the prose census
 over its tree too (`tools/system.py prose`, copied at the pin): each rule against its own count at the base, since
 raea's strict marks are raea's counts. A text goes there only if it names a person, a client, a private service,
-pricing or strategy; anything else is raea's, here.
+pricing or strategy; anything else is raea's, here. A namespace of raea's whose code is that repo's (its cloud's tools,
+public words) names the repo in its head line, `owner: raea cloud (raea-platform <its file>, at its raea.pin); reader:
+...`: raea's check doesn't ask raea's code to use those keys, and that repo's check does.
 
 ## Targets
 

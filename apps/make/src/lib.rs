@@ -1,6 +1,6 @@
 //! The asset tools for a scene, kit or shot goal (docs/goal.feature): `raea make blockout|refs|...` build to the goal's
 //! frozen plan (`goal` on brief.ts, engine/core/facts/src/brief goal.rs). The loop itself, every rule at its moments, is TypeScript:
-//! `raea check` and `raea goal tasks` run sdk/goal/src/run.ts (apps/cli verbs.rs goal_ts).
+//! `raea check` and `raea goal tasks` run sdk/check/src/run.ts (apps/cli verbs.rs goal_ts).
 //!
 //!   raea make blockout|refs|sheet refs|gen|pick-sheet|pick|prep|kit|framing|lenschart ...   (the steps, USAGE)
 

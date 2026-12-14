@@ -2,7 +2,7 @@
 //! "we essentially just need to make sure that it can't stop unless all the goals pass, or all the rules in the
 //! brief"). `/goal` in raea.app and an agent's own goal are this: the goal's `aim` in the person's words, then each
 //! thing that must hold, as a command that must pass, a file that must exist, or words for the person's review.
-//! raea/goal's rule packs (sdk/goal/src/packs/goal.ts) decide from them whether the agent may stop; the agent saying so
+//! raea check's rule packs (sdk/check/src/packs/goal.ts) decide from them whether the agent may stop; the agent saying so
 //! never does.
 
 use serde::{Deserialize, Serialize};

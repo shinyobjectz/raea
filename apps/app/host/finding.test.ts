@@ -21,7 +21,7 @@ test("words map onto raea's three severities, a pass is left out, and anything e
   expect(() => findingsOf({})).toThrow("aren't a list")
 })
 
-// the report `raea check EDIT.tsx --only scene.contact,scene.stage --json` prints (raea sdk/goal run.ts Report, as
+// the report `raea check EDIT.tsx --only scene.contact,scene.stage --json` prints (raea sdk/check run.ts Report, as
 // record.test.ts writes one whole; the finding as scene.test.ts's scene source gives it, marked against the record)
 const floats = { id: "scene.contact.floats#a1b2c3", source: "scene.contact.floats", severity: "error", where: { file: "edit.tsx", goal: null, frames: [12, 13], seconds: null, about: [{ name: "cup", key: "edit.tsx:14:7" }] }, what: "cup floats 40 mm above table (its nearest point at 0.0, 0.8, 0.0): lower it -0.0400 m", fix: null, evidence: { measure: null, by: "raea check" } }
 const report = { object: "goal.check", at: "done", goals: [{ name: "floor", kind: "floor", step: null, after: [], passed: true, errors: 0, warnings: 0, checks: [], files: [] }], root: "/p", when: 0, passed: false, errors: 1, warnings: 0, files: ["edit.tsx"], checks: ["scene"], findings: [{ ...floats, status: "new", since: null }], fixed: [], waits: [], broke: [], plan: [], asks: [] }

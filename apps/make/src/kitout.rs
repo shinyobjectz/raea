@@ -217,7 +217,7 @@ pub fn land(dir: &Path, m: &Goal, name: Option<&str>, to: Option<&str>) -> Resul
     let doc = json!({"kit": kit, "style": m.style, "references": m.references, "items": items, "lineup": "lineup.tsx", "cover": "cover.png", "landed": dest.display().to_string(), "made": {"by": "raea make kit (docs/goal.feature MK13)"}});
     let text = serde_json::to_string_pretty(&doc).unwrap_or_default();
     std::fs::write(dest.join("kit.json"), &text).map_err(|e| e.to_string())?;
-    // the job's own record of it, what raea/goal's deliverables pack counts
+    // the job's own record of it, what raea check's deliverables pack counts
     std::fs::write(dir.join("out/kit/kit.json"), &text).map_err(|e| e.to_string())?;
     copy(&cover, &dir.join("out/kit/lineup.png"))?;
     Ok(format!("landed the {kit} kit ({} pieces) in {}: components, lineup.tsx, cover.png, thumbs/, kit.json", items.len(), dest.display()))

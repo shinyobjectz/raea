@@ -5,7 +5,8 @@
 //! It also lists what in the project isn't connected to raea's project system (docs/projects.feature PJ8, registry.rs):
 //! `--fix` registers a default export, as a commit. A brief that still names its goal `make:` (the field `goal:`
 //! replaced) is refused whole by this raea; `--fix` renames the field, and a goal still written `goal({ goal, rules })`
-//! as `rules({ aim, rules })`.
+//! as `rules({ aim, rules })`. A brief that imports from "raea/goal", raea/brief's old name (an alias for one release),
+//! is said, and `--fix` imports from "raea/brief".
 use super::*;
 use crate::workspace::{get, git, include, new_id, set};
 
@@ -27,6 +28,8 @@ enum Fix {
     Rename(PathBuf, usize),
     /// a brief.ts whose goal is still written `goal({ goal, rules })`, rewritten `rules({ aim, rules })` (`aimed`)
     Aim(PathBuf),
+    /// a brief.ts that imports from "raea/goal", importing from "raea/brief"
+    Import(PathBuf),
     /// a project file connected to raea's project system (PJ8)
     Registry(crate::registry::Fix),
 }
@@ -87,6 +90,13 @@ fn rename_make(file: &Path, at: usize) -> R<()> {
         return Err(format!("{}: line {} no longer opens `make:`", file.display(), at + 1));
     }
     std::fs::write(file, renamed).map_err(|e| format!("{}: {e}", file.display()))
+}
+
+/// A brief.ts that imports from "raea/goal": its presets are raea/brief's, and the old name goes after one release.
+fn briefs_from_goal(base: &Path, out: &mut Vec<Finding>) {
+    let f = base.join("brief.ts");
+    let Some(at) = std::fs::read_to_string(&f).ok().and_then(|t| t.lines().position(|l| l.contains("\"raea/goal\""))) else { return };
+    out.push(Finding { says: format!("{}:{}: imports from \"raea/goal\", raea/brief's old name, which goes after this release; --fix imports from \"raea/brief\"", f.display(), at + 1), fix: Fix::Import(f) });
 }
 
 /// Where the word `w` stands alone in `s` (no letter, digit, `_` or `$` on either side).
@@ -165,6 +175,7 @@ pub fn findings(from: &Path, skills: &[(&str, PathBuf)], version: &str) -> Vec<F
     let base = project.clone().or_else(|| ws.clone()).unwrap_or_else(|| from.to_path_buf());
     briefs_with_make(&base, &mut out);
     briefs_with_old_goal(&base, &mut out);
+    briefs_from_goal(&base, &mut out);
     if let Some(ws) = &ws {
         let name = ws.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
         let keys = [("workspace.id", new_id("ws")), ("workspace.name", name), ("workspace.layout", "monorepo".to_string())];
@@ -253,6 +264,10 @@ pub fn doctor(args: &[String], skills: &[(&str, PathBuf)], version: &str, reinst
             (Fix::Aim(file), true) => {
                 touched.push(file.clone());
                 rename_aim(file).map(|_| true)
+            }
+            (Fix::Import(file), true) => {
+                touched.push(file.clone());
+                std::fs::read_to_string(file).and_then(|t| std::fs::write(file, t.replace("\"raea/goal\"", "\"raea/brief\""))).map(|_| true).map_err(|e| format!("{}: {e}", file.display()))
             }
             (Fix::Registry(r), true) => {
                 let crate::registry::Fix::Register { file, .. } = r;

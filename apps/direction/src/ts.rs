@@ -1,4 +1,4 @@
-//! A project's own checks in TypeScript (sdk/raea/src/check.ts, DR4): each file's declaration read first (its id,
+//! A project's own checks in TypeScript (sdk/check/src/check.ts, DR4): each file's declaration read first (its id,
 //! line, what it needs and where it runs), then one run of every planned check over the worlds it ranges over, in the
 //! engine's V8 with nothing drawn. raea/check's `runChecks` runs them; what they found comes back as Findings.
 

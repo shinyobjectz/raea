@@ -1,6 +1,6 @@
-// raea's packs by name (contract.ts PACKS says what each holds a job to).
+// raea's packs by name (raea/brief's PACKS says what each holds a job to).
 import type { Check } from "raea/check"
-import type { PackName } from "../contract.ts"
+import type { PackName } from "raea/brief"
 import captions from "./captions.ts"
 import { countPack, ctaPack, neverPack, openPack, quotesPack, sayOncePack, sayPack, shapePack } from "./cut.ts"
 import { floorPack } from "./floor.ts"

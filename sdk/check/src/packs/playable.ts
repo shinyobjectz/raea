@@ -6,7 +6,7 @@ import { existsSync, readFileSync, statSync } from "node:fs"
 import path from "node:path"
 import { check, found } from "raea/check"
 import type { PlayableGoal } from "raea/brief.gen"
-import type { Contract } from "../contract.ts"
+import type { Contract } from "raea/brief"
 import type { Job } from "../facts.ts"
 
 export const NETWORKS = ["applovin", "unity", "google", "meta", "moloco", "mintegral", "tiktok", "liftoff"] as const

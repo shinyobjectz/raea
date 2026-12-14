@@ -35,7 +35,7 @@ Feature: Plans: a project's plan, the brief's `plan`, kept by its agents
   # 11-29: plan.ts (MK40). sdk/task: literal.ts (the reader and printer), doc.ts, from-org.ts; org.ts deleted; 38 bun
   # tests. raea-feed #128 (host/plan.ts moves a plan.org once), raea-platform #135 (each agent's plan, the /plan.ts API).
   # 11-29, later (MK43-MK44): the plan is the brief's `plan`, read from the brief's run and written back where each
-  # task is written (sdk/task source.ts; sdk/goal tasks.ts, `raea goal tasks --json | --apply | --put`); raea PR #269.
+  # task is written (sdk/task source.ts; sdk/check tasks.ts, `raea goal tasks --json | --apply | --put`); raea PR #269.
   # raea-feed #128: the host reads, edits and puts the plan through `raea goal tasks` (vitest 1778, plan 7 of 7 on the
   # built raea). raea-platform #135: each agent's plan is its value's JSON in its SQLite row, no file;
   # GET|PUT /v1/agents/:id/plan (bun 677).

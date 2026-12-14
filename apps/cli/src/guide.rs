@@ -5,7 +5,7 @@ use super::*;
 /// ships), the guides' one copy. NAME is `craft` (the floor), `router`, or a guide's path without .md, found in craft/,
 /// craft/modes/, craft/verbs/, motion/, then the skill itself, where `bevy/` names its 3d/ folder: `critique`, `pitch`,
 /// `quieter`, `music`, `motion/music`, `bevy`, `bevy/games`, `story/router`. A name ending .ts or .tsx is a worked
-/// file's own text instead (sdk/goal/examples: `checks/rides.ts`, `match-cuts/chain.ts`).
+/// file's own text instead (sdk/check/examples: `checks/rides.ts`, `match-cuts/chain.ts`).
 /// apps/cli/conformance/surface.test.ts checks every name the agent's context gives against this rule.
 pub fn guide(name: Option<&str>) -> R<String> {
     let skill = raea_io_home::home().join("skills/raea");
@@ -30,10 +30,10 @@ pub fn guide(name: Option<&str>) -> R<String> {
         let p = raea_io_home::home().join("docs/sdk-coverage.md");
         return std::fs::read_to_string(&p).map_err(|e| format!("{}: {e}", p.display()));
     }
-    // a worked check or a file of the match-cuts kit (sdk/goal/examples, shipped with the SDK): printed as it is, for a
+    // a worked check or a file of the match-cuts kit (sdk/check/examples, shipped with the SDK): printed as it is, for a
     // project to save under its checks/ and change there
     if n.ends_with(".ts") || n.ends_with(".tsx") {
-        let p = raea_io_home::home().join("sdk/goal/examples").join(n);
+        let p = raea_io_home::home().join("sdk/check/examples").join(n);
         if n.split('/').any(|p| matches!(p, "" | "." | "..")) || !p.is_file() {
             return Err(format!("no worked file named {n:?} in {}: checks/NAME.ts, or match-cuts/chain.ts, plan.ts, thirds.ts and board.tsx", p.parent().and_then(|d| d.parent()).unwrap_or(&p).display()));
         }

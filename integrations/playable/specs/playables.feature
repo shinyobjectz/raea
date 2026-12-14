@@ -324,7 +324,7 @@ Feature: raea games as playable ads, exported for every ad network from the TSX 
       And raea goal's playable pack reads that manifest at publish and done: every page under the 5 MB cap, the
         compositions in the orientations asked for (both unless the brief names one), every network written, and the
         game unchanged since its export
-      # Status 12-03: built (engine/core/facts/src/brief playable.rs, sdk/goal packs/playable.ts, `raea playable --name`, the manifest).
+      # Status 12-03: built (engine/core/facts/src/brief playable.rs, sdk/check packs/playable.ts, `raea playable --name`, the manifest).
       #   The generated declarations split in two to stay under 500 lines a file: brief.gen.ts re-exports
       #   brief-goal.gen.ts. raea cloud's Ideate and brief form write `playable({ playable: {...} })` (raea-platform).
 

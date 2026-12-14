@@ -29,7 +29,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSy
 import path from "node:path"
 import { pathToFileURL } from "node:url"
 import { type Check, type Finding, findingId, type Moment, MOMENTS, readFinding, runOnce, type Threw } from "raea/check"
-import { type Contract, type Goals, goalsOf, momentsOf, nameOf, packsOf, unknownPacks } from "./contract.ts"
+import { type Contract, type Goals, goalsOf, momentsOf, nameOf, packsOf, unknownPacks } from "raea/brief"
 import { fileFacts, type FileFacts, type Job, kindOf, runIn } from "./facts.ts"
 import * as media from "./media.ts"
 import { loadProject, type Project } from "./project.ts"

@@ -1,5 +1,5 @@
 //! `raea check-source ID ARGS... [-o OUT.json]`: one of `raea check`'s Rust sources, run by its one orchestrator
-//! (sdk/goal/src/run.ts) and never the other way round, so no source runs the check it is part of. A source prints its
+//! (sdk/check/src/run.ts) and never the other way round, so no source runs the check it is part of. A source prints its
 //! lines, writes its report to -o as JSON, and exits 1 when it found an error, 2 when it couldn't run (said after
 //! REFUSED, with its usage when it was called wrong).
 

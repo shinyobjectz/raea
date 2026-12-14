@@ -429,7 +429,7 @@ export function plainFinding(msg) {
 const WORD_LINE = /^\s*(?:\d{1,4}\s+)?(\d{1,4}\.\d{1,3})\s*-\s*(\d{1,4}\.\d{1,3})\s*(?:\([^)]*\))?\s*(?:len=\s*\d+)?\s*[:|]?\s+(\S.{0,80}?)\s*$/
 const WORD_DICT = /['"]text['"]\s*:\s*(['"])((?:(?!\1).){1,40})\1\s*,\s*['"]start_ms['"]\s*:\s*(\d+)\s*,\s*['"]end_ms['"]\s*:\s*(\d+)/
 const FINDING = /^(ERROR|WARN(?:ING)?|FAIL)\s+(\S+?)\/(\S+)\s+(\S+)\s+(\d+(?:\.\d+)?)(?:\s*-\s*(\d+(?:\.\d+)?))?\s*s\s+(.+)$/
-// "PASSED  raea check --at ..." (sdk/goal run.ts); "goal check" is how a raea before the one check (12-05) said it, in runs kept from then
+// "PASSED  raea check --at ..." (sdk/check run.ts); "goal check" is how a raea before the one check (12-05) said it, in runs kept from then
 const SUMMARY = /(PASSED|FAILED)\s+(?:raea|goal) check[^:\n]*:\s*(?:(\d+)\s+files?,\s*)?(\d+)\s+checks?,\s*(\d+)\s+errors?,\s*(\d+)\s+warnings?/
 
 /**

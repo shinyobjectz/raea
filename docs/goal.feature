@@ -360,7 +360,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
 
     @needs:MK29
     Scenario: MK30. One rule type: `check()`, over frames, a story, a delivered file or the job
-      Given raea/check's `check(meta, run, after?)` (sdk/raea/src/check.ts)
+      Given raea/check's `check(meta, run, after?)` (sdk/check/src/check.ts)
       Then `over` takes "file" and "job" beside "frames", "story" and "both": a job check runs once on the job (its
         contract, its folder, its deliverables, every file it made); a file check runs once on a delivered file with what
         is known of it (`FileFacts`: its path, kind, size and length from its own boxes, its render's manifest, its
@@ -373,7 +373,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
         says why, as a "render" need does now
       And every finding carries `fix` where one is known: "move the out point to 3.45 s", "set its gainDb to 15.0",
         "move it to left 43 px, top 1402 px (73% down)"
-      And sdk/goal/test/contract.test.ts holds it: a project's own job check, imported into brief.ts, runs at its moments
+      And sdk/check/test/contract.test.ts holds it: a project's own job check, imported into brief.ts, runs at its moments
 
     @needs:MK30
     Scenario: MK31. One contract: `goal()`, its presets and its packs
@@ -385,20 +385,20 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
         surprise off; a rules goal has deliverables and stills on, and run and says wherever a goal has rules of
         those; a scene, kit or shot has deliverables, record, notes and stills on; a project with no `goal` is
         held to the floor: frames, floor, seen and stills
-      And the presets are raea/goal's (sdk/goal, `@raea/goal`), and raea/brief hands them on, so a brief imports one
-        module
+      And the presets are raea/brief's (sdk/raea/src/brief.ts), so a brief imports one module; their old import
+        name is an alias of raea/brief for one release (B116), and `raea doctor --fix` rewrites a brief that still imports it
       And `checks` adds the project's own: `checks: [clearOfButtons]`, each a `check()` imported into brief.ts
       And the person's and the workspace's taste lines and a person's signed asks (raea notes) are rules of the same
         contract, read where they're kept, never copied into brief.ts
       And brief.ts is read by importing it (its checks are functions); `raea spec` stays the reader of its data, which
         Rust still checks against engine/core/facts/src/brief (`doctor`)
-      And sdk/goal/test/contract.test.ts holds the defaults and the switches
+      And sdk/check/test/contract.test.ts holds the defaults and the switches
 
     @needs:MK31
     Scenario: MK32. One runner: `raea check`
       Given a project folder, with or without brief.ts
       When `raea check [FILE...] [--at edit|render|publish|done] [--json] [--only ID,...]` runs
-      Then raea runs sdk/goal/src/run.ts on its own engine with Node's core (raea_native::js::run_node, which resolves
+      Then raea runs sdk/check/src/run.ts on its own engine with Node's core (raea_native::js::run_node, which resolves
         raea/* and @raea/* from sdk/tsconfig.base.json), the same file a box can run with node: it imports brief.ts,
         picks the rules whose `at` has the moment, runs them over the files the moment names (the files given; at
         publish and done, every deliverable and every video or still made under out/), and prints each finding with
@@ -410,7 +410,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
       And it exits 1 on an error and 2 when it couldn't run (no engine, a brief that doesn't load)
       And a check whose need this machine can't meet (no scene reader on a Mac without the farm) waits, says why in
         the report, and holds nothing
-      And sdk/goal/test (cut, goal, make, sound, words, frames, place) holds it, 20 tests
+      And sdk/check/test (cut, goal, make, sound, words, frames, place) holds it, 20 tests
 
     @needs:MK32
     Scenario: MK33. Edit: the hook after a save
@@ -455,7 +455,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
     @needs:MK30 @history
     Scenario: MK37. The box's checks are packs: words, sound, frames, place
       Given sdk/cloud/server's words.ts compare, sound.ts, frames.ts and place.ts (raea #267)
-      Then they are packs in sdk/goal/src/packs/, with their tests (made-up takes; scene reads of three interview
+      Then they are packs in sdk/check/src/packs/, with their tests (made-up takes; scene reads of three interview
         frames, boxes only), and the box keeps only `raea words FILE`, which the runner hears through, and the farm's
         service the runner calls for a need (POST /v1/scene; through fetch under node, through curl on raea's engine)
       And `raea frames place TAKE` is `raea make place TAKE`, and `raea words FILE` (a transcript, not a check) stays
@@ -540,7 +540,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
         check at every moment, a warning at edit and render, an error at publish and done: script, story, check, parts,
         task, composition and component files alike, none an outlier
       And a brief that throws is said with its file and line, and nothing is edited while it does
-      And sdk/goal/test/tasks.test.ts holds it: a composition named in the goal and the component it imports pass; a
+      And sdk/check/test/tasks.test.ts holds it: a composition named in the goal and the component it imports pass; a
         test composition nothing names is said; an import in a comment imports nothing
 
     @needs:MK43
@@ -553,10 +553,10 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
       And a task made by code (a .map, a spread, a variable) is refused, naming its file and line; nothing is written
       And a project with no plan gets plan.ts, and brief.ts imports it and gives it to the brief as `plan`
       And the raea app's feed host, an agent's plan tools and raea cloud's box all run `raea goal tasks`: one path
-      And sdk/task/test/source.test.ts and sdk/goal/test/tasks.test.ts hold it
+      And sdk/task/test/source.test.ts and sdk/check/test/tasks.test.ts hold it
 
     Scenario: MK45. `raea goal` is the loop, `raea make` the asset tools, the instruments top-level
-      Then `raea check` and `raea goal tasks|next` are the loop: plan, run, check, done (sdk/goal, `raea/goal`;
+      Then `raea check` and `raea goal tasks|next` are the loop: plan, run, check, done (sdk/check, `@raea/check`;
         brief.ts's `goal`)
       And `raea make` is making a finished asset: `make clothes`, `make motion`, `make solid`, `make wear`, `make splat`,
         `make physics`, `make bake`, `make sao`, `make tokensynth`, `make sounds`, `make component`, and a scene, kit
@@ -581,7 +581,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
         as its `goal`, and each stop is held to the goals of the steps it shows (raea-platform steps.ts workflowModule,
         goal-checks.ts stepGoalChecks)
       And engine/core/facts/src/brief's doctor says a name given twice and an `after` naming no goal
-      And engine/core/facts/src/brief tests and sdk/goal/test/contract.test.ts hold it
+      And engine/core/facts/src/brief tests and sdk/check/test/contract.test.ts hold it
 
     @done
     Scenario: MK47. No rule a project registers runs inside an agent's loop
@@ -616,8 +616,8 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
     @done
     Scenario: MK50. No pack measures a cut against the agent's own plan
       Given a brief.ts that names the montage pack (`packs: { montage: true }`)
-      Then the pack is skipped and the check's doctor says it's gone and why (sdk/goal run.ts GONE_PACKS), never a crash
-      And sdk/goal/test/contract.test.ts holds it
+      Then the pack is skipped and the check's doctor says it's gone and why (sdk/check run.ts GONE_PACKS), never a crash
+      And sdk/check/test/contract.test.ts holds it
 
     @done
     Scenario: MK51. Eye trace, screen direction and tone are the editor's, in Murch's order

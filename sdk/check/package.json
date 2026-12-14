@@ -1,0 +1,17 @@
+{
+  "name": "@raea/check",
+  "license": "FSL-1.1-ALv2",
+  "private": true,
+  "version": "0.1.0",
+  "description": "raea check (docs/check.feature, docs/goal.feature): the check's author API (raea/check: check(), found(), a check as a system over the world), raea's rule packs as such checks, the runner that holds each goal of brief.ts (raea/brief's presets) at four moments (edit, render, publish, done), and `raea goal tasks`, the brief's plan read and written back. Runs on raea's own engine with Node's core, and under node on a box.",
+  "type": "module",
+  "main": "src/check.ts",
+  "exports": {
+    ".": "./src/check.ts",
+    "./run": "./src/run.ts",
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "test": "bun test test"
+  }
+}

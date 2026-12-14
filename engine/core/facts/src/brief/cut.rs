@@ -2,7 +2,7 @@
 //! before anything is planned or cut. A brief read as context gets lost (11-25, Shane, on the agency's street interview
 //! ads: "you need to make the process of ingesting the brief more direct, or else it's just context that gets lost. It
 //! needs to be written as a brief typescript rule that is then enforced"). Every rule quotes the brief line it came
-//! from (`from`), and raea/goal's quotes pack (sdk/goal) finds each quote in the brief's text, so a rule can't be
+//! from (`from`), and raea check's quotes pack (sdk/check) finds each quote in the brief's text, so a rule can't be
 //! invented and a brief line can't drift; then it holds every delivered file to the rules, from what's on disk.
 
 use serde::{Deserialize, Serialize};
@@ -162,7 +162,7 @@ pub fn deliverables(c: &Cut) -> Vec<String> {
     c.cuts.iter().flat_map(|p| formats(c, p).iter().map(move |f| file(p, f))).collect()
 }
 
-/// Every `from` in the contract, with what it backs: what doctor holds to have a quote (raea/goal's quotes pack finds
+/// Every `from` in the contract, with what it backs: what doctor holds to have a quote (raea check's quotes pack finds
 /// each in the brief's text).
 pub fn quotes(c: &Cut) -> Vec<(String, &str)> {
     let mut q: Vec<(String, &str)> = Vec::new();

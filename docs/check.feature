@@ -60,7 +60,7 @@ Feature: one check (12-04, Shane: "fix how every agent checks its work ... all t
 
   Scenario: CK7 one orchestrator, its sources, one record
     Given `raea check` on any target
-    Then sdk/goal's run.ts runs it, and each of raea's Rust parts runs as a source through `raea check-source ID`, which
+    Then sdk/check's run.ts runs it, and each of raea's Rust parts runs as a source through `raea check-source ID`, which
       never runs the check it is part of
     And what the check found is kept in the project's record through `raea check-source record`, beside the renders':
       the folder with .raea/project, else the one with brief.ts, and the check says where (or that none is kept)

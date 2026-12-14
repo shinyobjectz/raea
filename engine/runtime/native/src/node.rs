@@ -46,7 +46,7 @@ pub fn resolve_file(spec: &str, dir: &Path, esm: bool) -> Result<PathBuf, String
         }
         d = here.parent();
     }
-    // raea's own SDK names (`raea/check`, `raea/goal`, `@raea/task`), as tsc and the bundlers read them: sdk/tsconfig.base.json's
+    // raea's own SDK names (`raea/check`, `raea/brief`, `@raea/task`), as tsc and the bundlers read them: sdk/tsconfig.base.json's
     // paths, in raea's tree. A project's brief.ts imports these, and `raea check` loads it here (MK32)
     if name == "raea" || name.starts_with("@raea/") {
         if let Some(f) = raea_io_home::sdk::resolve(&raea_io_home::home().join("sdk"), raw) {

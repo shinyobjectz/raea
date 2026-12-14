@@ -33,7 +33,7 @@ behind; 18-23 run v0.1.17-b4f40a923e, 68 behind. The farm reports only its relea
 ## Test suites that run on nothing
 
 raea-feed's 291 test files, raea-api's 70, most sdk/* suites in raea, sdk/raea conformance, L2 (by hand, last
-11-22). sdk/goal's tests (the check's own) and zoo/check.sh joined tools/gate.sh in this baseline.
+11-22). sdk/check's tests (the check's own) and zoo/check.sh joined tools/gate.sh in this baseline.
 
 ## Co-change (raea, last 1,000 commits, modules that change together 4 or more times)
 

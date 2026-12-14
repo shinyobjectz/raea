@@ -3,7 +3,7 @@
 //! workspace's and the project's); each is one of raea's named checks (systems.rs) or a project's TS check (ts.rs), and
 //! where it was written changes nothing about how it runs. The notes' asks run the same way, as the notes source
 //! (notes/source.rs, through run()). A check that needs a render runs on the
-//! composition's newest render; with none, it waits, and says what for. sdk/goal's run.ts runs this source, then the
+//! composition's newest render; with none, it waits, and says what for. sdk/check's run.ts runs this source, then the
 //! newest render's file sources (the floor, the render's end checks), and keeps what they found in the record.
 
 use std::path::{Path, PathBuf};
@@ -145,7 +145,7 @@ struct Checked {
     shots: Vec<(String, i64, Option<i64>)>,
     fps: f64,
     /// the floor's rules a taste line held on the newest render at its own value (each the floor's rule and the render),
-    /// which raea check's floor default gives way to there (sdk/goal world.ts heldOver)
+    /// which raea check's floor default gives way to there (sdk/check world.ts heldOver)
     held: Vec<(&'static str, String)>,
     /// whether any frame holds 3D, known when every frame was read (the scene source needn't step it again to say no)
     three_d: Option<bool>,
@@ -369,7 +369,7 @@ pub fn source(args: &[String], host: &Host) -> R<raea_app_check::source::Ran> {
     let mut lines: Vec<String> = unread.iter().map(Finding::line).collect();
     let (mut found, mut files, mut waits, mut renders, mut held) = (unread, Vec::new(), Vec::new(), Vec::new(), Vec::new());
     // whether the compositions hold 3D, when every frame of each was read: raea check passes the scene source over a
-    // false rather than step the frames again (sdk/goal world.ts sceneOf); null when it doesn't know
+    // false rather than step the frames again (sdk/check world.ts sceneOf); null when it doesn't know
     let mut three_d = Some(false);
     if target.to_string_lossy().ends_with(".story.ts") {
         three_d = None;

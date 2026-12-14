@@ -21,7 +21,7 @@ test("the project's parts in words; the agent's scratch and raea's own files are
   expect(partOf(`${W}/brief.ts`)).toMatchObject({ label: "The brief", group: "brief" })
   expect(partOf(`${W}/media/refs/Brackenvole_Angle1_Video2.mp4`)).toMatchObject({ label: "Angle 1 · Video 2", group: "footage" })
   expect(partOf("/home/sprite/.agent-homes/driftquarrel/gemini/.gemini/antigravity-acp/brain/x/scratch/build_cuts.py")).toBeNull()
-  expect(partOf("/opt/raea/share/raea/sdk/goal/src/packs/place.ts")).toBeNull()
+  expect(partOf("/opt/raea/share/raea/sdk/check/src/packs/place.ts")).toBeNull()
   expect(partOf(`${W}/previews/fb_test/c5/f158.jpg`)).toBeNull()
 })
 

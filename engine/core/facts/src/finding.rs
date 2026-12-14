@@ -329,7 +329,7 @@ mod tests {
         let a = Finding::new("clips", Level::Error, "4 cm in", "x").about("rider", Some("scene.tsx:12:5".into())).about("seat", None);
         let b = Finding::new("clips", Level::Error, "6 cm in", "x").about("rider", Some("scene.tsx:12:5".into())).about("seat", None).frames(40, 50);
         assert_eq!((a.id.as_str(), b.id.as_str()), ("clips#31e825", "clips#31e825"));
-        // sdk/goal/test/finding.test.ts holds raea/check's findingId to these same ids
+        // sdk/check/test/finding.test.ts holds raea/check's findingId to these same ids
         assert_eq!(id_of("loudness", Some("out/a.mp4"), &[], "too loud: \u{2212}9 LUFS"), "loudness#457cab");
     }
 

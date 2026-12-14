@@ -3,7 +3,7 @@
 import { existsSync, readdirSync, statSync } from "node:fs"
 import path from "node:path"
 import { check, found } from "raea/check"
-import type { Contract } from "../contract.ts"
+import type { Contract } from "raea/brief"
 import type { Job } from "../facts.ts"
 import { deliverables as cutFiles } from "./cut.ts"
 import { deliverables as playableFiles } from "./playable.ts"

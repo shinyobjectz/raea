@@ -6,7 +6,7 @@
 //   toSound   each word's edges moved onto its sound: a transcriber's word times run into the pauses around it
 //             (parakeet's 80 ms frames: "question?" timed 2.88-4.16 s and said 2.63-3.18 s), so a cut on them keeps
 //             dead air, and captions show a word after it's said
-//   joins     every cut point sits in quiet by the sound check's own measure (sdk/goal packs/sound.ts: 18 dB under the
+//   joins     every cut point sits in quiet by the sound check's own measure (sdk/check packs/sound.ts: 18 dB under the
 //             line's speech, or within 6 dB of a street's floor), a breath kept: ~0.06 s before a line's first sound,
 //             ~0.10 s after its last (0.18 s after a sentence's end), so the join between two lines is ~0.16-0.24 s
 //   pauses    a pause inside a line longer than 0.45 s (0.3 s in the cut's first 3 s, the hook) is cut down to a breath

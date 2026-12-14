@@ -4,7 +4,7 @@
 //! is refused, and said as an error, as it isn't measuring the ask (super::check::settle keeps what each run
 //! found). Each clip the person is to sign is cut from its composition's newest render. Where there are no notes (no
 //! project, or a project with none) it says so, its report's notes false, as the scene source says a composition has
-//! no 3D: raea check passes it over, and refuses it only when --only asked for notes (sdk/goal world.ts notesOf). What
+//! no 3D: raea check passes it over, and refuses it only when --only asked for notes (sdk/check world.ts notesOf). What
 //! a note is, and where a project's are, is this module's alone (mod.rs).
 
 use std::path::{Path, PathBuf};

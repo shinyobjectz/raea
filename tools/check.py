@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """tools/check, the repo's one check (tools/check runs this). Every gate is a task of the root moon project, kept once in
 .moon/tasks/check.yml with the files it reads, so moon runs only the gates a change touches and keeps a passing gate's
-findings in its cache. Each finding prints as raea check prints one (sdk/goal run.ts text()): severity, id, where, what.
+findings in its cache. Each finding prints as raea check prints one (sdk/check run.ts text()): severity, id, where, what.
 
   tools/check                every gate this branch touches: its changes since it left origin/main, committed or not
   tools/check --base REV     every gate the changes since REV touch (CI: a pull request's base)
@@ -28,7 +28,7 @@ RATCHET = re.compile(r"down to|lower tools/|--accept to drop|set tools/")
 FAILED_TEST = re.compile(r"^\s*(?:\(fail\)|✗|FAIL)\s+(.*)$")  # as bun prints one, and vitest ("FAIL  file > name")
 
 def finding(source, severity, what, file=None, line=None):
-    """raea check's Finding, its id as findingId (sdk/raea/src/check.ts) makes one: FNV-1a over file and what"""
+    """raea check's Finding, its id as findingId (sdk/check/src/check.ts) makes one: FNV-1a over file and what"""
     if file is None:
         file, line = next(((m[1], int(m[2]) if m[2] else None) for m in PATH.finditer(what) if (ROOT / m[1]).exists()), (None, None))
     h = 0xCBF29CE484222325

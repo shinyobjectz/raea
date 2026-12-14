@@ -13,7 +13,7 @@ Written 11-23.
   updated behind its back: shadcn's model already.
 - `--shared` puts it in the workspace's `shared/components/`, imported as `@shared/components/NAME`.
 - raea records which component drew each part, so raea/check's `named(world, part, "component:Orb")` and a note's ask
-  can name a component (sdk/goal/examples/checks/no-part.ts).
+  can name a component (sdk/check/examples/checks/no-part.ts).
 - Each registry component has its own P26 row (docs/agents.md, L1).
 - shadcn's own components already run in raea as apps on a Blitz page (`<Screen app>`, app panels:
   skills/raea/motion/apps.md).
@@ -105,7 +105,7 @@ Why each field exists:
 | screen | a 3D screen or panel showing a shadcn app, depending on `@shadcn/*` items | the app renders on the screen at its resolution |
 | behaviour | a game system driving a catalog plugin | its headless program passes (`raea run`) |
 | story-set | components that fill a story's beat roles together (a proof montage, a reveal) | each beat role filled; the set's checks |
-| check | a raea/check system with its values and cheats, as sdk/goal/examples/checks/ holds | its cheats fail it |
+| check | a raea/check system with its values and cheats, as sdk/check/examples/checks/ holds | its cheats fail it |
 
 ## Addresses and configuration
 
@@ -148,7 +148,7 @@ for a story's beats and a check can find a beat the story marks as shown with no
 
 - A component's identity is already in the world (`component:NAME`), so a check written for a kind of component (no
   orbs, steam rises from the kettle) works on every piece that uses it.
-- An item's checks are raea/check systems in `checks/`, the way sdk/goal/examples/checks/ are written: values, and the
+- An item's checks are raea/check systems in `checks/`, the way sdk/check/examples/checks/ are written: values, and the
   cheats each check fails.
 - `raea make component check NAME` renders the fixture, runs the item's checks, and compares the stills to `meta.raea.stills`
   (SSIM, as P26 does). It's the gate for publishing to `@raea`, and what a consumer runs after adapting a component.

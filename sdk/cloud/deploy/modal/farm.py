@@ -1083,7 +1083,7 @@ def floor_here(args, work, log):
     """A cut's floor (`raea check-source floor CUT --manifest M`: its clipped text, contrast, freezes, flashing, loudness, blotching)
     measured on the farm beside the job's end rather than in it: the cut and its manifest copied aside on the volume,
     floor_run spawned on them, and its call named beside the cut (CUT-stem.floor-call), which comes back to the box with
-    the job's files. The box's check fetches the findings (GET /v1/floor/CALL, sdk/goal packs/floor.ts floorAhead) while
+    the job's files. The box's check fetches the findings (GET /v1/floor/CALL, sdk/check packs/floor.ts floorAhead) while
     it hears and sees the cut, and measures them itself when that fails. 12-08: measured on the box it was most of a
     cut's check (94-132 s with six at once, round 77); measured in the job (#456) it held each job 84-90 s on a
     coordinator before the box had its cut (round 78's client B), as long as it saved"""

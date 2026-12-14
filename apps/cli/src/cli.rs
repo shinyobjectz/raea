@@ -221,7 +221,7 @@ pub fn run(args: &[String]) -> R<String> {
     // `hook [AGENT]`: every agent harness's tool hooks (A5d): raea show over Preview, the one check as a turn ends
     if args[0] == "hook" { return tools::agent_hooks::hook::hook(&args[1..]); }
     if args[0] == "check" { return goal_ts(&[&["goal".to_string()], args].concat()); }
-    // `check-source ID ...`: one of raea check's Rust sources, run by its orchestrator (sdk/goal/src/run.ts), unlisted
+    // `check-source ID ...`: one of raea check's Rust sources, run by its orchestrator (sdk/check/src/run.ts), unlisted
     if args[0] == "check-source" { std::process::exit(raea_app_check::source::cli(&args[1..], SOURCES)); }
     if args[0] == "notes" { std::process::exit(raea_app_direction::notes::cli(&args[1..], spec::spec_json)); } // a person's notes as files, restated as asks, each checked by raea check's notes source (DR5, DR6)
     if args[0] == "index" { std::process::exit(raea_sys_index::cli::cli(&args[1..])); } // every picture on a folder or a drive searchable by words (docs/index.feature IX13)
@@ -283,7 +283,7 @@ pub fn run(args: &[String]) -> R<String> {
         Some("gen") => return raea_app_tools::generate::generate(args),
         // the agent shell's own verbs ported here (`init`, `cut`, `frame`): apps/cli's handler, run by its native.ts (shell())
         Some(v) if SHELL.contains(&v) => return shell(args),
-        // `goal check|tasks` and `make place`: the loop's runner, sdk/goal/src/run.ts (goal_ts()); `goal check` is `raea
+        // `goal check|tasks` and `make place`: the loop's runner, sdk/check/src/run.ts (goal_ts()); `goal check` is `raea
         // check`'s old name; `goal next` this binary's
         Some("goal") if args.get(1).is_some_and(|v| GOAL_TS.contains(&v.as_str())) => return goal_ts(args),
         Some("make") if args.get(1).map(String::as_str) == Some("place") => return goal_ts(&[&["goal".to_string()], &args[1..]].concat()),

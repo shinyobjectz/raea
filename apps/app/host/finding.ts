@@ -2,7 +2,7 @@
 // --json`, `raea check -o`, FILE.check.json and `raea check --json`'s report hold. raea writes one shape, v2 (raea
 // engine/core/facts finding.rs): {id, source, severity, where: {file, goal, frames, seconds, about}, what, fix,
 // evidence: {measure, by}}; a raea from before it writes the flat v1: {check, level, file, goal, seconds, about,
-// frames, says, fix, by}. A copy of raea/check's readFinding (sdk/raea/src/check.ts): v2 when `what` is a string, else
+// frames, says, fix, by}. A copy of raea/check's readFinding (sdk/check/src/check.ts): v2 when `what` is a string, else
 // v1, its check as the source (raea's ids are `${source}#hash`, the source being the check's name: "place", "orphan",
 // "clips"...). One difference: a v1 `file` is where the finding is (FILE.check.json wrote the export there), not what
 // it's about.
@@ -74,7 +74,7 @@ export function findingsOf(xs: unknown, by = ""): Finding[] {
   })
 }
 
-/** The findings of `raea check ... --json`'s report (raea sdk/goal run.ts Report: {object: "goal.check", passed,
+/** The findings of `raea check ... --json`'s report (raea sdk/check run.ts Report: {object: "goal.check", passed,
  * findings, fixed, waits, broke, ...}), each read as v2. A check that broke is a fault in the check, never a clean
  * scene, so it throws what the check said; so does anything that isn't the report. */
 export function reportFindings(report: unknown, by = "raea check"): Finding[] {

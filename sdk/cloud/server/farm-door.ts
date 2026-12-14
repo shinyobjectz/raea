@@ -7,7 +7,7 @@
 //   RAEA_CLOUD_GPU_URL    http://127.0.0.1:PORT/host/farm
 //   RAEA_CLOUD_GPU_TOKEN  a pass made as the server starts, good at that address and nowhere else
 //
-// so every reader of the two (offload.ts, words.ts, sdk/goal's scene and floor) calls as before, and the door sends
+// so every reader of the two (offload.ts, words.ts, sdk/check's scene and floor) calls as before, and the door sends
 // the call on to the farm with the farm's token:
 //
 //   ANY /host/farm/v1/...   authorization: Bearer PASS, from this machine only   ->   the farm's own answer

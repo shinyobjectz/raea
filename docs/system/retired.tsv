@@ -2,7 +2,8 @@
 #/fingerprints\b	nothing: the dashboard's Fingerprints page was deleted 12-13; a swipe graph is a Libraries page (#/swipe/ID), a client's logo and colours are on its own settings
 #\+(TODO|LINK_STATES):	plan.ts: `keywords`, `trackers`
 (--comfy-on-replicate|RAEA_COMFY_(URL|ON|TOKEN)|io/gen-comfy|\.comfy\.json)\b	nothing: ComfyUI went from raea gen and the app (cut 12-13): no comfy step, server, Replicate workflow or flow board
-(@?raea/make|sdk/make)\b	raea/goal (sdk/goal)
+(@?raea/goal|sdk/goal)\b	raea/brief (the goal presets: cut, shot, kit, scene, playable, rules, workflow) and raea check (sdk/check, @raea/check); raea/goal is raea/brief's alias for one release (sdk/tsconfig.base.json), which raea doctor --fix rewrites (engine/io/workspace/src/doctor.rs, tests.rs)	sdk/tsconfig.base.json engine/io/workspace/src/doctor.rs engine/io/workspace/src/tests.rs
+(@?raea/make|sdk/make)\b	raea/brief's goal presets, held by raea check (sdk/check)
 (@raea/asset|sdk/asset)\b	@raea/app/assets (sdk/app/src/assets.ts) and @raea/modelling/glb (sdk/modelling/src/glb.ts); raea/asset to an author
 (@raea/dev_tools|sdk/dev_tools)\b	@raea/video/views (sdk/video/src/views.tsx; raea/views to an author)
 (@raea/ml|sdk/ml)\b	@raea/app/ml (sdk/app/src/ml.ts; raea/ml to an author)
@@ -41,7 +42,7 @@
 (raea/(any-comfyui-workflow|comfy-api-nodes)|comfy_nodes)\b	nothing: the zoo's ComfyUI rows went with ComfyUI (cut 12-13); Replicate is raea/replicate-named
 (raea[-_]rune[-_](host|page|bevy)|engine/runtime/rune)\b	nothing: the native target is gone; an app runs on the web target, raea-page-host (Blitz on Bevy)
 (sdk/ui/(parity|conformance)|ui-parity|RAEA_UI_PARITY_CHROME_DIR|RAEA_SHOTS_SCRIPTS|tools/bench/wpt)\b	nothing: the UI parity suite and the UI conformance runner are gone (cut 12-13: Chrome parity of raea's own UI renderer is not a bar), the WPT reftests and their raea shots with them; layout reads are held to Chrome by tools/bench/layout-reads
-(skills/(raea/3d/blender/[a-z_]+\.py|raea/craft/(checks|match-cuts)/|(fingerprint|swipe-graph)/install\.sh)|apps/cli/src/heard\.ts)	the code's owner: integrations/blender/sdk/python/library/, sdk/goal/examples/ (raea guide NAME.ts prints one), sdk/video/src/heard.ts; a skill comes with the plugin or raea skills install
+(skills/(raea/3d/blender/[a-z_]+\.py|raea/craft/(checks|match-cuts)/|(fingerprint|swipe-graph)/install\.sh)|apps/cli/src/heard\.ts)	the code's owner: integrations/blender/sdk/python/library/, sdk/check/examples/ (raea guide NAME.ts prints one), sdk/video/src/heard.ts; a skill comes with the plugin or raea skills install
 (suggestChannel|scrubOf|scrubFor|useScrub|FeedWaiting|TileBones|MoreReading|shortDay|/host/suggest)\b	nothing: the raea app's v2 feed cards (feed/cards.tsx, WatchMedia, their scrub sheets and loading shapes) and the channel-naming route went once the dashboard drew the feed; a render's filmstrip is /host/thumbs; sdk/task's shortDay had no caller
 (tools/(l2|settle-nudge|frame-pure-3d|setup)\.sh|tools/bench/(l2-skip\.txt|p26-baseline|lightspeed|speed/run\.sh|cloud/run\.sh)|tools/(sdk-fields|bevy-defaults)([^[:alnum:]_-]|$)|docs/lightspeed\.feature|raea ci (time|energy|graphics|patches)([^[:alnum:]_-]|$))	nothing: L2, P26's baselines, lightspeed, the speed benches and the full-control tools ran in no gate (deleted 12-13); a check that matters is a moon task in .moon/tasks/check.yml
 --ask (flags|unsure)\b	nothing: score --ask is gone (readings and postmortem keep --ask N)
@@ -88,7 +89,7 @@ check( [^ `]+)? --quick\b	render, then raea check OUT.mp4 (nothing runs after a 
 craft/story/sample\.md	craft/story/write.md
 docs/(fingerprint\.(md|feature)|manual/fingerprint)\b	docs/review.feature R7 (a note's marks), docs/check.feature (the one check); the rest was deleted 12-13
 docs/skills\.feature	nothing: no spec owns raea's skills (its citations went 12-13); skills/raea/SKILL.md and tools/skills.sh say how they are built
-engine/runtime/(cut|goal)-plan	sdk/goal/src/packs/ (cut.ts, goal.ts)
+engine/runtime/(cut|goal)-plan	sdk/check/src/packs/ (cut.ts, goal.ts)
 fingerprint (serve|stop)\b	nothing: raea fingerprint, the taste heads over the index's rows, was deleted 12-13 (docs/check.feature); a person's notes are raea check's notes source
 fingerprint reembed\b	nothing: raea fingerprint, the taste heads over the index's rows, was deleted 12-13 (docs/check.feature); a person's notes are raea check's notes source
 fingerprint things\b	the render's own end checks and raea scene stage (3D is checked from the scene, not the frames)
@@ -99,7 +100,7 @@ legacy[-_ ]names?\b	retired: tools/retired.sh is the gate, docs/system/retired.t
 make-checks	goal-checks (raea cloud: the brief's goals checked at every stop)
 make: (cut|scene|kit|shot|goal)\(	goal: cut(...), rules(...) (brief.ts's `goal`)
 make\.feature	docs/goal.feature
-naming-check\.ts	raea/goal's naming pack
+naming-check\.ts	raea check's naming pack
 plan\.org	brief.ts's `plan` (raea goal tasks; docs/plan.feature, MK40, MK44); skills/raea/reference/files.md lists .raea/plan.org.was, the file the one move keeps	skills/raea/reference/files.md
 plan\.ts beside (its|the) brief	brief.ts's `plan` (raea goal tasks; MK44)
 raea (clothes|motion|solid|wear|splat|physics|bake|sao|tokensynth|sounds|component)( |`|$)	raea make clothes, motion, solid... (MK45: the asset tools are under make)
@@ -129,11 +130,11 @@ raea sound check	raea check: its sound pack
 raea transcribe\b	raea words; a raea cloud box keeps `raea transcribe` as an alias of its own `raea words`, where sdk/cloud/image/raea.sh and sdk/cloud/server/words.ts say why	sdk/cloud/image/raea.sh sdk/cloud/server/words.ts
 raea words check	raea check: its words pack holds an export to CUT.lines.txt
 raea world\b	raea check EDIT.tsx --world (a composition's frames as facts: --frames N|A-B|A,B, --find JSON, --json)
-raea-runtime-(cut|goal)-plan	sdk/goal (raea/goal)
+raea-runtime-(cut|goal)-plan	sdk/check (raea check's packs)
 raea-skills\b	skills/ in shinyobjectz/raea (the plugin: /plugin install raea --marketplace shinyobjectz/raea)
 raea/fingerprint\b	nothing: raea fingerprint, the taste heads over the index's rows, was deleted 12-13 (docs/check.feature); a person's notes are raea check's notes source
 raea[-_](app|sys)[-_]fingerprint\b	nothing: raea fingerprint, the taste heads over the index's rows, was deleted 12-13 (docs/check.feature); a person's notes are raea check's notes source
-raea[-_]brief\b	brief.ts (raea/goal's contract)
+raea[-_]brief\b	brief.ts (raea/brief)
 raea[-_]react\b	raea-runtime-react (engine/runtime/react)
 review/goal\.judge\.json	nothing: raea goal judge is gone, and a `says` rule is said, never checked (docs/check.feature CK4)
 review/make\.json	review/goal.json

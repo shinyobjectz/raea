@@ -149,6 +149,19 @@ fn doctor_fix_renames_an_old_goal_to_rules_and_aim() {
     let _ = std::fs::remove_dir_all(&d);
 }
 
+// raea/goal, raea/brief's old name for the presets, kept one release as an alias: said, and --fix imports from raea/brief
+#[test]
+fn doctor_fix_imports_the_presets_from_brief() {
+    let (d, old) = (scratch("doctor-goal"), "import { brief, cut } from \"raea/goal\";\nexport default brief({ title: \"x\", goal: cut({}) });\n");
+    std::fs::write(d.join("brief.ts"), old).unwrap();
+    let found = doctor::findings(&d, &[], "0.0.1");
+    assert!(found.len() == 1 && found[0].fixable() && found[0].says.contains("brief.ts:1: imports from \"raea/goal\""), "{:?}", found.iter().map(|f| &f.says).collect::<Vec<_>>());
+    assert!(doctor::doctor(&["--fix".into(), d.display().to_string()], &[], "0.0.1", &|_| Ok(String::new())).unwrap().starts_with("APPLIED  1 of 1 fixed"));
+    assert_eq!(std::fs::read_to_string(d.join("brief.ts")).unwrap(), old.replace("raea/goal", "raea/brief"));
+    assert!(doctor::findings(&d, &[], "0.0.1").is_empty());
+    std::fs::remove_dir_all(&d).unwrap();
+}
+
 #[test]
 fn doctor_finds_old_skills() {
     let d = scratch("doctor");

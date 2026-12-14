@@ -3,7 +3,7 @@
 import { expect, test } from "bun:test"
 import { writeFileSync } from "node:fs"
 import path from "node:path"
-import { cut, packsOf, rules } from "../src/contract.ts"
+import { cut, packsOf, rules } from "raea/brief"
 import { goalCheck } from "../src/run.ts"
 import { project } from "./project.ts"
 
@@ -24,7 +24,7 @@ test("a cut holds only the rules that catch real faults (docs/check.feature CK2)
 
 test("a project's own check runs at its moments", async () => {
   const d = project({})
-  const check = path.resolve(import.meta.dir, "../../raea/src/check.ts")
+  const check = path.resolve(import.meta.dir, "../src/check.ts")
   writeFileSync(
     path.join(d, "brief.ts"),
     `import { check, found } from ${JSON.stringify(check)}

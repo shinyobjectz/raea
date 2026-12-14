@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync,
 import { homedir, tmpdir } from "node:os";
 import { basename, dirname } from "node:path";
 import type { Heard } from "../../../sdk/video/src/heard";
-import { checked } from "../../../sdk/goal/src/points";
+import { checked } from "../../../sdk/check/src/points";
 import { levelsOf, linesIn, pace, wavSamples, type Levels, type PaceOptions, type Piece, type Trim, type Word } from "./pace";
 
 /** what timing needs of the engine: a take's path, raea's commands (text and JSON), and whether a file is sound alone */

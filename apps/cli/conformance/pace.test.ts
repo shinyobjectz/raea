@@ -3,7 +3,7 @@
 import { expect, test } from "bun:test";
 import { evenLevels, linesIn, pace, unsqueezed, type Levels } from "../src/pace";
 import { heldTo } from "../src/cutplan";
-import { checked } from "../../../sdk/goal/src/points";
+import { checked } from "../../../sdk/check/src/points";
 import { settled } from "../../../sdk/video/src/heard";
 
 /** levels at 10 ms: speech (-20 dB) inside each word, quiet (-70 dB) elsewhere, over `seconds` */

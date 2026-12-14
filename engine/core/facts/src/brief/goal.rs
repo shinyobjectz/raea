@@ -4,7 +4,7 @@
 //! belong together), a shot (stills or camera moves of a built scene), a cut (ads from footage to a client's brief), a
 //! playable (a game exported as a playable ad, playable.rs), and rules (any other work: only its own rules). Any goal can carry `rules` and an `aim`. Every object carries its real
 //! size and whether it came from the reference or was invented; every dial its value, where the value came from, and
-//! what it meant here. `raea check` (sdk/goal) holds each goal to it.
+//! what it meant here. `raea check` (sdk/check) holds each goal to it.
 
 use std::collections::BTreeMap;
 
@@ -85,7 +85,7 @@ pub struct Goal {
     #[ts(as = "Option<Vec<String>>", optional)]
     pub previews: Vec<String>,
     /// raea's packs switched by name over the kind's defaults (`{ voice: true, place: false }`): which of
-    /// raea/goal's rules hold this goal (docs/goal.feature)
+    /// raea check's rule packs hold this goal (docs/goal.feature)
     #[serde(default)]
     #[ts(as = "Option<BTreeMap<String, bool>>", optional)]
     pub packs: BTreeMap<String, bool>,

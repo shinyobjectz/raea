@@ -1,4 +1,4 @@
-id: "sdk-goal"
+id: "sdk-check"
 language: "typescript"
 layer: "library"
 tags: [sdk, brick, public]

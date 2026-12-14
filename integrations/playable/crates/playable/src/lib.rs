@@ -179,7 +179,7 @@ pub fn cli(args: &[String]) -> R<String> {
         report.push(format!("{:<10} {:<40} {:>6} KB / {} KB {}", w.network, w.file.display(), w.bytes / 1024, pages::CAP / 1024, if ok { "ok" } else { "OVER" }));
         written.push(w);
     }
-    // what was written, for raea goal's playable pack (sdk/goal packs/playable.ts) and raea cloud's review
+    // what was written, for raea goal's playable pack (sdk/check packs/playable.ts) and raea cloud's review
     let manifest = serde_json::json!({
         "name": name, "game": game.display().to_string(), "orientation": orientation, "kinds": found.kinds,
         "compositions": found.comps.iter().map(|c| serde_json::json!({"id": c.id, "width": c.width, "height": c.height, "fps": c.fps, "frames": c.frames})).collect::<Vec<_>>(),

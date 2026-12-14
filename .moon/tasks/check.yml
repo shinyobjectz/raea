@@ -49,8 +49,8 @@ tasks:
     inputs: ["sdk/story/**/*", "zoo/**/*"]
     outputs: ["target/check/story-tests.json"]
   check-tests:
-    description: "the check itself: raea check's runner and packs (sdk/goal)"
-    command: "tools/check --gate check-tests --tests -- sh -c 'cd sdk/goal && bun test test'"
+    description: "the check itself: raea check's runner and packs (sdk/check)"
+    command: "tools/check --gate check-tests --tests -- sh -c 'cd sdk/check && bun test test'"
     inputs: ["sdk/**/*", "apps/direction/**/*"]
     outputs: ["target/check/check-tests.json"]
     deps: ["sdk-packages"]

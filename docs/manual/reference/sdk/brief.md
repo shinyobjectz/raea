@@ -10,10 +10,10 @@ The specs an agent writes as data: brief, script, taste and an object's parts. A
 <!-- generated:begin by tools/manual-ref/sdk.ts from the SDK's exports and doc comments; edit outside this block -->
 
 ```ts
-import { brief, cut, goal, kit } from "raea/brief"
+import { brief, cut, DEFAULTS, goal } from "raea/brief"
 ```
 
-`raea/brief` exports 13 functions, 41 types. Source: [sdk/raea/src/brief.ts](https://github.com/shinyobjectz/raea/blob/main/sdk/raea/src/brief.ts).
+`raea/brief` exports 18 functions, 2 values, 44 types. Source: [sdk/raea/src/brief.ts](https://github.com/shinyobjectz/raea/blob/main/sdk/raea/src/brief.ts).
 
 ## Functions
 
@@ -43,12 +43,44 @@ a goal as written
 function goal(m: Contract): Contract
 ```
 
+### `goalsOf`
+
+brief.ts's `goal` (or a workflow's steps) as a list, in order
+
+```ts
+function goalsOf(g: Workflow | Goals | (Contract | Workflow)[] | null | undefined): Contract[]
+```
+
 ### `kit`
 
 a kit: a set of props that belong together, from style references
 
 ```ts
 function kit(m: Kindless): Contract
+```
+
+### `momentsOf`
+
+the moments a check runs at: its own, else done alone
+
+```ts
+function momentsOf(c: Check): Moment[]
+```
+
+### `nameOf`
+
+a goal's name: its own, else its kind's
+
+```ts
+function nameOf(c: Contract): string
+```
+
+### `packsOf`
+
+the packs that hold a goal: its kind's, its rules' (any goal with rules is held to them), then its switches
+
+```ts
+function packsOf(c: Contract | null): ("never" | "open" | "playable" | "floor" | "words" | "captions" | "voice" | "hook" | "airgaps" | "reading" | "sound" | "frames" | "place" | "naming" | "sizes" | "quotes" | "count" | "say" | "cta" | "shape" | "run" | "deliverables" | "render" | "rebuilt")[]
 ```
 
 ### `parts`
@@ -119,6 +151,14 @@ carries a check: one of six measured forms (`{ form: "text-above", value: 75 }`)
 function taste(t: Taste): Taste
 ```
 
+### `unknownPacks`
+
+what the packs that need it can't run without, said by doctor: a name `packs` gives that raea hasn't
+
+```ts
+function unknownPacks(c: Contract): string[]
+```
+
 ### `workflow`
 
 a shared workflow: its steps in order, each a goal (`after` orders them past it)
@@ -126,6 +166,23 @@ a shared workflow: its steps in order, each a goal (`after` orders them past it)
 ```ts
 function workflow(w: Workflow): Workflow
 ```
+
+## Values
+
+### `DEFAULTS`
+
+each kind's packs, on unless the brief switches them off. Only rules that catch a real fault in that kind of work,
+each run once on a deliverable after its render (12-04, Shane: "fix how every agent checks its work"; round 26's
+checks gave 183 findings on 10 cuts, about 10 of them real faults, and the agents spent their 20 minutes on the
+rest). The others stay a brief's to switch on (`packs: { voice: true }`),
+never an agent's loop: voice, reading, quotes. Nothing asks a model's opinion of the work. The montage pack is gone
+(12-06): a cut's beats are the agent's own plan, and a plan graded against itself catches no fault. The hook and
+airgaps packs hold every cut since 12-14 (Shane: a round of street-interview cuts passed with seconds of dead air
+left in, "just a rough cut"): take() makes a clip tight on its own, so what they find is a real pause left in.
+
+### `PACKS`
+
+raea's packs by name (packs/index.ts): what each holds a job to
 
 ## Types
 
@@ -157,6 +214,14 @@ type Check = { "form": "text-hold", "value": number } | { "form": "text-above", 
 
 ```ts
 type Concept = { /** * what it is ("flight feather", "toy rocking horse") */ what: string, style: string, /** * its largest extent, in metres */ size: number, /** * how close it's seen, in metres: sets how much detail up close must hold */ seenFrom: number, material?: string, use?: string, }
+```
+
+### `Contract`
+
+a goal: one of brief.ts's `goal`, with its own checks as functions (Rust reads only their declarations)
+
+```ts
+type Contract = Omit<Data, "checks"> & { checks?: CheckFn[] }
 ```
 
 ### `Count`
@@ -257,8 +322,10 @@ type GoalRule = { /** * a short name: [a-z0-9_], how status and NOTES.md name it
 
 ### `Goals`
 
+brief.ts's `goal`: one, or several in order
+
 ```ts
-type Goals = Goal | Array<Goal>
+type Goals = Contract | Contract[]
 ```
 
 ### `GoalShot`
@@ -283,6 +350,12 @@ type Level = "primary" | "secondary" | "tertiary"
 
 ```ts
 type Line = { /** * a character, or "narrator" */ who: string, says: string, /** * a screenplay's parenthetical ("quietly") */ how?: string, }
+```
+
+### `PackName`
+
+```ts
+type PackName = keyof typeof PACKS
 ```
 
 ### `Part`
@@ -374,5 +447,14 @@ type Taste = { title: string, /** * when this file is read ("Read for pitch, exp
 ```ts
 type TasteSection = { /** * "Always", "Never", "Camera" */ heading: string, rules: Array<Rule>, }
 ```
+
+### `Workflow`
+
+a shared workflow: its steps, each a goal; a brief imports it as its `goal`, or as the goals one step of it holds
+
+| Field | Type | What it is |
+| --- | --- | --- |
+| `name` (required) | `string` | what a brief's goals and the record call it |
+| `steps` (required) | `Contract[]` | its goals, in order (`after` orders one past another) |
 
 <!-- generated:end -->

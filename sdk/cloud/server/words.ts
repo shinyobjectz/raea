@@ -1,6 +1,6 @@
 // `raea words` on a raea cloud box: what a take or an export says, word by word. raea's own transcriber is parakeet-mlx
 // (Mac only), so a box had none: agents guessed `raea transcribe` and cut on guessed frames (11-25). raea check's
-// words, say, never and CTA packs hear through this on a box (sdk/goal media.ts).
+// words, say, never and CTA packs hear through this on a box (sdk/check media.ts).
 //
 //   raea words FILE [-o OUT.words.json] [--language en]
 //       FILE's sound heard on the farm (POST /v1/words: Whisper large-v3 on Groq, the only transcriber in the cloud)

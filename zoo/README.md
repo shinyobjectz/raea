@@ -76,6 +76,14 @@ private name. Text still inline where a model reads it is counted as the census 
 the ast-grep rules in `prompts/sinks/*.yml`): it can only fall, and no Census-Raise line allows a rise. A rule whose
 count reached 0 is strict (`severity: error`): any match of it fails.
 
+raea-platform's private text is a root of its own, `prompts/` at its top, in the same format: `gen_prompts.py --root
+prompts --out FILE`, run at its `raea.pin` from the zoo it links, writes its `say()` over raea's keys and its own (its
+`BUNDLE`, and raea's as `RAEA_BUNDLE`), and with `--check` holds its code to both roots and its own keys to being used.
+Its keys may say raea's; raea never names its keys, and a namespace is in one root. Its gate runs the prose census
+over its tree too (`tools/system.py prose`, copied at the pin): each rule against its own count at the base, since
+raea's strict marks are raea's counts. A text goes there only if it names a person, a client, a private service,
+pricing or strategy; anything else is raea's, here.
+
 ## Targets
 
 | target | what it is | where models live |

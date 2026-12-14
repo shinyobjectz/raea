@@ -114,6 +114,23 @@ sinks = {f"zoo/prompts/sinks/{y.name}": y.read_text() for y in (TOOLS.parent / "
 code, out = check(repo({**BASE, "a.ts": BASE["a.ts"].replace("let p = 1\n", system), **sinks}), {"b.ts": "let s = 1\n"}, "else")
 case("prose: a strict rule's match fails even when the base had it", code == 1 and "a.ts:3: ts-system-content is strict" in out, out)
 
+# another repo's tree (raea-platform's gate): raea's script and sink rules from outside it, each rule held to its own count
+raea = pathlib.Path(tempfile.mkdtemp(prefix="raea-"))
+made.append(raea)
+(raea / "tools").mkdir()
+shutil.copy(TOOLS / "system.py", raea / "tools" / "system.py")
+shutil.copytree(TOOLS.parent / "zoo/prompts/sinks", raea / "zoo/prompts/sinks")
+other = lambda d, files=None, message=None: (write(d, files or {}), message and commit(d, message),
+                                             sh(d, "python3", str(raea / "tools/system.py"), "prose"))[2]
+r = other(d := repo({**BASE, "a.ts": BASE["a.ts"].replace("let p = 1\n", system)}), {"b.ts": "let s = 1\n"}, "else")
+case("prose (another repo): a match the base had passes, raea's strict mark not read",
+     r.returncode == 0 and "ts-system-content 1" in r.stdout, r.stdout + r.stderr)
+r = other(d, {"b.ts": system}, "one more")
+case("prose (another repo): a rule's rise fails, naming where", r.returncode == 1 and "rose by 1 in ts-system-content (1 -> 2)" in r.stderr
+     and "system:   b.ts:1" in r.stderr and "a.ts" not in r.stderr, r.stdout + r.stderr)
+r = other(d, {"b.ts": "let s = 1\n", "a.ts": BASE["a.ts"]}, "none")
+case("prose (another repo): a fall passes", r.returncode == 0 and "prose 0 (1 at" in r.stdout, r.stdout + r.stderr)
+
 commit(d := repo(BASE), "nothing yet")
 code, out = check(d, W)
 case("what isn't committed yet is counted", code == 1 and "env-read rose by 1" in out, out)

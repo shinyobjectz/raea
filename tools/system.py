@@ -6,6 +6,9 @@
                                    renumbered (exit 1 each); also the census against the change's base commit (map.md)
   tools/system.sh census [--base REV]   the special-case counts by kind (agent-ergonomics' census) and the
                                    hand-written lines, here and at the base, and what each rose or fell by
+  python3 <raea>/tools/system.py prose [--base REV]   the prose census alone, for another repo's tree (raea-platform's
+                                   gate, this file and zoo/prompts/ copied from raea.pin): raea's sink rules, each
+                                   rule's count here and at the base; a rule that rose fails (exit 1)
   tools/system.sh drift            what runs against main, as each service says its commit: the farm and the boxes
                                    (raea's main), the platform's API, dashboard and site (their raea.pin against
                                    raea's main, their own commit against the platform's main), the raea app installed
@@ -75,10 +78,11 @@ KINDS = {
     "dated-comment": [(RS + TS + PY, r"(//|#).*\b(1[0-2])-(0[1-9]|[12][0-9]|3[01])\b")],
 }
 # prose: text a model reads, written inline where the prompt registry (zoo/prompts/) should name it: ast-grep's matches
-# of the sink rules in zoo/prompts/sinks/*.yml (this tree's rules, on both sides). It refuses a Census-Raise line: the
-# text goes into the registry instead. A rule whose count reached 0 is strict (`severity: error` in its yml): any match
-# of it in the work tree fails, not only a rise
-SINKS, PROSE = ROOT / "zoo" / "prompts" / "sinks", {".rs": ".rs", ".py": ".py", ".ts": ".tsx", ".tsx": ".tsx", ".js": ".tsx", ".mjs": ".tsx"}
+# of the sink rules in zoo/prompts/sinks/*.yml (the rules beside this file, raea's, on both sides). It refuses a
+# Census-Raise line: the text goes into the registry instead. A rule whose count reached 0 in raea is strict (`severity:
+# error` in its yml): any match of it in the work tree fails, not only a rise. Another repo's tree (prose_cmd) has counts
+# of its own, so there each rule is held to its own count at the base, and the marks aren't read
+SINKS, PROSE = pathlib.Path(__file__).resolve().parent.parent / "zoo" / "prompts" / "sinks", {".rs": ".rs", ".py": ".py", ".ts": ".tsx", ".tsx": ".tsx", ".js": ".tsx", ".mjs": ".tsx"}
 SKIP = re.compile(r"^tools/system\.py$|(^|/)(vendor|node_modules|target|dist|build|generated|third_party)/|\.min\.js$")
 # the code raea writes by hand: what .gitattributes marks linguist-generated (rewritten by a tool) or linguist-vendored
 # (someone else's, imported) isn't, so it's left out of every count
@@ -112,9 +116,10 @@ def hand_written(rev=None):
     return out
 
 
-def prose(files, strict=None):
-    """{path: sink rule matches} for the files given ({path: bytes}); nothing where this tree has no sink rules. Each
-    match of a strict rule is added to STRICT, when a list is given, as `path:line: rule`"""
+def prose(files, strict=None, where=None):
+    """{path: sink rule matches} for the files given ({path: bytes}); nothing where there are no sink rules. Each
+    match of a strict rule is added to STRICT, when a list is given, as `path:line: rule`; each match to WHERE, when a
+    dict is given, as WHERE[rule][path] = [line, ...]"""
     rules = sorted(SINKS.glob("*.yml"))
     if not rules:
         return {}
@@ -135,6 +140,8 @@ def prose(files, strict=None):
                 m = json.loads(line)
                 f = names[pathlib.Path(m["file"]).name]
                 hits[f] = hits.get(f, 0) + 1
+                if where is not None:
+                    where.setdefault(m["ruleId"], {}).setdefault(f, []).append(m["range"]["start"]["line"] + 1)
                 if m["severity"] == "error" and strict is not None:
                     strict.append(f"{f}:{m['range']['start']['line'] + 1}: {m['ruleId']}")
     return hits
@@ -212,6 +219,33 @@ def census_check(rev=None):
             bad = 1
     print(f"system: census against {base[:10]}: {sum(now[k] < was.get(k, 0) for k in now)} kinds fell, "
           f"{sum(now[k] > was.get(k, 0) for k in now)} rose")
+    return bad
+
+
+def prose_cmd(rev):
+    """the prose census of this tree, rule by rule, against the base: a rule's count may only fall (prose takes no
+    Census-Raise line), so one at 0 at the base fails any match"""
+    base = census_base(rev)
+    if not base:
+        print(f"system: no base to measure the prose census against ({rev or 'origin/main'} isn't here: git fetch origin)",
+              file=sys.stderr)
+        return 1
+    now, was = {}, {}
+    prose(hand_written(), where=now)
+    prose(hand_written(base), where=was)
+    n = lambda d, rule: sum(map(len, d.get(rule, {}).values()))
+    bad = 0
+    for rule in sorted(set(now) | set(was)):
+        if n(now, rule) <= n(was, rule):
+            continue
+        bad = 1
+        print(f"system: prose rose by {n(now, rule) - n(was, rule)} in {rule} ({n(was, rule)} -> {n(now, rule)}) since {base[:10]}: "
+              "name a key of the prompt registry instead (raea's zoo/README.md, \"Prompts\"); prose takes no Census-Raise line", file=sys.stderr)
+        for f, lines in sorted(now.get(rule, {}).items()):
+            if len(lines) > len(was.get(rule, {}).get(f, [])):
+                print(f"system:   {f}:{','.join(map(str, lines))}", file=sys.stderr)
+    total = lambda d: sum(n(d, r) for r in d)
+    print(f"system: prose {total(now)} ({total(was)} at {base[:10]}): " + (", ".join(f"{r} {n(now, r)}" for r in sorted(now)) or "none"))
     return bad
 
 
@@ -370,5 +404,6 @@ if __name__ == "__main__":
     arg = lambda flag: a[a.index(flag) + 1] if flag in a else None
     sys.exit({"check": lambda: check(arg("--base")),
               "census": lambda: census_cmd(arg("--base")),
+              "prose": lambda: prose_cmd(arg("--base")),
               "drift": lambda: drift(),
               "list": lambda: list_cmd(a[1] if len(a) > 1 else None)}[a[0]]())

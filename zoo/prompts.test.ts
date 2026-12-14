@@ -3,9 +3,9 @@
 // nowhere else.
 import { expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { BUNDLE, PROMPTS, say, type Key } from "./prompts.ts";
 
 test("say fills a key's vars, and Python's say gives the same words", () => {
@@ -42,4 +42,39 @@ test("each sink rule counts inline text a model reads, and not the same words el
     }
   }
   CASES.forEach(([rule, ext], i) => expect([rule, hits.get(rule)]).toEqual([rule, [`hit${i}.${ext}`]]));
+});
+
+// another repo's root (raea-platform's prompts/): written by this zoo's gen_prompts.py, linked at the repo's top as
+// sdk-links.sh links it, its say() over raea's keys and its own, and its check
+test("another repo's root: one say() over raea's keys and its own, and its check", () => {
+  const dir = mkdtempSync(join(tmpdir(), "root-"));
+  // each file's SAY( is say(: this file names only raea's keys, as zoo/check.sh --prompts reads it
+  const put = (files: Record<string, string>) => Object.entries(files).forEach(([f, t]) => (mkdirSync(dirname(join(dir, f)), { recursive: true }), writeFileSync(join(dir, f), t.replaceAll("SAY(", "say("))));
+  const run = (...a: string[]) => spawnSync(a[0], a.slice(1), { cwd: dir, encoding: "utf8" });
+  symlinkSync(import.meta.dir, join(dir, "zoo"));
+  put({
+    "prompts/README.md": "This root's keys, in raea's format.\n",
+    "prompts/site.md": "owner: src; reader: a model\n\n## hello\nHi {{name}}, from the root.\n",
+    "src/use.ts": 'import { BUNDLE, RAEA_BUNDLE, say } from "./prompts.gen.ts";\nconsole.log(JSON.stringify([SAY("site.hello", { name: "Ann" }), SAY("guard.data", { what: "the page" }), BUNDLE, RAEA_BUNDLE]));\n',
+  });
+  expect(run("git", "init", "-q").status).toBe(0);
+  const gen = (...a: string[]) => run("python3", "-B", "zoo/gen_prompts.py", "--root", "prompts", "--out", "src/prompts.gen.ts", ...a);
+  expect(gen().status).toBe(0);
+  const ok = gen("--check");
+  expect([ok.status, ok.stdout]).toEqual([0, `zoo: 1 prompt keys in prompts (and raea's ${Object.keys(PROMPTS).length}), 1 uses, each used and given its vars\n`]);
+  const said = JSON.parse(run("bun", "src/use.ts").stdout);
+  expect(said.slice(0, 2)).toEqual(["Hi Ann, from the root.", say("guard.data", { what: "the page" })]);
+  expect(said[2]).toMatch(/^[0-9a-f]{12}$/);
+  expect(said[3]).toBe(BUNDLE);
+
+  put({ "prompts/site.md": "owner: src; reader: a model\n\n## hello\nHello {{name}}, from the root.\n\n## spare\nNever said.\n" });
+  const stale = gen("--check");
+  expect([stale.status, stale.stdout.includes("src/prompts.gen.ts is out of date"), stale.stdout.includes("site.spare (prompts/site.md) is used nowhere")]).toEqual([1, true, true]);
+  put({ "src/more.ts": 'SAY("site.nope");\nSAY("site.hello", { who: "x" });\n' });
+  const named = gen("--check");
+  expect(named.stdout).toContain("src/more.ts:1: site.nope is no key of zoo/prompts or prompts");
+  expect(named.stdout).toContain("src/more.ts:2: site.hello takes ['name'], given ['who']");
+  put({ "prompts/guard.md": "owner: src; reader: a model\n\n## data\nMine.\n" });
+  const clash = gen();
+  expect([clash.status, clash.stderr.trim()]).toEqual([1, "zoo/gen_prompts.py: guard, guard.data are raea's (zoo/prompts/): a namespace is in one root"]);
 });

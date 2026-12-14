@@ -17,9 +17,20 @@ that records it names every word the registry could have given it. A function's 
     python3 zoo/gen_prompts.py   the registry's check (zoo/check.sh --prompts): every key code names exists and is given
                                  its vars; every key is used; no key's run of 9 words is in another key or in a code
                                  file (one whose first line says it was generated is exempt, as are vendored folders)
+
+Another repo's registry (raea-platform's prompts/, private) is a root of its own, in the same format, read by this file
+at the commit that repo pins (raea.pin). Its keys may say raea's; raea's never name its keys, and a namespace is in one
+root only. A root's README.md is about the root, not a namespace. The repo links this zoo at its top (sdk-links.sh), so
+OUT imports raea's keys from there: one say() over both, BUNDLE the root's hash and RAEA_BUNDLE raea's.
+
+    python3 zoo/gen_prompts.py --root DIR --out FILE           write FILE (TypeScript) from DIR's namespaces
+    python3 zoo/gen_prompts.py --root DIR --out FILE --check   fail when FILE is stale, and the registry's check over
+                                 DIR's repo: what code names is a key of either root, given its vars; every key of DIR
+                                 is used; no run of 9 words is in two keys, or in a code file and a key of DIR
 """
 import hashlib
 import json
+import os
 import re
 import subprocess
 import sys
@@ -40,28 +51,34 @@ SHINGLE = 9
 
 
 def read(zoo):
-    """{key: {key, version, text, vars, file}} in file and section order, and the bundle's hash; exits on a broken file"""
+    """raea's keys (zoo/prompts/), as read_root reads a root"""
+    return read_root(zoo / "prompts", "zoo/prompts")
+
+
+def read_root(d, label):
+    """{key: {key, version, text, vars, file}} of D's namespaces (LABEL/<ns>.md) in file and section order, and the
+    bundle's hash; exits on a broken file"""
     keys, bad = {}, []
-    for f in sorted((zoo / "prompts").glob("*.md")):
+    for f in sorted(p for p in d.glob("*.md") if p.name != "README.md"):
         head, _, rest = f.read_text().partition("\n")
         if not re.fullmatch(r"owner: \S.*; reader: \S.*", head):
-            bad.append(f"prompts/{f.name}: the first line is `owner: <the code that owns these>; reader: <who reads them>`")
+            bad.append(f"{label}/{f.name}: the first line is `owner: <the code that owns these>; reader: <who reads them>`")
         if not all(NAME.fullmatch(p) for p in f.stem.split(".")):
-            bad.append(f"prompts/{f.name}: a namespace is lower-case words joined by dots")
+            bad.append(f"{label}/{f.name}: a namespace is lower-case words joined by dots")
         parts = re.split(r"^## ([a-z0-9_.]+)[ \t]*\n", rest, flags=re.M)
         if parts[0].strip():
-            bad.append(f"prompts/{f.name}: text before the first `## key` belongs to no key")
+            bad.append(f"{label}/{f.name}: text before the first `## key` belongs to no key")
         for name, body in zip(parts[1::2], parts[2::2]):
             key, text = f"{f.stem}.{name.strip()}", body.strip("\n")
             if not all(NAME.fullmatch(p) for p in name.strip().split(".")) or key in keys:
-                bad.append(f"prompts/{f.name}: `## {name}` is a second {key}, or not lower-case words joined by dots")
+                bad.append(f"{label}/{f.name}: `## {name}` is a second {key}, or not lower-case words joined by dots")
             if not text.strip() or "{{" in VAR.sub("", text) or "}}" in VAR.sub("", text):
-                bad.append(f"prompts/{f.name}: {key} is empty, or has a {{{{ }}}} that isn't a {{{{name}}}}")
+                bad.append(f"{label}/{f.name}: {key} is empty, or has a {{{{ }}}} that isn't a {{{{name}}}}")
             names = list(dict.fromkeys(VAR.findall(text)))
             h = hashlib.sha256(text.encode()).hexdigest()[:12]
-            keys[key] = {"key": key, "version": f"{key}@{h}", "text": text, "vars": names, "file": f"zoo/prompts/{f.name}"}
+            keys[key] = {"key": key, "version": f"{key}@{h}", "text": text, "vars": names, "file": f"{label}/{f.name}"}
     if bad:
-        raise SystemExit("zoo/gen.py:\n  " + "\n  ".join(bad))
+        raise SystemExit("zoo/gen_prompts.py:\n  " + "\n  ".join(bad))
     bundle = hashlib.sha256("\n".join(sorted(k["version"] for k in keys.values())).encode()).hexdigest()[:12]
     return keys, bundle
 
@@ -77,16 +94,26 @@ def inline(text, keys, where, bad):
     return PART.sub(one, text)
 
 
-def ts(keys, bundle, typed=True):
+def ts(keys, bundle, typed=True, root=None):
+    """prompts.ts; with ROOT (head, the import of raea's prompts.ts) another repo's root's, its keys over raea's"""
     t = lambda code, js="": code if typed else js  # TypeScript, or (TYPED false) the same in plain JavaScript
-    o = [f"// {HEAD}", "// The prompt registry (zoo/README.md, \"Prompts\"): each key's version and text, and say(), which fills its {{vars}}.", "",
-         *t(["/** text a model reads, made only by say() from a registry key */",
-             'export type Prompt = string & { readonly __prompt: "zoo/prompts" };', "", "/** each key's vars */", "export type Vars = {",
-             *(f"  {json.dumps(k['key'])}: " + ("{ " + "; ".join(f"{v}: string" for v in k["vars"]) + " }" if k["vars"] else "Record<never, never>") + ";"
-               for k in keys.values()), "};", "export type Key = keyof Vars;", ""], []),
-         t("export const PROMPTS: { readonly [K in Key]: { readonly version: string; readonly text: string } } = {", "export const PROMPTS = {")]
+    vars_ = [f"  {json.dumps(k['key'])}: " + ("{ " + "; ".join(f"{v}: string" for v in k["vars"]) + " }" if k["vars"] else "Record<never, never>") + ";"
+             for k in keys.values()]
+    if root:
+        o = [f"// {root[0]}", "// This repo's prompt registry over raea's (raea's zoo/README.md, \"Prompts\"): each key's version and text, and say(), which fills its {{vars}}.", "",
+             f"import {{ BUNDLE as RAEA_BUNDLE, PROMPTS as RAEA, type Prompt, type Vars as RaeaVars }} from {json.dumps(root[1])};", "",
+             "export type { Prompt };", "/** a hash over every version of raea's keys, at raea.pin */", "export { RAEA_BUNDLE };", "",
+             "/** each key's vars: raea's, and this root's */", "export type Vars = RaeaVars & {", *vars_, "};", "export type Key = keyof Vars;", "",
+             "export const PROMPTS: { readonly [K in Key]: { readonly version: string; readonly text: string } } = {", "  ...RAEA,"]
+    else:
+        o = [f"// {HEAD}", "// The prompt registry (zoo/README.md, \"Prompts\"): each key's version and text, and say(), which fills its {{vars}}.", "",
+             *t(["/** text a model reads, made only by say() from a registry key */",
+                 'export type Prompt = string & { readonly __prompt: "zoo/prompts" };', "", "/** each key's vars */", "export type Vars = {",
+                 *vars_, "};", "export type Key = keyof Vars;", ""], []),
+             t("export const PROMPTS: { readonly [K in Key]: { readonly version: string; readonly text: string } } = {", "export const PROMPTS = {")]
     o += [f"  {json.dumps(k['key'])}: {json.dumps({'version': k['version'], 'text': k['text']}, ensure_ascii=False)}," for k in keys.values()]
-    o += ["};", "", "/** a hash over every key's version: the registry's words, in one name a run can record */",
+    o += ["};", "", "/** a hash over every key's version: the registry's words, in one name a run can record */" if not root else
+          "/** a hash over every version of this root's keys: its words, in one name a run can record (raea's are RAEA_BUNDLE) */",
           f"export const BUNDLE = {json.dumps(bundle)};", "",
           "/** KEY's text with each {{var}} filled from VARS */",
           t("export function say<K extends Key>(key: K, ...vars: keyof Vars[K] extends never ? [] : [Vars[K]]): Prompt {", "export function say(key, ...vars) {"),
@@ -227,17 +254,21 @@ def shingles(text):
     return out
 
 
-def check(zoo):
-    root, bad = zoo.parent, []
-    keys, _ = read(zoo)
-    used = dict.fromkeys(keys, 0)
+def check(zoo, own=None, top=None, label="zoo/prompts"):
+    """raea's registry over raea's code; with OWN, another root's keys (LABEL) over its repo's code at TOP, where a key
+    of either root may be said but only OWN's must be used, and raea's keys sharing words are raea's check's"""
+    raea, _ = read(zoo)
+    keys, root, bad = {**raea, **(own or {})}, top or zoo.parent, []
+    mine = keys if own is None else own
+    used = dict.fromkeys(mine, 0)
     owner, pairs = {}, {}
     for k in keys.values():
         for s in shingles(k["text"]):
             if s in owner and owner[s] != k["key"]:
                 pairs.setdefault((owner[s], k["key"]), s)
             owner.setdefault(s, k["key"])
-    bad += [f"{a} and {b} both say \"{s}...\": keep it in one key" for (a, b), s in pairs.items()]
+    bad += [f"{a} and {b} both say \"{s}...\": keep it in one key" for (a, b), s in pairs.items() if a in mine or b in mine]
+    copied = {s: k for s, k in owner.items() if k in mine}
     for f, text in code_files(root):
         line = lambda at: text.count("\n", 0, at) + 1
         found = []
@@ -249,24 +280,52 @@ def check(zoo):
             found = [(m.start(), m[2], given(text, m, f.endswith(".py"))) for m in SAY.finditer(text)]
         for at, key, names in found:
             if key not in keys:
-                bad.append(f"{f}:{line(at)}: {key} is no key of zoo/prompts")
+                bad.append(f"{f}:{line(at)}: {key} is no key of zoo/prompts" + (f" or {label}" if own is not None else ""))
                 continue
-            used[key] += 1
+            used[key] = used.get(key, 0) + (key in mine)
             if names is not None and sorted(names) != sorted(keys[key]["vars"]):
                 bad.append(f"{f}:{line(at)}: {key} takes {keys[key]['vars'] or 'no vars'}, given {names or 'none'}")
-        if owner and not f.startswith("zoo/prompts/"):
+        if copied and not f.startswith(label + "/"):
             w = words(text)
             for i in range(len(w) - SHINGLE + 1):
                 s = " ".join(w[i:i + SHINGLE])
-                if s in owner:
-                    bad.append(f"{f}: says \"{s}...\", the words of {owner[s]}: name the key instead")
+                if s in copied:
+                    bad.append(f"{f}: says \"{s}...\", the words of {copied[s]}: name the key instead")
                     break
-    bad += [f"{k} ({keys[k]['file']}) is used nowhere: delete it" for k, n in used.items() if n == 0]
+    bad += [f"{k} ({keys[k]['file']}) is used nowhere: delete it" for k, n in used.items() if n == 0 and k in mine]
     for b in bad:
         print(f"zoo: {b}")
-    print(f"zoo: {len(keys)} prompt keys, {sum(used.values())} uses" + (f", {len(bad)} problems" if bad else ", each used and given its vars"))
+    print(f"zoo: {len(mine)} prompt keys" + (f" in {label} (and raea's {len(raea)})" if own is not None else "") + f", {sum(used.values())} uses"
+          + (f", {len(bad)} problems" if bad else ", each used and given its vars"))
     return 1 if bad else 0
 
 
+def root_mode(zoo, a):
+    """--root DIR --out FILE [--check]: another repo's root (the module's head says how)"""
+    arg = lambda flag: a[a.index(flag) + 1] if flag in a and a.index(flag) + 1 < len(a) else sys.exit(f"zoo/gen_prompts.py: {flag} takes a path")
+    d, out = Path(arg("--root")).resolve(), Path(arg("--out")).resolve()
+    top = Path(git(d, "rev-parse", "--show-toplevel").strip()).resolve()
+    rel = lambda p: p.relative_to(top).as_posix()
+    if not d.is_dir():
+        sys.exit(f"zoo/gen_prompts.py: no folder {d}")
+    raea, _ = read(zoo)
+    own, bundle = read_root(d, rel(d))
+    clash = sorted({Path(k["file"]).stem for k in own.values()} & {Path(k["file"]).stem for k in raea.values()}) + sorted(own.keys() & raea.keys())
+    if clash:
+        sys.exit(f"zoo/gen_prompts.py: {', '.join(clash)} {'is' if len(clash) == 1 else 'are'} raea's (zoo/prompts/): a namespace is in one root")
+    spec = Path(os.path.relpath(top / "zoo" / "prompts", out.parent)).as_posix()
+    head = f"Generated by raea's zoo/gen_prompts.py (at raea.pin) from {rel(d)}/: don't edit, run python3 zoo/gen_prompts.py --root {rel(d)} --out {rel(out)}."
+    text = ts(own, bundle, root=(head, spec if spec.startswith(".") else "./" + spec))
+    if "--check" not in a:
+        out.write_text(text)
+        print(f"zoo/gen_prompts.py: wrote {rel(out)} ({len(own)} keys, and raea's)")
+        return 0
+    if not out.is_file() or out.read_text() != text:
+        print(f"zoo: {rel(out)} is out of date: run python3 zoo/gen_prompts.py --root {rel(d)} --out {rel(out)}")
+        return 1 | check(zoo, own, top, rel(d))
+    return check(zoo, own, top, rel(d))
+
+
 if __name__ == "__main__":
-    sys.exit(check(Path(__file__).resolve().parent))
+    here = Path(__file__).resolve().parent
+    sys.exit(root_mode(here, sys.argv[1:]) if "--root" in sys.argv[1:] else check(here))

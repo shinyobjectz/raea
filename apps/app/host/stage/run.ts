@@ -1,12 +1,10 @@
 // The live stage for a page in a webview (docs/app-tauri.md, "The live stage"). raea's own window drew a composition,
 // a game or a model's preview natively inside its page; a webview's picture is its own, so here the engine draws the
 // stage in a program of its own and the page is sent its frames:
-//
 //   POST /host/stage/call    { name: "stage.show" | "stage.seek" | ..., args }   the engine's stage.* call, answered as
 //                            the engine answers it ({ value } or { error })
 //   GET  /host/stage/frames  the stage as it is drawn, a picture after a picture (multipart/x-mixed-replace: what an
 //                            <img> shows as a moving picture in every webview), for as long as the request is open
-//
 // The program is the engine's raea-page-host with no window, on a page that is one <img data-raea-stage> filling it
 // (host/stage/page.ts): every release already ships it, so nothing of the engine changes. It is started by the first
 // stage.show, at that show's size (started again when a show asks for another size), driven through its MCP (the

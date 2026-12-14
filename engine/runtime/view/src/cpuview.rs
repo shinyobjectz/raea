@@ -340,7 +340,7 @@ impl CpuView {
                     tm.overlay += t.elapsed().as_secs_f64() * 1e3;
                     let t = Instant::now();
                     let (fw, fh) = (w as f64, h as f64);
-                    let mut slots: Vec<(Arc<Vec<u8>>, raea_core_k::Slot)> = Vec::new();
+                    let mut slots: Vec<(Arc<Vec<u8>>, raea_sys_k::Slot)> = Vec::new();
                     let mut masks: Vec<Option<String>> = Vec::new();
                     let mut used: Vec<(String, i64)> = Vec::new();
                     for (c, src, slot, at, idx, dw, dh) in need {
@@ -376,7 +376,7 @@ impl CpuView {
                 let q = |v: f64| (v * 65536.0).round() as i32;
                 slots.push((
                     planes,
-                    raea_core_k::Slot {
+                    raea_sys_k::Slot {
                         on: 1,
                         bx: x.round() as i32,
                         by: y.round() as i32,
@@ -399,19 +399,19 @@ impl CpuView {
             self.pool.retain(|k, _| used.contains(k));
             tm.decode += t.elapsed().as_secs_f64() * 1e3;
             let t = Instant::now();
-            let mut sl: Vec<raea_core_k::Slot> = (0..4).map(|s| slots.get(s).map(|x| x.1).unwrap_or_else(raea_core_k::Slot::off)).collect();
+            let mut sl: Vec<raea_sys_k::Slot> = (0..4).map(|s| slots.get(s).map(|x| x.1).unwrap_or_else(raea_sys_k::Slot::off)).collect();
             let pl: Vec<&[u8]> = (0..4).map(|s| slots.get(s).map(|x| x.0.as_slice()).unwrap_or(&dummy[..])).collect();
             // clips with a mask (a solid in space and time) show only its slice through this frame
             let mask = crate::masks::slot_masks(&masks, &mut sl, f, w, h, self.prog.frames)?;
-            let mut rgba = raea_core_k::composite_cpu_masked(&self.bg, w, h, &pl, &sl, &overlay, self.threads, mask.as_deref());
+            let mut rgba = raea_sys_k::composite_cpu_masked(&self.bg, w, h, &pl, &sl, &overlay, self.threads, mask.as_deref());
             tm.composite += t.elapsed().as_secs_f64() * 1e3;
             let t = Instant::now();
             // nv12_cpu reads a (h + 1)-row frame (its last row carries the GPU's frame tag); the tag isn't output
             rgba.extend(std::iter::repeat_n(0u32, w));
             let nv: Vec<u8> = if self.ten_bit {
-                bytemuck::cast_slice::<u32, u8>(&raea_core_k::p010_cpu(&rgba, w, h, self.threads))[..w * h * 3].to_vec()
+                bytemuck::cast_slice::<u32, u8>(&raea_sys_k::p010_cpu(&rgba, w, h, self.threads))[..w * h * 3].to_vec()
             } else {
-                bytemuck::cast_slice::<u32, u8>(&raea_core_k::nv12_cpu(&rgba, w, h, self.threads))[..w * h * 3 / 2].to_vec()
+                bytemuck::cast_slice::<u32, u8>(&raea_sys_k::nv12_cpu(&rgba, w, h, self.threads))[..w * h * 3 / 2].to_vec()
             };
             tm.nv12 += t.elapsed().as_secs_f64() * 1e3;
             let t = Instant::now();

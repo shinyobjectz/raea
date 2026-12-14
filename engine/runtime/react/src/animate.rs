@@ -1,5 +1,5 @@
 //! Declared animations sampled in Rust (raea-animate, motion's <Animate>). An element that carries `data-raea-anim`
-//! (the JSON raea_core_animate::Animation its <Animate> or <Mesh animate> sent once, at mount) becomes an `Animated`
+//! (the JSON raea_core_ease::Animation its <Animate> or <Mesh animate> sent once, at mount) becomes an `Animated`
 //! entity; each update, after React's commits are applied, every Animated element is sampled at raea's frame clock and
 //! what it sets is written where the frame is drawn from: its style keys (page elements), its data-props (3D nodes,
 //! so the scene's rows carry it), its text (a counter), on the entity's props, which the page is made from. The frame
@@ -7,7 +7,7 @@
 //! baked timeline's replay and a seek all sample the same function of the same frame. React never re-renders for it.
 
 use bevy::prelude::*;
-use raea_core_animate::animate::FrameClock;
+use raea_core_ease::animate::FrameClock;
 use serde_json::{Map, Value};
 
 use crate::{ReactKind, ReactNode, ReactProps, ReactText};
@@ -16,7 +16,7 @@ use crate::{ReactKind, ReactNode, ReactProps, ReactText};
 #[derive(Component)]
 pub struct Animated {
     src: String,
-    compiled: raea_core_animate::Compiled,
+    compiled: raea_core_ease::Compiled,
     /// React's own `display` for an element with a show window (put back when it shows)
     display: Option<Value>,
 }
@@ -80,11 +80,11 @@ pub(crate) fn sample_animations(
             Some(a) if a.src == src => (&a.compiled, a.display.clone()),
             _ => {
                 // a declaration that leaves fps to the clock (0) counts at the composition's rate
-                let parsed = serde_json::from_str::<raea_core_animate::Animation>(src).map_err(|e| e.to_string()).and_then(|mut a| {
+                let parsed = serde_json::from_str::<raea_core_ease::Animation>(src).map_err(|e| e.to_string()).and_then(|mut a| {
                     if a.fps <= 0.0 {
                         a.fps = clock.fps;
                     }
-                    raea_core_animate::compile(&a)
+                    raea_core_ease::compile(&a)
                 });
                 // React's display, as it was before a show window ever hid it
                 let display = match animated {

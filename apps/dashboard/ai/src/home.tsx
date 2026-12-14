@@ -1,4 +1,4 @@
-// What the homepage and its sheets take from the dashboard's AI kit (raea-platform docs/home.feature HM3, HM7), bundled on its own
+// What the homepage and its sheets take from the dashboard's AI kit (apps/dashboard/docs/home.feature HM3, HM7), bundled on its own
 // (build-home.ts -> vendor/ai-home/home.js) and loaded only when first needed, so the Inbox itself draws without
 // React. Styled by vendor/ai/ai.css under .ai-root, as everywhere else.
 //   pickParty(anchor, o)   who signs off or who joins the loop: a picker of each person and agent with what they're

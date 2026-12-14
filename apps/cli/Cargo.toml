@@ -87,7 +87,6 @@ raea-runtime-bevy-plugins = { path = "../../engine/runtime/bevy-plugins", option
 # raea-bevy-sdk's reflection of the plugin build's App: the type registry, a one-camera program, the animation type
 bevy = { version = "=0.20.0", default-features = false }
 raea-core-program = { path = "../../engine/core/program" }
-raea-core-animate = { path = "../../engine/core/animate" }
 
 # the plugin catalog in the macOS build: every plugin compiled in, added to an App only when
 # its project chooses it. Windows and Linux follow once their builders have built and checked it (tools/nobuild.sh catalog)

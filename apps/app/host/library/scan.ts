@@ -6,7 +6,7 @@ import path from "node:path"
 import { sha256 } from "./api.ts"
 import type { Kind } from "./index-file.ts"
 
-// Finding a source's files on this machine (raea-platform docs/libraries.feature, "Making libraries", "Watching for changes"): a
+// Finding a source's files on this machine (apps/app/docs/libraries.feature, "Making libraries", "Watching for changes"): a
 // folder is read where it is; an external drive is known by its volume UUID, so a source on it comes online on
 // whichever Mac it's plugged into, at whatever /Volumes name. Hashes are kept per source and path with the size and
 // mtime they were made from, so a rescan hashes only what changed.

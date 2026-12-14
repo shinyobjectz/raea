@@ -1,11 +1,32 @@
-//! K kernels on the GPU: compiled to WGSL (wgsl.rs) and run on a wgpu device, the shared one or their own. The CPU
-//! interpreter of the same text (raea-core-k) is the reference they match bit for bit.
+//! K on the GPU. A kernel is a few lines of a small K dialect; it runs once per element `i` of an output, every
+//! intermediate fused into one WGSL compute shader (no temporaries in memory between verbs). The same text runs on
+//! the CPU through an interpreter, and the two must agree bit for bit: everything is i32 with wrapping arithmetic,
+//! truncating division, and fixed loop orders, so there is nothing for a GPU to reorder.
+//!
+//! The dialect (K's right-to-left evaluation, no precedence: `a*b+c` is `a*(b+c)`):
+//!   name:expr          a binding (later lines see it); an output is a binding the caller names as one
+//!   + - * %            add, subtract, multiply, divide (truncating); `-x` at the start of an expression negates
+//!   !                  mod (truncating remainder)
+//!   & |                min, max (K's)
+//!   < > =              comparisons, 1 or 0
+//!   i                  the element's index
+//!   byte[b;k] word[b;k]          the k-th byte / u32 word of input buffer b
+//!   pop[x] xor[a;b] or[a;b] and[a;b] shl[a;n] shr[a;n]   bits (shr is arithmetic)
+//!   clamp[x;lo;hi] sel[c;a;b] pack[r;g;b;a]               clamp, choose, four bytes into a word
+//!   sum[k;n;expr]      +/ over k = 0..n-1 (K's over, in a fixed order)
+//!   low[k;n;expr]      &/ over k = 0..n-1: the least (i32 max over none)
+//! Lines starting with `/` are comments, as in K.
+//! Parsed and interpreted in lang.rs, the render path's kernels as plain Rust in native.rs, and on a wgpu device (the
+//! shared one or their own) as WGSL in wgsl.rs.
 
 use std::collections::HashMap;
 
-use raea_core_k::Kernel;
-
+mod lang;
+mod native;
 mod wgsl;
+
+pub use lang::*;
+pub use native::*;
 
 pub use wgsl::wgsl_tex;
 
@@ -275,8 +296,8 @@ mod tests {
         let frames = 37usize;
         let words = noise(frames * 64, 0x2545_f491_4f6c_dd1d);
         let scalars: HashMap<&str, i32> = [("n", frames as i32)].into();
-        let k = raea_core_k::parse(include_str!("../../../core/k/kernels/look_ham.k")).unwrap();
-        let cpu = raea_core_k::Cpu { buffers: [("H", &words[..])].into(), scalars: scalars.clone() };
+        let k = crate::parse(include_str!("../kernels/look_ham.k")).unwrap();
+        let cpu = crate::Cpu { buffers: [("H", &words[..])].into(), scalars: scalars.clone() };
         let want = cpu.run(&k, frames * frames, &["d"]).unwrap().remove(0);
         let c = gpu.compile(&k, &["H"], &scalars, &["d"]).unwrap();
         let got = gpu.run(&c, &[&words], frames * frames).unwrap().0.remove(0);
@@ -287,7 +308,7 @@ mod tests {
     /// striped bright video on a Windows on ARM GPU, #82), and every byte value packs as the interpreter packs it.
     #[test]
     fn shl_into_the_sign_bit_is_unsigned() {
-        let k = raea_core_k::parse("b:and[word[F;i];255]\nw:or[or[b;shl[b;8]];or[shl[b;16];shl[b;24]]]").unwrap();
+        let k = crate::parse("b:and[word[F;i];255]\nw:or[or[b;shl[b;8]];or[shl[b;16];shl[b;24]]]").unwrap();
         let src = wgsl_tex(&k, &["F"], &[], &HashMap::new(), &["w"]).unwrap();
         assert!(src.contains("bitcast<i32>(u32(k_b) << (u32((24)) & 31u))"), "{src}");
         if !Gpu::available() {
@@ -295,7 +316,7 @@ mod tests {
         }
         let gpu = Gpu::new().unwrap();
         let words: Vec<u32> = (0..256).collect();
-        let cpu = raea_core_k::Cpu { buffers: [("F", &words[..])].into(), scalars: HashMap::new() };
+        let cpu = crate::Cpu { buffers: [("F", &words[..])].into(), scalars: HashMap::new() };
         let want = cpu.run(&k, 256, &["w"]).unwrap().remove(0);
         assert_eq!(want[182], 0xb6b6_b6b6);
         let c = gpu.compile(&k, &["F"], &HashMap::new(), &["w"]).unwrap();
@@ -316,7 +337,7 @@ mod tests {
             luma("c", "2"),
             luma("d", "3")
         );
-        let k = raea_core_k::parse(&src).unwrap();
+        let k = crate::parse(&src).unwrap();
         let wgsl = wgsl_tex(&k, &["F"], &[], &HashMap::new(), &["yw", "zw"]).unwrap();
         assert!(wgsl.contains("(0) + kz, (255) + kz)") && wgsl.contains("let kz: i32 = i32(shape.n >> 31u);"), "{wgsl}");
         if !Gpu::available() {
@@ -324,7 +345,7 @@ mod tests {
         }
         let n = 65_536usize;
         let words = noise(4 * n, 0x9e37_79b9_7f4a_7c15);
-        let cpu = raea_core_k::Cpu { buffers: [("F", &words[..])].into(), scalars: HashMap::new() };
+        let cpu = crate::Cpu { buffers: [("F", &words[..])].into(), scalars: HashMap::new() };
         let want = cpu.run(&k, n, &["yw", "zw"]).unwrap();
         let gpu = Gpu::new().unwrap();
         let c = gpu.compile(&k, &["F"], &HashMap::new(), &["yw", "zw"]).unwrap();

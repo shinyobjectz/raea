@@ -5,7 +5,7 @@
 //! default the compiled plugins' crates), or each named type, with its fields, enum variants and default. The output
 //! is one typed TSX wrapper per component (a <BevyComponent> naming its type path, whose row raea-render applies through
 //! ReflectComponent::insert) and per resource, and a TypeScript type for every type their fields reach.
-//! `--types-only` writes just the TypeScript types (sdk/math/src/animate.gen.ts: `--type raea_core_animate::spec::Animation
+//! `--types-only` writes just the TypeScript types (sdk/math/src/animate.gen.ts: `--type raea_core_ease::spec::Animation
 //! --types-only`). `raea-bevy-sdk motion ARGS...` is raea with the same plugins (built with features, this binary is the
 //! plugin build: the default raea stays plugin-free).
 use std::collections::{BTreeMap, BTreeSet};
@@ -229,8 +229,8 @@ fn main() {
         }
     };
     // raea's own reflected types (the declared-animation wire format motion's <Animate> sends): `--type
-    // raea_core_animate::spec::Animation --types-only` generates sdk/math/src/animate.gen.ts from them
-    engine.world().resource::<bevy::prelude::AppTypeRegistry>().write().register::<raea_core_animate::Animation>();
+    // raea_core_ease::spec::Animation --types-only` generates sdk/math/src/animate.gen.ts from them
+    engine.world().resource::<bevy::prelude::AppTypeRegistry>().write().register::<raea_core_ease::Animation>();
     // tools/sdk-coverage's snapshot (docs/sdk-coverage.md): every registered type with a role, and every asset
     if let Some(o) = flag_all(&args, "--registry").first() {
         let reg = engine.world().resource::<bevy::prelude::AppTypeRegistry>().read();

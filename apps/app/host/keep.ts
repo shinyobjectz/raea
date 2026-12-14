@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto"
 import { createReadStream, openAsBlob, statSync } from "node:fs"
 
-// Keeping a node's renders in the person's storage (raea-platform docs/nodes.feature ND3b): a file posted to the feed is uploaded to
+// Keeping a node's renders in the person's storage (apps/app/docs/nodes.feature ND3b): a file posted to the feed is uploaded to
 // raea's storage by its SHA-256 (raea-api storage.ts: one presigned PUT, or 64 MB+ parts) and its media path is told
 // to the node's relay (POST /v1/nodes/:id/media), so the web app plays it from R2 while this machine sleeps, and big
 // media stops going through the relay. Listeners are added while the node is linked (reach.ts).

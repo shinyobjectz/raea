@@ -6,6 +6,8 @@ name: ci
 
 on:
   pull_request:
+  # the merge queue: each pull request is tested on top of main as it will land, so two green ones can't break main together
+  merge_group:
   push:
     branches: [main]
   workflow_dispatch:
@@ -14,7 +16,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.ref }}
+  group: ci-${{ github.event.pull_request.number || github.event.merge_group.head_ref || github.ref }}
   # a pull request's newer push replaces its run; main's pushes each finish (on a busy main, cancelling meant none did)
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
@@ -46,7 +48,7 @@ jobs:
           NAMES: ${{ secrets.RAEA_GUARD_NAMES }}
         run: |
           if [ -n "$NAMES" ]; then printf '%s\n' "$NAMES" > "$RUNNER_TEMP/guard-names.txt"; export RAEA_GUARD_NAMES="$RUNNER_TEMP/guard-names.txt"; fi
-          base=${{ github.event.pull_request.base.sha || github.event.before }}
+          base=${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
           git cat-file -e "$base^{commit}" 2>/dev/null || base=$(git rev-list --max-parents=0 HEAD | tail -1)
           bash tools/public-guard.sh range "$base..HEAD"
 
@@ -93,7 +95,7 @@ jobs:
         # the one list of repo-wide checks, the same one agents run: docs/system/'s register and census, the zoo, names,
         # layers, sizes, dependencies, tasks, types, SDK coverage and the check's own tests
         env:
-          BASE: ${{ github.event.pull_request.base.sha }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
         run: if [ -n "$BASE" ]; then tools/check --base "$BASE"; else tools/check --all; fi
       - name: a failed test gate's own output
         # tools/check prints each failed test's name; why it failed is in the gate's log
@@ -189,7 +191,7 @@ jobs:
           ws=$(cargo metadata --locked --no-deps --format-version 1 | jq -r '.packages[].name' | sort)
           linked=$(for k in wgpu rolldown; do cargo tree --locked --workspace -i "$k" -e normal,build,dev --prefix none --format '{p}'; done | grep -F "($PWD/" | sed 's/ v[0-9].*//' | sort -u)
           light=$(comm -23 <(echo "$ws") <(echo "$linked") | grep -vx raea-sys-mlx | sed 's/^/-p /')
-          cargo test --locked --no-fail-fast $light -p raea-runtime-plugins -p raea-runtime-live -p raea-runtime-check -p raea-io-workspace -p raea-app-tools -p raea-app-engines -p raea -p raea-app-direction
+          cargo test --locked --no-fail-fast $light -p raea-sys-k -p raea-runtime-plugins -p raea-runtime-live -p raea-runtime-check -p raea-io-workspace -p raea-app-tools -p raea-app-engines -p raea -p raea-app-direction
           cargo test --locked -p raea-bundle
       - name: Windows' and Linux's own (#169)
         # what a Windows or Linux user meets that needs a feature the step above doesn't turn on: raea's Node core under

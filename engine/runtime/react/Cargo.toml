@@ -32,7 +32,8 @@ network = ["raea-render/network", "raea-runtime-native/net"]
 [dependencies]
 # its usage, a key of the prompt registry (zoo/prompts/cli.md)
 raea-zoo-prompts = { path = "../../../zoo/prompts/rs" }
-raea-core-ease = { path = "../../core/ease" }
+# easing, and the animation substrate (a frame-pure fork of Animato): <Animate> declarations sampled from the frame clock
+raea-core-ease = { path = "../../core/ease", features = ["bevy"] }
 # the command line's flags
 raea-core-args = { path = "../../core/args" }
 # plugins' rows, and the one BRP layer (its bevy_world): shared.rs reads and writes React's values through it (B3 H4)
@@ -71,8 +72,6 @@ raea-io-media = { path = "../../io/media", default-features = false, features = 
 # raea's native calls: Manifold solids (raea_render::shape) and the scene's rows; with raea-render's native feature (the page
 # engine, media and GPU kernels it renders with), which its default features also bring but the game player's don't
 raea-render = { path = "../render", default-features = false, features = ["native"] }
-# the animation substrate (a frame-pure fork of Animato): motion's <Animate> declarations sampled from the frame clock
-raea-core-animate = { path = "../../core/animate", features = ["bevy"] }
 # Bevy plugins compiled into the engine, each behind a feature (sdk/raea/docs/bevy-plugins.md); none by default
 raea-runtime-bevy-plugins = { path = "../bevy-plugins", optional = true }
 raea-sys-bake = { path = "../../systems/bake" }

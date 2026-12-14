@@ -3,7 +3,7 @@
 / or, last, the tag texel. Coordinates are clamped so the branch not taken stays in bounds.
 / Each sample is rounded through a 4x4 Bayer threshold of its pixel (a chroma pair's, of its block's top-left pixel) in
 / place of half-up rounding, so a slow dark gradient steps every pixel instead of every band (#87): the same
-/ threshold in play and render, and in nv12_cpu (engine/core/k/src/native.rs), which stays bit-equal. Samples are clamped to the
+/ threshold in play and render, and in nv12_cpu (engine/systems/k/src/native.rs), which stays bit-equal. Samples are clamped to the
 / nominal range (luma 16..235, chroma 16..240): 220/256 overshoots 219/255, and the dither would put some white on 236.
 ny:(w*h)%4
 nuv:(w*h)%8

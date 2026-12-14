@@ -24,7 +24,7 @@
 ([Tt]he|raea's) quick[- ]check\b	raea check: nothing is checked after a save, and a render checks its own output
 (\blyria\(|\bGRADES\b|\bgradeLook\b|wgsl::ui_bind|ui_bind\.rs|ui/prompt-mark|character/tools/idol|clips/backends|garments/outfit\.py)	nothing: lyria() and fish() left raea/asset, the grade presets went with the no-predefined-looks rule, raea-sys-shader's ui_bind is wgsl::bind (rebind_in), and prompt-mark, the IDOL ONNX port, the clip search backends and outfit.py are deleted (12-13)
 (\bmake|`make`) contract	brief.ts's `goal` (cut(), rules()...: MK45)
-(\b|raea_)kgpu\b	k: raea-sys-k, the K kernels on the GPU (engine/systems/k), beside raea-core-k, their CPU reference (kgpu was its repository before the 10-14 merge)
+(\b|raea_)kgpu\b	k: raea-sys-k (engine/systems/k), the K kernels: their CPU reference and the GPU's (kgpu was its repository before the 10-14 merge)
 (`raea part|raea part (add|list))\b	raea make component (list, show, add)
 (apps/(ask|double)|engine/core/ask)\b	nothing: the ask stack is gone (docs/check.feature CK4)
 (apps/dashboard/fingerprints|skills/(fingerprint|swipe-graph)/tools/(fingerprint|fpcore))\.(js|mjs)\b	nothing: the dashboard's Fingerprints page and the skill's fingerprint file were deleted 12-13; skills/swipe-graph/tools/swipe.mjs reads an old fingerprint file's graphs

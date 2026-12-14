@@ -89,9 +89,9 @@ stray=$(git -C "$raea" grep -l '^from local_setup import' -- . ':!zoo/local/*' |
 # Outside zoo/, nothing names a vendor's host, the variable its key is read from, or a model id: code calls the zoo's
 # client (zoo/providers) and names a model by its zoo key (ids.rs, ids.ts, python/zoo_ids.py); a Hugging Face model is
 # caught by its id or by its cache folder's name (models--ORG--NAME). Read in raea's own files
-# (git ls-files); prose (Markdown, the broken register) says these to people and isn't read. code.allow names the few
-# files that must, each with why.
-skip=(':!zoo' ':!*.md' ':!docs/system/*.tsv')
+# (git ls-files); prose (Markdown, the specs, the broken register) says these to people and isn't read. code.allow names
+# the few files that must, each with why.
+skip=(':!zoo' ':!*.md' ':!*.feature' ':!docs/system/*.tsv')
 while IFS=$'\t' read -r path why; do skip+=(":!$path"); done < <(grep -v '^#' "$here/code.allow" | grep .)
 # one pass over the files (a pattern each for hosts, key variables and model ids)
 hosts=() envs=()

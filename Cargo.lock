@@ -13535,7 +13535,6 @@ dependencies = [
  "raea-capcut-export",
  "raea-character-wear",
  "raea-core-alloc",
- "raea-core-animate",
  "raea-core-args",
  "raea-core-ease",
  "raea-core-facts",
@@ -13825,22 +13824,17 @@ name = "raea-core-alloc"
 version = "0.2.0"
 
 [[package]]
-name = "raea-core-animate"
-version = "0.2.0"
-dependencies = [
- "bevy",
- "raea-core-ease",
- "serde",
- "serde_json",
-]
-
-[[package]]
 name = "raea-core-args"
 version = "0.2.0"
 
 [[package]]
 name = "raea-core-ease"
 version = "0.2.0"
+dependencies = [
+ "bevy",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "raea-core-facts"
@@ -13859,10 +13853,6 @@ version = "0.2.0"
 dependencies = [
  "wuff",
 ]
-
-[[package]]
-name = "raea-core-k"
-version = "0.2.0"
 
 [[package]]
 name = "raea-core-program"
@@ -14622,7 +14612,6 @@ version = "0.2.0"
 dependencies = [
  "bevy",
  "raea-core-alloc",
- "raea-core-animate",
  "raea-core-args",
  "raea-core-ease",
  "raea-core-scene",
@@ -14719,7 +14708,6 @@ dependencies = [
  "bevy",
  "bytemuck",
  "image",
- "raea-core-k",
  "raea-core-program",
  "raea-core-shape",
  "raea-core-wire",
@@ -14965,7 +14953,6 @@ version = "0.2.0"
 dependencies = [
  "bytemuck",
  "pollster",
- "raea-core-k",
  "raea-gpu-device",
  "serde_json",
  "wgpu",

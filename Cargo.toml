@@ -6,7 +6,6 @@ resolver = "2"
 members = [
     "engine/systems/faults",
     "engine/core/args",
-    "engine/core/animate",
     "engine/core/facts",
     "engine/core/ease",
     "engine/core/fonts",
@@ -36,7 +35,6 @@ members = [
     "zoo/prompts/rs",
     "engine/io/home",
     "engine/gpu/device",
-    "engine/core/k",
     "engine/systems/k",
     "engine/systems/mix",
     "engine/systems/mlx",

@@ -1,4 +1,4 @@
-// Zero-shot labels (raea-platform docs/libraries.feature, "Labels and tags"): phrases for what's in a shot, embedded once as queries
+// Zero-shot labels (apps/app/docs/libraries.feature, "Labels and tags"): phrases for what's in a shot, embedded once as queries
 // and matched by cosine to each segment's picture (or sound, for the sound list). They are the indexer's guesses,
 // shown as suggestions. LB1 (11-04, 25 real files, 251 segment rows) set the cuts: a right picture label scored
 // 0.66-0.76 against its segment and wrong ones 0.61-0.70 ("a desert" on a rock app, "a road" on a still), so a picture

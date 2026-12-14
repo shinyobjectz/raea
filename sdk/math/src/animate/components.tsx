@@ -101,7 +101,7 @@ function element(as: string, props: AnimateProps, style: unknown, kids: ReactNod
 
 /** <Animate>, memoised by its props' content (React skips a render whose props fingerprint matches the last). The
  * fingerprint is on it as `Animate.fingerprint` for a runtime's own bailout. Its declaration is the engine's
- * Animation (@bevy raea_core_animate::spec::Animation), typed from the registry (animate.gen.ts), sent as data-raea-anim and
+ * Animation (@bevy raea_core_ease::spec::Animation), typed from the registry (animate.gen.ts), sent as data-raea-anim and
  * read back as that type by sdk/react animate.rs. */
 export const Animate = Object.assign(memo(AnimateImpl, (a, b) => propsFingerprint(a) === propsFingerprint(b)), { fingerprint: propsFingerprint });
 

@@ -2,7 +2,7 @@
 
 use super::*;
 
-/// The NV12 readback (G8): after the cameras have drawn, a K kernel (engine/core/k/kernels/nv12.k) reads the target
+/// The NV12 readback (G8): after the cameras have drawn, a K kernel (engine/systems/k/kernels/nv12.k) reads the target
 /// through a Unorm view and writes NV12 plus the frame tag into `out`, which is what comes back to the CPU (3.1 MB a
 /// frame at 1080x1920, not 8.4 MB of padded RGBA).
 #[derive(Resource, Clone, ExtractResource)]
@@ -20,7 +20,7 @@ pub struct Nv12Job {
 #[derive(Resource, Default)]
 pub struct Nv12Gpu(pub Option<wgpu::ComputePipeline>);
 
-pub const NV12_K: &str = include_str!("../../../../core/k/kernels/nv12.k");
+pub const NV12_K: &str = include_str!("../../../../systems/k/kernels/nv12.k");
 
 /// Where a packed (stills) readback's tag word sits: after the w x h words, 256-aligned for the texel copy.
 pub fn packed_tag(w: u32, h: u32) -> usize {
@@ -35,7 +35,7 @@ pub fn nv12_pass(world: &mut World) {
     let Some(job) = world.get_resource::<Nv12Job>().cloned() else { return };
     let device = world.resource::<bevy::render::renderer::RenderDevice>().wgpu_device().clone();
     if world.resource::<Nv12Gpu>().0.is_none() {
-        let k = raea_core_k::parse(NV12_K).expect("nv12.k parses");
+        let k = raea_sys_k::parse(NV12_K).expect("nv12.k parses");
         let sc: std::collections::HashMap<&str, i32> = [("w", job.w as i32), ("h", job.h as i32), ("T_w", job.w as i32)].into();
         let src = raea_sys_k::wgsl_tex(&k, &[], &["T"], &sc, &["px"]).expect("nv12.k compiles");
         let module = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("nv12.k"), source: wgpu::ShaderSource::Wgsl(src.into()) });

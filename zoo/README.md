@@ -106,8 +106,8 @@ count reached 0 is strict (`severity: error`): any match of it fails.
    in Rust, `raea.story_bench.openrouter_extractor` in TypeScript, `zoo_ids.IDS["raea/glm-5.3-flash"]["openrouter"]` in
    Python, so a typo fails to compile (or, in Python, to start). `check.sh --code` fails a vendor's host, the variable
    its key is read from (providers.tsv) or a model id (ids.tsv's, and Hugging Face ids of the known orgs) written in
-   raea's files outside zoo/. Prose isn't read: Markdown and the broken register say these to people. A file that
-   must name one anyway is in `code.allow` with why, and that list only shrinks.
+   raea's files outside zoo/. Prose isn't read: Markdown, the specs and the broken register say these to people. A
+   file that must name one anyway is in `code.allow` with why, and that list only shrinks.
 
 ## Columns of zoo.tsv
 

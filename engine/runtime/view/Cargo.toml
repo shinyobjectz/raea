@@ -13,7 +13,6 @@ raea-io-home = { path = "../../io/home" }
 raea-core-program = { path = "../../core/program" }
 raea-core-shape = { path = "../../core/shape" }
 raea-core-wire = { path = "../../core/wire" }
-raea-core-k = { path = "../../core/k" }
 raea-sys-k = { path = "../../systems/k" }
 raea-sys-frame = { path = "../../systems/frame", features = ["native"] }
 raea-gpu-device = { path = "../../gpu/device" }

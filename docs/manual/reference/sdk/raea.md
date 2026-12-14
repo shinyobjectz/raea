@@ -58,7 +58,7 @@ Used in: [2d/2d_shapes](https://github.com/shinyobjectz/raea/blob/main/sdk/raea/
 
 <Animate>, memoised by its props' content (React skips a render whose props fingerprint matches the last). The
 fingerprint is on it as `Animate.fingerprint` for a runtime's own bailout. Its declaration is the engine's
-Animation (@bevy raea_core_animate::spec::Animation), typed from the registry (animate.gen.ts), sent as data-raea-anim and
+Animation (@bevy raea_core_ease::spec::Animation), typed from the registry (animate.gen.ts), sent as data-raea-anim and
 read back as that type by sdk/react animate.rs.
 
 Also takes the props of [`AnimateOwnProps`](animation.md#animateownprops).
@@ -1048,7 +1048,7 @@ type AnimateProps = AnimateOwnProps & { [attr: string]: unknown }
 
 One element's declared animation.
 
-Rust: `raea_core_animate::spec::Animation`.
+Rust: `raea_core_ease::spec::Animation`.
 
 | Field | Type | What it is |
 | --- | --- | --- |
@@ -1063,7 +1063,7 @@ Rust: `raea_core_animate::spec::Animation`.
 
 One key: a value at a local frame, and the curve from it to the next key.
 
-Rust: `raea_core_animate::spec::AnimKey`.
+Rust: `raea_core_ease::spec::AnimKey`.
 
 | Field | Type | What it is |
 | --- | --- | --- |
@@ -1076,7 +1076,7 @@ Rust: `raea_core_animate::spec::AnimKey`.
 
 Keyframes on one property.
 
-Rust: `raea_core_animate::spec::AnimTrack`.
+Rust: `raea_core_ease::spec::AnimTrack`.
 
 | Field | Type | What it is |
 | --- | --- | --- |

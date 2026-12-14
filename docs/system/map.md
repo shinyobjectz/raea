@@ -77,7 +77,7 @@ Each top folder holds one kind of thing. `tools/layers.sh` fails a project whose
 | `integrations/` | `<name>/`: one outside tool or engine's whole connection (Rust, TypeScript, skill, spec), one copy each | a second copy of an integration anywhere |
 | `skills/` | every skill and craft guide agents read, one copy each | a second copy of a guide |
 | `zoo/` | every model and how it runs: the registry, the hosted vendors' clients, the Modal apps, and `local/`, what raea installs on first use and runs on this machine | a vendor host, key variable or model id written elsewhere (`zoo/check.sh --code`) |
-| `docs/` | specs, the manual, and `system/` (this map, facts, glossary, the broken register) | code |
+| `docs/` | specs, the manual, and `system/` (this map, facts, glossary, the broken register); a spec of one app sits beside it in its `docs/` (`apps/app/docs`, `apps/dashboard/docs`), one of an integration in its `specs/` | code |
 | `tools/` | the repo's gates, scripts and benches, for developing raea | what a release ships or runs (B111: `ensure.sh` still does) |
 | `vendor/` | copies of third-party crates (`vendor.toml` says why each is here and what drops it), each with its licence | raea's own code |
 | `examples/` | small projects that show one feature each | anything raea itself imports (B112: the app host still does) |
@@ -97,19 +97,19 @@ the names register row B126 still owes (the renderer lane's crates, renamed in i
 | `tools/<path>` | `raea-tool-<path>` | raea-tool-bench-notice |
 | `zoo/<path>` | `raea-zoo-<path>`, less a last `rs/` (the Rust folder of a polyglot one) | raea-zoo, raea-zoo-prompts |
 
-A folder name that two layers both use names one concept only where it says so here:
+A folder name that two layers both use names a different concept in each, which the layer in the name tells apart
+(one concept in two layers is one crate: `k` was, until raea-sys-k took its CPU half):
 
-- One concept in two layers, to be merged: `k` (`engine/core/k`, the kernel language and its CPU interpreter;
-  `engine/systems/k`, the same kernels on the GPU).
-- Different concepts, which the layer in the name tells apart: `media` (raea-io-media, the decoders and encoders;
-  raea-runtime-media, the `raea media` verb on them); `scene` (raea-core-scene, a composition's 3D as data;
-  raea-runtime-scene, its rows; raea-runtime-scene3d, the rows drawn with Bevy; raea-app-scene, the check's `scene`
-  source); `page` (the glossary's page row; raea-page-host is the binary that hosts one page); `bundle` (raea-bundle,
-  Rolldown as the library the release ships; raea-runtime-bundle, a composition made into one script with it);
-  `plugins` (raea-runtime-plugins, the hooks a Bevy plugin registers with; raea-runtime-bevy-plugins, the plugins a
-  project declares; raea-runtime-render-plugins, raea's own engine as a plugin group; `sdk/plugins`, their TypeScript);
-  `lightbake` (raea-sys-lightbake, the bake; raea-app-lightbake, the verb and its comparison with Cycles); `render` and
-  `web` (the engine's crate and the SDK's TypeScript package of the same name).
+- `media`: raea-io-media, the decoders and encoders; raea-runtime-media, the `raea media` verb on them.
+- `scene`: raea-core-scene, a composition's 3D as data; raea-runtime-scene, its rows; raea-runtime-scene3d, the rows
+  drawn with Bevy; raea-app-scene, the check's `scene` source.
+- `page`: the glossary's page row; raea-page-host is the binary that hosts one page.
+- `bundle`: raea-bundle, Rolldown as the library the release ships; raea-runtime-bundle, a composition made into one
+  script with it.
+- `plugins`: raea-runtime-plugins, the hooks a Bevy plugin registers with; raea-runtime-bevy-plugins, the plugins a
+  project declares; raea-runtime-render-plugins, raea's own engine as a plugin group; `sdk/plugins`, their TypeScript.
+- `lightbake`: raea-sys-lightbake, the bake; raea-app-lightbake, the verb and its comparison with Cycles.
+- `render` and `web`: the engine's crate and the SDK's TypeScript package of the same name.
 
 Text a model reads lives in one managed home: a guide in `skills/`, a one-shot call in `zoo/fns`, text that ships inside
 code in the prompt registry (`zoo/prompts/`, named by key through `say()` or `raea-zoo-prompts`; zoo/README.md, "Prompts").

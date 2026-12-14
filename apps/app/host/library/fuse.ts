@@ -1,4 +1,4 @@
-// The fusion libraries' search ranks by (raea-platform docs/libraries.feature), one module for both indexes that answer it: the
+// The fusion libraries' search ranks by (apps/app/docs/libraries.feature), one module for both indexes that answer it: the
 // device's own local index (local.ts, Free and signed out) and raea-api's cloud index (its search.ts imports this file,
 // paid plans), so a search ranks the same wherever it runs. Plain TypeScript, no Worker or Node APIs, no imports.
 

@@ -3,12 +3,23 @@
 //! stretched springs), `spring`'s damped oscillator in closed form, `color`'s CSS colours blended in Oklab, and
 //! `interpolate`, what a keyframed value has to do; and `num`, numbers that come out the same on every machine and in
 //! every build (FNV-1a, the lowbias32 hash, decimal rounding for numbers written out).
+//!
+//! And raea's declared animations: `track`, keyframe tracks held or repeated past their keys, and `spec`, the wire format
+//! `<Animate>` sends once, compiled and `sample`d per frame (with the `bevy` feature, `animate`'s plugin samples them
+//! from raea's frame clock). Every value is a function of the frame: a seek gives exactly what a play-through gives.
 
+#[cfg(feature = "bevy")]
+pub mod animate;
 pub mod color;
 pub mod easing;
 pub mod interpolate;
 pub mod num;
+mod sample;
+pub mod spec;
 pub mod spring;
+pub mod track;
+
+pub use spec::{Animation, Compiled, compile};
 
 /// The logistic curve, 1 / (1 + e^-z): a score in log-odds as a chance (a learnt model's), or a stored logit as an opacity.
 pub fn sigmoid(z: f32) -> f32 {

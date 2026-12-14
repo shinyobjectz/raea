@@ -20,6 +20,8 @@ REPO=shinyobjectz/raea
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 cd "$HERE"
 say() { echo "roll: $*" >&2; }
+parallel=${ROLL_PAR:-8}
+[[ $parallel =~ ^[1-9][0-9]*$ ]] || { say "ROLL_PAR must be a positive integer"; exit 2; }
 # raea's Modal workspace only: CI's token is raea's; on a Mac, the raea profile (deploy/modal/guard.sh)
 if [ -z "${MODAL_TOKEN_ID:-}" ]; then
   export MODAL_PROFILE=${MODAL_PROFILE:-raea}
@@ -134,25 +136,52 @@ fi
 image=""
 was=$(echo "$list" | awk -v c="$short" 'NF && $4 ~ ("-" c "$") {print $4; exit}')
 [ -z "$was" ] || image=registry.fly.io/raea-box-image:$was
-# each box behind is asked at its turn, just before its restart: one working, or that doesn't answer, is passed over and
-# asked again each minute, ROLL_TRIES times (3) in all, and then left on its build for the next run
+# Each idle box is checked immediately before its update. Busy or silent boxes wait for the next attempt.
+t=$(mktemp -d)
+trap 'rm -rf "${t:?}"' EXIT
+mkfifo "$t/turns"
+exec 3<> "$t/turns"
+# One token per worker, at most one per machine in the list.
+awk -v n="$parallel" 'NF && ++i <= n { print "" }' <<< "$behind" >&3
+# One result per attempt and machine. A dash marks success. Otherwise keep the retry, busy and silent fields.
+turn() {
+  ask "$1" 1
+  if [ -z "$busy$silent" ]; then
+    say "$1 onto $image (stopped; Fly starts it at its next request)"
+    if bounded fly machine update "$2" -a "$1" --image "$image" --skip-start --yes > /dev/null; then echo - > "$t/$try-$2"; return; fi
+    say "$1: Fly's update didn't end within ${ROLL_CALL_S:-300} s"
+    silent="$1 "
+  fi
+  printf '%s %s\037%s\037%s\n' "$1" "$2" "$busy" "$silent" > "$t/$try-$2"
+}
 left=$behind working="" quiet=""
 for try in $(seq 1 "${ROLL_TRIES:-3}"); do
   [ -n "$left" ] || break
   [ "$try" = 1 ] || { say "asked again in a minute: working: ${working:-none}; no answer: ${quiet:-none}"; sleep 60; }
   wait="" working="" quiet=""
-  while read -r app id _ _; do
+  # Build once when an idle box needs the image. Every worker probes again after the build.
+  while [ -z "$image" ] && read -r app _; do
     [ -n "$app" ] || continue
     ask "$app" 1
-    if [ -z "$busy$silent$image" ]; then
-      build && say "box image of $short"
-      image=$(RAEA_CLOUD_REF=$commit RAEA_BUILD=$tgz bash deploy/fly/box.sh image)
-      ask "$app" 1 # the image took minutes: asked again before its restart
-    fi
-    if [ -n "$busy$silent" ]; then wait+="$app $id"$'\n' working+=$busy quiet+=$silent; continue; fi
-    say "$app onto $image (stopped; Fly starts it at its next request)"
-    bounded fly machine update "$id" -a "$app" --image "$image" --skip-start --yes > /dev/null < /dev/null || {
-      say "$app: Fly's update didn't end within ${ROLL_CALL_S:-300} s"; wait+="$app $id"$'\n' quiet+="$app "; }
+    if [ -n "$busy$silent" ]; then working+=$busy quiet+=$silent; continue; fi
+    build && say "box image of $short"
+    image=$(RAEA_CLOUD_REF=$commit RAEA_BUILD=$tgz bash deploy/fly/box.sh image)
+    working="" quiet=""
+  done <<< "$left"
+  [ -n "$image" ] || continue
+  while read -r app id _ _; do
+    [ -n "$app" ] || continue
+    read -r -u 3 _
+    (trap 'echo >&3' EXIT; turn "$app" "$id") < /dev/null &
+  done <<< "$left"
+  wait
+  # A worker that exited without writing a result counts as no answer.
+  while read -r app id _ _; do
+    [ -n "$app" ] || continue
+    r=$(cat "$t/$try-$id" 2> /dev/null || printf '%s %s\037\037%s ' "$app" "$id" "$app")
+    [ "$r" != - ] || continue
+    IFS=$'\037' read -r a b s <<< "$r"
+    wait+="$a"$'\n' working+=$b quiet+=$s
   done <<< "$left"
   left=$wait
 done

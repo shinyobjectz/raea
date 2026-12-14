@@ -6,6 +6,9 @@
 #   --tests   a test runner: its failed tests are the findings
 # A gate stays only while it has caught a real break or guards a register row (docs/system/broken.tsv); an exception
 # to a gate is a register row, and a ratchet's number stays beside its script.
+# A file a gate builds is written by that gate alone and is one of its outputs (moon puts it back on a cache hit); a gate
+# that reads it names that gate in deps, never builds it again: two builds of one folder at once read each other's
+# half-written files (B098).
 inheritedBy:
   # the root project alone holds the workspace's config
   files: [".moon/workspace.yml"]
@@ -167,11 +170,11 @@ tasks:
     outputs: ["target/check/app-tests.json"]
     deps: ["app-packages"]
   desktop-build:
-    description: "the raea app's page builds from public raea (node apps/app/v3/build.mjs, a grey stand-in for each picture it keeps out of git), and every apps/dashboard module it bundles is the web's dist file, byte for byte (apps/app/v3/same.sh): the desktop and the web differ only by raeaDesktop and noVNC's stand-in"
-    command: "tools/check --gate desktop-build -- sh -c 'bun apps/dashboard/build.ts && cd apps/app && V3_STAND_INS=1 V3_MODULES=v3/out/modules.txt node v3/build.mjs > /dev/null && sh v3/same.sh v3/out/modules.txt'"
+    description: "the raea app's page builds from public raea (node apps/app/v3/build.mjs, a grey stand-in for each picture it keeps out of git), and every apps/dashboard module it bundles is the web's dist file, byte for byte (apps/app/v3/same.sh): the desktop and the web differ only by raeaDesktop and noVNC's stand-in. It reads the dashboard's build (dist/, vendor/) as dashboard-build made it"
+    command: "tools/check --gate desktop-build -- sh -c 'cd apps/app && V3_STAND_INS=1 V3_MODULES=v3/out/modules.txt node v3/build.mjs > /dev/null && sh v3/same.sh v3/out/modules.txt'"
     inputs: ["apps/app/**/*", "apps/dashboard/**/*", "sdk/**/*", "zoo/routes.json", "integrations/playable/sdk/**/*", "zoo/providers/**/*"]
     outputs: ["target/check/desktop-build.json"]
-    deps: ["app-packages", "dashboard-packages", "sdk-packages"]
+    deps: ["app-packages", "dashboard-build"]
   app-packages:
     description: "the raea app's packages, which its type check and tests read"
     command: "sh -c 'cd apps/app && bun install --frozen-lockfile --silent'"
@@ -194,7 +197,7 @@ tasks:
     description: "the dashboard builds from this tree (bun apps/dashboard/build.ts): its React bundles, its 3D scene on sdk/, its pages and the effects catalogue, no file left empty; and each module the web deploys is its source's bytes, which the desktop's bundle reads (apps/app v3/build.mjs), so the two differ only by raeaDesktop; and its page lists the capabilities raea cloud answers, which the web's has() reads"
     command: "tools/check --gate dashboard-build -- sh -c 'bun apps/dashboard/build.ts && test -z \"$(find apps/dashboard/dist -type f -size 0)\" && for f in apps/dashboard/*.js; do b=$(basename $f); [ $b = guest.js ] || cmp -s $f apps/dashboard/dist/$b || { echo \"dashboard: dist/$b is not its source, which the desktop bundles\"; exit 1; }; done && grep -q \"<meta name=.raea-capabilities. content=.[a-z]\" apps/dashboard/dist/index.html || { echo \"dashboard: dist/index.html lists no capability raea cloud answers (capabilities.ts)\"; exit 1; }'"
     inputs: *dashboard
-    outputs: ["target/check/dashboard-build.json"]
+    outputs: ["target/check/dashboard-build.json", "apps/dashboard/dist/**/*", "apps/dashboard/vendor/**/*"]
     deps: ["dashboard-packages", "sdk-packages"]
   dashboard-packages:
     description: "the dashboard's AI kit's and deck designer's packages, which its type check and build read"

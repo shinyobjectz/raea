@@ -6,7 +6,7 @@ where a value goes. A `## ` line that isn't a key's name (words, capitals: `## T
 Markdown heading. Written from them:
 
     zoo/prompts.ts                    say(key, vars): the key's text filled, a branded Prompt; tsc checks key and vars
-    zoo/prompts/rs/src/keys{.rs,/}   raea-prompts: each key a const (version, text) and a fn of its vars, a file a namespace
+    zoo/prompts/rs/src/keys{.rs,/}   raea-zoo-prompts: each key a const (version, text) and a fn of its vars, a file a namespace
     zoo/python/zoo_prompts.py         PROMPTS and say(key, **vars)
     sdk/cloud/server/prompts.gen.ts   prompts.ts again for the box server's image, apps/dashboard/prompts.js in JS (if there)
 
@@ -151,7 +151,7 @@ def files(zoo):
 CODE = ("*.ts", "*.tsx", "*.js", "*.mjs", "*.py", "*.rs")
 SKIP = re.compile(r"(^|/)(vendor|node_modules|third_party)/")
 SAY = re.compile(r"""\bsay\(\s*(["'])([a-z0-9_]+(?:\.[a-z0-9_]+)+)\1\s*([,)])""")
-RUST = re.compile(r"\braea_prompts::((?:r#)?[a-z_][a-z0-9_]*(?:::(?:r#)?[a-z_][a-z0-9_]*)*)::(?:r#)?([a-z_][a-z0-9_]*|[A-Z][A-Z0-9_]*)\b")
+RUST = re.compile(r"\braea_zoo_prompts::((?:r#)?[a-z_][a-z0-9_]*(?:::(?:r#)?[a-z_][a-z0-9_]*)*)::(?:r#)?([a-z_][a-z0-9_]*|[A-Z][A-Z0-9_]*)\b")
 
 
 def args(text, at):

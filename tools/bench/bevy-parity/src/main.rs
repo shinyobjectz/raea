@@ -29,10 +29,10 @@ fn main() {
     let ex = std::env::var("RAEA_PARITY_EXAMPLE").unwrap_or_default();
     if !run(&ex) {
         if BEVY_SRC.is_empty() {
-            eprintln!("raea-bevy-parity: built without Bevy's examples: clone bevy v0.20.0 to BEVY_SRC (~/.cache/raea-vendor/bevy-0.20.0) and rebuild");
+            eprintln!("raea-tool-bench-bevy-parity: built without Bevy's examples: clone bevy v0.20.0 to BEVY_SRC (~/.cache/raea-vendor/bevy-0.20.0) and rebuild");
             std::process::exit(2);
         }
-        eprintln!("raea-bevy-parity: RAEA_PARITY_EXAMPLE={ex:?} isn't in tools/bench/bevy-parity/examples.list");
+        eprintln!("raea-tool-bench-bevy-parity: RAEA_PARITY_EXAMPLE={ex:?} isn't in tools/bench/bevy-parity/examples.list");
         std::process::exit(2);
     }
 }

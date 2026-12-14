@@ -1,4 +1,4 @@
-id: "raea-sdk-props"
+id: "raea-tool-sdk-props"
 language: "rust"
 layer: "tool"
 tags: [tools, project, public]

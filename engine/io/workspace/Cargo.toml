@@ -20,4 +20,4 @@ oxc = { version = "=0.152.0", features = ["ast_visit"] }
 # the project's record of what renders and checks found, which raea goal next reads (docs/check.feature CK7)
 raea-core-facts = { path = "../../core/facts" }
 # a new project's AGENTS.md, a key of the prompt registry (zoo/prompts/init.md)
-raea-prompts = { path = "../../../zoo/prompts/rs" }
+raea-zoo-prompts = { path = "../../../zoo/prompts/rs" }

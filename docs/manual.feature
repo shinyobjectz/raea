@@ -63,7 +63,7 @@ Feature: The raea manual: one set of docs for agents first and developers second
   Scenario: DM5. The skill links the manual
     Then the skill (skills/raea) and the manual (docs/manual) are in this repository, one copy of each page
     And the skill's SKILL.md links the manual's pages for depth instead of repeating them
-    And tools/skillcheck (raea-skillcheck) checks that each skill loads
+    And tools/skillcheck (raea-tool-skillcheck) checks that each skill loads
 
   Scenario: DM6. The binary serves the manual for its own version
     Then `raea docs` prints the map, `raea docs PAGE` prints one page (`raea docs guides/games`), and

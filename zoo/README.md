@@ -19,7 +19,7 @@ here, side by side.
 | `code.allow` | the files outside zoo/ that may still name one, each with why |
 | `python/raea_zoo.py` | the Python API: which model this target runs, from where, on what device; refuses a model with no row |
 | `fns.tsv`, `fns/` | the typed prompt functions: one row and one folder each (below) |
-| `prompts/` | the prompt registry: text a model reads that ships inside code, one file per namespace (below); `prompts/sinks/` holds the prose census's ast-grep rules, `prompts/rs/` the `raea-prompts` crate |
+| `prompts/` | the prompt registry: text a model reads that ships inside code, one file per namespace (below); `prompts/sinks/` holds the prose census's ast-grep rules, `prompts/rs/` the `raea-zoo-prompts` crate |
 | `prices.tsv`, `subscriptions.tsv` | the API price of each model a subscription's agent runs on, and each subscription's monthly price, each with the vendor's page and the day it was read; `gen.py` writes `prices.ts` (below) |
 
 ## Prompt functions
@@ -65,7 +65,7 @@ guard line) is a key of the prompt registry, never a literal in code. `prompts/<
 line names the code that owns its texts and who reads them (`owner: apps/app; reader: the person's agent`), then one
 `## key` section per text, `{{name}}` where a value goes; the key is `ns.key` (a `## ` line that isn't a key's name, `## The fetch was thin`, is the text's own heading). `gen.py` (with `gen_prompts.py`) writes
 `prompts.ts` (`say("guard.data", { what })`, a branded `Prompt`, its key and vars checked by tsc), `prompts/rs/src/keys.rs` (with a file a namespace in `keys/`)
-for `raea-prompts`, a core crate with no dependencies (`raea_prompts::guard::data(what)`), and `python/zoo_prompts.py`
+for `raea-zoo-prompts`, a core crate with no dependencies (`raea_zoo_prompts::guard::data(what)`), and `python/zoo_prompts.py`
 (`say("guard.data", what=...)`), with copies of `prompts.ts` where `zoo/` doesn't ship: `sdk/cloud/server/prompts.gen.ts`
 (the box server's image) and `apps/dashboard/prompts.js` (plain JavaScript, served as it is). A function's `prompt.md` takes a key's text as `{{> guard.data what="the post"}}`,
 filled in before the function is hashed. A key's version is `key@hash` (sha256 of its text, 12 hex characters), and

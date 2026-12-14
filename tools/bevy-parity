@@ -16,8 +16,8 @@
 #   (engine/systems/parity input.rs, bevy_picking's pointer), and the port's pictures are `raea play`'s under it (its cost
 #   still the render's, which has no input)
 #   tools/bevy-parity --report      only rewrite docs/bevy-parity.md from docs/bevy-parity/results.jsonl
-# Needs target/release/raea-bevy-parity and raea, built in two cargo runs (lane build -- cargo build --release -p
-# raea-bevy-parity, then -p raea --bin raea): the host turns on bevy_winit for Bevy's examples, and one run of both
+# Needs target/release/raea-tool-bench-bevy-parity and raea, built in two cargo runs (lane build -- cargo build --release -p
+# raea-tool-bench-bevy-parity, then -p raea --bin raea): the host turns on bevy_winit for Bevy's examples, and one run of both
 # unifies it into raea, whose render then panics building a second event loop (RecreationAttempt). And Bevy v0.20.0 at
 # BEVY_SRC (~/.cache/raea-vendor/bevy-0.20.0).
 set -uo pipefail
@@ -25,12 +25,12 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 . "$ROOT/tools/bench/lib/compare.sh"
 cd "$ROOT" || exit 2
 BEVY_SRC=${BEVY_SRC:-$HOME/.cache/raea-vendor/bevy-0.20.0}
-HOST=${RAEA_PARITY_HOST:-$ROOT/target/release/raea-bevy-parity}
+HOST=${RAEA_PARITY_HOST:-$ROOT/target/release/raea-tool-bench-bevy-parity}
 RAEA=${RAEA_BIN:-$ROOT/target/release/raea}
 RUNS=tools/bench/bevy-parity/runs.tsv
 PORTS=sdk/raea/bench/bevy-parity
 RES=docs/bevy-parity/results.jsonl
-OUT=${TMPDIR:-/tmp}/raea-bevy-parity
+OUT=${TMPDIR:-/tmp}/raea-tool-bench-bevy-parity
 mkdir -p docs/bevy-parity "$OUT"
 
 report() {
@@ -66,7 +66,7 @@ report() {
 }
 
 [ "${1:-}" = "--report" ] && { report; exit 0; }
-[ -x "$HOST" ] || { echo "no $HOST: lane build -- cargo build --release -p raea-bevy-parity" >&2; exit 2; }
+[ -x "$HOST" ] || { echo "no $HOST: lane build -- cargo build --release -p raea-tool-bench-bevy-parity" >&2; exit 2; }
 [ -x "$RAEA" ] || { echo "no $RAEA" >&2; exit 2; }
 
 # runs.tsv: path, the example's arguments, the frames probed

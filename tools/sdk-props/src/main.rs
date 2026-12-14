@@ -3,8 +3,8 @@
 //! own body uses it beyond a check (a line without `throw`), or when the body forwards the props object and the
 //! engine's readers name it (reads.rs). The rest are unread: typed for an author, ignored by the engine.
 //!
-//!   raea-sdk-props [ROOT]           the unread, one a line (component.prop, file), then the count
-//!   raea-sdk-props --check [ROOT]   the ratchet (tools/check): no more unread than tools/sdk-props.max
+//!   raea-tool-sdk-props [ROOT]           the unread, one a line (component.prop, file), then the count
+//!   raea-tool-sdk-props --check [ROOT]   the ratchet (tools/check): no more unread than tools/sdk-props.max
 
 mod reads;
 mod scan;
@@ -58,7 +58,7 @@ fn main() {
     let max_file = root.join("tools/sdk-props.max");
     let max: usize = std::fs::read_to_string(&max_file).ok().and_then(|s| s.trim().parse().ok()).unwrap_or(0);
     if unread.len() > max {
-        eprintln!("{line}: more than tools/sdk-props.max ({max}). A prop the engine never reads is a bug, not a type: read it or remove it (raea-sdk-props lists them)");
+        eprintln!("{line}: more than tools/sdk-props.max ({max}). A prop the engine never reads is a bug, not a type: read it or remove it (raea-tool-sdk-props lists them)");
         std::process::exit(1);
     }
     if unread.len() < max {

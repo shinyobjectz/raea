@@ -13720,22 +13720,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "raea-bevy-parity"
-version = "0.2.0"
-dependencies = [
- "accesskit",
- "argh",
- "bevy",
- "bytemuck",
- "chacha20 0.10.2",
- "indexmap",
- "nonmax",
- "raea-io-home",
- "raea-sys-parity",
- "rand 0.10.3",
-]
-
-[[package]]
 name = "raea-bundle"
 version = "0.2.0"
 dependencies = [
@@ -13923,15 +13907,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "raea-dual-bench"
-version = "0.2.0"
-dependencies = [
- "bytemuck",
- "pollster",
- "wgpu",
-]
-
-[[package]]
 name = "raea-forma"
 version = "0.2.0"
 dependencies = [
@@ -14106,7 +14081,7 @@ dependencies = [
  "raea-core-facts",
  "raea-io-assets",
  "raea-io-home",
- "raea-prompts",
+ "raea-zoo-prompts",
  "serde_json",
 ]
 
@@ -14146,19 +14121,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "raea-notice-bench"
-version = "0.2.0"
-dependencies = [
- "bevy",
- "dunce",
- "raea-app-scene",
- "raea-core-args",
- "raea-core-scene",
- "raea-sys-faults",
- "serde_json",
-]
-
-[[package]]
 name = "raea-page-host"
 version = "0.2.0"
 dependencies = [
@@ -14173,7 +14135,6 @@ dependencies = [
  "raea-io-host",
  "raea-io-media",
  "raea-io-trace",
- "raea-prompts",
  "raea-runtime-blitz",
  "raea-runtime-live",
  "raea-runtime-react",
@@ -14183,6 +14144,7 @@ dependencies = [
  "raea-sys-mix",
  "raea-sys-page",
  "raea-sys-tweak",
+ "raea-zoo-prompts",
  "serde_json",
  "stylo",
  "tiny_http",
@@ -14215,10 +14177,6 @@ dependencies = [
  "serde_json",
  "zip",
 ]
-
-[[package]]
-name = "raea-prompts"
-version = "0.2.0"
 
 [[package]]
 name = "raea-render"
@@ -14785,25 +14743,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "raea-sdk-props"
-version = "0.2.0"
-
-[[package]]
 name = "raea-shape-web"
 version = "0.2.0"
 dependencies = [
  "raea-core-shape",
  "wasm-bindgen",
-]
-
-[[package]]
-name = "raea-skillcheck"
-version = "0.2.0"
-dependencies = [
- "anyhow",
- "serde",
- "serde_yaml",
- "tempfile",
 ]
 
 [[package]]
@@ -15330,6 +15274,58 @@ dependencies = [
 ]
 
 [[package]]
+name = "raea-tool-bench-bevy-parity"
+version = "0.2.0"
+dependencies = [
+ "accesskit",
+ "argh",
+ "bevy",
+ "bytemuck",
+ "chacha20 0.10.2",
+ "indexmap",
+ "nonmax",
+ "raea-io-home",
+ "raea-sys-parity",
+ "rand 0.10.3",
+]
+
+[[package]]
+name = "raea-tool-bench-dual"
+version = "0.2.0"
+dependencies = [
+ "bytemuck",
+ "pollster",
+ "wgpu",
+]
+
+[[package]]
+name = "raea-tool-bench-notice"
+version = "0.2.0"
+dependencies = [
+ "bevy",
+ "dunce",
+ "raea-app-scene",
+ "raea-core-args",
+ "raea-core-scene",
+ "raea-sys-faults",
+ "serde_json",
+]
+
+[[package]]
+name = "raea-tool-sdk-props"
+version = "0.2.0"
+
+[[package]]
+name = "raea-tool-skillcheck"
+version = "0.2.0"
+dependencies = [
+ "anyhow",
+ "serde",
+ "serde_yaml",
+ "tempfile",
+]
+
+[[package]]
 name = "raea-web"
 version = "0.2.0"
 dependencies = [
@@ -15357,6 +15353,10 @@ dependencies = [
  "raea-io-net",
  "serde_json",
 ]
+
+[[package]]
+name = "raea-zoo-prompts"
+version = "0.2.0"
 
 [[package]]
 name = "rand"

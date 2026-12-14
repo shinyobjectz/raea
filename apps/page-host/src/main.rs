@@ -68,7 +68,7 @@ fn main() {
         std::process::exit(1);
     });
     let picking = !std::env::var("RAEA_PAGE_PICK").is_ok_and(|v| v == "0");
-    mcp::serve(mcp::port(), mcp::Server { name: "raea-page-host".into(), instructions: raea_prompts::tool::page_host::instructions(), prefix: "page".into() });
+    mcp::serve(mcp::port(), mcp::Server { name: "raea-page-host".into(), instructions: raea_zoo_prompts::tool::page_host::instructions(), prefix: "page".into() });
 
     let mut app = App::new();
     app.add_plugins(

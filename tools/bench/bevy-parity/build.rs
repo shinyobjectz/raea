@@ -18,7 +18,7 @@ fn main() {
     let have = src.join("examples").is_dir();
     println!("cargo:rerun-if-changed={}", src.join("examples").display());
     if !have {
-        println!("cargo:warning=raea-bevy-parity: no Bevy v0.20.0 at {} (set BEVY_SRC), so no examples are built in", src.display());
+        println!("cargo:warning=raea-tool-bench-bevy-parity: no Bevy v0.20.0 at {} (set BEVY_SRC), so no examples are built in", src.display());
     }
     let list = if have { std::fs::read_to_string(here.join("examples.list")).unwrap() } else { String::new() };
     let (mut mods, mut arms) = (String::new(), String::new());

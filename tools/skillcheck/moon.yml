@@ -1,4 +1,4 @@
-id: "raea-skillcheck"
+id: "raea-tool-skillcheck"
 language: "rust"
 layer: "tool"
 tags: [tools, project, public]

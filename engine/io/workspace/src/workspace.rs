@@ -413,7 +413,7 @@ pub(crate) fn new_project_in(ws: &Path, name: &str, storage: Option<&str>) -> R<
     std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     write_new(&dir.join("brief.ts"), &format!("import {{ brief }} from \"raea/brief\";\n\nexport default brief({{\n  title: {name:?},\n}});\n"))?;
     // what an agent working in it reads first (zoo/prompts/init.md)
-    write_new(&dir.join("AGENTS.md"), &format!("{}\n", &*raea_prompts::init::agents_md::workspace()))?;
+    write_new(&dir.join("AGENTS.md"), &format!("{}\n", &*raea_zoo_prompts::init::agents_md::workspace()))?;
     write_new(&dir.join("tsconfig.json"), TSCONFIG_PROJECT)?;
     // the project's layout (docs/layout.feature LY1): a folder for each kind of file, and its renders
     for d in KINDS.iter().chain(["out"].iter()) {

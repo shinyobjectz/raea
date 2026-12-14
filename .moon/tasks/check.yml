@@ -112,7 +112,7 @@ tasks:
   sdk-props:
     description: "every exported prop of the SDK's engine components is read"
     # in a target folder of its own, so a release build on target/ doesn't hold it up
-    command: "tools/check --gate sdk-props -- cargo run -q --release -p raea-sdk-props --target-dir target/sdk-props -- --check ."
+    command: "tools/check --gate sdk-props -- cargo run -q --release -p raea-tool-sdk-props --target-dir target/sdk-props -- --check ."
     inputs: ["sdk/**/*", "integrations/**/*", "engine/**/*.rs", "tools/sdk-props/**/*", "tools/sdk-props.max"]
     outputs: ["target/check/sdk-props.json"]
   taxonomy:
@@ -134,7 +134,7 @@ tasks:
     outputs: ["target/check/skill-refs.json"]
   skills:
     description: "every skill loads, the plugin lists each, and none prescribes taste (docs/skills/RULES.md)"
-    command: "tools/check --gate skills -- cargo run -q -p raea-skillcheck -- --skills skills"
+    command: "tools/check --gate skills -- cargo run -q -p raea-tool-skillcheck -- --skills skills"
     inputs: ["skills/**/*", "tools/skillcheck/**/*"]
     outputs: ["target/check/skills.json"]
   windows-paths:

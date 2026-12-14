@@ -1,4 +1,4 @@
-//! `raea-skillcheck [--skills DIR] [--strict]`
+//! `raea-tool-skillcheck [--skills DIR] [--strict]`
 //!
 //! Exit 0 when the library passes, 1 when it does not. `--strict` also fails on warnings.
 
@@ -15,20 +15,20 @@ fn main() -> ExitCode {
             "--skills" => skills = args.next().map(PathBuf::from).unwrap_or(skills),
             "--strict" => strict = true,
             "-h" | "--help" => {
-                println!("raea-skillcheck [--skills DIR] [--strict]");
+                println!("raea-tool-skillcheck [--skills DIR] [--strict]");
                 return ExitCode::SUCCESS;
             }
             other => {
-                eprintln!("raea-skillcheck: unknown argument `{other}`");
+                eprintln!("raea-tool-skillcheck: unknown argument `{other}`");
                 return ExitCode::from(2);
             }
         }
     }
 
-    let report = match raea_skillcheck::check_repo(&skills) {
+    let report = match raea_tool_skillcheck::check_repo(&skills) {
         Ok(r) => r,
         Err(e) => {
-            eprintln!("raea-skillcheck: {e:#}");
+            eprintln!("raea-tool-skillcheck: {e:#}");
             return ExitCode::from(2);
         }
     };
@@ -36,8 +36,8 @@ fn main() -> ExitCode {
     for f in &report.findings {
         println!("{f}");
     }
-    let errors = report.count(raea_skillcheck::Level::Error, "");
-    let warnings = report.count(raea_skillcheck::Level::Warn, "");
+    let errors = report.count(raea_tool_skillcheck::Level::Error, "");
+    let warnings = report.count(raea_tool_skillcheck::Level::Warn, "");
     println!(
         "\n{} skill(s) checked: {errors} error(s), {warnings} warning(s)",
         report.skills_checked

@@ -112,7 +112,7 @@ A folder name that two layers both use names one concept only where it says so h
   `web` (the engine's crate and the SDK's TypeScript package of the same name).
 
 Text a model reads lives in one managed home: a guide in `skills/`, a one-shot call in `zoo/fns`, text that ships inside
-code in the prompt registry (`zoo/prompts/`, named by key through `say()` or `raea-prompts`; zoo/README.md, "Prompts").
+code in the prompt registry (`zoo/prompts/`, named by key through `say()` or `raea-zoo-prompts`; zoo/README.md, "Prompts").
 
 A Rust brick under `engine/systems` is Bevy plugins. Its lib.rs doc says what they read, write and emit and names its
 public `SystemSet`s; other bricks order against those sets, never against its system functions. Its test is one line,

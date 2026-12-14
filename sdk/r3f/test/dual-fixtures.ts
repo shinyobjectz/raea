@@ -1,6 +1,6 @@
 // tools/bench/dual's fixtures: both paths' modules, uniforms and vertices for each material of trace-materials.ts,
 // written to the folder given (docs/r3f.feature R3F28).
-//   bun test/dual-fixtures.ts OUT      then  cargo run --release -p raea-dual-bench -- OUT blob tiled
+//   bun test/dual-fixtures.ts OUT      then  cargo run --release -p raea-tool-bench-dual -- OUT blob tiled
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { standInImages } from "../src/input/texture";

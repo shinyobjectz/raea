@@ -1,4 +1,4 @@
-id: "raea-prompts"
+id: "raea-zoo-prompts"
 language: "rust"
 layer: "library"
 tags: [core, brick, contract, public]

@@ -8,7 +8,7 @@ use std::io::{BufRead, BufReader, Read, Write};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
-use raea_prompts::Prompt;
+use raea_zoo_prompts::Prompt;
 use serde_json::{Value, json};
 
 /// What the app's work answers with (a picture, an action's value) on the frame it's done: src/brp.rs turns it into
@@ -43,14 +43,14 @@ fn tools() -> Value {
     // a tool as tools/list gives it, its description a key of zoo/prompts/tool.page_host.md and never text written here
     let tool = |name: &str, about: Prompt, schema: Value| json!({"name": name, "description": &*about, "inputSchema": schema});
     json!([
-        tool("input", raea_prompts::tool::page_host::input(), obj(json!({"type": {"type": "string"}, "x": {"type": "number"}, "y": {"type": "number"}, "button": {"type": "string"}, "clicks": {"type": "integer"}, "dy": {"type": "number"}, "dx": {"type": "number"}, "unit": {"type": "string"}, "phase": {"type": "string"}, "key": {"type": "string"}, "mods": {"type": "array", "items": {"type": "string"}}, "state": {"type": "string"}, "text": {"type": "string"}, "marked": {"type": "string"}, "commit": {"type": "string"}, "w": {"type": "number"}, "h": {"type": "number"}, "event": {"type": "object"}}), &[])),
-        tool("ui", raea_prompts::tool::page_host::ui(), none()),
-        tool("frame_png", raea_prompts::tool::page_host::frame_png(), none()),
-        tool("state", raea_prompts::tool::page_host::state(), none()),
-        tool("actions", raea_prompts::tool::page_host::actions(), none()),
-        tool("action", raea_prompts::tool::page_host::action(), obj(json!({"name": {"type": "string"}, "args": {}}), &["name"])),
-        tool("brp", raea_prompts::tool::page_host::brp(prefix()), obj(json!({"method": {"type": "string"}, "params": {}}), &["method"])),
-        tool("brp_methods", raea_prompts::tool::page_host::brp_methods(), none()),
+        tool("input", raea_zoo_prompts::tool::page_host::input(), obj(json!({"type": {"type": "string"}, "x": {"type": "number"}, "y": {"type": "number"}, "button": {"type": "string"}, "clicks": {"type": "integer"}, "dy": {"type": "number"}, "dx": {"type": "number"}, "unit": {"type": "string"}, "phase": {"type": "string"}, "key": {"type": "string"}, "mods": {"type": "array", "items": {"type": "string"}}, "state": {"type": "string"}, "text": {"type": "string"}, "marked": {"type": "string"}, "commit": {"type": "string"}, "w": {"type": "number"}, "h": {"type": "number"}, "event": {"type": "object"}}), &[])),
+        tool("ui", raea_zoo_prompts::tool::page_host::ui(), none()),
+        tool("frame_png", raea_zoo_prompts::tool::page_host::frame_png(), none()),
+        tool("state", raea_zoo_prompts::tool::page_host::state(), none()),
+        tool("actions", raea_zoo_prompts::tool::page_host::actions(), none()),
+        tool("action", raea_zoo_prompts::tool::page_host::action(), obj(json!({"name": {"type": "string"}, "args": {}}), &["name"])),
+        tool("brp", raea_zoo_prompts::tool::page_host::brp(prefix()), obj(json!({"method": {"type": "string"}, "params": {}}), &["method"])),
+        tool("brp_methods", raea_zoo_prompts::tool::page_host::brp_methods(), none()),
     ])
 }
 
@@ -187,7 +187,7 @@ fn handle(msg: &Value) -> Option<Value> {
             "protocolVersion": msg["params"]["protocolVersion"].as_str().unwrap_or("2025-06-18"),
             "capabilities": {"tools": {}},
             "serverInfo": {"name": SERVER.get().map_or("raea-page-host", |s| s.name.as_str()), "version": env!("CARGO_PKG_VERSION")},
-            "instructions": &*SERVER.get().map_or_else(raea_prompts::tool::page_host::instructions, |s| s.instructions.clone()),
+            "instructions": &*SERVER.get().map_or_else(raea_zoo_prompts::tool::page_host::instructions, |s| s.instructions.clone()),
         })),
         "ping" => Ok(json!({})),
         "tools/list" => Ok(json!({"tools": tools()})),

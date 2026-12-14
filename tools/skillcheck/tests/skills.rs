@@ -1,6 +1,6 @@
 //! The skills library's rules, one test each (they were Gherkin scenarios once): a skill loads, the plugin
 //! lists every skill and nothing else, and taste is flagged for a person to decide.
-use raea_skillcheck::{check_repo, Level, Report};
+use raea_tool_skillcheck::{check_repo, Level, Report};
 use std::fs;
 use std::path::Path;
 

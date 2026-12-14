@@ -1,10 +1,11 @@
 // What model use cost, as the project page and Settings say it (modelcost.js), from raea cloud's cost lines
-// (harness/model-cost.ts): a subscription's share so far, an API key's dollars, and an agent that reported nothing.
+// (harness/model-cost.ts): a subscription's share so far, an API key's dollars, an agent that reported nothing, and one
+// subscription shared by several workspaces (harness/shared-subscription.ts).
 // All names are made up.
 import { expect, mock, test } from "bun:test"
 
 mock.module("/base.js", () => ({ esc: (s: unknown) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!) }))
-const { costFacts, monthRows, subscriptionWords } = await import("../modelcost.js")
+const { costFacts, monthRows, sharingWords, subscriptionWords } = await import("../modelcost.js")
 
 const line = (o: Record<string, unknown> = {}) => ({
   sign_in: { id: "cl_1", label: "Studio Claude", provider: "claude", how: "subscription" },
@@ -33,4 +34,17 @@ test("Settings' month: a row per sign-in, and a sign-in's subscription in words"
   expect(monthRows(null, () => "")).toEqual([])
   expect(subscriptionWords({ how: "subscription", subscription: { name: "ChatGPT Pro $200", usd_month: 200, assumed: false } })).toBe("ChatGPT Pro $200, $200 a month")
   expect(subscriptionWords({ how: "api_key", subscription: null })).toBe("API key: billed by the token")
+})
+
+test("one subscription in several workspaces: its part of the one price, across how many, and whom it's shared with", () => {
+  const pool = { workspaces: 2, runs: 6, api_usd: 28 }
+  expect(costFacts({ lines: [line({ pool })] })).toContain("$25.00 so far: 13% of Claude Ultra's $200 in 2026-12 across 2 workspaces (assumed)")
+  const rows = monthRows({ month: "2026-12", final: false, data: [{ sign_in: { id: "cl_1", label: "Studio Claude", how: "subscription" }, subscription: { ...line().subscription, assumed: false }, runs: 4, unreported: 0, tokens: line().tokens, api_usd: 7, share: 0.25, pool, usd: 50, per_run_usd: 12.5 }] }, (r: { sub: string; v: string }) => `${r.sub}|${r.v}`)
+  expect(rows[0]).toContain("25% of the subscription's month across 2 workspaces ($28.00 at API prices in all)")
+  expect(rows[0]).toEndWith("|$50.00 of $200 a month")
+  // another workspace named only when the API named it; counted otherwise; another sign-in here said so
+  expect(sharingWords({ sharing: { known: true, workspaces: [{ name: "Studio B", here: false }, { name: null, here: false }] } })).toBe("one price with Studio B and 1 other workspace")
+  expect(sharingWords({ sharing: { known: true, workspaces: [{ name: null, here: false }, { name: null, here: false }, { name: "Here", here: true }] } })).toBe("one price with 2 workspaces and 1 more sign-in here")
+  expect(sharingWords({ sharing: { known: true, workspaces: [] } })).toBe("")
+  expect(subscriptionWords({ how: "subscription", subscription: { name: "Claude Pro", usd_month: 20, assumed: false }, sharing: { known: false, why: "Anthropic didn't say which account it is (it answered 403)" } })).toBe("Claude Pro, $20.00 a month · counted on its own: Anthropic didn't say which account it is (it answered 403)")
 })

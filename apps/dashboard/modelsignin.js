@@ -4,7 +4,7 @@
 // short turn on it answers. `h` is the page's: act(fn, said) runs a change and reloads, load() reloads.
 import { ask, form, choose, flow, toast, icon, claudeLogo, geminiLogo } from "/ui.js"
 import { api } from "/app.js"
-import { usd } from "/modelcost.js"
+import { sharingWords, usd } from "/modelcost.js"
 export { monthRows, subscriptionWords } from "/modelcost.js"
 
 /** the tab a sign-in opens in, while the box starts it (it can take a few seconds): the provider's mark in a turning
@@ -181,7 +181,9 @@ export function connectCodex(h) {
 
 /** Settings › Models' Subscription…: what a sign-in's subscription is: one of its vendor's (the zoo's), or a price of its own */
 export async function chooseSubscription(m, h) {
-  const v = await choose({ title: "Its subscription", body: "Its month's price is split over the runs on it, by what each would cost at API prices", options: [
+  // a subscription connected in other workspaces too has one tier: set here, it's set there
+  const shared = m.sharing?.known && m.sharing.workspaces?.length
+  const v = await choose({ title: "Its subscription", body: `Its month's price is split over the runs on it, by what each would cost at API prices${shared ? `. It's ${sharingWords(m)}: what you set here is set there too` : ""}`, options: [
     ...(m.subscriptions ?? []).map((s) => ({ value: s.id, label: s.name, hint: `${usd(s.usd_month)} a month` })),
     { value: "own", label: "Another price", hint: "Dollars a month" },
   ] })

@@ -30,7 +30,8 @@ struct Upkeep {
 // what the cell has learned (rgb) and over how many frames (a)
 @group(1) @binding(2) var<storage, read_write> radiance: array<vec4<f32>>;
 @group(1) @binding(3) var<storage, read_write> cells: array<Cell>;
-// how fast a cell's light is changing (a running mean of its luminance step), so a changing cell forgets faster
+// how fast a cell's light is changing (the last 8 or so learns' luminance against its mean), so a changing cell forgets
+// faster (gi.wesl `blend`)
 @group(1) @binding(4) var<storage, read_write> deltas: array<f32>;
 // the live cells' list: each cell's place among the live ones in its block (a), each block's first place (b), the
 // list, its length and the update's indirect dispatch (compact.wesl writes them)
@@ -45,7 +46,8 @@ struct Upkeep {
 // whose raster draws the sun itself takes out (raea-sys-gi)
 @group(1) @binding(11) var<storage, read_write> sunlit: array<f32>;
 // the lamps' share of the cell's light (rgb), a mean as its light's (gi.wesl `learn`): a pixel whose raster draws the
-// point and spot lights itself takes it out (raea-sys-gi), as it does the sun's
+// point and spot lights itself takes it out (raea-sys-gi), as it does the sun's; and (a) the mean of the squares of its
+// light's luminance, for its noise (gi.wesl `blend`)
 @group(1) @binding(12) var<storage, read_write> lamplit: array<vec4<f32>>;
 // how open the cell is to the sky (x: the mean, over up to OPEN_FRAMES, of whether its bounce ray reached the sky)
 // and over how many frames (y): it scales the environment map's specular at the pixels on it (raea-sys-gi screen.wesl)

@@ -13,8 +13,9 @@ import raea_sys_gi::frame::{surface, view, soft, out_tex, spec_tex, spec_then, p
 @if(!SOFT_RT) enable wgpu_ray_query;
 
 const PI: f32 = 3.14159265;
-/// the share of a pixel's glossy light this frame's ray gives where its history holds (a running mean of about 10)
-const GLOSS_NEW: f32 = 0.1;
+/// the share of a pixel's glossy light this frame's ray gives where its history holds (a running mean of about 25: at
+/// 0.1 its one ray a frame boiled the trailer room's floor and shelf edges)
+const GLOSS_NEW: f32 = 0.04;
 
 // A direction from a surface's GGX lobe as the eye at `v` sees it, about the normal `n` (sampling.wesl's
 // sample_ggx_vndf, in world space: that module brings the path tracer's group 0, which is this pass's)

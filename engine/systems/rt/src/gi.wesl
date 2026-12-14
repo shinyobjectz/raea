@@ -378,7 +378,7 @@ fn shade(@builtin(global_invocation_id) id: vec3<u32>) {
     // the lamps' light, its own mean too (`lamplit`), so a pixel whose raster draws the lamps can take it out
     e += lamp;
     let kept = select(1.0 / min(radiance[cell].a + 1.0, upkeep.size.z), 1.0, upkeep.run.z == 1u);
-    lamplit[cell] = vec4(mix(lamplit[cell].rgb, lamp, kept), 0.0);
+    lamplit[cell] = vec4(mix(lamplit[cell].rgb, lamp, kept), lamplit[cell].a);
     let h = wave_hits[at + 2u];
     // whether it reached the sky, into the cell's openness (its own count, so it outlasts the light's mean)
     let was = select(open[cell], vec2(0.0), upkeep.run.z == 1u);
@@ -432,7 +432,7 @@ fn finish(@builtin(global_invocation_id) id: vec3<u32>) {
 }
 
 // Each cell that learned this frame takes its new light into its mean: up to upkeep.size.z frames, fewer while its
-// light is changing (its luminance step against its light), so a door opening or a sky changing shows within frames.
+// light is changing (beyond its noise), so a door opening or a sky changing shows within frames.
 @compute @workgroup_size(64, 1, 1)
 fn blend(@builtin(global_invocation_id) id: vec3<u32>) {
     if (id.x >= count) {
@@ -446,12 +446,21 @@ fn blend(@builtin(global_invocation_id) id: vec3<u32>) {
     let old = radiance[cell];
     let now = learned[id.x].rgb;
     let delta = deltas[cell];
+    let lo = luma(old.rgb);
+    let ln = luma(now);
+    // `delta`, the last 8 or so learns' mean against the cell's, has about a quarter of one learn's noise (sigma, from
+    // the mean of the squares in lamplit.a): past 2 of those the cell is changing and forgets faster, all at once by 4
+    // Read against the cell's light instead, the trailer room's strips (rare bright samples) boiled as change.
+    let m2 = select(lamplit[cell].a, 0.0, old.a == 0.0);
+    let sigma = sqrt(max(m2 - lo * lo, 0.0));
+    let z = abs(delta) / max(0.26 * sigma, 0.001 * lo + 1e-9);
     let n = min(old.a + 1.0, upkeep.size.z);
-    let most = mix(upkeep.size.z, 1.0, pow(saturate(abs(delta) / max(luma(old.rgb), 0.001)), 1.0 / 8.0));
+    let most = mix(upkeep.size.z, 1.0, saturate(z / 2.0 - 1.0));
     let reset = upkeep.run.z == 1u;
     let w = select(1.0 / min(n, most), 1.0, reset);
     let mixed = mix(old.rgb, now, w);
-    deltas[cell] = select(mix(delta, luma(mixed) - luma(old.rgb), 1.0 / 8.0), 0.0, reset);
+    deltas[cell] = select(mix(delta, ln - lo, 1.0 / 8.0), 0.0, reset);
+    lamplit[cell].a = mix(m2, ln * ln, w);
     radiance[cell] = vec4(mixed, n);
     sunlit[cell] = mix(sunlit[cell], learned[id.x].a, w);
 }

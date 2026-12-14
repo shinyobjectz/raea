@@ -1,5 +1,5 @@
 // Bevy's own doc comments for the types the SDK names with @bevy, or whose whole doc is a Rust path (the types
-// raea-bevy-sdk generates from raea's crates: `/** raea_core_animate::spec::AnimKey */`) (docs/manual.feature DM3): each type's doc and its
+// raea-bevy-sdk generates from raea's crates: `/** raea_core_ease::spec::AnimKey */`) (docs/manual.feature DM3): each type's doc and its
 // fields' and variants' docs, read from the Rust source of Bevy 0.20 (the cargo registry) and of raea's own crates,
 // kept in tools/manual-ref/bevy-docs.json so the SDK reference can be generated without the registry. sdk.ts gives a
 // prop Bevy's field doc, marked as Bevy's, where the SDK's own comment is missing.

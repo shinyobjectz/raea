@@ -31,7 +31,7 @@ raea Matchmove       footage with solved 3D standing in it (its own Canvas3D)
 raea Plate           footage behind the 3D, filling the camera's view
 
 # raea's own: motion (frame-pure animation, engine/animate)
-raea Animate         a frame-pure animation of its child (raea_core_animate's Animation)
+raea Animate         a frame-pure animation of its child (raea_core_ease's Animation)
 raea Stagger         Animate over children, each delayed
 raea Easing          the easing curves (in, out, inOut), as values
 

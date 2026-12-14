@@ -3,8 +3,8 @@
 //! time: `value_at(t)` with t in whatever unit the keys use (raea uses frames), held before the first key and after
 //! the last, or repeated.
 
-use raea_core_ease::easing::Easing;
-use raea_core_ease::interpolate::Interpolate;
+use crate::easing::Easing;
+use crate::interpolate::Interpolate;
 
 /// One key: the value at `at`, and the curve from it to the next key.
 #[derive(Clone, Debug, PartialEq)]

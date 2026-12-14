@@ -4,6 +4,14 @@ version.workspace = true
 edition = "2024"
 publish = false
 license = "MIT OR Apache-2.0"
-description = "Easing curves, analytic springs and Oklab colour blends, evaluated at any time (forked from Animato 1.7.1)"
+description = "Easing curves, analytic springs, Oklab colour blends and declared animations, evaluated at any time or frame (forked from Animato 1.7.1)"
+
+[features]
+# Bevy's side (animate.rs): Reflect on the wire types, for the generated TS types, and the plugin that samples
+# declared animations from raea's frame clock
+bevy = ["dep:bevy"]
 
 [dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+bevy = { version = "=0.20.0", default-features = false, features = ["std", "default_app"], optional = true }

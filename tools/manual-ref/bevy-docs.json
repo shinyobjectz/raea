@@ -5762,7 +5762,7 @@
   "doc": "What the character is asked to do this step, set from TypeScript.",
   "fields": {}
  },
- "raea_core_animate::spec::AnimKey": {
+ "raea_core_ease::spec::AnimKey": {
   "doc": "One key: a value at a local frame, and the curve from it to the next key.",
   "fields": {
    "at": "the local frame it's at",
@@ -5771,7 +5771,7 @@
    "ease": "the curve to the next key (easing::Easing::parse); empty is linear"
   }
  },
- "raea_core_animate::spec::AnimTrack": {
+ "raea_core_ease::spec::AnimTrack": {
   "doc": "Keyframes on one property.",
   "fields": {
    "prop": "the property it keys: opacity, x, y, z, scale, rotate, width, height, blur, clip, a colour, `text`, or another number",
@@ -5784,7 +5784,7 @@
    "separator": "between a `text` number's thousands (\",\" writes 12,345); empty: none"
   }
  },
- "raea_core_animate::spec::Animation": {
+ "raea_core_ease::spec::Animation": {
   "doc": "One element's declared animation.",
   "fields": {
    "origin": "the composition frame the element's local frame 0 falls on (where its Sequence starts)",

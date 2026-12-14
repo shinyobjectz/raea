@@ -16,8 +16,8 @@
 use bevy::prelude::{ReflectComponent, ReflectDefault};
 use serde::{Deserialize, Serialize};
 
-use raea_core_ease::color::Color;
-use raea_core_ease::easing::Easing;
+use crate::color::Color;
+use crate::easing::Easing;
 use crate::track::{Repeat, Track};
 
 pub use crate::sample::{Sampled, counter_text, num};

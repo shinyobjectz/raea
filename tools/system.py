@@ -16,6 +16,7 @@
                                    here (against the latest release). Findings print as tools/check prints them;
                                    exit 1 when a service lacks a commit merged over a day ago or names none
   tools/system.sh list [open|fixed|unprobed]   the register's rows, briefly
+  tools/system.sh files            the hand-written code files the census counts, a path a line (tools/dupes.sh's)
 """
 import calendar, json, os, pathlib, plistlib, re, shutil, subprocess, sys, tempfile, time, urllib.request
 
@@ -432,5 +433,5 @@ if __name__ == "__main__":
     sys.exit({"check": lambda: check(arg("--base")),
               "census": lambda: census_cmd(arg("--base")),
               "prose": lambda: prose_cmd(arg("--base")),
-              "drift": lambda: drift(),
+              "drift": lambda: drift(), "files": lambda: print(*sorted(hand_written()), sep="\n"),
               "list": lambda: list_cmd(a[1] if len(a) > 1 else None)}[a[0]]())

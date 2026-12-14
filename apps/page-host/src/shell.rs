@@ -45,9 +45,9 @@ mod tests {
         (doc, f)
     }
 
-    /// Cmd and `c` pressed, as raea's window hands Blitz a key (engine/runtime/blitz/src/dom bridge.rs WindowInput: Super is META)
+    /// Cmd (Ctrl off macOS: blitz-dom's ACTION_MOD) and `c` pressed, as raea's window hands Blitz a key (blitz dom bridge.rs)
     fn cmd(doc: &mut BaseDocument, c: &str) {
-        let ev = BlitzKeyEvent { key: Key::Character(c.into()), code: Code::KeyV, modifiers: Modifiers::META, location: Location::Standard, is_auto_repeating: false, is_composing: false, state: KeyState::Pressed, text: None };
+        let ev = BlitzKeyEvent { key: Key::Character(c.into()), code: Code::KeyV, modifiers: if cfg!(target_os = "macos") { Modifiers::META } else { Modifiers::CONTROL }, location: Location::Standard, is_auto_repeating: false, is_composing: false, state: KeyState::Pressed, text: None };
         EventDriver::new(doc, NoopEventHandler).handle_ui_event(UiEvent::KeyDown(ev));
     }
 

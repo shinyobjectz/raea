@@ -88,9 +88,9 @@ tasks:
     inputs: ["**/Cargo.toml", "**/Cargo.lock", "tools/one-version.sh"]
     outputs: ["target/check/one-version.json"]
   dupes:
-    description: "copied Rust, as a ratchet: no more duplicate groups than tools/dupes.max"
+    description: "copied code, as a ratchet: no more jscpd clones (Rust, TypeScript, JavaScript, Python) than tools/dupes.max"
     command: "tools/check --gate dupes -- bash tools/dupes.sh"
-    inputs: ["**/*.rs", "**/Cargo.toml", "tools/dupes.sh", "tools/dupes.max"]
+    inputs: ["**/*.rs", "**/*.ts", "**/*.tsx", "**/*.js", "**/*.jsx", "**/*.mjs", "**/*.py", ".gitattributes", "tools/dupes.sh", "tools/dupes.max", ".github/workflows/ci.yml"]
     outputs: ["target/check/dupes.json"]
   shear:
     description: "no crate declares a dependency it doesn't use (cargo shear)"

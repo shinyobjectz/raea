@@ -86,8 +86,9 @@ jobs:
           sudo apt-get update && sudo apt-get install -y ripgrep ffmpeg git-lfs  # ffmpeg: the check's tests decode media; git-lfs: the app's host tests keep media in it
           # the versions L0 runs on the Mac, so a new release can't change the verdict (cargo-shear 1.14.1 calls
           # apps/cli's feature-only ignores redundant, which 1.14.0 needs; both ran red on main 11-13)
-          # ast-grep: the prose census's sink rules (zoo/prompts/sinks) and their tests
-          cargo install --locked --root ~/.cache/raea-ci-tools cargo-shear@1.14.0 cargo-dupes@0.2.1 ast-grep@0.45.1
+          # ast-grep: the prose census's sink rules (zoo/prompts/sinks) and their tests; jscpd: the dupes ratchet's clones
+          # (tools/dupes.sh reads its version here)
+          cargo install --locked --root ~/.cache/raea-ci-tools cargo-shear@1.14.0 jscpd@5.4.3 ast-grep@0.45.1
           echo ~/.cache/raea-ci-tools/bin >> "$GITHUB_PATH"
       - name: check
         # the one list of repo-wide checks, the same one agents run: docs/system/'s register and census, the zoo, names,

@@ -1,54 +1,7 @@
-# tools/dupes.sh: the most duplicate groups allowed; lower them as copies are folded, never raise
-# Raised once more, 11-06, by raea-web (web-export): 296 -> 297. Its copies were folded (grass's and volume's JSON number
-# into raea_sys_frame::json_f32; begin_live and app_mut gone; await_models split by target); the one left is an
-# accessor matched by shape: Engine::world_mut and Opening::world_mut (the canvas window goes on before the engine is
-# finished, its camera after) with engine/runtime/page bevy_page.rs BevyPage::app
-# Raised once more, 11-11, by the CapCut export (integrations/capcut/specs/capcut.feature): near 56 -> 59. Its real copies were folded
-# (engine/io/media/src/apple's cf_key reused, runtime-bundle's flag, frames_in shared with render.rs's exposure pass, a PNG read through
-# image, the movie writers' frame counts kept once, a byte-concat wrapper gone); the three left match by shape only:
-#   integrations/capcut/crates/export/src/draft store.rs:67 (tasklist's stdout, lower-cased; sdk/ui/parity main.rs:88 trims a command's stdout),
-#   integrations/capcut/crates/export/src/draft build.rs:24 parse (serde_json::from_str + expect; engine/runtime/native node.rs:172 js_string, to_string), and
-#   integrations/capcut/crates/export plan.rs:67 (a box moved more than 1 px; engine/systems/vision layout/layout/mod.rs:406, within 1.5 px)
-# Raised once more, 11-17, when every waiting branch landed together (body motion, wear, foliage, segmented export, the
-# realtime controls and the rest): 289/58 -> 294/59. Its copies were folded (io-media's backend() is backend_unsigned
-# wrapped; paint's cut colours read by one closure; foliage's one smoothstep and its bounds in one pass; segments' video
-# track found once in its tests; the Solari switch through raea_io_home::env_on); the six left match by shape only:
-#   exact: engine/io/media/src/segments encode.rs Segs open_video/decode_audio and encoder/encoder_10bit, Segmented
-#          push_nv12/push_p010 (a Backend's and a VideoEncoder's one-line forwards, alike by the traits' design);
-#          engine/systems/foliage's hash_str and Rng::range, gone with the crate (below)
-#   near:  engine/runtime/live props.rs Live::controls/held (accessors); engine/io/media/src/av1.rs and soft Backend::sound (one-line forwards)
-# Moved one from exact to near when styles.gen.ts stopped being written beside the edit: 293/57 -> 292/58, the same 350
-# groups. styles.rs's file-time closure went with the write, and engine/runtime/live game/export.rs:72 (the newest file by time), its
-# exact pair, now matches engine/runtime/media lod.rs:243 (a file's size) by shape only.
-# Moved one from exact to near when raea-sys-foliage was removed (nothing called it): 292/58 -> 291/59, the same 350
-# groups. Its hash_str was the exact pair of tone tonegraph.rs hash, which then matched a native-target crate's fnv by shape only.
-# Down one when raea-runtime-native's seed() gated the shell's calls behind its feature: its pair with raea-runtime-calls'
-# ml.rs is near now, not exact, in a near group that was already there: 290/59 -> 289/59.
-# Raised once more, 12-12, when Solari's scene binder and path tracer moved from vendor/ into raea-sys-rt (renderer
-# plan PT1; vendored code isn't counted, raea's is): 288 -> 292. Its two copies within the binder were folded (the
-# light sources' kind constructors into GpuLightSource::of_kind, RetainedBindingArray's forwarding vacancies); the four
-# left are one-liners matching other crates by shape: SlotAllocator/LightIndex get (body rig.rs Skeleton::joint),
-# IndexAllocator::release (sound Mixer::premastered), blas.rs:261's closure (layers export lib.rs:189) and
-# bind_group.rs's closure (page fonts google.rs:32)
-# Down one when raea-app-fingerprint's flag became raea_core_args::flag_str, the function it copied: 292 -> 291.
-# Down to 281/58 when the small Rust copies went into the bricks that own them: runtime-calls' enc64 (raea-core-wire),
-# meshseq's and environment's srgb_to_linear (raea-core-ease), the two hand JSON string escapers (serde_json), vision's
-# median and four ONNX loaders, mix's db (raea-io-media's), fog's placed, core-k's thread bands, react bake's
-# workers, twelve bevy-plugins register() (registered!) and wire's array walks (each_element).
-# Down to 273/50 when the native app target went: the accessors and closures of its crates that matched others by
-# shape went with them.
-# Down to 269 after Blitz's PageCommands kept set_style alone and raea-sys-material dropped its multi-layer feature.
-# Down to 262, 12-12, measured when the baked preset landed (copies folded on main since the last line).
-# Down to 261, 12-13: the Bevy UI and Feathers authoring surface is cut from the SDK.
-# Down to 253/49, 12-13: fingerprint deleted (its crates, the app's host code and the box's critic).
-# Raised once more, 12-13, when raea-decompose moved in from its own repository (integrations/decompose, B091): 253/49 ->
-# 272/54. Its new groups are byte readers and one-line closures of its Godot, Unity and Unreal readers, matching each
-# other or other crates by shape (godot rsrc.rs Cursor's u16/u32/u64/f32/f64, pck.rs u32le/u64le, texture.rs's three
-# format arms): folding them is the reader's own clean-up, owed with its next change
-# Down to 253/49, 12-13, when that clean-up was paid: one little-endian reader (integrations/decompose src/le.rs) for
-# Godot's packs, resources, meshes and textures and Unreal's buffers, one table of Godot's plain 8-bit formats for a
-# texture's PNG, WebP and raw data, Table::all and Kit::or_skip for each engine's tables and skips, and the one-line
-# closures named once (Resource::ext_path, unity's mirror_x, xform's row_col)
-# Down to 252, 12-14: raea-sys-vision's portable vision, OCR and denoise features deleted.
-exact=252
-near=49
+# tools/dupes.sh: the most jscpd clones (20 lines or more) and duplicated lines allowed; lower them as copies are
+# folded, never raise. cargo-dupes' groups (whole Rust functions, tests left out) held this file until 12-14 (git log
+# has their record); jscpd sees every clone of them over the stop line and the tests, TypeScript and Python they missed.
+# 12-14, measured when jscpd took over: the deliberate copies are seedling's pong (sdk/react/bench/games/pong edit.tsx,
+# a play item a tweak writes whole) and the Bevy character fixture (sdk/raea/bench/bevy/character/edit.tsx)
+clones=8
+lines=375

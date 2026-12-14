@@ -18,6 +18,7 @@ pub const AT_STOP: Key = Key { key: "run.goal_checks.at_stop", version: "run.goa
 pub const PASSED: Key = Key { key: "run.goal_checks.passed", version: "run.goal_checks.passed@40e65bfee622", text: "raea check: passed, {{checks}} checks over {{files}} files{{waiting}}" }; pub fn passed(checks: &str, files: &str, waiting: &str) -> Prompt { PASSED.fill(&[("checks", checks), ("files", files), ("waiting", waiting)]) }
 pub const FAILED: Key = Key { key: "run.goal_checks.failed", version: "run.goal_checks.failed@80db6b79dbf3", text: "raea check: failed" }; pub fn failed() -> Prompt { FAILED.fill(&[]) }
 pub const BROKE: Key = Key { key: "run.goal_checks.broke", version: "run.goal_checks.broke@278f1d54cfce", text: "{{check}} broke: {{says}}" }; pub fn broke(check: &str, says: &str) -> Prompt { BROKE.fill(&[("check", check), ("says", says)]) }
+pub const SELF_REVIEW: Key = Key { key: "run.goal_checks.self_review", version: "run.goal_checks.self_review@25efbf0ae006", text: "review/self-review.md reviews every cut: its frames looked at, its joins heard, held to the craft bar" }; pub fn self_review() -> Prompt { SELF_REVIEW.fill(&[]) }
 pub mod step {
     use crate::{Key, Prompt};
     pub const KEPT: Key = Key { key: "run.goal_checks.step.kept", version: "run.goal_checks.step.kept@00b5e0777673", text: "Brief rules kept" }; pub fn kept() -> Prompt { KEPT.fill(&[]) }
@@ -49,4 +50,11 @@ pub mod at_stop {
 pub mod passed {
     use crate::{Key, Prompt};
     pub const WAITING: Key = Key { key: "run.goal_checks.passed.waiting", version: "run.goal_checks.passed.waiting@54b2f154b0bb", text: "{{n}} waiting: {{checks}}" }; pub fn waiting(n: &str, checks: &str) -> Prompt { WAITING.fill(&[("n", n), ("checks", checks)]) }
+}
+pub mod self_review {
+    use crate::{Key, Prompt};
+    pub const MISSING: Key = Key { key: "run.goal_checks.self_review.missing", version: "run.goal_checks.self_review.missing@211506bc4dcb", text: "isn't there" }; pub fn missing() -> Prompt { MISSING.fill(&[]) }
+    pub const SHORT: Key = Key { key: "run.goal_checks.self_review.short", version: "run.goal_checks.self_review.short@c5e794029f34", text: "review/self-review.md {{what}}: before the stop, write it with a section a cut, headed by its id (## ID), each with a line `- frames:` (what its contact sheet showed, `raea media sheet`), `- joins:` (what its words and their times said at each join and pause, `raea words`) and `- bar:` (where it meets the craft bar and where it still falls short)" }; pub fn short(what: &str) -> Prompt { SHORT.fill(&[("what", what)]) }
+    pub const UNNAMED: Key = Key { key: "run.goal_checks.self_review.unnamed", version: "run.goal_checks.self_review.unnamed@2dc2f685c678", text: "doesn't review {{cuts}}" }; pub fn unnamed(cuts: &str) -> Prompt { UNNAMED.fill(&[("cuts", cuts)]) }
+    pub const UNSAID: Key = Key { key: "run.goal_checks.self_review.unsaid", version: "run.goal_checks.self_review.unsaid@641b46188510", text: "says nothing of {{parts}} for {{cut}}" }; pub fn unsaid(parts: &str, cut: &str) -> Prompt { UNSAID.fill(&[("parts", parts), ("cut", cut)]) }
 }

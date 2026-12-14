@@ -435,6 +435,11 @@ export const PROMPTS = {
   "run.goal_checks.passed.waiting": {"version": "run.goal_checks.passed.waiting@54b2f154b0bb", "text": "{{n}} waiting: {{checks}}"},
   "run.goal_checks.failed": {"version": "run.goal_checks.failed@80db6b79dbf3", "text": "raea check: failed"},
   "run.goal_checks.broke": {"version": "run.goal_checks.broke@278f1d54cfce", "text": "{{check}} broke: {{says}}"},
+  "run.goal_checks.self_review": {"version": "run.goal_checks.self_review@25efbf0ae006", "text": "review/self-review.md reviews every cut: its frames looked at, its joins heard, held to the craft bar"},
+  "run.goal_checks.self_review.missing": {"version": "run.goal_checks.self_review.missing@211506bc4dcb", "text": "isn't there"},
+  "run.goal_checks.self_review.short": {"version": "run.goal_checks.self_review.short@c5e794029f34", "text": "review/self-review.md {{what}}: before the stop, write it with a section a cut, headed by its id (## ID), each with a line `- frames:` (what its contact sheet showed, `raea media sheet`), `- joins:` (what its words and their times said at each join and pause, `raea words`) and `- bar:` (where it meets the craft bar and where it still falls short)"},
+  "run.goal_checks.self_review.unnamed": {"version": "run.goal_checks.self_review.unnamed@2dc2f685c678", "text": "doesn't review {{cuts}}"},
+  "run.goal_checks.self_review.unsaid": {"version": "run.goal_checks.self_review.unsaid@641b46188510", "text": "says nothing of {{parts}} for {{cut}}"},
   "run.prep.originals.waiting": {"version": "run.prep.originals.waiting@0b5099ba349b", "text": "waiting for the library's links"},
   "run.prep.originals.fetching": {"version": "run.prep.originals.fetching@24dd8eb0aa1e", "text": "fetching {{n}} originals"},
   "run.prep.originals.none": {"version": "run.prep.originals.none@c449dd62bbd8", "text": "none: the library sent no links; library_original fetches one"},
@@ -915,7 +920,7 @@ export const PROMPTS = {
 };
 
 /** a hash over every key's version: the registry's words, in one name a run can record */
-export const BUNDLE = "11abe5cf18c3";
+export const BUNDLE = "a7075b579091";
 
 /** KEY's text with each {{var}} filled from VARS */
 export function say(key, ...vars) {

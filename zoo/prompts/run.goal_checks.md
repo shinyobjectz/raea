@@ -83,3 +83,18 @@ raea check: failed
 
 ## broke
 {{check}} broke: {{says}}
+
+## self_review
+review/self-review.md reviews every cut: its frames looked at, its joins heard, held to the craft bar
+
+## self_review.missing
+isn't there
+
+## self_review.short
+review/self-review.md {{what}}: before the stop, write it with a section a cut, headed by its id (## ID), each with a line `- frames:` (what its contact sheet showed, `raea media sheet`), `- joins:` (what its words and their times said at each join and pause, `raea words`) and `- bar:` (where it meets the craft bar and where it still falls short)
+
+## self_review.unnamed
+doesn't review {{cuts}}
+
+## self_review.unsaid
+says nothing of {{parts}} for {{cut}}

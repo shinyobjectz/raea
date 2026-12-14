@@ -1,0 +1,18 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "describe"
+  ],
+  "properties": {
+    "describe": {
+      "type": "string",
+      "description": "the team's sentence about the agent, spaces collapsed, up to 1,000 characters"
+    }
+  },
+  "examples": [
+    {
+      "describe": "Every Monday, turn the week's customer review videos into three 15-second vertical ads for Halvard Bikes' Instagram."
+    }
+  ]
+}

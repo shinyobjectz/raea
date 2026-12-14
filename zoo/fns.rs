@@ -293,6 +293,23 @@ pub mod agent_review {
     impl Input for In<'_> { const FN: &'static Fn = &FN; fn json(&self) -> serde_json::Value { serde_json::json!({ "reviewer": self.reviewer, "job": self.job, "project": self.project, "brief": self.brief, "deliver": self.deliver, "stop": self.stop, "needs": self.needs, "said": self.said, "files": self.files, "unmet": self.unmet }) } }
 }
 
+/// agent.draft (raea cloud (raea-platform harness/account.ts draft, at its raea.pin): an agent and its first skill drafted from a team's sentence, for the studio to show before anything is made (asked of the workspace's box agent by call's send))
+pub mod agent_draft {
+    use super::*;
+    pub const FN: Fn = Fn { id: "agent.draft", version: "agent.draft@8a7b996b7e2d", key: "raea/claude-sonnet-5.5", model: "anthropic/claude-sonnet-5.5", output: Output::Json,
+        params: "{\"max_tokens\":2000}",
+        system: "You draft AI agents for a creative team. Answer with one JSON object and nothing else.",
+        user: "A team is setting up an AI agent that makes video and marketing content. They described it:\n\"{{describe}}\"\n\nAnswer with one JSON object and nothing else, with these keys:\nname: what the team would call the agent, 1-3 words, title case, specific to this work (never \"Agent\", \"Video Maker\" or \"Content Creator\")\njob: 1-2 sentences to the agent, saying what it makes, from what, for whom and how often, starting with a verb\nskill: 2-4 words naming the one kind of work it does, title case\nwhen: one sentence saying when to use that skill\noutput: one short line naming exactly what it hands back, from the description\nasks: up to 2 short labels for things it cannot work without that a person must give it each time (like the file it works from), beyond a free-text brief; [] when the brief is enough. Never tone, audience or style\ncheck_delivery: true if what it makes goes out publicly, so a person should see it first",
+        reask: "That answer has problems:\n{{errors}}\nFix every one and answer with the whole corrected JSON object only.",
+        in_schema: "{\"additionalProperties\":false,\"properties\":{\"describe\":{\"description\":\"the team's sentence about the agent, spaces collapsed, up to 1,000 characters\",\"type\":\"string\"}},\"required\":[\"describe\"],\"type\":\"object\"}",
+        out_schema: "{\"additionalProperties\":false,\"properties\":{\"asks\":{\"description\":\"up to 2 labels for what a person must give it each time, beyond the brief\",\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"check_delivery\":{\"description\":\"whether a person sees what it makes before it goes out\",\"type\":\"boolean\"},\"job\":{\"description\":\"1-2 sentences to the agent: what it makes, from what, for whom, how often\",\"type\":\"string\"},\"name\":{\"description\":\"what the team would call the agent, 1-3 words\",\"type\":\"string\"},\"output\":{\"description\":\"exactly what it hands back, one short line\",\"type\":\"string\"},\"skill\":{\"description\":\"the one kind of work it does, 2-4 words\",\"type\":\"string\"},\"when\":{\"description\":\"when to use that skill, one sentence\",\"type\":\"string\"}},\"required\":[\"name\",\"job\",\"skill\",\"when\",\"output\",\"asks\",\"check_delivery\"],\"type\":\"object\"}",
+        example: "{\"describe\":\"Every Monday, turn the week's customer review videos into three 15-second vertical ads for Halvard Bikes' Instagram.\"}",
+    };
+    /// agent.draft's input (in.schema.json)
+    pub struct In<'a> { pub describe: &'a str, }
+    impl Input for In<'_> { const FN: &'static Fn = &FN; fn json(&self) -> serde_json::Value { serde_json::json!({ "describe": self.describe }) } }
+}
+
 /// library.tag (raea cloud (raea-platform harness/tagger.ts, at its raea.pin): an indexed file read from its posters (call's attach) and what the index found: description, role, client, tags, brand facts)
 pub mod library_tag {
     use super::*;
@@ -395,4 +412,4 @@ pub mod bench_bevy_write {
     impl Input for In<'_> { const FN: &'static Fn = &FN; fn json(&self) -> serde_json::Value { serde_json::json!({ "brief": self.brief, "motion": self.motion, "bevy": self.bevy }) } }
 }
 
-pub const ALL: &[&Fn] = &[&story_extract::FN, &note_classify::FN, &note_answer::FN, &note_route::FN, &research_brief::FN, &taste_propose::FN, &piece_revise::FN, &game_revise::FN, &story_draft::FN, &story_revise::FN, &story_rank::FN, &narrate_steps::FN, &footage_suggest::FN, &workflow_revise::FN, &intake_fill::FN, &intake_needs::FN, &agent_review::FN, &library_tag::FN, &media_watch::FN, &swipe_read::FN, &cut_judge::FN, &cut_pair::FN, &bench_bevy_write::FN];
+pub const ALL: &[&Fn] = &[&story_extract::FN, &note_classify::FN, &note_answer::FN, &note_route::FN, &research_brief::FN, &taste_propose::FN, &piece_revise::FN, &game_revise::FN, &story_draft::FN, &story_revise::FN, &story_rank::FN, &narrate_steps::FN, &footage_suggest::FN, &workflow_revise::FN, &intake_fill::FN, &intake_needs::FN, &agent_review::FN, &agent_draft::FN, &library_tag::FN, &media_watch::FN, &swipe_read::FN, &cut_judge::FN, &cut_pair::FN, &bench_bevy_write::FN];

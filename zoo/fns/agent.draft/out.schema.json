@@ -1,0 +1,46 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "name",
+    "job",
+    "skill",
+    "when",
+    "output",
+    "asks",
+    "check_delivery"
+  ],
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "what the team would call the agent, 1-3 words"
+    },
+    "job": {
+      "type": "string",
+      "description": "1-2 sentences to the agent: what it makes, from what, for whom, how often"
+    },
+    "skill": {
+      "type": "string",
+      "description": "the one kind of work it does, 2-4 words"
+    },
+    "when": {
+      "type": "string",
+      "description": "when to use that skill, one sentence"
+    },
+    "output": {
+      "type": "string",
+      "description": "exactly what it hands back, one short line"
+    },
+    "asks": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "up to 2 labels for what a person must give it each time, beyond the brief"
+    },
+    "check_delivery": {
+      "type": "boolean",
+      "description": "whether a person sees what it makes before it goes out"
+    }
+  }
+}

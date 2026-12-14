@@ -1,0 +1,4 @@
+{"id": "review-ads", "split": "train", "input": {"describe": "Every Monday, turn the week's customer review videos into three 15-second vertical ads for Halvard Bikes' Instagram."}, "expect": {"name": {"$re": "^\\S+( \\S+){0,2}$"}, "check_delivery": true, "job": {"$re": "[Rr]eview"}}}
+{"id": "internal-recap", "split": "train", "input": {"describe": "Cut a two-minute recap of each Friday all-hands recording for the Orvane team's internal wiki."}, "expect": {"check_delivery": false, "asks": [{"$re": "[Rr]ecording|[Ff]ootage|[Vv]ideo"}]}}
+{"id": "brief-only", "split": "val", "input": {"describe": "Write and animate 6-second bumper ads from a one-line product claim for Tessmoor Tea's YouTube channel."}, "expect": {"asks": [], "check_delivery": true}}
+{"id": "logo-sting", "split": "test", "input": {"describe": "Make a 3-second animated logo sting for each new Pellbrook Studio client, from their logo file."}, "expect": {"asks": [{"$re": "[Ll]ogo"}]}}

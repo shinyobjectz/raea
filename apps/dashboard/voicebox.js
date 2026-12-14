@@ -29,6 +29,7 @@
 // Rehearsal (#…?voicebox=rehearsal, or localStorage vb-rehearsal=1): a scripted agent with no voice, microphone or
 // keys, so the whole composer can be tried and tested offline.
 import { request } from "/base.js"
+import { say } from "/prompts.js"
 import { briefDoc, mountOutline, aspectCss, cleanSlides, noteAt as clockOf } from "/briefdoc.js"
 import { thread } from "/chats.js"
 import { choices, ask } from "/swipe.js"
@@ -458,7 +459,7 @@ export function openVoicebox({ board, prefill = "", keep = null, resolveWorkflow
       st.put(kind, { title: made[kind].title, sub, state: "ready" })
       st.work(id, { label: `The ${WORD[kind]} is up`, sub, state: "done" })
       keepDraft()
-      hearLater(`[On the stage now: the ${WORD[kind]} "${made[kind].title}"${sub ? `, ${sub}` : ""}. ${note || "It wasn't checked: don't say it's right; say you'll look at it with them."} Say in a sentence what's there, what the check found and fixed and anything still off, then what you'd try next, and ask what they'd change.]`)
+      hearLater(say("ideate.heard.stage_up", { kind: WORD[kind], title: made[kind].title, sub: sub ? `, ${sub}` : "", note: note || say("ideate.check.unchecked") }))
     } catch (e) {
       cancelAnimationFrame(raf)
       tag.fail(e.stopped || ctl.signal.aborted ? "Stopped" : e.message)
@@ -467,7 +468,7 @@ export function openVoicebox({ board, prefill = "", keep = null, resolveWorkflow
       if (e.stopped || ctl.signal.aborted) { st.work(id, null); if (made[kind]) st.put(kind, { state: "ready" }); else st.remove(kind); return }
       if (made[kind]) st.put(kind, { state: "ready" }); else st.put(kind, { state: "failed" })
       st.work(id, { label: `The ${WORD[kind]} didn't come out`, sub: e.message, state: "failed" })
-      hearLater(`[The ${WORD[kind]} couldn't be made: ${e.message}. Say so in a few words; offer to try again.]`)
+      hearLater(say("ideate.heard.not_made", { kind: WORD[kind], why: e.message }))
     } finally { if (makers[kind] === ctl) delete makers[kind] }
   }
   /* ---------- what's working: every agent Ideate has going (the makers, background tasks, the workspace's agent) in
@@ -634,7 +635,7 @@ export function openVoicebox({ board, prefill = "", keep = null, resolveWorkflow
     if (k !== "project" && (item || placement)) place({ workflow: rel.workflow?.id ?? placement?.workflow, new_workflow: rel.workflow ? null : placement?.newWorkflow, client: rel.client?.id ?? placement?.client, board: rel.board?.id ?? placement?.board, new_board: rel.board ? null : placement?.newBoard, why: placement?.why ?? "chosen on the page" }, { quiet: true })
     else keepDraft()
     // the agent is told without being made to speak: a note in what's been said, replaced when it changes again
-    const note = `[They set what this is for: ${relWords() || "nothing in particular now"}. Keep to it: don't place it anywhere else.]`
+    const note = say("ideate.heard.purpose", { purpose: relWords() || "nothing in particular now" })
     if (running) return void waiting.push(note)
     if (history.at(-2)?.content?.startsWith("[They set what this is for:")) history.splice(-2, 2)
     history.push({ role: "user", content: note }, { role: "assistant", content: "Noted." })
@@ -894,7 +895,7 @@ export function openVoicebox({ board, prefill = "", keep = null, resolveWorkflow
     if (mode === "chat") { el.classList.remove("on"); return }
     drawPost(el, postNow(), (r) => {
       if (r.field) return question(r.field, { speak: false })
-      turn(`[They tapped "${r.label}" on what posting it takes: ask them for it, in a line]`, { quiet: true })
+      turn(say("ideate.heard.asked_post", { label: r.label }), { quiet: true })
     })
   }
   function drawCta() {
@@ -960,7 +961,7 @@ export function openVoicebox({ board, prefill = "", keep = null, resolveWorkflow
     work.dataset.busy = "0"
     drawWork()
     if (said && live && !live.muted) { const short = said.replace(/[#*_`>|]/g, "").split(/(?<=[.!?])\s+/).slice(0, 2).join(" ").slice(0, 320); live.stop(); live.say(short); live.end() }
-    history.push({ role: "user", content: `[The workspace's agent was asked: ${text.slice(0, 600)}]` }, { role: "assistant", content: said ? said.slice(0, 1200) : "(no answer)" })
+    history.push({ role: "user", content: say("ideate.heard.agent_asked", { ask: text.slice(0, 600) }) }, { role: "assistant", content: said ? said.slice(0, 1200) : "(no answer)" })
     keepDraft()
   }
   function handOff(args) {
@@ -1069,7 +1070,7 @@ export function openVoicebox({ board, prefill = "", keep = null, resolveWorkflow
       if (t.card) doc.addRefs([t.card])
       // found posts go into References, like find_examples' (nothing rises over what's up)
       if (t.items?.length) showDeck({ items: t.items, why: t.title, query: t.title })
-      hearLater(t.status === "done" ? `[Done in the background: ${t.said ?? t.title}]` : `[A background task didn't work: ${t.title}. ${t.said ?? ""}]`)
+      hearLater(t.status === "done" ? say("ideate.heard.done", { said: t.said ?? t.title }) : say("ideate.heard.failed", { title: t.title, said: t.said ?? "" }))
     },
   })
   /** rehearsal's background work: each lands a moment after it starts, in the shapes real ones come back in */
@@ -1104,7 +1105,7 @@ export function openVoicebox({ board, prefill = "", keep = null, resolveWorkflow
         caption(`Couldn't take in ${f.name}: ${e.message}`, "err")
       }
     }
-    if (got.length) hearLater(`[They dropped in: ${got.join("; ")}]`)
+    if (got.length) hearLater(say("ideate.heard.dropped", { files: got.join("; ") }))
   }
   const follow = (t) => { if (rehearsing()) rehearsalTasks.add(t); jobs.track(t) }
   // a session opened again: what it started and is still running shows as working, as it did before (11-28, Shane)
@@ -1228,16 +1229,15 @@ export function openVoicebox({ board, prefill = "", keep = null, resolveWorkflow
 
   /** the script read aloud in the voice, timed; typed only (no voice), it's estimated from its words */
   function readScript() {
-    if (!script?.lines?.length) return hearLater("[Read aloud: there's no script yet. Write it with script first.]")
+    if (!script?.lines?.length) return hearLater(say("ideate.heard.read.no_script"))
     const text = script.lines.map((l) => String(l.says).trim()).join(" ")
     const against = script.seconds ? ` against ${script.seconds} s` : ""
-    if (!live || live.muted) return hearLater(`[Read aloud: the voice is off, so estimated from its ${wordsOf(script.lines)} words at about ${Math.round(wordsOf(script.lines) / WORDS_PER_SECOND)} s${against}]`)
-    caption("")
-    heardWords = ""
+    if (!live || live.muted) return hearLater(say("ideate.heard.read.estimated", { words: String(wordsOf(script.lines)), seconds: String(Math.round(wordsOf(script.lines) / WORDS_PER_SECOND)), against }))
+    caption(""); heardWords = ""
     reading = timedRead(live, text, (sec) => {
       reading = null
       caption(`${sec} s${script.seconds ? ` of ${script.seconds} s` : ""}`)
-      hearLater(`[Read aloud: ${sec} s${against}, ${wordsOf(script.lines)} words]`)
+      hearLater(say("ideate.heard.read.timed", { seconds: String(sec), against, words: String(wordsOf(script.lines)) }))
     })
   }
 
@@ -1337,10 +1337,10 @@ export function openVoicebox({ board, prefill = "", keep = null, resolveWorkflow
       // the run that asked is still waiting on it: the answer resumes it (the API runs it on a yes, and the agent
       // hears a no), once whatever's being said is done
       await idle()
-      if (!rehearsing() && a.toolCallId && pending.some((i) => i.toolCallId === a.toolCallId)) return turn(yes ? "" : `[They said no to: ${a.title}]`, { quiet: true, answer: { toolCallId: a.toolCallId, payload: { approved: yes } } })
+      if (!rehearsing() && a.toolCallId && pending.some((i) => i.toolCallId === a.toolCallId)) return turn(yes ? "" : say("ideate.heard.declined", { title: a.title }), { quiet: true, answer: { toolCallId: a.toolCallId, payload: { approved: yes } } })
       if (!yes) {
         answerAsk(a, false)
-        return turn(`[They said no to: ${a.title}]`, { quiet: true })
+        return turn(say("ideate.heard.declined", { title: a.title }), { quiet: true })
       }
       const r = await answerAsk(a, true)
       // it runs in the background: the badge follows it, and the agent hears it when it lands
@@ -1714,9 +1714,9 @@ export function openVoicebox({ board, prefill = "", keep = null, resolveWorkflow
       // a deck goes in as the project's brief: what to make of it said first, then every slide in order
       const md = deck ? `Make this pitch deck: ${doc.slides().length} slides, in this order, one slide each, with each slide's notes as its speaker notes. The slides are also attached as data (deck.json).\n\n${body}` : body
       // an ideation session its agent hasn't placed yet: it decides now, then it goes
-      if (open && !placement && session) await turn("[They pressed Submit. Place it now with place, and say where it's going in a few words.]", { quiet: true })
+      if (open && !placement && session) await turn(say("ideate.heard.pressed_submit"), { quiet: true })
       // no goal yet: the agent writes it from what's agreed, so the project starts held to something (11-29)
-      if (!goal && session) await turn("[They pressed Create project. Set brief.ts's goal now with set_goal from what's agreed, and say what it delivers in a line.]", { quiet: true })
+      if (!goal && session) await turn(say("ideate.heard.pressed_create"), { quiet: true })
       // what the workflow still needs is asked, one question at a time, then it goes
       for (const f of missing()) if ((await question(f)) == null) return
       submit.disabled = true
@@ -1746,7 +1746,7 @@ export function openVoicebox({ board, prefill = "", keep = null, resolveWorkflow
     // an ideation session picked up from its draft: where its agent had placed it
     if (open && draft?.placement) place({ workflow: draft.placement.workflow, new_workflow: draft.placement.newWorkflow, client: draft.placement.client, board: draft.placement.board, new_board: draft.placement.newBoard, why: draft.placement.why }, { quiet: true })
     // the session, the voice, and the agent's first words
-    const opening = past ? "[They picked this session up again from Past sessions]" : `[They started an ideation session${prefill ? `, saying: ${prefill}` : ""}]`
+    const opening = past ? say("ideate.heard.reopened") : say("ideate.heard.started", { saying: prefill ? say("ideate.heard.started.saying", { prefill }) : "" })
     ;(async () => {
       if (rehearsing()) {
         session = { id: past?.id ?? `vb-r${Date.now().toString(16)}` }

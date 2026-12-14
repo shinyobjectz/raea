@@ -141,3 +141,15 @@ test("a stutter said straight into its repeat is cut at the words' edge, though 
   // tight: false keeps it as it was said
   expect(said(t("S", 0.9, 2.4, { tight: false }))).toBe("This is this is Max.")
 })
+
+test("typed seconds never lose a word they hold: a line run into another voice reaches past it, or is refused", () => {
+  // 12-14, a street round: "She's a sassy lady." said straight into the host's "Hello", the nearest place inside the line
+  const w = (text: string, start: number, end: number) => ({ text, start, end })
+  const words = [w("She's", 1.0, 1.2), w("a", 1.2, 1.3), w("sassy", 1.3, 1.7), w("lady.", 1.85, 2.1), w("Hello.", 2.1, 2.5), w("Hello.", 2.6, 3.0)]
+  const said = (c: { words: { text: string }[] }) => c.words.map((x) => x.text).join(" ")
+  const quiet = (out: number[][]) => takes({ S: { src: "footage/S.mp4", words } }, { S: { in: [[0, 0.95]], out } })
+  expect(said(quiet([[0, 0.95], [1.72, 1.83], [3.05, 9]])("S", 0.9, 2.15))).toBe("She's a sassy lady. Hello. Hello.")
+  expect(() => quiet([[0, 0.95], [1.72, 1.83]])("S", 0.9, 2.15)).toThrow(/keeps the words there whole/)
+  // an edge that loses nothing it holds moves to the nearest place, as before
+  expect(said(quiet([[0, 0.95], [1.72, 1.83], [3.05, 9]])("S", 0.9, 1.75))).toBe("She's a sassy")
+})

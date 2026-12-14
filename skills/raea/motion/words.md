@@ -7,7 +7,7 @@
   ...` says, before any render, whether a clip's in and out cut a word, and prints the span to use when one does.
 - A clip can also be made in code. `takes({ NAME: { src, words } }, points)` returns `take(NAME, from, to)`: a clip
   of a take, its in and out (seconds, or the line's first and last words) moved to the nearest place the render check
-  passes. You give it each take's words.json and the places `raea check TAKE... -o NAME.points.json` writes; nothing
+  passes that keeps every word they hold whole (past another voice run on from the line's last word, if it must). You give it each take's words.json and the places `raea check TAKE... -o NAME.points.json` writes; nothing
   writes that table for you. A Sequence holding it is `clip.frames` long. Play it with `<Clip of={clip}>` and put
   `<Captions>` inside it: they get the clip's words with nothing passed. A line whose edge has no clean place
   outside it (two people talking over each other) is refused with the choices.

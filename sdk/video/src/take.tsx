@@ -250,6 +250,9 @@ export function place(at: number, ranges: number[][], fps: number, reach: number
 /** the longest a word is taken to last, for its caption (s) */
 export const WORD_MAX = 1;
 
+/** how far a typed edge reaches out to keep a word it holds whole (s): raea check's own reach for a clip's edge */
+const LINE_REACH = 1.5;
+
 /** the shortest clean range that's a pause, not two words touching (s) */
 export const PAUSE = 0.1;
 
@@ -304,16 +307,28 @@ export function takes(table: Record<string, TakeSource>, points: Record<string, 
     const b = at(to, "end");
     if (!(b > a)) throw new RangeError(`take("${name}", ${JSON.stringify(from)}, ${JSON.stringify(to)}): it ends (${b.toFixed(2)} s) before it starts (${a.toFixed(2)} s)`);
     // a phrase's edge moves outward only, so its first and last words stay whole; seconds move to the nearest place
-    const s = pause(a, places.in, fps, reach, typeof from === "string" ? -1 : 0);
-    const e = pause(b, places.out, fps, reach, typeof to === "string" ? 1 : 0);
+    let s = pause(a, places.in, fps, reach, typeof from === "string" ? -1 : 0);
+    let e = pause(b, places.out, fps, reach, typeof to === "string" ? 1 : 0);
+    // seconds moved to the nearest place never lose a word they hold (its middle inside them): a line's last word said
+    // straight into another voice has no place before that voice, and the nearest was inside the line (12-14, a street
+    // round: "She's a sassy lady." run into the host's "Hello" was cut to "She's a sassy"). Such an edge reaches out
+    // past the other voice, or is refused as a phrase's is
+    const mid = (w: { start: number; end: number }) => (w.start + Math.min(w.end, w.start + WORD_MAX)) / 2;
+    const held = ws.filter((w) => mid(w) > a && mid(w) < b);
+    const lostIn = typeof from === "number" && s !== null && held.some((w) => mid(w) * fps < s!);
+    const lostOut = typeof to === "number" && e !== null && held.some((w) => mid(w) * fps >= e!);
+    if (lostIn) s = pause(a, places.in, fps, LINE_REACH, -1);
+    if (lostOut) e = pause(b, places.out, fps, LINE_REACH, 1);
     // a phrase's edge with no clean place on its outer side: the words there run on (two people talking over each other),
     // so it's refused with the choices, never moved inward over a word of the line asked for
-    const where = (t: number, r: number[][], what: string, e: Edge) =>
-      typeof e === "string"
+    const where = (t: number, r: number[][], what: string, e: Edge, lost: boolean) =>
+      lost
+        ? `no clean place to ${what} within ${reach} s of ${t.toFixed(2)} s that keeps the words there whole, nor past them within ${LINE_REACH} s: they run on into more words; the nearest: ${nearest(t, r)} s. Give seconds a word earlier or later`
+        : typeof e === "string"
         ? `no clean place to ${what} ${what === "start" ? "at or before" : "at or after"} "${e}" (${t.toFixed(2)} s) within ${reach} s, the words there run on; the nearest: ${nearest(t, r)} s. Start or end the line a word earlier or later, or give those seconds`
         : `no clean place to ${what} within ${reach} s of ${t.toFixed(2)} s; the nearest: ${nearest(t, r)} s`;
-    if (s === null) throw new Error(`take("${name}"): ${where(a, places.in, "start", from)}`);
-    if (e === null) throw new Error(`take("${name}"): ${where(b, places.out, "end", to)}`);
+    if (s === null) throw new Error(`take("${name}"): ${where(a, places.in, "start", from, lostIn)}`);
+    if (e === null) throw new Error(`take("${name}"): ${where(b, places.out, "end", to, lostOut)}`);
     if (e <= s) throw new RangeError(`take("${name}"): its edges met at ${(s / fps).toFixed(2)} s once moved off the words; give it a longer span`);
     // a word is the clip's when its middle plays in it (an edge on a clean place can still overlap a word's transcript
     // time by a frame or two: two people talking, or a transcriber's loose end)

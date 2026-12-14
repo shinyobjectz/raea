@@ -49,6 +49,17 @@ fs = [a for a in json.load(sys.stdin) if a.get("state") == "deployed" and re.ful
 print(*(a["description"] for a in sorted(fs, key=lambda a: datetime.datetime.fromisoformat(a["created_at"]))), sep="\n")')
 grep -qx "$farm" <<< "$up" && deployed=1 || deployed=""
 . deploy/fly/busy.sh
+# a Fly call ended after ROLL_CALL_S (300) seconds: 12-14, an update of box 7 waited 36 minutes, and roll.yml's hour ran
+# out with three boxes behind and no farm stopped
+bounded() {
+  "$@" &
+  local p=$! w rc
+  (sleep "${ROLL_CALL_S:-300}" && kill "$p") > /dev/null 2>&1 &
+  w=$!
+  wait "$p" && rc=0 || rc=$?
+  kill "$w" 2> /dev/null || true
+  return "$rc"
+}
 # ask BOXES [ASKS]: $busy, the ones working and why, and $silent, the ones that did not answer in ASKS asks (4), half a
 # minute apart: a Machine a request has just started answers on a later one (12-13: box 19, and nothing moved, B072)
 ask() {
@@ -58,8 +69,9 @@ ask() {
     [ -n "$app" ] || continue
     for n in $(seq 1 "${2:-${ROLL_ASKS:-4}}"); do
       [ "$n" = 1 ] || sleep "${ROLL_ASK_WAIT:-30}"
-      # a probe that fails says so through box_verdict's $box_silent, never by ending this script under set -e
-      why=$(box_busy "$app") || true
+      # a probe that fails says so through box_verdict's $box_silent, never by ending this script under set -e; one
+      # ended for its time said nothing, and counts as no answer, never as idle
+      why=$(bounded box_busy "$app") || [ -n "$why" ] || why=$box_silent
       [ "$why" = "$box_silent" ] || break
     done
     if [ "$why" = "$box_silent" ]; then silent+="$app "; elif [ -n "$why" ]; then busy+="$app ($why) "; fi
@@ -139,7 +151,8 @@ for try in $(seq 1 "${ROLL_TRIES:-3}"); do
     fi
     if [ -n "$busy$silent" ]; then wait+="$app $id"$'\n' working+=$busy quiet+=$silent; continue; fi
     say "$app onto $image (stopped; Fly starts it at its next request)"
-    fly machine update "$id" -a "$app" --image "$image" --skip-start --yes > /dev/null < /dev/null
+    bounded fly machine update "$id" -a "$app" --image "$image" --skip-start --yes > /dev/null < /dev/null || {
+      say "$app: Fly's update didn't end within ${ROLL_CALL_S:-300} s"; wait+="$app $id"$'\n' quiet+="$app "; }
   done <<< "$left"
   left=$wait
 done

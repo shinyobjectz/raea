@@ -6,7 +6,7 @@
 // Idle is all of: no request for `quietMs`, no connection open (an agent's ACP socket, a shell's stream), nothing the
 // server runs, no process anywhere working in the box's work folder (a render, the footage prep, an agent's
 // background job: each runs in a project's folder), and no hold. A hold is the file HOLD_FILE touched within
-// `holdMs`: raea cloud touches it while a project is unfinished (its awake alarm), as it held a Sprite's task before.
+// `holdMs`: raea cloud touches it while the box's bot has a project at work, never while one waits for a person.
 //
 // Off unless RAEA_CLOUD_IDLE_STOP_MIN is set (the Fly image sets it), so a box elsewhere never stops itself.
 import { readdirSync, readFileSync, readlinkSync, realpathSync, statSync } from "node:fs"

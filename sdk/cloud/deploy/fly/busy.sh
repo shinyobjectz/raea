@@ -2,7 +2,7 @@
 #   box_busy APP   why the box isn't idle now ($box_silent when it can't be asked), or nothing. A stopped Machine is idle. A started one is asked over fly ssh
 #                  for its /v1/health (`running`: its agents at work; `jobs`), the processes in its work folder (a render,
 #                  the footage prep) and the connections open to its server (an agent's socket, an upload). A project's
-#                  hold and a recent request (server/idle.ts) are not work: a waiting project's awake alarm makes both.
+#                  hold and a recent request (server/idle.ts) are not work: a queued project's awake alarm makes both.
 probe=$(base64 <<'SH' | tr -d '\n'
 curl -fsS -m 10 -H "authorization: Bearer $RAEA_CLOUD_TOKEN" "http://localhost:${PORT:-8080}/v1/health" || echo '{}'
 echo

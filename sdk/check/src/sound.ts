@@ -52,12 +52,9 @@ export const busOf = (c: Clip): "voice" | "music" | "sfx" => {
 const DEFAULT_DUCK = -6
 
 const at = (l: Levels, t: number) => l.db[Math.round((t - l.start) * 100)] ?? -100
-/** the loudest 10 ms frame in [a, b] */
-const peak = (l: Levels, a: number, b: number) => {
-  let m = -100
-  for (let t = a; t <= b + 1e-9; t += 0.01) m = Math.max(m, at(l, t))
-  return m
-}
+/** the take's 10 ms frames in [a, b], and the loudest of them */
+const frames = (l: Levels, a: number, b: number) => Array.from({ length: Math.max(0, Math.floor((b - a) * 100 + 1e-7) + 1) }, (_, i) => at(l, a + i * 0.01))
+const peak = (l: Levels, a: number, b: number) => frames(l, a, b).reduce((m, d) => Math.max(m, d), -100)
 export const secs = (t: number) => `${t.toFixed(2)} s`
 
 /** the speech level of a clip's stretch of its take: its loud frames, inside its words when it has any */
@@ -102,18 +99,12 @@ export function nearestGap(l: Levels, t: number, ref: number, words: Word[], ins
 /** whether the take falls quiet (under `under`) for APART in a row between a and b */
 function quietBetween(l: Levels, a: number, b: number, under: number): boolean {
   let run = 0
-  for (let t = a; t <= b + 1e-9; t += 0.01) {
-    run = at(l, t) <= under ? run + 0.01 : 0
-    if (run >= APART - 1e-9) return true
-  }
+  for (const d of frames(l, a, b)) if ((run = d <= under ? run + 0.01 : 0) >= APART - 1e-9) return true
   return false
 }
 
 /** whether any 10 ms of the take between a and b is quiet (under `under`) */
-function dipsBetween(l: Levels, a: number, b: number, under: number): boolean {
-  for (let t = a; t <= b + 1e-9; t += 0.01) if (at(l, t) <= under) return true
-  return false
-}
+const dipsBetween = (l: Levels, a: number, b: number, under: number) => frames(l, a, b).some((d) => d <= under)
 
 /** the longest a spoken word runs (s): a drawn-out "sooo" is under it */
 export const WORD_MAX = 2.5
@@ -170,14 +161,7 @@ export function joined(clips: Clip[], fps: number): Clip[] {
   const frame = 1.5 / fps
   for (const c of [...clips].sort((p, q) => p.from - q.from)) {
     const prev = out.findLast((p) => p.src === c.src && Math.abs(p.to - c.from) <= 1)
-    const on =
-      prev &&
-      (prev.gainDb ?? 0) === (c.gainDb ?? 0) &&
-      prev.bus === c.bus &&
-      !prev.fadeOut &&
-      !c.fadeIn &&
-      Math.abs(prev.at + (prev.to - prev.from) / fps - c.at) <= frame
-    if (prev && on) Object.assign(prev, { to: c.to, fadeOut: c.fadeOut })
+    if (prev && (prev.gainDb ?? 0) === (c.gainDb ?? 0) && prev.bus === c.bus && !prev.fadeOut && !c.fadeIn && Math.abs(prev.at + (prev.to - prev.from) / fps - c.at) <= frame) Object.assign(prev, { to: c.to, fadeOut: c.fadeOut })
     else out.push({ ...c })
   }
   return out
@@ -208,6 +192,18 @@ export function midLine(c: Clip, fps: number, words: Word[], next: Clip | undefi
     at: c.to / fps,
     says: `a line is cut off at ${secs(c.to / fps)}: "${last.text.trim()}" ends no sentence, and ${path.basename(c.src)} runs straight on with "${after.text.trim()}" ${(after.start - last.end).toFixed(2)} s later. End the clip where the line ends (its last word as take()'s \`to\`), or a line earlier`,
   }
+}
+
+/** A voice clip that opens on the tail of a sentence begun before it (B145: "the same membership. | day. | Amazing.", the
+ *  host's "the same day." cut to "day."): two words or fewer up to its first sentence end, in lower case, the take's word
+ *  before them within a second, ending no sentence and no filler, and the cut not just back from the same take */
+export function opensOnTail(c: Clip, fps: number, words: Word[], prev: Clip | undefined): Finding | null {
+  const ws = [...words].sort((p, q) => p.start - q.start)
+  const i = ws.findIndex((w) => (w.start + w.end) / 2 >= c.at && (w.start + w.end) / 2 < c.at + (c.to - c.from) / fps)
+  const [w, before, n, back] = [ws[i], ws[i - 1], ws.slice(i, i + 2).findIndex((x) => ENDS.test(x.text.trim())), prev && prev.src === c.src ? c.at - prev.at - (prev.to - prev.from) / fps : -1]
+  if (i < 1 || n < 0 || ENDS.test(before.text.trim()) || isFiller(before.text) || w.start - before.end > 1 || !/^[a-z]/.test(w.text.trim()) || (back > -0.05 && back < 4)) return null
+  const tail = ws.slice(i, i + n + 1).map((x) => x.text.trim()).join(" ")
+  return { level: "error", kind: "fragment", at: c.from / fps, says: `the clip at ${secs(c.from / fps)} opens on “${tail}”, the end of a sentence begun before it (${path.basename(c.src)} ${secs(before.start)}: “${before.text.trim()} ${tail}”). Start it on a sentence of its own (a line later), or take the whole line` }
 }
 
 /** A filler ("uh", "um") that plays in a voice clip, an error (B135): take() cuts one out of a tight clip at a clean
@@ -271,12 +267,7 @@ export function editPoints(c: Clip, fps: number, given: Word[], l: Levels): Find
     const nowhere = free
       ? `${why}; the nearest place no one speaks is ${secs(free.at)} in ${name} (${ms(free.at)}, between “${free.before}” and “${free.after}”): cut there, or take another line`
       : `${why}: cut at another pause, or take another line`
-    const move =
-      gap !== null
-        ? `move it to ${secs(gap)} in ${name} (${ms(gap)}), the gap ${edge === "in" ? "before" : "after"} the words`
-        : bound
-          ? `there's no pause within ${NEAR * 1000} ms; the nearest boundary between words is ${secs(bound.at)} in ${name} (${ms(bound.at)}, between “${bound.before}” and “${bound.after}”): cut there, or at another pause`
-          : nowhere
+    const move = gap !== null ? `move it to ${secs(gap)} in ${name} (${ms(gap)}), the gap ${edge === "in" ? "before" : "after"} the words` : bound ? `there's no pause within ${NEAR * 1000} ms; the nearest boundary between words is ${secs(bound.at)} in ${name} (${ms(bound.at)}, between “${bound.before}” and “${bound.after}”): cut there, or at another pause` : nowhere
     if (word) {
       // a new point is tested in seconds, not by the next render (12-07: round 46's client D agent moved four cut words to new
       // ones over three render passes of about 4 minutes each)

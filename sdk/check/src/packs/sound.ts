@@ -5,7 +5,8 @@
 //
 //   edit points: each voice clip's in and out against its take's words and level every 10 ms. A clip that starts or ends
 //     inside a word, or on sound (a word's tail, its first consonant), is an error, with the nearest gap to move it to;
-//     so is one that ends mid-line, its speaker running straight on (sound.ts midLine), one whose edge has no pause and
+//     so is one that ends mid-line, its speaker running straight on (sound.ts midLine) or opens on a sentence's tail
+//     (opensOnTail), one whose edge has no pause and
 //     plays a fragment of another sentence or a filler beside it, and a filler that plays in it (sound.ts fillers).
 //   levels: each voice clip's speech level (its take's, plus its gainDb) against the cut's other lines: 6 dB or more
 //     apart is an error (a line too quiet to hear that a transcriber still hears), 4 dB a warning; the gainDb that
@@ -15,7 +16,7 @@
 import path from "node:path"
 import { check, found } from "raea/check"
 import type { FileFacts } from "../facts.ts"
-import { balance, busOf, editPoints, fillers, type Finding, type Heard, joined, lineLevel, midLine, NEAR, secs, WORD_MAX } from "../sound.ts"
+import { balance, busOf, editPoints, fillers, type Finding, type Heard, joined, lineLevel, midLine, NEAR, opensOnTail, secs, WORD_MAX } from "../sound.ts"
 import { pct } from "../../../video/src/heard.ts"
 import { withUse } from "./clean.ts"
 
@@ -55,8 +56,7 @@ export async function soundOf(f: FileFacts): Promise<{ findings: Finding[]; voic
       const l = f.levels(c.at - NEAR - 0.1, c.at + dur + NEAR + 0.1, file)
       // a cut word's finding ends in the span to use for its clip (clean.ts)
       out.push(...withUse(editPoints(c, fps, words, l), c, fps, words, (a, b) => f.levels(a, b, file), editPoints))
-      const cut = midLine(c, fps, words, voices[voices.indexOf(c) + 1])
-      if (cut) out.push(cut)
+      for (const x of [midLine(c, fps, words, voices[voices.indexOf(c) + 1]), opensOnTail(c, fps, words, voices[voices.indexOf(c) - 1])]) if (x) out.push(x)
       out.push(...fillers(c, fps, words))
       // a line is a clip a word is said in: one with none, or only a transcriber's broken timing (a "word" 90 s long,
       // 12-05 run 12), is a pause or a reaction, never "a line 51 dB under the others"

@@ -2,7 +2,7 @@ import { test } from "bun:test"
 import assert from "node:assert/strict"
 import type { Clip } from "../src/facts.ts"
 import type { Levels } from "../src/media.ts"
-import { balance, busOf, editPoints, fillers, joined, lineLevel, midLine, nearestGap, seams, soundOf, type Heard } from "../src/packs/sound.ts"
+import { balance, busOf, editPoints, fillers, joined, lineLevel, midLine, nearestGap, opensOnTail, seams, soundOf, type Heard } from "../src/packs/sound.ts"
 
 test("the sound pack's measures", async () => {
   // the sound pack's measures, on made-up takes
@@ -237,6 +237,13 @@ test("a clip that ends mid-line, its speaker running straight on, is an error; o
   assert.equal(midLine(clip, 30, words, { from: 342, to: 400, src: "footage/Interview2.mp4", at: 11.45 }), null)
   // a transcript with no sentence ends can't say where a line ends
   assert.equal(midLine(clip, 30, words.map((w) => ({ ...w, text: w.text.replace(".", "") })), cta), null)
+})
+
+test("a clip that opens on the tail of a sentence begun before it is an error; a sentence of its own, or a line tightened, is not (B145)", () => {
+  const words = [["the", 174.5, 174.6], ["same", 174.6, 174.9], ["day.", 175.1, 175.4], ["Amazing.", 175.6, 176.1]].map(([text, start, end]) => ({ text: text as string, start: start as number, end: end as number }))
+  const clip = { from: 660, to: 700, src: "footage/Interview2.mp4", at: 175.05 }
+  assert.match(opensOnTail(clip, 30, words, undefined)?.says ?? "", /opens on “day\.”, the end of a sentence begun before it \(Interview2\.mp4 174\.60 s: “same day\.”\)/)
+  for (const [c, ws, prev] of [[{ ...clip, at: 175.5 }, words, undefined], [clip, words, { ...clip, from: 600, to: 660, at: 172.5 }], [clip, words.map((w) => ({ ...w, text: w.text.replace("day", "Day") })), undefined]] as const) assert.equal(opensOnTail(c, 30, ws, prev), null)
 })
 
 test("a filler that plays in a voice clip is an error, and none once take() made it tight (B135: \"Uh, sounds great\")", () => {

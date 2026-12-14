@@ -1,4 +1,4 @@
 id: "tools-library-index"
 language: "typescript"
 layer: "application"
-tags: [ts, project, public]
+tags: [tools, project, public]

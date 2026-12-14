@@ -1,4 +1,4 @@
 id: "sdk-react-js"
 language: "typescript"
 layer: "library"
-tags: [ts, brick, public]
+tags: [sdk, brick, public]

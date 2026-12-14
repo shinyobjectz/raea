@@ -1,4 +1,4 @@
 id: "app-sample-measure"
 language: "typescript"
 layer: "library"
-tags: [ts, brick, public]
+tags: [apps, brick, public]

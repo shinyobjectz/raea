@@ -10,6 +10,8 @@
 #   `transport` (a contract over a wire) is tagged in place of brick, so only a base reaches it.
 # - Its visibility: `public` in this repo, `private` in the platform's; public never depends on private.
 # moon also lets a tag depend on its own tag, layers.sh doesn't: a rule names its own tag where it may.
+# The tags, in this order and nothing else: [layer, facility?, role, contract|vendor?, public|private] (facility only on a
+# systems crate); under engine/<layer>/ the layer is the folder's. tools/layers.sh fails a project that strays.
 projects:
   globs:
     - "apps/**/moon.yml"

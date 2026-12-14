@@ -1,4 +1,4 @@
 id: "sdk-blender"
 language: "typescript"
 layer: "library"
-tags: [ts, brick, public]
+tags: [sdk, brick, public]

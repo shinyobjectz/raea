@@ -1,4 +1,4 @@
 id: "sdk-web"
 language: "typescript"
 layer: "library"
-tags: [ts, base, public]
+tags: [sdk, base, public]

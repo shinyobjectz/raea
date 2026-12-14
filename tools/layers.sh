@@ -24,9 +24,9 @@ unseen and sys.exit("layers: moon misses these Cargo edges (a platform-specific 
 bad = sorted({f"  {p[a][0]} ({tags(p[a][1])}) -> {p[b][0]} ({tags(p[b][1])})"
               for a, b, _ in edges for t in p[a][1] & allowed.keys() if not p[b][1] & allowed[t]})
 bad and sys.exit("layers: these dependencies break .moon/workspace.yml tagRelationships (fix the edge, or tag the dependency):\n" + "\n".join(bad))
-roles = {"project", "base", "brick", "transport"}
-odd = sorted(f"  {i} ({tags(t)})" for i, t in p.values() if len(t & roles) != 1 or not t & {"public", "private"})
-odd and sys.exit("layers: each project needs one role tag (project, base, brick or transport) and public or private:\n" + "\n".join(odd))
+grammar = re.compile(r"(%s|systems,facility),(project|base|brick|transport)(,contract|,vendor)?,(public|private)" % "|".join(k for k in allowed if k not in "project base brick transport contract vendor public")); folder = lambda s: (re.match(r"engine/(\w+)/", os.path.relpath(s)) or [None, None])[1]
+odd = sorted("  %s: [%s]" % (os.path.relpath(v["source"]), ", ".join(t)) for v in g["data"].values() for t in [v["config"].get("tags") or []] if not grammar.fullmatch(",".join(t)) or folder(v["source"]) not in (None, t[0]))
+odd and sys.exit("layers: tags are [layer, facility (systems only)?, role, contract|vendor?, public|private], and engine/<layer>/ names the layer:\n" + "\n".join(odd))
 bare = sorted(f"  {s}/package.json: {t}" for v in g["data"].values() if set(v["config"].get("tags") or []) & {"base", "brick"} for s in [v["source"]] if os.path.isfile(s + "/package.json") for j in [json.load(open(s + "/package.json"))] if re.match(r"raea$|@raea/", j.get("name", ""))
               for t in ([f for f in j["exports"].values() if "*" not in f and not os.path.isfile(f"{s}/{f}")] if j.get("exports") else ["no exports"]))
 bare and sys.exit("layers: a library declares what it exports, each a file that exists (package.json exports):\n" + "\n".join(bare))

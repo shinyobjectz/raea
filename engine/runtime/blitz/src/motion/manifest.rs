@@ -263,7 +263,7 @@ impl BlitzPage {
 const PICTURE_LEAST: f64 = 0.0025;
 
 /// What an element paints over the frame besides words: "img" (an <img>), "background" (a CSS background image), or
-/// "fill" (a background colour at least half opaque). None for one that paints nothing of its own.
+/// "fill" (a gradient or a background colour at least half opaque). None for one that paints nothing of its own.
 fn picture(node: &blitz_dom::Node) -> Option<&'static str> {
     if !node.is_element() {
         return None;
@@ -273,10 +273,16 @@ fn picture(node: &blitz_dom::Node) -> Option<&'static str> {
     }
     let s = node.primary_styles()?;
     let bg = s.get_background();
-    if bg.background_image.0.iter().any(|i| !matches!(i, style::values::computed::image::Image::None)) {
-        return Some("background");
+    use style::values::computed::image::Image;
+    let mut gradient = false;
+    for layer in bg.background_image.0.iter() {
+        match layer {
+            Image::None => {}
+            Image::Gradient(_) => gradient = true,
+            _ => return Some("background"),
+        }
     }
-    (bg.background_color.resolve_to_absolute(&s.clone_color()).alpha >= 0.5).then_some("fill")
+    (gradient || bg.background_color.resolve_to_absolute(&s.clone_color()).alpha >= 0.5).then_some("fill")
 }
 
 impl BlitzPage {
@@ -457,4 +463,15 @@ fn css(c: style::color::AbsoluteColor) -> String {
     let c = c.to_color_space(style::color::ColorSpace::Srgb);
     let [cr, cg, cb] = [c.components.0, c.components.1, c.components.2].map(|v| (v.clamp(0.0, 1.0) * 255.0).round());
     if c.alpha >= 1.0 { format!("rgb({cr}, {cg}, {cb})") } else { format!("rgba({cr}, {cg}, {cb}, {})", (c.alpha * 1000.0).round() / 1000.0) }
+}
+
+#[test]
+fn a_gradient_is_a_fill_and_an_image_layer_is_a_picture() {
+    let html = r#"<div id="sky" style="background:linear-gradient(red,blue)"></div>
+        <div id="mixed" style="background:linear-gradient(transparent,blue),url('cover.png')"></div>"#;
+    let mut doc = blitz_html::HtmlDocument::from_html(html, raea_sys_page::config(Page { size: UVec2::new(320, 320), scale: 1.0 })).into_inner();
+    doc.resolve(0.0);
+    let kind = |id| picture(doc.get_node(doc.query_selector(id).unwrap().unwrap()).unwrap());
+    assert_eq!(kind("#sky"), Some("fill"));
+    assert_eq!(kind("#mixed"), Some("background"));
 }

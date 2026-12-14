@@ -66,7 +66,7 @@ pub struct Mounts {
     stills: Vec<Value>,
     before: Option<Counted>,
     remounts: Vec<i64>,
-    models: BTreeMap<String, Shown>,
+    models: BTreeMap<(String, String), Shown>,
     last: Option<i64>,
 }
 
@@ -105,13 +105,17 @@ impl Mounts {
         self.n += 1;
     }
 
-    /// Each model on this frame against itself on the frame before (the same src, in the same order).
+    /// Track instances by source and name. A name distinguishes copies of the same file even when their draw order changes.
     fn shown(&mut self, frame: i64, its: &[Item]) {
-        let mut now: BTreeMap<&str, Vec<&Item>> = BTreeMap::new();
-        its.iter().filter(|it| it.kind == "model").for_each(|it| now.entry(base_ident(it)).or_default().push(it));
+        let mut now: BTreeMap<(&str, &str), Vec<&Item>> = BTreeMap::new();
+        for it in its.iter().filter(|it| it.kind == "model") {
+            if let Some(src) = it.props.get("src").and_then(Value::as_str) {
+                now.entry((src, base_ident(it))).or_default().push(it);
+            }
+        }
         let before = self.last;
-        for (src, all) in now {
-            let s = self.models.entry(src.to_string()).or_insert_with(|| Shown { first: frame, ..Default::default() });
+        for ((src, name), all) in now {
+            let s = self.models.entry((src.to_owned(), name.to_owned())).or_insert_with(|| Shown { first: frame, ..Default::default() });
             let worlds: Vec<Mat4> = all.iter().map(|it| it.world).collect();
             let shown_before = before.is_some_and(|b| s.last == b) && s.worlds.len() == worlds.len();
             let moved = shown_before && worlds.iter().zip(&s.worlds).any(|(a, b)| !a.abs_diff_eq(*b, MOVED));
@@ -133,7 +137,7 @@ impl Mounts {
     pub fn value(self) -> Value {
         let mut v = if self.n <= STILLS { json!({"parts": self.stills}) } else { json!({"remounts": self.remounts}) };
         if !self.models.is_empty() {
-            v["models"] = self.models.into_iter().map(|(src, s)| json!({"src": src, "first": s.first, "last": s.last, "moved": s.moved, "clips": s.clips, "active": s.active})).collect();
+            v["models"] = self.models.into_iter().map(|((src, _), s)| json!({"src": src, "first": s.first, "last": s.last, "moved": s.moved, "clips": s.clips, "active": s.active})).collect();
         }
         v
     }
@@ -169,6 +173,28 @@ mod tests {
         props.insert("src".into(), json!(src));
         animation.into_iter().for_each(|a| _ = props.insert("animation".into(), json!(a)));
         Item { kind: "model", props: Arc::new(props), shape: None, at: None, material: None, world: Mat4::from_translation(Vec3::new(at, 0.0, 0.0)) }
+    }
+
+    #[test]
+    fn named_models_keep_their_source_and_track_motion_separately() {
+        let named = |name: &str, x| {
+            let mut it = model("media/hero.glb", x, None);
+            Arc::make_mut(&mut it.props).insert("name".into(), json!(name));
+            it
+        };
+        let mut m = super::Mounts::new(1080, 1920);
+        m.push(0, &[named("near", 0.0), named("far", 5.0)]);
+        m.push(1, &[named("far", 5.0), named("near", 0.0)]);
+        m.push(2, &[named("near", 1.0)]);
+        let v = m.value();
+        let models = v["models"].as_array().unwrap();
+        assert_eq!(models.len(), 2);
+        assert!(models.iter().all(|s| s["src"] == "media/hero.glb"));
+        assert_eq!(models.iter().filter(|s| s["moved"] == true).count(), 1);
+        assert_eq!(
+            models.iter().find(|s| s["moved"] == true).unwrap()["active"],
+            json!([[2, 2]])
+        );
     }
 
     #[test]

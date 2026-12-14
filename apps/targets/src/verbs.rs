@@ -10,9 +10,7 @@ use std::path::{Path, PathBuf};
 use crate::AppConfig;
 
 /// `raea app check`'s usage, as raea help says it (zoo/prompts/cli.md).
-fn usage() -> String {
-    format!("usage: {}", raea_prompts::cli::app::check::USAGE.text)
-}
+fn usage() -> String { format!("usage: {}", raea_prompts::cli::app::check::USAGE.text) }
 
 /// What the check was asked for
 #[derive(Clone, Debug)]

@@ -131,88 +131,50 @@ pub fn run_script(args: &[String]) -> R<i32> {
     Ok(code)
 }
 
-/// The media verbs and gen's kinds as the help lists them: names, which raea-app-media's and raea-io-gen's own usage
-/// list too, so they fill the keys' {{verbs}} and {{kinds}} rather than being their words.
+/// The media verbs and gen's kinds, names their crates' usage lists too: the keys' {{verbs}} and {{kinds}}, not words.
 const MEDIA_VERBS: &str = "probe|still|sheet|audio|loudness|motion|cuts|freezes|proxy|share|lod|trim|concat";
 const GEN_KINDS: &str = "image|video|music|sfx|speech|mesh|text";
 
-/// `raea show`'s and `raea make clothes`'s lines in the help: still here, as their verbs' own usage (show.ts, clothes.ts)
-/// says the same forms another way; the two move to zoo/prompts/cli.md together, as one copy.
+/// show's and make clothes's help lines: here until show.ts's and clothes.ts's usage, the same forms, are one copy with them.
 const SHOW_USAGE: &str = "raea show FILE... [--title T] [--ask LINE] [--project P] [--replaces ITEM] [--as NAME] [--role ROLE] [--inbox NAME] [--open] [--playable] [--label LABEL] [--detail PARAGRAPH] [--labels FILE.json] [--despite CHECK WHY] | raea show --choose LABEL FILE... --choose LABEL FILE... [--recommend N] | raea show --question Q --choice A --choice B [STILL...] | raea show [--title T] --question Q [--preview FILE] --choice A [--preview FILE] --choice B ... [--question Q2] ... | raea show --on ITEM [--working ID] [--ask TEXT] [--status S] [--states S1,S2] [--sign N --clip FILE --render HASH] [--done ID] [--note LINE] [--sub NAME]   (shown in the raea app as an item the person can use and answer, posted quietly with a notice, the window left where they are unless --open: stills (several, a storyboard), a video, a sound, a NAME.script.ts or .md, a .tsx (an interactive artifact; a project's composition opens in its editor), a playable ad's NAME-preview.html (played in a phone, sandboxed; --playable exports a game's .tsx with raea playable and shows that), or questions, all of them one item; --choose LABEL FILE... once per option (2 to 6) for the person to pick one, --recommend N the one you would (nothing is picked for them), their pick back as {\"kind\":\"answer\",\"choice\":LABEL}; --label \"PLACE TAG\" a label beside the picture, never on it, that points at PLACE (x0,y0,x1,y1 or x,y in its 0-1, then #N the Nth file, @T or @T-TO a film's seconds, or part=KEY a scene's part; the tag the rest), --detail the paragraph of the --label before it, --labels a JSON list of them as feed_post takes them, and a sheet raea media sheet made comes labelled; each question and choice with a --preview to play or read while answering (a still, a video, a sound, a script or .md; after a --choice that choice's, else the question's); what they send comes to ~/.raea/inbox/INBOX.jsonl; their edit comments are tasks: --working ID as you start one (each --ask with it one ask you read it as, for the person to correct; --status and --states where the note and each ask stand: to restate, to check, failing, to sign, passing, signed; --sign N --clip FILE --render HASH a clip under ask N for them to sign; a note closes when they retire it, never with --done), --done ID when it's settled, or with the version that settles it, FILE --replaces ITEM --done ID; never open media in Preview while the app is installed)";
 const CLOTHES_USAGE: &str = "raea make clothes [make NAME [\"WHAT IT IS\"] [--plain] [--set PATH=VALUE,...] [--colour #RRGGBB] | settings | cover NAME --parts PART[:SHARE],... --colour #RRGGBB [--stand MM] [--over UNDER] [--hard [--sole MM] [--sole-colour #RRGGBB] [--panels #RRGGBB,...]] | wear OUT_DIR GARMENT... [--body DIR] [--head HEAD_DIR]]   (clothes for SOMA's body from words: make sews a garment: a sewing pattern (GarmentCode, MIT) from the words, or the plain base with --plain, its settings changed by --set PATH=VALUE (settings lists them and what each may be), cut to SOMA's measurements, draped by raea's own cloth and baked, as assets/clothes/NAME.json and its .glb, in --colour or the palette's next; the first make sets up GarmentCode and its Python in raea's models folder; cover makes one by procedure in the same file, no picture: the skin of the parts named (hips, waist, torso, chest, neck, head, upperArm, foreArm, hand, thigh, shin, foot, toes; a limb's SHARE is how far along it from its top), in one colour, MM off the skin (6 unless said), --over a garment already made as the one under it; wear puts garments on a body, innermost first (each GARMENT a name or its .json): OUT_DIR/NAME.glb each, with OUT_DIR/body.glb the body without the skin wholly under cloth; --body DIR another SOMA body folder (a headless one for a head part); --head HEAD_DIR the head that joins it (head.json), whose skin the body's is graded to at the collar; alone, the project's garments. The first use fetches SOMA's body (NVlabs/SOMA-X, Apache-2.0) into raea's models folder and needs Blender: raea setup blender)";
 
+/// A verb's usage and its note, as one line of the help.
+fn noted(usage: Prompt, about: Prompt) -> Prompt { raea_prompts::cli::help::noted(&usage, &about) }
+
 /// The verbs `raea render` alone lists, which open the help: their lines, zoo/prompts/cli.md's keys.
 fn render_lines() -> Vec<Prompt> {
-    let n = |usage: Prompt, about: Prompt| raea_prompts::cli::help::noted(&usage, &about);
     vec![
-        raea_prompts::cli::render::edit(), raea_prompts::cli::render::review(), raea_prompts::cli::render::page(), raea_prompts::cli::render::bundle(), raea_prompts::cli::media(MEDIA_VERBS), raea_prompts::cli::bundle(), n(raea_prompts::cli::add::usage(), raea_prompts::cli::add::about()),
-        n(raea_prompts::cli::make::sao::usage(), raea_prompts::cli::make::sao::about()),
-        n(raea_prompts::cli::make::tokensynth::usage(), raea_prompts::cli::make::tokensynth::about()),
-        raea_prompts::cli::setup_audio(),
-        n(raea_prompts::cli::song::usage(), raea_prompts::cli::song::about()),
-        raea_prompts::cli::make::sounds(),
-        n(raea_prompts::cli::track::usage(), raea_prompts::cli::track::about()),
+        raea_prompts::cli::render::edit(), raea_prompts::cli::render::review(), raea_prompts::cli::render::page(), raea_prompts::cli::render::bundle(), raea_prompts::cli::media(MEDIA_VERBS),
+        raea_prompts::cli::bundle(), noted(raea_prompts::cli::add::usage(), raea_prompts::cli::add::about()), noted(raea_prompts::cli::make::sao::usage(), raea_prompts::cli::make::sao::about()),
+        noted(raea_prompts::cli::make::tokensynth::usage(), raea_prompts::cli::make::tokensynth::about()), raea_prompts::cli::setup_audio(),
+        noted(raea_prompts::cli::song::usage(), raea_prompts::cli::song::about()), raea_prompts::cli::make::sounds(), noted(raea_prompts::cli::track::usage(), raea_prompts::cli::track::about()),
     ]
 }
 
-/// `raea help`'s lines in its order (usage.rs reads each verb's flags from them): each a key of zoo/prompts/cli.md, a
-/// verb's usage and its note joined as cli.help.noted says. Five are still their own (cli.help.kept): raea check's
-/// (goal.rs) and make place's, whose words sdk/check says too and which move with the check's wording,
-/// raea-app-lightbake's, and show's and make clothes's (SHOW_USAGE).
+/// `raea help`'s lines in order (usage.rs reads each verb's flags from them), keys of zoo/prompts/cli.md but five kept:
+/// check's and make place's (sdk/check says them too; they move with its wording), lightbake's, show's and clothes's.
 fn help_lines() -> Vec<Prompt> {
-    let n = |usage: Prompt, about: Prompt| raea_prompts::cli::help::noted(&usage, &about);
     let states = raea_app_direction::notes::state::Standing::words();
     let mut lines = render_lines();
     lines.extend([
-        raea_prompts::cli::library(),
-        raea_prompts::cli::help::kept(SHOW_USAGE),
-        raea_prompts::cli::help::kept(CLOTHES_USAGE),
-        n(raea_prompts::cli::make::motion::usage(), raea_prompts::cli::make::motion::about()),
-        n(raea_prompts::cli::bug::usage(), raea_prompts::cli::bug::about()),
-        n(raea_prompts::cli::fix::usage(), raea_prompts::cli::fix::about()),
-        n(raea_prompts::cli::voice::usage(), raea_prompts::cli::voice::about()),
-        n(raea_prompts::cli::spec::usage(), raea_prompts::cli::spec::about()),
-        n(raea_prompts::cli::workspace::usage(), raea_prompts::cli::workspace::about()),
-        n(raea_prompts::cli::project::usage(), raea_prompts::cli::project::about()),
-        raea_prompts::cli::hook(),
-        raea_prompts::cli::doctor(),
-        n(raea_prompts::cli::app::check::usage(), raea_prompts::cli::app::check::about()),
-        raea_prompts::cli::skill(),
-        raea_prompts::cli::setup::blender(),
-        raea_prompts::cli::setup::forma(),
-        n(raea_prompts::cli::setup::motion::usage(), raea_prompts::cli::setup::motion::about()),
-        raea_prompts::cli::setup::godot(),
-        n(raea_prompts::cli::shot::blender::usage(), raea_prompts::cli::shot::blender::about()),
-        n(raea_prompts::cli::shot::godot::usage(), raea_prompts::cli::shot::godot::about()),
-        raea_prompts::cli::scene::export(),
-        raea_prompts::cli::init(),
-        raea_prompts::cli::cut(),
-        raea_prompts::cli::words(),
-        raea_prompts::cli::frame(),
-        raea_prompts::cli::make::component(),
-        raea_prompts::cli::brand(),
-        raea_prompts::cli::guide(),
-        raea_prompts::cli::context(),
-        raea_prompts::cli::make::solid(),
-        raea_prompts::cli::help::kept(GOAL_USAGE),
-        raea_prompts::cli::help::kept(raea_app_make::PLACE_USAGE),
-        raea_prompts::cli::make::steps(),
-        raea_prompts::cli::notes(&states),
-        raea_prompts::cli::index(),
-        raea_prompts::cli::play(),
-        n(raea_prompts::cli::export_game::usage(), raea_prompts::cli::export_game::about()),
-        n(raea_prompts::cli::playable::usage(), raea_prompts::cli::playable::about(&raea_playable::NETWORKS.join(", "))),
-        raea_prompts::cli::export(),
-        n(raea_prompts::cli::make::physics::usage(), raea_prompts::cli::make::physics::about()),
-        raea_prompts::cli::help::kept(raea_app_lightbake::USAGE),
-        n(raea_prompts::cli::make::wear::usage(), raea_prompts::cli::make::wear::about()),
-        n(raea_prompts::cli::make::splat::usage(), raea_prompts::cli::make::splat::about()),
-        raea_prompts::cli::run(),
-        raea_prompts::cli::r#gen(GEN_KINDS),
-        n(raea_prompts::cli::neural::usage(), raea_prompts::cli::neural::about()),
-        n(raea_prompts::cli::light::usage(), raea_prompts::cli::light::about()),
-        raea_prompts::cli::mezz(),
-        raea_prompts::cli::traces(),
+        raea_prompts::cli::library(), raea_prompts::cli::help::kept(SHOW_USAGE), raea_prompts::cli::help::kept(CLOTHES_USAGE),
+        noted(raea_prompts::cli::make::motion::usage(), raea_prompts::cli::make::motion::about()), noted(raea_prompts::cli::bug::usage(), raea_prompts::cli::bug::about()),
+        noted(raea_prompts::cli::fix::usage(), raea_prompts::cli::fix::about()), noted(raea_prompts::cli::voice::usage(), raea_prompts::cli::voice::about()),
+        noted(raea_prompts::cli::spec::usage(), raea_prompts::cli::spec::about()), noted(raea_prompts::cli::workspace::usage(), raea_prompts::cli::workspace::about()),
+        noted(raea_prompts::cli::project::usage(), raea_prompts::cli::project::about()), raea_prompts::cli::hook(), raea_prompts::cli::doctor(),
+        noted(raea_prompts::cli::app::check::usage(), raea_prompts::cli::app::check::about()), raea_prompts::cli::skill(), raea_prompts::cli::setup::blender(), raea_prompts::cli::setup::forma(),
+        noted(raea_prompts::cli::setup::motion::usage(), raea_prompts::cli::setup::motion::about()), raea_prompts::cli::setup::godot(),
+        noted(raea_prompts::cli::shot::blender::usage(), raea_prompts::cli::shot::blender::about()), noted(raea_prompts::cli::shot::godot::usage(), raea_prompts::cli::shot::godot::about()),
+        raea_prompts::cli::scene::export(), raea_prompts::cli::init(), raea_prompts::cli::cut(), raea_prompts::cli::words(), raea_prompts::cli::frame(), raea_prompts::cli::make::component(),
+        raea_prompts::cli::brand(), raea_prompts::cli::guide(), raea_prompts::cli::context(), raea_prompts::cli::make::solid(), raea_prompts::cli::help::kept(GOAL_USAGE),
+        raea_prompts::cli::help::kept(raea_app_make::PLACE_USAGE), raea_prompts::cli::make::steps(), raea_prompts::cli::notes(&states), raea_prompts::cli::index(), raea_prompts::cli::play(),
+        noted(raea_prompts::cli::export_game::usage(), raea_prompts::cli::export_game::about()),
+        noted(raea_prompts::cli::playable::usage(), raea_prompts::cli::playable::about(&raea_playable::NETWORKS.join(", "))), raea_prompts::cli::export(),
+        noted(raea_prompts::cli::make::physics::usage(), raea_prompts::cli::make::physics::about()), raea_prompts::cli::help::kept(raea_app_lightbake::USAGE),
+        noted(raea_prompts::cli::make::wear::usage(), raea_prompts::cli::make::wear::about()), noted(raea_prompts::cli::make::splat::usage(), raea_prompts::cli::make::splat::about()),
+        raea_prompts::cli::run(), raea_prompts::cli::r#gen(GEN_KINDS), noted(raea_prompts::cli::neural::usage(), raea_prompts::cli::neural::about()),
+        noted(raea_prompts::cli::light::usage(), raea_prompts::cli::light::about()), raea_prompts::cli::mezz(), raea_prompts::cli::traces(),
     ]);
     lines
 }

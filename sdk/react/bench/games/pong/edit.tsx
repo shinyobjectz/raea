@@ -207,6 +207,8 @@ export const fold = (s: Game, i: { keys?: string[] }, f: number): Game => {
   return s.human ? { ...out, human: true } : out;
 };
 
+// jscpd:ignore-start: parts.tsx's Score and Paddle and view.tsx's court, copied on purpose: a tweak writes this one file
+// (game.ts says why), so the dupes ratchet (tools/dupes.sh) leaves the copy out
 export function Score({ n, x, y, live, align }: { n: number; x: number; y: number; live: boolean; align: "left" | "right" }) {
   return (
     <div
@@ -487,6 +489,7 @@ function Pong() {
     </AbsoluteFill>
   );
 }
+// jscpd:ignore-end
 
 registerRoot(() => (
   <Composition id="edit" component={Pong} width={CW} height={CH} fps={120} durationInFrames={4668} />

@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 // @ts-expect-error react-dom ships no type declarations; the one function used is typed below
 import * as server from "react-dom/server";
-import { Clock, type InputTimeline, type Perception, type TimelineWord } from "@raea/app/clock";
+import { Clock, type ClockProps } from "@raea/app/clock";
 
 const renderToStaticMarkup: (node: ReactNode) => string = (server as { renderToStaticMarkup(node: ReactNode): string })
   .renderToStaticMarkup;
@@ -11,18 +11,8 @@ const renderToStaticMarkup: (node: ReactNode) => string = (server as { renderToS
 export * from "./index";
 export { clearRegistry as resetRegistry } from "@raea/video/registry";
 
-export interface RenderFrameOptions {
-  frame: number;
-  fps: number;
-  width: number;
-  height: number;
-  durationInFrames: number;
-  id?: string;
-  defaultProps?: Record<string, unknown>;
-  words?: readonly TimelineWord[];
-  perception?: Perception;
-  input?: InputTimeline;
-}
+/** What a Clock takes, but its children: the frame, the composition's settings and what it reads at that frame. */
+export type RenderFrameOptions = Omit<ClockProps, "children">;
 
 /** Renders a tree at one frame without a window and returns its markup. */
 export function renderFrame(node: ReactNode, opts: RenderFrameOptions): string {

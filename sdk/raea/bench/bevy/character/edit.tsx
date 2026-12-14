@@ -1,4 +1,6 @@
-// Fixture: a copy of examples/games/animated-character.tsx (keep them equal).
+// Fixture: a copy of examples/games/animated-character.tsx (keep them equal): check.sh renders each fixture in its own
+// folder beside its media/, and the example has none beside it. The dupes ratchet (tools/dupes.sh) leaves the copy out.
+// jscpd:ignore-start
 // A rigged glTF character playing its clips: the Bevy "animated mesh" example in raea's SDK. It expects
 // media/RobotExpressive.glb (CC0, Quaternius; three.js ships it as examples/models/gltf/RobotExpressive).
 // One robot walks across the floor (clip "Walking", its position from the frame), a second waves from a Sequence.
@@ -38,3 +40,4 @@ function Shot() {
 }
 
 registerRoot(() => <Composition id="character" component={Shot} width={960} height={540} fps={FPS} durationInFrames={FRAMES} />);
+// jscpd:ignore-end

@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto"
-import { lstatSync, readdirSync } from "node:fs"
 import os from "node:os"
 import path from "node:path"
+import { bytesIn } from "../bytes-in.ts"
 import { start, stop } from "./command.ts"
 
 // An npx agent's package installed before the agent starts, as a step of its own. npx fetches a package the first time
@@ -29,27 +29,6 @@ export function npmCache(env: Env = process.env, platform: NodeJS.Platform = pro
 /** The folder in npx's cache `npx PKG` installs into: npm's libnpmexec names it by the first 16 hex digits of the sha512
  *  of its packages' specs, sorted, one a line (one package here). */
 export const npxDir = (cache: string, pkg: string) => path.join(cache, "_npx", createHash("sha512").update(pkg).digest("hex").slice(0, 16))
-
-/** bytes in the files under `dir` (links not followed; a folder that isn't there is 0) */
-function bytesIn(dir: string): number {
-  let n = 0
-  let names: string[]
-  try {
-    names = readdirSync(dir)
-  } catch {
-    return 0
-  }
-  for (const name of names) {
-    const f = path.join(dir, name)
-    try {
-      const s = lstatSync(f)
-      n += s.isDirectory() ? bytesIn(f) : s.isFile() ? s.size : 0
-    } catch {
-      // gone while it was read (npm moves a download into its cache)
-    }
-  }
-  return n
-}
 
 /** `pkg` in npx's cache, installed now if it isn't there: once a host (a second ask while it installs waits on the same
  *  install). `env` is the agent's own (Claude's adapter installs without its optional dependencies: npm_config_omit).

@@ -1,7 +1,8 @@
 import { execFile } from "node:child_process"
-import { existsSync, lstatSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import os from "node:os"
 import path from "node:path"
+import { bytesIn } from "./bytes-in.ts"
 import { tool } from "./tools.ts"
 
 // Voice ready on a Mac that has never used it (Shane 11-15: "parakeet never downloads for them it should be something
@@ -49,26 +50,6 @@ export function modelHere(env = process.env): boolean {
 export function parakeetHere(env = process.env): boolean {
   if (existsSync(path.join(toolsCache(env), "parakeet-mlx/.ready"))) return true
   return (env.PATH ?? "").split(path.delimiter).some((d) => d && existsSync(path.join(d, "parakeet-mlx")))
-}
-
-function bytesIn(dir: string): number {
-  let n = 0
-  let names: string[]
-  try {
-    names = readdirSync(dir)
-  } catch {
-    return 0
-  }
-  for (const name of names) {
-    const f = path.join(dir, name)
-    try {
-      const s = lstatSync(f)
-      n += s.isDirectory() ? bytesIn(f) : s.isFile() ? s.size : 0
-    } catch {
-      // moved while it was read
-    }
-  }
-  return n
 }
 
 let state: VoiceSetup = { phase: "idle" }

@@ -109,36 +109,46 @@ pub struct SplatParams {
     spread: f32,
 }
 
-impl Material for SplatMaterial {
-    fn vertex_shader() -> ShaderRef {
-        "embedded://raea_sys_splat/splat.wesl".into()
-    }
-    fn fragment_shader() -> ShaderRef {
-        "embedded://raea_sys_splat/splat.wesl".into()
-    }
-    fn alpha_mode(&self) -> AlphaMode {
-        AlphaMode::Premultiplied
-    }
-    fn enable_prepass() -> bool {
-        false
-    }
-    fn enable_shadows() -> bool {
-        false
-    }
-    fn specialize(
-        _pipeline: &bevy::pbr::MaterialPipeline,
-        descriptor: &mut bevy::render::render_resource::RenderPipelineDescriptor,
-        _layout: &bevy::mesh::MeshVertexBufferLayoutRef,
-        _key: bevy::pbr::MaterialPipelineKey<Self>,
-    ) -> Result<(), bevy::render::render_resource::SpecializedMeshPipelineError> {
-        // both faces of every quad (a splat's corners may come out either way round), depth tested, never written
-        descriptor.primitive.cull_mode = None;
-        if let Some(d) = descriptor.depth_stencil.as_mut() {
-            d.depth_write_enabled = Some(false);
+/// A splat material's `Material`: splat.wesl for both stages, premultiplied alpha, no prepass and no shadows, and both
+/// faces of every quad (a splat's corners may come out either way round), depth tested, never written; `$more` changes
+/// the pipeline after that.
+macro_rules! splat_material {
+    ($ty:ty, |$d:ident| $more:block) => {
+        impl Material for $ty {
+            fn vertex_shader() -> ShaderRef {
+                "embedded://raea_sys_splat/splat.wesl".into()
+            }
+            fn fragment_shader() -> ShaderRef {
+                "embedded://raea_sys_splat/splat.wesl".into()
+            }
+            fn alpha_mode(&self) -> AlphaMode {
+                AlphaMode::Premultiplied
+            }
+            fn enable_prepass() -> bool {
+                false
+            }
+            fn enable_shadows() -> bool {
+                false
+            }
+            fn specialize(
+                _pipeline: &bevy::pbr::MaterialPipeline,
+                descriptor: &mut bevy::render::render_resource::RenderPipelineDescriptor,
+                _layout: &bevy::mesh::MeshVertexBufferLayoutRef,
+                _key: bevy::pbr::MaterialPipelineKey<Self>,
+            ) -> Result<(), bevy::render::render_resource::SpecializedMeshPipelineError> {
+                descriptor.primitive.cull_mode = None;
+                if let Some(d) = descriptor.depth_stencil.as_mut() {
+                    d.depth_write_enabled = Some(false);
+                }
+                let $d = descriptor;
+                $more
+                Ok(())
+            }
         }
-        Ok(())
-    }
+    };
 }
+
+splat_material!(SplatMaterial, |_d| {});
 
 /// The same splats on the looked models' layers (1 to 30), drawn by each look's camera into its model's cells as an
 /// eraser: where a splat is in front of the model (the model's own depth test decides), the model's cells are cut by
@@ -158,43 +168,16 @@ pub struct SplatMask {
     order: Handle<ShaderBuffer>,
 }
 
-impl Material for SplatMask {
-    fn vertex_shader() -> ShaderRef {
-        "embedded://raea_sys_splat/splat.wesl".into()
-    }
-    fn fragment_shader() -> ShaderRef {
-        "embedded://raea_sys_splat/splat.wesl".into()
-    }
-    fn alpha_mode(&self) -> AlphaMode {
-        AlphaMode::Premultiplied
-    }
-    fn enable_prepass() -> bool {
-        false
-    }
-    fn enable_shadows() -> bool {
-        false
-    }
-    fn specialize(
-        _pipeline: &bevy::pbr::MaterialPipeline,
-        descriptor: &mut bevy::render::render_resource::RenderPipelineDescriptor,
-        _layout: &bevy::mesh::MeshVertexBufferLayoutRef,
-        _key: bevy::pbr::MaterialPipelineKey<Self>,
-    ) -> Result<(), bevy::render::render_resource::SpecializedMeshPipelineError> {
-        use bevy::render::render_resource::{BlendComponent, BlendFactor, BlendOperation, BlendState};
-        descriptor.primitive.cull_mode = None;
-        if let Some(d) = descriptor.depth_stencil.as_mut() {
-            d.depth_write_enabled = Some(false);
+splat_material!(SplatMask, |descriptor| {
+    use bevy::render::render_resource::{BlendComponent, BlendFactor, BlendOperation, BlendState};
+    if let Some(f) = descriptor.fragment.as_mut() {
+        f.shader_defs.push("SPLAT_MASK".into());
+        let erase = BlendComponent { src_factor: BlendFactor::Zero, dst_factor: BlendFactor::OneMinusSrcAlpha, operation: BlendOperation::Add };
+        for t in f.targets.iter_mut().flatten() {
+            t.blend = Some(BlendState { color: erase, alpha: erase });
         }
-        if let Some(f) = descriptor.fragment.as_mut() {
-            f.shader_defs.push("SPLAT_MASK".into());
-            let erase = BlendComponent { src_factor: BlendFactor::Zero, dst_factor: BlendFactor::OneMinusSrcAlpha, operation: BlendOperation::Add };
-            for t in f.targets.iter_mut().flatten() {
-                t.blend = Some(BlendState { color: erase, alpha: erase });
-            }
-        }
-        Ok(())
     }
-}
+});
 
 // ---- clouds: a file read once, its splats in the world's frame
 

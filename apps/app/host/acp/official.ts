@@ -1,6 +1,7 @@
 import { execFileSync, spawn } from "node:child_process"
+import { bytesIn } from "../bytes-in.ts"
 import { removeDir, stop } from "./command.ts"
-import { existsSync, lstatSync, mkdtempSync, readdirSync } from "node:fs"
+import { existsSync, mkdtempSync, readdirSync } from "node:fs"
 import os from "node:os"
 import path from "node:path"
 
@@ -67,27 +68,6 @@ export const OFFICIAL: Record<string, Official> = {
       return r.ok && size > 0 ? size : undefined
     },
   },
-}
-
-/** bytes in the files under `dir` (links not followed; a folder that isn't there is 0) */
-function bytesIn(dir: string): number {
-  let n = 0
-  let names: string[]
-  try {
-    names = readdirSync(dir)
-  } catch {
-    return 0
-  }
-  for (const name of names) {
-    const f = path.join(dir, name)
-    try {
-      const s = lstatSync(f)
-      n += s.isDirectory() ? bytesIn(f) : s.isFile() ? s.size : 0
-    } catch {
-      // gone while it was read (the script moves its download into place)
-    }
-  }
-  return n
 }
 
 /** The person's own temp folder, where macOS's `mktemp -d` makes one whatever TMPDIR says. */

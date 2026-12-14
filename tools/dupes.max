@@ -1,7 +1,12 @@
 # tools/dupes.sh: the most jscpd clones (20 lines or more) and duplicated lines allowed; lower them as copies are
 # folded, never raise. cargo-dupes' groups (whole Rust functions, tests left out) held this file until 12-14 (git log
 # has their record); jscpd sees every clone of them over the stop line and the tests, TypeScript and Python they missed.
-# 12-14, measured when jscpd took over: the deliberate copies are seedling's pong (sdk/react/bench/games/pong edit.tsx,
-# a play item a tweak writes whole) and the Bevy character fixture (sdk/raea/bench/bevy/character/edit.tsx)
-clones=8
-lines=375
+# 12-14: the last five foldable clones folded; 8 clones of 375 lines down to none.
+clones=0
+lines=0
+# The deliberate copies: each fenced in its file by `jscpd:ignore-start` and `jscpd:ignore-end`, which say why, and
+# listed here, so a new fence fails the gate until it's listed (a fence anywhere else would hide a clone unseen).
+#   pong's play item, parts.tsx's Score and Paddle and view.tsx's court: a tweak writes the one file (game.ts)
+fenced=sdk/react/bench/games/pong/edit.tsx
+#   the Bevy character fixture, examples/games/animated-character.tsx: check.sh renders a fixture beside its media/
+fenced=sdk/raea/bench/bevy/character/edit.tsx

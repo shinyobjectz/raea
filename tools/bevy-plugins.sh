@@ -363,7 +363,7 @@ cmd_build() { # DIR
   cmd_sync
   local feats; feats=$(cmd_features "$dir")
   echo "bevy-plugins: building raea-bevy-sdk with $feats"
-  (cd "$ROOT" && lane build -- cargo build --release -p raea-cli --bin raea-bevy-sdk --features "$feats" -j 6)
+  (cd "$ROOT" && lane build -- cargo build --release -p raea --bin raea-bevy-sdk --features "$feats" -j 6)
   if ! cmd_check "$dir" >/dev/null 2>&1; then
     echo "bevy-plugins: $dir's TypeScript is behind its plugins; regenerating"
     cmd_gen "$dir"

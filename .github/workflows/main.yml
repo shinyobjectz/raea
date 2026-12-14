@@ -65,7 +65,7 @@ jobs:
       - name: Build (as release.yml builds a tag)
         run: |
           feat=$(bash tools/bevy-plugins.sh features sdk/raea/bench/bevy-plugins)
-          cargo build --profile dist --locked -p raea-cli --bin raea --no-default-features --features "$feat"
+          cargo build --profile dist --locked -p raea --bin raea --no-default-features --features "$feat"
           cargo build --profile dist --locked -p raea-page-host
           cargo build --profile dist --locked -p raea-perceive
           if [ -n "${RUSTC_WRAPPER:-}" ]; then sccache --show-stats; fi
@@ -80,8 +80,8 @@ jobs:
           RAEA_MAIN_BUILD: "1"
           RAEA_CHECK_DIR: ${{ runner.temp }}/release-check
         run: |
-          base=$(cargo metadata --no-deps --format-version 1 --offline 2>/dev/null | jq -r '.packages[] | select(.name == "raea-cli") | .version')
-          [ -n "$base" ] || { echo "main: couldn't read raea-cli's version"; exit 1; }
+          base=$(cargo metadata --no-deps --format-version 1 --offline 2>/dev/null | jq -r '.packages[] | select(.name == "raea") | .version')
+          [ -n "$base" ] || { echo "main: couldn't read raea's version"; exit 1; }
           v=$base-main.${GITHUB_SHA::10}
           xvfb-run -a -s "-screen 0 1280x1024x24" bash tools/release.sh "$v" ship HEAD
           echo "version=$v" >> "$GITHUB_OUTPUT"

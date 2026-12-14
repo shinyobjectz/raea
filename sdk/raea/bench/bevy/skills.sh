@@ -4,7 +4,7 @@
 # media/poster.png, media/models/robot-expressive/RobotExpressive.glb and the environment fixture's .hdr panoramas), rendered at its first, middle and last frame, and fails on a render error or
 # a blank frame (luma range under 8). Exits 1 on any failure.
 #   sdk/raea/bench/bevy/skills.sh
-# Build first: lane build -- cargo build --release -p raea-cli -j 6
+# Build first: lane build -- cargo build --release -p raea -j 6
 set -u
 ROOT=$(cd "$(dirname "$0")/../../../.." && pwd)
 BIN=${RAEA_BIN:-$ROOT/target/release/raea}

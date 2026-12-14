@@ -204,8 +204,8 @@ fn main() {
     raea_runtime_bevy_plugins::install_all();
     // raea itself, with the plugins: a plugin build is its own binary, so the default raea never changes
     if args.first().map(String::as_str) == Some("motion") {
-        raea_runtime_react::CLI.get_or_init(|| raea_cli::cli);
-        std::process::exit(raea_cli::cli(&args[1..]));
+        raea_runtime_react::CLI.get_or_init(|| raea::cli);
+        std::process::exit(raea::cli(&args[1..]));
     }
     #[cfg(feature = "bevy-plugins")]
     let (compiled, default_prefixes) = { raea_runtime_plugins::choose_every(true); (raea_runtime_bevy_plugins::compiled(), raea_runtime_bevy_plugins::prefixes()) }; // the generator walks every compiled plugin's types, chosen or not

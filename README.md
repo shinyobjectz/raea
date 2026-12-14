@@ -164,7 +164,7 @@ installs them.
 
 ```sh
 git clone https://github.com/shinyobjectz/raea && cd raea
-cargo build --release -p raea-cli --no-default-features
+cargo build --release -p raea --no-default-features
 for d in sdk/raea sdk/react/js sdk/react/tw; do (cd $d && bun install); done
 target/release/raea render sdk/react/bench/games/pong/edit.tsx -o pong.mp4
 ```

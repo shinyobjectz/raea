@@ -33,7 +33,7 @@ reach='(.resolve.nodes | map({key: .id, value: [.deps[]?.pkg]}) | from_entries) 
 jq -r --arg root raea-runtime-bevy-plugins --arg skip - "$reach" "$tmp/all.json" | sort -u > "$tmp/catalog"
 # raea's own build as Windows and Linux make it: the macOS raea carries the catalog too,
 # and its crates keep their licence files here for it
-jq -r --arg root raea-cli --arg skip raea-runtime-bevy-plugins "$reach" "$tmp/base.json" | sort > "$tmp/raea"
+jq -r --arg root raea --arg skip raea-runtime-bevy-plugins "$reach" "$tmp/base.json" | sort > "$tmp/raea"
 # third-party only (registry or git): raea's crates and vendor/ are path crates
 comm -23 "$tmp/catalog" "$tmp/raea" | grep -E '^(registry|git)\+' > "$tmp/ids" || true
 jq -c --slurpfile ids <(jq -R . "$tmp/ids") '.packages[] | select(.id as $i | $ids | index($i)) | {name, version, license, license_file, authors: ((.authors // []) | if length == 0 then "its authors" else join(", ") end), dir: (.manifest_path | sub("/Cargo.toml$"; ""))}' "$tmp/all.json" | sort > "$tmp/crates"

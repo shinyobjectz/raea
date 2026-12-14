@@ -53,7 +53,7 @@ def build(src: bytes, name: str, features: str) -> dict:
     # over the last build's source, in place: an unchanged file keeps its time, so its crate isn't compiled again
     with tarfile.open(fileobj=io.BytesIO(src), mode="r:gz") as tar:
         tar.extractall("/work/src", filter="tar")
-    cmd = ["cargo", "build", "--profile", "dist", "--locked", "-p", "raea-cli", "--bin", "raea", "--no-default-features", "--features", features]
+    cmd = ["cargo", "build", "--profile", "dist", "--locked", "-p", "raea", "--bin", "raea", "--no-default-features", "--features", features]
     print("build:", " ".join(cmd), flush=True)
     code = subprocess.run(cmd, cwd="/work/src").returncode
     out = f"/farm/builds/{name}"

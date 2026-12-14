@@ -13519,6 +13519,58 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "019b4b213425016d7d84a153c4c73afb0946fbb4840e4eece7ba8848b9d6da22"
 
 [[package]]
+name = "raea"
+version = "0.2.0"
+dependencies = [
+ "bevy",
+ "dunce",
+ "raea-app-capcut",
+ "raea-app-direction",
+ "raea-app-engines",
+ "raea-app-layers",
+ "raea-app-lightbake",
+ "raea-app-make",
+ "raea-app-play",
+ "raea-app-playable",
+ "raea-app-scene",
+ "raea-app-targets",
+ "raea-app-tools",
+ "raea-core-alloc",
+ "raea-core-animate",
+ "raea-core-args",
+ "raea-core-ease",
+ "raea-core-facts",
+ "raea-core-program",
+ "raea-io-home",
+ "raea-io-media",
+ "raea-io-npm",
+ "raea-io-trace",
+ "raea-io-workspace",
+ "raea-light",
+ "raea-render",
+ "raea-runtime-bevy-plugins",
+ "raea-runtime-bundle",
+ "raea-runtime-check",
+ "raea-runtime-export",
+ "raea-runtime-live",
+ "raea-runtime-media",
+ "raea-runtime-native",
+ "raea-runtime-plugins",
+ "raea-runtime-react",
+ "raea-runtime-sandbox-wsx",
+ "raea-runtime-sound",
+ "raea-runtime-wear",
+ "raea-sys-fixes",
+ "raea-sys-index",
+ "raea-sys-measure",
+ "raea-sys-mix",
+ "raea-sys-speech",
+ "regex",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "raea-app-capcut"
 version = "0.2.0"
 dependencies = [
@@ -13786,58 +13838,6 @@ dependencies = [
  "rolldown_utils",
  "serde_json",
  "tokio",
-]
-
-[[package]]
-name = "raea-cli"
-version = "0.2.0"
-dependencies = [
- "bevy",
- "dunce",
- "raea-app-capcut",
- "raea-app-direction",
- "raea-app-engines",
- "raea-app-layers",
- "raea-app-lightbake",
- "raea-app-make",
- "raea-app-play",
- "raea-app-playable",
- "raea-app-scene",
- "raea-app-targets",
- "raea-app-tools",
- "raea-core-alloc",
- "raea-core-animate",
- "raea-core-args",
- "raea-core-ease",
- "raea-core-facts",
- "raea-core-program",
- "raea-io-home",
- "raea-io-media",
- "raea-io-npm",
- "raea-io-trace",
- "raea-io-workspace",
- "raea-light",
- "raea-render",
- "raea-runtime-bevy-plugins",
- "raea-runtime-bundle",
- "raea-runtime-check",
- "raea-runtime-export",
- "raea-runtime-live",
- "raea-runtime-media",
- "raea-runtime-native",
- "raea-runtime-plugins",
- "raea-runtime-react",
- "raea-runtime-sandbox-wsx",
- "raea-runtime-sound",
- "raea-runtime-wear",
- "raea-sys-fixes",
- "raea-sys-index",
- "raea-sys-measure",
- "raea-sys-mix",
- "raea-sys-speech",
- "regex",
- "serde",
- "serde_json",
 ]
 
 [[package]]

@@ -39,7 +39,7 @@ const committed = git("rev-parse", "-q", "--verify", "HEAD").status !== 0 ? unde
 const missing = !binPath || !existsSync(binPath);
 const stale = !missing && committed !== undefined && statSync(binPath).mtimeMs < committed;
 if (!missing && committed === undefined) console.warn(`surface: no git history in ${checkout}; not checking that ${binPath} is current`);
-if (missing) console.warn(`surface: SKIPPING the help tests: no raea binary (${built}, PATH); build raea-cli or set RAEA_BIN`);
+if (missing) console.warn(`surface: SKIPPING the help tests: no raea binary (${built}, PATH); build raea or set RAEA_BIN`);
 const cli = readFileSync(join(here, "src/index.ts"), "utf8");
 // the notes raea writes into a project for its agent (zoo/prompts/init.md), every variant
 const notes = Object.entries(PROMPTS).filter(([k]) => k.startsWith("init.")).map(([, v]) => v.text).join("\n");
@@ -65,7 +65,7 @@ function files(dir: string, out: string[] = []): string[] {
 
 describe("raea's surface", () => {
   test.skipIf(missing)("the raea under test is current", () => {
-    if (stale) throw new Error(`${binPath} is older than the help's sources as committed (apps/cli, sdk/react's motion, engine/runtime/check, engine/runtime/live's game, apps/tools in ${checkout}): rebuild raea-cli (lane build -- cargo build --release -p raea-cli), or set RAEA_BIN`);
+    if (stale) throw new Error(`${binPath} is older than the help's sources as committed (apps/cli, sdk/react's motion, engine/runtime/check, engine/runtime/live's game, apps/tools in ${checkout}): rebuild raea (lane build -- cargo build --release -p raea), or set RAEA_BIN`);
   });
 
   test.skipIf(missing || stale)("the native raea hands the shell the verbs it handles, and lists them", () => {

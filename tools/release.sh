@@ -15,9 +15,9 @@
 #
 # The public engine is free and needs no raea account: its raea is built without raea's API (apps/cli's service
 # feature) and with the plugin catalog (raea/plugins' 56 Bevy plugins and raea/input's gamepad and picking):
-#   cargo build --profile dist --locked -p raea-cli --bin raea --no-default-features \
+#   cargo build --profile dist --locked -p raea --bin raea --no-default-features \
 #     --features "$(bash tools/bevy-plugins.sh features sdk/raea/bench/bevy-plugins)"
-# That build's raea-cli (thin LTO) prints nothing for over 25 minutes, so under antsy run it beside
+# That build's raea (thin LTO) prints nothing for over 25 minutes, so under antsy run it beside
 # tools/cpu-heartbeat.sh (a line while rustc's CPU grows) and keep `--stall 25m`; a raised stall would only wait longer
 # on a real hang.
 #

@@ -71,7 +71,7 @@ members = [
     "engine/runtime/view",
     "engine/runtime/world",
     "engine/runtime/plugins",
-    "tools/perceive",
+    "apps/perceive",
     "engine/runtime/render",
     "engine/runtime/render/raytrace",
     "engine/runtime/render/plugins",

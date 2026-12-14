@@ -78,7 +78,7 @@ person's request turns out to be for another project partway through, stop, say 
   the skill and hooks also come as a plugin: `/plugin install raea --marketplace shinyobjectz/raea`.
 - This file's front matter names the raea it shipped with (`raea-tested-against:`). If `raea --version` prints another, read
   `raea skill` instead: it is this skill as your raea ships it.
-- From a checkout of the repository: `cargo build --release -p raea-cli`; the binary is `target/release/raea`.
+- From a checkout of the repository: `cargo build --release -p raea`; the binary is `target/release/raea`.
 - Optional settings live in `~/.raea/env` (`docs/settings.md`). Rendering needs none of them.
 
 ## Reference

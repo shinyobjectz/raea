@@ -2,7 +2,7 @@
 # A composition's CSS imports and CSS modules reach its page: edit.tsx bundled in process
 # (RAEA_BUNDLER=rolldown), its first frame rendered, five pixels checked against what Chrome paints for the same CSS.
 #   sdk/react/bench/css/check.sh [RAEA]       (default: RAEA_BIN, else the repo's target/release/raea)
-# Build first: lane build -- cargo build --release -p raea-cli.
+# Build first: lane build -- cargo build --release -p raea.
 set -e
 ROOT=$(cd "$(dirname "$0")/../../../.." && pwd)
 case ${1:-} in /*|"") ;; *) set -- "$PWD/$1" ;; esac

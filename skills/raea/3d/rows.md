@@ -37,7 +37,7 @@ A 60-frame composition that uses the feature with motion, media under `media/`.
 ## Checks
 
 ```sh
-lane build -- cargo build --release -p raea-cli -j 6
+lane build -- cargo build --release -p raea -j 6
 sdk/raea/bench/bevy/check.sh                       # render vs baked play with 3D, SSIM >= 0.999 on every fixture
 sdk/raea/bench/bevy/skills.sh                      # every skills example renders
 lane build -- cargo test --release -p raea-render -j 6   # raea-render's tests

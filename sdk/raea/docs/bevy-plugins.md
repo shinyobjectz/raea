@@ -21,7 +21,7 @@ Rust is written only where a plugin's API isn't data (see "What still needs Rust
 
 ### A project choosing from the catalog (2026-11-19)
 
-raea built with its catalog (raea-cli's `catalog` feature, which engine/runtime/bevy-plugins' sync writes: every declared
+raea built with its catalog (raea's `catalog` feature, which engine/runtime/bevy-plugins' sync writes: every declared
 plugin but those declared `"catalog": false`, today only `bevy`, Bevy's own optional features) has every plugin
 compiled in, and an Engine adds only the ones its project chooses. An author writes no declaration and runs no build:
 
@@ -114,7 +114,7 @@ bevy_transform, so adding it recompiles every Bevy crate for the plugin build (t
 because it doesn't link the plugin crate). Check a new plugin with:
 
 ```sh
-cargo tree -p raea-cli --features bevy-plugins,raea-runtime-bevy-plugins/NAME -e normal --prefix none -f '{p} [{f}]'
+cargo tree -p raea --features bevy-plugins,raea-runtime-bevy-plugins/NAME -e normal --prefix none -f '{p} [{f}]'
 ```
 
 Compare that against the build without the plugin. bevy_remote's `http` adds `async-io` to bevy_tasks and
@@ -473,7 +473,7 @@ Those parts stay hand-written, as a small adapter per plugin.
 | drive it from TSX | `<BevyComponent type value from>` and `<BevyResource type value>` in `sdk/raea/src/3d.tsx`, and `<Mesh driven>` | they become `component` and `resource` rows (`engine/runtime/scene`) |
 | apply the rows | `plugins::apply_rows` at load, `timed_rows` from a frame | JSON goes through `TypedReflectDeserializer` and is inserted with `ReflectComponent::insert`; a `driven` mesh's Transform belongs to the plugin, and `sync_meshes` leaves it alone |
 | step it | `plugins::arm` before every update, `Engine::catch_up` before every frame | see "Determinism" below |
-| run it | raea-cli's `bevy-plugins` feature with the plugins' features builds `raea-bevy-sdk` | `raea-bevy-sdk motion ARGS` is raea with the plugins compiled in; the default `raea` binary stays plugin-free |
+| run it | raea's `bevy-plugins` feature with the plugins' features builds `raea-bevy-sdk` | `raea-bevy-sdk motion ARGS` is raea with the plugins compiled in; the default `raea` binary stays plugin-free |
 
 ### Version pinning
 

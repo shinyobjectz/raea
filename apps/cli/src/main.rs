@@ -6,5 +6,5 @@
 static ALLOC: raea_core_alloc::Counting = raea_core_alloc::Counting;
 
 fn main() {
-    std::process::exit(raea_cli::main());
+    std::process::exit(raea::main());
 }

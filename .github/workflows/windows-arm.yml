@@ -84,7 +84,7 @@ jobs:
         run: |
           feat=$(bash tools/bevy-plugins.sh features sdk/raea/bench/bevy-plugins)
           t() { s=$SECONDS; "$@"; echo "::notice::Windows ARM64 $(( (SECONDS - s) / 60 )) min: ${*:7}"; }
-          t cargo build --profile dist --locked -p raea-cli --bin raea --no-default-features --features "$feat"
+          t cargo build --profile dist --locked -p raea --bin raea --no-default-features --features "$feat"
           t cargo build --profile dist --locked -p raea-page-host
           t cargo build --profile dist --locked -p raea-perceive
       - name: What raea.exe is and imports

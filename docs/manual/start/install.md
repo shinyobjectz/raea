@@ -120,7 +120,7 @@ instead: that is the skill exactly as your installed raea ships it.
 From a checkout of the repository:
 
 ```sh
-cargo build --release -p raea-cli     # the binary is target/release/raea
+cargo build --release -p raea     # the binary is target/release/raea
 ```
 
 ## Supported systems

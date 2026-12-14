@@ -1,5 +1,5 @@
 [package]
-name = "raea-cli"
+name = "raea"
 version.workspace = true
 edition = "2024"
 description = "raea, the engine's command line: render, play, guide, song, add ... (src/lib.rs), and raea-bevy-sdk, the plugin build. The agent shell's half of the same command is this folder's @raea/cli (src/index.ts)"

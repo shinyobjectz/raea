@@ -7,7 +7,7 @@ set -u
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 F=$ROOT/sdk/raea/src/native-calls.ts
 RAEA=${RAEA_BIN:-$ROOT/target/release/raea}
-[ -x "$RAEA" ] || { echo "native-types: no raea binary at $RAEA (build -p raea-cli, or set RAEA_BIN)"; exit 2; }
+[ -x "$RAEA" ] || { echo "native-types: no raea binary at $RAEA (build -p raea, or set RAEA_BIN)"; exit 2; }
 out=$("$RAEA" types 2>/dev/null) && [ -n "$out" ] || { echo "native-types: raea types printed nothing"; exit 2; }
 if [ "${1:-}" = --write ]; then printf '%s\n' "$out" > "$F"; echo "native-types: wrote $F"; exit 0; fi
 if d=$(diff -B <(printf '%s\n' "$out") "$F"); then echo "native-types: ok"; else

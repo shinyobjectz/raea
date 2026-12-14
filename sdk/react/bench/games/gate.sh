@@ -10,7 +10,7 @@
 # the Blitz page draws with Vello's compute while it changes, so pong plays at ~400 (peak 403.5 at 1015fd0c) and settles
 # at ~311 once its end card stops changing.
 #   sdk/react/bench/games/gate.sh [SECONDS] [GAME...]     (default 300 s, pong and platformer; arena3d and room3d are the 3D ones)
-# Build first: lane build -- cargo build --release -p raea-cli.
+# Build first: lane build -- cargo build --release -p raea.
 set -e
 cd "$(dirname "$0")/../.."
 SECONDS_RUN=${1:-300}

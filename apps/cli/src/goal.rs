@@ -1,7 +1,7 @@
 //! raea goal's verbs in raea's command line (docs/goal.feature): `raea check` (`raea goal check`), `raea goal tasks`
 //! and `raea make place` run by the loop's runner (sdk/check/src/run.ts, on raea's V8 with Node's core), the
 //! render moment (a render's video checked at its end), and how what the person typed is regrouped: the asset tools under `raea make`
-//! dispatched as their own verbs, and a verb that moved refused with where it went. raea-cli runs them (verbs.rs and
+//! dispatched as their own verbs, and a verb that moved refused with where it went. raea runs them (verbs.rs and
 //! usage.rs re-export them).
 
 use std::path::Path;

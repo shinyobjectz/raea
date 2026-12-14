@@ -4,7 +4,7 @@
 # pair compared (SSIM >= 0.999 passes). Exits 1 on any failure.
 #   sdk/raea/bench/bevy/check.sh [EDIT.tsx ...]        (default: every sdk/raea/bench/bevy/*/edit.tsx)
 #   FRAMES="0 30 59" to choose the frames (default: 0, the middle and the last)
-# Build first: lane build -- cargo build --release -p raea-cli -j 6
+# Build first: lane build -- cargo build --release -p raea -j 6
 set -u
 ROOT=$(cd "$(dirname "$0")/../../../.." && pwd)
 . "$ROOT/tools/bench/lib/compare.sh"

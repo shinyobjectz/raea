@@ -190,7 +190,7 @@ Feature: raealism: raea's own real-time realism renderer, measured against raea'
         | raea-render           | src/lib.rs                 | 40    | restart_pathtracer for the frame loop                     |
         | raea-runtime-export   | src/bevy_frame.rs          | 340   | RAEA_LIGHT_SPP: a frame drawn N times, accumulated afresh |
         | bevy_solari           | src/pathtracer/extract.rs  | 40    | raea: the path tracer's reset one-shot, as Solari's       |
-        | raea-cli              | src/cli.rs                 | 384   | the `light` verb                                          |
+        | raea              | src/cli.rs                 | 384   | the `light` verb                                          |
       Then each has a converged reference frame from raea's path tracer (LT5), in the same units and exposure; until
         then Bevy's <Pathtracer> stands in where it can draw the scene (FLOOR3, the glade)
       And Berlin is the main scene: every step is aimed at it first and shown on it before and after (Shane, 11-17)

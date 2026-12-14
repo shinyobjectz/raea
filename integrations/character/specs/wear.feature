@@ -194,7 +194,7 @@ Feature: raea/wear, weathering that has a cause
         | raea-runtime-wear | integrations/character/crates/wear/src/lib.rs           | 67    | `wear.bake` and `raea make wear bake`: the src found by the runtime's media rule, the bake kept in the composition's asset store, timed as made on first use |
         | raea-runtime-wear | integrations/character/crates/wear/src/tests.rs         | 97    | a wall and floor baked once into a project's store, a missing src, the verb's -o |
         | raea-runtime-react | src/thread.rs                    | +5    | registers it with the composition's folder and media rule (the crate needs no engine) |
-        | raea-cli          | src/cli.rs, src/tests.rs          | +3    | the verb, its help line, its usage in the tests' list    |
+        | raea          | src/cli.rs, src/tests.rs          | +3    | the verb, its help line, its usage in the tests' list    |
         | docs              | docs/manual/reference/cli/wear.md, index.md; tools/manual-ref/cli.ts | 49 | the page, its row, its section |
       And proof: `cargo test -p raea-runtime-wear` passes (3 tests), and the verb's help and manual page pass L1's
         manual reference check

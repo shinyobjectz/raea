@@ -162,7 +162,7 @@ tempo=$(tr -d '\r\n' < "$check/song/loop.song.json" | sed -n 's/.*"tempo"[[:spac
 awk -v t="$tempo" 'BEGIN { exit !(t >= 118 && t <= 122) }' || fail "raea song read the 120 BPM loop as $tempo BPM"
 # engine only: no raea API in the binaries, nothing key-shaped anywhere
 api=$(cat "$check"/raea/bin/* | grep -aoE '(api|sign)\.raea\.io|RAEA_(SIGN|GEN)_TOKEN' | sort -u | tr '\n' ' ' || true)
-[ -z "$api" ] || fail "the binaries name raea's API ($api): build raea-cli with --no-default-features"
+[ -z "$api" ] || fail "the binaries name raea's API ($api): build raea with --no-default-features"
 keys=$(grep -rlE 'sk-or-v1-[0-9a-f]{20}|sk-ant-[A-Za-z0-9_-]{20}|(^|[^A-Za-z0-9+/])AKIA[0-9A-Z]{16}([^A-Za-z0-9+/=]|$)|BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY' "$check/raea" 2>/dev/null | head -5 || true)
 [ -z "$keys" ] || fail "key-shaped text in: $keys"
 # Windows: our binaries, and Microsoft's only where raea ships them on purpose, with their licences: ONNX Runtime's

@@ -92,7 +92,7 @@ the names register row B126 still owes (the renderer lane's crates, renamed in i
 | Folder | Name | For example |
 |---|---|---|
 | `engine/<layer>/<path>` | `raea-<layer>-<path>`, systems as `sys` | raea-core-ease, raea-sys-frame, raea-runtime-render-plugins |
-| `apps/<path>` | `raea-app-<path>`, or the name of what it ships: its binary, or the library or wasm module the release copies by name (`tools/release.sh`, `tools/release-web.sh`) | raea-app-game; raea (`apps/cli`), raea-app (`apps/app/src-tauri`), raea-page-host, raea-bundle, raea-web, raea-shape-web |
+| `apps/<path>` | `raea-app-<path>`, or the name of what it ships: its binary, or the library or wasm module the release copies by name (`tools/release.sh`, `tools/release-web.sh`) | raea-app-game; raea (`apps/cli`), raea-app (`apps/app/src-tauri`), raea-page-host, raea-perceive, raea-bundle, raea-web, raea-shape-web |
 | `integrations/<name>/<kind>/<part>` | `raea-<name>-<part>`, or `raea-<name>` when the part is the integration itself | raea-character-body, raea-forma |
 | `tools/<path>` | `raea-tool-<path>` | raea-tool-bench-notice |
 | `zoo/<path>` | `raea-zoo-<path>`, less a last `rs/` (the Rust folder of a polyglot one) | raea-zoo, raea-zoo-prompts |

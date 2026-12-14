@@ -17,7 +17,7 @@
 # for 60 s so timing runs get theirs; CORPUS_TIMED=1 holds it for the whole run.
 # Generation is off: paid models refused (RAEA_GEN_PAID=0) and no local SAO, so only sounds already made play.
 # Outputs go to /tmp/raea-corpus (work/ is emptied after each edit; logs/ keeps each edit's logs for diagnosis).
-# Build first: lane build -- cargo build --release -p raea-cli.
+# Build first: lane build -- cargo build --release -p raea.
 cd "$(dirname "$0")/../.." || exit 2
 REPO=$(cd .. && pwd)
 . "$REPO/tools/bench/lib/compare.sh"

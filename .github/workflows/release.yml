@@ -58,7 +58,7 @@ jobs:
     # a JSON list of runs-on labels (Namespace's: a machine and a cache volume); else GitHub's
     # own, a 3-core M1 with 7 GB on the Mac, where a cold build took 3 hours
     runs-on: ${{ (matrix.os == 'macos-15' && vars.RELEASE_MAC_RUNNER && fromJSON(vars.RELEASE_MAC_RUNNER)) || (matrix.os == 'ubuntu-24.04' && vars.RELEASE_LINUX_RUNNER && fromJSON(vars.RELEASE_LINUX_RUNNER)) || matrix.os }}
-    # a cold thin-LTO build of raea-cli with the plugin catalog is the long part; GitHub's own limit is 6 hours
+    # a cold thin-LTO build of raea with the plugin catalog is the long part; GitHub's own limit is 6 hours
     timeout-minutes: 340
     env:
       # the compile cache (the "Compile cache" step): an R2 bucket, read and written by every build
@@ -154,7 +154,7 @@ jobs:
         run: |
           feat=$(bash tools/bevy-plugins.sh features sdk/raea/bench/bevy-plugins)
           t() { s=$SECONDS; "$@"; echo "::notice::${{ runner.os }} $(( (SECONDS - s) / 60 )) min: ${*:7}"; }
-          t cargo build --profile dist --locked -p raea-cli --bin raea --no-default-features --features "$feat"
+          t cargo build --profile dist --locked -p raea --bin raea --no-default-features --features "$feat"
           t cargo build --profile dist --locked -p raea-page-host
           if [ -n "${{ matrix.extra }}" ]; then t cargo build --profile dist --locked -p ${{ matrix.extra }}; fi
           if [ -n "${RUSTC_WRAPPER:-}" ]; then sccache --show-stats; fi
@@ -314,7 +314,7 @@ jobs:
             curl -fsSL "$url" -o "$HOME/.local/share/raea-models/$path"
             echo "$sha  $HOME/.local/share/raea-models/$path" | sha256sum -c -
           done < <(tr -d '\r' < tools/release/models.tsv)
-      # the page host a cargo call of its own (its features apart from raea-cli's); raea-perceive
+      # the page host a cargo call of its own (its features apart from raea's); raea-perceive
       # (`raea song`'s map, #43) a call of its own too
       - name: The build folder, kept on the runner's cache volume (as build's)
         if: env.RAEA_PROMOTED_FROM == '' && startsWith(runner.name, 'nsc-')
@@ -342,7 +342,7 @@ jobs:
         run: bash .workflow/tools/release/compile-cache.sh
       # openh264-sys2 is built here every time, never taken whole from the cache volume's target/: a build of it whose
       # assembly didn't make it into the rlib (0.1.3-rc4's Chocolatey nasm) stays fresh to cargo on a restored target/,
-      # and every link after it fails on the same 135 SIMD routines (v0.1.4-rc1, 11-14: only raea-cli compiled, then
+      # and every link after it fails on the same 135 SIMD routines (v0.1.4-rc1, 11-14: only raea compiled, then
       # WaverageChromaFilter8_sse2 and the rest unresolved). Its C++ comes back from sccache; the assembly is seconds
       - name: openh264 built here, not restored
         if: env.RAEA_PROMOTED_FROM == ''
@@ -352,7 +352,7 @@ jobs:
         run: |
           feat=$(bash tools/bevy-plugins.sh features sdk/raea/bench/bevy-plugins)
           t() { s=$SECONDS; "$@"; echo "::notice::Windows $(( (SECONDS - s) / 60 )) min: ${*:7}"; }
-          t cargo build --profile dist --locked -p raea-cli --bin raea --no-default-features --features "$feat"
+          t cargo build --profile dist --locked -p raea --bin raea --no-default-features --features "$feat"
           t cargo build --profile dist --locked -p raea-page-host
           t cargo build --profile dist --locked -p raea-perceive
           if [ -n "${RUSTC_WRAPPER:-}" ]; then sccache --show-stats; fi

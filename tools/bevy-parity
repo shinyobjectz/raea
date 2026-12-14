@@ -17,7 +17,7 @@
 #   still the render's, which has no input)
 #   tools/bevy-parity --report      only rewrite docs/bevy-parity.md from docs/bevy-parity/results.jsonl
 # Needs target/release/raea-bevy-parity and raea, built in two cargo runs (lane build -- cargo build --release -p
-# raea-bevy-parity, then -p raea-cli --bin raea): the host turns on bevy_winit for Bevy's examples, and one run of both
+# raea-bevy-parity, then -p raea --bin raea): the host turns on bevy_winit for Bevy's examples, and one run of both
 # unifies it into raea, whose render then panics building a second event loop (RecreationAttempt). And Bevy v0.20.0 at
 # BEVY_SRC (~/.cache/raea-vendor/bevy-0.20.0).
 set -uo pipefail

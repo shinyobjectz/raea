@@ -296,7 +296,7 @@ check() {
   local fail=0 tmp; tmp=$(mktemp -d "${TMPDIR:-/tmp}/skills-check.XXXXXX")
   # 1. stale references: what gen writes now, against what's committed beside the skill
   if help_stale; then
-    echo "skills: note $R is older than the help's sources; cli.md and the flags aren't checked (rebuild raea-cli)"
+    echo "skills: note $R is older than the help's sources; cli.md and the flags aren't checked (rebuild raea)"
   fi
   local stale_help=0; help_stale && stale_help=1
   SKILLS_OUT=$tmp/ref R=$R SKIP_CLI=$stale_help "$0" gen >/dev/null || { echo "FAIL skills: tools/skills.sh gen failed"; rm -rf "$tmp"; return 1; }
@@ -375,7 +375,7 @@ check() {
 case "${1:-}" in
   gen)
     R=${R:-$(raea_bin)}
-    [ -x "$R" ] || { echo "skills.sh: no raea to read the help from (RAEA_BIN, or build raea-cli)" >&2; exit 2; }
+    [ -x "$R" ] || { echo "skills.sh: no raea to read the help from (RAEA_BIN, or build raea)" >&2; exit 2; }
     mkdir -p "$OUT"
     [ "${SKIP_CLI:-0}" = 1 ] || gen_cli > "$OUT/cli.md"
     gen_feed > "$OUT/feed.md"
@@ -387,17 +387,17 @@ case "${1:-}" in
     ;;
   check)
     R=$(raea_bin)
-    [ -x "$R" ] || { echo "FAIL skills: no raea to read the help from (RAEA_BIN, or build raea-cli)"; exit 1; }
+    [ -x "$R" ] || { echo "FAIL skills: no raea to read the help from (RAEA_BIN, or build raea)"; exit 1; }
     check
     ;;
   coverage)
     R=$(raea_bin)
-    [ -x "$R" ] || { echo "skills.sh: no raea to read the help from (RAEA_BIN, or build raea-cli)" >&2; exit 2; }
+    [ -x "$R" ] || { echo "skills.sh: no raea to read the help from (RAEA_BIN, or build raea)" >&2; exit 2; }
     coverage | awk -F'\t' '{ n[$1]++; if ($3 == "untaught") { u[$1]++; l[$1] = l[$1] " " $2 } } END { for (k in n) printf "%-7s %3d of %3d taught%s\n", k, n[k] - u[k], n[k], u[k] ? ";  untaught:" l[k] : "" }' | sort
     ;;
   check-cli)
     R=$(raea_bin)
-    [ -x "$R" ] || { echo "FAIL skills: no raea to read the help from (RAEA_BIN, or build raea-cli)"; exit 1; }
+    [ -x "$R" ] || { echo "FAIL skills: no raea to read the help from (RAEA_BIN, or build raea)"; exit 1; }
     d=$(mktemp)
     # a Windows checkout has CRLF line ends (Git's autocrlf) and the help's are LF: only the text is compared
     if ! diff -u --strip-trailing-cr $SK/raea/reference/cli.md <(gen_cli) > "$d"; then
@@ -409,7 +409,7 @@ case "${1:-}" in
     ;;
   check-gen)
     # the references made from this tree's source alone, with no raea built and no feed app (sdk.md, app.md): the gate
-    # holds them to it on every PR. cli.md is raea-cli's unit test's; feed.md, files.md and platforms.md, a release's
+    # holds them to it on every PR. cli.md is raea's unit test's; feed.md, files.md and platforms.md, a release's
     f=0
     for g in sdk app; do
       d=$(mktemp)

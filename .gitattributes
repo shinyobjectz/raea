@@ -10,6 +10,7 @@ zoo/ids.ts linguist-generated=true
 zoo/python/zoo_ids.py linguist-generated=true
 zoo/fns.rs linguist-generated=true
 zoo/fns.ts linguist-generated=true
+zoo/prices.ts linguist-generated=true
 zoo/python/zoo_fns.py linguist-generated=true
 zoo/fns/*/request.snap.json linguist-generated=true
 # the contract's bindings, written by sdk/contract/gen.ts from zoo/routes.json

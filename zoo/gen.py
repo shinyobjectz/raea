@@ -4,7 +4,9 @@ written as Rust (zoo/ids.rs, raea_zoo's `raea::clap::HF`), TypeScript (zoo/ids.t
 (zoo/python/zoo_ids.py, `IDS["raea/clap"]["hf"]`), so code names a zoo key and a typo fails to compile. And the typed
 prompt functions (zoo/fns.tsv, zoo/fns/<id>/; gen_fns.py writes them): zoo/fns.ts, zoo/fns.rs, zoo/python/zoo_fns.py and
 each function's request snapshot. And zoo/routes.json from zoo/capabilities.tsv: each capability's keys, the API
-paths that ask for it, and the targets that answer it (those where one of its keys ships).
+paths that ask for it, and the targets that answer it (those where one of its keys ships). And zoo/prices.ts from
+zoo/prices.tsv and zoo/subscriptions.tsv: each agent model's API price and each subscription's monthly price, with the
+lookups raea cloud prices a run by.
 
     python3 zoo/gen.py           write the files
     python3 zoo/gen.py --check   fail when one differs from what it would write (zoo/check.sh runs this)
@@ -94,6 +96,81 @@ def routes():
     return json.dumps(dict(sorted(out.items())), indent=2) + "\n"
 
 
+DATE = re.compile(r"^20[0-9]{2}-[01][0-9]-[0-3][0-9]$")
+PRICE_TS = """
+export type Price = { vendor: string; model: string; from: string | null; input: number; output: number; cache_read: number; cache_write: number; source: string; checked: string };
+export type Subscription = { vendor: string; id: string; name: string; usd_month: number; assumed: boolean; source: string; checked: string };
+/** a run's tokens on one model: input is uncached input, output includes thinking */
+export type Tokens = { input: number; output: number; cache_read: number; cache_write: number };
+
+/** a reported model id as prices.tsv writes it: lower case, without a [1m]-style suffix or a vendor/ prefix */
+const bare = (model: string): string => model.toLowerCase().replace(/\\[[^\\]]*\\]$/, "").replace(/^(models|anthropic|google|openai)\\//, "").trim();
+
+/** the model's API price at a time (ms): the row of the longest model id the reported one is or starts with ("-" and
+ *  more: a date, an effort), from the latest day on or before it; null when the zoo has none */
+export function priceOf(model: string, at: number = Date.now()): Price | null {
+  const m = bare(model);
+  const day = new Date(at).toISOString().slice(0, 10);
+  const fits = PRICES.filter((p) => (m === p.model || m.startsWith(`${p.model}-`)) && (p.from === null || p.from <= day));
+  if (!fits.length) return null;
+  const len = Math.max(...fits.map((p) => p.model.length));
+  return fits.filter((p) => p.model.length === len).sort((a, b) => (a.from ?? "").localeCompare(b.from ?? "")).at(-1) ?? null;
+}
+
+/** what the tokens would cost on the API, in USD; null when the zoo has no price for the model */
+export function apiUsd(model: string, t: Tokens, at: number = Date.now()): number | null {
+  const p = priceOf(model, at);
+  if (!p) return null;
+  return (t.input * p.input + t.output * p.output + t.cache_read * p.cache_read + t.cache_write * p.cache_write) / 1e6;
+}
+
+/** a vendor's subscription by its id; null for none */
+export const subscriptionOf = (vendor: string, id: string): Subscription | null => SUBSCRIPTIONS.find((p) => p.vendor === vendor && p.id === id) ?? null;
+/** the subscription a vendor's sign-in is taken to be on until someone sets one */
+export const assumedSubscription = (vendor: string): Subscription | null => SUBSCRIPTIONS.find((p) => p.vendor === vendor && p.assumed) ?? null;
+"""
+
+
+def prices(vendors):
+    bad, rows, subs = [], [], []
+    num = lambda v: re.fullmatch(r"[0-9]+(\.[0-9]+)?", v) is not None
+    for n, (vendor, model, from_, *cost, source, checked) in table(ZOO / "prices.tsv", 9):
+        if vendor not in vendors:
+            bad.append(f"prices.tsv line {n}: vendor {vendor} isn't one of providers.tsv")
+        if from_ != "-" and not DATE.match(from_):
+            bad.append(f"prices.tsv line {n}: from is {from_}, not a date or -")
+        if not all(num(c) for c in cost):
+            bad.append(f"prices.tsv line {n}: a price isn't a number of dollars")
+        if not DATE.match(checked) or not source.startswith("https://"):
+            bad.append(f"prices.tsv line {n}: a price needs its page (https://...) and the day it was read")
+        if any(r["model"] == model and r["from"] == (None if from_ == "-" else from_) for r in rows):
+            bad.append(f"prices.tsv line {n}: {model} from {from_} twice")
+        rows.append({"vendor": vendor, "model": model, "from": None if from_ == "-" else from_, "input": float(cost[0]) if num(cost[0]) else 0, "output": float(cost[1]) if num(cost[1]) else 0,
+                     "cache_read": float(cost[2]) if num(cost[2]) else 0, "cache_write": float(cost[3]) if num(cost[3]) else 0, "source": source, "checked": checked})
+    for n, (vendor, id_, name, usd, assumed, source, checked) in table(ZOO / "subscriptions.tsv", 7):
+        if vendor not in vendors:
+            bad.append(f"subscriptions.tsv line {n}: vendor {vendor} isn't one of providers.tsv")
+        if not num(usd) or assumed not in ("yes", "no") or not DATE.match(checked) or not source.startswith("https://"):
+            bad.append(f"subscriptions.tsv line {n}: usd_month a number, assumed yes or no, a page and the day it was read")
+        if any(p["vendor"] == vendor and p["id"] == id_ for p in subs):
+            bad.append(f"subscriptions.tsv line {n}: {vendor} {id_} twice")
+        subs.append({"vendor": vendor, "id": id_, "name": name, "usd_month": float(usd) if num(usd) else 0, "assumed": assumed == "yes", "source": source, "checked": checked})
+    for v in sorted({p["vendor"] for p in subs}):
+        if sum(p["assumed"] for p in subs if p["vendor"] == v) != 1:
+            bad.append(f"subscriptions.tsv: {v} needs exactly one subscription assumed yes")
+    if bad:
+        sys.exit("zoo/gen.py:\n  " + "\n  ".join(bad))
+    js = lambda o: json.dumps({k: int(v) if isinstance(v, float) and v.is_integer() else v for k, v in o.items()}, ensure_ascii=False)
+    o = ["// Generated by zoo/gen.py from zoo/prices.tsv and zoo/subscriptions.tsv: don't edit, run python3 zoo/gen.py.",
+         "// Each agent model's API price and each subscription's monthly price, in USD (zoo/README.md).", "",
+         "/** each model's API price, per million tokens (zoo/prices.tsv) */", "export const PRICES: readonly Price[] = ["]
+    o += [f"  {js(r)}," for r in rows]
+    o += ["];", "", "/** each subscription and what it costs a month (zoo/subscriptions.tsv) */", "export const SUBSCRIPTIONS: readonly Subscription[] = ["]
+    o += [f"  {js(p)}," for p in subs]
+    o.append("];")
+    return "\n".join(o) + "\n" + PRICE_TS
+
+
 def q(s):
     return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
@@ -154,7 +231,7 @@ def py(order, ids, vendors):
 def main():
     order, ids, vendors = read()
     out = {ZOO / "ids.rs": rust(order, ids, vendors), ZOO / "ids.ts": ts(order, ids, vendors),
-           ZOO / "python" / "zoo_ids.py": py(order, ids, vendors), ZOO / "routes.json": routes(), **gen_fns.files(ZOO, table, ids)}
+           ZOO / "python" / "zoo_ids.py": py(order, ids, vendors), ZOO / "routes.json": routes(), ZOO / "prices.ts": prices(vendors), **gen_fns.files(ZOO, table, ids)}
     stale = [p for p, text in out.items() if not p.exists() or p.read_text() != text]
     if "--check" in sys.argv[1:]:
         if stale:

@@ -18,6 +18,7 @@ here, side by side.
 | `code.allow` | the files outside zoo/ that may still name one, each with why |
 | `python/raea_zoo.py` | the Python API: which model this target runs, from where, on what device; refuses a model with no row |
 | `fns.tsv`, `fns/` | the typed prompt functions: one row and one folder each (below) |
+| `prices.tsv`, `subscriptions.tsv` | the API price of each model a subscription's agent runs on, and each subscription's monthly price, each with the vendor's page and the day it was read; `gen.py` writes `prices.ts` (below) |
 
 ## Prompt functions
 
@@ -121,6 +122,18 @@ runtime starts `hosted API, <provider>` and whose `where` is the provider's, and
 `providers/providers.tsv`. An agent the person picks and signs in to (Claude Code,
 Codex, Kimi Code, Antigravity, OpenCode on their own key) runs the models it chooses and has no row; the model raea
 starts one on, where it picks (OpenCode's first model, `raea/claude-sonnet-5.5`), does.
+
+## Prices and subscriptions
+
+An agent signed in with a subscription (Claude, ChatGPT, Google AI) costs a month's price however much it
+works, so raea cloud splits each sign-in's price over the month's runs on it, by what each run's tokens would have cost
+on the API (raea-platform's `harness/model-cost.ts`, at `raea.pin`). Both prices are here and nowhere else:
+`prices.tsv` (USD per million tokens of input, output, cache read and cache write, a row per model and the day it starts
+to hold) and `subscriptions.tsv` (USD a month, one per vendor `assumed` until a sign-in's subscription is set). `gen.py` checks them
+and writes `prices.ts`: the rows, `priceOf(model, at)` (a reported id that starts with a row's and a `-` is that model),
+`apiUsd`, `subscriptionOf` and `assumedSubscription`. A price is read from the vendor's own page, and the row says which page and when;
+re-read them when a vendor changes its prices or a new model comes into use (a model with no row is shown with no
+price, never guessed).
 
 Not models, so not here: data files that ship beside them (`fixes/fixes-library.db`, packed by the release), and
 usage-report APIs (apps/site/cloud harness/coding.ts reads Anthropic's and OpenAI's billing, not a model).

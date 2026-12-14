@@ -1,0 +1,23 @@
+# The API price of each model a subscription's agent runs on (Claude Code, Antigravity, Codex), in USD per million
+# tokens, from the vendor's own pricing page: what the same tokens would cost on an API key, so a subscription's month
+# is split by what each run would have cost (raea-platform's harness/model-cost.ts, at raea.pin). gen.py writes prices.ts.
+# Columns, tab-separated: vendor  model  from  input  output  cache_read  cache_write  source  checked
+#   vendor       a vendor of providers/providers.tsv
+#   model        the vendor's model id; a reported id that starts with it and a "-" (a date, an effort) is it too
+#   from         the first day (UTC) the price holds, or - for "until a later row"; a model may have rows by date
+#   input        uncached input; output includes thinking; cache_read a cached input token; cache_write a token written
+#                to the cache (0 where the vendor charges none: OpenAI's, Google's implicit caching)
+#   source       the page the price was read on; checked: the day it was read
+anthropic	claude-opus-5-5	-	4	20	0.2	5	https://claude.com/pricing	2026-12-13
+anthropic	claude-sonnet-5-5	-	2	10	0.1	2.5	https://claude.com/pricing	2026-12-13
+anthropic	claude-haiku-5-5	-	0.1	0.5	0.01	0.125	https://claude.com/pricing (prompts up to 100K tokens; 5x above)	2026-12-13
+gemini	gemini-4-carbon	-	4	20	0.2	0	https://ai.google.dev/gemini-api/docs/pricing	2026-12-13
+gemini	gemini-4-argon	-	4	20	0.2	0	https://ai.google.dev/gemini-api/docs/pricing	2026-12-13
+gemini	gemini-4-neon	-	3	15	0.15	0	https://ai.google.dev/gemini-api/docs/pricing	2026-12-13
+gemini	gemini-4-hydrogen	-	1.5	7.5	0.075	0	https://ai.google.dev/gemini-api/docs/pricing	2026-12-13
+gemini	gemini-3.8-flash	-	0.75	3.75	0.075	0	https://ai.google.dev/gemini-api/docs/pricing	2026-12-13
+gemini	gemini-3.8-flash	2027-01-01	1.5	7.5	0.15	0	https://ai.google.dev/gemini-api/docs/pricing	2026-12-13
+openai	gpt-6.2-astra	-	8	40	0.4	0	https://openai.com/api/pricing/ (context under 272K)	2026-12-13
+openai	gpt-6.2-sol	-	2	10	0.1	0	https://openai.com/api/pricing/ (context under 272K)	2026-12-13
+openai	gpt-6.1-terra	-	1	5	0.05	0	https://openai.com/api/pricing/ (context under 272K)	2026-12-13
+openai	gpt-6-luna	-	0.1	0.5	0.01	0	https://openai.com/api/pricing/ (context under 272K)	2026-12-13

@@ -1,0 +1,20 @@
+# The subscriptions an agent's sign-in can be on, and what each costs a month in USD (billed monthly), from the
+# vendor's own pricing page: raea cloud splits a sign-in's subscription over the month's runs on it (raea-platform's
+# harness/model-cost.ts, at raea.pin). gen.py writes prices.ts.
+# Columns, tab-separated: vendor  id  name  usd_month  assumed  source  checked
+#   vendor     a vendor of providers/providers.tsv
+#   id         its id here; name: what the vendor calls it
+#   assumed    yes on the one a sign-in of that vendor is taken to be on until someone sets its subscription in Settings ›
+#              Models (the $200 tier each: Shane, 12-13, "x% of $200/mo"); every other row no
+#   source     the page the price was read on; checked: the day it was read
+anthropic	pro	Claude Pro	20	no	https://claude.com/pricing	2026-12-13
+anthropic	max	Claude Max	100	no	https://claude.com/pricing	2026-12-13
+anthropic	ultra	Claude Ultra	200	yes	https://claude.com/pricing	2026-12-13
+openai	plus	ChatGPT Plus	20	no	https://developers.openai.com/codex/pricing	2026-12-13
+openai	pro-100	ChatGPT Pro $100	100	no	https://developers.openai.com/codex/pricing	2026-12-13
+openai	pro-200	ChatGPT Pro $200	200	yes	https://developers.openai.com/codex/pricing	2026-12-13
+openai	pro-500	ChatGPT Pro $500	500	no	https://developers.openai.com/codex/pricing	2026-12-13
+gemini	ai-plus	Google AI Plus	4.99	no	https://gemini.google/subscriptions/	2026-12-13
+gemini	ai-pro	Google AI Pro	19.99	no	https://gemini.google/subscriptions/	2026-12-13
+gemini	ai-ultra-5x	Google AI Ultra 5x	99.99	no	https://gemini.google/subscriptions/	2026-12-13
+gemini	ai-ultra-20x	Google AI Ultra 20x	199.99	yes	https://gemini.google/subscriptions/	2026-12-13

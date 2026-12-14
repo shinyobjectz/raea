@@ -107,7 +107,7 @@ gen_feed() {
 }
 
 gen_app() {
-  # a page host serves MCP (engine/runtime/blitz/host src/mcp.rs): its tools, read from the source as they're declared
+  # a page host serves MCP (engine/runtime/blitz/host src/mcp.rs): its tools, as zoo/prompts/tool.page_host.md says them
   printf '%s\n\n' "$HEAD_LINE"
   cat <<'MD'
 # A page host over MCP
@@ -119,7 +119,7 @@ PNG, and any Bevy Remote Protocol method. Access: HOST. A page host serves 7477 
 otherwise (0: none).
 
 MD
-  perl -0ne 'while (/\{"name": "([a-z_]+)", "description": (?:"((?:[^"\\]|\\.)*)"|format!\("((?:[^"\\]|\\.)*)")/g) { my ($n, $d) = ($1, $2 // $3); $d =~ s/\\"/"/g; $d =~ s/\{\}/page/g; print "## $n\n\n$d\n\n" }' "$ROOT/engine/runtime/blitz/host/src/mcp.rs"
+  python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); from zoo_prompts import PROMPTS; [print("## " + k.split(".")[-1] + "\n\n" + p["text"].replace("{{prefix}}", "page") + "\n") for k, p in PROMPTS.items() if k.startswith("tool.page_host.") and k != "tool.page_host.instructions"]' "$ROOT/zoo/python"
 }
 
 gen_files() {

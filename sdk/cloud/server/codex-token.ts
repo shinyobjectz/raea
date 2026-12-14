@@ -21,6 +21,7 @@ import { randomBytes } from "node:crypto"
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
+import { say } from "./prompts.gen.ts"
 import { installed } from "./agents.ts"
 
 const PREFIX = "cdx1:"
@@ -208,7 +209,7 @@ export async function checkCodex(env: NodeJS.ProcessEnv, credential: string): Pr
   if (!key) unpackCredential(c, home)
   try {
     const last = path.join(dir, "answer.txt")
-    const args = ["exec", "--skip-git-repo-check", "--ephemeral", "--sandbox", "read-only", "-o", last, "Reply with just the word: ready"]
+    const args = ["exec", "--skip-git-repo-check", "--ephemeral", "--sandbox", "read-only", "-o", last, say("probe.ready")]
     const child = spawn(bin, args, { cwd: dir, env: codexEnv(env, home, key ? { CODEX_API_KEY: c } : {}), stdio: ["ignore", "pipe", "pipe"], timeout: 120_000 })
     let out = ""
     child.stdout!.setEncoding("utf8").on("data", (x: string) => (out += x))

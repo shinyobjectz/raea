@@ -19,6 +19,7 @@ import { filesInto, SESSION_FILES_CSS } from "/sessionfiles.js"
 import { findingsOf } from "/finding.js"
 import * as CM from "/chatmedia.js"
 import * as OS from "/outside.js"
+import { say } from "/prompts.js"
 
 const CSS = `${SESSION_FILES_CSS}${CM.CHAT_MEDIA_CSS}
 /* the sidebar of sessions */
@@ -304,8 +305,7 @@ const goalChecking = new Set()
 const goalOf = (v) => (v?.bot && v?.id ? goals[queueKey(v)] : undefined)
 /** goals met earlier in a chat: their checklists stay where they were met once a new message or goal follows */
 const doneOf = (v) => (v?.bot && v?.id ? goals[`${queueKey(v)}#done`] ?? [] : [])
-/** a met goal is put away when the chat moves on (a message, or a new /goal): an open one stays until it's met,
- *  cleared or replaced */
+/** a met goal is put away when the chat moves on (a message, or a new /goal); an open one stays until met, cleared or replaced */
 function retireGoal(v) {
   const gk = queueKey(v), g = goals[gk]
   if (!g?.met) return
@@ -332,8 +332,8 @@ function goalCommand(text) {
   if (/^(clear|off|stop|none)$/i.test(rest)) return { op: "clear" }
   return { op: "set", text: rest }
 }
-const goalStart = (g) => `${GOAL_MARK} The person set a goal for this chat: ${g.text}\n\nBefore you start, write it as rules in the project's brief.ts, so raea can hold you to it: \`goal: rules({ aim: "their words", rules: [...] })\` from "raea/brief", each rule a command that must pass (\`run\`) or a file you deliver (\`file\`). If brief.ts already has a goal this is about, add this one beside it (\`goal\` takes a list) or add what it lacks to that one. Then work toward it; when it takes more than one step, plan the steps in the project's plan first. Each time you stop, raea runs \`raea check\` in this folder and keeps you going until it passes. Saying it's done doesn't end it.`
-const goalCheck = (g, open) => `${GOAL_MARK} Check ${g.checks} of the goal: ${g.text}\n\n\`raea check\` says it isn't met yet:\n${open.map((x) => `- ${x}`).join("\n")}\n\nWork on what's open now. A rule that can't hold as written is the person's to change: say so and why, and don't weaken it yourself.`
+const goalStart = (g) => say("chat.goal.start", { mark: GOAL_MARK, goal: g.text, held: say("chat.goal.held_by_check") })
+const goalCheck = (g, open) => say("chat.goal.check", { mark: GOAL_MARK, n: String(g.checks), goal: g.text, state: say("chat.goal.check_open", { open: open.map((x) => `- ${x}`).join("\n") }) })
 /** what raea check still holds the goal on, one line each (its report's errors and broken checks) */
 function openOf(made) {
   const r = made?.report

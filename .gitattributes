@@ -17,6 +17,8 @@ zoo/fns/*/request.snap.json linguist-generated=true
 zoo/prompts.ts linguist-generated=true
 zoo/python/zoo_prompts.py linguist-generated=true
 zoo/prompts/rs/src/keys.rs linguist-generated=true
+# and its copy for the dashboard's browser modules (sdk/cloud/server's is a *.gen.ts, below)
+apps/dashboard/prompts.js linguist-generated=true
 # the contract's bindings, written by sdk/contract/gen.ts from zoo/routes.json and sdk/contract/src
 sdk/contract/src/routes.gen.ts linguist-generated=true
 apps/dashboard/contract.js linguist-generated=true

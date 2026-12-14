@@ -11,6 +11,7 @@ import { randomBytes } from "node:crypto"
 import { existsSync, mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
+import { say } from "./prompts.gen.ts"
 
 interface SignIn {
   child: ChildProcess
@@ -137,7 +138,7 @@ export async function checkClaude(env: NodeJS.ProcessEnv, token: string): Promis
   delete clean.CLAUDE_CODE_OAUTH_TOKEN
   clean[t.startsWith("sk-ant-oat01-") ? "CLAUDE_CODE_OAUTH_TOKEN" : "ANTHROPIC_API_KEY"] = t
   try {
-    const child = spawn(CLAUDE, ["-p", "Reply with just the word: ready", "--max-turns", "1"], { cwd: dir, env: clean, stdio: ["ignore", "pipe", "pipe"] })
+    const child = spawn(CLAUDE, ["-p", say("probe.ready"), "--max-turns", "1"], { cwd: dir, env: clean, stdio: ["ignore", "pipe", "pipe"] })
     let out = ""
     child.stdout.setEncoding("utf8").on("data", (c: string) => (out += c))
     child.stderr.setEncoding("utf8").on("data", (c: string) => (out += c))

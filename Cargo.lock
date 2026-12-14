@@ -14340,6 +14340,7 @@ dependencies = [
  "raea-io-media",
  "raea-io-trace",
  "raea-page",
+ "raea-prompts",
  "raea-runtime-live",
  "raea-runtime-react",
  "raea-runtime-sound",

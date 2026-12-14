@@ -7,6 +7,7 @@ where a value goes. Written from them:
     zoo/prompts.ts                    say(key, vars): the key's text filled, a branded Prompt; tsc checks key and vars
     zoo/prompts/rs/src/keys.rs    raea-prompts: each key a const (version, text) and a fn of its vars
     zoo/python/zoo_prompts.py         PROMPTS and say(key, **vars)
+    sdk/cloud/server/prompts.gen.ts   prompts.ts again for the box server's image, apps/dashboard/prompts.js in JS (if there)
 
 A key's version is `key@hash`: sha256 of its text, cut to 12 hex characters. BUNDLE hashes every version, so a run
 that records it names every word the registry could have given it. A function's prompt.md takes a key's text as
@@ -74,24 +75,24 @@ def inline(text, keys, where, bad):
     return PART.sub(one, text)
 
 
-def ts(keys, bundle):
+def ts(keys, bundle, typed=True):
+    t = lambda code, js="": code if typed else js  # TypeScript, or (TYPED false) the same in plain JavaScript
     o = [f"// {HEAD}", "// The prompt registry (zoo/README.md, \"Prompts\"): each key's version and text, and say(), which fills its {{vars}}.", "",
-         "/** text a model reads, made only by say() from a registry key */",
-         'export type Prompt = string & { readonly __prompt: "zoo/prompts" };', "", "/** each key's vars */", "export type Vars = {"]
-    o += [f"  {json.dumps(k['key'])}: " + ("{ " + "; ".join(f"{v}: string" for v in k["vars"]) + " }" if k["vars"] else "Record<never, never>") + ";"
-          for k in keys.values()]
-    o += ["};", "export type Key = keyof Vars;", "",
-          "export const PROMPTS: { readonly [K in Key]: { readonly version: string; readonly text: string } } = {"]
+         *t(["/** text a model reads, made only by say() from a registry key */",
+             'export type Prompt = string & { readonly __prompt: "zoo/prompts" };', "", "/** each key's vars */", "export type Vars = {",
+             *(f"  {json.dumps(k['key'])}: " + ("{ " + "; ".join(f"{v}: string" for v in k["vars"]) + " }" if k["vars"] else "Record<never, never>") + ";"
+               for k in keys.values()), "};", "export type Key = keyof Vars;", ""], []),
+         t("export const PROMPTS: { readonly [K in Key]: { readonly version: string; readonly text: string } } = {", "export const PROMPTS = {")]
     o += [f"  {json.dumps(k['key'])}: {json.dumps({'version': k['version'], 'text': k['text']}, ensure_ascii=False)}," for k in keys.values()]
     o += ["};", "", "/** a hash over every key's version: the registry's words, in one name a run can record */",
           f"export const BUNDLE = {json.dumps(bundle)};", "",
           "/** KEY's text with each {{var}} filled from VARS */",
-          "export function say<K extends Key>(key: K, ...vars: keyof Vars[K] extends never ? [] : [Vars[K]]): Prompt {",
-          "  const given = (vars[0] ?? {}) as Record<string, string | undefined>;",
-          "  return PROMPTS[key].text.replace(/\\{\\{([a-z_][a-z0-9_]*)\\}\\}/g, (_, name: string) => {",
+          t("export function say<K extends Key>(key: K, ...vars: keyof Vars[K] extends never ? [] : [Vars[K]]): Prompt {", "export function say(key, ...vars) {"),
+          t("  const given = (vars[0] ?? {}) as Record<string, string | undefined>;", "  const given = vars[0] ?? {};"),
+          f"  return PROMPTS[key].text.replace(/\\{{\\{{([a-z_][a-z0-9_]*)\\}}\\}}/g, (_, name{t(': string')}) => {{",
           "    const v = given[name];",
           "    if (typeof v !== \"string\") throw new Error(`say(${key}): ${name} isn't given`);",
-          "    return v;", "  }) as Prompt;", "}"]
+          "    return v;", f"  }}){t(' as Prompt')};", "}"]
     return "\n".join(o) + "\n"
 
 
@@ -142,8 +143,8 @@ def py(keys, bundle):
 
 def files(zoo):
     keys, bundle = read(zoo)
-    return {zoo / "prompts.ts": ts(keys, bundle), zoo / "prompts/rs/src/keys.rs": rs(keys, bundle),
-            zoo / "python" / "zoo_prompts.py": py(keys, bundle)}
+    return {zoo / "prompts.ts": ts(keys, bundle), zoo / "prompts/rs/src/keys.rs": rs(keys, bundle), zoo / "python" / "zoo_prompts.py": py(keys, bundle),
+            **{p: ts(keys, bundle, p.suffix == ".ts") for p in (zoo.parent / "sdk/cloud/server/prompts.gen.ts", zoo.parent / "apps/dashboard/prompts.js") if p.parent.is_dir()}}
 
 
 # --- the registry's check (zoo/check.sh --prompts) ---

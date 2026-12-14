@@ -24,6 +24,7 @@ import { randomBytes } from "node:crypto"
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
+import { say } from "./prompts.gen.ts"
 import { spawnFor } from "./agents.ts"
 import { AGY_ENV, AGY_TOKEN, agentArgs, agyLogin, GOOGLE_AGENT, withAgyToken } from "./antigravity.ts"
 import { canShow, openScreen, type Screen } from "./google-screen.ts"
@@ -313,7 +314,7 @@ export async function checkGoogle(env: NodeJS.ProcessEnv, credential: string): P
     await agy.request("authenticate", { methodId: key ? "gemini-api-key" : "oauth-personal" }, 45_000).catch((e: Error) => Promise.reject(/no browser|not logged in/i.test(e.message) ? new Error("Google wants this account signed in again") : e))
     const s = await agy.request<{ sessionId: string; models?: { availableModels?: { modelId: string; name?: string }[]; currentModelId?: string } }>("session/new", { cwd: dir, mcpServers: [] })
     const models = (s.models?.availableModels ?? []).map((m) => ({ id: m.modelId, name: m.name ?? m.modelId }))
-    await agy.request("session/prompt", { sessionId: s.sessionId, prompt: [{ type: "text", text: "Reply with just the word: ready" }] }, 90_000)
+    await agy.request("session/prompt", { sessionId: s.sessionId, prompt: [{ type: "text", text: say("probe.ready") }] }, 90_000)
     said = said.replace(/\s+/g, " ").trim().slice(0, 400)
     return { ok: /ready/i.test(said), said, models, current: s.models?.currentModelId }
   } catch (e) {

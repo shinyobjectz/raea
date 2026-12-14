@@ -8,6 +8,7 @@
 // asks again. Stop pauses it (the person stopped it), as does a session that closes or MAX_CHECKS checks.
 // GoalKeeper.tsx runs this for every open chat, on screen or not; WorkStrip.tsx shows it over the composer.
 import type { Goal } from "@/settings/store"
+import { say } from "../../../../zoo/prompts.ts"
 
 export type { Goal }
 
@@ -31,13 +32,11 @@ export function goalCommand(text: string): GoalCommand | null {
 
 export const newGoal = (text: string, now = new Date().toISOString()): Goal => ({ text, set: now, checks: 0 })
 
-/** The first turn of a goal: what it is and how it ends. */
-export const goalStart = (g: Goal) =>
-  `${GOAL_MARK} The person set a goal for this chat: ${g.text}\n\nWork toward it now; when it takes more than one step, plan the steps in the project's plan first. Each time you stop, raea asks you to check the goal, and keeps you going until you reply with a line that starts "GOAL MET:" and how you checked.`
+/** The first turn of a goal: what it is and how it ends (the words, raea cloud's too: zoo/prompts/chat.md). */
+export const goalStart = (g: Goal) => say("chat.goal.start", { mark: GOAL_MARK, goal: g.text, held: say("chat.goal.held_by_reply") })
 
 /** The turn raea sends each time the agent stops with the goal open. */
-export const goalCheck = (g: Goal) =>
-  `${GOAL_MARK} Check ${g.checks} of the goal: ${g.text}\n\nBefore you stop, check it against what you've actually done and can show (a passing run, a file, a posted item), not what you meant to do. If it is met, reply with a line that starts "GOAL MET:" and how you checked. If it isn't, keep working toward it now.`
+export const goalCheck = (g: Goal) => say("chat.goal.check", { mark: GOAL_MARK, n: String(g.checks), goal: g.text, state: say("chat.goal.check_reply") })
 
 /** Whether a reply says the goal is met: its "GOAL MET:" line's words, else null. */
 export function metIn(reply: string): string | null {

@@ -1,5 +1,5 @@
-//! The Bevy Remote Protocol: Bevy's own JSON-RPC over HTTP (bevy_remote), with every built-in method (world.query,
-//! world.get_components, world.insert_components, world.write_message, registry.schema, schedule.graph, rpc.discover,
+//! The Bevy Remote Protocol: Bevy's own JSON-RPC over HTTP (bevy_remote), with every built-in method (world.*, as
+//! world.query or world.write_message, and registry.schema, schedule.graph, rpc.discover,
 //! ...) and the host's own beside them, under a prefix (`page.`; an app may serve them under another name too:
 //! `methods`):
 //!
@@ -8,7 +8,7 @@
 //!   page.ui+watch             the tree (src/tree.rs) once a frame at least {after} (default: the latest input's) has
 //!                             ended
 //!   page.frame_png+watch      {req}: the composited window, {png (base64), frame, w, h}, once read back
-//!   page.state                frame, window, scale, and what the app adds (tree::Extra)
+//!   page.state                its frame, window and scale, with what the app adds (tree::Extra)
 //!   page.a11y                 the page's accessibility tree, one record per data-testid
 //!   page.actions              the page's actions (`emit("actions", ...)`: raea_page::js's SpaceActions)
 //!   page.action+watch         {req, name, args?}: one run, its value once the page has run it

@@ -1,13 +1,14 @@
 //! The MCP server: a bridge to the app's Bevy Remote Protocol (src/brp.rs). The `input` and `ui` tools,
 //! `frame_png`, `state` and the page's actions are
 //! the host's methods (`page.`, or the prefix the app serves them under: `serve`); `brp` calls any method by name
-//! (Bevy's own world.query, world.get_components, registry.schema, schedule.graph, a plugin's, ...), and `brp_methods`
+//! (Bevy's own, the host's or a plugin's: its description, zoo/prompts/tool.page_host.md, names them), and `brp_methods`
 //! lists them (rpc.discover). Streamable HTTP, JSON answers only, on 127.0.0.1:{port}/mcp.
 
 use std::io::{BufRead, BufReader, Read, Write};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
+use raea_prompts::Prompt;
 use serde_json::{Value, json};
 
 /// What the app's work answers with (a picture, an action's value) on the frame it's done: src/brp.rs turns it into
@@ -18,10 +19,10 @@ pub enum Answer {
     Err(String),
 }
 
-/// Who the server says it is, and the prefix its tools call the host's methods under (`serve`).
+/// Who the server says it is, what it tells an agent first (a key of zoo/prompts/), and its tools' prefix (`serve`).
 pub struct Server {
     pub name: String,
-    pub instructions: String,
+    pub instructions: Prompt,
     pub prefix: String,
 }
 
@@ -38,23 +39,18 @@ pub fn port() -> u16 {
 
 fn tools() -> Value {
     let obj = |props: Value, required: &[&str]| json!({"type": "object", "properties": props, "required": required});
+    let none = || obj(json!({}), &[]);
+    // a tool as tools/list gives it, its description a key of zoo/prompts/tool.page_host.md and never text written here
+    let tool = |name: &str, about: Prompt, schema: Value| json!({"name": name, "description": &*about, "inputSchema": schema});
     json!([
-        {"name": "input", "description": "One input event in window points, posted as the window gets it (the messages winit writes, picking and focus see them as real): move {x,y}; down/up {x,y,button,clicks}; leave; wheel {x,y,dy,dx?,unit: pixel|line,phase?}; key {key, mods, state?: down|up} (no state: down then up); text {text}; ime {marked?, commit?}; resize {w,h}. Returns {frame}: the frame it landed before (the first frame that saw it).",
-         "inputSchema": obj(json!({"type": {"type": "string"}, "x": {"type": "number"}, "y": {"type": "number"}, "button": {"type": "string"}, "clicks": {"type": "integer"}, "dy": {"type": "number"}, "dx": {"type": "number"}, "unit": {"type": "string"}, "phase": {"type": "string"}, "key": {"type": "string"}, "mods": {"type": "array", "items": {"type": "string"}}, "state": {"type": "string"}, "text": {"type": "string"}, "marked": {"type": "string"}, "commit": {"type": "string"}, "w": {"type": "number"}, "h": {"type": "number"}, "event": {"type": "object"}}), &[])},
-        {"name": "ui", "description": "The interface as presented in the latest frame: {frame, window: {w,h}, nodes: [{id, role, name, rect: {x,y,w,h} (window points), visible, hovered, focused, pressed, selected, value, scroll?: {top, max}, text?}]}, one per element with a data-testid.",
-         "inputSchema": obj(json!({}), &[])},
-        {"name": "frame_png", "description": "The composited window as a PNG (the render target read back from the GPU).",
-         "inputSchema": obj(json!({}), &[])},
-        {"name": "state", "description": "The app's state: frame, window, scale, and what the app adds.",
-         "inputSchema": obj(json!({}), &[])},
-        {"name": "actions", "description": "The page's actions, as it names them (its emit(\"actions\", ...)): [{name, about, args}].",
-         "inputSchema": obj(json!({}), &[])},
-        {"name": "action", "description": "Runs one of the page's actions as a click there would: {name, args?}. Returns what it returned.",
-         "inputSchema": obj(json!({"name": {"type": "string"}, "args": {}}), &["name"])},
-        {"name": "brp", "description": format!("Any Bevy Remote Protocol method on the running app, by name: Bevy's own (world.query, world.get_components, world.insert_components, world.mutate_components, world.get_resources, world.write_message, world.trigger_event, registry.schema, schedule.list, schedule.graph, ...), the host's ({}.*) and any plugin's. A +watch method answers with its first result. See brp_methods.", prefix()),
-         "inputSchema": obj(json!({"method": {"type": "string"}, "params": {}}), &["method"])},
-        {"name": "brp_methods", "description": "The Bevy Remote Protocol methods this app answers (rpc.discover): [name].",
-         "inputSchema": obj(json!({}), &[])}
+        tool("input", raea_prompts::tool::page_host::input(), obj(json!({"type": {"type": "string"}, "x": {"type": "number"}, "y": {"type": "number"}, "button": {"type": "string"}, "clicks": {"type": "integer"}, "dy": {"type": "number"}, "dx": {"type": "number"}, "unit": {"type": "string"}, "phase": {"type": "string"}, "key": {"type": "string"}, "mods": {"type": "array", "items": {"type": "string"}}, "state": {"type": "string"}, "text": {"type": "string"}, "marked": {"type": "string"}, "commit": {"type": "string"}, "w": {"type": "number"}, "h": {"type": "number"}, "event": {"type": "object"}}), &[])),
+        tool("ui", raea_prompts::tool::page_host::ui(), none()),
+        tool("frame_png", raea_prompts::tool::page_host::frame_png(), none()),
+        tool("state", raea_prompts::tool::page_host::state(), none()),
+        tool("actions", raea_prompts::tool::page_host::actions(), none()),
+        tool("action", raea_prompts::tool::page_host::action(), obj(json!({"name": {"type": "string"}, "args": {}}), &["name"])),
+        tool("brp", raea_prompts::tool::page_host::brp(prefix()), obj(json!({"method": {"type": "string"}, "params": {}}), &["method"])),
+        tool("brp_methods", raea_prompts::tool::page_host::brp_methods(), none()),
     ])
 }
 
@@ -191,7 +187,7 @@ fn handle(msg: &Value) -> Option<Value> {
             "protocolVersion": msg["params"]["protocolVersion"].as_str().unwrap_or("2025-06-18"),
             "capabilities": {"tools": {}},
             "serverInfo": {"name": SERVER.get().map_or("raea-page-host", |s| s.name.as_str()), "version": env!("CARGO_PKG_VERSION")},
-            "instructions": SERVER.get().map_or("A raea page. Drive it with input, read it with ui; brp reaches the whole ECS (Bevy Remote Protocol).", |s| s.instructions.as_str()),
+            "instructions": &*SERVER.get().map_or_else(raea_prompts::tool::page_host::instructions, |s| s.instructions.clone()),
         })),
         "ping" => Ok(json!({})),
         "tools/list" => Ok(json!({"tools": tools()})),

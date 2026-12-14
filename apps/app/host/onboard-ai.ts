@@ -16,6 +16,7 @@ import { openRouterSignIn } from "./openrouter.ts"
 import { plugins as keyedPlugins } from "./plugins.ts"
 import { agentKind, setupResult, track } from "./telemetry.ts"
 import { AGENT_ORDER } from "../src/plugins/catalog.ts"
+import { say } from "../../../zoo/prompts.ts"
 
 // Your AI (raea docs/onboarding.feature OB2): the AI someone already pays for, found on this computer or set up from nothing,
 // and checked by one fixed question before raea calls it connected. POST /host/onboard {op: ai-...} (onboard.ts):
@@ -65,9 +66,6 @@ const override = (id: string): Spawn | undefined => {
   const [command, ...args] = JSON.parse(v) as string[]
   return { command, args }
 }
-
-/** The question every AI answers before it's called connected. */
-export const HANDSHAKE = "raea is checking that it can reach you. Reply with only the word: ready"
 
 export function yourAI(o: { keys?: Keys; timeout?: number; fetch?: typeof fetch; signIn?: typeof openRouterSignIn; plugins?: ReturnType<typeof keyedPlugins> } = {}) {
   const k = o.keys ?? keys()
@@ -238,7 +236,7 @@ export function yourAI(o: { keys?: Keys; timeout?: number; fetch?: typeof fetch;
         const u = e.kind === "update" ? (e.update as { sessionUpdate: string; content?: { text?: string } }) : undefined
         if (u?.sessionUpdate === "agent_message_chunk") text += u.content?.text ?? ""
       })
-      const stop = await Promise.race([b.prompt([{ type: "text", text: HANDSHAKE }]), new Promise<string>((ok) => setTimeout(() => ok("timeout"), o.timeout ?? 90_000).unref())])
+      const stop = await Promise.race([b.prompt([{ type: "text", text: say("probe.ready") }]), new Promise<string>((ok) => setTimeout(() => ok("timeout"), o.timeout ?? 90_000).unref())])
       if (stop === "timeout") return void set({ phase: "failed", part: "answer", error: `no answer in ${Math.round((o.timeout ?? 90_000) / 1000)} s` })
       if (!/\bready\b/i.test(text)) return void set({ phase: "failed", part: "answer", error: text.trim() ? `it answered "${text.trim().slice(0, 80)}"` : "it answered with nothing" })
       set({ phase: "ready", seconds: Math.max(1, Math.round((Date.now() - t0) / 1000)) })

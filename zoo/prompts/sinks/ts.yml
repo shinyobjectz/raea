@@ -1,7 +1,7 @@
 # Model-facing text written inline in TypeScript and JavaScript (the prose census parses .ts, .tsx, .js and .mjs as
 # tsx): a tool's or a schema field's description (a JSON Schema's, a TypeBox field's, or the one tool() takes), an MCP
-# server's instructions, a system message
-# All five are strict (severity error), their counts having reached 0: any match fails (rust.yml says how they count)
+# server's instructions, a system message; and, below, the errors and refusals an agent reads
+# The first five are strict (severity error), their counts having reached 0: any match fails (rust.yml says how they count)
 id: ts-schema-description
 language: tsx
 severity: error
@@ -79,3 +79,86 @@ rule:
     inside:
       kind: call_expression
       has: { field: function, regex: '^tool$' }
+---
+# Errors and refusals an agent reads (an API's answer, a tool's result, a thrown error a command prints), each rule held
+# to its count at the base, so it only falls. A test's own text isn't one (ignores)
+id: ts-error-invalid
+language: tsx
+severity: info
+message: a refusal invalid() makes (an API's 400 an agent reads), written inline
+ignores: ["**/test/**", "**/tests/**", "**/*.test.*", "**/*.spec.*"]
+rule:
+  any: [{ kind: string }, { kind: template_string }]
+  regex: '\w+\W+\w+\W+\w+'
+  nthChild: 1
+  inside:
+    kind: arguments
+    inside:
+      kind: call_expression
+      has: { field: function, regex: '^invalid$' }
+---
+id: ts-error-api
+language: tsx
+severity: info
+message: an ApiError's message (the third thing it takes), written inline
+ignores: ["**/test/**", "**/tests/**", "**/*.test.*", "**/*.spec.*"]
+rule:
+  any: [{ kind: string }, { kind: template_string }]
+  regex: '\w+\W+\w+\W+\w+'
+  nthChild: 3
+  inside:
+    kind: arguments
+    inside:
+      kind: new_expression
+      has: { field: constructor, regex: '^ApiError$' }
+---
+id: ts-error-new
+language: tsx
+severity: info
+message: an Error's message, written inline
+ignores: ["**/test/**", "**/tests/**", "**/*.test.*", "**/*.spec.*"]
+rule:
+  any: [{ kind: string }, { kind: template_string }]
+  regex: '\w+\W+\w+\W+\w+'
+  nthChild: 1
+  inside:
+    kind: arguments
+    inside:
+      kind: new_expression
+      has: { field: constructor, regex: '^(Error|TypeError|RangeError)$' }
+---
+id: ts-error-json
+language: tsx
+severity: info
+message: an error's message in a JSON answer ({ error } or { message } given to json()), written inline
+ignores: ["**/test/**", "**/tests/**", "**/*.test.*", "**/*.spec.*"]
+rule:
+  any: [{ kind: string }, { kind: template_string }]
+  regex: '\w+\W+\w+\W+\w+'
+  inside:
+    kind: pair
+    has: { field: key, regex: '^["'']?(error|message)["'']?$' }
+    inside:
+      kind: object
+      stopBy: end
+      inside:
+        kind: arguments
+        inside:
+          kind: call_expression
+          has: { field: function, regex: '(^|\.)json$' }
+---
+id: ts-error-result
+language: tsx
+severity: info
+message: a tool's or a call's answer that refuses ({ refused } or { error }), written inline
+ignores: ["**/test/**", "**/tests/**", "**/*.test.*", "**/*.spec.*"]
+rule:
+  any: [{ kind: string }, { kind: template_string }]
+  regex: '\w+\W+\w+\W+\w+'
+  inside:
+    kind: pair
+    has: { field: key, regex: '^["'']?(refused|error)["'']?$' }
+    inside:
+      kind: object
+      inside:
+        any: [{ kind: return_statement }, { kind: arrow_function }, { kind: parenthesized_expression }]

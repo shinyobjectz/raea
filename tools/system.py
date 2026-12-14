@@ -8,7 +8,8 @@
                                    hand-written lines, here and at the base, and what each rose or fell by
   python3 <raea>/tools/system.py prose [--base REV]   the prose census alone, for another repo's tree (raea-platform's
                                    gate, this file and zoo/prompts/ copied from raea.pin): raea's sink rules, each
-                                   rule's count here and at the base; a rule that rose fails (exit 1)
+                                   rule's count here and at the base; a rule that rose, or a match in a file its
+                                   prompts/strict.txt names, fails (exit 1)
   tools/system.sh drift            what runs against main, as each service says its commit: the farm and the boxes
                                    (raea's main), the platform's API, dashboard and site (their raea.pin against
                                    raea's main, their own commit against the platform's main), the raea app installed
@@ -79,9 +80,11 @@ KINDS = {
 }
 # prose: text a model reads, written inline where the prompt registry (zoo/prompts/) should name it: ast-grep's matches
 # of the sink rules in zoo/prompts/sinks/*.yml (the rules beside this file, raea's, on both sides). It refuses a
-# Census-Raise line: the text goes into the registry instead. A rule whose count reached 0 in raea is strict (`severity:
-# error` in its yml): any match of it in the work tree fails, not only a rise. Another repo's tree (prose_cmd) has counts
-# of its own, so there each rule is held to its own count at the base, and the marks aren't read
+# Census-Raise line: the text goes into the registry instead, and each rule is held to its own count at the base, so a
+# fall in one never pays for a rise in another. A rule whose count reached 0 in raea is strict (`severity: error` in its
+# yml): any match of it in the work tree fails, not only a rise. So is any match in a file the prompt root's strict.txt
+# names (a module whose text is all keys: raea's zoo/prompts/strict.txt, another repo's prompts/strict.txt). Another
+# repo's tree (prose_cmd) has counts of its own, so there raea's marks aren't read; its strict.txt is
 SINKS, PROSE = pathlib.Path(__file__).resolve().parent.parent / "zoo" / "prompts" / "sinks", {".rs": ".rs", ".py": ".py", ".ts": ".tsx", ".tsx": ".tsx", ".js": ".tsx", ".mjs": ".tsx"}
 SKIP = re.compile(r"^tools/system\.py$|(^|/)(vendor|node_modules|target|dist|build|generated|third_party)/|\.min\.js$")
 # the code raea writes by hand: what .gitattributes marks linguist-generated (rewritten by a tool) or linguist-vendored
@@ -116,46 +119,76 @@ def hand_written(rev=None):
     return out
 
 
-def prose(files, strict=None, where=None):
+def prose(files, strict=None, where=None, done=(), marks=True):
     """{path: sink rule matches} for the files given ({path: bytes}); nothing where there are no sink rules. Each
-    match of a strict rule is added to STRICT, when a list is given, as `path:line: rule`; each match to WHERE, when a
-    dict is given, as WHERE[rule][path] = [line, ...]"""
+    match of a strict rule (unless MARKS is false: another repo's), or in a file DONE names (a strict.txt's), is added
+    to STRICT, when a list is given, as `path:line: rule` and why; each match to WHERE, when a dict is given, as
+    WHERE[rule][path] = [line, ...]"""
     rules = sorted(SINKS.glob("*.yml"))
     if not rules:
         return {}
     if not shutil.which("ast-grep"):
         sys.exit("system: the prose census needs ast-grep (brew install ast-grep, or cargo install ast-grep)")
     with tempfile.TemporaryDirectory() as d:
-        names = {}
-        for i, (f, raw) in enumerate(files.items()):
-            if os.path.splitext(f)[1] in PROSE:
-                names[f"{i}{PROSE[os.path.splitext(f)[1]]}"] = f
-                pathlib.Path(d, f"{i}{PROSE[os.path.splitext(f)[1]]}").write_bytes(raw)
+        names = {}  # each file at its own path, so a rule's ignores (a test) read it; .ts as .ts.tsx, parsed as tsx
+        for f, raw in files.items():
+            if (ext := os.path.splitext(f)[1]) in PROSE:
+                names[(g := f if ext == PROSE[ext] else f + PROSE[ext])] = f
+                pathlib.Path(d, g).parent.mkdir(parents=True, exist_ok=True)
+                pathlib.Path(d, g).write_bytes(raw)
         hits = {}
         for rule in rules:
-            r = subprocess.run(["ast-grep", "scan", "-r", str(rule), "--json=stream", d], capture_output=True, text=True)
+            r = subprocess.run(["ast-grep", "scan", "--no-ignore", "hidden", "--no-ignore", "dot", "-r", str(rule),
+                                "--json=stream", "."], cwd=d, capture_output=True, text=True)
             if r.returncode and not r.stdout.strip():  # a strict rule's match exits 1 too, with the match printed
-                sys.exit(f"system: ast-grep failed on {rule.relative_to(ROOT)}: {r.stderr.strip()[-400:]}")
+                sys.exit(f"system: ast-grep failed on {rule.name}: {r.stderr.strip()[-400:]}")
             for line in r.stdout.splitlines():
                 m = json.loads(line)
-                f = names[pathlib.Path(m["file"]).name]
+                f = names[m["file"].removeprefix("./")]
                 hits[f] = hits.get(f, 0) + 1
                 if where is not None:
                     where.setdefault(m["ruleId"], {}).setdefault(f, []).append(m["range"]["start"]["line"] + 1)
-                if m["severity"] == "error" and strict is not None:
-                    strict.append(f"{f}:{m['range']['start']['line'] + 1}: {m['ruleId']}")
+                if ((marks and m["severity"] == "error") or f in done) and strict is not None:
+                    strict.append(f"{f}:{m['range']['start']['line'] + 1}: {m['ruleId']} is strict " +
+                                  (f"({done[f]} names its file)" if f in done else "(its count reached 0)") +
+                                  ": name a key of the prompt registry instead")
     return hits
 
 
-def census(rev=None, strict=None):
+def strict_files(listing, files, strict):
+    """{path: LISTING} for each file LISTING (a prompt root's strict.txt) names, past its # lines: a module whose text
+    is all keys, every sink rule strict in it. A name that isn't a file here is added to STRICT, as the list's own"""
+    names = [l.strip() for l in listing.read_text().splitlines() if l.strip() and not l.startswith("#")] if listing.is_file() else []
+    where = str(listing.relative_to(ROOT))
+    strict.extend(f"{where} names {f}, which isn't a hand-written file here: take it off" for f in names if f not in files)
+    return dict.fromkeys(names, where)
+
+
+def prose_rose(now, was, base):
+    """each sink rule held to its own count at the base (WHERE dicts, prose's): a rule that rose fails, naming where"""
+    n, bad = lambda d, rule: sum(map(len, d.get(rule, {}).values())), 0
+    for rule in sorted(set(now) | set(was)):
+        if n(now, rule) <= n(was, rule):
+            continue
+        bad = 1
+        print(f"system: prose rose by {n(now, rule) - n(was, rule)} in {rule} ({n(was, rule)} -> {n(now, rule)}) since {base[:10]}: "
+              "name a key of the prompt registry instead (raea's zoo/README.md, \"Prompts\"); prose takes no Census-Raise line", file=sys.stderr)
+        for f, lines in sorted(now.get(rule, {}).items()):
+            if len(lines) > len(was.get(rule, {}).get(f, [])):
+                print(f"system:   {f}:{','.join(map(str, lines))}", file=sys.stderr)
+    return bad
+
+
+def census(rev=None, strict=None, where=None):
     """each kind's count, KIND or KIND@FOLDER for a folder docs/system/census.scopes counts on its own (an imported
-    app: its counts never pay for the rest's, nor the rest's for its); a file counts in the longest scope it is under"""
+    app: its counts never pay for the rest's, nor the rest's for its); a file counts in the longest scope it is under.
+    Each prose match goes to WHERE as prose's do; STRICT, when a list is given, gets the strict ones (prose's)"""
     rules = [(kind, sufs, re.compile(pat)) for kind, rs in KINDS.items() for sufs, pat in rs]
     out = dict.fromkeys([*KINDS, "prose", "hand-written-lines"], 0)
     scopes = sorted((l for l in SCOPES.read_text().splitlines() if l and not l.startswith("#")), key=len, reverse=True)
     out.update({f"{k}@{s}": 0 for s in scopes for k in list(out)})
     files = hand_written(rev)
-    sinks = prose(files, strict)
+    sinks = prose(files, strict, where, strict_files(ROOT / "zoo/prompts/strict.txt", files, strict) if strict is not None else ())
     for f, raw in files.items():
         at = next((f"@{s}" for s in scopes if f.startswith(s + "/")), "")
         out["prose" + at] += sinks.get(f, 0)
@@ -197,11 +230,11 @@ def census_check(rev=None):
         print(f"system: no base to measure the census against ({rev or 'origin/main'} isn't here: git fetch origin)",
               file=sys.stderr)
         return 1
-    strict = []
-    now, was, allowed = census(strict=strict), census(base), raises(base)
+    strict, wnow, wwas = [], {}, {}
+    now, was, allowed = census(strict=strict, where=wnow), census(base, where=wwas), raises(base)
     for at in strict:
-        print(f"system: {at} is strict (its count reached 0): name a key of the prompt registry instead", file=sys.stderr)
-    bad = int(bool(strict))
+        print(f"system: {at}", file=sys.stderr)
+    bad = int(bool(strict)) | prose_rose(wnow, wwas, base)
     for kind, n in now.items():
         rise = n - was.get(kind, 0)
         if rise <= 0:
@@ -224,26 +257,20 @@ def census_check(rev=None):
 
 def prose_cmd(rev):
     """the prose census of this tree, rule by rule, against the base: a rule's count may only fall (prose takes no
-    Census-Raise line), so one at 0 at the base fails any match"""
+    Census-Raise line), so one at 0 at the base fails any match, and so does any match in a file prompts/strict.txt
+    names"""
     base = census_base(rev)
     if not base:
         print(f"system: no base to measure the prose census against ({rev or 'origin/main'} isn't here: git fetch origin)",
               file=sys.stderr)
         return 1
-    now, was = {}, {}
-    prose(hand_written(), where=now)
+    now, was, strict, files = {}, {}, [], hand_written()
+    prose(files, strict, now, strict_files(ROOT / "prompts/strict.txt", files, strict), marks=False)
     prose(hand_written(base), where=was)
+    for at in strict:
+        print(f"system: {at}", file=sys.stderr)
+    bad = int(bool(strict)) | prose_rose(now, was, base)
     n = lambda d, rule: sum(map(len, d.get(rule, {}).values()))
-    bad = 0
-    for rule in sorted(set(now) | set(was)):
-        if n(now, rule) <= n(was, rule):
-            continue
-        bad = 1
-        print(f"system: prose rose by {n(now, rule) - n(was, rule)} in {rule} ({n(was, rule)} -> {n(now, rule)}) since {base[:10]}: "
-              "name a key of the prompt registry instead (raea's zoo/README.md, \"Prompts\"); prose takes no Census-Raise line", file=sys.stderr)
-        for f, lines in sorted(now.get(rule, {}).items()):
-            if len(lines) > len(was.get(rule, {}).get(f, [])):
-                print(f"system:   {f}:{','.join(map(str, lines))}", file=sys.stderr)
     total = lambda d: sum(n(d, r) for r in d)
     print(f"system: prose {total(now)} ({total(was)} at {base[:10]}): " + (", ".join(f"{r} {n(now, r)}" for r in sorted(now)) or "none"))
     return bad

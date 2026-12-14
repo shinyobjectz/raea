@@ -113,6 +113,19 @@ system = 'const m = [{ role: "system", content: "You read a script and answer" }
 sinks = {f"zoo/prompts/sinks/{y.name}": y.read_text() for y in (TOOLS.parent / "zoo/prompts/sinks").glob("*.yml")}
 code, out = check(repo({**BASE, "a.ts": BASE["a.ts"].replace("let p = 1\n", system), **sinks}), {"b.ts": "let s = 1\n"}, "else")
 case("prose: a strict rule's match fails even when the base had it", code == 1 and "a.ts:3: ts-system-content is strict" in out, out)
+thrown = 'throw new Error("the take was never cut")\n'
+d = repo({**BASE, "a.ts": BASE["a.ts"].replace("let p = 1\n", thrown), **sinks})
+code, out = check(d, {"a.ts": BASE["a.ts"].replace("let p = 1\n", 'throw invalid("the take was never cut")\n')}, "another shape")
+case("prose: each rule is held to its own count, so one's fall doesn't pay for another's rise", code == 1
+     and "rose by 1 in ts-error-invalid (0 -> 1)" in out and "prose rose" not in out.replace("prose rose by 1 in", ""), out)
+code, out = check(d, {"a.ts": BASE["a.ts"].replace("let p = 1\n", thrown), "a.test.ts": thrown}, "a test's own")
+case("prose: a test's own error isn't counted", "ts-error-new" not in out and "prose" not in out, out)
+code, out = check(d, {"a.test.ts": "", "zoo/prompts/strict.txt": "# done\na.ts\n"}, "a.ts is done")
+case("prose: a match in a file zoo/prompts/strict.txt names fails, though the base had it", code == 1
+     and "a.ts:3: ts-error-new is strict (zoo/prompts/strict.txt names its file)" in out, out)
+code, out = check(d, {"a.ts": BASE["a.ts"], "zoo/prompts/strict.txt": "a.ts\ngone.ts\n"}, "gone.ts is listed")
+case("prose: a strict.txt naming a file that isn't here fails", code == 1
+     and "zoo/prompts/strict.txt names gone.ts, which isn't a hand-written file here" in out and "a.ts:" not in out, out)
 
 # another repo's tree (raea-platform's gate): raea's script and sink rules from outside it, each rule held to its own count
 raea = pathlib.Path(tempfile.mkdtemp(prefix="raea-"))
@@ -130,6 +143,9 @@ case("prose (another repo): a rule's rise fails, naming where", r.returncode == 
      and "system:   b.ts:1" in r.stderr and "a.ts" not in r.stderr, r.stdout + r.stderr)
 r = other(d, {"b.ts": "let s = 1\n", "a.ts": BASE["a.ts"]}, "none")
 case("prose (another repo): a fall passes", r.returncode == 0 and "prose 0 (1 at" in r.stdout, r.stdout + r.stderr)
+r = other(d, {"b.ts": thrown, "prompts/strict.txt": "b.ts\n"}, "b.ts is done")
+case("prose (another repo): a match in a file its prompts/strict.txt names fails", r.returncode == 1
+     and "b.ts:1: ts-error-new is strict (prompts/strict.txt names its file)" in r.stderr, r.stdout + r.stderr)
 
 commit(d := repo(BASE), "nothing yet")
 code, out = check(d, W)

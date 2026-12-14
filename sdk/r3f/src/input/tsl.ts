@@ -405,7 +405,7 @@ function values(c: Compiled, m: THREE.Material, at: NodeAt): ShaderUniform[] {
 
 /** a node material's two stages, uniforms (this frame's values) and textures, refusing what it can't carry (tsl-pass.ts
  *  builds a frame pass from them) */
-export function nodeStages(m: THREE.Material, at: NodeAt): { vertex: string; fragment: string; uniforms: ShaderUniform[]; textures: { name: string }[] } {
+export function nodeStages(m: THREE.Material, at: NodeAt): { vertex: string; fragment: string; uniforms: ShaderUniform[]; textures: Compiled["textures"] } {
   const c = compile(m, at);
   return { vertex: c.vertex, fragment: c.fragment, uniforms: values(c, m, at), textures: c.textures };
 }

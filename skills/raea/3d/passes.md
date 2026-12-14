@@ -35,7 +35,7 @@ from nothing, see "Change a built-in" below.
 
 `tslPass` (from `raea/r3f`) compiles a TSL node graph for the pixel's colour with three's own builder and hands it to
 `<FramePass>`. The graph reads `uv()` (0 to 1 from the top left), TSL's maths, its `uniform`s, and the frame through
-four nodes:
+these nodes.
 
 | node | what it reads |
 |---|---|
@@ -43,6 +43,9 @@ four nodes:
 | `sceneDepth(uv)` | the surface's depth there in metres along the camera's view direction, not the straight-line distance (1e30 where nothing was drawn); turns the depth prepass on |
 | `sceneNormal(uv)` | the surface's world-space normal there; turns the normal prepass on |
 | `scenePosition(uv)` | the surface's world-space position there, from the depth and the camera; turns the depth prepass on |
+| `sceneEye()` | camera position in world space |
+| `sceneDirection(d)` | view direction `d` rotated into world space |
+| `sceneRay(origin, direction)` | first intersection with scene geometry, using a world position and a unit direction |
 
 `raea/r3f` needs the project's three and React Three Fiber: `raea add three@0.185.0 @react-three/fiber@9.8.2` (3d/r3f.md).
 A term that reads neighbours (an edge, a crease, a blur) needs the size of a pixel in `uv()`: pass it as a uniform,
@@ -71,9 +74,58 @@ function SkyFill() {
 ```
 
 Build the node once, outside the component, and call `tslPass` every frame: it reads the uniforms' values on each
-call. A graph that needs a mesh (a position, a normal attribute, a varying other than `uv()`), a matrix uniform or a
-texture node is refused with the reason before anything is drawn. Hand a picture to `<FramePass textures>` and write
-that pass in WGSL.
+call. Use `texture(image).sample(uv())` for a 2D image. A frame pass has no mesh attributes and its uniform slots
+hold numbers and vectors up to vec4.
+
+### Query a scene
+
+Call `sceneRay` inside a Three `Fn`. Reuse the result for every field of that hit. A negative `distance` means the ray
+missed. On a hit, `position` and `normal` are in world space. The instance record provides average `albedo`, perceptual
+`roughness`, `emission` and `f0`. The project supplies the response to light at the hit. A pass using the query
+requests the ray scene automatically, including with `<Camera3d passes={[]}/>`.
+
+```tsx
+import { Fn, normalize, select, uv, vec2, vec3, vec4 } from "three/tsl";
+import { sceneDirection, sceneEye, sceneRay, tslPass } from "raea/r3f";
+
+// Pinhole view with a 16:9 frame and a vertical field of view of 90 degrees.
+const view = Fn(() => {
+  const xy = uv().sub(0.5).mul(vec2(32 / 9, -2));
+  const hit = sceneRay(sceneEye(), sceneDirection(normalize(vec3(xy, -1))));
+  return vec4(select(hit.distance.lessThan(0), vec3(0), hit.albedo), 1);
+})();
+<FramePass {...tslPass(view, { at: "after-main" })} />
+```
+
+### Write a texture and read it on a surface
+
+A `tslStorageTexture` names an RGBA8 image shared by the compute and the materials or passes that sample it.
+Dispatch the kernel in workgroups. The grid below covers 256 by 256 pixels. A one-dimensional graph can use
+`tslCompute(node.compute(count))` with Three's own bounds check. A standalone compute accepts scalar float
+storage buffers and float or vector uniforms. Set a uniform's `.value` each frame before calling the adapter.
+
+```tsx
+import { Compute, SurfaceShader } from "raea/3d";
+import { surface, tslCompute, tslStorageTexture, tslSurface } from "raea/r3f";
+import { Fn, globalId, ivec2, texture, textureStore, uv, vec2, vec4 } from "three/tsl";
+
+const image = tslStorageTexture("ramp", 256, 256);
+const ramp = Fn(() => {
+  const at = vec2(globalId.xy).add(0.5).div(256);
+  textureStore(image, ivec2(globalId.xy), vec4(at, 1, 1)).toWriteOnly();
+})().computeKernel([8, 8, 1]);
+const tint = Fn(() => surface.color.mul(texture(image).sample(uv())))();
+
+function Coating() {
+  return <>
+    <Compute {...tslCompute(ramp, [32, 32, 1])} />
+    <SurfaceShader {...tslSurface(tint)} />
+  </>;
+}
+```
+
+`surface.color` is the lit colour. Inside `tslSurface`, use `surface.baseColor` for the material colour and
+`surface.position`, `surface.normal` and `surface.view` for the world position, normal and view direction.
 
 In an R3F scene or a `<Three program>`, write post the three way: a `PostProcessing` whose `outputNode` is your own
 `Fn` over `pass(scene, camera)`'s colour (`getTextureNode("output")`) and depth (`getTextureNode("depth")`) runs as

@@ -24,6 +24,8 @@ import * as THREE from "three";
 import { MeshBasicNodeMaterial } from "three/webgpu";
 import { float, uv, vec3, vec4, wgslFn } from "three/tsl";
 import { nodeStages } from "./tsl";
+import { srcOf } from "./texture";
+import { surfaceEntry } from "./tsl-scene";
 import { Unsupported } from "./tsl-wgsl";
 
 type Node = ReturnType<typeof vec4>;
@@ -68,7 +70,9 @@ export interface TslPass {
   /** its own texture, written in place of the frame (<FramePass out>) */
   out?: { name: string; scale?: number; height?: number; format?: "rgba16float" | "rg16float" | "r16float" | "rgba8unorm" | "rg11b10ufloat" };
   /** the earlier passes' targets it reads (passTexture), as <FramePass textures> */
-  textures?: Record<string, { pass: string }>;
+  textures?: Record<string, string | { pass: string }>;
+  /** Automatically requested by sceneRay(). */
+  scene?: boolean;
 }
 
 // a quad for the builder to compile the graph on: a frame pass has no mesh of its own, and only its uv is read
@@ -77,9 +81,51 @@ const scene = new THREE.Scene().add(quad);
 const camera = new THREE.OrthographicCamera();
 const materials = new WeakMap<object, InstanceType<typeof MeshBasicNodeMaterial>>();
 
-/** A TSL node (a vec4 colour, or a vec3 drawn opaque) as <FramePass> props: `<FramePass {...tslPass(node)} />`.
- *  Call it each frame with the same node: its uniforms' values are read each call. */
-export function tslPass(node: { readonly isNode: boolean }, opts: { at?: FramePassAt; name?: string; out?: TslPass["out"] } = {}): TslPass {
+// Shader text, read slots and prepass requirements are constant over the life of a graph. Keep the
+// finished code alongside Three's compiled material, and read only the values that change each frame.
+function prepare(s: ReturnType<typeof nodeStages>, surface: boolean) {
+  // its varyings: only the quad's uv, which is the frame's
+  const struct = /struct\s+ThreeVaryings\s*\{([^}]*)\}/.exec(s.fragment)?.[1] ?? "";
+  const varyings = [...struct.matchAll(/@location\(\s*\d+\s*\)\s*(\w+)\s*:\s*([\w<>]+)/g)].map((v) => ({ name: v[1], type: v[2] }));
+  for (const v of varyings) {
+    if (!new RegExp(`varyings\\.${v.name}\\s*=\\s*uv\\s*;`).test(s.vertex)) throw new Unsupported(`tslPass: the graph reads ${v.name} from a mesh (a position, a normal, an attribute): a frame pass reads uv(), its uniforms and raea's frame, sceneDepth and sceneNormal`);
+  }
+  // the uniforms the pass reads (the builder also has the quad's own, its matrices)
+  const indices = s.uniforms.flatMap((u, i) => s.fragment.includes(`u_${u.name}(`) ? [i] : []);
+  const read = indices.map(i => s.uniforms[i]);
+  if (read.length > 16) throw new Unsupported(`tslPass: ${read.length} uniforms, and a frame pass has 16`);
+  const big = read.find((u) => u.value.length > 4 || u.array);
+  if (big) throw new Unsupported(`tslPass: uniform ${big.name} is a ${big.type}: a frame pass's uniforms are numbers and vectors (up to vec4)`);
+  const images = s.textures.filter(({ name }) => s.fragment.includes(`tex_${name}`));
+  if (surface) {
+    if (/\braea_tsl_(?!surface_)\w+\s*\(/.test(s.fragment)) throw new Unsupported("tslSurface cannot read a frame pass input");
+    const wgsl = s.fragment + "\n" + surfaceEntry(varyings.map(v => v.name));
+    return { indices, images, shader: { wgsl }, targets: [] };
+  }
+  if (s.fragment.includes("raea_tsl_surface_")) throw new Unsupported("tslPass cannot read surface inputs");
+  const rays = s.fragment.includes("fn raea_tsl_trace");
+  const imports = rays ? "import raea_sys_rt::gi::{first_hit, records, normal_of};\n" : "";
+  const shade = ["fn shade(in: FullscreenVertexOutput) -> vec4<f32> {", "\tvar v: ThreeVaryings;", ...varyings.map((v) => `\tv.${v.name} = in.uv;`), "\tv.clip = in.position;", "\treturn three_fragment(v, true);", "}"].join("\n");
+  const wgsl = `${imports}${s.fragment}\n${shade}\n`;
+  const depth = /\braea_tsl_(depth|position)\s*\(/.test(s.fragment.replace(/fn raea_tsl_(depth|position)/g, ""));
+  const normal = /\braea_tsl_normal\s*\(/.test(s.fragment.replace(/fn raea_tsl_normal/, ""));
+  const targets = [...new Set([...s.fragment.matchAll(/fn raea_tsl_pass_(\w+)\s*\(/g)].map((m) => m[1]))];
+  for (const target of targets) {
+    if (images.some(x => x.name === target)) throw new Unsupported(`tslPass: target ${target} collides with an image`);
+  }
+  if (targets.length + images.length > 4) throw new Unsupported("tslPass reads more than four images and targets");
+  const shader = {
+    wgsl,
+    ...(rays ? { scene: true } : {}),
+    ...(depth || normal ? { prepass: { ...(depth ? { depth: true } : {}), ...(normal ? { normal: true } : {}) } } : {}),
+  };
+  return { indices, images, shader, targets };
+}
+
+const passes = new WeakMap<object, ReturnType<typeof prepare>>();
+const surfaces = new WeakMap<object, ReturnType<typeof prepare>>();
+
+function graph(node: { readonly isNode: boolean }, surface: boolean) {
   if (!node?.isNode) throw new TypeError("tslPass: a TSL node for the pixel's colour (a vec4, or a vec3), e.g. Fn(() => frame(uv()))()");
   let m = materials.get(node);
   if (!m) {
@@ -90,31 +136,42 @@ export function tslPass(node: { readonly isNode: boolean }, opts: { at?: FramePa
   }
   quad.material = m;
   const s = nodeStages(m, { object: quad, scene, camera, time: 0 });
-  if (s.textures.length) throw new Unsupported("tslPass: a texture node isn't read yet: hand the image to <FramePass textures> and read it in WGSL");
-  // its varyings: only the quad's uv, which is the frame's
-  const struct = /struct\s+ThreeVaryings\s*\{([^}]*)\}/.exec(s.fragment)?.[1] ?? "";
-  const varyings = [...struct.matchAll(/@location\(\s*\d+\s*\)\s*(\w+)\s*:\s*([\w<>]+)/g)].map((v) => ({ name: v[1], type: v[2] }));
-  for (const v of varyings) {
-    if (!new RegExp(`varyings\\.${v.name}\\s*=\\s*uv\\s*;`).test(s.vertex)) throw new Unsupported(`tslPass: the graph reads ${v.name} from a mesh (a position, a normal, an attribute): a frame pass reads uv(), its uniforms and raea's frame, sceneDepth and sceneNormal`);
+  const cache = surface ? surfaces : passes;
+  let program = cache.get(m);
+  if (!program) cache.set(m, program = prepare(s, surface));
+  const { indices, images, shader, targets } = program;
+  const uniforms = indices.length ? Object.fromEntries(indices.map(i => {
+    const { name, value } = s.uniforms[i];
+    return [name, value.length === 1 ? value[0] : value];
+  })) : undefined;
+  const textures: Record<string, string> = {};
+  for (const { name, texture } of images) {
+    const src = srcOf(texture);
+    if (!src) throw new Unsupported(`TSL texture ${name} has no image`);
+    textures[name] = src;
   }
-  const shade = ["fn shade(in: FullscreenVertexOutput) -> vec4<f32> {", "\tvar v: ThreeVaryings;", ...varyings.map((v) => `\tv.${v.name} = in.uv;`), "\tv.clip = in.position;", "\treturn three_fragment(v, true);", "}"].join("\n");
-  const wgsl = `${s.fragment}\n${shade}\n`;
-  // the uniforms the pass reads (the builder also has the quad's own, its matrices)
-  const read = s.uniforms.filter((u) => s.fragment.includes(`u_${u.name}(`));
-  if (read.length > 16) throw new Unsupported(`tslPass: ${read.length} uniforms, and a frame pass has 16`);
-  const big = read.find((u) => u.value.length > 4 || u.array);
-  if (big) throw new Unsupported(`tslPass: uniform ${big.name} is a ${big.type}: a frame pass's uniforms are numbers and vectors (up to vec4)`);
-  const depth = /\braea_tsl_(depth|position)\s*\(/.test(s.fragment.replace(/fn raea_tsl_(depth|position)/g, ""));
-  const normal = /\braea_tsl_normal\s*\(/.test(s.fragment.replace(/fn raea_tsl_normal/, ""));
-  const targets = [...new Set([...s.fragment.matchAll(/fn raea_tsl_pass_(\w+)\s*\(/g)].map((m) => m[1]))];
+  return { shader, uniforms, textures, targets };
+}
+
+/** A TSL colour graph for <SurfaceShader>. The surface nodes supply the material and world-space attributes. */
+export function tslSurface(node: { readonly isNode: boolean }) {
+  const { shader, textures, uniforms } = graph(node, true);
+  return { wgsl: shader.wgsl, textures, uniforms };
+}
+
+/** A TSL node (a vec4 colour, or a vec3 drawn opaque) as <FramePass> props: `<FramePass {...tslPass(node)} />`.
+ *  Call it each frame with the same node: its uniforms' values are read each call. */
+export function tslPass(node: { readonly isNode: boolean }, opts: { at?: FramePassAt; name?: string; out?: TslPass["out"] } = {}): TslPass {
+  const { shader, uniforms, textures: images, targets } = graph(node, false);
+  const textures: NonNullable<TslPass["textures"]> = images;
+  for (const name of targets) textures[name] = { pass: name };
   return {
-    wgsl,
-    ...(read.length ? { uniforms: Object.fromEntries(read.map((u) => [u.name, u.value.length === 1 ? u.value[0] : u.value])) } : {}),
-    ...(depth || normal ? { prepass: { ...(depth ? { depth: true } : {}), ...(normal ? { normal: true } : {}) } } : {}),
+    ...shader,
+    ...(uniforms ? { uniforms } : {}),
     ...(opts.at ? { at: opts.at } : {}),
     ...(opts.name ? { name: opts.name } : {}),
     ...(opts.out ? { out: opts.out } : {}),
-    ...(targets.length ? { textures: Object.fromEntries(targets.map((t) => [t, { pass: t }])) } : {}),
+    ...(Object.keys(textures).length ? { textures } : {}),
   };
 }
 

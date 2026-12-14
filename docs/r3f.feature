@@ -725,10 +725,19 @@ Feature: React Three Fiber both ways: an R3F scene drawn by raea, a raea composi
         the composition draws, and the depth or normal prepass turned on when the graph reads them
       And it runs in any of FramePass's slots: "after-main" (the lit HDR frame, before TAA and bloom), "before-tonemap"
         or "after-tonemap"
-      And what needs a mesh (a position, a normal, an attribute, a varying other than uv), a matrix uniform or a texture
-        node is refused with the reason, before anything is drawn
+      And it can sample 2D images and earlier pass targets together, up to the frame pass's texture limit
+      And a mesh attribute, a varying other than uv or a matrix uniform is refused before anything is drawn
       And in an R3F scene or a <Three program>, a three PostProcessing whose chain holds an Fn of the app's own runs
         as written: the whole chain is one such pass (chainPass), its scene pass's colour and depth read as raea's,
         its output's tone mapping raea's own (before this, raea dropped the Fn and said so)
       Status (12-12): sdk/r3f src/input/tsl-pass.ts; test/tsl-pass.test.ts 4/4, tsl-post.test.ts's own-Fn case, the assembled module (FramePass's
         prelude, accessors, entry) valid under naga. Owed: the proof scene drawn (the sunroom with a TSL sky fill).
+
+    Scenario: R3F30. TSL compute, surface and ray queries from native React
+      Given a Three storage texture named with tslStorageTexture and a compute graph writing it with textureStore
+      When a Compute runs the graph with tslCompute
+      Then a SurfaceShader with tslSurface and a FramePass with tslPass can both sample that image
+      And a surface reads the standard material's colour, world position, normal and view direction
+      And a frame pass can trace a ray from sceneEye along sceneDirection with sceneRay on a plain camera
+      And each query returns its hit geometry and material data together or a negative distance on a miss
+      Covered by sdk/r3f/test/tsl-native.test.ts.

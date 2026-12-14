@@ -17,9 +17,9 @@ import { standIn } from "./tsl";
 import { isStorage, keyOf, sharedOf, type SharedBuffer, type StorageAttribute } from "./tsl-storage";
 
 /** a ComputeNode as three makes one */
-interface ComputeNodeLike {
+export interface ComputeNodeLike {
   isComputeNode?: boolean;
-  count: number | null;
+  count: number | number[] | null;
   dispatchSize: number | number[] | null;
   workgroupSize: number[];
   version: number;
@@ -77,6 +77,29 @@ const bindings = (src: string) =>
 function build(node: ComputeNodeLike): Built {
   const had = built.get(node);
   if (had && had.version === node.version) return had;
+  const b = computeBuilder(node);
+  const buffers: Record<string, string> = {};
+  const shared: Record<string, SharedBuffer> = {};
+  for (const u of b.uniforms?.compute ?? []) {
+    if (u.type !== "storageBuffer") continue;
+    if (!isStorage(u.node?.value)) throw new Error(`storage buffer ${u.name} has no storage attribute raea can share`);
+    const a = u.node!.value as StorageAttribute;
+    buffers[u.name] = keyOf(a);
+    shared[keyOf(a)] = sharedOf(a);
+  }
+  const fields = uniformFields(b);
+  for (const g of b.getBindings()) {
+    for (const x of g.bindings) {
+      if (!x.isNodeUniformsGroup && !x.isStorageBuffer) throw new Error(`binding ${x.name} is a ${(x as object).constructor.name}, which raea's computes don't bind (a texture, a storage texture)`);
+    }
+  }
+  const out: Built = { version: node.version, id: had?.id ?? kernels++, kernel: { wgsl: bindings(b.computeShader), buffers }, shared, updates: b.updateNodes, frame: new NodeFrame(), fields };
+  built.set(node, out);
+  return out;
+}
+
+/** The same Three builder for standalone Compute graphs and an R3F renderer's dispatch list. */
+export function computeBuilder(node: ComputeNodeLike): BuilderLike {
   const r = standIn(true);
   const b = (r as unknown as { backend: { createNodeBuilder(n: unknown, r: WebGPURenderer): BuilderLike } }).backend.createNodeBuilder(node, r);
   const errors: string[] = [];
@@ -88,25 +111,15 @@ function build(node: ComputeNodeLike): Built {
     console.error = err;
   }
   if (errors.length) throw new Error(`three couldn't build it: ${errors[0]}`);
-  const buffers: Record<string, string> = {};
-  const shared: Record<string, SharedBuffer> = {};
-  for (const u of b.uniforms?.compute ?? []) {
-    if (u.type !== "storageBuffer") continue;
-    if (!isStorage(u.node?.value)) throw new Error(`storage buffer ${u.name} has no storage attribute raea can share`);
-    const a = u.node!.value as StorageAttribute;
-    buffers[u.name] = keyOf(a);
-    shared[keyOf(a)] = sharedOf(a);
-  }
+  return b;
+}
+
+export function uniformFields(b: BuilderLike): Built["fields"] {
   const fields: Built["fields"] = [];
-  for (const g of b.getBindings()) {
-    for (const x of g.bindings) {
-      if (x.isNodeUniformsGroup) for (const u of x.uniforms ?? []) fields.push({ group: x.name, field: u.name, read: () => u.nodeUniform?.value });
-      else if (!x.isStorageBuffer) throw new Error(`binding ${x.name} is a ${(x as object).constructor.name}, which raea's computes don't bind (a texture, a storage texture)`);
-    }
+  for (const g of b.getBindings()) for (const x of g.bindings) {
+    if (x.isNodeUniformsGroup) for (const u of x.uniforms ?? []) fields.push({ group: x.name, field: u.name, read: () => u.nodeUniform?.value });
   }
-  const out: Built = { version: node.version, id: had?.id ?? kernels++, kernel: { wgsl: bindings(b.computeShader), buffers }, shared, updates: b.updateNodes, frame: new NodeFrame(), fields };
-  built.set(node, out);
-  return out;
+  return fields;
 }
 
 /** a uniform's value as the engine packs it: a number or a list of numbers */
@@ -121,7 +134,7 @@ function plain(v: unknown): number | number[] {
 }
 
 /** its uniforms' values now, three's node updates run first (the count, a uniform's onObjectUpdate) */
-function valuesOf(k: Built, renderer: unknown): Run[2] {
+export function valuesOf(k: Pick<Built, "fields" | "frame" | "updates">, renderer: unknown): Run[2] {
   const f = k.frame as unknown as Record<string, unknown> & { updateNode(n: unknown): void; frameId: number; renderId: number };
   f.renderer = renderer;
   f.time = performance.now() / 1000;

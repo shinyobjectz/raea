@@ -5,8 +5,8 @@
 // sends nothing else (apps/app v3/desktop.ts), and a base answers each (suite.ts; the cloud's Worker runs it).
 // A group named for a zoo capability (zoo/routes.json: footage, narrate, search, check, swipe, revise, voice) holds only
 // routes under that capability's calls, so has() hides them where the zoo has no model for it.
-// One route a line, as semver.ts reads them: removing or changing one is a major version (package.json), adding one a
-// minor. A :name is one path segment.
+// One route a line, as semver.ts reads them: removing or changing one needs a major version in package.json (the
+// contract-semver gate fails without it); adding one is a minor, by hand. A :name is one path segment.
 
 /** a JSON object, as the API answers one (its fields are the route's to say; a route with a type of its own names it) */
 export type Json = { [key: string]: unknown }

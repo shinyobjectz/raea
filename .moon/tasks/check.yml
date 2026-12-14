@@ -149,6 +149,11 @@ tasks:
     command: "tools/check --gate contract-bindings -- bun sdk/contract/gen.ts --check"
     inputs: ["sdk/contract/**/*", "zoo/routes.json", "apps/dashboard/contract.js"]
     outputs: ["target/check/contract-bindings.json"]
+  contract-semver:
+    description: "the contract's version against its routes (sdk/contract/semver.ts): a route removed or changed since the base commit needs a major version in sdk/contract/package.json"
+    command: "tools/check --gate contract-semver -- bun sdk/contract/semver.ts"
+    inputs: ["sdk/contract/**/*"]
+    outputs: ["target/check/contract-semver.json"]
   app-tsc:
     description: "the raea app (apps/app) type-checks: its page, its host, and the SDK sources they import"
     command: "tools/check --gate app-tsc -- sh -c 'cd apps/app && node_modules/.bin/tsc -b --pretty false'"

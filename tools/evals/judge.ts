@@ -3,6 +3,9 @@
 // file is its one caller. The plan's three layers stand: rules are raea check, taste is a person's blind picks, and a
 // judge's answers count only as far as they agree with those picks and with the person's notes.
 //
+// The rubric's dead_air isn't a judge's: raea check's air-gap measure answers it (deadAir: the airgaps check's own
+// arithmetic, sdk/check packs/hook.ts, on the cut's words and levels, kept in the pack), so no model is asked it.
+//
 // One interface, every judge behind it: a judge is an id of the zoo key raea/evals (zoo/ids.tsv), asked through its
 // own CLI on its subscription (codex, antigravity, claude) or OpenRouter. The questions are the zoo functions cut.judge
 // (one cut, item by item of the rubric) and cut.pair (two cuts of one brief, asked in both orders: a flip is "same").
@@ -25,7 +28,8 @@ import { spawn, spawnSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { airGaps } from "../../sdk/video/src/airgaps.ts";
+import { levels } from "../../sdk/check/src/media.ts";
+import { hookAndGaps, type HookFinding } from "../../sdk/check/src/packs/hook.ts";
 import { cutJudgeFn, cutPairFn, type CutJudgeOut, type CutPairOut } from "../../zoo/fns.ts";
 import { raea } from "../../zoo/ids.ts";
 import { call, textSender, type Called, type Fn } from "../../zoo/providers/fns.ts";
@@ -36,20 +40,29 @@ export type Pack = {
   video: string; seconds: number; brief: string; references: string;
   sheets: { file: string; at: number[] }[]; words: Word[];
   loudness: { lufs: number; true_peak_db: number }; shots: number[];
+  /** raea check's air gaps between the words (the airgaps check's findings); absent in a pack made before them */
+  airgaps?: HookFinding[];
 };
 const fields = cutJudgeFn.outSchema.properties as Record<string, J>;
-/** The rubric's items: cut.judge's answer fields but `worst`. */
-export const ITEMS = Object.keys(fields).filter((k) => k !== "worst");
-/** The rubric as both functions read it, from its one copy. */
-export const RUBRIC = ITEMS.map((k) => `- ${k}: ${fields[k].description}`).join("\n");
-/** a pause between words this long or longer is dead air unless it's held on purpose (the rubric's dead_air) */
-export const PAUSE = 0.3;
+const JUDGED = Object.keys(fields).filter((k) => k !== "worst");
+/** The rubric's items: cut.judge's answer fields but `worst`, and dead_air, which raea check answers (deadAir). */
+export const ITEMS = [...JUDGED, "dead_air"];
+/** The rubric as both functions read it, from its one copy: the items a judge answers. */
+export const RUBRIC = JUDGED.map((k) => `- ${k}: ${fields[k].description}`).join("\n");
+/** a new line of the transcript at a pause between words this long or longer */
+const PAUSE = 0.3;
 
 const mmss = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, "0")}`;
 
-/** The pauses between words of at least PAUSE seconds (raea's own air-gap measure, sdk/video airgaps.ts), the lead-in
- *  before the first word left to the sound's own line. */
-export const pauses = (words: Word[]) => airGaps(words).filter((g) => g.from > 0 && g.seconds >= PAUSE);
+/** The rubric's dead_air, from raea check's air gaps: no with an error among them, yes with none, n/a when nobody
+ *  speaks (fewer than three words: the check holds none). */
+export function deadAir(p: Pick<Pack, "words" | "airgaps">): { reason: string; answer: "yes" | "no" | "n/a" } {
+  if (p.words.length < 3) return { reason: "raea check: nobody speaks", answer: "n/a" };
+  if (!p.airgaps) throw new Error("this pack was made before it kept raea check's air gaps: prep it again");
+  const errors = p.airgaps.filter((g) => g.level === "error");
+  const said = (gs: HookFinding[]) => gs.map((g) => g.says.split(":")[0]).join("; ");
+  return errors.length ? { reason: `raea check: ${said(errors)}`, answer: "no" } : { reason: `raea check: no dead air${p.airgaps.length ? ` (warnings: ${said(p.airgaps)})` : ""}`, answer: "yes" };
+}
 
 /** What is said, a phrase a line (a new one at each pause), each with its start and end. */
 export function transcriptText(words: Word[]): string {
@@ -61,11 +74,11 @@ export function transcriptText(words: Word[]): string {
 
 /** The measured sound. */
 export function soundText(p: Pack): string {
-  const ps = pauses(p.words);
+  const gaps = p.airgaps ?? [];
   const ends = p.words.length ? `\nbefore the first word: ${p.words[0].start.toFixed(2)} s; after the last: ${(p.seconds - p.words[p.words.length - 1].end).toFixed(2)} s` : "";
   return [
     `${p.loudness.lufs} LUFS integrated, true peak ${p.loudness.true_peak_db} dB; ${p.seconds.toFixed(1)} s long${ends}`,
-    `pauses between words of ${PAUSE} s or more: ${ps.length ? ps.map((x) => `${mmss(x.from)} (${x.seconds.toFixed(2)} s, after "${x.after}"${x.hook ? ", in the first 3 s" : ""})`).join(", ") : "none"}`,
+    `raea check's air gaps between words: ${gaps.length ? gaps.map((g) => `${g.level}: ${g.says.split(":")[0]}`).join("; ") : "none"}`,
     `shot changes: ${p.shots.length ? p.shots.map(mmss).join(", ") : "none"}`,
   ].join("\n");
 }
@@ -109,7 +122,8 @@ export function prep(video: string, out: string, brief: string, references: stri
   const loud = raeaJson("media", "loudness", video);
   const shots = (raeaJson("media", "cuts", video, "--threshold", "0.3").cuts as { at: number }[])
     .map((c) => c.at).filter((t, i, xs) => t > 0.1 && (i === 0 || t - xs[i - 1] > 0.1));
-  const pack: Pack = { video: path.basename(video), seconds, brief, references, sheets, words, loudness: { lufs: loud.lufs, true_peak_db: loud.true_peak_db }, shots };
+  const airgaps = hookAndGaps(words, levels(video).db).gaps;
+  const pack: Pack = { video: path.basename(video), seconds, brief, references, sheets, words, loudness: { lufs: loud.lufs, true_peak_db: loud.true_peak_db }, shots, airgaps };
   writeFileSync(path.join(out, "pack.json"), JSON.stringify(pack, null, 1) + "\n");
   return pack;
 }
@@ -194,10 +208,11 @@ const ask = <O>(fn: Fn<J, O>, input: J, attach: J[], by: string): Promise<Called
   return call(fn, input, { model: j.model, attach, title: `evals judge ${fn.id}`, ...(j.send ? { send: j.send } : {}) });
 };
 
-/** One cut held to the rubric by one judge. */
-export async function rubric(dir: string, by: string): Promise<Called<CutJudgeOut>> {
-  const p = readPack(dir);
-  return ask<CutJudgeOut>(cutJudgeFn as Fn<J, CutJudgeOut>, { rubric: RUBRIC, brief: p.brief, references: p.references, frames: framesText(p), transcript: transcriptText(p.words), sound: soundText(p) }, images(p), by);
+/** One cut held to the rubric: by one judge, and its dead_air by raea check. */
+export async function rubric(dir: string, by: string): Promise<Called<CutJudgeOut & { dead_air: ReturnType<typeof deadAir> }>> {
+  const p = readPack(dir), dead_air = deadAir(p);
+  const c = await ask<CutJudgeOut>(cutJudgeFn as Fn<J, CutJudgeOut>, { rubric: RUBRIC, brief: p.brief, references: p.references, frames: framesText(p), transcript: transcriptText(p.words), sound: soundText(p) }, images(p), by);
+  return { ...c, out: { ...c.out, dead_air } };
 }
 
 /** Two cuts of one brief, asked A-then-B and B-then-A: the pick when both orders agree, else "same" (a flip). */
@@ -263,7 +278,7 @@ if (import.meta.main) {
   agy = flag("--agy", agy);
   if (cmd === "prep") {
     const p = prep(free[0], flag("-o"), textArg("--brief", "(none)"), textArg("--refs", "(none)"), Number(flag("--every", "1.5")));
-    console.log(`prep: ${p.video}, ${p.seconds.toFixed(1)} s, ${p.sheets.length} sheets, ${p.words.length} words, ${pauses(p.words).length} pauses -> ${flag("-o")}`);
+    console.log(`prep: ${p.video}, ${p.seconds.toFixed(1)} s, ${p.sheets.length} sheets, ${p.words.length} words, ${p.airgaps?.length ?? 0} air gaps -> ${flag("-o")}`);
   } else if (cmd === "rubric") {
     // a pack this judge has answered in --out already is skipped: a stopped run resumes
     const by = flag("--by"), out = flag("--out");

@@ -4,7 +4,6 @@
   "required": [
     "hook",
     "rebuilt",
-    "dead_air",
     "cut_points",
     "overlays",
     "captions",
@@ -58,29 +57,6 @@
         }
       },
       "description": "A game or app ad shows the game rebuilt from its own assets and environments (its scenes re-staged, re-animated or re-rendered), not screenshots, store images or screen captures with overlays laid over them. n/a when the piece isn't about a game or app."
-    },
-    "dead_air": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "reason",
-        "answer"
-      ],
-      "properties": {
-        "reason": {
-          "type": "string",
-          "description": "what in the frames, transcript or sound shows it, with times (m:ss), in one or two sentences"
-        },
-        "answer": {
-          "type": "string",
-          "enum": [
-            "yes",
-            "no",
-            "n/a"
-          ]
-        }
-      },
-      "description": "No dead air: every pause between spoken phrases longer than about 0.3 s is cut out (air-gap cuts), unless it is held on purpose for a reaction or a beat. n/a when nobody speaks."
     },
     "cut_points": {
       "type": "object",

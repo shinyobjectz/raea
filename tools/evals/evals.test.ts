@@ -2,21 +2,25 @@
 // version, and the loop's numbers from a run record. No model is asked here.
 import { expect, test } from "bun:test";
 import { storyExtractFn } from "../../zoo/fns.ts";
-import { agree, agreePicks, ITEMS, pauses, RUBRIC, transcriptText } from "./judge.ts";
+import { agree, agreePicks, deadAir, ITEMS, RUBRIC, transcriptText } from "./judge.ts";
 import { loop, type Entry } from "./loop.ts";
 import { withSystem } from "./score.ts";
 
 const w = (text: string, start: number, end: number) => ({ text, start, end });
 
-test("the rubric is cut.judge's answer fields, each with what a yes means", () => {
-  expect(ITEMS).toEqual(["hook", "rebuilt", "dead_air", "cut_points", "overlays", "captions", "sound", "ship"]);
-  for (const k of ITEMS) expect(RUBRIC).toContain(`- ${k}: `);
+test("the rubric is cut.judge's answer fields, each with what a yes means, and dead_air, which no judge is asked", () => {
+  expect(ITEMS).toEqual(["hook", "rebuilt", "cut_points", "overlays", "captions", "sound", "ship", "dead_air"]);
+  for (const k of ITEMS.slice(0, -1)) expect(RUBRIC).toContain(`- ${k}: `);
+  expect(RUBRIC).not.toContain("dead_air");
 });
 
-test("a pause of 0.3 s or more between words is dead air, and starts a new line of the transcript", () => {
+test("dead air is raea check's: no with an air-gap error, yes with only warnings or none, n/a when nobody speaks", () => {
   const words = [w("so", 0, 0.2), w("then", 0.3, 0.5), w("nothing", 1.2, 1.6)];
-  const [p, ...more] = pauses(words);
-  expect([p.from, p.seconds.toFixed(2), p.after, p.hook, more.length]).toEqual([0.5, "0.70", "then", true, 0]);
+  const gap = (level: "error" | "warn", at: number) => ({ level, at, says: `0.70 s of dead air between "then" and "nothing" at ${at} s in the hook: cut it` });
+  expect(deadAir({ words, airgaps: [gap("warn", 0.5), gap("error", 4)] })).toEqual({ answer: "no", reason: 'raea check: 0.70 s of dead air between "then" and "nothing" at 4 s in the hook' });
+  expect(deadAir({ words, airgaps: [gap("warn", 0.5)] }).answer).toBe("yes");
+  expect(deadAir({ words: words.slice(0, 2), airgaps: [] }).answer).toBe("n/a");
+  expect(() => deadAir({ words })).toThrow(/prep it again/);
   expect(transcriptText(words)).toBe("0:00.0-0:00.5 so then\n0:01.2-0:01.6 nothing");
   expect(transcriptText([])).toBe("(nobody speaks)");
 });

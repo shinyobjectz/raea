@@ -32,7 +32,7 @@
     },
     "sound": {
       "type": "string",
-      "description": "the measured sound: loudness, true peak, the pauses between words and the shot changes, with times"
+      "description": "the measured sound: loudness, true peak, raea check's air gaps between words and the shot changes, with times"
     }
   },
   "examples": [

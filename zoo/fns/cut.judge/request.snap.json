@@ -66,29 +66,6 @@
       ],
       "type": "object"
      },
-     "dead_air": {
-      "additionalProperties": false,
-      "description": "No dead air: every pause between spoken phrases longer than about 0.3 s is cut out (air-gap cuts), unless it is held on purpose for a reaction or a beat. n/a when nobody speaks.",
-      "properties": {
-       "answer": {
-        "enum": [
-         "yes",
-         "no",
-         "n/a"
-        ],
-        "type": "string"
-       },
-       "reason": {
-        "description": "what in the frames, transcript or sound shows it, with times (m:ss), in one or two sentences",
-        "type": "string"
-       }
-      },
-      "required": [
-       "reason",
-       "answer"
-      ],
-      "type": "object"
-     },
      "hook": {
       "additionalProperties": false,
       "description": "The first two seconds stop a scroller: a moment, a question or a picture that pulls them in, not a slow start or a logo.",
@@ -212,7 +189,6 @@
     "required": [
      "hook",
      "rebuilt",
-     "dead_air",
      "cut_points",
      "overlays",
      "captions",

@@ -2,9 +2,10 @@
 // in its own's place, GEPA's: tools/evals/optimize.py), each answer scored by the function's own metric, with feedback
 // a reflection model reads. Never a gate, never in a run. Each call's cost goes to antsy spend.
 //
-//   bun tools/evals/score.ts FN --rows ROWS.jsonl [--system CANDIDATE.txt] [--out SCORES.jsonl] [--cap 2] [--jobs 8]
+//   bun tools/evals/score.ts FN [--rows ROWS.jsonl] [--split S] [--system CANDIDATE.txt] [--out SCORES.jsonl] [--cap 2] [--jobs 8]
 //
-// ROWS.jsonl holds eval rows ({id, split, input, expect}, zoo/fns/<fn>/evals.jsonl's shape). A candidate replaces the
+// ROWS.jsonl holds eval rows ({id, split, input, expect, attach?}, zoo/fns/<fn>/evals.jsonl's shape); without it, the
+// function's own eval set (zoo/fns/<fn>/evals.jsonl, read by apps/app/host/evals/fns.ts rows), --split S of it. A candidate replaces the
 // function's [system] text only; it's versioned by content hash, `<fn's version>+<sha256 of the text, 8 hex>`. A row's
 // score is 0-1: story.extract's eventsF1 (sdk/story/eval/extract.ts, whose expect is the gold story), else 1 when the
 // answer holds the row's expect (apps/app/host/evals/fns.ts misses) and 0 when it doesn't. Out, one line a row:
@@ -12,13 +13,13 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { appendFileSync, readFileSync } from "node:fs";
-import { misses } from "../../apps/app/host/evals/fns.ts";
+import { misses, rows as evalRows } from "../../apps/app/host/evals/fns.ts";
 import { feedbackOne, scoreOne } from "../../sdk/story/eval/extract.ts";
 import { ALL } from "../../zoo/fns.ts";
 import { call, FnError, type Fn } from "../../zoo/providers/fns.ts";
 
 type J = Record<string, any>;
-export type Row = { id: string; split?: string; input: J; expect: unknown };
+export type Row = { id: string; split?: string; input: J; expect: unknown; attach?: J[] };
 export type Scored = { id: string; score: number; feedback: string[]; out: unknown; version: string; usd: number; parts?: Record<string, number> };
 
 /** A function's own metric: the row's score and what a reader needs to improve it. */
@@ -49,7 +50,7 @@ export async function score(fnId: string, rows: Row[], o: { system?: string; cap
       const r = x.value;
       let s: Scored;
       try {
-        const c = await call(fn, r.input as J, { title: `evals score ${fn.id}` });
+        const c = await call(fn, r.input as J, { title: `evals score ${fn.id}`, ...(r.attach ? { attach: r.attach } : {}) });
         spent += c.usd;
         s = { id: r.id, ...metric(r.expect, c.out), out: c.out, version: c.version, usd: c.usd };
       } catch (e) {
@@ -69,7 +70,8 @@ export async function score(fnId: string, rows: Row[], o: { system?: string; cap
 if (import.meta.main) {
   const [fnId, ...rest] = process.argv.slice(2);
   const flag = (k: string, d = "") => (rest.includes(k) ? rest[rest.indexOf(k) + 1] : d);
-  const rows = readFileSync(flag("--rows"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as Row);
+  const rows = (flag("--rows") ? readFileSync(flag("--rows"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as Row) : (evalRows(fnId) as Row[]))
+    .filter((r) => !flag("--split") || r.split === flag("--split"));
   const system = flag("--system") ? readFileSync(flag("--system"), "utf8") : undefined;
   const r = await score(fnId, rows, { system, cap: Number(flag("--cap", "2")), jobs: Number(flag("--jobs", "8")), out: flag("--out") || undefined });
   const last = { done: r.scored.length, version: r.version, mean: r.mean, usd: r.usd };

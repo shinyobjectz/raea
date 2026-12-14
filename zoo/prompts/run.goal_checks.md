@@ -52,7 +52,7 @@ no goal in brief.ts: write the brief as rules (`goal: cut({...})`, `goal: playab
 rules that don't quote the brief: {{rules}}
 
 ## cut_words
-{{clips}} a word: before the stop, make each with {{take}} (take() is footage/takes.ts's, and the finding's points can go straight in{{points}}), and render just those cuts again
+{{clips}} a word or a line short: before the stop, make each with {{take}} (take() is footage/takes.ts's, and the finding's points can go straight in{{points}}), and render just those cuts again
 
 ## at_stop
 {{goals}}, {{checks}} checks; {{left}}

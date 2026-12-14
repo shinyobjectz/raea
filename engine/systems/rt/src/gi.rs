@@ -84,14 +84,15 @@ pub fn install(app: &mut App) {
     // a library too: raea-sys-gi's screen probes trace with its functions (first_hit, irradiance_at, sky_radiance)
     bevy::shader::load_shader_library!(app, "gi.wesl");
     crate::install(app);
-    app.insert_resource(Light { eye: Vec3::ZERO, sky: None, sun: Vec4::ZERO, sun_light: Vec3::ZERO, lamps: Vec::new() })
-        .add_plugins((ExtractResourcePlugin::<Light>::default(), bevy::render::extract_component::ExtractComponentPlugin::<Traced>::default()))
+    app.add_plugins((ExtractResourcePlugin::<Light>::default(), bevy::render::extract_component::ExtractComponentPlugin::<Traced>::default()))
         .add_systems(PostUpdate, follow.after(bevy::transform::TransformSystems::Propagate));
     let Some(render) = app.get_sub_app_mut(RenderApp) else { return };
     render.init_resource::<State>().add_systems(RenderStartup, init).add_systems(Render, update.in_set(RenderSystems::PrepareBindGroups).in_set(CacheUpdate));
 }
 
-/// What the cache is lit from this frame, and where the camera is (its cells are smallest there)
+/// What the cache is lit from this frame, and where the camera is (its cells are smallest there): none until an active
+/// camera is seen, so the cache neither learns nor holds a baked file (its light checked against this) before the
+/// scene's light exists (B106)
 #[derive(Resource, Clone, ExtractResource)]
 #[extract_app(bevy::render::RenderApp)]
 struct Light {
@@ -99,6 +100,8 @@ struct Light {
     eye: Vec3,
     /// the camera's environment: its specular and diffuse cubemaps, intensity, and the turn into their frame
     sky: Option<(AssetId<Image>, AssetId<Image>, f32, Quat)>,
+    /// which sky (`follow`'s `name`)
+    sky_name: u32,
     /// toward the sun, and 1 when a sky is bound
     sun: Vec4,
     /// the sun's illuminance times its linear colour (lux)
@@ -113,24 +116,37 @@ fn follow(
     lights: Query<(&DirectionalLight, &GlobalTransform)>,
     points: Query<(&PointLight, &GlobalTransform, &InheritedVisibility)>,
     spots: Query<(&SpotLight, &GlobalTransform, &InheritedVisibility)>,
-    mut grid: ResMut<Light>,
+    grid: Option<ResMut<Light>>,
+    assets: Res<AssetServer>,
+    mut commands: Commands,
 ) {
     let Some((_, cam, env)) = cams.iter().find(|(c, _, _)| c.is_active) else { return };
-    if grid.eye != cam.translation() {
-        grid.eye = cam.translation();
-    }
     let sky = env.map(|e| (e.specular_map.id(), e.diffuse_map.id(), e.intensity, e.rotation.inverse()));
-    if grid.sky != sky {
-        grid.sky = sky;
-    }
     let (dir, light) = lights
         .iter()
         .find(|(l, _)| l.shadow_maps_enabled)
         .or_else(|| lights.iter().next())
         .map(|(l, t)| (t.back().as_vec3(), Vec3::from_slice(&l.color.to_linear().to_f32_array()[..3]) * l.illuminance))
         .unwrap_or((Vec3::Y, Vec3::ZERO));
-    grid.lamps = crate::lamps::gather(&points, &spots);
     let sun = dir.extend(if sky.is_some() { 1.0 } else { 0.0 });
+    let lamps = crate::lamps::gather(&points, &spots);
+    // which sky, the same in every run: its specular map's asset path (its id where it has no path), hashed
+    let name = |sky: Option<(AssetId<Image>, AssetId<Image>, f32, Quat)>| sky.map_or(0, |(s, ..)| {
+        let k = assets.get_path(s).map_or_else(|| format!("{s:?}"), |p| p.to_string());
+        std::hash::BuildHasher::hash_one(&std::hash::BuildHasherDefault::<std::collections::hash_map::DefaultHasher>::default(), k) as u32
+    });
+    let Some(mut grid) = grid else {
+        commands.insert_resource(Light { eye: cam.translation(), sky, sky_name: name(sky), sun, sun_light: light, lamps });
+        return;
+    };
+    if grid.eye != cam.translation() {
+        grid.eye = cam.translation();
+    }
+    if grid.sky != sky {
+        grid.sky_name = name(sky);
+        grid.sky = sky;
+    }
+    grid.lamps = lamps;
     if grid.sun != sun || grid.sun_light != light {
         grid.sun = sun;
         grid.sun_light = light;
@@ -218,10 +234,9 @@ struct State {
 /// what the cache is lit from: the sun and the sky; any change starts every mean again. (The last word was the world
 /// probe grid's size, 32x16x32, kept so a saved <shot>.radiance still matches.)
 fn key(g: &Light) -> [u32; 9] {
-    let (s, i) = g.sky.map(|(s, _, i, _)| (s, i)).unwrap_or((AssetId::default(), 0.0));
-    let h = { use std::hash::{Hash, Hasher}; let mut h = std::collections::hash_map::DefaultHasher::new(); s.hash(&mut h); h.finish() as u32 };
+    let i = g.sky.map_or(0.0, |(_, _, i, _)| i);
     let f = |v: f32| v.to_bits();
-    [f(g.sun.x), f(g.sun.y), f(g.sun.z), f(g.sun_light.x), f(g.sun_light.y), f(g.sun_light.z), h, f(i), 32 ^ (16 << 10) ^ (32 << 20)]
+    [f(g.sun.x), f(g.sun.y), f(g.sun.z), f(g.sun_light.x), f(g.sun_light.y), f(g.sun_light.z), g.sky_name, f(i), 32 ^ (16 << 10) ^ (32 << 20)]
 }
 
 /// The cache's frame (its update and `WorldCache`), for passes outside raea-sys-rt to run after

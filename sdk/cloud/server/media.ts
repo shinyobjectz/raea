@@ -142,7 +142,7 @@ export async function outputs(root: string, lfs: Lfs, made: Media[]): Promise<{ 
 }
 
 // what goes by hash when the project isn't in raea's LFS (farmInputs): media by type, and anything large, as the farm's
-// farm_media.py MEDIA and LARGE judge it; a file under SMALL stays in the tar, where it costs less than a lookup
+// farm_media.py MEDIA and LARGE sort it; a file under SMALL stays in the tar, where it costs less than a lookup
 const MEDIA = new Set(
   "mp4 mov m4v webm mkv avi mxf mp3 wav aiff aif flac m4a ogg opus caf png jpg jpeg heic heif webp gif tif tiff exr hdr psd blend glb gltf fbx obj usd usdz abc ply splat spz ktx2 ttf otf woff woff2 zip tar gz zst safetensors onnx bin npz npy pdf".split(" "),
 )

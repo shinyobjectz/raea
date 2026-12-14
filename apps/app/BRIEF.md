@@ -114,7 +114,7 @@ A `#gate` task holds every stage after its own until it's done, so a storyboard'
 ### Critiques and their gates
 
 A critique is a test item whose checks are findings ranked P0 to P3 (`raea guide critique`): measured by
-`raea check` on the export, judged by the decision model on the rubric's questions for the brief's modes, and written
+`raea check` on the export (no model weighs the piece: docs/check.feature CK4), and written
 up by the agent as the moment, what's wrong and the move that fixes it. Asking an agent's render "is it any good?"
 posts one. The first critique of a piece adds its gate in the stage of the piece's task:
 

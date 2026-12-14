@@ -218,7 +218,7 @@ fn a_shin_roll_its_foot_takes_back_is_no_limit_and_one_it_doesnt_is() {
 
 #[test]
 fn a_hands_roll_stays_on_the_hand_and_a_change_of_checks_is_no_fix() {
-    // a hand has five children: its roll moved to one finger would move the others, so it stays and is judged
+    // a hand has five children: its roll moved to one finger would move the others, so it stays and is checked
     let skel = mannequin();
     let hand = skel.joint("LeftHand").unwrap();
     assert!(skel.joints.iter().filter(|j| j.parent == Some(hand)).count() > 1, "the mannequin's hand has fingers");

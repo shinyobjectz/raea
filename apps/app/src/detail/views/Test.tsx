@@ -146,7 +146,7 @@ function CheckRow({ check, open, onToggle }: { check: Check; open: boolean; onTo
         <div data-testid={`fix-${check.id}`} className="mx-3 mb-3 space-y-1.5 rounded-lg border border-line bg-hover p-3 text-xs">
           <p className="text-ink-2">{check.fix}</p>
           <p className="text-ink-4">
-            {check.source === "judged" ? "Judged by watching the export" : "Measured by raea check"}
+            Measured by raea check
             {check.verb && <> · the fix: {check.verb}</>}
           </p>
         </div>

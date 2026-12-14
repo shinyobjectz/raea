@@ -7,16 +7,12 @@ import os from "node:os";
 import fs from "node:fs";
 import type { Playtest } from "raea/games";
 
-const MOTION = path.resolve(import.meta.dir, "../../../raea");
+// one React for the module and the SDK: the SDK's own copy
+const SDK = path.resolve(import.meta.dir, "../../../raea");
 const alias: import("bun").BunPlugin = {
-  name: "raea-motion",
+  name: "raea",
   setup(b) {
-    b.onResolve({ filter: /^@raea\/motion$/ }, () => ({ path: path.join(MOTION, "src/index.tsx") }));
-    b.onResolve({ filter: /^@raea\/motion\/(.+)$/ }, (a) => {
-      const base = path.join(MOTION, "src", a.path.slice("raea/".length));
-      return { path: fs.existsSync(base + ".ts") ? base + ".ts" : base + ".tsx" };
-    });
-    b.onResolve({ filter: /^react(-dom)?(\/.*)?$/ }, (a) => ({ path: require.resolve(a.path, { paths: [MOTION] }) }));
+    b.onResolve({ filter: /^react(-dom)?(\/.*)?$/ }, (a) => ({ path: require.resolve(a.path, { paths: [SDK] }) }));
   },
 };
 

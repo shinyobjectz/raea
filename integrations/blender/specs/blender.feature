@@ -79,7 +79,7 @@ Feature: Blender as a measured workshop step: an asset passes through it on its 
     Scenario: BL20. A workbench corner uses a solid baked in Blender, a CC0 model converted and decimated, a Tripo
       model split into parts and a model rigged in Blender and posed in raea; every step re-runs from scratch
     @done
-    Scenario: BL21. Its review sheets are judged by Kimi and clef every round until Kimi passes or 8 rounds stall (11-07: 8 rounds, stalled; best Kimi round 4)
+    Scenario: BL21. Its review sheets are read by Kimi and clef every round until Kimi passes or 8 rounds stall (11-07: 8 rounds, stalled; best Kimi round 4)
 
   Rule: Blender's API from TypeScript (raea/blender, integrations/blender/sdk)
     Shane, 2026-11-10: "include natively a blender api package ... solid scripting parity to the official blender python

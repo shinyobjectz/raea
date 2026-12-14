@@ -336,7 +336,7 @@ export interface Playtest<S, O = unknown> {
   progress?: (state: S, frame: number) => number;
   /** "won" when the goal is reached, "lost" on game over, null while play goes on */
   outcome?: (state: S, frame: number) => "won" | "lost" | null;
-  /** named moments as useGameEvents takes them (a death, a coin): counted, placed and rendered for the judge */
+  /** named moments as useGameEvents takes them (a death, a coin): counted, placed and rendered for the playtest's checks */
   events?: Record<string, (before: S, after: S) => boolean>;
   /** every state machine in the state, by entity name (`{ player: player.watch(s.player), flow: flow.watch(s) }`): the
    *  trace records each one's state and transitions, and the machine checks (coverage, softlocks, unreachable states,

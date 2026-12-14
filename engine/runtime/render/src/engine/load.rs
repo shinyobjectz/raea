@@ -118,7 +118,7 @@ impl Engine {
                 #[cfg(feature = "native")]
                 "clip" => {
                     if raea_runtime_view::masks::mask_of(vals).is_some() {
-                        return Err(format!("clip {}: a mask needs the composite (kgpu) path, and this render draws clips as UI images", t.id));
+                        return Err(format!("clip {}: a mask needs the composite (k) path, and this render draws clips as UI images", t.id));
                     }
                     let image = world.resource_mut::<Assets<Image>>().add(Image::new_fill(
                         bevy::render::render_resource::Extent3d { width: 1, height: 1, depth_or_array_layers: 1 },

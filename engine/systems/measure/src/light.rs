@@ -334,7 +334,7 @@ fn exposure(its: &[Item]) -> f32 {
 }
 
 /// The frame as a camera's matrix meter reads it: the light on what each of a grid of rays across the picture meets,
-/// averaged in stops (the geometric mean), so a cut is judged on the whole picture, not on two different subjects.
+/// averaged in stops (the geometric mean), so a cut is measured on the whole picture, not on two different subjects.
 fn matrix(its: &[Item], parts: &[&Part], aspect: f32) -> Option<f32> {
     let cam = its.iter().find(|i| i.kind == "camera")?;
     let p = |k: &str, d: [f64; 3]| {
@@ -388,7 +388,7 @@ pub fn meter(its: &[Item], part: Option<&str>, aspect: f32) -> Result<Value, Str
         "ev100": {"metered": metered, "set": set, "over": metered - set},
         // the subject's brightness on screen, in stops: its light over the camera's exposure
         "screen": total.max(1e-6).log2() - set,
-        // the whole picture's, as a matrix meter reads it (what a cut is judged on)
+        // the whole picture's, as a matrix meter reads it (what a cut is measured on)
         "frame": frame.map(|f| json!({"lux": f, "screen": f.log2() - set, "over": (f * 100.0 / C).log2() - set})),
         "lights": got.iter().map(|g| json!({
             "name": g.name, "kind": g.kind, "lux": g.lux, "share": if total > 0.0 { g.lux / total } else { 0.0 },
@@ -436,7 +436,7 @@ pub fn cuts(shots: &[(String, Vec<(i64, Value)>)]) -> Vec<Value> {
     let mut cuts = Vec::new();
     for w in shots.windows(2) {
         let (a, b) = (&w[0].1.last().unwrap().1, &w[1].1[0].1);
-        // judged on the whole picture (the matrix meter), the subject's when a picture meets nothing
+        // measured on the whole picture (the matrix meter), the subject's when a picture meets nothing
         let screen = |m: &Value| m["frame"]["screen"].as_f64().or_else(|| m["screen"].as_f64()).unwrap_or(0.0);
         let stops = screen(b) - screen(a);
         let mired = match (a["kelvin"].as_f64(), b["kelvin"].as_f64()) {

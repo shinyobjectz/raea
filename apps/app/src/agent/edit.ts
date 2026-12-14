@@ -122,7 +122,7 @@ export async function handEdit<T extends WatchItem | ListenItem>(d: TasteDeps, i
     media: [{ ...(item.media.find((m) => m.kind === "video") ?? item.media[0]), path: out.media }],
   }
   d.addItem(next)
-  // a film is critiqued again; a game's play is judged by its own events on the strip
+  // a film is critiqued again; a game's play is checked by its own events on the strip
   if (item.type === "watch" && !item.input) void critiqueItem(d, next as WatchItem).catch((e: Error) => console.warn("the edit's critique didn't run:", e.message))
   // a hand edit is a correction: the taste loop reads it against the person's earlier ones
   void correct(d, item, { by: "edit", said: editSaid(edit, edit.fps) }).catch((e: Error) => console.warn("the taste loop didn't run:", e.message))

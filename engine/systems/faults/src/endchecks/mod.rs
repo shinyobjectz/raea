@@ -4,7 +4,7 @@
 //! frames' parts for its checks. raea-runtime-export hands each frame in as it's drawn, and a still's at its end.
 //! With them, each part held to its planned detail (raea_sys_faults::lod_plan; RAEA_LOD_CHECK=0 skips it): its own `lod`, else
 //! its name's on the plan above the composition (its plan.rs: `lod` on the brief's make objects, MK22). And the scene
-//! lint's other faults judged as this render shows them (faults.rs, raea_sys_faults::notice; RAEA_FAULTS_CHECK=0 skips it).
+//! lint's other faults weighed as this render shows them (faults.rs, raea_sys_faults::notice; RAEA_FAULTS_CHECK=0 skips it).
 
 mod faults;
 
@@ -67,9 +67,9 @@ impl EndChecks {
         closer.iter().for_each(|f| eprintln!("raea: {}", f.line()));
         raea_core_facts::finding::said(&closer);
         found.extend(closer);
-        // the lint's other faults (floating, sunk, lifted, fighting faces), judged as this render shows them
+        // the lint's other faults (floating, sunk, lifted, fighting faces), weighed as this render shows them
         found.extend(self.faults.map_or_else(Vec::new, |f| f.told(crate::stage::BY)));
-        mark("end checks: judged faults");
+        mark("end checks: weighed faults");
         // the clipping check's solids, kept for the process, aren't needed again by a render
         crate::contact::forget();
         mark("end checks: done, their solids let go");

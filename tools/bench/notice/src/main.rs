@@ -1,5 +1,5 @@
 //! The notice bench (docs/notice.feature): what raea check's scene.faults and scene.motion rules learn from, fitted and
-//! measured by hand. The rules judge every run, keep what was fixed and the verdicts given by key (`raea check EDIT.tsx
+//! measured by hand. The rules check every run, keep what was fixed and the verdicts given by key (`raea check EDIT.tsx
 //! --only scene.faults --real KEY`); here a shot's findings are all listed with their keys, likely faults or not, the
 //! viewer model and the motion critic are fitted to every verdict kept, each is measured on faults of known size planted
 //! in a scene or a clip, and clips with no composition are checked and given verdicts.
@@ -26,7 +26,7 @@ const USAGE: &str = "notice faults EDIT.tsx [--composition ID] [--frames N] [--s
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let got = match args.first().map(String::as_str) {
-        Some("faults") => judge(&args),
+        Some("faults") => faults_seen(&args),
         Some("clip") => clips(&args),
         Some("train") => train(args.get(1).map(String::as_str)),
         _ => Err(USAGE.into()),
@@ -50,26 +50,26 @@ fn shot(args: &[String]) -> R<Shot> {
     Shot::read(&tsx, &flag(args, "--composition").unwrap_or_default(), None)?.ok_or_else(|| format!("{edit} has no 3D"))
 }
 
-/// `notice faults`: the frame's findings judged, every one shown with its key, likely fault or not, nothing kept; or
-/// with --seed N, faults of known size planted and judged (seed.rs).
-fn judge(args: &[String]) -> R<(String, usize)> {
+/// `notice faults`: the frame's findings weighed, every one shown with its key, likely fault or not, nothing kept; or
+/// with --seed N, faults of known size planted and weighed (seed.rs).
+fn faults_seen(args: &[String]) -> R<(String, usize)> {
     let s = shot(args)?;
     let (frame, _) = raea_app_scene::span(args)?;
-    let j = faults::judged(&s, frame)?;
+    let j = faults::noticed(&s, frame)?;
     if let Some(n) = flag(args, "--seed") {
         let n = n.parse::<usize>().map_err(|_| "--seed takes how many faults to plant")?;
         return Ok((seed::run(&j.now, &j.next, &j.views, &j.found, s.w, s.h, &j.model, n), 0));
     }
-    let likely = j.judged.iter().filter(|x| x.p >= FAULT).count();
-    let hidden = j.judged.iter().filter(|x| x.seen.shown == 0).count();
+    let likely = j.noticed.iter().filter(|x| x.p >= FAULT).count();
+    let hidden = j.noticed.iter().filter(|x| x.seen.shown == 0).count();
     if args.iter().any(|a| a == "--json") {
-        let rows: Vec<Value> = j.judged.iter().map(|x| json!({"key": x.fault.key, "check": x.fault.check, "part": x.fault.part, "into": x.fault.into, "p": (x.p * 1e3).round() / 1e3, "fault": x.p >= FAULT,
+        let rows: Vec<Value> = j.noticed.iter().map(|x| json!({"key": x.fault.key, "check": x.fault.check, "part": x.fault.part, "into": x.fault.into, "p": (x.p * 1e3).round() / 1e3, "fault": x.p >= FAULT,
             "seen": {"frames": x.seen.frames, "shown": x.seen.shown, "px": (x.seen.px * 10.0).round() / 10.0, "near": (x.seen.near * 1e3).round() / 1e3}, "says": x.fault.says})).collect();
         return Ok((serde_json::to_string_pretty(&json!({"frame": frame, "model": j.model.from, "labels": j.model.labels, "findings": rows, "faults": likely, "hidden": hidden})).unwrap_or_default(), likely));
     }
-    let shown: Vec<_> = j.judged.iter().filter(|x| x.seen.shown > 0 || x.p >= FAULT).collect();
+    let shown: Vec<_> = j.noticed.iter().filter(|x| x.seen.shown > 0 || x.p >= FAULT).collect();
     let mut out: Vec<String> = shown.iter().map(|x| format!("{:.2} {} {}  (seen on {}/{} frames, {:.1} px, {:.2} m off)  key: {}", x.p, if x.p >= FAULT { "FAULT" } else { "maybe" }, x.fault.says, x.seen.shown, x.seen.frames, x.seen.px, x.seen.near, x.fault.key)).collect();
-    out.push(format!("frame {frame}: {} findings, {likely} likely faults, {} seen but likely fine, {hidden} no camera sees; judged by {} ({} labels)", j.judged.len(), shown.len() - likely, j.model.from, j.model.labels));
+    out.push(format!("frame {frame}: {} findings, {likely} likely faults, {} seen but likely fine, {hidden} no camera sees; weighed by {} ({} labels)", j.noticed.len(), shown.len() - likely, j.model.from, j.model.labels));
     Ok((out.join("\n"), likely))
 }
 
@@ -117,7 +117,7 @@ fn clips(args: &[String]) -> R<(String, usize)> {
     let store = motion::verdicts_path();
     let mut verdicts = raea_sys_faults::motion::verdicts::Verdicts::load(&store);
     let (cpath, epath) = critic::paths(&store);
-    let judge = critic::Critic::load(&cpath);
+    let model = critic::Critic::load(&cpath);
     let (mut text, mut out, mut examples, mut faults, mut kept, mut held) = (String::new(), Vec::new(), Vec::new(), 0, 0usize, 0usize);
     for file in &files {
         let clip = clip_of(file)?;
@@ -126,7 +126,7 @@ fn clips(args: &[String]) -> R<(String, usize)> {
             return Err(format!("{file}: no finding has the key {k} (each line ends with its key)"));
         }
         kept += motion::give(&all, &given, &mut verdicts, &mut examples).len();
-        let found = motion::standing(&all, &verdicts, &judge);
+        let found = motion::standing(&all, &verdicts, &model);
         held += all.len() - found.len();
         faults += found.len();
         let name = std::path::Path::new(file).file_stem().map_or(file.to_string(), |s| s.to_string_lossy().into());
@@ -206,14 +206,14 @@ fn train(root: Option<&str>) -> R<(String, usize)> {
     std::fs::create_dir_all(p.parent().unwrap_or(std::path::Path::new("."))).map_err(|e| e.to_string())?;
     std::fs::write(&p, serde_json::to_string_pretty(&m.to_json()).unwrap_or_default()).map_err(|e| format!("{}: {e}", p.display()))?;
     let real = ex.iter().filter(|e| e.2 >= 0.5).count();
-    // held out: each finding (one finding judged on two shots shares its words) fitted without, then asked
+    // held out: each finding (one finding weighed on two shots shares its words) fitted without, then asked
     let (held, finds) = held_out(&ex.iter().map(|e| (e.1.clone(), e.0.clone(), e.1.clone(), e.2)).collect::<Vec<_>>());
     // and a shot at a time (each project's own shot names, so a shot is a project's view): a scene it has never seen
     let by_shot: Vec<_> = files.iter().enumerate().flat_map(|(n, f)| labels::shots(f).into_iter().map(move |(s, x, t, y)| (format!("{n}/{s}"), x, t, y))).collect();
     let (unseen, names) = held_out(&by_shot);
     Ok((
         format!(
-            "{} verdicts on {finds} findings from {} projects ({real} real, {} fine): the prior agreed with {before}, the fitted judge with {right}, with {held} each fitted without its own finding (held out), and with {unseen} each fitted without its whole shot ({names} shots, a scene it hasn't seen); kept in {}\n{}",
+            "{} verdicts on {finds} findings from {} projects ({real} real, {} fine): the prior agreed with {before}, the fitted model with {right}, with {held} each fitted without its own finding (held out), and with {unseen} each fitted without its whole shot ({names} shots, a scene it hasn't seen); kept in {}\n{}",
             ex.len(),
             files.len(),
             ex.len() - real,
@@ -224,7 +224,7 @@ fn train(root: Option<&str>) -> R<(String, usize)> {
     ))
 }
 
-/// Verdicts a judge gets right fitted without their own group (a finding's words, a shot): each group left out in
+/// Verdicts a model gets right fitted without their own group (a finding's words, a shot): each group left out in
 /// turn, fitted on the rest, then asked. With how many groups there were.
 fn held_out<K: Ord>(rows: &[(K, Vec<f32>, Vec<String>, f32)]) -> (usize, usize) {
     let mut groups: Vec<&K> = rows.iter().map(|r| &r.0).collect();

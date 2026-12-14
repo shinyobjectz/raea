@@ -19,7 +19,7 @@ const mark = (w) => (wsLogo(w.id) ? `<img class="ad-mark" src="${wsLogo(w.id)}" 
 
 async function load() {
   try { data = await api("/v1/admin/overview") } catch (e) { data = { error: e.message } }
-  // runs whose eval failed a check (run-eval.ts): what each run left, judged at its end
+  // runs whose eval failed a check (run-eval.ts): what each run left, audited at its end
   if (data && !data.error) data.evals = (await api("/v1/admin/evals?days=14").catch(() => null))?.data ?? null
   render()
   // each client's logo, then drawn again with them

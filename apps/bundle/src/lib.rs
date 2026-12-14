@@ -90,7 +90,7 @@ pub fn bundle_with(entry: &Path, o: Options) -> Result<Bundle, String> {
         format: Some(OutputFormat::Iife),
         platform: Some(Platform::Browser),
         define: Some([("process.env.NODE_ENV".to_string(), "\"production\"".to_string())].into_iter().chain(o.defines.iter().cloned()).collect()),
-        // no `//#region <path>` before each module: its path names the work folder (raea-motion-b<pid>), so every
+        // no `//#region <path>` before each module: its path names the work folder (raea-cli-b<pid>-<n>), so every
         // process's bundle differed and the incremental bake saw every function change (lightspeed T3)
         experimental: Some(ExperimentalOptions { attach_debug_info: Some(AttachDebugInfo::None), ..Default::default() }),
         minify: o.minify.then_some(rolldown_common::RawMinifyOptions::Bool(true)),

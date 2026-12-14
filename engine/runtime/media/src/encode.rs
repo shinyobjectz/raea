@@ -26,7 +26,7 @@ pub(crate) fn even(x: f64) -> u32 {
 
 /// One stretch after another into OUT.mp4 at the first's frame rate and size (or `height`, never upscaled), with sound.
 pub fn encode(srcs: &[(PathBuf, Option<f64>, Option<f64>)], height: Option<u32>, out: &Path, kbps: Option<u32>) -> R<Value> {
-    // a smaller copy is for looking at (a judge, a phone preview): fewer bits a pixel than a full-size one (VideoToolbox
+    // a smaller copy is for looking at (a reviewer, a phone preview): fewer bits a pixel than a full-size one (VideoToolbox
     // at 0.05 lost 0.03 SSIM to x264 -crf 28 on take04; 0.08 matches it)
     let bits = if height.is_some() { 0.08 } else { 0.1 };
     let be = backend()?;

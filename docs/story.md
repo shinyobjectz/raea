@@ -256,8 +256,8 @@ New lenses are plain modules, so a person or an agent can add one ("my agency's 
    - axes such as clear stakes, surprise that's earned, a crisis that's a real choice, and an ending that pays the
      premise;
    - each axis starts from its words (zero-shot) and trains from pairs: LitBench's result is that Bradley-Terry heads
-     trained on preference pairs beat every zero-shot LLM judge (78% against 73% agreement with people);
-   - an LLM judge is a checker on top, never the score (as with Clef-Omni).
+     trained on preference pairs beat every zero-shot model asked for a score (78% against 73% agreement with people);
+   - a model asked for its opinion is a check on top, never the score (as with Clef-Omni).
 4. **Measures of the made piece**:
    - the finished film's words (measure_film's transcript) and pictures are scored back onto the story's beats: did
      the turn happen at its time, did the reveal land;
@@ -273,14 +273,14 @@ New lenses are plain modules, so a person or an agent can add one ("my agency's 
 | structure as data | Dramatica's storyform (1990s, closed); narrative planners (Sabre, AIIDE 2021) | typed TypeScript an agent writes; tsc and exact checks |
 | LLM story writing | plan, then write: Dramatron (2022), Re3/DOC (2022-23), Agents' Room (2024) | same split, but the plan is a checked program |
 | consistency | FlawedFictions (2025): plot holes beat nearly every model on longer stories; ConStory-Bench (2026): consistency bugs in long generation | the knowledge model catches the commonest kind by construction, before any words exist |
-| judging quality | LitBench (2025, EACL 2026): reward models trained on pairs reach 78% agreement and beat zero-shot judges | text heads trained on our own pairs (launch outcomes, Shane's notes), not built |
+| scoring quality | LitBench (2025, EACL 2026): reward models trained on pairs reach 78% agreement and beat zero-shot scoring models | text heads trained on our own pairs (launch outcomes, Shane's notes), not built |
 | measuring arcs | Boyd et al. (2020) narrative arc; Reagan et al. (2016) emotional arcs | computed on the finished piece and laid against the planned beats |
 
 What's new is the combination: one typed story model, read through many frameworks at once, used as the editor of a
 draft, and tested from the type checker through to the finished frames. Nobody ships that, as far
 as I found. Each part is proven somewhere; the risk is in their joins, not in any one part.
 
-What it won't do: no lens and no judge makes a story good. They catch what's broken and rank options. The person still
+What it won't do: no lens and no ranking makes a story good. They catch what's broken and rank options. The person still
 chooses (Shane's notes are the training data that matter most).
 
 ## The launch corpus: the first data
@@ -329,7 +329,7 @@ Within an account, the audience is the same, so distribution is held as far as t
 
 `sdk/story/bench/` holds three benches: `edges.ts` (29 odd and broken stories, each with what should happen), `fuzz.ts`
 (valid stories with one field made the wrong type, run through every reader) and `ab.ts` with `ab-report.ts` (the
-same prompts written five ways, judged blind). Run data is in `~/.vd/story/ab/run1` to `run3`; run3 is the complete
+same prompts written five ways, ranked blind). Run data is in `~/.vd/story/ab/run1` to `run3`; run3 is the complete
 one; the three runs and their smoke tests cost about $14.70 together.
 
 ### What the edges and the fuzzer found, and what changed
@@ -369,7 +369,7 @@ brands), two samples each, one writer (Claude Sonnet 5.5) for every arm:
 - **E, story data, then a screenwriter**: B's checked story handed to the writer as story lines, to write the beat
   script from.
 
-Every arm ends as the same numbered beat script. Two judges of other families (GPT-5.4, Gemini 3.1 Pro) ranked all five
+Every arm ends as the same numbered beat script. Two rankers of other families (GPT-5.4, Gemini 3.1 Pro) ranked all five
 for each prompt, letters shuffled, and scored each 1 to 10 on cause, setups, clarity, the brief, feeling and overall.
 
 | arm | mean rank (of 5) | ranked first | overall | over plain |
@@ -387,7 +387,7 @@ the kishotenketsu, the quest and the tragedy. Their cost was alike ($0.12 a stor
 **What it means.** raea/story makes a script better as the editor of a draft, not as the language it's drafted in.
 Written straight into the data, a story passes its checks (13 of 16 by the last round) and reads worst: fewer, more
 abstract beats, a narrator saying what the screen should show ("You want to go. The tent is what stops you."), causes
-that hold in the data and don't show on screen. The judges scored B's cause and setups lower than plain's (6.4 against
+that hold in the data and don't show on screen. The rankers scored B's cause and setups lower than plain's (6.4 against
 7.2), although its data has every cause. Handing that story to a screenwriter (E) recovers most of the loss but not
 all of it. Read back from a draft instead, the checks name holes by beat (on one tent launch: four events with no cause
 the viewer saw, four beats that only follow the one before, the hero's arc never settled, the brand never in the
@@ -397,7 +397,7 @@ So the way to use it, for a person or an agent: **write the script, read it back
 and keep the story file for what the checks hold from then on** (the composition's beats, `raea check`, the cuts). The
 data is the checker's language, and the script is the viewer's.
 
-**How far to trust it.** 16 prompt samples and two LLM judges, who agreed on the best of five 9 times in 16; one writer
+**How far to trust it.** 16 prompt samples and two model rankers, who agreed on the best of five 9 times in 16; one writer
 model; the extraction is noisy (a B story that passed its own checks still reads back with 1.3 findings a beat, about
 the level of every arm), so it's a guide to the rewrite, not a score. D's own extraction score is the lowest (1.44 a
 beat) partly because it was fixed against the same kind of reading. The edits that won are the ones a human editor

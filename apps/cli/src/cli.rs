@@ -169,7 +169,7 @@ pub fn run(args: &[String]) -> R<String> {
     if args.len() == 1 && matches!(args[0].as_str(), "--version" | "-V") {
         return Ok(skill::version());
     }
-    // a model's opinion (`ask`, `judge`, `goal seen|judge|gates`, check's taste and quick flags) is no check: refused with
+    // a model's opinion (`ask`, its sibling verbs under goal and make, check's taste and quick flags) is no check: refused with
     // where its part went (docs/check.feature), before the flags are read, so the reason is gone() and not a stray flag
     if let Some(why) = gone(args) { return Err(why); }
     // an argument the verb doesn't take is refused with its usage, never dropped (zsh's "--frame 20", one word, rendered

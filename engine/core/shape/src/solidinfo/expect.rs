@@ -1,5 +1,5 @@
 //! An expect file: predictions about the solid made before it is measured, each checked (`expect.<key>` findings, an
-//! error when wrong). The file's ranges are the author's own guesses, so they are no target for a judge. Mutants: the
+//! error when wrong). The file's ranges are the author's own guesses, so they are no target for a check. Mutants: the
 //! whole's box and its convex hull, each checked against the same predictions; a mutant the predictions can't tell
 //! from the object "survives", which says the predictions are too loose to mean anything.
 

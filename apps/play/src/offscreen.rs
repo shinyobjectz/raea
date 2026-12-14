@@ -124,7 +124,7 @@ pub(crate) fn offscreen(mut run: Run, json: Option<String>, flat_out: bool, snap
     let to_end = std::env::args().skip_while(|a| a != "--seconds").nth(1).as_deref() == Some("end");
     let seconds = if to_end { live.frames as f64 / fps.max(1.0) } else { run.seconds.unwrap_or(10.0) };
     // the per-frame lists sized for the whole run and their pages touched now: grown as it went, they were the
-    // harness's own memory growing in the RSS it judges (36,000 frames x 7 lists x 8 bytes in a 5-minute run at 120 fps)
+    // harness's own memory growing in the RSS it measures (36,000 frames x 7 lists x 8 bytes in a 5-minute run at 120 fps)
     let cap = (seconds * fps.max(1.0) * 1.05) as usize + 64;
     for v in [&mut run.work, &mut run.gaps, &mut run.steps, &mut run.presents, &mut run.js, &mut run.apply, &mut run.bytes] {
         v.resize(cap, 0.0);

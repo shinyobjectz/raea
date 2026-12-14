@@ -7,7 +7,7 @@ Memory notes, prompts and other docs point here instead of restating it. `tools/
 |---|---|
 | `map.md` | the layers, who owns each, the services and what builds them; the procedure below |
 | `facts.tsv` | each fact about a source file, the one module that makes it, and who reads it |
-| `glossary.tsv` | one name per concept, and the names it retired |
+| `glossary.tsv` | the concepts and the word for each, for people to read; `tools/legacy-names.tsv` is the patterns the legacy-names gate refuses, each the enforcement of a glossary decision, with what to say instead |
 | `broken.tsv` | what is broken now and what was fixed: each row's probe exits 0 when the defect is gone |
 | `census.scopes` | the folders the census counts on their own (an imported app), so neither side pays for the other; the census itself is below |
 
@@ -47,7 +47,7 @@ A source file is read for its facts once, at the index. Every later layer reads 
 | prep | fetches a project's proxies and fact records into `footage/` | raea-platform `harness/prep.ts` | the index | transcribe, find faces or compute places |
 | cut | the agent writes `edit.tsx` over the clips `raea cut` times (`take()` and `<Clip>` once the index holds places) | raea `apps/cli`, `sdk/video` | `footage/` facts | re-derive a fact the index has |
 | render | steps the edit, draws it, writes the manifest (`render.json`) and runs the check once | raea engine; box and farm from one image of one commit | the edit | run a check of its own |
-| check | arithmetic over manifest x facts; measures on the render only what exists only there | raea `sdk/goal` (`raea check`), findings as JSON | manifest, facts, the render | ask a model to judge; be parsed as English |
+| check | arithmetic over manifest x facts; measures on the render only what exists only there | raea `sdk/goal` (`raea check`), findings as JSON | manifest, facts, the render | ask a model's opinion; be parsed as English |
 | deliver | review links, approvals, exports | raea-platform; raea `integrations/layers/crates/export` | the render, the check | sign an export (Content Credentials are out until Adobe approves raea's signing) |
 
 What only a render has, and so stays a render measure: loudness and true peak of the mix, freezes, flashing,

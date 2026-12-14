@@ -68,7 +68,7 @@ describe("an ask's canvas", () => {
     expect(askView([frames(4)])).toBe("canvas")
   })
 
-  it("opens as the page when what there is to judge is heard or read, however many", () => {
+  it("opens as the page when what there is to decide on is heard or read, however many", () => {
     const takes = { key: "voice", ask: "Which voice?", guess: "a", options: ["a", "b", "c", "d"], previews: Object.fromEntries(["a", "b", "c", "d"].map((n) => [n, { kind: "sound" as const, name: n, media: `${n}.m4a` }])) }
     expect(askView([takes])).toBe("page")
     // pictures among them: they compare side by side, on the canvas

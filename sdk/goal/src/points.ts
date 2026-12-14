@@ -1,5 +1,5 @@
 // `raea check TAKE IN-OUT ...` and `raea check TAKE ... -o NAME.points.json` (run.ts hands them here): where a clip of a
-// take may start and end, judged by the render check's own rule for a cut's edit points (sound.ts editPoints),
+// take may start and end, checked by the render check's own rule for a cut's edit points (sound.ts editPoints),
 // before anything is rendered.
 import { existsSync, mkdirSync, writeFileSync } from "node:fs"
 import path from "node:path"
@@ -20,7 +20,7 @@ export const SPAN = /^\d+(\.\d+)?-\d+(\.\d+)?$/
 
 /** `raea check TAKE IN-OUT [IN-OUT...]
 raea check TAKE [TAKE...] -o NAME.points.json`: whether a clip of TAKE from IN to OUT (seconds in TAKE) starts and
- *  ends between words, judged as the render check's sound pack judges a cut's clips, before anything is rendered. 12-07:
+ *  ends between words, checked as the render check's sound pack checks a cut's clips, before anything is rendered. 12-07:
  *  round 46's client D agent moved four cut words to new cut words over three render passes of about 4 minutes each,
  *  learning whether each new point was clean only from the next render. Exit 1 when a point cuts a word. */
 export async function pointsMain(a: string[]): Promise<number> {
@@ -41,7 +41,7 @@ export async function pointsMain(a: string[]): Promise<number> {
   let bad = 0
   let gaps: Gaps | undefined
   for (const [tin, tout] of spans) {
-    const { found, cuts } = judged(abs, tin, tout, words, media.levels(abs, tin - 0.5, tout + 0.5))
+    const { found, cuts } = clipCheck(abs, tin, tout, words, media.levels(abs, tin - 0.5, tout + 0.5))
     bad += found.filter((x) => x.level === "error").length
     console.log(`${cuts ? "CUTS A WORD" : "CLEAN"}  ${path.basename(take)} ${tin.toFixed(2)}-${tout.toFixed(2)} s`)
     for (const x of found) console.log(`  ${x.level === "error" ? "ERROR" : "WARN "} ${x.says.replace(/^the (start|end) of the clip at [0-9.]+ s \(/, "the $1 (").replace(/^the (start|end) \(([^)]*)\)/, "the $1 at $2")}`)
@@ -54,20 +54,20 @@ export async function pointsMain(a: string[]): Promise<number> {
 type Gaps = { in: number[][]; out: number[][] }
 const FPS = 1000
 
-/** a clip of a take from `tin` to `tout` (its seconds) as `raea check TAKE IN-OUT` judges it: what the render check's
+/** a clip of a take from `tin` to `tout` (its seconds) as `raea check TAKE IN-OUT` checks it: what the render check's
  *  rule finds, and which of its edges cut a word (null: none) */
-export function judged(src: string, tin: number, tout: number, words: media.Word[], l: media.Levels) {
+export function clipCheck(src: string, tin: number, tout: number, words: media.Word[], l: media.Levels) {
   const found = editPoints({ src, from: 0, to: Math.round((tout - tin) * FPS), at: tin }, FPS, words, l)
   const errors = found.filter((x) => x.level === "error")
   return { found, cuts: errors.length ? { start: errors.some((x) => x.at === 0), end: errors.some((x) => x.at !== 0) } : null }
 }
 
-/** Clips of a take ([from, to], its seconds) each held to `judged`: "clean" as given; "moved" to the span `raea check
+/** Clips of a take ([from, to], its seconds) each held to `clipCheck`: "clean" as given; "moved" to the span `raea check
  *  TAKE IN-OUT` would say to use; "cut" when that has none, or its span fails too. `raea cut` writes what this gives,
  *  so `raea check` passes its clips (12-13: it called 4 of 5 cut words on each of two street takes on a box). */
 export function checked(clips: { from: number; to: number }[], src: string, words: media.Word[], l: media.Levels): [number, number, "clean" | "moved" | "cut"][] {
   let gaps: Gaps | undefined
-  const cuts = (a: number, b: number) => (l.db.length ? judged(src, a, b, words, slice(l, a - 0.5, b + 0.5)).cuts : null)
+  const cuts = (a: number, b: number) => (l.db.length ? clipCheck(src, a, b, words, slice(l, a - 0.5, b + 0.5)).cuts : null)
   return clips.map((p) => {
     const bad = cuts(p.from, p.to)
     const use = bad && snapped(p.from, p.to, bad, (gaps ??= gapsOf(src, words, l)))
@@ -108,8 +108,8 @@ export async function gapsMain(a: string[]): Promise<number> {
 
 const VIDEO = /\.(mp4|mov|m4v|webm|mkv|wav|mp3|m4a)$/i
 
-/** one take's places to start and end a clip (gapsMain): each point no word holds, judged as the render check
- *  judges a clip's in (the 3 s after it) and its out (the 3 s before it), with the level read around it as it reads it */
+/** one take's places to start and end a clip (gapsMain): each point no word holds, checked as the render check
+ *  checks a clip's in (the 3 s after it) and its out (the 3 s before it), with the level read around it as it reads it */
 export const takeGaps = async (abs: string): Promise<Gaps> => gapsOf(abs, await media.takeWords(abs), media.levels(abs))
 /** takeGaps on the take's words and its level, read already */
 export function gapsOf(abs: string, given: media.Word[], L: media.Levels, step = 0.02): Gaps {

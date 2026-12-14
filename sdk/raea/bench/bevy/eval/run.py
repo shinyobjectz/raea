@@ -118,7 +118,7 @@ def luma_range(png):
     return int(hi.group(1)) - int(lo.group(1)) if hi and lo else 0
 
 
-def judge(cond, brief, k, answer):
+def score_answer(cond, brief, k, answer):
     d = OUT / f"{cond}-{brief[0]}-{k}"
     (d / "media").mkdir(parents=True, exist_ok=True)
     (d / "media/model.glb").write_bytes((ROOT / "sdk/raea/bench/bevy/model/media/spinner.glb").read_bytes())
@@ -166,7 +166,7 @@ def main():
     results = []
     for c, b, k in jobs:  # renders one at a time (the GPU)
         answer, usage = answers[(c, b[0], k)]
-        r = judge(c, b, k, answer)
+        r = score_answer(c, b, k, answer)
         r.update(tokens_in=usage["in"], tokens_out=usage["out"], reads=usage["reads"], error=usage.get("error"))
         results.append(r)
         print(f"{c:6} {b[0]:9} {k}  {'OK ' if r['ok'] else 'no '} {r.get('why', '')}", file=sys.stderr)

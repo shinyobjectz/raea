@@ -86,7 +86,7 @@ import { localCloudRoutes } from "./local-cloud/serve.ts"
 //
 // POST /host/context {project, brief} answers with `raea context` (RAEA_BIN names the binary); POST /host/note {op:
 // "classify" | "answer", …} maps a note to its verb and has the item's agent answer it (notes.ts). POST /host/critique {project, brief, title, media} measures,
-// judges and writes up a render (critique.ts), or with {game, controls} plays a game live and measures it
+// measures a render with raea check (critique.ts), or with {game, controls} plays a game live and measures it
 // (playcheck.ts); POST /host/make {op: "render" | "revise" | "edit" | "draft" | "write" | "discard" | "proxy", …} renders a composition into
 // public/media/renders, revises it from a critique (make.ts) or writes a hand edit back into it (edit.ts); POST
 // /host/peaks {media, fps} gives the sound's loudness a frame for the timeline; POST /host/play {op: "record" |

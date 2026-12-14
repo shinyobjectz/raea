@@ -403,7 +403,7 @@ export interface PlayCritiqueIn {
 }
 
 /** Play and measure: the game's findings (failures first) and a note, in the video critique's shape. Measured only:
- *  no model judges the play (raea docs/check.feature, 12-04). */
+ *  no model weighs the play (raea docs/check.feature, 12-04). */
 export async function critiquePlay(c: PlayCritiqueIn) {
   const tsx = resolve(c.tsx)
   const keys = keysOf(c.controls, readFileSync(tsx, "utf8"))

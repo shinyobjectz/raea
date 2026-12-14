@@ -1,5 +1,5 @@
 @spec
-Feature: Notice: a 3D scene's faults judged as a viewer of the shot would see them, by a small model that learns
+Feature: Notice: a 3D scene's faults weighed as a viewer of the shot would see them, by a small model that learns
   Shane, 2026-11-27: "we often have props that clip into things or walls ... everything always clips, and then a vision
   model just never picks it up because it doesn't know the context." He asked whether a model could read a scene from
   its own 3D (its parts, their names, their geometry) and say what's wrong semantically (a cup not on its surface, a
@@ -17,18 +17,18 @@ Feature: Notice: a 3D scene's faults judged as a viewer of the shot would see th
   the ceiling slab, the carpet's edge under the walls), beside real ones (socks 3.4 mm over the carpet, a sun hat 4 mm
   over the table). A list where most errors don't matter gets skimmed, and the clip that shows goes with the rest.
   Every exception so far was a hand-set constant (SEATED, CARCASS, ENCLOSED, INSIDE ...), one per scene's new noise.
-  So what was missing was judgment, not detection: is it seen, is it large enough on screen to read, and is it meant.
+  So what was missing was a viewer's eye, not detection: is it seen, is it large enough on screen to read, and is it meant.
 
   What others do (11-27 survey). No published system finds clipping from pixels: Holodeck, LayoutVLM, Scenethesis,
   PAT3D and phi-Scene all measure collisions, penetration depth and floating distance from geometry, and use a
   vision-language model only for intent, on marked-up renders. VLMs remain weak at physical plausibility, and a CVPR
-  2026 study (the Motion Turing Test) found multimodal LLMs inadequate at judging motion. For motion the
+  2026 study (the Motion Turing Test) found multimodal LLMs inadequate at telling a fault in motion. For motion the
   strongest result is a small learned critic: MotionCritic (ICLR 2025, a 3-layer DSTformer on SMPL joints) agrees with
   people's preferences 85% of the time where jerk, foot contact and penetration heuristics get 54-72%.
 
   The model this file sets:
     1. Geometry finds every candidate (the lint, unchanged: make's gates read it as they did).
-    2. Sight judges each one per shot: every frame's camera, the scene's real triangles in a BVH, whether the fault's
+    2. Sight weighs each one per shot: every frame's camera, the scene's real triangles in a BVH, whether the fault's
        spots are in frame, facing the camera and not behind any part, and how many pixels its gap, depth or patch
        covers (engine/systems/faults/src/notice sight.rs).
     3. A small model says how likely each is to read as a fault: logistic regression over 16 features (kind, seen,
@@ -38,12 +38,12 @@ Feature: Notice: a 3D scene's faults judged as a viewer of the shot would see th
     4. It learns from verdicts kept beside each project: findings marked real or fine, and findings that went away
        because someone moved a part (labels.rs). `notice train` (tools/bench/notice) fits it to every project's verdicts.
 
-  Rule: Judging the lint's findings by sight (built: engine/systems/faults/src/notice, apps/scene faults.rs)
+  Rule: Weighing the lint's findings by sight (built: engine/systems/faults/src/notice, apps/scene faults.rs)
 
     @done
     Scenario: NT1. Every frame's camera asked
       Given `raea check EDIT.tsx --only scene.faults [--composition ID] [--frames N]`
-      Then the composition is stepped without drawing, the lint runs on frame N, and each fault it finds is judged
+      Then the composition is stepped without drawing, the lint runs on frame N, and each fault it finds is weighed
         over up to 48 frames' cameras spread over the shot
       And a finding's spots come from the lint: a z-fight's shared patches (engine/core/scene/src/zfight `spots`, each with the way
         its faces look and its area, the largest 32), a clip's seam, a gap's foot all round the part's base at the
@@ -86,7 +86,7 @@ Feature: Notice: a 3D scene's faults judged as a viewer of the shot would see th
       Given `notice train [FOLDER]` (tools/bench/notice)
       Then every review/faults.labels.jsonl under FOLDER (4 folders deep) is read, the newest verdict on each finding
         winning, and the model fitted: each weight held toward its prior and each word's toward nothing, so a few
-        verdicts nudge it and many move it; it says how many verdicts the prior and the fitted judge agree with
+        verdicts nudge it and many move it; it says how many verdicts the prior and the fitted model agree with
       And the model is kept at raea's models folder notice/faults.json, which every run after loads
         (RAEA_NOTICE_MODEL names another file, for a trial fit kept apart)
       And three maps in the air marked fine and three mugs marked real teach it that an office's map in the air is
@@ -99,9 +99,9 @@ Feature: Notice: a 3D scene's faults judged as a viewer of the shot would see th
     Scenario: NT8. Faults of known size
       Given `notice faults EDIT.tsx --seed N` (tools/bench/notice)
       Then N props that rest as they should are each moved once (sunk 5-40 mm, lifted 2-30 mm, or lifted 8-30 cm into
-        the air), the lint run again and the planted finding judged; it says how many the lint found, and how many the
-        judge calls faults among those plain to see (2 px or more), those seen smaller, and those no camera sees
-      And nothing is written: a planted fault's truth is its size, which the judge already reads
+        the air), the lint run again and the planted finding weighed; it says how many the lint found, and how many the
+        model calls faults among those plain to see (2 px or more), those seen smaller, and those no camera sees
+      And nothing is written: a planted fault's truth is its size, which the model already reads
       And faults are planted only in props a camera of the shot sees (the top of the prop's box in view on some frame):
         on shot-window no resting prop is in view, so it plants none and says so
 
@@ -116,18 +116,18 @@ Feature: Notice: a 3D scene's faults judged as a viewer of the shot would see th
       And a lamp lifted 27 cm against the wall scores 0.88 and a picture 1.2 m up scores 0.12 (tests.rs); verdicts move
         the words further ("mounted:sconce" fine)
 
-    Scenario: NT9. A render judges the lint's other faults at its end (@done 2026-11-27)
+    Scenario: NT9. A render weighs the lint's other faults at its end (@done 2026-11-27)
       Given a render's end checks (engine/systems/faults/src/endchecks), which already follow parts clipping each other through every
         frame with the clipping check's own sight test
       Then the first frame's parts are linted but for clips (raea_sys_faults::contact::lint_but_clips) and each floating, sunk,
-        lifted or doubled-face finding judged through the render's own cameras (up to 48), and only the likely faults
+        lifted or doubled-face finding weighed through the render's own cameras (up to 48), and only the likely faults
         said, as warnings, with the chance and how large they show
       And RAEA_FAULTS_CHECK=0 leaves it out
       Measured: halcyon shot-bed, a 640x360 still of frame 30: the same one fault scene.faults (`raea check --only scene.faults`) says there
         (r106_small_kit's doubled faces, 0.93, 6.3 px). It first added 30.6 s, nearly all the lint's older `touching`
         test (every axis-aligned ray against every nearby triangle); its rays now skip what their line can't meet (the
         part's box, then each side's candidate triangles once), the lint's output the same on the same scene (60 of 60
-        findings, old binary against new), and the render's judged check takes 8.5 s, the lint 7.7 of it
+        findings, old binary against new), and the render's weighed check takes 8.5 s, the lint 7.7 of it
 
     Scenario: NT10. Faults that only show in motion (@done 2026-11-27, raea_sys_faults::motion)
       Given a clip: the skeleton's joints, fps, and each frame's root and turns (and what the hand holds, if anything)
@@ -200,7 +200,7 @@ Feature: Notice: a 3D scene's faults judged as a viewer of the shot would see th
       Measured (11-27): 50 examples on 22 keys, 37 real (29 from the ladder lab's fix, 9 rung thumbs and the knotted
         hand looked at) and 13 fine (the pinky's middle joint bent back 20-25°, both hands): the prior agreed with 37,
         the fitted critic with 49, and with 50 fitted each time without the key asked about. What it learns carries:
-        the pinky's family word holds back small bends on joints never judged (tested). And it over-learns: the fine
+        the pinky's family word holds back small bends on joints never weighed (tested). And it over-learns: the fine
         pinky bends pulled the 34° pinky in frame 1391's knotted hand under 0.5, so a verdict on the finding's own
         key at its size outranks it (tested); the frames weight had learned that long findings were fine only because
         the fine bends ran long, so it waits for far more verdicts
@@ -208,7 +208,7 @@ Feature: Notice: a 3D scene's faults judged as a viewer of the shot would see th
   Results (the first verdicts both ways, 2026-11-27, each from a look at its ringed render): the draped map, chair
     and table feet 12 mm into the carpet, a chair leg over a bag strap, and the AC, curtain rod and sheers mounted on
     their walls are fine; the rail, cut off at its frame's edge, has none. With 9 vision-model rows and 2 fixes: 18,
-    10 real and 8 fine, on 15 findings; the prior agreed with 13, the fitted judge with 17, and with 15 fitted each
+    10 real and 8 fine, on 15 findings; the prior agreed with 13, the fitted model with 17, and with 15 fitted each
     time without the finding asked about (held out; `train` reports it).
     The first fit, on 15 verdicts all real, had raised every weight toward "fault" (one-way verdicts carry no line), so
     verdicts all one way now teach only the words (model.rs, tested) and one already scored 0.9 its way stops teaching.
@@ -216,18 +216,18 @@ Feature: Notice: a 3D scene's faults judged as a viewer of the shot would see th
     Then two more scenes (each call from a look at its render): halcyon's office (officelab office-counter: the desk
     kit's doubled faces real, two brochures in their rack fine) and five-to-a-corner's voxel kit (its 240 m ground plane
     "in the air" over a hidden plinth, fine). 22 verdicts on 18 findings from 2 projects, 11 real and 11 fine: the prior
-    agreed with 16, the fitted judge with 21, and with 19 fitted each time without the finding asked about.
-    Two scenes it couldn't judge: the motel's whole exterior block (motel.tsx block-wide) made no progress in 8 minutes,
+    agreed with 16, the fitted model with 21, and with 19 fitted each time without the finding asked about.
+    Two scenes it couldn't weigh: the motel's whole exterior block (motel.tsx block-wide) made no progress in 8 minutes,
     and a plain render of that view ran past 8 minutes too: the time is the block's own shapes being built
-    (raea_core_shape, sampled), then the lint's rest test, not the judge; anchor-tenant's tvroom throws before its first frame
+    (raea_core_shape, sampled), then the lint's rest test, not the model; anchor-tenant's tvroom throws before its first frame
     Then six of gambit's interiors (drugstore, baker, grocer, butcher, bank, department store), each likely fault ringed
     on its render (`--ask N --dry`) and called from a look: 41 verdicts, 3 real (the grocer's till and coffee mill 30 mm
     over the counter, which show a dark slot under them; the drugstore's scale jammed into the till) and 38 fine (tills
     and cake cases 10 mm up, which read as seated at 3.4 m; a prop's own parts pressed into each other, like a barrel's
     lid, a sign's plate, a desk's top or meat on its tray; hanging lamps "in the air" on their rods; a dress form on its
-    pole). The judge as it stood (22 verdicts, none from gambit) had called nearly all 41 faults, about 2 right: what
+    pole). The model as it stood (22 verdicts, none from gambit) had called nearly all 41 faults, about 2 right: what
     it had learned from a motel didn't carry to a Berlin shop. Refitted on all 63 (14 real, 49 fine, 3 projects, 13
-    shots), with each gambit shop left out and then judged: 34 of 41 right; every shot held out in turn, as `train`
+    shots), with each gambit shop left out and then weighed: 34 of 41 right; every shot held out in turn, as `train`
     now reports it: 51 of 63 (the prior: 18). What it still gets wrong: floats by size (10 mm fine, 30 mm real, a 4 mm hat real;
     seven verdicts don't fix a line, and the word "till" learned "fine" from the tills' shared faces), and the
     drugstore's scale, whose seam is truly hidden (it enters the till's far face) though the jam shows. Tried in the
@@ -247,7 +247,7 @@ Feature: Notice: a 3D scene's faults judged as a viewer of the shot would see th
     read between runs of the same checks (faults::motion's CHECKS, kept in motion.last). Limit findings: takedown 34 ->
     14, sneak 21 -> 6, the crowd's 79 unchanged, every hand finding kept; run twice, 0 fixes either time. The crowd's
     wrists 14° past (a 29° twist on 120 px walkers) are fine up to 15 (by claude): the critic's first fine examples
-    off the pinky, 107 on 24 keys, 106 right with each key held out; the takedown's 126-138° wrists still stand. What's left can't be judged from these cameras:
+    off the pinky, 107 on 24 keys, 106 right with each key held out; the takedown's 126-138° wrists still stand. What's left can't be weighed from these cameras:
     the takedown's knife wrist hidden behind the collar, the sentry's knees under his greatcoat as he falls.
 
   Results (NT10, 2026-11-27: 107 ACCAD takes retargeted onto projects/sheet3d's flannel body, 12,472 frames):
@@ -263,18 +263,18 @@ Feature: Notice: a 3D scene's faults judged as a viewer of the shot would see th
       second knee bend in a stance called a buckle (a walk bends again before toe-off). Each is fixed and tested.
 
   Results (NT7, the runs of 2026-11-27 on projects/halcyon-motel compositions/interiors.tsx, prior only):
-    - Lint errors per room shot 30-31 (every shot alike); likely faults per shot after judging: in 5, bed 1, stand 0,
+    - Lint errors per room shot 30-31 (every shot alike); likely faults per shot after weighing: in 5, bed 1, stand 0,
       case 3, tv 1, window 7, vanity 0, bath 0; office 2, bell 0, keys 0, clerk 2 (the office lints with 0 errors: its
       2 are visible doubled faces inside the counter and the desk kit, which the lint calls warnings).
-    - Room 106: 60 distinct findings (31 of them mounted parts with a gap under them, none over 0.12) -> 12 judged a
+    - Room 106: 60 distinct findings (31 of them mounted parts with a gap under them, none over 0.12) -> 12 called a
       fault in some shot. Seen and plausibly real: floor clothes through each other (46 px), the vanity's and the
       suitcase's doubled faces, a chair leg 22 mm through a bag strap, a sun hat 4 mm over the table (3 px). Seen and
       likely fine, for verdicts to teach: the map draped over the dresser ("air"), chair and table feet 12 mm into the
       carpet ("seated").
-    - NT8 on shot-in, 16 planted: the lint found 16 (after NT8a; 10 before it); judged faults 9/9 plain to see,
+    - NT8 on shot-in, 16 planted: the lint found 16 (after NT8a; 10 before it); called faults 9/9 plain to see,
       6/6 seen under 2 px, 0/1 hidden (a 7 mm lamp lift whose spots sit inside its own base: 0.38).
     - The loop on live data: another session's edit took the magazine's 12 mm float away between runs; it was kept as
       fixed (real) in the two shots that show it, and train moved "floats:magazine" and the bed's words +0.05.
       The first rule also kept it for shots where it was hidden and for gaps that became mounts; both now ruled out.
-    - Cost: a judged shot takes about 45 s on the room (stepping the shot and the lint; the judge itself is
+    - Cost: a weighed shot takes about 45 s on the room (stepping the shot and the lint; the model itself is
       milliseconds); --seed relints once per planted fault (about 30 s each).

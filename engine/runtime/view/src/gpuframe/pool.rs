@@ -15,7 +15,7 @@ pub struct GpuFrame {
     pub uploads: Vec<(PoolKey, std::sync::Arc<Vec<u8>>)>,
     pub evict: Vec<PoolKey>,
     pub overlay: Option<std::sync::Arc<Vec<u8>>>,
-    /// kgpu's mask M for the masked clips (their slots' on = 2), when any clip has a mask
+    /// k's mask M for the masked clips (their slots' on = 2), when any clip has a mask
     pub mask: Option<std::sync::Arc<Vec<u32>>>,
 }
 

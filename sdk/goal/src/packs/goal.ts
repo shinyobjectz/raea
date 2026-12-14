@@ -1,6 +1,6 @@
 // The rules pack: a goal's command rules, each run in the brief's folder within its timeout (300 s by default), run
-// again each time. A goal's `file` rules are deliverables (the deliverables pack holds them). Nothing here asks a model
-// to judge the work (12-04, Shane: "removing ask and judge completely and all that exists is check").
+// again each time. A goal's `file` rules are deliverables (the deliverables pack holds them). Nothing here asks a model's
+// opinion of the work (12-04, Shane: all that exists is check).
 import { check, found } from "raea/check"
 import type { Job } from "../facts.ts"
 

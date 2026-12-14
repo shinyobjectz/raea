@@ -235,7 +235,7 @@ export function Ask({ item }: { item: AskItem }) {
       </div>
     );
 
-  // split: what's being judged on the left, the questions on the right, each scrolling on its own
+  // split: what's being decided on the left, the questions on the right, each scrolling on its own
   return (
     // the window's page has no container queries: the columns follow the window's width
     <div className="flex min-h-0 flex-1 flex-col" data-testid="ask-card" data-layout="split">

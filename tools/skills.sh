@@ -5,7 +5,7 @@
 #
 #   tools/skills.sh gen     write skills/raea/reference/{cli,feed,files,sdk,app,platforms}.md. The craft guides need no
 #                           copy: skills/raea is their one home, and `raea guide` reads them there (apps/cli/src/guide.rs)
-#   tools/skills.sh check   the drift gate (SK3, in L0): fails on a stale reference, a retired word, a flag a verb
+#   tools/skills.sh check   the drift gate (SK3, in L0): fails on a stale reference, a flag a verb
 #                           doesn't take, a RAEA_* variable nothing reads, a relative link that goes nowhere, or a code
 #                           file under skills/ (no_code below), each with its file, line and fix. apps/cli/conformance/surface.test.ts checks the verbs and
 #                           guides named, and tools/context-examples.sh the examples; this doesn't repeat them.
@@ -322,18 +322,15 @@ check() {
   done
   # surface coverage: a warning per verb, SDK entry or feed tool nothing teaches yet (tools/skills.sh coverage lists all)
   coverage | awk -F'\t' -v sk="$SK/raea" '$3 == "untaught" { k = $1 == "verb" ? "raea " $2 : $1 == "module" ? "raea/" $2 : "the feed tool " $2; print "skills: coverage: " k " is in raea, but no guide or router says when to use it; fix: teach it in the router for its domain (" sk "/DOMAIN.md) or its guide (skills/raea/craft), or add it to COVERAGE_SKIP with why" }'
-  # 2. retired words (docs/skills.glossary.md), whole words where they start with a letter
-  local words g=${RAEA_GLOSSARY:-docs/skills.glossary.md}  # the glossary is the maintainers' (private); without it, no retired words
-  words=$( [ -f "$g" ] && sed -n '/<!-- retired -->/,/<!-- \/retired -->/p' "$g" | sed '1d;$d' || true )
-  # 3. flags: each `raea VERB ... --flag` in a code span or block, against the verb's flags in raea help --json
+  # retired words are tools/legacy-names.sh's (its own gate, over skills/ as over everything)
+  # 2. flags: each `raea VERB ... --flag` in a code span or block, against the verb's flags in raea help --json
   touch "$tmp/flags"
   [ $stale_help = 1 ] || "$R" help --json | jq -r '.verbs[] | select(.own_parser | not) | "\(.verb)\t\([.flags[].flag] | join(" "))"' > "$tmp/flags"
-  # 4. RAEA_* variables: read somewhere outside the docs
+  # 3. RAEA_* variables: read somewhere outside the docs
   git grep -ohE 'RAEA_[A-Z0-9_]+' -- ':!*.md' ':!*.feature' > "$tmp/vars" 2>/dev/null || true
   app_grep -ohE 'RAEA_[A-Z0-9_]+' -- ':!*.md' >> "$tmp/vars" 2>/dev/null || true
   sort -u -o "$tmp/vars" "$tmp/vars"
-  texts | WORDS="$words" FLAGS="$tmp/flags" VARS="$tmp/vars" STALE_HELP=$stale_help perl -e '
-    my @words = grep { length } split /\n/, $ENV{WORDS};
+  texts | FLAGS="$tmp/flags" VARS="$tmp/vars" STALE_HELP=$stale_help perl -e '
     my %flags; open my $fh, "<", $ENV{FLAGS}; while (<$fh>) { chomp; my ($v, $f) = split /\t/, $_, 2; $flags{$v} = { map { $_ => 1 } split / /, ($f // "") } }
     my %vars; open my $vh, "<", $ENV{VARS}; while (<$vh>) { chomp; $vars{$_} = 1 }
     my $fail = 0;
@@ -343,10 +340,6 @@ check() {
       while (my $l = <$in>) {
         $n++;
         $block = !$block if $l =~ /^\s*```/;
-        for my $w (@words) {
-          my $re = $w =~ /^\w/ ? qr/\b\Q$w\E\b/i : $w =~ /^\./ ? qr/\Q$w\E\b/ : qr/(?<![\w-])\Q$w\E\b/;
-          bad($f, $n, "retired word \"$w\"", "say it as docs/skills.glossary.md does") if $l =~ $re;
-        }
         # the code on the line: all of it in a block, else its `spans`
         my @code = $block ? ($l) : ($l =~ /`([^`]+)`/g);
         if (!$ENV{STALE_HELP}) {

@@ -321,7 +321,7 @@ Feature: Procedural arms and hands: a character reaches for, takes, holds, carri
       # its repository ships (slow walk, walk then sneak, run and leap, a zombie walk; 30 joints, 30 frames a
       # second) played on turbo, first through a bridge onto the old MakeHuman rig (HG12a, deleted 12-10 with
       # that rig). Bodies are SOMA's now, so a Kimodo clip's turns pose the body joint for joint (`turnsPose`,
-      # the native call character.turns) and the head is the model's own. Open: judging generated motion
+      # the native call character.turns) and the head is the model's own. Open: checking generated motion
       # against captures.
       Then a motion a model generated on SOMA's skeleton plays on a raea body with its head the source's way
 
@@ -332,7 +332,7 @@ Feature: Procedural arms and hands: a character reaches for, takes, holds, carri
       # grips, holds no clipping into somehting. hwo far away do you need to move to get something how smooth is
       # the rig is we want perfect seemless motion, npc behaivior, not colliding with things not bending down
       # weirdly we want something that is complete. as well i notice you use teal which loosk broken stubbed
-      # fingers, broken face, weird body type and skelton." He was right. The scenarios above were judged on
+      # fingers, broken face, weird body type and skelton." He was right. The scenarios above were checked on
       # wrists and palm centres, on stills, on a drawn character. integrations/character/crates/body/src/bin/raea-hands-audit.rs runs six takes on a clean
       # body (turbo, 1,588 skin samples, every finger segment) at 60 frames a second and prints the worst of
       # each measure. First run: body joints jumping up to 6,000 degrees a second in one frame; finger skin 14
@@ -469,7 +469,7 @@ Feature: Procedural arms and hands: a character reaches for, takes, holds, carri
       # Kimodo (Apache-2.0 code, weights' licence to be read in full first). MotionBricks only if its licence
       # turns out to allow it.
       Then a situation the library has no clip of is filled by generated motion on SOMA's skeleton, which is the
-        body's, and judged by the same detectors
+        body's, and checked by the same detectors
 
     Scenario: HG15. Twist joints, so a turned limb keeps its thickness
       # 11-15, measured, not built: a decision for the user, since it adds joints to every body. On turbo's

@@ -1,8 +1,8 @@
 // A playtest's checks on a run (tier iii, sdk/react/docs/playtest.md): the rules from the run's report and trace (no model),
 // then clef-omni once per view instance for the checks that name that view, each sent as the native clef question the
 // DSL built (sdk/raea/src/playtest.ts) and read with its read(). Synthetic or committed fixtures only: creators' footage
-// never goes to a cloud model. Writes OUT/judge.json; prints each finding and the calls and cost.
-//   bun sdk/react/bench/playtest/judge.ts OUT [--playtest EDIT.playtest.ts] [--dry]
+// never goes to a cloud model. Writes OUT/findings.json; prints each finding and the calls and cost.
+//   bun sdk/react/bench/playtest/findings.ts OUT [--playtest EDIT.playtest.ts] [--dry]
 import fs from "node:fs";
 import path from "node:path";
 import { raea } from "../../../../zoo/ids.ts";
@@ -139,8 +139,8 @@ if (import.meta.main) {
         value: +got.value.toFixed(3), fault: got.fault, says: got.says, fix: got.fault ? c.common.fix : "" });
     }
   }
-  const verdict = { pack: `${pack.pack}@${pack.version}`, game: manifest.game, findings, calls, cost: +cost.toFixed(5) };
-  fs.writeFileSync(path.join(out, "judge.json"), JSON.stringify(verdict, null, 1));
+  const found = { pack: `${pack.pack}@${pack.version}`, game: manifest.game, findings, calls, cost: +cost.toFixed(5) };
+  fs.writeFileSync(path.join(out, "findings.json"), JSON.stringify(found, null, 1));
   for (const f of findings) console.log(`${f.fault ? (f.status === "warn" ? "WARN" : "advisory fault") : "ok"}  ${f.id}  ${f.says}`);
   console.log(`clef calls ${calls}, cost $${cost.toFixed(5)}`);
 }

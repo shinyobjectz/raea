@@ -1,6 +1,6 @@
 // A goal (docs/goal.feature): one step of the work, `goal` on brief.ts, one or several in order (a workflow inline, or
 // a workflow() module the brief imports). cut, shot, kit, scene, playable and rules are presets of it, each turning its kind's
-// packs on; any goal carries `rules` (commands, files, words a critic judges) and an `aim`; `packs` switches any of
+// packs on; any goal carries `rules` (commands, files, and words nothing checks) and an `aim`; `packs` switches any of
 // raea's by name and `checks` adds the project's own (raea/check `check()`s, imported into brief.ts). `name`, `step`
 // and `after` place it in a workflow. Pure: brief.ts imports this, and `raea spec` reads brief.ts with no Node.
 //
@@ -56,7 +56,7 @@ export type PackName = keyof typeof PACKS
  *  each run once on a deliverable after its render (12-04, Shane: "fix how every agent checks its work"; round 26's
  *  checks gave 183 findings on 10 cuts, about 10 of them real faults, and the agents spent their 20 minutes on the
  *  rest). The others stay a brief's to switch on (`packs: { voice: true }`),
- *  never an agent's loop: voice, reading, quotes. Nothing asks a model to judge the work. The montage pack is gone
+ *  never an agent's loop: voice, reading, quotes. Nothing asks a model's opinion of the work. The montage pack is gone
  *  (12-06): a cut's beats are the agent's own plan, and a plan graded against itself catches no fault. The hook and
  *  airgaps packs hold every cut since 12-14 (Shane: a round of street-interview cuts passed with seconds of dead air
  *  left in, "just a rough cut"): take() makes a clip tight on its own, so what they find is a real pause left in. */

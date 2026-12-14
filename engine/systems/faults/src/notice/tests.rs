@@ -56,7 +56,7 @@ fn a_gap_in_view_is_a_fault_and_one_out_of_it_is_not() {
     let far = [cam([0.0, 1.6, 5.0], [0.0, 0.75, 0.0], 40.0)];
     let behind = [cam([0.0, 1.2, -1.0], [0.0, 1.2, -3.0], 40.0)];
     let mug = [floats("mug", 0.004, [0.1, 0.754, 0.1])];
-    let j = |c: &[Cam]| judge_in(&mug, &s, c, 1920, 1080, &m).remove(0);
+    let j = |c: &[Cam]| notice_in(&mug, &s, c, 1920, 1080, &m).remove(0);
     let (a, b, c) = (j(&near), j(&far), j(&behind));
     assert_eq!(a.seen.shown, 1);
     assert!(a.seen.px > 4.0, "{:?}", a.seen);
@@ -78,7 +78,7 @@ fn a_zfight_inside_a_wall_is_hidden() {
     let under = json!({"part": "carpet", "into": "walls", "check": "zfight", "level": "error", "area": 0.03, "spots": [[0.5, 0.0, -2.05, 0.0, 1.0, 0.0, 0.03]], "says": "x"});
     // a rug's face in the floor's, out in the room
     let open = json!({"part": "rug", "into": "floor", "check": "zfight", "level": "error", "area": 0.5, "spots": [[1.5, 0.0, -1.0, 0.0, 1.0, 0.0, 0.25], [1.2, 0.0, -1.2, 0.0, 1.0, 0.0, 0.25]], "says": "x"});
-    let j = judge_in(&[under, open], &s, &cams, 1920, 1080, &m);
+    let j = notice_in(&[under, open], &s, &cams, 1920, 1080, &m);
     let by = |n: &str| j.iter().find(|x| x.fault.part == n).unwrap();
     assert_eq!(by("carpet").seen.shown, 0);
     assert!(by("carpet").p < 0.1);
@@ -145,7 +145,7 @@ fn a_lamp_lifted_against_the_wall_is_a_fault_and_a_picture_is_not() {
     let cams = [cam([0.0, 1.4, 1.5], [0.0, 1.0, -2.0], 50.0)];
     let mounted = |name: &str, y: f32, gap: f64| json!({"part": name, "check": "mounted", "level": "ok", "on": "wall", "gap": gap, "under": "floor",
         "box": {"min": [0.4, y, -2.0], "max": [0.7, y + 0.4, -1.8]}, "says": "x"});
-    let j = judge_in(&[mounted("r106_lamp_b", 0.27, 0.27), mounted("r106_picture", 1.2, 1.2)], &s, &cams, 1920, 1080, &m);
+    let j = notice_in(&[mounted("r106_lamp_b", 0.27, 0.27), mounted("r106_picture", 1.2, 1.2)], &s, &cams, 1920, 1080, &m);
     let by = |n: &str| j.iter().find(|x| x.fault.part == n).unwrap();
     assert!(by("r106_lamp_b").p >= FAULT, "{}", by("r106_lamp_b").p);
     assert!(by("r106_picture").p < 0.2, "{}", by("r106_picture").p);

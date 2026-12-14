@@ -47,6 +47,6 @@ Feature: A project moving to raea from another React video tool keeps its names 
         borders and images at 500 px, not a 1000 px frame scaled down)
       And above 1 for stills (a 2x still of a 1080p composition is 3840x2160)
       And 3D cameras render at the scaled size, screen-space effects (bloom's radius, outlines, grain) keep their look,
-        media decode at the size drawn, and the manifest says the scale, so `raea check` judges text sizes and safe
+        media decode at the size drawn, and the manifest says the scale, so `raea check` measures text sizes and safe
         areas at the composition's size
       And the flag goes in with its manual entry, as MV4's

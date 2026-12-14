@@ -8,7 +8,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { loadGame, loadModule } from "./load";
-import { ask as askClef } from "./judge";
+import { ask as askClef } from "./findings";
 import type { PlaytestSpec } from "raea/playtest";
 
 const [edit, out] = process.argv.slice(2).filter((a) => !a.startsWith("--"));

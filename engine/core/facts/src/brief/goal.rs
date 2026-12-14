@@ -23,7 +23,7 @@ pub enum Kind {
     Shot,
     /// ads cut from footage to a client's brief: its deliverables, phrases, claims and CTA as rules (cut.rs, MK25)
     Cut,
-    /// any other work, held only to its rules: commands that must pass, files that must exist, words a critic judges
+    /// any other work, held only to its rules: commands that must pass, files that must exist, words nothing checks
     Rules,
     /// a game exported as a playable ad by `raea playable`: each network's page, the preview, both orientations unless
     /// the brief says one (playable.rs, integrations/playable/specs/playables.feature PA19)
@@ -318,7 +318,7 @@ pub fn doctor(m: &Goal) -> Vec<String> {
             out.push("no `aim`: the goal in the person's own words".into());
         }
         if m.rules.is_empty() {
-            out.push("no `rules`: what must hold before you stop, each a `run` command, a `file` or words a critic judges (`says`)".into());
+            out.push("no `rules`: what must hold before you stop, each a `run` command, a `file` or words nothing checks (`says`)".into());
         }
     }
     if let Some(n) = m.name.as_deref().filter(|n| !is_name(n)) {

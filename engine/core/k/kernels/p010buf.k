@@ -1,7 +1,7 @@
 / RGBA (buffer F, w x h words; the frame tag is texel (8, h) of texture T) to P010, BT.709 limited range at 10 bits:
 / each sample a 16-bit word with the value in its top 10 bits, as CoreVideo's 420YpCbCr10BiPlanarVideoRange holds it.
 / Luma in 16.16 fixed point, chroma from the 2x2 block's sums (>> 18); both round half up. Every one of the 16.7M
-/ 8-bit colours comes back exact through a float BT.709 decode (kgpu's p010 tests), which 8 bits can't do.
+/ 8-bit colours comes back exact through a float BT.709 decode (raea-sys-k's p010 tests), which 8 bits can't do.
 / One output word per thread: two luma samples, or one Cb Cr pair, or, last, the tag texel.
 ny:(w*h)%2
 nuv:(w*h)%4

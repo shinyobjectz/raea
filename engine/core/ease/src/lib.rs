@@ -10,7 +10,7 @@ pub mod interpolate;
 pub mod num;
 pub mod spring;
 
-/// The logistic curve, 1 / (1 + e^-z): a score in log-odds as a chance (a judge's), or a stored logit as an opacity.
+/// The logistic curve, 1 / (1 + e^-z): a score in log-odds as a chance (a learnt model's), or a stored logit as an opacity.
 pub fn sigmoid(z: f32) -> f32 {
     1.0 / (1.0 + (-z).exp())
 }

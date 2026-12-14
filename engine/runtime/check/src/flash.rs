@@ -81,7 +81,7 @@ impl Swings {
         }
     }
 
-    /// Whether the pixels swinging from the pivot went further than the saved extreme, judged on those pixels alone: the
+    /// Whether the pixels swinging from the pivot went further than the saved extreme, measured on those pixels alone: the
     /// rest of the window can dim by less than counts and still outweigh a patch that's flashing.
     fn went_further(&self, px: &[Px]) -> bool {
         let further: f32 = self.pivot.iter().zip(px).zip(&self.extreme).filter(|((p, n), _)| self.moves(**p, **n, self.direction)).map(|((_, n), e)| (n.value - e.value) * self.direction).sum();

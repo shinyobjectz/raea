@@ -17,7 +17,7 @@ const DEFAULT_COLOR = { plan: "blue", spend: "amber", first_cut: "violet", deliv
 const GRIP = `<svg width="10" height="16" viewBox="0 0 10 16" fill="currentColor" aria-hidden="true"><circle cx="3" cy="3" r="1.4"/><circle cx="7" cy="3" r="1.4"/><circle cx="3" cy="8" r="1.4"/><circle cx="7" cy="8" r="1.4"/><circle cx="3" cy="13" r="1.4"/><circle cx="7" cy="13" r="1.4"/></svg>`
 const CHEV = `<svg class="wf-chev" width="14" height="14" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg>`
 const CHECK = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>`
-const TOOL_NAMES = { edit: "Edit video", judge: "Judge", web: "Web search", social: "Social search", data: "Data", generate: "Generate" }
+const TOOL_NAMES = { edit: "Edit video", judge: "Check", web: "Web search", social: "Social search", data: "Data", generate: "Generate" }
 const APP = { trello: "Trello", googledrive: "Drive", slack: "Slack", asana: "Asana", linear: "Linear", jira: "Jira", notion: "Notion", dropbox: "Dropbox", github: "GitHub" }
 
 /** a stop's colours, from the agent's own stage colour */

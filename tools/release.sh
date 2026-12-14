@@ -43,7 +43,7 @@ name=raea-$version-$platform
 stage=$(mktemp -d)/raea
 mkdir -p "$stage/bin" "$stage/share/raea" "$out"
 # the skills gate (docs/skills.feature SK9): the committed tree at REF against this release's raea, so a stale reference,
-# a retired word, a flag no verb takes or a dead link refuses the release
+# a flag no verb takes or a dead link refuses the release
 gate=$(mktemp -d)
 # Windows makes no symlinks: tar fails on each of the tree's (sdk/*/node_modules, old content links), which the skills
 # check never reads. There, those failures alone are left out and counted; any other is the release's (T1f, 11-07)

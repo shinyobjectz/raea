@@ -280,7 +280,7 @@ fn flush_second(s: &mut Session, force: bool) {
     s.sec_at = Instant::now();
 }
 
-/// A GPU submission done: its subsystem (`quads`, `kgpu`, `raea-render`, `bevy`, `video`, ...) and its latency (ms, submit to
+/// A GPU submission done: its subsystem (`quads`, `k`, `raea-render`, `bevy`, `video`, ...) and its latency (ms, submit to
 /// done, as the CPU sees it): counted in the second's summary (perf.jsonl `gpu`). raea-gputrace reports these, and the
 /// slow ones and stalls as events.
 pub fn gpu(source: &str, ms: f64) {

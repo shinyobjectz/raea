@@ -20,7 +20,7 @@ export const STOPS = {
 }
 export const ORDER = ["plan", "spend", "first_cut", "deliver"]
 /** check lines a team often wants, offered as one click */
-export const CHECK_IDEAS = ["3 videos", "9:16", "Under 30 s", "Brand logo in the last 2 s", "Captions on", "Hook in the first 2 s", "No music under the voice", "Judge score 7 or more", "Named Game_Network_Version"]
+export const CHECK_IDEAS = ["3 videos", "9:16", "Under 30 s", "Brand logo in the last 2 s", "Captions on", "Hook in the first 2 s", "No music under the voice", "Check model scores it 7 or more", "Named Game_Network_Version"]
 
 const rid = () => `s-${Math.random().toString(36).slice(2, 8)}`
 export const newStep = (kind, agent = null) => kind === "person"

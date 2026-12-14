@@ -32,7 +32,7 @@ Feature: The raea manual: one set of docs for agents first and developers second
       isn't obvious; output is shown in a separate block marked `text`
     And no page names another product as a foil (sdk/raea/README.md rule 3); a page may name a tool raea works with
       (Blender, ffmpeg, Claude Code) by its name
-    And words follow the skill's vocabulary (docs/skills.glossary.md) and its retired list (SK3)
+    And words follow docs/system/glossary.tsv, and none is a pattern tools/legacy-names.tsv refuses (its gate)
 
   Scenario: DM2. The sections, in reading order
     Then the sections are:

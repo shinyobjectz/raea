@@ -113,7 +113,7 @@ impl Critic {
 
     /// Fitted to examples (features, words, 1 real / 0 fine): each weight held toward its prior, each word's toward
     /// nothing. Examples all one way teach only the words (they say what's wrong, not where the line is), and one
-    /// already MARGIN sure its way stops teaching, as the scene judge does (raea_sys_faults::notice model.rs).
+    /// already MARGIN sure its way stops teaching, as the notice model does (raea_sys_faults::notice model.rs).
     pub fn fit(ex: &[(Vec<f32>, Vec<String>, f32)]) -> Critic {
         let mut m = Critic::prior();
         m.labels = ex.len();
@@ -218,7 +218,7 @@ mod tests {
             ex.push((x, t, if real { 1.0 } else { 0.0 }));
         }
         let c = Critic::fit(&ex);
-        // the pinky's end joint was never judged: its family word says a small bend is fine
+        // the pinky's end joint was never weighed: its family word says a small bend is fine
         assert!(c.score(&f("finger", "RightHandPinky4", 12.0)) < SAY, "{}", c.score(&f("finger", "RightHandPinky4", 12.0)));
         assert!(c.score(&f("finger", "RightHandPinky3", 24.0)) >= SAY);
         // a buckle shares none of its words

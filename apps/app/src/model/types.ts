@@ -438,8 +438,8 @@ export interface Check {
   verb?: string
   /** what's wrong in words only, for a model to fix (a game's critique): no threshold or score it could aim at */
   cause?: string
-  /** measured by `raea check`, or judged by the decision model */
-  source?: "measured" | "judged"
+  /** measured by `raea check` (no model weighs the piece) */
+  source?: "measured"
 }
 
 /** A test result's data, by type: the detail view picks its chart from this. */
@@ -590,7 +590,7 @@ export interface TestItem extends Base {
   suite: string
   checks: Check[]
   data?: TestData
-  /** a critique: the item it judged, and the moment polish should keep */
+  /** a critique: the item it measured, and the moment polish should keep */
   of?: string
   strongest?: string
 }
@@ -625,7 +625,7 @@ export interface Question {
   images?: Record<string, string>
   /** what each option is, to see, hear or read while answering, by option (`raea show --choice A --preview FILE`) */
   previews?: Record<string, Preview>
-  /** what the whole question is about (`raea show --question Q --preview FILE`): a script to approve, a cut to judge */
+  /** what the whole question is about (`raea show --question Q --preview FILE`): a script to approve, a cut to decide on */
   preview?: Preview
 }
 /** Something beside a question or one of its options, to play or read while answering (host/show.ts previewOf). */

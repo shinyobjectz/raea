@@ -6,7 +6,7 @@
 #   MODAL_PROFILE=raea modal run zoo/modal/tokensynth.py [--gpu L4] [--warm-only] --out DIR   # the check: times, CLAP, the wavs
 #
 # A note runs as raea runs one (a process each, the model loaded each time) and warm (one process, the runtime loaded
-# once, as a batch would). The GPU's notes are their own samples (its logits round differently), so they're judged as
+# once, as a batch would). The GPU's notes are their own samples (its logits round differently), so they're checked as
 # a new seed is: CLAP's text-audio match to the timbre, against the CPU's, and the GPU take's distance from the CPU take
 # against a second CPU take's (another seed). The venv lives on the volume, its Python in the image (/opt/uv-python),
 # so every container of this image runs it.

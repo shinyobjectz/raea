@@ -1,7 +1,7 @@
 //! GPU telemetry for raea's flight recorder (raea_io_trace): when the GPU goes wrong or slow, which part of raea it
-//! was. raea has several GPU users, often on one device: the quads compositor (pages, the stage, the chrome), kgpu (K
+//! was. raea has several GPU users, often on one device: the quads compositor (pages, the stage, the chrome), k (K
 //! kernels compiled to WGSL compute), raea-render's renderer (video frames, 3D, its passes), Bevy's render graph, and video
-//! (VideoToolbox frames wrapped as textures). Each labels what it makes with its name first (`quads fine`, `kgpu k`,
+//! (VideoToolbox frames wrapped as textures). Each labels what it makes with its name first (`quads fine`, `k kernel`,
 //! `raea-render blit`, `video nv12`; Bevy's labels are its own), and wgpu names those labels in its errors, so:
 //!
 //! - `watch(device, owner)`: every error nothing caught, and the device lost, goes into the trace (`gpu_error`,
@@ -33,7 +33,7 @@ pub const SLOW_MS: f64 = 100.0;
 pub const STALL_MS: f64 = 2000.0;
 
 /// raea's GPU subsystems, by the first word of their labels.
-const PREFIXES: &[(&str, &str)] = &[("quads", "quads"), ("kgpu", "kgpu"), ("k", "kgpu"), ("raea-render", "render"), ("video", "video"), ("chrome", "chrome"), ("backdrop", "quads"), ("filter blur", "quads"), ("group", "quads"), ("page", "quads"), ("readback", "quads")];
+const PREFIXES: &[(&str, &str)] = &[("quads", "quads"), ("k", "k"), ("raea-render", "render"), ("video", "video"), ("chrome", "chrome"), ("backdrop", "quads"), ("filter blur", "quads"), ("group", "quads"), ("page", "quads"), ("readback", "quads")];
 /// words in Bevy's own labels (its passes, pipelines and resources)
 const BEVY: &[&str] = &["bevy", "main_opaque", "main_transparent", "main_alpha", "opaque_pass", "transparent_pass", "prepass", "shadow", "tonemapping", "upscaling", "bloom", "fxaa", "smaa", "taa", "mesh", "material", "ui_pass", "ui_", "sprite", "view_", "skybox", "deferred", "ssao", "oit", "post_process", "camera_driver", "pbr"];
 
@@ -138,11 +138,11 @@ mod tests {
     #[test]
     fn errors_are_put_to_their_subsystem() {
         assert_eq!(classify("Validation Error: In a CommandEncoder, label = 'quads frame': texture too small", "bevy").0, "quads");
-        assert_eq!(classify("In ComputePipeline, label = 'kgpu k': shader error", "quads").0, "kgpu");
+        assert_eq!(classify("In ComputePipeline, label = 'k kernel': shader error", "quads").0, "k");
         assert_eq!(classify("In a RenderPass, label = 'main_opaque_pass_3d'", "quads").0, "bevy");
         assert_eq!(classify("In a RenderPass, label = 'raea-render video'", "quads").0, "render");
         assert_eq!(classify("Out of memory", "quads").0, "driver");
-        assert_eq!(classify("In a Buffer, label = 'something'", "kgpu").0, "kgpu");
+        assert_eq!(classify("In a Buffer, label = 'something'", "k").0, "k");
     }
 }
 
@@ -167,7 +167,7 @@ pub struct PassTimer {
 }
 
 impl PassTimer {
-    /// Room for `passes` passes a frame, for `source`'s frames (`quads`, `kgpu`, ...).
+    /// Room for `passes` passes a frame, for `source`'s frames (`quads`, `k`, ...).
     pub fn new(device: &wgpu::Device, queue: &wgpu::Queue, source: &'static str, passes: u32) -> Option<PassTimer> {
         if !device.features().contains(wgpu::Features::TIMESTAMP_QUERY) || std::env::var("RAEA_GPU_TIMING").as_deref() == Ok("0") {
             return None;

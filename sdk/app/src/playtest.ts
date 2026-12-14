@@ -108,8 +108,8 @@ export function clipSeconds(v: View, fps: number): number | null {
 
 // ---- questions ------------------------------------------------------------------------------------------------------
 export type Scope = "render" | "hook" | "sheet" | "session" | "moment" | "page" | "turntable";
-/** What calibration measured (checks.rs calibrate()): separation on judged examples and the cut it chose. */
-export interface Calibration { auc: number; cut: number; n: number; judged: string }
+/** What calibration measured (checks.rs calibrate()): separation on examples people marked and the cut it chose. */
+export interface Calibration { auc: number; cut: number; n: number; marked: string }
 /** A check warns only once calibration has measured it; until then it's advisory and only recorded. */
 type Standing = { status?: "advisory"; calibration?: null } | { status: "warn"; calibration: Calibration };
 type Common = Standing & { scope: Scope; fix: string; context?: string[]; labelWords?: string[] };
@@ -254,7 +254,7 @@ export function playtest(spec: PlaytestSpec): PlaytestSpec {
 
 /** The check-pack JSON void's checks.rs reads (Pack and Check), with the native clef question beside the fields it
  *  knows. A yes check and a grade over LEVELS run in checks.rs as they are; choose and rate carry `clef` for a runner
- *  that sends it verbatim (sdk/react/bench/playtest/judge.ts; checks.rs once it does too). */
+ *  that sends it verbatim (sdk/react/bench/playtest/findings.ts; checks.rs once it does too). */
 export function compile(spec: PlaytestSpec) {
   return {
     pack: spec.pack,

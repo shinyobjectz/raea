@@ -307,7 +307,7 @@ pub fn lint_with(now: &[Item], next: &[Item], clips: bool) -> (Vec<Value>, usize
             Rest::Mounted { on, node, below, .. } => {
                 v["on"] = json!(named(&parts, *on, *node));
                 // how far above what's under it: a table lamp lifted against a wall reads as mounted on the wall, and
-                // only what the thing is can say whether it should hang there (raea_sys_faults::notice judges it by name)
+                // only what the thing is can say whether it should hang there (raea_sys_faults::notice weighs it by name)
                 if let Some((j, g)) = below {
                     v["gap"] = json!((g * 1e5).round() / 1e5);
                     v["under"] = json!(parts[*j].label);

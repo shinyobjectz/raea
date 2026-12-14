@@ -36,7 +36,7 @@ pub fn vfog(world: &mut World, e: Entity, vals: &Vals) {
     };
     // every volume in one grid along the view (froxel.rs), unless vfog_mode is march (or RAEA_FOG_MODE=march, for
     // comparing): Bevy's march, where vfog_resolution below 1 marches at that fraction of the frame, upsampled by depth
-    // (fog_half.rs). The grid scored at or above the march on every scene fog-score.py judges (the fixtures, the rome
+    // (fog_half.rs). The grid scored at or above the march on every scene fog-score.py scores (the fixtures, the rome
     // film's plot and curia, Mean Streets), in SSIM, PSNR, ms a frame and bitrate, so it's the default;
     // RAEA_FOG_MODE=froxel forces it over a march row
     let env_mode = std::env::var("RAEA_FOG_MODE");

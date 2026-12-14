@@ -2,7 +2,7 @@
 //! `solid view`). The file's parts are put in a small scene, each on its own clay-friendly colour, on a slab under
 //! a key and fill light, with a hero camera from the front-right corner, and `raea render --review` takes the fixed
 //! views of it in colour and clay. It prints a sidecar: the sheets, the solid's box, whether it is in more than one
-//! piece, and solid info's findings, so one call gives the numbers and the pictures. The judge reads the sheets only.
+//! piece, and solid info's findings, so one call gives the numbers and the pictures. Whoever looks reads the sheets only.
 
 use std::path::{Path, PathBuf};
 

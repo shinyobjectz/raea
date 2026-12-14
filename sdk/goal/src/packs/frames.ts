@@ -179,12 +179,12 @@ export function smallText(manifest: any): Finding[] {
       // a text whose words are all drawn in other colours than its line's owner (inks, none its colour) is set in an
       // element of its own inside that owner (an inline-block pill in a card): its size is the owner's, not the words',
       // so it says nothing of how big they are (12-07, round 53: an 84 px wordmark in a pill read "16 px", the card's,
-      // and held a finished motion cut through four sends back). Its words' size isn't in this manifest: not judged
+      // and held a finished motion cut through four sends back). Its words' size isn't in this manifest: not checked
       if (Array.isArray(t?.inks) && t.inks.length > 0 && !t.inks.includes(t?.color)) continue
       // a size its own letters can't have been drawn at isn't the text's: its letters' width over its lines, at an
       // average letter of 0.55 em, makes it far bigger (12-09, round 103: client D's five 64 px hooks, two lines 727 px wide,
       // read "16 px", CSS's default, in two renders and 64 in the next render of the same files; the five ERRORs went to
-      // sign-off and cost a render after it). Its size isn't known then: not judged
+      // sign-off and cost a render after it). Its size isn't known then: not checked
       if (inkSize(t, text) > Number(t?.size) * INK_OVER) continue
       const px = Number(t?.size) * scale
       if (!Number.isFinite(px) || px <= 0) continue

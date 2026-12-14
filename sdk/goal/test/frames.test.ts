@@ -40,13 +40,13 @@ test("the frames pack's measures", () => {
   assert.equal(smallText(m(720, 28))[0].level, "warn")
   assert.deepEqual(smallText(m(1080, 64)), [])
   // 12-07, round 53: an 84 px wordmark in an inline-block pill read as its card's 16 px: its words are drawn in another
-  // colour than the card's (inks, none its colour), so the size isn't theirs and isn't judged; an accent span in a line
+  // colour than the card's (inks, none its colour), so the size isn't theirs and isn't checked; an accent span in a line
   // (inks holding the line's own colour too) is still held to its size
   const owned = (inks: string[]) => ({ width: 1080, height: 1920, fps: 30, frames: [{ frame: 180, text: [{ text: "Acme Lemonade", size: 16, opacity: 1, color: "rgb(0, 0, 0)", inks }] }] })
   assert.deepEqual(smallText(owned(["rgb(18, 51, 47)"])), [])
   assert.equal(smallText(owned(["rgb(0, 0, 0)", "rgb(18, 51, 47)"]))[0].level, "error")
   // 12-09, round 103: a 64 px hook read "16 px" (CSS's default) though its two lines were drawn 727 px wide: its letters
-  // say about 63 px, so the size is a misreading and isn't judged; a real 16 px line, its letters about as wide as 16
+  // say about 63 px, so the size is a misreading and isn't checked; a real 16 px line, its letters about as wide as 16
   // px letters are, is still an error
   const hook = (size: number, ink: number[], lines: number) => ({ width: 1080, height: 1920, fps: 30, frames: [{ frame: 0, text: [{ text: "NYC pet parents reveal their last vet bill", size, opacity: 1, color: "rgb(0, 0, 0)", ink, lines }] }] })
   assert.deepEqual(smallText(hook(16, [176.5, 250, 727, 168], 2)), [])

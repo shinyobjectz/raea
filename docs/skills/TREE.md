@@ -1,6 +1,6 @@
 # The raea skill's tree
 
-How the raea skill is laid out, and how we judge whether it covers raea and how deeply. One skill, `skills/raea`;
+How the raea skill is laid out, and how we decide whether it covers raea and how deeply. One skill, `skills/raea`;
 everything below is a file in it.
 
 ## Three axes
@@ -35,7 +35,7 @@ Two questions, kept apart:
   with whether a guide or this skill (outside `reference/`) names it, and its check warns on each untaught one, so new
   engine surface shows up in L1. What an agent never runs is in its `COVERAGE_SKIP`, each with why.
 - **Intent: does each domain meet each mode and each verb?** A matrix, domain by mode and domain by verb, each cell
-  present, thin or missing. That's where the real gaps are, and it is judged, not computed.
+  present, thin or missing. That's where the real gaps are, and it is read by a person, not computed.
 
 ## Depth
 

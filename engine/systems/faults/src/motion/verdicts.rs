@@ -2,7 +2,7 @@
 //! "finger:RightHandIndex3", "buckle:LeftShin"), and a verdict moves that key's line. `fine` at a size raises the line to just
 //! above it (a foot that drags in a crouch, a captured hand bent further than the table allows); `real` at a size
 //! lowers it to that size, never under what was called fine. A size is the finding's `value`: for a finger or a
-//! joint limit, degrees past its range (a pinky bent back 25° against a 10° range is 15), not the angle said. Kept as JSON beside the scene judge's model
+//! joint limit, degrees past its range (a pinky bent back 25° against a 10° range is 15), not the angle said. Kept as JSON beside the notice model
 //! (raea's models folder, notice/motion.json; RAEA_NOTICE_MOTION names another file).
 
 use std::collections::BTreeMap;

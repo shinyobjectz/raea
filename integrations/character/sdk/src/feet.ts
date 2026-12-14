@@ -8,7 +8,7 @@
 // onto its ball (the heel lifts) as a trailing leg does; the hips are never lowered (that buckled the knees).
 //
 // footDrift measures any performance: how far each standing foot's pivot slides (cm per contact, and its speed) and how
-// fast the knees bend while the feet stand (a buckle), so planting can be judged by numbers rather than by eye.
+// fast the knees bend while the feet stand (a buckle), so planting can be checked by numbers rather than by eye.
 import type { Vec3 } from "raea/3d";
 import { B, bodyScale, joint, pose, qaxis, qinv, qmul, qnorm, qrot, twoBone, type Pose, type Quat, type Skeleton } from "raea/character";
 import { qlog } from "./effects";

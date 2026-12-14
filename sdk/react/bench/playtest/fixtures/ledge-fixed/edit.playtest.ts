@@ -21,7 +21,7 @@ const sessionLook = clean("session.look", { when: "session", as: "sheet", stride
 export default playtest({
   pack: "game",
   version: 1,
-  about: "A game, from a bot's playtest (sdk/react/docs/playtest.md). Rules read the run's report and trace (no model call). clef answers only what needs eyes, each question on the view it names: clean views for taste and quality, debug views (overlays drawn) for diagnosis. Every model check is advisory until calibration on judged games shows it separates good from bad.",
+  about: "A game, from a bot's playtest (sdk/react/docs/playtest.md). Rules read the run's report and trace (no model call). clef answers only what needs eyes, each question on the view it names: clean views for taste and quality, debug views (overlays drawn) for diagnosis. Every model check is advisory until calibration on games people marked shows it separates good from bad.",
   fps: 120,
   views: [death, deathDebug, deathSheet, stuck, furthest, finish, sessionText, sessionRun, sessionLook],
   checks: [

@@ -4,7 +4,7 @@ Feature: Grasp guides: simple shapes on a thing that say how a hand takes it
   thing at whatever degrees and the something for the thumb?"
 
   Before this, items.ts put each hand on a thing by a table of places per grip kind (handsOn), and the grips bench only
-  judged how far skin went into the thing. A friction check showed most can and mug grips touched only one side of the
+  measured how far skin went into the thing. A friction check showed most can and mug grips touched only one side of the
   thing: nothing went in, but nothing could have held it up either (closure on about 0 of the can and mug frames). That
   comes from where the hand is put, not from how the fingers close. Guides put the hand so that the palm, the fingers
   and the thumb push from opposed sides, after the grasp-primitives literature (Miller et al. 2003, "Automatic grasp
@@ -84,7 +84,7 @@ Feature: Grasp guides: simple shapes on a thing that say how a hand takes it
       Then a ball in the palm and from above: the sphere held on about as many frames as the old places (the kid's
         ball 81% against 84, the woman's ball-look 86% against 100), so the old places stay
       And a mug's handle: its bar isn't in the thing's distance field (thingSdf draws the mug as a plain cylinder), so
-        the fingers close on the body and no grip on it can be judged
+        the fingers close on the body and no grip on it can be checked
       And the pinch, the tripod and the stem: the stem already holds (97-100%); the pencil is 8 mm across and its
         closure is near 0 either way
       And two hands (edges, sides, cradle, hug): bigHold's search places them; slabs are fitted but not yet used there
@@ -122,6 +122,6 @@ Feature: Grasp guides: simple shapes on a thing that say how a hand takes it
         (still failing); grips 28/30, the databases 10 / 9 / 9
     Scenario: What's left
       Then bigball 0 / 0 / 3 (cradled by the sides); slabs aren't used by bigHold yet
-      And a mug's handle needs its bar in thingSdf (and drawn) before a guide can be judged on it
+      And a mug's handle needs its bar in thingSdf (and drawn) before a guide can be checked on it
       And the glass's stem fails for the adults on the head and arm into the bowl, not the hand; the kid's other hand
         3.6 cm into the glass at frame 145

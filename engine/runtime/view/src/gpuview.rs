@@ -58,7 +58,7 @@ pub struct GpuView {
     bg_view: wgpu::TextureView,
     pub out: wgpu::Buffer,
     dummy: wgpu::Buffer,
-    /// kgpu's mask M when no clip is masked: zeros, w x h words (composite.k reads it for every pixel)
+    /// k's mask M when no clip is masked: zeros, w x h words (composite.k reads it for every pixel)
     no_mask: wgpu::Buffer,
     /// the direct render's nv12buf.k and its output, made on first use
     nv12: Option<(raea_sys_k::Compiled, wgpu::Buffer)>,

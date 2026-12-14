@@ -1,4 +1,4 @@
-//! A frame's passes in place of its picture (RAEA_PASS), for work done on the frames outside the engine (kgpu's
+//! A frame's passes in place of its picture (RAEA_PASS), for work done on the frames outside the engine (raea-sys-k's
 //! light transport, a learned shading pass): `depth` (metres along the view, in millimetres as 24 bits: r low byte, b
 //! high; 0xffffff past everything), `normal` (the world normal as Bevy's prepass keeps it, n x 0.5 + 0.5 a byte a
 //! channel; 0 past everything) or `albedo` (every StandardMaterial drawn unlit, untonemapped: its colour and texture).

@@ -200,7 +200,7 @@ const resultFiles = (p) => [...new Set(String(p.result ?? "").match(/https?:\/\/
 /** what it delivered: the files its last hand-over links to (11-28: a reopened project's edits are in its result, even
  *  when the library still files the first delivery: Spirequell showed its 11-23 cuts after its edits were made),
  *  named by their delivery items or as they were made; with none, the delivery items (a file the import typed "link"
- *  is judged by its name), else its cuts */
+ *  is told by its name), else its cuts */
 function deliverablesFor(p, items) {
   const own = (u) => /\/f\//.test(u ?? "")
   const last = resultFiles(p)

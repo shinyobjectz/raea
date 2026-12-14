@@ -228,8 +228,8 @@ function boxDistance(p: Vec3, b: { min: Vec3; max: Vec3 }): number {
 export function checkCourse(skel: Skeleton, course: Course, perf: Performance, live?: Interaction, lib?: MotionLibrary): CourseCheck {
   const h = skel.height, n = live ? live.frames : perf.frames, fps = course.plan.fps, g = 9.81;
   // (what counts as a foot down, by the body's size (bodyScale): a capture retargeted onto a man keeps its timing and
-  // scales its travel, so his stance skims higher and his feet come down faster; and a slide and a pop judged by it,
-  // as an eye judges them, a foot's slide against the foot: a sink or a part through a thing stays in centimetres)
+  // scales its travel, so his stance skims higher and his feet come down faster; and a slide and a pop measured by it,
+  // as an eye sees them, a foot's slide against the foot: a sink or a part through a thing stays in centimetres)
   const z = bodyScale(skel);
   const poseAt = (f: number): Pose => (live ? live.pose(f) : perf.pose(f));
   const J = (s: string) => joint(skel, s);
@@ -322,7 +322,7 @@ export function checkCourse(skel: Skeleton, course: Course, perf: Performance, l
       } else contact[k] = undefined!;
     }
     // (or borne by another part on the floor or a box: a dive-roll's hands, then its back and shoulders)
-    // (the feet's own joints judged above, as feet)
+    // (the feet's own joints checked above, as feet)
     if (!onGround) for (const c of caps) {
       for (const j of [c.a, c.b]) {
         if (footJoints.has(j)) continue;

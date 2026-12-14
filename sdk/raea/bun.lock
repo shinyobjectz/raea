@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "@raea/motion",
+      "name": "raea",
       "dependencies": {
         "mediabunny": "1.61.0",
         "react": "19.2.0",

@@ -19,7 +19,7 @@
  * total over budget, all animating gradients drop to half the display rate.
  *
  * A primary gradient (a page's one hero canvas) has its own
- * PRIMARY_PIXEL_BUDGET. A frame-time governor (judgePace) caps the pixels
+ * PRIMARY_PIXEL_BUDGET. A frame-time governor (governPace) caps the pixels
  * per frame, for every gradient alike, when frames fall behind the display rate.
  */
 import type { BackendName } from "./backend";
@@ -321,7 +321,7 @@ export function noteScroll(): void {
  * One decision from a window's mean rAF interval. Not the median: a
  * pipelining browser keeps most ticks on time and drops whole frames.
  */
-function judgePace(meanMs: number) {
+function governPace(meanMs: number) {
   const slow = meanMs > pace.targetMs * 1.12;
   pace.slowWindows = slow ? pace.slowWindows + 1 : 0;
   pace.steadyWindows =
@@ -410,7 +410,7 @@ export function noteFrame(now: number): void {
     return;
   }
   // A visible animation can be throttled to a low VRR cadence while its
-  // paint work is idle. Do not call that a slowdown; heavy paint is judged.
+  // paint work is idle. Do not call that a slowdown; heavy paint is measured.
   if (
     interval > pace.targetMs * 2 &&
     framePaintMs > 0 &&
@@ -422,7 +422,7 @@ export function noteFrame(now: number): void {
   pace.intervals.push(interval);
   if (pace.intervals.length >= PACE_WINDOW) {
     const total = pace.intervals.reduce((sum, ms) => sum + ms, 0);
-    judgePace(total / pace.intervals.length);
+    governPace(total / pace.intervals.length);
     pace.intervals = [];
   }
 }

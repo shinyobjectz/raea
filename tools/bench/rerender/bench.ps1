@@ -15,7 +15,7 @@ param(
   [switch]$Keep
 )
 # "Continue": under "Stop", a native command's stderr line (raea's startup trace) is a terminating error; a run is
-# judged by its exit code and its APPLIED line instead
+# checked by its exit code and its APPLIED line instead
 $ErrorActionPreference = "Continue"
 # PowerShell 5.1 leaves $PSScriptRoot empty in a param's default
 if (-not $Film) { $Film = Join-Path (Split-Path -Parent $MyInvocation.MyCommand.Path) "film.tsx" }

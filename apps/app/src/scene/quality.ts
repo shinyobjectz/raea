@@ -45,7 +45,7 @@ export interface Quality {
 }
 
 /** `clock`: whether the scene is live and playing, its frame and its rate. */
-export function useQuality(clock: { live: boolean; playing: boolean; frame: number; fps: number; /** counts the stage's reopenings of the file (a change written): play isn't judged across one */ rev?: number } | null): Quality {
+export function useQuality(clock: { live: boolean; playing: boolean; frame: number; fps: number; /** counts the stage's reopenings of the file (a change written): play isn't measured across one */ rev?: number } | null): Quality {
   const [choice, setChoice] = useState<Choice>(kept)
   const [pressure, setPressure] = useState<Pressure>("ok")
   const [slow, setSlow] = useState(1)

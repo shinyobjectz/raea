@@ -30,7 +30,7 @@ retro shaders live in `examples/`, not in the engine, and import only `raea` and
 
 Blitz runs inside Bevy. It resolves CSS with Stylo and lays the page out with Taffy, and Vello paints it on Bevy's GPU
 device. One bridge joins the page to the world, so any element can become a layer in 3D. Parity is measured, not
-judged: the same TSX is rendered by Chrome as the reference and by raea, then compared pixel by pixel. Full React
+looked at: the same TSX is rendered by Chrome as the reference and by raea, then compared pixel by pixel. Full React
 parity with the browser is a long-term goal, not a promise of the canary releases.
 
 ## Rendering: ray tracing and denoising

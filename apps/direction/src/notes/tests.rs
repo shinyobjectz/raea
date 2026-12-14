@@ -253,7 +253,7 @@ fn an_asks_check_must_fail_first_and_one_that_passes_first_is_refused() {
     let (lines, refused) = check::settle(&p, &notes, &rules, &run_of(vec![]), "20261110-120200", &mut s);
     assert!(refused.is_empty() && lines.iter().all(|l| l.ends_with(": passing")), "{lines:?}");
 
-    // --only runs one: the other isn't judged on a run it wasn't in
+    // --only runs one: the other isn't checked on a run it wasn't in
     let (lines, _) = check::settle(&p, &notes, &rules[1..], &run_of(vec![found("n1.2")]), "20261110-120300", &mut s);
     assert_eq!(lines.len(), 1);
     assert_eq!((ask(&s, 0), ask(&s, 1)), (state::Standing::Passing, state::Standing::Failing(1)));

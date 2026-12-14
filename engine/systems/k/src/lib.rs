@@ -69,9 +69,9 @@ impl Gpu {
 
     pub fn compile_tex(&self, k: &Kernel, buffers: &[&str], textures: &[&str], scalars: &HashMap<&str, i32>, outputs: &[&str]) -> Result<Compiled, String> {
         let src = wgsl_tex(k, buffers, textures, scalars, outputs)?;
-        let module = self.device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("kgpu k"), source: wgpu::ShaderSource::Wgsl(src.clone().into()) });
+        let module = self.device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("k kernel"), source: wgpu::ShaderSource::Wgsl(src.clone().into()) });
         let pipeline = self.device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
-            label: Some("kgpu k"),
+            label: Some("k kernel"),
             layout: None,
             module: &module,
             entry_point: Some("main"),
@@ -135,7 +135,7 @@ impl Gpu {
         }
         entries.push(wgpu::BindGroupEntry { binding: (base + outputs.len()) as u32, resource: shape.as_entire_binding() });
         let bind = self.device.create_bind_group(&wgpu::BindGroupDescriptor { label: None, layout: &c.pipeline.get_bind_group_layout(0), entries: &entries });
-        let mut enc = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("kgpu run") });
+        let mut enc = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("k run") });
         {
             let timestamp_writes = ts.map(|(q, i)| wgpu::ComputePassTimestampWrites { query_set: q, beginning_of_pass_write_index: Some(i), end_of_pass_write_index: Some(i + 1) });
             let mut pass = enc.begin_compute_pass(&wgpu::ComputePassDescriptor { label: None, timestamp_writes });
@@ -144,7 +144,7 @@ impl Gpu {
             pass.dispatch_workgroups(gx, gy, 1);
         }
         self.queue.submit([enc.finish()]);
-        raea_gpu_device::submitted(&self.queue, "kgpu", "kgpu run");
+        raea_gpu_device::submitted(&self.queue, "k", "k run");
         if wait {
             let _ = self.device.poll(wgpu::PollType::wait_indefinitely());
         }
@@ -154,10 +154,10 @@ impl Gpu {
     pub fn read(&self, buf: &wgpu::Buffer, bytes: usize) -> Vec<u8> {
         let size = (bytes as u64).div_ceil(4) * 4;
         let staging = self.device.create_buffer(&wgpu::BufferDescriptor { label: None, size, usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
-        let mut enc = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("kgpu run") });
+        let mut enc = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("k run") });
         enc.copy_buffer_to_buffer(buf, 0, &staging, 0, size);
         self.queue.submit([enc.finish()]);
-        raea_gpu_device::submitted(&self.queue, "kgpu", "kgpu run");
+        raea_gpu_device::submitted(&self.queue, "k", "k run");
         staging.slice(..).map_async(wgpu::MapMode::Read, |_| {});
         let _ = self.device.poll(wgpu::PollType::wait_indefinitely());
         let v = staging.slice(..).get_mapped_range().expect("a mapped buffer")[..bytes].to_vec();
@@ -210,7 +210,7 @@ impl Gpu {
         t.upload = t0.elapsed().as_secs_f64();
 
         let t1 = std::time::Instant::now();
-        let mut enc = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("kgpu run") });
+        let mut enc = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("k run") });
         {
             let mut pass = enc.begin_compute_pass(&Default::default());
             pass.set_pipeline(&c.pipeline);
@@ -218,7 +218,7 @@ impl Gpu {
             pass.dispatch_workgroups(gx, gy, 1);
         }
         self.queue.submit([enc.finish()]);
-        raea_gpu_device::submitted(&self.queue, "kgpu", "kgpu run");
+        raea_gpu_device::submitted(&self.queue, "k", "k run");
         self.device.poll(wgpu::PollType::wait_indefinitely()).map_err(|e| format!("poll: {e}"))?;
         t.compute = t1.elapsed().as_secs_f64();
 
@@ -227,12 +227,12 @@ impl Gpu {
             .iter()
             .map(|_| self.device.create_buffer(&wgpu::BufferDescriptor { label: None, size, usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false }))
             .collect();
-        let mut enc = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("kgpu run") });
+        let mut enc = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("k run") });
         for (o, s) in outs.iter().zip(&staging) {
             enc.copy_buffer_to_buffer(o, 0, s, 0, size);
         }
         self.queue.submit([enc.finish()]);
-        raea_gpu_device::submitted(&self.queue, "kgpu", "kgpu run");
+        raea_gpu_device::submitted(&self.queue, "k", "k run");
         for s in &staging {
             s.slice(..).map_async(wgpu::MapMode::Read, |_| {});
         }

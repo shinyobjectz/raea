@@ -89,7 +89,7 @@ pub fn stretches(mut hits: Vec<Hit>) -> Vec<Fault> {
     out
 }
 
-/// A JSON file read, or none when it's missing or isn't JSON (a judge's weights, the verdicts so far).
+/// A JSON file read, or none when it's missing or isn't JSON (a model's weights, the verdicts so far).
 pub(crate) fn read_json(path: &std::path::Path) -> Option<serde_json::Value> {
     let text = std::fs::read_to_string(path).ok()?;
     serde_json::from_str(&text).ok()

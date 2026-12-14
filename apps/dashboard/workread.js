@@ -23,7 +23,7 @@
 // the words a project uses (its brief, its title), so a name written run together ("buttervsyogurt", "nycpetparents")
 // is read as the words it was made of ("Butter vs yogurt", "NYC pet parents"); learnWords(lexiconOf(p)) before reading
 // (11-30, the critic: "Cut names are run-together words, such as Buttervsyogurt and Nycpetparents")
-const BASE_WORDS = "the an of and or vs to for your my our you we he she it is in on at by with no not off new old first last best more less how why what who when where this that one two day night year host hook line lines text response reaction demo product question organic sound bite stack mashup trend edible scent battle fake face gift wrong vote voted secret santa wish wishlist exchange butter yogurt pet parents dog cat vet bill roast price drop surprise story interview video clip cut final short long cold open end card call action testimonial review unboxing challenge tutorial before after split screen street hot take tip hack routine morning love hate real honest test taste blind judge pick winner caption captions title intro outro anxiety walkthrough browse search item phone app onboarding closeup mockup payoff voiceover wishlists confirmation add cute"
+const BASE_WORDS = "the an of and or vs to for your my our you we he she it is in on at by with no not off new old first last best more less how why what who when where this that one two day night year host hook line lines text response reaction demo product question organic sound bite stack mashup trend edible scent battle fake face gift wrong vote voted secret santa wish wishlist exchange butter yogurt pet parents dog cat vet bill roast price drop surprise story interview video clip cut final short long cold open end card call action testimonial review unboxing challenge tutorial before after split screen street hot take tip hack routine morning love hate real honest test taste blind pick winner caption captions title intro outro anxiety walkthrough browse search item phone app onboarding closeup mockup payoff voiceover wishlists confirmation add cute"
 const BASE = new Set(BASE_WORDS.split(" "))
 const LEX = new Set(BASE)
 const CAPS = new Set() // words only ever written in capitals (NYC, UI)
@@ -176,7 +176,7 @@ export function partOf(path) {
   const p = inProject(raw)
   if (p.startsWith("/")) return null
   for (const [re, label] of BRIEF) if (re.test(p)) return { id: `b:${label}`, label, group: "brief" }
-  // raea's own judging and notes beside the project (review/judge, review/seen.json)
+  // raea's own checks and notes beside the project (review/)
   if (/^review\//i.test(p)) return null
   const f = footageOf(p)
   if (f) return { id: f.key, label: f.name, group: "footage" }

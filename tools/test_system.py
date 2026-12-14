@@ -113,7 +113,14 @@ r = sh(d, "bash", "tools/legacy-names.sh")
 case("legacy names: a sorted list passes, its skip list honoured", r.returncode == 0, r.stdout + r.stderr)
 write(d, {"y.md": "gone-b\n"})
 r = sh(d, "bash", "tools/legacy-names.sh")
-case("legacy names: a gone name fails with what to say", r.returncode == 1 and 'y.md:1: "gone-b" is gone; say say b' in r.stdout,
+case("legacy names: a gone name fails with what to say", r.returncode == 1 and 'y.md:1: "gone-b" is retired; say say b' in r.stdout,
+     r.stdout + r.stderr)
+write(d, {"tools/legacy-names.tsv": "gone-a\tsay a\ngone-b\tsay b\tkeep/** y.md\n"})
+r = sh(d, "bash", "tools/legacy-names.sh")
+case("legacy names: a word is still the word where its row keeps it", r.returncode == 0, r.stdout + r.stderr)
+write(d, {"z.md": "gone-b\n"})
+r = sh(d, "bash", "tools/legacy-names.sh")
+case("legacy names: and refused everywhere else", r.returncode == 1 and 'z.md:1: "gone-b"' in r.stdout and "y.md" not in r.stdout,
      r.stdout + r.stderr)
 write(d, {"tools/legacy-names.tsv": "gone-a\tsay a\ngone-a\tsay a\n"})
 r = sh(d, "bash", "tools/legacy-names.sh")

@@ -262,5 +262,5 @@ read, once; such a copy is tied to this raea's version of the shader. To change 
 traced preset's are timed one by one too: its cache's `raea/cache/raea/pass/cache_upkeep`, `cache_rays` and
 `cache_update`, then its screen's `raea/gi/raea/pass/gi_probes`, `gi_filter` and `gi_screen`. Name a pass with `<FramePass name="crease">` or
 `tslPass(node, { name: "crease" })`; one with no name is timed by its slot and place (`raea/pass/after_main_1`). `raea light check SCENES.json -o DIR` prints the same per path in its report
-(`passes ms (gpu): ...`) beside its distance from the path-traced reference, so a pass is judged by what it costs and
+(`passes ms (gpu): ...`) beside its distance from the path-traced reference, so a pass is measured by what it costs and
 how close it brings the frame to the truth.

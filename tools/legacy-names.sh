@@ -1,8 +1,9 @@
 #!/bin/bash
-# What raea's loop made legacy, named nowhere (docs/goal.feature MK41, MK45): every rule is raea/goal's (sdk/goal), run
-# by `raea check` at edit, render, publish and done; `raea make` is the asset tools; and the commands, files and
-# code they replaced are gone with no alias. A skill, a guide, the manual, help text or code that still names one teaches an agent a command that isn't
-# there, so this fails on each, with its file and line and what to say instead.
+# raea's one retired-names gate. docs/system/glossary.tsv is the concepts and the word for each, for people to read;
+# tools/legacy-names.tsv is what this gate refuses, each row the enforcement of one glossary decision: a name that is
+# gone (a command, file or package raea's loop replaced, docs/goal.feature MK41, MK45) or a word kept for one sense
+# only. A skill, a guide, the manual, help text or code that still says one teaches an agent a name that isn't there
+# or a word in the wrong sense, so this fails on each, with its file and line and what to say instead.
 #
 #   tools/legacy-names.sh [DIR...]   this checkout and its submodules, and each DIR given (a raea-platform
 #                                    or raea-feed checkout); CI runs it on this one
@@ -13,11 +14,14 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-# each gone name and what to say instead, one per line: tools/legacy-names.tsv (ERE<TAB>say instead); the files not held
-# to it and why: tools/legacy-names.skip.tsv (a git pathspec<TAB>why). Both sorted (LC_ALL=C sort), so two changes that
-# each add a row land on different lines; an unsorted or doubled row fails.
+# each refused pattern and what to say instead, one per line: tools/legacy-names.tsv (ERE<TAB>say instead, and when a row
+# holds back somewhere, a third column: the git pathspecs, space-separated, it doesn't hold, as where the glossary keeps
+# the word, each named in its say); the
+# files not held to any row and why: tools/legacy-names.skip.tsv (a git pathspec<TAB>why). Both sorted (LC_ALL=C sort),
+# so two changes that each add a row land on different lines; an unsorted or doubled row fails.
 for t in tools/legacy-names.tsv tools/legacy-names.skip.tsv; do
-  awk -F'\t' 'NF != 2 || $1 == "" || $2 == "" { print FILENAME ":" FNR ": not two tab-separated columns"; bad = 1 } END { exit bad }' "$t"
+  max=2; [ "$t" = tools/legacy-names.tsv ] && max=3
+  awk -F'\t' -v max=$max 'NF < 2 || NF > max || $1 == "" || $2 == "" || (NF == 3 && $3 == "") { print FILENAME ":" FNR ": not " (max == 3 ? "two or three" : "two") " tab-separated columns"; bad = 1 } END { exit bad }' "$t"
   LC_ALL=C sort -c -u "$t" || { echo "FAIL legacy names: $t isn't sorted (LC_ALL=C sort -u -o $t $t)"; exit 1; }
 done
 SKIP=()
@@ -37,16 +41,19 @@ ALIAS='raea transcribe` (is the name agents reach for|and cut on guessed frames)
 fail=0
 scan() {
   local dir=$1 sub=${2:-}
-  while IFS=$'\t' read -r re say <&3; do
+  while IFS=$'\t' read -r re say keep <&3; do
+    local paths=() kept=()
+    read -r -a paths <<<"$keep"
+    for k in ${paths[@]+"${paths[@]}"}; do kept+=(":!$k"); done
     # a Mac's git grep -E has no \b (BSD regex, so every entry with one matched nothing there): a boundary is spelled
     # as the characters around it
     [[ $re == *'\b' ]] && re="${re%\\b}([^[:alnum:]_]|\$)"
     re=${re//\\b/(^|[^[:alnum:]_])}
     while IFS= read -r hit; do
       [ -n "$hit" ] || continue
-      printf 'FAIL legacy name: %s%s: "%s" is gone; say %s\n' "${dir:+$dir/}" "$(cut -d: -f1,2 <<<"$hit")" "$(grep -oE "$re" <<<"$hit" | head -1)" "$say"
+      printf 'FAIL legacy name: %s%s: "%s" is retired; say %s\n' "${dir:+$dir/}" "$(cut -d: -f1,2 <<<"$hit")" "$(grep -oE "$re" <<<"$hit" | head -1)" "$say"
       fail=1
-    done < <(git -C "${dir:-.}" grep -n -I -E $sub -e "$re" -- . "${SKIP[@]}" 2>/dev/null | grep -vE "$OLDER|$KEPT|$HISTORY|$ALIAS" || true)
+    done < <(git -C "${dir:-.}" grep -n -I -E $sub -e "$re" -- . "${SKIP[@]}" ${kept[@]+"${kept[@]}"} 2>/dev/null | grep -vE "$OLDER|$KEPT|$HISTORY|$ALIAS" || true)
   done 3< tools/legacy-names.tsv
 }
 

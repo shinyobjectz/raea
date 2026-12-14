@@ -2,7 +2,7 @@
 
 use raea_core_program::ir::V;
 
-/// The masked clips' coverage at frame `f`, one byte a slot in a word a pixel (kgpu's mask M), marking those slots
+/// The masked clips' coverage at frame `f`, one byte a slot in a word a pixel (k's mask M), marking those slots
 /// masked (on = 2). `masks[s]` is slot s's `mask` expression. None when no slot has one.
 pub fn slot_masks(masks: &[Option<String>], slots: &mut [raea_core_k::Slot], f: i64, w: usize, h: usize, frames: i64) -> Result<Option<Vec<u32>>, String> {
     use raea_core_shape::{mask_coverage, mask_solid};

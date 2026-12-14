@@ -1,5 +1,5 @@
 // Critiques on the feed's host: the check raea kept for an export when it rendered, its findings ranked P1-P3.
-// Measured only: no model judges the piece and nothing writes it up (raea docs/check.feature, 12-04).
+// Measured only: no model weighs the piece and nothing writes it up (raea docs/check.feature, 12-04).
 import { execFile } from "node:child_process"
 import { mkdtempSync, readFileSync, rmSync, statSync } from "node:fs"
 import { tmpdir } from "node:os"
@@ -88,13 +88,13 @@ export interface Finding {
   verb?: string
   /** what's wrong in words only, for a model to fix: no threshold or score it could aim at */
   cause?: string
-  source: "measured" | "judged"
+  source: "measured"
 }
 
 /** Measure: the critique's findings (failures first, by rank). */
 export async function critique(c: CritiqueIn) {
   console.log(`[critique] ${c.title}: ${path.basename(c.video)}`)
-  // measured only (raea docs/check.feature, 12-04): no model judges the piece and nothing writes it up; how it should
+  // measured only (raea docs/check.feature, 12-04): no model weighs the piece and nothing writes it up; how it should
   // look is the rubric's and the person's taste, read while it's made
   const measured = await measure(c.video, c.manifest, c.words)
   const findings: Finding[] = [

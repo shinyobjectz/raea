@@ -77,7 +77,7 @@ const MARKS: Record<string, Mark> = { " ": "todo", "/": "making", "?": "review",
 const SECTION = { deliver: "deliver", deliverables: "deliver", references: "references", refs: "references", tasks: "tasks", agents: "agents", look: "look" } as const
 type Section = (typeof SECTION)[keyof typeof SECTION] | "prose" | "head"
 
-/** The modes raea has a guide for. A starting set: a mode is a guide plus what the checker judges, and more will come. */
+/** The modes raea has a guide for. A starting set: a mode is a guide plus what the check measures, and more will come. */
 export const MODES = ["pitch", "explain", "story", "play", "tool"] as const
 /** Modes whose deliverables are planned as a storyboard before anything renders. */
 /** The craft verbs: what a note or a task asks for (each a guide: `raea guide VERB`). Under the hood; never a chip. */

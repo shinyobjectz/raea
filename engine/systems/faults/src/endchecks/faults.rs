@@ -1,8 +1,8 @@
-//! The scene lint's other faults judged at a render's end (docs/notice.feature NT9; RAEA_FAULTS_CHECK=0 skips it):
+//! The scene lint's other faults weighed at a render's end (docs/notice.feature NT9; RAEA_FAULTS_CHECK=0 skips it):
 //! parts floating, sunk, in the air, a prop lifted against a wall, faces fighting for the same depth. The first frame's
-//! parts are linted (raea_sys_faults::contact) and each finding judged by raea_sys_faults::notice as a viewer of this render would see
-//! it: through every frame's camera (up to CAMERAS, evenly over the render), by its size on screen, by the learned
-//! judge. Only the likely faults are said. Parts clipping each other are the clipping check's, which already follows
+//! parts are linted (raea_sys_faults::contact) and each finding weighed by raea_sys_faults::notice as a viewer of this render would see
+//! it: through every frame's camera (up to CAMERAS, evenly over the render), by its size on screen, by the learned notice
+//! model. Only the likely faults are said. Parts clipping each other are the clipping check's, which already follows
 //! them through every frame, so they're left out here.
 //!
 //! A render keeps the first two frames' parts and each frame's camera (one item a frame), nothing more.
@@ -50,8 +50,8 @@ impl Faults {
         let mut views = vec![first.clone()];
         views.extend(self.cams.iter().step_by(step).map(|c| vec![c.clone()]));
         let model = crate::notice::Model::load();
-        let judged = crate::notice::judge(&found, &views, self.w, self.h, &model);
-        let out: Vec<Finding> = judged
+        let noticed = crate::notice::notice(&found, &views, self.w, self.h, &model);
+        let out: Vec<Finding> = noticed
             .iter()
             .filter(|j| j.p >= crate::notice::FAULT && j.fault.check != "clips")
             .map(|j| {
@@ -68,7 +68,7 @@ impl Faults {
         }
         raea_core_facts::finding::said(&out);
         if std::env::var("RAEA_TIMES").is_ok() {
-            eprintln!("raea times: the judged faults {:.0} ms, the lint {:.0} of it ({} findings, {} likely faults)", t.elapsed().as_secs_f64() * 1e3, linted.as_secs_f64() * 1e3, judged.len(), out.len());
+            eprintln!("raea times: the weighed faults {:.0} ms, the lint {:.0} of it ({} findings, {} likely faults)", t.elapsed().as_secs_f64() * 1e3, linted.as_secs_f64() * 1e3, noticed.len(), out.len());
         }
         out
     }

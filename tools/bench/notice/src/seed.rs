@@ -1,9 +1,9 @@
-//! `notice faults EDIT.tsx --seed N`: the judge measured on faults of known size. N props that rest as they should
+//! `notice faults EDIT.tsx --seed N`: the model measured on faults of known size. N props that rest as they should
 //! are each moved once (sunk into what they stand on, lifted a few millimetres off it, or lifted into the air), the
-//! lint run again, and the planted fault's finding judged. What it says: how many the lint found, and of those a camera
-//! sees at two pixels or more, how many the judge calls faults; of those no camera sees, how many it still calls one.
-//! Nothing is written: a planted fault's truth is its size, which the judge's own features already carry, so it
-//! measures the judge rather than teaching it.
+//! lint run again, and the planted fault's finding weighed. What it says: how many the lint found, and of those a camera
+//! sees at two pixels or more, how many the model calls faults; of those no camera sees, how many it still calls one.
+//! Nothing is written: a planted fault's truth is its size, which the model's own features already carry, so it
+//! measures the model rather than teaching it.
 
 use bevy::math::{Mat4, Vec3};
 use serde_json::Value;
@@ -42,7 +42,7 @@ pub fn run(now: &[Item], next: &[Item], views: &[Vec<Item>], found: &[Value], w:
         .collect();
     let cams: Vec<Cam> = views.iter().filter_map(|f| camera(f)).collect();
     // only props some camera of the shot sees (the middle of the box's top): a fault planted out of view tells
-    // nothing of how the judge weighs one in it
+    // nothing of how the model weighs one in it
     let scene = Scene::of(now);
     let in_view = |p: &str| {
         let Some(v) = found.iter().find(|v| v["part"] == p) else { return false };
@@ -73,7 +73,7 @@ pub fn run(now: &[Item], next: &[Item], views: &[Vec<Item>], found: &[Value], w:
         };
         lint_found += 1;
         let scene = Scene::of(&a);
-        let j = raea_sys_faults::notice::judge_in(std::slice::from_ref(f), &scene, &cams, w, h, model);
+        let j = raea_sys_faults::notice::notice_in(std::slice::from_ref(f), &scene, &cams, w, h, model);
         let Some(j) = j.first() else { continue };
         let flagged = j.p >= FAULT;
         if j.seen.shown == 0 {
@@ -91,7 +91,7 @@ pub fn run(now: &[Item], next: &[Item], views: &[Vec<Item>], found: &[Value], w:
         eprintln!("{}", lines.last().unwrap());
     }
     lines.push(format!(
-        "planted {n} in {} props: the lint found {lint_found}; plain to see (>= {PLAIN} px) {plain}, judged faults {plain_flagged}; seen under {PLAIN} px {small}, judged faults {small_flagged}; no camera sees {hidden}, judged faults {hidden_flagged}",
+        "planted {n} in {} props: the lint found {lint_found}; plain to see (>= {PLAIN} px) {plain}, called faults {plain_flagged}; seen under {PLAIN} px {small}, called faults {small_flagged}; no camera sees {hidden}, called faults {hidden_flagged}",
         props.len()
     ));
     lines.join("\n")

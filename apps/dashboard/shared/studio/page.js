@@ -38,7 +38,7 @@ export const CHECKS = {
 }
 export const TOOLS = {
   edit: ["Edit video", "Cuts, captions and renders on its own computer"],
-  judge: ["Judge", "Watches its own cut and scores it"],
+  judge: ["Check", "Watches its own cut and scores it"],
   web: ["Web search", "Looks things up and reads pages"],
   data: ["Data", "Listings, reviews, social posts and prices"],
   generate: ["Generate", "Pictures, video and voice from a prompt"],

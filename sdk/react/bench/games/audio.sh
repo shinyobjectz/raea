@@ -40,10 +40,10 @@ RAEA_AUDIO_BOUNCE=$OUT/seedling-bounce.wav target/release/raea render tools/benc
 for n in pong tones music seedling; do
   $M ci bounce-vs-live $OUT/$n-bounce.wav $OUT/$n-live.wav --json $OUT/$n-same.json > /dev/null || { echo "$n: bounce against live failed"; status=1; }
 done
-# the judgement: loudness, true peak and clicks by raea ci clicks (ffmpeg's ebur128 meter), a line a file
+# the measures: loudness, true peak and clicks by raea ci clicks (ffmpeg's ebur128 meter), a line a file
 # ("PATH: I LUFS, true peak TP dBTP, clicks N ..."), and each bounce against its live tap
 meter() { sed -E 's/^.*: (-?[0-9.]+) LUFS, true peak (-?[0-9.]+) dBTP, clicks ([0-9]+).*$/\1 \2 \3/'; }
-judge() {
+measures() {
   local pong tones pl pp rl rp tc rc tline loud clean same=1 n
   pong=$($M ci clicks $OUT/pong-live.wav $OUT/pong-render.mp4) && tones=$($M ci clicks $OUT/tones-live.wav $OUT/tones-render.mp4) || return 1
   read -r pl pp _ <<< "$(echo "$pong" | sed -n 1p | meter)"; read -r rl rp _ <<< "$(echo "$pong" | sed -n 2p | meter)"
@@ -64,5 +64,5 @@ judge() {
   done
   [ $loud = PASS ] && [ $clean = PASS ] && [ $same = 1 ]
 }
-judge || status=1
+measures || status=1
 exit $status

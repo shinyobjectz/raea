@@ -6,6 +6,7 @@
 (@raea/asset|sdk/asset)\b	@raea/app/assets (sdk/app/src/assets.ts) and @raea/modelling/glb (sdk/modelling/src/glb.ts); raea/asset to an author
 (@raea/dev_tools|sdk/dev_tools)\b	@raea/video/views (sdk/video/src/views.tsx; raea/views to an author)
 (@raea/ml|sdk/ml)\b	@raea/app/ml (sdk/app/src/ml.ts; raea/ml to an author)
+(@raea/motion|sdk/motion|raea[-_]motion|motiondb)\b	raea: one command and one package (sdk/raea); the motion names went in the 10-21 regroup (docs/system/glossary.tsv, raea-motion)	sdk/shell/conformance/shell.test.ts sdk/shell/shell.feature
 (@raea/room|sdk/room)\b	@raea/render/room (sdk/render/src/room.tsx and room/; raea/room to an author)
 (@raea/rune|sdk/rune)\b	nothing: the native target's props are gone; style with CSS on the web target (Blitz on Bevy)
 (@raea/wear|integrations/character/wear)\b	@raea/character/wear (integrations/character/sdk/src/wear; raea/wear to an author)
@@ -22,6 +23,7 @@
 ([Tt]he|raea's) quick[- ]check\b	raea check: nothing is checked after a save, and a render checks its own output
 (\blyria\(|\bGRADES\b|\bgradeLook\b|wgsl::ui_bind|ui_bind\.rs|ui/prompt-mark|character/tools/idol|clips/backends|garments/outfit\.py)	nothing: lyria() and fish() left raea/asset, the grade presets went with the no-predefined-looks rule, raea-sys-shader's ui_bind is wgsl::bind (rebind_in), and prompt-mark, the IDOL ONNX port, the clip search backends and outfit.py are deleted (12-13)
 (\bmake|`make`) contract	brief.ts's `goal` (cut(), rules()...: MK45)
+(\b|raea_)kgpu\b	k: raea-sys-k, the K kernels on the GPU (engine/systems/k), beside raea-core-k, their CPU reference (kgpu was its repository before the 10-14 merge)
 (`raea part|raea part (add|list))\b	raea make component (list, show, add)
 (apps/(ask|double)|engine/core/ask)\b	nothing: the ask stack is gone (docs/check.feature CK4)
 (apps/dashboard/fingerprints|skills/(fingerprint|swipe-graph)/tools/(fingerprint|fpcore))\.(js|mjs)\b	nothing: the dashboard's Fingerprints page and the skill's fingerprint file were deleted 12-13; skills/swipe-graph/tools/swipe.mjs reads an old fingerprint file's graphs
@@ -35,6 +37,7 @@
 (raea-fingerprint/columns|RAEA_COLUMNS)\b	nothing: the index's rows by sha256 went with its dense pass, 12-13 (B092)
 (raea-sys-columns|raea_sys_columns|systems/columns)\b	nothing: raea-sys-index's dense pass, which kept a file's columns as rows, was deleted 12-13 (B092)
 (raea-sys-fingerprint-(use|things)|raea_sys_fingerprint_(use|things)|systems/fingerprint-(use|things))\b	nothing: raea fingerprint, the taste heads over the index's rows, was deleted 12-13 (docs/check.feature); a person's notes are raea check's notes source
+(raea-void|void[-_](bevy|app|conform|shell)|RAEA_VOID_)	the raea app (apps/app): void was its first name
 (raea/(any-comfyui-workflow|comfy-api-nodes)|comfy_nodes)\b	nothing: the zoo's ComfyUI rows went with ComfyUI (cut 12-13); Replicate is raea/replicate-named
 (raea[-_]rune[-_](host|page|bevy)|engine/runtime/rune)\b	nothing: the native target is gone; an app runs on the web target, raea-page-host (Blitz on Bevy)
 (sdk/ui/(parity|conformance)|ui-parity|RAEA_UI_PARITY_CHROME_DIR|RAEA_SHOTS_SCRIPTS|tools/bench/wpt)\b	nothing: the UI parity suite and the UI conformance runner are gone (cut 12-13: Chrome parity of raea's own UI renderer is not a bar), the WPT reftests and their raea shots with them; layout reads are held to Chrome by tools/bench/layout-reads
@@ -69,11 +72,13 @@ SolariSettings\b	nothing: <SolariLighting> takes no props; it is <Camera3d trace
 \b(JSC|Jsc)\b	V8, raea's one JS engine (docs/decisions/one-js-engine.md)
 \b(questionsAt|sampleMutants|compileStorylets|dramaManager|toYarn|fromLines)\b	raea/story holds the systems only; a model call about a story is a zoo prompt function (docs/story.feature ST6)
 \bMake(Cut|CutPlan|Quoted|Phrase|Cta|Open)\b	CutGoal, CutPlan, Quoted, Phrase, Cta, CutOpen (raea/brief.gen)
+\b[Jj][Uu][Dd][Gg]([Ee]|[Ee][Dd]|[Ee][Ss]|[Ii][Nn][Gg]|[Ee]?[Mm][Ee][Nn][Tt][Ss]?)?\b	check (in a run or raea check), check model (Clef asked in a check), notice (the engine's faults seen as a viewer would), rank (a blind ordering), read (a model reading media), critique (the agent's own pass), or weigh, decide and tell in plain prose: judge is the eval layer's word only (docs/system/glossary.tsv, judge). Kept besides: vendored code and skill packs (their authors' words), the refusal test of the gone raea make judge, the dashboard's tool id judge (raea-platform's in-run tool group, until it is renamed check there), a decompiled film's colour role, and raea-sys-gi (the render session's, to reword there)	tools/evals/** zoo/fns/cut.judge/** zoo/fns/cut.pair/** zoo/fns.ts zoo/fns.rs zoo/fns.tsv zoo/python/zoo_fns.py vendor/** */vendor/** skills/*/pack/** apps/cli/src/tests.rs apps/dashboard/agentpage.js apps/dashboard/plugins.js apps/dashboard/shared/studio/page.js apps/dashboard/stepcard.js skills/video-decompiler/library/standins/meeting.tsx engine/systems/gi/src/lib.rs
 \bdocs/(blender|capcut|character|creatures|drawn-characters|forma|godot|hands|layers|playables|wear)\.feature	the integration's own specs folder (integrations/NAME/specs/; character, creatures, drawn-characters, hands and wear under integrations/character/specs/)
 \bflow_(board|write|run)\b	nothing: the feed's ComfyUI flow boards went with ComfyUI (cut 12-13); whiteboard_write and whiteboard_read for a board
 \bsdk/guides\b	skills/raea (each guide has one copy there; raea guide prints it): a path the regroup, the skills' move or tools/check retired is named nowhere
 ask: "(flags|unsure)"	nothing: no check asks a model again (docs/check.feature CK4)
 ask\.feature\b	docs/check.feature (a model's opinion is no check)
+bevy[-_]tsx\b	raea's Bevy SDK (sdk/raea): TSX drawn by Bevy; the vendored Blitz patches' notes still cite it (the render session's files)	vendor/blitz-dom/assets/default.css vendor/blitz-paint/src/render.rs vendor/blitz-paint/src/render/form_controls.rs
 brand-fingerprint\b	swipe-file (the plugin's keyword)
 census\.max\b	docs/system/census.scopes for the folders counted on their own; the census is measured against the base commit, and a rise is a Census-Raise line in a commit message (docs/system/map.md, "The census")
 check( [^ `]+)* --(taste|things)\b	raea check (no model grades taste; 3D is checked from the scene)
@@ -126,7 +131,9 @@ raea-runtime-(cut|goal)-plan	sdk/goal (raea/goal)
 raea-skills\b	skills/ in shinyobjectz/raea (the plugin: /plugin install raea --marketplace shinyobjectz/raea)
 raea/fingerprint\b	nothing: raea fingerprint, the taste heads over the index's rows, was deleted 12-13 (docs/check.feature); a person's notes are raea check's notes source
 raea[-_](app|sys)[-_]fingerprint\b	nothing: raea fingerprint, the taste heads over the index's rows, was deleted 12-13 (docs/check.feature); a person's notes are raea check's notes source
-review/goal\.judge\.json	review/judge/NAME.json
+raea[-_]brief\b	brief.ts (raea/goal's contract)
+raea[-_]react\b	raea-runtime-react (engine/runtime/react)
+review/goal\.judge\.json	nothing: raea goal judge is gone, and a `says` rule is said, never checked (docs/check.feature CK4)
 review/make\.json	review/goal.json
 score --ask\b	raea check (a flag put to a model again is no check: docs/check.feature CK4)
 sdk/raea/(docs/bevy-coverage\.md|bench/feature-layout|bench/bevy-plugins/generated)	docs/sdk-coverage.md (tools/sdk-coverage makes it) for what of Bevy the SDK reaches; raea init --layout feature for that layout; sdk/render/src/bevy-own.gen.tsx and sdk/plugins/src for generated wrappers
@@ -137,7 +144,8 @@ story\.judge\b|storyJudge\b|openrouter_judge2?\b	story.rank (a blind ranking in 
 story\.write\b|storyWrite\b	story.extract reads a draft back (docs/story.md: a script is drafted, not written in story data)
 system\.sh census --update\b	nothing: the census holds no numbers to update (it compares with the base commit; docs/system/map.md, "The census")
 text/org	text/typescript (a plan is plan.ts)
-tools/(gate\.sh|no-void\.sh|bench/tsc([^[:alnum:]_]|$))	tools/check (every gate a moon task): the names gate is tools/names.sh, the tsc ratchet tools/tsc.sh
+tools/(gate\.sh|no-void\.sh|bench/tsc([^[:alnum:]_]|$))	tools/check (every gate a moon task): the names gate is tools/legacy-names.sh, the tsc ratchet tools/tsc.sh
 tools/(linux-box|linux-check)\.sh|deploy/sprites/	nothing: the Linux probe Sprite and the Sprites org's scripts are gone (the boxes moved to Fly on 12-03); CI's engine (ubuntu-24.04) job checks Linux, sdk/cloud/deploy/fly/box.sh makes boxes
 tools/bench/(scoreboard\.sh|ci/record\.jq|solids/proto)	nothing: lightspeed's scoreboard went with its harnesses (12-13), and raea/render's solid.ts is the SDK's solids
+tools/names\.(sh|allow)|skills\.glossary\.md|RAEA_GLOSSARY\b	tools/legacy-names.sh, the one retired-names gate: docs/system/glossary.tsv says the word, tools/legacy-names.tsv refuses each pattern it retired
 use_jsc\b	no engine flag: GodotJS builds V8 by default (integrations/godot/tools/build)

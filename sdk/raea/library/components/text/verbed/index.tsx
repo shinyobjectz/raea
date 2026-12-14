@@ -349,7 +349,7 @@ export function Verbed(props: VerbedProps) {
       easing: EASE_OUT,
     });
   const rise = (start: number, dur = 16) => riseAt(t, start, dur);
-  // The ease-out tail is long, so "moving" is judged on the travel in px
+  // The ease-out tail is long, so "moving" is measured on the travel in px
   // against the neighbouring frames, not on the progress.
   const dt = 1;
   const stirs = (px: (x: number) => number) => {

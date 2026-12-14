@@ -35,7 +35,7 @@ test("a check runs only at its moments", async () => {
   expect((await goalCheck({ cwd: d, at: "done" })).checks).toContain("run")
 })
 
-test("a `says` rule is said to be unchecked: nothing judges the work (docs/check.feature CK4)", async () => {
+test("a `says` rule is said to be unchecked: nothing checks the work's words (docs/check.feature CK4)", async () => {
   const d = project(goal([{ id: "friendly", says: "the reply is friendly" }]))
   const r = await goalCheck({ cwd: d })
   expect(r.plan.some((p) => p.includes("rules.friendly") && p.includes("isn't checked"))).toBe(true)

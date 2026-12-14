@@ -38,7 +38,7 @@ Feature: The Linux engine, as fast as it can be in the cloud
     in the image, so raea media concat re-encodes), each chunk's first frame 6.6-10.1 s.
   - A cold worker answers in 8.1 s (a T4: about 6 s Modal placing the container, 2 s our entrypoint).
 
-  Bars for every scenario: the numbers come from tools/bench/linux (LX0) on Modal; a change is judged by LX1's paired A/B (old
+  Bars for every scenario: the numbers come from tools/bench/linux (LX0) on Modal; a change is measured by LX1's paired A/B (old
   and new builds interleaved on one host, at least two rounds each), never by runs on different hosts; the picture is
   unchanged (SSIM 1.000000 on decoded frames) unless a scenario says otherwise; a gate that can't be met goes to Shane with
   its measurements, never loosened in place; spend is logged with antsy (each round so far cost under $1).

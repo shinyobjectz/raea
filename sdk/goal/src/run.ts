@@ -200,7 +200,7 @@ function planOf(goals: Contract[]): string[] {
     const at = goals.length > 1 ? `${nameOf(c)}: ` : ""
     out.push(...unknownPacks(c).map((k) => GONE_PACKS[k] ? `${at}packs.${k}: ${GONE_PACKS[k]}` : `${at}packs.${k}: raea has no pack of that name (raea check --json lists them)`))
     for (const k of (c.checks ?? []) as unknown[]) if (!k || typeof (k as Check).id !== "string") out.push(`${at}checks: each is a check() imported from the project's checks/ folder`)
-    // nothing judges a `says` rule any more: said, so it isn't taken for checked
+    // nothing checks a `says` rule any more: said, so it isn't taken for checked
     for (const r of c.rules ?? []) if (r.says && !r.run && !r.file) out.push(`${at}rules.${r.id}: a \`says\` rule isn't checked by anything: make it a command (\`run\`) or a file (\`file\`), or leave it to the person's review`)
   }
   return out

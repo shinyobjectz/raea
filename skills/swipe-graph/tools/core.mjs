@@ -25,7 +25,7 @@ export const KEEP_DAYS = 180
 export const QUIET_DAYS = 90
 export const TINY = 500
 const DAY = 86_400_000
-/** a post is judged once it's a week old: before that its numbers are still climbing */
+/** a post is measured once it's a week old: before that its numbers are still climbing */
 export const SETTLED = 7 * DAY
 
 const L = (id, name, what) => ({ id, name, what })
@@ -45,7 +45,7 @@ export const START_AXES = [
       L("skit", "Skit", "people (or pets) acting parts in a staged joke or bit, a trend or sound played out"),
       L("reaction", "Reaction", "someone responding to another person's video or to footage as it plays"),
       L("comparison", "A vs B", "two or more options set against each other to pick one"),
-      L("review", "Review", "a product, place or result tried and judged by someone who isn't selling it"),
+      L("review", "Review", "a product, place or result tried and rated by someone who isn't selling it"),
       L("pitch", "Pitch", "the brand selling its own product or place outright: what it is, why, the offer, a customer's praise included"),
       L("recap", "Recap", "an event or a day shown as it went: a vlog, a behind-the-scenes"),
       L("moment", "Moment", "one small moment, mood or joke: a clip under a caption, a meme, a greeting"),

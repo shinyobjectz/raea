@@ -34,7 +34,7 @@ const SOURCE_RULES: &[(&str, &str)] = &[
     (r"<(Video|OffthreadVideo)\b", "<Video> plays footage through the native media stack, which a playable doesn't carry: render the clip as frames or an image sequence"),
 ];
 
-/// The game's source and its compositions, judged
+/// The game's source and its compositions, checked
 pub fn lint(game: &Path) -> R<Found> {
     let src = std::fs::read_to_string(game).map_err(|e| format!("{}: {e}", game.display()))?;
     let mut refusals = Vec::new();

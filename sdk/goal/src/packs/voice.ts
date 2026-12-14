@@ -29,7 +29,7 @@ const LINE_GAP = 0.7
 const CLEAR = 0.12
 /** a gap shorter than this is too short to read the bed in (s) */
 const GAP_MIN = 0.2
-/** the bed is judged only on this many gaps between words, this many 10 ms frames of them in all */
+/** the bed is measured only on this many gaps between words, this many 10 ms frames of them in all */
 const BED_GAPS = 3
 const BED_FRAMES = 100
 /** the level a span is read at: its loud end (this percentile of its 10 ms frames), so pauses inside words don't count */
@@ -64,7 +64,7 @@ export function voice(db: number[], heard: Word[]): Finding[] {
     if (b - a >= GAP_MIN && b - a < 2.5) { bed.push(...frames(db, a, b)); gaps++ }
   }
   const S = pct(speech, Q)
-  // enough of the bed to judge: a tightly cut take has few gaps, and one of them is often still a hum or a breath
+  // enough of the bed to measure: a tightly cut take has few gaps, and one of them is often still a hum or a breath
   // (11-30: client B's host hook read 1.5 dB off a single 0.34 s gap between two "Mmm"s)
   if (gaps >= BED_GAPS && bed.length >= BED_FRAMES) {
     const B = pct(bed, Q)

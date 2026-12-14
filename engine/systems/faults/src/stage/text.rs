@@ -240,7 +240,7 @@ mod tests {
     }
 
     #[test]
-    fn stills_far_apart_are_each_judged_but_say_nothing_of_time() {
+    fn stills_far_apart_are_each_checked_but_say_nothing_of_time() {
         // three stills far apart: small type in each is said; half revealed in each says nothing of the reveal
         let at = [75i64, 150, 299];
         let small: Vec<Vec<Item>> = at.iter().map(|_| vec![cam([0.0, 0.0, 10.0], [0.0; 3]), words("Placement wall", 0.1, Mat4::IDENTITY, 1.0)]).collect();

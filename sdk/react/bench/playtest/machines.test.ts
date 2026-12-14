@@ -6,7 +6,7 @@ import { machine, type Snapshot } from "raea/machine";
 import type { Playtest } from "raea/games";
 import { MachineTrace, type TransitionRow } from "./machines";
 import { Game, novelty, random } from "./search";
-import { machineRule } from "./judge";
+import { machineRule } from "./findings";
 
 interface Bot { x: number; sm: Snapshot }
 interface S { bot: Bot; tick: number }

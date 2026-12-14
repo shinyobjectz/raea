@@ -109,7 +109,7 @@ limiter holds it at the ceiling. A join that drops into dead silence gets the ro
 
 ## Mistakes to avoid
 
-- Judging layout from the code. Text overflow and contrast against footage only show in pixels.
+- Checking layout from the code. Text overflow and contrast against footage only show in pixels.
 - Checking frame 0 only. Most problems are at cues and joins.
 - Calling it done without listening. The voice must stay clear over the music, and every sound should land.
 - Rendering a new version over the old one. Render `piece-v2.mp4` beside `piece.mp4`.

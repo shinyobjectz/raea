@@ -384,7 +384,7 @@ export function GrowthLine(props: GrowthLineProps) {
     );
   const lab = labAt(t);
   // The value block rides the tip, drops in on a spring and settles its
-  // scale; the spring overshoots, so its motion is judged frame to frame. The
+  // scale; the spring overshoots, so its motion is measured frame to frame. The
   // label's width is the reach of the scale about the block's right edge.
   const valueMoving =
     stirs((tt) => tipOf(tt)[1] + (1 - hitAt(tt)) * 26 * u) ||

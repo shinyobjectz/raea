@@ -1,4 +1,4 @@
-//! What the judge learns from: verdicts kept beside each project, in review/faults.labels.jsonl, one row a verdict with
+//! What the notice model learns from: verdicts kept beside each project, in review/faults.labels.jsonl, one row a verdict with
 //! the finding's features as they were (so training never re-runs a scene). Two kinds:
 //! - marked: a person or agent says a finding is real (`--real KEY`) or fine (`--fine KEY`, meant as it is);
 //! - fixed: a finding the last run reported where a camera saw it is gone, both its parts are still there and no

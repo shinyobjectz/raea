@@ -112,7 +112,7 @@ impl Echo {
     }
 
     /// One pass of a filter over a window: what's left of `mic` goes to `out`; returns (left, echo made) as power,
-    /// each sample's judged before the filter learns from it.
+    /// each sample's scored before the filter learns from it.
     fn pass(far: &[f32], delay: usize, w: &mut [f32], mic: &[f32], learn: bool, out: &mut [f32]) -> (f32, f32) {
         let (mut left, mut made) = (0.0, 0.0);
         let first = far.len() - mic.len() - delay;
@@ -182,7 +182,7 @@ impl Echo {
         // voice can't be learned as echo that way: it makes the second worse, not better, and the first is untouched.
         let (left, made) = Echo::pass(&self.far, self.delay, &mut self.w, mic, false, out);
         let mut scratch = vec![0.0; mic.len()];
-        // (the one behind is judged as it stood before this window, then learns from it: judged while it learns, it
+        // (the one behind is scored as it stood before this window, then learns from it: scored while it learns, it
         // seems to take out some of any voice, since each sample's correction carries into the next)
         let (behind, _) = Echo::pass(&self.far, self.delay, &mut self.behind, mic, false, &mut scratch);
         Echo::pass(&self.far, self.delay, &mut self.behind, mic, true, &mut scratch);

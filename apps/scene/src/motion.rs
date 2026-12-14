@@ -20,7 +20,7 @@ pub fn composition(tsx: &std::path::Path, shot: &str, dir: &std::path::Path, fra
     let store = verdicts_path();
     let mut verdicts = raea_sys_faults::motion::verdicts::Verdicts::load(&store);
     let (cpath, epath) = critic::paths(&store);
-    let judge = critic::Critic::load(&cpath);
+    let model = critic::Critic::load(&cpath);
     let mut examples = Vec::new();
     let lastp = raea_sys_faults::notice::labels::project_of(tsx).join("review").join("motion.last").join(format!("{shot}.json"));
     let last: Value = std::fs::read_to_string(&lastp).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or(Value::Null);
@@ -44,7 +44,7 @@ pub fn composition(tsx: &std::path::Path, shot: &str, dir: &std::path::Path, fra
             }
         }
         lasts.insert(c.who.clone(), json!({"frames": c.frames, "faults": c.faults.iter().map(record).collect::<Vec<_>>()}));
-        let stand = standing(&c.faults, &verdicts, &judge);
+        let stand = standing(&c.faults, &verdicts, &model);
         held += c.faults.len() - stand.len();
         total += stand.len();
         for f in &stand {
@@ -53,7 +53,7 @@ pub fn composition(tsx: &std::path::Path, shot: &str, dir: &std::path::Path, fra
         text += &format!("{} ({}): {} frames, {} fault{}\n{lines}", c.who, c.skeleton.display(), c.frames, stand.len(), if stand.len() == 1 { "" } else { "s" });
         rows.push(json!({"character": c.who, "skeleton": c.skeleton, "frames": c.frames, "faults": stand.iter().map(|f| f.to_json()).collect::<Vec<_>>()}));
     }
-    text += &format!("{held} held back by verdicts and the critic ({} labels), {} verdicts given, {fixes} fixed since the last run (kept as real) in {}", judge.labels, used.len(), store.display());
+    text += &format!("{held} held back by verdicts and the critic ({} labels), {} verdicts given, {fixes} fixed since the last run (kept as real) in {}", model.labels, used.len(), store.display());
     let last = json!({"checks": raea_sys_faults::motion::CHECKS, "characters": lasts});
     keep.later(move || {
         if !gives.is_empty() {
@@ -86,12 +86,12 @@ pub fn give(faults: &[raea_sys_faults::motion::Fault], given: &Given, verdicts: 
     used
 }
 
-/// The faults that stand: each marked real, or not marked fine and scored a fault by the judge.
-pub fn standing<'a>(faults: &'a [raea_sys_faults::motion::Fault], verdicts: &raea_sys_faults::motion::verdicts::Verdicts, judge: &critic::Critic) -> Vec<&'a raea_sys_faults::motion::Fault> {
-    faults.iter().filter(|f| verdicts.real_at(f) || (verdicts.stands(f) && judge.score(f) >= critic::SAY)).collect()
+/// The faults that stand: each marked real, or not marked fine and scored a fault by the motion model.
+pub fn standing<'a>(faults: &'a [raea_sys_faults::motion::Fault], verdicts: &raea_sys_faults::motion::verdicts::Verdicts, model: &critic::Critic) -> Vec<&'a raea_sys_faults::motion::Fault> {
+    faults.iter().filter(|f| verdicts.real_at(f) || (verdicts.stands(f) && model.score(f) >= critic::SAY)).collect()
 }
 
-/// Where the motion verdicts are kept: beside the scene judge's model (notice/motion.json), or RAEA_NOTICE_MOTION.
+/// Where the motion verdicts are kept: beside the notice model (notice/motion.json), or RAEA_NOTICE_MOTION.
 pub fn verdicts_path() -> std::path::PathBuf {
     match std::env::var_os("RAEA_NOTICE_MOTION").filter(|v| !v.is_empty()) {
         Some(p) => p.into(),

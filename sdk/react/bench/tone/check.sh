@@ -51,9 +51,9 @@ for v in duck noduck novoice; do
   RAEA_AUDIO_BOUNCE=$OUT/game-$v.wav $M render $G/.$v.tsx -o $OUT/game-$v.mp4 > /dev/null 2>&1
 done
 rm -f $G/.duck.tsx $G/.noduck.tsx $G/.novoice.tsx
-# the judgement: each piece's bounce against its live tap, with the loudness, true peak and clicks of its bounce and
+# the measures: each piece's bounce against its live tap, with the loudness, true peak and clicks of its bounce and
 # its render (raea ci clicks: ffmpeg's ebur128 meter); then the ducking, from the three variants' bounces
-judge() {
+measures() {
   local t ok=1 during before duck
   for t in song game gaps tokensynth; do
     [ -f $OUT/$t-same.json ] || continue
@@ -71,5 +71,5 @@ judge() {
   printf 'ducking: %s  the music under the voice %.1f dB (asked -12), before the voice %.2f dB\n' $duck "$during" "$before"
   [ $ok = 1 ] && [ $duck = PASS ]
 }
-judge || status=1
+measures || status=1
 exit $status

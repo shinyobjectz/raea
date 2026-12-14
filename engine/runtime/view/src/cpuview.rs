@@ -1,6 +1,6 @@
 //! The direct render with no GPU (docs/cpu.feature C1): the same frames as gpuview's, made on the CPU. The 2D overlay
 //! is painted by Blitz on vello_cpu (as gpuview's is), clips are decoded to NV12 by the media backend, and the GPU's
-//! kernels run as their native twins: kgpu's composite_cpu (bit-equal to composite.k) and nv12_cpu (bit-equal
+//! kernels run as their native twins: raea-sys-k's composite_cpu (bit-equal to composite.k) and nv12_cpu (bit-equal
 //! to nv12buf.k). Used when RAEA_CPU is set or no GPU adapter is found.
 
 use std::collections::HashMap;
@@ -172,7 +172,7 @@ pub struct CpuView {
     pool: HashMap<(String, i64), Arc<Vec<u8>>>,
     overlays: HashMap<u64, Arc<Vec<u32>>>,
     threads: usize,
-    /// render_nv12 hands P010 (kgpu's p010_cpu, bit-equal to p010buf.k) instead of NV12 (RenderOpts.ten_bit)
+    /// render_nv12 hands P010 (raea-sys-k's p010_cpu, bit-equal to p010buf.k) instead of NV12 (RenderOpts.ten_bit)
     pub ten_bit: bool,
 }
 

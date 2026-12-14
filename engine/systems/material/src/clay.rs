@@ -1,6 +1,6 @@
-//! Clay: every standard surface drawn light grey and matte, its maps, glow and metal taken off, so a review judges
+//! Clay: every standard surface drawn light grey and matte, its maps, glow and metal taken off, so a review sees
 //! form and assembly without surfaces (`raea render --clay`, and the clay half of `--review`; the 11-06 research: every
-//! strong scene reviewer judges on clay beside colour). On while a `ClayRender` is held or the process has RAEA_CLAY; a
+//! strong scene reviewer looks on clay beside colour). On while a `ClayRender` is held or the process has RAEA_CLAY; a
 //! translucent surface keeps its alpha, so glass stays see-through. Toon and custom shader surfaces draw as they are.
 
 use std::sync::atomic::{AtomicUsize, Ordering};

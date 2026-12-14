@@ -168,7 +168,7 @@ impl Stage<'_> {
         (k == 0 || self.frames[k - 1] + 1 != f) && self.frames.get(k + 1).is_none_or(|n| *n != f + 1)
     }
 
-    /// Whether every frame from a to b was stepped: what a reveal and a reading time are judged over.
+    /// Whether every frame from a to b was stepped: what a reveal and a reading time are checked over.
     pub fn stepped(&self, a: usize, b: usize) -> bool {
         self.frames[b] - self.frames[a] == (b - a) as i64
     }

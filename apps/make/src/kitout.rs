@@ -82,7 +82,7 @@ pub fn pick_sheet(dir: &Path, m: &Goal, only: &[String]) -> Result<String, Strin
     }
     let file = dir.join("review/picks.png");
     sheet("Pick sheet: reference | Tripo | Tripo clay | Meshy | Meshy clay", &rows, 300, &file)?;
-    Ok(format!("wrote {}: judge each on its clay (fused parts, blobs, fidelity to the reference), then: raea make pick ID tripo|meshy \"why\"", file.display()))
+    Ok(format!("wrote {}: look at each on its clay (fused parts, blobs, fidelity to the reference), then: raea make pick ID tripo|meshy \"why\"", file.display()))
 }
 
 /// A component's name from an object id: rotary_phone -> RotaryPhone.

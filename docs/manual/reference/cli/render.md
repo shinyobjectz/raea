@@ -79,7 +79,7 @@ Headless: it needs nothing running and opens no window. Takes up to 1 argument b
 | `--at` | `A,B` | Render only these frame numbers, comma-separated. |
 | `--audio` | `OUT.wav` | With a video `-o`: also write its sound to `OUT.wav`, the same mastered sound the video carries (before AAC), from the same pass. |
 | `--bundle` | `NAME.comp.js` | Render a bundle made by `raea bundle` instead of a TSX file, as `render_bundle` draws it. |
-| `--clay` | – | Draw every standard 3D surface in plain grey, to judge shapes, light and contact without colour. |
+| `--clay` | – | Draw every standard 3D surface in plain grey, to see shapes, light and contact without colour. |
 | `--composition` | `ID` | Which registered `<Composition>` to render when the file holds several; the first one otherwise. |
 | `--comps` | – | Record which components drew each frame in the frame's marker. Used by bakes and the app's live view, rarely by hand. |
 | `--despite` | `CHECK WHY` | Let a check's errors through (`all` for every check), with the reason, which goes into the manifest. Without it, an error the render finds (3D parts clipping) makes it exit 1, after writing its output. A harness that renders many pieces and compares pixels sets `RAEA_DESPITE="CHECK: why"` instead. |

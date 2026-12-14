@@ -98,7 +98,7 @@ export function checkDecor(room: Room, hung: Hung[], { openings = [], runs = [] 
   const out: Finding[] = [];
   const H = HANGING;
   const cross = (a0: number, a1: number, b0: number, b1: number) => Math.min(a1, b1) - Math.max(a0, b0) > 0.01;
-  // a group shares one centre line and one anchor: judge it once
+  // a group shares one centre line and one anchor: check it once
   const groups = new Map<string, Hung[]>();
   for (const h of hung) {
     const key = `${h.wall}|${h.over?.name ?? ""}|${((h.y0 + h.y1) / 2).toFixed(3)}`;

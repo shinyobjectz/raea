@@ -207,7 +207,7 @@ Feature: Stage guards: a 3D render an agent can't break
         | raea_sys_faults::stage      | engine/systems/faults/src/stage/mod.rs      | +51   | Staging: the staging checks fed a frame at a time (push), their findings at the end; told and check_with feed it |
         | raea_sys_faults::stage      | engine/systems/faults/src/stage/text.rs     | +9    | Texts: each block of words' frames kept as they come                  |
         | raea_sys_faults::stage      | engine/systems/faults/src/stage/motion.rs   | +12   | Snaps: each named part's size and place on screen kept as they come   |
-        | raea_sys_faults::stage      | engine/systems/faults/src/stage/framing.rs  | +14   | Framing: each frame's share covered, whether it can be judged, and its subject, as they come |
+        | raea_sys_faults::stage      | engine/systems/faults/src/stage/framing.rs  | +14   | Framing: each frame's share covered, whether it can be checked, and its subject, as they come |
         | raea_sys_faults::stage      | engine/systems/faults/src/stage/page.rs     | +10   | Over: the page's words over the parts, as the frames come             |
         | raea_sys_faults::stage      | engine/systems/faults/src/stage/manifest.rs | +28   | Mounts: what the manifest says of the parts, a frame at a time         |
         | raea_sys_faults::contact    | engine/systems/faults/src/contact/clip.rs   | +175  | Clipping: each frame's pairs tested as it comes; an overlap's two parts and solids kept for its sentence |
@@ -482,7 +482,7 @@ Feature: Stage guards: a 3D render an agent can't break
       # under 22 px at 1080 are an error; turned past 35° a warning, past 50° an error (squashed under 64%, a floor seen
       # low); outside title-safe a warning; a reveal never started or never finished an error; held still for less than
       # its reading time a warning. `read={false}` leaves scenery out. A still stepped alone (render
-      # --at) is judged for size, angle and safe area, and says nothing of reveals or time. Measured with `raea scene
+      # --at) is checked for size, angle and safe area, and says nothing of reveals or time. Measured with `raea scene
       # stage` on film2 (13,174 frames, 64 s): 182 small-type errors (code on screens at 3 to 7 px, labels at 17 to 19
       # px), 152 angle errors (195 labels at 60 to 75°: 'ASA RULING · UK' at 74° for 12 s, 'KIT' at 71°), no false
       # error on 33 clean scenes (gambit, sheet3d, lightbench, Stay, floor3, blender-loop). The film was rewritten since
@@ -620,7 +620,7 @@ Feature: Stage guards: a 3D render an agent can't break
       # Branch stage-guards-17: frame-empty is an error. Three causes of false and missed empties, each measured. A
       # room's walls were backdrop by the slab rule: a standing slab (its thin side within 45 degrees of level) fills
       # the frame now, though it is never the shot's subject; a floor, water or a ceiling still doesn't. A model's size
-      # wasn't known: its file's box (read once a render) adds coverage now but never judges a frame, since raea poses
+      # wasn't known: its file's box (read once a render) adds coverage now but never checks a frame, since raea poses
       # a person's joints off its rest box (two character sheets read empty when it did), and a room model round the
       # camera leaves the frame unjudged, as a mesh across the camera's plane does. And the page's ground counted as
       # shown: since stage-guards-9 a frame with a background colour read as full, so the film's two full-frame cream
@@ -656,7 +656,7 @@ Feature: Stage guards: a 3D render an agent can't break
       # project's record holds an error it wasn't let through with, every error named, before it posts or opens
       # anything (all of a render's errors, not only SG9–SG14's: each one already exited the render 1). `--despite
       # CHECK "why"` passes one, and the why goes on the item's ask line. A render's stills get
-      # the stage checks too (a still stepped alone is judged for what a still shows).
+      # the stage checks too (a still stepped alone is checked for what a still shows).
 
   Rule: SG16. The 3D guide says it first
     @done

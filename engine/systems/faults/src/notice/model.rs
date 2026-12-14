@@ -1,4 +1,4 @@
-//! The judge: a logistic model over a finding's features and the words of its parts' names, the chance a viewer would
+//! The notice model: a logistic model over a finding's features and the words of its parts' names, the chance a viewer would
 //! call it wrong. It starts from a prior written down here (seen, and large enough on screen, is a fault; hidden is
 //! not) and learns from every verdict people and fixes leave (labels.rs): a weight drifts from its prior only as far as
 //! the labels pull it, and a word's weight starts at nothing. Small enough to run on every lint in microseconds and to
@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 
 use crate::notice::features::{N, NAMES};
 
-/// The prior, NAMES' order: how the judge weighs a finding before any label.
+/// The prior, NAMES' order: how the model weighs a finding before any label.
 pub const PRIOR: [f32; N] = [
     -3.0, // bias: a finding no camera sees is no fault
     1.5,  // seen on some frame
@@ -143,7 +143,7 @@ impl Model {
     }
 }
 
-/// Where the trained judge is kept: RAEA_NOTICE_MODEL when set (a trial fit kept apart), else the models folder.
+/// Where the trained model is kept: RAEA_NOTICE_MODEL when set (a trial fit kept apart), else the models folder.
 pub fn path() -> std::path::PathBuf {
     match std::env::var_os("RAEA_NOTICE_MODEL").filter(|v| !v.is_empty()) {
         Some(p) => p.into(),

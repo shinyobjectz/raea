@@ -66,13 +66,8 @@ tasks:
     command: "tools/check --gate layers -- bash tools/layers.sh"
     inputs: ["**/moon.yml", "**/Cargo.toml", "**/package.json", ".moon/workspace.yml", "tools/layers.sh"]
     outputs: ["target/check/layers.json"]
-  names:
-    description: "retired names (docs/system/glossary.tsv): no file uses more than tools/names.allow gives it"
-    command: "tools/check --gate names -- bash tools/names.sh"
-    inputs: ["**/*"]
-    outputs: ["target/check/names.json"]
   legacy-names:
-    description: "nothing names a command or file raea's one loop replaced (docs/goal.feature MK41)"
+    description: "the one retired-names gate: no file says a pattern tools/legacy-names.tsv refuses, each the enforcement of a docs/system/glossary.tsv decision, and each with what to say instead"
     command: "tools/check --gate legacy-names -- bash tools/legacy-names.sh"
     inputs: ["**/*"]
     outputs: ["target/check/legacy-names.json"]

@@ -32,7 +32,7 @@ impl Issue {
 }
 
 /// A text as it stays on screen: from the frame it comes on to the frame it leaves. Typing (a text growing into the
-/// next) and counting (only its digits changing) are one run, judged by its last text.
+/// next) and counting (only its digits changing) are one run, checked by its last text.
 #[derive(Clone)]
 pub struct Run {
     pub text: String,

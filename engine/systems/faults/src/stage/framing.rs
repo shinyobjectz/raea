@@ -56,7 +56,7 @@ pub(crate) fn backdrop(it: &raea_core_scene::Item, lo: Vec3, hi: Vec3) -> bool {
 
 /// A model's box in its own space, from its file's triangles (each file read once a render); None for one whose file
 /// animates or can't be read. Coverage only, never sure: raea may pose its joints (a person walks off its rest box), and
-/// a box is mostly air round a tree, so it never makes a frame judged, nor judges words over it (SG11); but a frame
+/// a box is mostly air round a tree, so it never makes a frame checkable, nor checks words over it (SG11); but a frame
 /// its box fills isn't empty (Stay's pool room of wall models read empty with their origins out of view: SG14).
 pub fn model_box(it: &raea_core_scene::Item, boxes: &mut HashMap<String, Option<(Vec3, Vec3)>>) -> Option<(Vec3, Vec3)> {
     let src = raea_core_scene::src_path(it.props.get("src").and_then(serde_json::Value::as_str)?);
@@ -117,14 +117,14 @@ fn mark(grid: &mut [bool], b: [f32; 4], w: f32, h: f32) {
     }
 }
 
-/// Each frame as it comes: the share covered, whether it can be judged (no part of unknown size in view, no footage or
+/// Each frame as it comes: the share covered, whether it can be checked (no part of unknown size in view, no footage or
 /// 2D over the 3D), and its subject: (name, the share of its box outside the frame, whether it could fit, whether a
 /// Label names it).
 #[derive(Default)]
 pub(crate) struct Framing {
     boxes: HashMap<String, Option<(Vec3, Vec3)>>,
     covered: Vec<f32>,
-    judged: Vec<bool>,
+    checkable: Vec<bool>,
     subject: Vec<Option<Subject>>,
 }
 
@@ -137,7 +137,7 @@ impl Framing {
     pub(crate) fn push(&mut self, _k: usize, its: &[Item], v: Option<View>, page: Option<&crate::stage::Page>, w: f32, h: f32) {
         let (c, j, s) = v.map_or((1.0, false, None), |v| self.frame(its, v, page, w, h));
         self.covered.push(c);
-        self.judged.push(j);
+        self.checkable.push(j);
         self.subject.push(s);
     }
 
@@ -156,7 +156,7 @@ impl Framing {
                 continue;
             }
             let Some((lo, hi)) = own_box(it, boxes) else {
-                // a model or other part of unknown size: judged only when its origin is well out of view
+                // a model or other part of unknown size: checked only when its origin is well out of view
                 if matches!(it.kind, "model" | "entity" | "fire") {
                     if let Some([x, y, _]) = v.project(super::origin(it)) {
                         if x > -0.5 * w && x < 1.5 * w && y > -0.5 * h && y < 1.5 * h {
@@ -223,10 +223,10 @@ impl Framing {
 
     /// SG14 over the frames given.
     pub(crate) fn check(self, st: &Stage) -> Vec<Finding> {
-        let (n, covered, judged, subject) = (st.len(), self.covered, self.judged, self.subject);
+        let (n, covered, checkable, subject) = (st.len(), self.covered, self.checkable, self.subject);
         let mut out = Vec::new();
         let total = st.secs(0, n.saturating_sub(1).max(0));
-        for (a, b) in runs(st, n, |k| judged[k] && covered[k] < EMPTY) {
+        for (a, b) in runs(st, n, |k| checkable[k] && covered[k] < EMPTY) {
             let (t0, t1) = ((st.frames[a] - st.frames[0]) as f64 / st.fps, (st.frames[b] - st.frames[0] + 1) as f64 / st.fps);
             if st.secs(a, b) >= EMPTY_SECS && t0 > FADE_SECS && t1 < total - FADE_SECS {
                 let least = covered[a..=b].iter().copied().fold(1.0, f32::min);
@@ -277,7 +277,7 @@ mod tests {
     }
 
     #[test]
-    fn copies_or_a_shader_over_the_frame_leave_it_unjudged() {
+    fn copies_or_a_shader_over_the_frame_leave_it_unchecked() {
         // the empty stretch of the test above, with a forest of copies or a frame pass in it: either may fill the frame
         let aimed = |extra: Item| (0..120).map(|i| vec![cam([0.0, 0.0, 6.0], if (30..90).contains(&i) { [0.0, 40.0, 0.0] } else { [0.0; 3] }), cube("dash", [0.0; 3]), extra.clone()]).collect::<Vec<_>>();
         let mut forest = cube("forest", [0.0, 30.0, 0.0]);
@@ -329,7 +329,7 @@ mod tests {
     #[test]
     fn a_model_filling_the_frame_is_sized_from_its_file() {
         // a cabinet scaled 20x (25 m wide, 18 m tall), the camera 6 m off its face near the top: its origin (its base)
-        // is far below the frame, so before its file was read the frame was judged empty
+        // is far below the frame, so before its file was read the frame was taken for empty
         let cabinet = |src: &str| item("model", json!({"name": "cabinet", "src": src}), Mat4::from_scale(Vec3::splat(20.0)));
         // the middle two seconds of four; before and after, the camera turns round to a 6 m crate behind it
         let mut crate_ = cube("crate", [0.0, 16.0, 25.0]);

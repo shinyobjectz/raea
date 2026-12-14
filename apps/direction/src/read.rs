@@ -214,18 +214,18 @@ pub fn read(rule: &Rule, worlds: &[Facts]) -> Vec<Finding> {
             if norm(&tr.words).chars().count() < 2 {
                 continue;
             }
-            let judged: Vec<&&Seen> = seen.iter().filter(|s| s.lost.is_none() && s.read.is_some()).collect();
-            let unread: Vec<[i64; 2]> = runs(judged.iter().filter(|s| s.read == Some(false)).map(|s| s.frame)).into_iter().filter(|[a, b]| (b - a) as usize > GAP).collect();
+            let checkable: Vec<&&Seen> = seen.iter().filter(|s| s.lost.is_none() && s.read.is_some()).collect();
+            let unread: Vec<[i64; 2]> = runs(checkable.iter().filter(|s| s.read == Some(false)).map(|s| s.frame)).into_iter().filter(|[a, b]| (b - a) as usize > GAP).collect();
             for [ua, ub] in &unread {
-                let got = judged.iter().find(|s| s.frame == *ua).map_or("", |s| s.ocr.as_str());
+                let got = checkable.iter().find(|s| s.frame == *ua).map_or("", |s| s.ocr.as_str());
                 let heard = if got.trim().is_empty() { "OCR reads nothing in its box".to_string() } else { format!("OCR reads {} in its box", quote(got)) };
                 let says = format!("{q} can be read on frames {ua}-{} and OCR doesn't read it there ({heard}): it's broken", ub - 1);
                 out.push(at(Finding::new(&rule.id, lvl(Level::Error), says, &rule.by)).frames(*ua, *ub).fix("set it so it reads: a face, weight, size or treatment OCR reads, and nothing drawn through it"));
             }
-            let read = judged.iter().filter(|s| s.read == Some(true)).count();
-            if unread.is_empty() && !judged.is_empty() && read * 2 < judged.len() {
-                let says = format!("{q} is read by OCR on {read} of the {} frames it can be read on", judged.len());
-                out.push(at(Finding::new(&rule.id, lvl(Level::Warn), says, &rule.by)).frames(from, to).measure("read", read as f64, "frames", Some(judged.len() as f64 / 2.0)));
+            let read = checkable.iter().filter(|s| s.read == Some(true)).count();
+            if unread.is_empty() && !checkable.is_empty() && read * 2 < checkable.len() {
+                let says = format!("{q} is read by OCR on {read} of the {} frames it can be read on", checkable.len());
+                out.push(at(Finding::new(&rule.id, lvl(Level::Warn), says, &rule.by)).frames(from, to).measure("read", read as f64, "frames", Some(checkable.len() as f64 / 2.0)));
             }
         }
     }

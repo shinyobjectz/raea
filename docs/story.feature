@@ -216,7 +216,7 @@ Feature: Story: a story as ECS data, read through many frameworks, checked from 
     @done
     Scenario: ST10b. The same prompts with and without it
       Given eight prompts written five ways by one writer (plain; plain and an editor; plain and raea/story as the
-        editor; written as story data; story data then a screenwriter), judged blind by two models of other families
+        editor; written as story data; story data then a screenwriter), ranked blind by two models of other families
       Then raea/story as the editor of a draft ties a strong editing prompt and beats plain (26 of 32, p = 0.001)
       And written straight into story data a script reads worst (7 of 32 over plain), so the guides say: write the
         script, read it back as data, check it, fix by beat; drafting in story data (choice points, sampling, story

@@ -3,7 +3,7 @@
 // where it stops for you and how many at once, since both are the workflow's now ("stops for you is what the workflow
 // chooses"; "always and only the workflow manages throughput").
 //   Main: what it does and who for · its skills (from a link, a SKILL.md or a zip of its folder; never written here) ·
-//         its tools (editing, judging, web search on Parallel, data on Monid, generation on made, and particular models
+//         its tools (editing, checking its own work, web search on Parallel, data on Monid, generation on made, and particular models
 //         and data endpoints browsed in the sidebar) and what's on its computer · its connections (the apps and
 //         accounts it may reach, switched and connected in the sidebar) · its rules (how it treats the libraries
 //         a workflow gives it, which are the workflow's to pick; research) · what it may spend. Shane 11-23: "tools", not "the market"; "don't call it a marketplace".
@@ -23,7 +23,7 @@ const PERIOD = { day: "a day", week: "a week", month: "a month", project: "a pro
 const TOOLS = [
   // Shane 11-23: "edits project files (eg the ones that allow it to render)"
   { id: "edit", name: "Edits project files", what: "The project's own files on its computer, the ones raea renders from: compositions, scenes, captions, cuts", by: "raea", ic: "layers" },
-  { id: "judge", name: "Checks its own work", what: "Asks a judging model about its pictures, sound and video before it hands them over", by: "Clef", ic: "eye" },
+  { id: "judge", name: "Checks its own work", what: "Asks a check model about its pictures, sound and video before it hands them over", by: "Clef", ic: "eye" },
   { id: "web", name: "Searches the web", what: "Searches and reads pages: references, trends, store listings, news", by: "Parallel", ic: "search" },
   // Shane 11-24: every Pro, Studio and Enterprise agent has it unless it's switched off here
   { id: "social", name: "Searches social", what: "Public posts, videos, comments and ads on TikTok, Instagram, YouTube and Meta's Ad Library: an account's posts, a topic's, what people said. On by default with Pro, Studio and Enterprise", by: "raea", ic: "comment" },
@@ -199,7 +199,7 @@ function effectsRow(v) {
 function spendHtml() {
   const b = S.a.budget
   return `<section class="agp-card"><h2>Spend</h2>
-    <p class="agp-sub">What it may spend on paid tools (web, social, data, generation, judging). Rendering on its own computer costs nothing.</p>
+    <p class="agp-sub">What it may spend on paid tools (web, social, data, generation, checks). Rendering on its own computer costs nothing.</p>
     <div class="agp-spend"><span class="agp-dollar">$</span><input id="agp-usd" inputmode="decimal" placeholder="No limit" value="${b ? esc(String(b.usd)) : ""}"><span id="agp-per"></span></div></section>`
 }
 

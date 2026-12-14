@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "raea-react-js",
+      "name": "raea-runtime-react-js",
       "dependencies": {
         "acorn": "8.14.0",
         "bevy-react": "0.8.1",

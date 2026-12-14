@@ -18,7 +18,7 @@ One person (a builder or creator, Shane first) directing several AI agents that 
 
 ## Product Purpose
 
-raea feed is raea's desktop app: the place where agents' outputs arrive and the person reviews them. Success is that the person sees what every agent made, judges it quickly with the right tool for its type, and sends precise feedback (a note pinned to a moment or a place) without leaving the feed.
+raea feed is raea's desktop app: the place where agents' outputs arrive and the person reviews them. Success is that the person sees what every agent made, decides on it quickly with the right tool for its type, and sends precise feedback (a note pinned to a moment or a place) without leaving the feed.
 
 ## Positioning
 

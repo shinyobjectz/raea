@@ -144,8 +144,27 @@ export function connectGemini(h) {
     } catch (e) { back?.done(); tab?.close(); toast(`Couldn't start the sign-in: ${e.message}`) }
   })
 }
+/** ChatGPT's Security settings, where an account turns on device code sign-in (raea cloud's link page links it too:
+ *  raea-platform harness/claude.ts CHATGPT_SECURITY) */
+export const CHATGPT_SECURITY = "https://chatgpt.com/#settings/Security"
+
+/** raea cloud's code for ChatGPT refusing Codex's device code because the account has device code sign-in off */
+export const DEVICE_CODE_OFF = "device_code_sign_in_off"
+
+/** the step that says where to turn device code sign-in on; resolves true when they press Connect again */
+async function turnOnDeviceCodes() {
+  const again = await form({
+    title: "Turn on device code sign-in",
+    body: { text: "ChatGPT turned the sign-in down because device code sign-in is off for your account. Open ChatGPT's Security settings, turn on device code sign-in for Codex, then come back and press Connect again.", link: { href: CHATGPT_SECURITY, label: "Open ChatGPT's Security settings", icon: icon("openai") } },
+    ok: "Connect again",
+    back: false,
+  })
+  return !!again
+}
+
 /** Codex on a ChatGPT plan, by Codex's own device code (the box runs `codex login --device-auth`): the person opens
- *  OpenAI's page, signs in and types the code shown here, and it connects once they have; or an OpenAI API key */
+ *  OpenAI's page, signs in and types the code shown here, and it connects once they have; or an OpenAI API key. A
+ *  ChatGPT account with device code sign-in off is told where to turn it on, and can start again from there */
 export function connectCodex(h) {
   return flow(async () => {
     const how = await choose({ title: "Connect Codex", body: "A ChatGPT plan (Plus, Pro or Business), or an OpenAI API key", options: [
@@ -158,25 +177,42 @@ export function connectCodex(h) {
       return
     }
     if (how !== "chatgpt") return
-    let si
-    try { si = await api("/v1/settings/models/codex/sign-in", { method: "POST", body: "{}" }) } catch (e) { toast(`Couldn't start the sign-in: ${e.message}`); return }
-    const v = await form({
-      title: "Enter this code on OpenAI's page",
-      body: { text: `1. Open OpenAI's page and sign in with the ChatGPT account the agents should run on. 2. Type this code: ${si.code} (it lasts 15 minutes). 3. Come back and press Connect. If OpenAI says device codes are off, turn on "device code sign-in for Codex" in ChatGPT's Settings › Security first.`, link: { href: si.url, label: "Open OpenAI's page", icon: icon("openai") } },
-      fields: [{ key: "label", label: "Call it", type: "line", placeholder: "Our Codex", required: false }],
-      ok: "Connect",
-    })
-    if (!v) return
-    // the box waits up to 25 s a call for the sign-in to land; asked again until it has (the code's 15 minutes at most)
-    await h.act(async () => {
-      for (let i = 0; i < 40; i++) {
-        const r = await api(`/v1/settings/models/codex/sign-in/${si.id}`, { method: "POST", body: JSON.stringify(v) })
-        if (!r.pending) return
-        toast("Waiting for OpenAI: finish signing in on its page")
-      }
-      throw new Error("the sign-in wasn't finished on OpenAI's page")
-    }, "Codex connected")
+    while (await codexSignIn(h)) {}
   })
+}
+
+/** one ChatGPT sign-in: its code shown, then waited for; true when it's to start again (device code sign-in was off and
+ *  they've turned it on) */
+async function codexSignIn(h) {
+  let si
+  try { si = await api("/v1/settings/models/codex/sign-in", { method: "POST", body: "{}" }) } catch (e) {
+    if (e?.code === DEVICE_CODE_OFF) return turnOnDeviceCodes()
+    toast(`Couldn't start the sign-in: ${e.message}`)
+    return false
+  }
+  const v = await form({
+    title: "Enter this code on OpenAI's page",
+    body: { text: `1. Open OpenAI's page and sign in with the ChatGPT account the agents should run on. 2. Type this code: ${si.code} (it lasts 15 minutes). 3. Come back and press Connect.`, link: { href: si.url, label: "Open OpenAI's page", icon: icon("openai") } },
+    fields: [{ key: "label", label: "Call it", type: "line", placeholder: "Our Codex", required: false }],
+    ok: "Connect",
+  })
+  if (!v) return false
+  // the box waits up to 25 s a call for the sign-in to land; asked again until it has (the code's 15 minutes at most)
+  let off = false
+  await h.act(async () => {
+    for (let i = 0; i < 40; i++) {
+      let r
+      try { r = await api(`/v1/settings/models/codex/sign-in/${si.id}`, { method: "POST", body: JSON.stringify(v) }) } catch (e) {
+        if (e?.code !== DEVICE_CODE_OFF) throw e
+        off = true
+        return
+      }
+      if (!r.pending) return toast("Codex connected")
+      toast("Waiting for OpenAI: finish signing in on its page")
+    }
+    throw new Error("the sign-in wasn't finished on OpenAI's page")
+  })
+  return off && turnOnDeviceCodes()
 }
 
 /** Settings › Models' Subscription…: what a sign-in's subscription is: one of its vendor's (the zoo's), a price of its

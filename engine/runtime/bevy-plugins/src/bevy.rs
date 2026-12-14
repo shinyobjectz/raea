@@ -1,5 +1,5 @@
 //! Bevy's own optional features (the declaration's builtin "bevy" entry): gamepads (gilrs), RectLight's LUTs, PCSS,
-//! the pbr texture features, picking backends, gizmos, dev tools, hot reload, every image format, meshlets and Solari.
+//! the pbr texture features, picking backends, gizmos, dev tools, hot reload, every image format and meshlets.
 //! They need no plugin of raea's: turning a feature on puts its plugin in Bevy's DefaultPlugins, which raea-render's Engine
 //! builds. One exception is handled here: bevy_audio's AudioPlugin plays to the device, not into raea's mixer, so a
 //! render wouldn't hear it and a play would hear it twice. The Engine leaves it out; a TypeScript App that wants

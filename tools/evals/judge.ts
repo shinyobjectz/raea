@@ -119,13 +119,13 @@ export function prep(video: string, out: string, brief: string, references: stri
 /** A child process with a budget: over it, it's stopped and the call fails (fail fast, never a hang). */
 function spawned(cmd: string, args: string[], stdin: string, cwd: string, budgetMs: number): Promise<string> {
   return new Promise((ok, fail) => {
-    const p = spawn(cmd, args, { cwd, stdio: ["pipe", "pipe", "pipe"] });
+    const p = spawn(cmd, args, { cwd, stdio: ["pipe", "pipe", "pipe"], timeout: budgetMs, killSignal: "SIGKILL" });
     let out = "", err = "";
-    const timer = setTimeout(() => { p.kill("SIGKILL"); fail(new Error(`${cmd}: over its ${budgetMs / 1000} s budget`)); }, budgetMs);
     p.stdout.on("data", (d) => (out += d));
     p.stderr.on("data", (d) => (err += d));
-    p.on("error", (e) => { clearTimeout(timer); fail(e); });
-    p.on("close", (code) => { clearTimeout(timer); code === 0 ? ok(out) : fail(new Error(`${cmd} exited ${code}: ${(err || out).trim().split("\n").slice(-3).join(" | ")}`)); });
+    p.on("error", fail);
+    p.on("close", (code, signal) =>
+      code === 0 ? ok(out) : fail(new Error(signal === "SIGKILL" ? `${cmd}: over its ${budgetMs / 1000} s budget` : `${cmd} exited ${code}: ${(err || out).trim().split("\n").slice(-3).join(" | ")}`)));
     p.stdin.end(stdin);
   });
 }

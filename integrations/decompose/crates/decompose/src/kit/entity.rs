@@ -2,6 +2,7 @@
 //! raea composition (or an agent picking ad material) never needs to know which engine the game was made in.
 
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 pub const SCHEMA: u32 = 1;
@@ -80,6 +81,16 @@ pub struct Table {
     pub rows: serde_json::Value,
 }
 
+/// Rows as a reader gathers them: table name -> (its source, rows by key).
+pub type Rows = BTreeMap<String, (String, serde_json::Map<String, serde_json::Value>)>;
+
+impl Table {
+    /// One table per name, from the rows gathered.
+    pub fn all(by: Rows) -> Vec<Table> {
+        by.into_iter().map(|(name, (source, rows))| Table { name, source, rows: rows.into() }).collect()
+    }
+}
+
 /// Something the reader saw and couldn't take, with the reason: a kit says what it is missing.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Skipped {
@@ -105,6 +116,14 @@ impl Kit {
 
     pub fn skip(&mut self, source: impl Into<String>, reason: impl ToString) {
         self.skipped.push(Skipped { source: source.into(), reason: reason.to_string() });
+    }
+
+    /// What a step made; or, when it failed, the step's default, with "`what`: why" skipped against `source`.
+    pub fn or_skip<T: Default, E: std::fmt::Display>(&mut self, source: &str, what: &str, made: Result<T, E>) -> T {
+        made.unwrap_or_else(|e| {
+            self.skip(source, format!("{what}: {e}"));
+            T::default()
+        })
     }
 
     pub fn load(dir: &Path) -> Result<Kit, String> {

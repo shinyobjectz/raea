@@ -193,12 +193,10 @@ pub fn write(scene: &Scene) -> Result<Vec<u8>, String> {
             let input = bin.scalars(&c.times, true);
             let output = match c.path {
                 Path::Translation | Path::Scale => {
-                    let v: Vec<[f32; 3]> = c.values.chunks_exact(3).map(|x| [x[0], x[1], x[2]]).collect();
-                    bin.floats(&v, "VEC3", false, None)
+                    bin.floats(c.values.as_chunks::<3>().0, "VEC3", false, None)
                 }
                 Path::Rotation => {
-                    let v: Vec<[f32; 4]> = c.values.chunks_exact(4).map(|x| [x[0], x[1], x[2], x[3]]).collect();
-                    bin.floats(&v, "VEC4", false, None)
+                    bin.floats(c.values.as_chunks::<4>().0, "VEC4", false, None)
                 }
                 Path::Weights => bin.scalars(&c.values, false),
             };

@@ -83,7 +83,7 @@ pub fn decompose(paks: &Path, game: &str, out: &Out, work: &Path, opts: &Options
     let mut clips: HashMap<String, Vec<convert::AnimFile>> = HashMap::new();
     for a in index.assets.iter().filter(|a| a.kind == "anim") {
         let p = dir.join("anims").join(format!("{}.json", a.id));
-        match std::fs::read_to_string(&p).map_err(|e| e.to_string()).and_then(|t| serde_json::from_str(&t).map_err(|e| e.to_string())) {
+        match read_json(&p) {
             Ok(f) => clips.entry(a.skeleton.clone()).or_default().push(f),
             Err(e) => kit.skip(&a.path, e),
         }
@@ -91,7 +91,7 @@ pub fn decompose(paks: &Path, game: &str, out: &Out, work: &Path, opts: &Options
     // game data (DataTables, CurveTables): stats, damage and price curves, levels, loot
     for a in index.assets.iter().filter(|a| a.kind == "table") {
         let p = dir.join("tables").join(format!("{}.json", a.id));
-        match std::fs::read_to_string(&p).map_err(|e| e.to_string()).and_then(|t| serde_json::from_str::<serde_json::Value>(&t).map_err(|e| e.to_string())) {
+        match read_json::<serde_json::Value>(&p) {
             Ok(mut v) => {
                 let rows = plain_keys(v.get_mut("Rows").map(serde_json::Value::take).unwrap_or(v));
                 kit.tables.push(Table { name: a.name.clone(), source: a.path.clone(), rows });
@@ -102,7 +102,7 @@ pub fn decompose(paks: &Path, game: &str, out: &Out, work: &Path, opts: &Options
     let mut meshes = vec![];
     for a in index.assets.iter().filter(|a| a.kind != "anim" && a.kind != "table") {
         let p = dir.join("meshes").join(format!("{}.json", a.id));
-        match std::fs::read_to_string(&p).map_err(|e| e.to_string()).and_then(|t| serde_json::from_str::<convert::MeshFile>(&t).map_err(|e| e.to_string())) {
+        match read_json::<convert::MeshFile>(&p) {
             Ok(m) => meshes.push((a, m)),
             Err(e) => kit.skip(&a.path, e),
         }
@@ -176,13 +176,23 @@ pub fn decompose(paks: &Path, game: &str, out: &Out, work: &Path, opts: &Options
     Ok(kit)
 }
 
+/// One of ue-export's JSON files (the caller names the asset in what it skips).
+fn read_json<T: serde::de::DeserializeOwned>(p: &Path) -> Result<T, String> {
+    match std::fs::read(p) {
+        Ok(bytes) => serde_json::from_slice(&bytes).map_err(|e| e.to_string()),
+        Err(e) => Err(e.to_string()),
+    }
+}
+
 /// A skeleton with clips whose bones include all of this mesh's (UE mannequin-compatible rigs share bone names);
 /// the one with the most clips.
 fn lender<'a>(m: &convert::MeshFile, rests: &HashMap<&'a str, &'a [convert::Bone]>, clips: &HashMap<String, Vec<convert::AnimFile>>) -> Option<(&'a str, &'a [convert::Bone])> {
     let names: Vec<&str> = m.bones.iter().map(|b| b.name.as_str()).collect();
+    // every bone the mesh names is one of the skeleton's
+    let covers = |bones: &[convert::Bone]| names.iter().all(|n| bones.iter().map(|b| &b.name).any(|b| b.eq_ignore_ascii_case(n)));
     rests
         .iter()
-        .filter(|(_, bones)| names.iter().all(|n| bones.iter().any(|b| b.name.eq_ignore_ascii_case(n))))
+        .filter(|(_, bones)| covers(bones))
         .max_by_key(|(s, _)| clips.get(**s).map(|c| c.len()).unwrap_or(0))
         .map(|(s, b)| (*s, *b))
 }

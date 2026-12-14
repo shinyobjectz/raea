@@ -45,5 +45,9 @@
 # 272/54. Its new groups are byte readers and one-line closures of its Godot, Unity and Unreal readers, matching each
 # other or other crates by shape (godot rsrc.rs Cursor's u16/u32/u64/f32/f64, pck.rs u32le/u64le, texture.rs's three
 # format arms): folding them is the reader's own clean-up, owed with its next change
-exact=272
-near=54
+# Down to 253/49, 12-13, when that clean-up was paid: one little-endian reader (integrations/decompose src/le.rs) for
+# Godot's packs, resources, meshes and textures and Unreal's buffers, one table of Godot's plain 8-bit formats for a
+# texture's PNG, WebP and raw data, Table::all and Kit::or_skip for each engine's tables and skips, and the one-line
+# closures named once (Resource::ext_path, unity's mirror_x, xform's row_col)
+exact=253
+near=49

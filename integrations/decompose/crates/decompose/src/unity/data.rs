@@ -3,7 +3,7 @@
 //! Release builds strip the TypeTrees these need, so they are read through a schema document (tools/unity-schema.sh
 //! builds one from the game's own assemblies, IL2CPP builds included).
 
-use crate::kit::Table;
+use crate::kit::{Rows, Table};
 use serde_json::{Map, Value};
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
@@ -45,7 +45,7 @@ pub fn tables(studio: &Studio, schema: Option<&Path>, skip: &mut Vec<(String, St
         None => MonoBehaviourSchemaRegistry::new(),
     };
     let collection = studio.collection();
-    let mut by: BTreeMap<String, (String, Map<String, Value>)> = BTreeMap::new();
+    let mut by = Rows::new();
     // every MonoBehaviour read, as "Class:name", for references between data assets; rows wait for the full map
     let mut names: HashMap<(usize, i64), String> = HashMap::new();
     let mut rows: Vec<(String, String, String, usize, Value)> = vec![];
@@ -121,7 +121,7 @@ pub fn tables(studio: &Studio, schema: Option<&Path>, skip: &mut Vec<(String, St
     for (e, n) in unread {
         skip.push(("MonoBehaviour".into(), format!("{n} unread: {e}")));
     }
-    by.into_iter().map(|(name, (source, rows))| Table { name, source, rows: Value::Object(rows) }).collect()
+    Table::all(by)
 }
 
 /// Object references ({m_FileID, m_PathID}) as what they point at: "Class:name" for data assets and scripts,

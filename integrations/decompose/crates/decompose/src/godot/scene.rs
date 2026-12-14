@@ -25,6 +25,11 @@ impl FNode {
     }
 }
 
+/// A property set to something, not cleared to Nil.
+fn set<'a>(p: Option<(&'a Var, &'a Rc<Resource>)>) -> Option<(&'a Var, &'a Rc<Resource>)> {
+    p.filter(|(v, _)| !matches!(v, Var::Nil))
+}
+
 fn child(nodes: &[FNode], at: usize, name: &str) -> Option<usize> {
     (0..nodes.len()).find(|&i| nodes[i].parent == Some(at) && nodes[i].name == name)
 }
@@ -62,11 +67,7 @@ pub fn flatten(loader: &Loader, path: &str, depth: usize, notes: &mut Vec<String
             _ => None,
         };
         let props: Vec<(String, Var, Rc<Resource>)> = p.props.iter().map(|(k, v)| (k.clone(), v.clone(), res.clone())).collect();
-        let sub = match &p.instance {
-            Some(Var::Ext(i)) => res.external.get(*i).map(|e| e.path.clone()),
-            Some(Var::ExtPath { path, .. }) => Some(path.clone()),
-            _ => None,
-        };
+        let sub = p.instance.as_ref().and_then(|v| res.ext_path(v)).map(String::from);
         if let Some(sub) = sub {
             match flatten(loader, &sub, depth + 1, notes) {
                 Ok(mut inner) if !inner.is_empty() => {
@@ -148,13 +149,14 @@ pub fn build(loader: &Loader, name: &str, nodes: &[FNode]) -> Built {
             let parent = n.get(&format!("bones/{k}/parent")).and_then(|(v, _)| v.int()).unwrap_or(-1);
             let rest = n.get(&format!("bones/{k}/rest")).and_then(|(v, _)| v.reals().and_then(xform::m34)).unwrap_or(xform::matrix_of(&xform::IDENTITY));
             let mut t = xform::trs_of(&rest);
-            if let Some(p) = n.get(&format!("bones/{k}/position")).and_then(|(v, _)| v.reals().map(|r| r.to_vec())) {
+            let pose = |key: &str| n.get(&format!("bones/{k}/{key}")).and_then(|(v, _)| v.reals());
+            if let Some(p) = pose("position") {
                 t.t = [p[0] as f32, p[1] as f32, p[2] as f32];
             }
-            if let Some(q) = n.get(&format!("bones/{k}/rotation")).and_then(|(v, _)| v.reals().map(|r| r.to_vec())) {
+            if let Some(q) = pose("rotation") {
                 t.r = [q[0] as f32, q[1] as f32, q[2] as f32, q[3] as f32];
             }
-            if let Some(s) = n.get(&format!("bones/{k}/scale")).and_then(|(v, _)| v.reals().map(|r| r.to_vec())) {
+            if let Some(s) = pose("scale") {
                 t.s = [s[0] as f32, s[1] as f32, s[2] as f32];
             }
             let mut node = Node::named(bn.clone());
@@ -201,15 +203,13 @@ pub fn build(loader: &Loader, name: &str, nodes: &[FNode]) -> Built {
         if m.positions.is_empty() {
             continue;
         }
-        let over = n.get("material_override");
+        let over = set(n.get("material_override"));
         for (k, s) in surf.iter().enumerate() {
             if s.blend_shapes {
                 b.problems.push(format!("{}: blend shapes not carried yet", n.name));
             }
-            let pick = n
-                .get(&format!("surface_material_override/{k}"))
-                .filter(|(v, _)| !matches!(v, Var::Nil))
-                .or(over.filter(|(v, _)| !matches!(v, Var::Nil)))
+            let pick = set(n.get(&format!("surface_material_override/{k}")))
+                .or(over)
                 .map(|(v, c)| (v.clone(), c.clone()))
                 .or_else(|| s.material.clone().map(|v| (v, mres.clone())));
             let Some((v, c)) = pick else { continue };
@@ -242,7 +242,7 @@ pub fn build(loader: &Loader, name: &str, nodes: &[FNode]) -> Built {
                     let bname = r.get(&format!("bind/{k}/name")).and_then(|v| v.str()).unwrap_or("");
                     let idx = if bone >= 0 { Some(bone as usize) } else { bones.names.iter().position(|x| x == bname) };
                     let pose = r.get(&format!("bind/{k}/pose")).and_then(|v| v.reals().and_then(xform::m34));
-                    skin.joints.push(idx.and_then(|x| bones.kit.get(x).copied()).unwrap_or(s));
+                    skin.joints.push(idx.and_then(|x| bones.kit.get(x)).copied().unwrap_or(s));
                     skin.inverse_bind.push(xform::column_major(&pose.unwrap_or(xform::matrix_of(&xform::IDENTITY))));
                 }
             } else {

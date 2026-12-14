@@ -5,6 +5,7 @@
 
 use crate::godot::rsrc::Var;
 use crate::kit::scene::{Mesh, Primitive};
+use crate::le;
 
 const NORMAL: u64 = 1 << 1;
 const TANGENT: u64 = 1 << 2;
@@ -33,12 +34,14 @@ fn bytes<'a>(s: &'a Var, k: &str) -> &'a [u8] {
     }
 }
 
+/// A u16 in 0..1 (0 past the end).
 fn u16_at(b: &[u8], at: usize) -> f32 {
-    b.get(at..at + 2).map(|s| u16::from_le_bytes([s[0], s[1]]) as f32 / 65535.0).unwrap_or(0.0)
+    le::at::<u16>(b, at).map_or(0.0, |v| f32::from(v) / 65535.0)
 }
 
+/// An f32 (0 past the end).
 fn f32_at(b: &[u8], at: usize) -> f32 {
-    b.get(at..at + 4).map(|s| f32::from_le_bytes(s.try_into().unwrap())).unwrap_or(0.0)
+    le::at(b, at).unwrap_or(0.0)
 }
 
 fn octahedron(x: f32, y: f32) -> [f32; 3] {
@@ -147,7 +150,7 @@ pub fn convert(name: &str, surfaces: &[Var]) -> Result<(Mesh, Vec<Surface>), Str
                 // the four largest of up to eight influences
                 let mut inf: Vec<(u16, f32)> = (0..bones)
                     .map(|k| {
-                        let b = sd.get(o + k * 2..o + k * 2 + 2).map(|s| u16::from_le_bytes([s[0], s[1]])).unwrap_or(0);
+                        let b = le::at::<u16>(sd, o + k * 2).unwrap_or(0);
                         (b, u16_at(sd, o + bones * 2 + k * 2))
                     })
                     .collect();
@@ -172,9 +175,9 @@ pub fn convert(name: &str, surfaces: &[Var]) -> Result<(Mesh, Vec<Surface>), Str
         let mut indices: Vec<u32> = if count == 0 {
             (0..n as u32).collect()
         } else if wide {
-            id.chunks_exact(4).take(count).map(|c| u32::from_le_bytes(c.try_into().unwrap())).collect()
+            le::all::<u32>(id).take(count).collect()
         } else {
-            id.chunks_exact(2).take(count).map(|c| u16::from_le_bytes([c[0], c[1]]) as u32).collect()
+            le::all::<u16>(id).take(count).map(u32::from).collect()
         };
         // Godot winds clockwise for front faces; glTF counter-clockwise
         for t in indices.chunks_exact_mut(3) {

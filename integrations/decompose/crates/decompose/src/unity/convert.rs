@@ -154,8 +154,8 @@ fn mesh(m: &unity_rs_core::mesh::Mesh, mats: &[Option<usize>]) -> Result<scene::
     let n = m.vertices.len();
     let mut out = scene::Mesh {
         name: m.name.clone(),
-        positions: m.vertices.iter().map(|v| [-v[0], v[1], v[2]]).collect(),
-        normals: m.normals.as_ref().filter(|v| v.len() == n).map(|v| v.iter().map(|v| [-v[0], v[1], v[2]]).collect()),
+        positions: m.vertices.iter().map(mirror_x).collect(),
+        normals: m.normals.as_ref().filter(|v| v.len() == n).map(|v| v.iter().map(mirror_x).collect()),
         uv0: m.uv0.as_ref().filter(|v| v.len() == n).map(|v| v.iter().map(|v| [v[0], 1.0 - v[1]]).collect()),
         ..Default::default()
     };
@@ -253,6 +253,11 @@ fn material(
 }
 
 /// unity-rs's track rotations are Euler degrees decomposed as R = Rz·Ry·Rx: back to a quaternion.
+/// A position or direction mirrored in X, Unity's left hand to glTF's right.
+fn mirror_x(v: &[f32; 3]) -> [f32; 3] {
+    [-v[0], v[1], v[2]]
+}
+
 fn euler_xyz_degrees(e: [f32; 3]) -> [f32; 4] {
     let (x, y, z) = (e[0].to_radians() * 0.5, e[1].to_radians() * 0.5, e[2].to_radians() * 0.5);
     let (sx, cx, sy, cy, sz, cz) = (x.sin(), x.cos(), y.sin(), y.cos(), z.sin(), z.cos());

@@ -1,6 +1,7 @@
 //! A Godot game's files, from a .pck (alone, or appended to the executable) or from an exported folder (an Android
 //! package's assets/). Paths are Godot's, without "res://".
 
+use crate::le::read;
 use std::collections::BTreeMap;
 use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
@@ -24,18 +25,6 @@ pub struct Files {
 enum Source {
     Pack(PathBuf),
     Folder(PathBuf),
-}
-
-fn u32le(f: &mut File) -> std::io::Result<u32> {
-    let mut b = [0; 4];
-    f.read_exact(&mut b)?;
-    Ok(u32::from_le_bytes(b))
-}
-
-fn u64le(f: &mut File) -> std::io::Result<u64> {
-    let mut b = [0; 8];
-    f.read_exact(&mut b)?;
-    Ok(u64::from_le_bytes(b))
 }
 
 impl Files {
@@ -68,31 +57,31 @@ impl Files {
         let bad = |m: &str| std::io::Error::new(std::io::ErrorKind::InvalidData, m.to_string());
         let mut f = File::open(path)?;
         let mut start = 0u64;
-        if u32le(&mut f)? != MAGIC {
+        if read::<u32>(&mut f)? != MAGIC {
             // appended to an executable: ... pck, u64 size, "GDPC"
             f.seek(SeekFrom::End(-12))?;
-            let size = u64le(&mut f)?;
-            if u32le(&mut f)? != MAGIC {
+            let size = read::<u64>(&mut f)?;
+            if read::<u32>(&mut f)? != MAGIC {
                 return Err(bad("not a Godot pack"));
             }
             start = f.seek(SeekFrom::End(-12))? - size;
             f.seek(SeekFrom::Start(start))?;
-            if u32le(&mut f)? != MAGIC {
+            if read::<u32>(&mut f)? != MAGIC {
                 return Err(bad("embedded pack header missing"));
             }
         }
-        let version = u32le(&mut f)?;
-        let (major, minor, patch) = (u32le(&mut f)?, u32le(&mut f)?, u32le(&mut f)?);
+        let version = read::<u32>(&mut f)?;
+        let (major, minor, patch) = (read::<u32>(&mut f)?, read::<u32>(&mut f)?, read::<u32>(&mut f)?);
         let (mut flags, mut file_base) = (0, 0);
         if version >= 2 {
-            flags = u32le(&mut f)?;
-            file_base = u64le(&mut f)?;
+            flags = read::<u32>(&mut f)?;
+            file_base = read::<u64>(&mut f)?;
             if version >= 3 || flags & PACK_REL_FILEBASE != 0 {
                 file_base += start;
             }
         }
         if version >= 3 {
-            let dir = u64le(&mut f)? + start;
+            let dir = read::<u64>(&mut f)? + start;
             f.seek(SeekFrom::Start(dir))?;
         } else {
             f.seek(SeekFrom::Current(16 * 4))?;
@@ -100,17 +89,17 @@ impl Files {
         if flags & PACK_DIR_ENCRYPTED != 0 {
             return Err(bad("the pack's directory is encrypted (the game's script key is needed)"));
         }
-        let count = u32le(&mut f)?;
+        let count = read::<u32>(&mut f)?;
         let (mut entries, mut encrypted) = (BTreeMap::new(), vec![]);
         for _ in 0..count {
-            let len = u32le(&mut f)? as usize;
+            let len = read::<u32>(&mut f)? as usize;
             let mut name = vec![0; len];
             f.read_exact(&mut name)?;
             let name = String::from_utf8_lossy(&name).trim_end_matches('\0').to_string();
             let name = name.strip_prefix("res://").unwrap_or(&name).to_string();
-            let (ofs, size) = (u64le(&mut f)?, u64le(&mut f)?);
+            let (ofs, size) = (read::<u64>(&mut f)?, read::<u64>(&mut f)?);
             f.seek(SeekFrom::Current(16))?; // md5
-            let fl = if version >= 2 { u32le(&mut f)? } else { 0 };
+            let fl = if version >= 2 { read::<u32>(&mut f)? } else { 0 };
             if fl & FILE_REMOVAL != 0 {
                 continue;
             }
@@ -130,10 +119,6 @@ impl Files {
 
     pub fn paths(&self) -> impl Iterator<Item = &str> {
         self.entries.keys().map(|s| s.as_str())
-    }
-
-    pub fn has(&self, path: &str) -> bool {
-        self.entries.contains_key(clean(path))
     }
 
     pub fn read(&self, path: &str) -> Result<Vec<u8>, String> {
@@ -158,4 +143,35 @@ impl Files {
 
 pub fn clean(path: &str) -> &str {
     path.strip_prefix("res://").unwrap_or(path)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reads_a_pack() {
+        let name = b"res://a.txt";
+        let mut dir = 1u32.to_le_bytes().to_vec();
+        dir.extend((name.len() as u32).to_le_bytes());
+        dir.extend(name);
+        dir.extend(0u64.to_le_bytes());
+        dir.extend(5u64.to_le_bytes());
+        dir.extend([0; 16]); // md5
+        dir.extend(0u32.to_le_bytes());
+        let mut pack = vec![];
+        for v in [MAGIC, 2, 4, 3, 1, 0] {
+            pack.extend(v.to_le_bytes());
+        }
+        let base = (pack.len() + 8 + 16 * 4 + dir.len()) as u64;
+        pack.extend(base.to_le_bytes());
+        pack.extend([0; 16 * 4]);
+        pack.extend(dir);
+        pack.extend(b"hello");
+        let path = std::env::temp_dir().join(format!("raea-decompose-test-{}.pck", std::process::id()));
+        std::fs::write(&path, &pack).unwrap();
+        let read = Files::open(&path).and_then(|f| Ok((f.engine_version.clone(), f.paths().map(String::from).collect::<Vec<_>>(), f.read("res://a.txt")?)));
+        std::fs::remove_file(&path).unwrap();
+        assert_eq!(read.unwrap(), ("4.3.1".to_string(), vec!["a.txt".to_string()], b"hello".to_vec()));
+    }
 }

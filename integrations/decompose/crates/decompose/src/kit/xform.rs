@@ -13,11 +13,16 @@ pub const IDENTITY: Trs = Trs { t: [0.0; 3], r: [0.0, 0.0, 0.0, 1.0], s: [1.0; 3
 /// 3x4 Transform3D as rows: m[row][col], col 3 = origin.
 pub type M34 = [[f64; 4]; 3];
 
+/// Row `r` of `a`'s 3x3 part times column `c` of `b`'s.
+fn row_col(a: &M34, r: usize, b: &M34, c: usize) -> f64 {
+    (0..3).map(|k| a[r][k] * b[k][c]).sum()
+}
+
 pub fn mul(a: &M34, b: &M34) -> M34 {
     let mut o = [[0.0; 4]; 3];
     for r in 0..3 {
         for c in 0..4 {
-            o[r][c] = (0..3).map(|k| a[r][k] * b[k][c]).sum::<f64>() + if c == 3 { a[r][3] } else { 0.0 };
+            o[r][c] = row_col(a, r, b, c) + if c == 3 { a[r][3] } else { 0.0 };
         }
     }
     o
@@ -39,7 +44,7 @@ pub fn inverse(m: &M34) -> M34 {
     i[2][1] = (a(0, 1) * a(2, 0) - a(0, 0) * a(2, 1)) / d;
     i[2][2] = (a(0, 0) * a(1, 1) - a(0, 1) * a(1, 0)) / d;
     for r in 0..3 {
-        i[r][3] = -(0..3).map(|k| i[r][k] * m[k][3]).sum::<f64>();
+        i[r][3] = -row_col(&i, r, m, 3);
     }
     i
 }
@@ -57,7 +62,7 @@ pub fn column_major(m: &M34) -> [f32; 16] {
 }
 
 pub fn trs_of(m: &M34) -> Trs {
-    let col = |c: usize| [m[0][c], m[1][c], m[2][c]];
+    let col = |c: usize| m.map(|row| row[c]);
     let len = |v: [f64; 3]| (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt();
     let det = m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0])
         + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
@@ -148,6 +153,18 @@ pub fn matrix_of(t: &Trs) -> M34 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn inverse_undoes() {
+        let m = matrix_of(&Trs { t: [1.0, -2.0, 3.0], r: euler([0.4, 0.2, -0.9], 2), s: [2.0, 0.5, 1.5] });
+        let id = mul(&m, &inverse(&m));
+        for r in 0..3 {
+            for c in 0..4 {
+                let want = if r == c { 1.0 } else { 0.0 };
+                assert!((id[r][c] - want).abs() < 1e-9, "[{r}][{c}] = {}", id[r][c]);
+            }
+        }
+    }
 
     #[test]
     fn trs_round_trip() {

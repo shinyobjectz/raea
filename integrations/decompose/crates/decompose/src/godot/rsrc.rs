@@ -1,6 +1,7 @@
 //! Godot's binary resources (.res, .scn, .mesh, imported .scn): RSRC, or RSCC when compressed. Read into a plain
 //! tree of properties, the way core/io/resource_format_binary.cpp writes them; nothing is instantiated.
 
+use crate::le::{self, Le};
 use std::io::Read;
 
 #[derive(Clone, Debug)]
@@ -114,6 +115,14 @@ impl Resource {
     pub fn main(&self) -> Option<&Res> {
         self.resources.last()
     }
+    /// The path an external reference points at (by its index in `external`, or inline).
+    pub fn ext_path<'a>(&'a self, v: &'a Var) -> Option<&'a str> {
+        match v {
+            Var::Ext(i) => Some(&self.external.get(*i)?.path),
+            Var::ExtPath { path, .. } => Some(path),
+            _ => None,
+        }
+    }
 }
 
 /// The bytes of an RSCC file (Godot's FileAccessCompressed), or the input when it is not compressed.
@@ -122,17 +131,17 @@ pub fn decompress(data: &[u8]) -> Result<Vec<u8>, String> {
         return Ok(data.to_vec());
     }
     let mut c = Cursor::new(&data[4..]);
-    let mode = c.u32()?;
-    let block = c.u32()? as usize;
-    let total = c.u32()? as usize;
+    let mode = c.num::<u32>()?;
+    let block = c.num::<u32>()? as usize;
+    let total = c.num::<u32>()? as usize;
     if block == 0 {
         return Err("compressed block size 0".into());
     }
     let count = total / block + 1;
-    let sizes: Vec<usize> = (0..count).map(|_| c.u32().map(|s| s as usize)).collect::<Result<_, _>>()?;
+    let sizes: Vec<u32> = le::all(c.take(count * 4)?).collect();
     let mut out = Vec::with_capacity(total);
-    for (i, s) in sizes.iter().enumerate() {
-        let src = c.take(*s)?;
+    for (i, &s) in sizes.iter().enumerate() {
+        let src = c.take(s as usize)?;
         let want = if i + 1 == count { total - block * i } else { block };
         let mut dst = Vec::with_capacity(want);
         match mode {
@@ -230,63 +239,54 @@ impl<'a> Cursor<'a> {
         self.p += n;
         Ok(s)
     }
-    fn u32(&mut self) -> Result<u32, String> {
-        Ok(u32::from_le_bytes(self.take(4)?.try_into().unwrap()))
-    }
-    fn u16(&mut self) -> Result<u16, String> {
-        Ok(u16::from_le_bytes(self.take(2)?.try_into().unwrap()))
-    }
-    fn u64(&mut self) -> Result<u64, String> {
-        Ok(u64::from_le_bytes(self.take(8)?.try_into().unwrap()))
-    }
-    fn f32(&mut self) -> Result<f32, String> {
-        Ok(f32::from_le_bytes(self.take(4)?.try_into().unwrap()))
-    }
-    fn f64(&mut self) -> Result<f64, String> {
-        Ok(f64::from_le_bytes(self.take(8)?.try_into().unwrap()))
+    fn num<T: Le>(&mut self) -> Result<T, String> {
+        Ok(T::le(self.take(T::SIZE)?))
     }
     fn real(&mut self) -> Result<f64, String> {
-        if self.double { self.f64() } else { self.f32().map(|f| f as f64) }
+        if self.double { self.num::<f64>() } else { self.num::<f32>().map(f64::from) }
     }
     fn reals(&mut self, n: usize) -> Result<Vec<f64>, String> {
         (0..n).map(|_| self.real()).collect()
     }
     fn text(&mut self) -> Result<String, String> {
-        let n = self.u32()? as usize;
+        let n = self.num::<u32>()? as usize;
         let s = self.take(n)?;
         Ok(String::from_utf8_lossy(s).trim_end_matches('\0').to_string())
     }
     fn name(&mut self) -> Result<String, String> {
-        let id = self.u32()?;
+        let id = self.num::<u32>()?;
         if id & 0x8000_0000 != 0 {
             let s = self.take((id & 0x7fff_ffff) as usize)?;
             return Ok(String::from_utf8_lossy(s).trim_end_matches('\0').to_string());
         }
         self.strings.get(id as usize).cloned().ok_or_else(|| format!("string {id} past the table"))
     }
-    fn arr<T>(&mut self, size: usize, f: impl Fn(&[u8]) -> T) -> Result<Vec<T>, String> {
-        let n = self.u32()? as usize;
-        Ok(self.take(n * size)?.chunks_exact(size).map(f).collect())
+    fn arr<T: Le>(&mut self) -> Result<Vec<T>, String> {
+        let n = self.num::<u32>()? as usize;
+        Ok(le::all(self.take(n * T::SIZE)?).collect())
+    }
+    fn ints(&mut self, n: usize) -> Result<Vec<i64>, String> {
+        (0..n).map(|_| self.num::<i32>().map(i64::from)).collect()
     }
     fn vecs(&mut self, comp: usize, real: bool) -> Result<Var, String> {
-        let n = self.u32()? as usize * comp;
+        let n = self.num::<u32>()? as usize * comp;
         let data = if real && self.double {
-            self.take(n * 8)?.chunks_exact(8).map(|c| f64::from_le_bytes(c.try_into().unwrap()) as f32).collect()
+            le::all::<f64>(self.take(n * 8)?).map(|f| f as f32).collect()
         } else {
-            self.take(n * 4)?.chunks_exact(4).map(|c| f32::from_le_bytes(c.try_into().unwrap())).collect()
+            le::all::<f32>(self.take(n * 4)?).collect()
         };
         Ok(Var::Vecs { comp, data })
     }
 
     fn var(&mut self, ids: &[usize]) -> Result<Var, String> {
-        let t = self.u32()?;
+        let t = self.num::<u32>()?;
         Ok(match t {
             1 => Var::Nil,
-            2 => Var::Bool(self.u32()? != 0),
-            3 => Var::Int(self.u32()? as i32 as i64),
-            40 => Var::Int(self.u64()? as i64),
+            2 => Var::Bool(self.num::<u32>()? != 0),
+            3 => Var::Int(self.num::<i32>()?.into()),
+            40 => Var::Int(self.num::<u64>()? as i64),
             4 => Var::Float(self.real()?),
-            41 => Var::Float(self.f64()?),
+            41 => Var::Float(self.num::<f64>()?),
             5 | 44 => Var::Str(self.text()?),
             10 => Var::Reals(t, self.reals(2)?),
             11 | 13 | 14 | 50 => Var::Reals(t, self.reals(4)?),
@@ -295,13 +295,13 @@ impl<'a> Cursor<'a> {
             16 => Var::Reals(t, self.reals(9)?),
             17 => Var::Reals(t, self.reals(12)?),
             52 => Var::Reals(t, self.reals(16)?),
-            20 => Var::Reals(t, (0..4).map(|_| self.f32().map(|f| f as f64)).collect::<Result<_, _>>()?),
-            45 => Var::Ints(t, (0..2).map(|_| self.u32().map(|v| v as i32 as i64)).collect::<Result<_, _>>()?),
-            47 => Var::Ints(t, (0..3).map(|_| self.u32().map(|v| v as i32 as i64)).collect::<Result<_, _>>()?),
-            46 | 51 => Var::Ints(t, (0..4).map(|_| self.u32().map(|v| v as i32 as i64)).collect::<Result<_, _>>()?),
+            20 => Var::Reals(t, (0..4).map(|_| self.num::<f32>().map(f64::from)).collect::<Result<_, _>>()?),
+            45 => Var::Ints(t, self.ints(2)?),
+            47 => Var::Ints(t, self.ints(3)?),
+            46 | 51 => Var::Ints(t, self.ints(4)?),
             22 => {
-                let names = self.u16()? as usize;
-                let sub = self.u16()?;
+                let names = self.num::<u16>()? as usize;
+                let sub = self.num::<u16>()?;
                 let absolute = sub & 0x8000 != 0;
                 let mut subs = (sub & 0x7fff) as usize;
                 if self.format < 3 {
@@ -311,20 +311,20 @@ impl<'a> Cursor<'a> {
                 let subnames = (0..subs).map(|_| self.name()).collect::<Result<_, _>>()?;
                 Var::NodePath { names, subnames, absolute }
             }
-            23 => Var::Int(self.u32()? as i64),
-            24 => match self.u32()? {
+            23 => Var::Int(self.num::<u32>()? as i64),
+            24 => match self.num::<u32>()? {
                 0 => Var::Nil,
                 1 => Var::ExtPath { kind: self.text()?, path: self.text()? },
                 2 => {
-                    let i = self.u32()? as usize;
+                    let i = self.num::<u32>()? as usize;
                     Var::Sub(*ids.get(i).unwrap_or(&i))
                 }
-                3 => Var::Ext(self.u32()? as usize),
+                3 => Var::Ext(self.num::<u32>()? as usize),
                 o => return Err(format!("object kind {o}")),
             },
             42 | 43 => Var::Nil,
             26 => {
-                let n = (self.u32()? & 0x7fff_ffff) as usize;
+                let n = (self.num::<u32>()? & 0x7fff_ffff) as usize;
                 let mut d = Vec::with_capacity(n);
                 for _ in 0..n {
                     d.push((self.var(ids)?, self.var(ids)?));
@@ -332,21 +332,21 @@ impl<'a> Cursor<'a> {
                 Var::Dict(d)
             }
             30 => {
-                let n = (self.u32()? & 0x7fff_ffff) as usize;
+                let n = (self.num::<u32>()? & 0x7fff_ffff) as usize;
                 Var::Array((0..n).map(|_| self.var(ids)).collect::<Result<_, _>>()?)
             }
             31 => {
-                let n = self.u32()? as usize;
+                let n = self.num::<u32>()? as usize;
                 let b = self.take(n)?.to_vec();
                 self.take((4 - n % 4) % 4)?;
                 Var::Bytes(b)
             }
-            32 => Var::I32s(self.arr(4, |c| i32::from_le_bytes(c.try_into().unwrap()))?),
-            48 => Var::I64s(self.arr(8, |c| i64::from_le_bytes(c.try_into().unwrap()))?),
-            33 => Var::F32s(self.arr(4, |c| f32::from_le_bytes(c.try_into().unwrap()))?),
-            49 => Var::F64s(self.arr(8, |c| f64::from_le_bytes(c.try_into().unwrap()))?),
+            32 => Var::I32s(self.arr()?),
+            48 => Var::I64s(self.arr()?),
+            33 => Var::F32s(self.arr()?),
+            49 => Var::F64s(self.arr()?),
             34 => {
-                let n = self.u32()? as usize;
+                let n = self.num::<u32>()? as usize;
                 Var::Strings((0..n).map(|_| self.text()).collect::<Result<_, _>>()?)
             }
             37 => self.vecs(2, true)?,
@@ -370,36 +370,36 @@ pub fn parse(data: &[u8]) -> Result<Resource, String> {
     };
     let data = if base == 0 { decompress(data)? } else { data.to_vec() };
     let mut c = Cursor::new(&data[base..]);
-    if c.u32()? != 0 {
+    if c.num::<u32>()? != 0 {
         return Err("big-endian resources are not supported".into());
     }
-    let _real64 = c.u32()?;
-    let (_major, _minor) = (c.u32()?, c.u32()?);
-    c.format = c.u32()?;
+    let _real64 = c.num::<u32>()?;
+    let (_major, _minor) = (c.num::<u32>()?, c.num::<u32>()?);
+    c.format = c.num::<u32>()?;
     let class = c.text()?;
-    let _import_md = c.u64()?;
-    let flags = c.u32()?;
+    let _import_md = c.num::<u64>()?;
+    let flags = c.num::<u32>()?;
     c.double = flags & 4 != 0;
-    let _uid = c.u64()?;
+    let _uid = c.num::<u64>()?;
     if flags & 8 != 0 {
         c.text()?;
     }
     c.take(11 * 4)?;
-    let n = c.u32()?;
+    let n = c.num::<u32>()?;
     c.strings = (0..n).map(|_| c.text()).collect::<Result<_, _>>()?;
-    let n = c.u32()?;
+    let n = c.num::<u32>()?;
     let mut external = Vec::new();
     for _ in 0..n {
         let (class, path) = (c.text()?, c.text()?);
         if flags & 2 != 0 {
-            c.u64()?;
+            c.num::<u64>()?;
         }
         external.push(Ext { class, path });
     }
-    let n = c.u32()? as usize;
+    let n = c.num::<u32>()? as usize;
     let mut table = Vec::with_capacity(n);
     for _ in 0..n {
-        table.push((c.text()?, c.u64()? as usize));
+        table.push((c.text()?, c.num::<u64>()? as usize));
     }
     // Named scene ids: an internal reference is an index into this table; old files used "::N" (1-based ids).
     let named = flags & 1 != 0;
@@ -420,7 +420,7 @@ pub fn parse(data: &[u8]) -> Result<Resource, String> {
     for (path, ofs) in &table {
         c.p = ofs.checked_sub(base).ok_or("bad resource offset")?;
         let class = c.text()?;
-        let count = c.u32()?;
+        let count = c.num::<u32>()?;
         let mut props = Vec::with_capacity(count as usize);
         for _ in 0..count {
             let name = c.name()?;
@@ -431,4 +431,67 @@ pub fn parse(data: &[u8]) -> Result<Resource, String> {
         resources.push(Res { class, id, props });
     }
     Ok(Resource { class, external, resources })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn text(b: &mut Vec<u8>, s: &str) {
+        b.extend((s.len() as u32).to_le_bytes());
+        b.extend(s.as_bytes());
+    }
+
+    #[test]
+    fn decompresses_blocks() {
+        use std::io::Write;
+        let data = b"godot resource bytes";
+        let mut z = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::default());
+        z.write_all(data).unwrap();
+        let z = z.finish().unwrap();
+        let mut f = b"RSCC".to_vec();
+        for v in [1, 4096, data.len() as u32, z.len() as u32] {
+            f.extend(v.to_le_bytes());
+        }
+        f.extend(&z);
+        assert_eq!(decompress(&f).unwrap(), data);
+    }
+
+    /// One resource with a property of each kind of number the reader takes.
+    #[test]
+    fn parses_a_resource() {
+        let mut b = b"RSRC".to_vec();
+        for v in [0u32, 0, 4, 3, 5] {
+            b.extend(v.to_le_bytes()); // little-endian, 32-bit reals, engine 4.3, format 5
+        }
+        text(&mut b, "Resource");
+        b.extend([0; 8 + 4 + 8 + 11 * 4 + 4 + 4]); // import metadata, flags, uid, reserved, no strings, no external
+        b.extend(1u32.to_le_bytes()); // one internal
+        text(&mut b, "local://1");
+        let at = b.len() + 8;
+        b.extend((at as u64).to_le_bytes());
+        text(&mut b, "Resource");
+        b.extend(4u32.to_le_bytes());
+        let prop = |b: &mut Vec<u8>, name: &str, kind: u32| {
+            b.extend((0x8000_0000 | name.len() as u32).to_le_bytes());
+            b.extend(name.as_bytes());
+            b.extend(kind.to_le_bytes());
+        };
+        prop(&mut b, "hp", 3);
+        b.extend((-7i32).to_le_bytes());
+        prop(&mut b, "big", 40);
+        b.extend((1i64 << 40).to_le_bytes());
+        prop(&mut b, "cell", 45);
+        b.extend([(-2i32).to_le_bytes(), 3i32.to_le_bytes()].concat());
+        prop(&mut b, "curve", 33);
+        b.extend([2u32.to_le_bytes(), 0.5f32.to_le_bytes(), (-1.0f32).to_le_bytes()].concat());
+
+        let r = parse(&b).unwrap();
+        let main = r.main().unwrap();
+        assert_eq!((r.class.as_str(), main.id.as_str()), ("Resource", "local://1"));
+        assert_eq!(main.get("hp").and_then(Var::int), Some(-7));
+        assert_eq!(main.get("big").and_then(Var::int), Some(1 << 40));
+        assert!(matches!(main.get("cell"), Some(Var::Ints(45, v)) if v == &[-2, 3]));
+        assert!(matches!(main.get("curve"), Some(Var::F32s(v)) if v == &[0.5, -1.0]));
+    }
 }

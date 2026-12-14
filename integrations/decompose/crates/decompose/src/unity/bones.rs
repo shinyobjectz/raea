@@ -3,6 +3,7 @@
 //! bone's path, matched against every suffix of every node's path. Whichever resolves more bones wins.
 
 use std::collections::HashMap;
+use std::hash::Hash;
 use unity_rs_core::mesh::Mesh;
 use unity_rs_core::model_ir::ModelIr;
 use unity_rs_core::scene_hierarchy::SceneObjectKey;
@@ -37,19 +38,19 @@ impl Index {
     }
 }
 
+/// Each key's node, when there is one key per bind pose (else none resolves).
+fn lookup<K: Hash + Eq>(keys: impl ExactSizeIterator<Item = Option<K>>, nodes: &HashMap<K, usize>, n: usize) -> Vec<Option<usize>> {
+    if keys.len() != n {
+        return vec![None; n];
+    }
+    keys.map(|k| nodes.get(&k?).copied()).collect()
+}
+
 /// One node per bind pose (None where a bone resolves neither way), or None when no bone resolves.
 pub fn resolve(ir: &ModelIr, ix: &Index, bones: &[Option<SceneObjectKey>], mesh: &Mesh) -> Option<Vec<Option<usize>>> {
     let n = mesh.bind_poses.len();
-    let direct: Vec<Option<usize>> = if bones.len() == n {
-        bones.iter().map(|b| b.and_then(|b| ix.transforms.get(&b).copied())).collect()
-    } else {
-        vec![None; n]
-    };
-    let hashed: Vec<Option<usize>> = if mesh.bone_name_hashes.len() == n {
-        mesh.bone_name_hashes.iter().map(|h| ix.hashes.get(h).copied()).collect()
-    } else {
-        vec![None; n]
-    };
+    let direct = lookup(bones.iter().copied(), &ix.transforms, n);
+    let hashed = lookup(mesh.bone_name_hashes.iter().map(|&h| Some(h)), &ix.hashes, n);
     let count = |v: &[Option<usize>]| v.iter().filter(|x| x.is_some()).count();
     let _ = ir;
     let best = if count(&hashed) > count(&direct) { hashed } else { direct };

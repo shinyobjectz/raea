@@ -1,6 +1,9 @@
 //! Godot's imported textures (.ctex, "GST2") -> RGBA8, as scene/resources/compressed_texture.cpp stores them:
 //! a header, then the top mip as PNG, WebP or raw Image data (RGBA8, S3TC/BPTC on desktop, ETC2/ASTC on mobile).
 
+use crate::godot::pck::clean;
+use crate::le;
+
 pub struct Rgba {
     pub width: u32,
     pub height: u32,
@@ -12,7 +15,30 @@ const DATA_PNG: u32 = 1;
 const DATA_WEBP: u32 = 2;
 
 fn le32(b: &[u8], at: usize) -> Result<u32, String> {
-    b.get(at..at + 4).map(|s| u32::from_le_bytes(s.try_into().unwrap())).ok_or_else(|| "ctex: truncated".into())
+    le::at(b, at).ok_or_else(|| "ctex: truncated".into())
+}
+
+/// Godot's plain 8-bit formats by Image::Format number (L8, LA8, R8, RG8, RGB8, RGBA8): bytes a pixel, and where R,
+/// G, B and A come from: one of its bytes, or ZERO or FULL.
+const ZERO: usize = 4;
+const FULL: usize = 5;
+const PLAIN: [(usize, [usize; 4]); 6] =
+    [(1, [0, 0, 0, FULL]), (2, [0, 0, 0, 1]), (1, [0, ZERO, ZERO, FULL]), (2, [0, 1, ZERO, FULL]), (3, [0, 1, 2, FULL]), (4, [0, 1, 2, 3])];
+const L8: u32 = 0;
+const LA8: u32 = 1;
+const RGB8: u32 = 4;
+const RGBA8: u32 = 5;
+
+/// `n` pixels of a plain format (or every whole pixel there, when `n` is None) as RGBA8.
+fn plain(px: &[u8], format: u32, n: Option<usize>) -> Result<Vec<u8>, String> {
+    let (size, from) = PLAIN[format as usize];
+    let want = n.map_or(px.len() / size * size, |n| n * size);
+    let px = px.get(..want).ok_or_else(|| format!("ctex: {want} bytes wanted, {} there", px.len()))?;
+    Ok(px.chunks_exact(size).flat_map(|p| {
+        let mut q = [0, 0, 0, 0, 0, 255];
+        q[..size].copy_from_slice(p);
+        from.map(|i| q[i])
+    }).collect())
 }
 
 pub fn decode(data: &[u8]) -> Result<Rgba, String> {
@@ -22,8 +48,8 @@ pub fn decode(data: &[u8]) -> Result<Rgba, String> {
     // GST2, version, width, height, flags, mipmap limit, 3 reserved; then the image header
     let at = 36;
     let kind = le32(data, at)?;
-    let w = u16::from_le_bytes([data[at + 4], data[at + 5]]) as u32;
-    let h = u16::from_le_bytes([data[at + 6], data[at + 7]]) as u32;
+    let size = |o: usize| le::at::<u16>(data, at + o).map(u32::from).ok_or("ctex: truncated");
+    let (w, h) = (size(4)?, size(6)?);
     let format = le32(data, at + 12)?;
     let body = &data[at + 16..];
     match kind {
@@ -42,15 +68,16 @@ fn png(bytes: &[u8]) -> Result<Rgba, String> {
     let mut d = png::Decoder::new(std::io::Cursor::new(bytes));
     d.set_transformations(png::Transformations::EXPAND | png::Transformations::STRIP_16);
     let mut r = d.read_info().map_err(|e| e.to_string())?;
-    let mut buf = vec![0; r.output_buffer_size()];
+    let mut buf = vec![0; r.output_buffer_size().ok_or("png: too big")?];
     let info = r.next_frame(&mut buf).map_err(|e| e.to_string())?;
     let px = &buf[..info.buffer_size()];
-    let pixels = match info.color_type {
-        png::ColorType::Rgba => px.to_vec(),
-        png::ColorType::Rgb => px.chunks_exact(3).flat_map(|c| [c[0], c[1], c[2], 255]).collect(),
-        png::ColorType::GrayscaleAlpha => px.chunks_exact(2).flat_map(|c| [c[0], c[0], c[0], c[1]]).collect(),
-        _ => px.iter().flat_map(|&g| [g, g, g, 255]).collect(),
+    let format = match info.color_type {
+        png::ColorType::Rgba => RGBA8,
+        png::ColorType::Rgb => RGB8,
+        png::ColorType::GrayscaleAlpha => LA8,
+        _ => L8,
     };
+    let pixels = plain(px, format, None)?;
     Ok(Rgba { width: info.width, height: info.height, pixels })
 }
 
@@ -60,7 +87,7 @@ fn webp(bytes: &[u8]) -> Result<Rgba, String> {
     let alpha = d.has_alpha();
     let mut buf = vec![0; d.output_buffer_size().ok_or("webp: too big")?];
     d.read_image(&mut buf).map_err(|e| e.to_string())?;
-    let pixels = if alpha { buf } else { buf.chunks_exact(3).flat_map(|c| [c[0], c[1], c[2], 255]).collect() };
+    let pixels = plain(&buf, if alpha { RGBA8 } else { RGB8 }, None)?;
     Ok(Rgba { width: w, height: h, pixels })
 }
 
@@ -69,12 +96,7 @@ fn raw(body: &[u8], w: u32, h: u32, format: u32) -> Result<Rgba, String> {
     let n = (w * h) as usize;
     let take = |len: usize| body.get(..len).ok_or_else(|| format!("ctex: {len} bytes wanted, {} there", body.len()));
     let pixels: Vec<u8> = match format {
-        0 => take(n)?.iter().flat_map(|&l| [l, l, l, 255]).collect(),
-        1 => take(n * 2)?.chunks_exact(2).flat_map(|c| [c[0], c[0], c[0], c[1]]).collect(),
-        2 => take(n)?.iter().flat_map(|&r| [r, 0, 0, 255]).collect(),
-        3 => take(n * 2)?.chunks_exact(2).flat_map(|c| [c[0], c[1], 0, 255]).collect(),
-        4 => take(n * 3)?.chunks_exact(3).flat_map(|c| [c[0], c[1], c[2], 255]).collect(),
-        5 => take(n * 4)?.to_vec(),
+        L8..=RGBA8 => plain(body, format, Some(n))?,
         _ => {
             let mut out = vec![0u32; n];
             let (w_, h_) = (w as usize, h as usize);
@@ -123,10 +145,57 @@ pub fn png_from_ctex(data: &[u8]) -> Result<(Vec<u8>, u32, u32), String> {
 pub fn imported_path(import_text: &str) -> Option<String> {
     import_text
         .lines()
-        .find_map(|l| l.strip_prefix("path=").or_else(|| l.strip_prefix("path.s3tc=")).or_else(|| l.strip_prefix("path.etc2=")))
-        .map(|p| rsrc_clean(p.trim().trim_matches('"')))
+        .find_map(|l| ["path=", "path.s3tc=", "path.etc2="].into_iter().find_map(|k| l.strip_prefix(k)))
+        .map(|p| clean(p.trim().trim_matches('"')).to_string())
 }
 
-fn rsrc_clean(p: &str) -> String {
-    p.strip_prefix("res://").unwrap_or(p).to_string()
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A .ctex around one image's bytes, laid out as compressed_texture.cpp writes it.
+    fn ctex(kind: u32, w: u16, h: u16, format: u32, body: &[u8]) -> Vec<u8> {
+        let mut b = b"GST2".to_vec();
+        b.resize(36, 0);
+        b.extend(kind.to_le_bytes());
+        b.extend(w.to_le_bytes());
+        b.extend(h.to_le_bytes());
+        b.extend(0u32.to_le_bytes()); // mipmaps
+        b.extend(format.to_le_bytes());
+        b.extend(body);
+        b
+    }
+
+    #[test]
+    fn plain_formats() {
+        let cases: [(u32, &[u8], [u8; 8]); 6] = [
+            (0, &[10, 20], [10, 10, 10, 255, 20, 20, 20, 255]),
+            (1, &[10, 1, 20, 2], [10, 10, 10, 1, 20, 20, 20, 2]),
+            (2, &[10, 20], [10, 0, 0, 255, 20, 0, 0, 255]),
+            (3, &[10, 1, 20, 2], [10, 1, 0, 255, 20, 2, 0, 255]),
+            (4, &[1, 2, 3, 4, 5, 6], [1, 2, 3, 255, 4, 5, 6, 255]),
+            (5, &[1, 2, 3, 4, 5, 6, 7, 8], [1, 2, 3, 4, 5, 6, 7, 8]),
+        ];
+        for (format, px, want) in cases {
+            let im = decode(&ctex(DATA_IMAGE, 2, 1, format, px)).unwrap();
+            assert_eq!((im.width, im.height, &im.pixels[..]), (2, 1, &want[..]), "format {format}");
+        }
+        assert!(decode(&ctex(DATA_IMAGE, 2, 1, 4, &[1, 2, 3])).is_err(), "a short image is refused");
+    }
+
+    #[test]
+    fn png_inside() {
+        let rgba = [1, 2, 3, 4, 5, 6, 7, 8];
+        let png = crate::kit::scene::png_rgba(2, 1, &rgba).unwrap();
+        let mut body = (png.len() as u32).to_le_bytes().to_vec();
+        body.extend(&png);
+        let im = decode(&ctex(DATA_PNG, 2, 1, 5, &body)).unwrap();
+        assert_eq!((im.width, im.height, im.pixels), (2, 1, rgba.to_vec()));
+    }
+
+    #[test]
+    fn import_path() {
+        assert_eq!(imported_path("[remap]\npath.s3tc=\"res://.godot/imported/a.ctex\"\n").as_deref(), Some(".godot/imported/a.ctex"));
+        assert_eq!(imported_path("importer=\"texture\"\n"), None);
+    }
 }

@@ -85,17 +85,14 @@ pub fn decompose(input: &Path, game: &str, out: &Out, opts: &Options) -> Result<
             }
         };
         let clips = match &graph {
-            Some(g) => build_model_animations(collection, &ir, g, ModelAnimationLimits::default()).unwrap_or_else(|e| {
-                kit.skip(&source, format!("clips: {e}"));
-                ModelAnimationSet::default()
-            }),
+            Some(g) => kit.or_skip(&source, "clips", build_model_animations(collection, &ir, g, ModelAnimationLimits::default())),
             None => ModelAnimationSet::default(),
         };
-        let tex = SceneTextureSet::from_model(collection, &ir, ImageFormat::Png, SceneTextureLimits::default())
-            .unwrap_or_else(|e| {
-                kit.skip(&source, format!("textures: {e}"));
-                SceneTextureSet::default()
-            });
+        let tex = kit.or_skip(
+            &source,
+            "textures",
+            SceneTextureSet::from_model(collection, &ir, ImageFormat::Png, SceneTextureLimits::default()),
+        );
         let (scene, notes) = convert::scene(&c.name, &ir, &clips, &tex);
         for p in notes.problems {
             kit.skip(&source, p);

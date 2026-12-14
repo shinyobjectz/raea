@@ -6,13 +6,13 @@
 use crate::godot::load::Loader;
 use crate::godot::pck::clean;
 use crate::godot::rsrc::{Resource, Var};
-use crate::kit::Table;
+use crate::kit::{Rows, Table};
 use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
 
 pub fn tables(loader: &Loader, only: Option<&str>, skip: &mut Vec<(String, String)>) -> Vec<Table> {
     let classes = classes(loader);
-    let mut by: BTreeMap<String, (String, Map<String, Value>)> = BTreeMap::new();
+    let mut by = Rows::new();
     let files: Vec<String> = loader
         .files
         .paths()
@@ -42,7 +42,7 @@ pub fn tables(loader: &Loader, only: Option<&str>, skip: &mut Vec<(String, Strin
         let t = by.entry(name).or_insert_with(|| (script.clone(), Map::new()));
         t.1.insert(stem(&source).to_string(), row);
     }
-    by.into_iter().map(|(name, (source, rows))| Table { name, source, rows: Value::Object(rows) }).collect()
+    Table::all(by)
 }
 
 /// class_name -> script, from the export's script class cache.
@@ -64,11 +64,7 @@ fn classes(loader: &Loader) -> BTreeMap<String, String> {
 }
 
 fn script_path(res: &Resource, v: &Var) -> Option<String> {
-    match v {
-        Var::Ext(i) => res.external.get(*i).map(|e| clean(&e.path).to_string()),
-        Var::ExtPath { path, .. } => Some(clean(path).to_string()),
-        _ => None,
-    }
+    res.ext_path(v).map(|p| clean(p).to_string())
 }
 
 fn stem(path: &str) -> &str {

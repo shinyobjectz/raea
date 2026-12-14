@@ -42,10 +42,8 @@ impl<'a> Loader<'a> {
         let p = clean(path);
         for ext in [".remap", ".import"] {
             let r = format!("{p}{ext}");
-            if self.files.has(&r) {
-                if let Some(t) = redirect(&self.files.read_text(&r).unwrap_or_default()) {
-                    return t;
-                }
+            if let Some(t) = self.files.read_text(&r).ok().and_then(|text| redirect(&text)) {
+                return t;
             }
         }
         p.to_string()

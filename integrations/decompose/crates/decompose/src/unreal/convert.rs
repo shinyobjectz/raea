@@ -5,6 +5,7 @@
 
 use crate::kit::scene::{Animation, Channel, Image, Interpolation, Material, Mesh, Node, Path, Primitive, Scene, Skin};
 use crate::kit::xform::{self, M34, Trs};
+use crate::le;
 use serde::Deserialize;
 use std::collections::HashMap;
 use std::path::Path as FsPath;
@@ -94,8 +95,9 @@ fn bone_trs(b: &Bone) -> Trs {
     Trs { t: point(b.t), r: quat(b.r), s: scale(b.s) }
 }
 
-fn floats(b: &[u8]) -> impl Iterator<Item = f32> + '_ {
-    b.chunks_exact(4).map(|c| f32::from_le_bytes(c.try_into().unwrap()))
+/// Little-endian f32s, N to an item.
+fn items<const N: usize>(b: &[u8]) -> Vec<[f32; N]> {
+    le::all::<f32>(b).collect::<Vec<_>>().as_chunks::<N>().0.to_vec()
 }
 
 /// Images shared by one scene, by exporter texture id.
@@ -147,17 +149,16 @@ pub fn scene(dir: &FsPath, id: &str, m: &MeshFile, anims: &[AnimFile], borrowed:
         at += len;
         s
     };
-    let v3 = |b: &[u8]| -> Vec<[f32; 3]> { floats(b).collect::<Vec<_>>().chunks_exact(3).map(|c| [c[0], c[1], c[2]]).collect() };
-    let positions: Vec<[f32; 3]> = v3(take(n * 12)).into_iter().map(point).collect();
-    let normals: Vec<[f32; 3]> = v3(take(n * 12)).into_iter().map(direction).collect();
-    let uv0: Vec<[f32; 2]> = floats(take(n * 8)).collect::<Vec<_>>().chunks_exact(2).map(|c| [c[0], c[1]]).collect();
+    let positions: Vec<[f32; 3]> = items(take(n * 12)).into_iter().map(point).collect();
+    let normals: Vec<[f32; 3]> = items(take(n * 12)).into_iter().map(direction).collect();
+    let uv0: Vec<[f32; 2]> = items(take(n * 8));
     let (mut joints, mut weights) = (None, None);
     if m.skinned {
         let mut j = Vec::with_capacity(n);
         let mut w = Vec::with_capacity(n);
         for v in take(n * 24).chunks_exact(24) {
-            let b: Vec<u16> = v[..8].chunks_exact(2).map(|c| u16::from_le_bytes([c[0], c[1]])).collect();
-            let f: Vec<f32> = floats(&v[8..]).collect();
+            let b: Vec<u16> = le::all(&v[..8]).collect();
+            let f: Vec<f32> = le::all(&v[8..]).collect();
             let sum = f.iter().sum::<f32>().max(1e-9);
             j.push([b[0], b[1], b[2], b[3]]);
             w.push([f[0] / sum, f[1] / sum, f[2] / sum, f[3] / sum]);
@@ -165,7 +166,7 @@ pub fn scene(dir: &FsPath, id: &str, m: &MeshFile, anims: &[AnimFile], borrowed:
         joints = Some(j);
         weights = Some(w);
     }
-    let indices: Vec<u32> = take(m.indices * 4).chunks_exact(4).map(|c| u32::from_le_bytes(c.try_into().unwrap())).collect();
+    let indices: Vec<u32> = le::all(take(m.indices * 4)).collect();
 
     let mut sc = Scene { name: m.name.clone(), ..Default::default() };
     let mut images = Images { dir, list: vec![], by_id: HashMap::new() };
@@ -313,12 +314,12 @@ fn clip(a: &AnimFile, bones: &HashMap<&str, usize>, retarget: Option<&Retarget>)
         let moves = retarget.map(|r| r.keep.iter().any(|k| k.eq_ignore_ascii_case(&t.bone)).then_some(r.scale));
         let pos: Vec<f32> = match moves {
             Some(None) => vec![], // borrowed: this bone keeps its rest translation
-            m => t.pos.chunks_exact(3).flat_map(|p| point([p[0], p[1], p[2]]).map(|x| x * m.flatten().unwrap_or(1.0))).collect(),
+            m => t.pos.as_chunks::<3>().0.iter().flat_map(|&p| point(p).map(|x| x * m.flatten().unwrap_or(1.0))).collect(),
         };
         let mut rot: Vec<f32> = Vec::with_capacity(t.rot.len());
         let mut prev: Option<[f32; 4]> = None;
-        for q in t.rot.chunks_exact(4) {
-            let mut q = quat([q[0], q[1], q[2], q[3]]);
+        for &q in t.rot.as_chunks::<4>().0 {
+            let mut q = quat(q);
             let l = q.iter().map(|x| x * x).sum::<f32>().sqrt().max(1e-12);
             q = q.map(|x| x / l);
             if prev.is_some_and(|p| (0..4).map(|i| p[i] * q[i]).sum::<f32>() < 0.0) {
@@ -327,7 +328,7 @@ fn clip(a: &AnimFile, bones: &HashMap<&str, usize>, retarget: Option<&Retarget>)
             prev = Some(q);
             rot.extend_from_slice(&q);
         }
-        let scl: Vec<f32> = t.scale.chunks_exact(3).flat_map(|s| scale([s[0], s[1], s[2]])).collect();
+        let scl: Vec<f32> = t.scale.as_chunks::<3>().0.iter().flat_map(|&s| scale(s)).collect();
         for (path, values) in [(Path::Translation, pos), (Path::Rotation, rot), (Path::Scale, scl)] {
             let per = if path == Path::Rotation { 4 } else { 3 };
             if values.len() == times.len() * per && !times.is_empty() {

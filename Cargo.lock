@@ -2526,7 +2526,7 @@ dependencies = [
  "image",
  "ktx2",
  "rectangle-pack",
- "ruzstd 0.9.1",
+ "ruzstd",
  "serde",
  "thiserror 2.0.21",
  "tracing",
@@ -8326,7 +8326,7 @@ dependencies = [
  "image-webp",
  "moxcms",
  "num-traits",
- "png 0.18.1",
+ "png",
  "qoi",
  "tiff",
  "zune-core",
@@ -12950,19 +12950,6 @@ dependencies = [
 
 [[package]]
 name = "png"
-version = "0.17.16"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "82151a2fc869e011c153adc57cf2789ccb8d9906ce52c0b39a6b5697749d7526"
-dependencies = [
- "bitflags 1.3.2",
- "crc32fast",
- "fdeflate",
- "flate2",
- "miniz_oxide 0.8.9",
-]
-
-[[package]]
-name = "png"
 version = "0.18.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "60769b8b31b2a9f263dae2776c37b1b28ae246943cf719eb6946a1db05128a61"
@@ -13600,7 +13587,7 @@ dependencies = [
  "raea-runtime-export",
  "raea-runtime-scene",
  "serde_json",
- "zip 9.5.1",
+ "zip",
 ]
 
 [[package]]
@@ -13730,7 +13717,7 @@ dependencies = [
  "raea-runtime-bundle",
  "regex",
  "serde_json",
- "zip 9.5.1",
+ "zip",
 ]
 
 [[package]]
@@ -14070,13 +14057,13 @@ dependencies = [
  "flate2",
  "gltf",
  "image-webp",
- "png 0.17.16",
- "ruzstd 0.8.3",
+ "png",
+ "ruzstd",
  "serde",
  "serde_json",
  "texture2ddecoder",
  "unity-rs-core",
- "zip 8.6.0",
+ "zip",
 ]
 
 [[package]]
@@ -14112,7 +14099,7 @@ dependencies = [
  "raea-core-ease",
  "raea-io-home",
  "raea-io-net",
- "ruzstd 0.9.1",
+ "ruzstd",
  "serde_json",
  "sha2 0.10.9",
 ]
@@ -15133,7 +15120,7 @@ dependencies = [
  "objc2-core-text",
  "parley",
  "percent-encoding",
- "png 0.18.1",
+ "png",
  "raea-core-facts",
  "raea-core-wire",
  "raea-gpu-device",
@@ -16912,15 +16899,6 @@ name = "rustversion"
 version = "1.0.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
-
-[[package]]
-name = "ruzstd"
-version = "0.8.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a7c1c839d570d835527c9a5e4db7cb2198683a988cb9d7293fc8674e6bd58fc8"
-dependencies = [
- "twox-hash",
-]
 
 [[package]]
 name = "ruzstd"
@@ -19143,7 +19121,7 @@ dependencies = [
  "bytemuck",
  "cfg-if",
  "log",
- "png 0.18.1",
+ "png",
  "tiny-skia-path 0.12.0",
 ]
 
@@ -19870,12 +19848,6 @@ checksum = "86a801b3cea342a06d468c8710662aa29e5e05e4f5c0d62f00bbb7f2ad7941c2"
 
 [[package]]
 name = "typed-path"
-version = "0.12.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "54ec2755506471f54baf5e4bb5499d8e510cc1caf271270e778a736bd2d7336c"
-
-[[package]]
-name = "typed-path"
 version = "0.13.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9ce898823d8cd0f028662d2f349694b1af0a5cc9be83f1d213a00d3147445e1e"
@@ -20022,7 +19994,7 @@ dependencies = [
  "serde_json",
  "symphonia 0.6.1",
  "texture2ddecoder",
- "zip 8.6.0",
+ "zip",
  "zstd",
 ]
 
@@ -20262,7 +20234,7 @@ dependencies = [
  "futures-intrusive",
  "log",
  "peniko",
- "png 0.18.1",
+ "png",
  "skrifa 0.44.0",
  "static_assertions",
  "thiserror 2.0.21",
@@ -22347,19 +22319,6 @@ dependencies = [
 
 [[package]]
 name = "zip"
-version = "8.6.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2d04a6b5381502aa6087c94c669499eb1602eb9c5e8198e534de571f7154809b"
-dependencies = [
- "crc32fast",
- "flate2",
- "indexmap",
- "memchr",
- "typed-path 0.12.4",
-]
-
-[[package]]
-name = "zip"
 version = "9.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e3476fd497ac8af5b1ec7b51acab7bef380f7e8dd8e0487595bafd839417a302"
@@ -22372,7 +22331,7 @@ dependencies = [
  "libc",
  "memchr",
  "nix",
- "typed-path 0.13.0",
+ "typed-path",
  "windows-sys 0.61.2",
  "zeroize",
 ]

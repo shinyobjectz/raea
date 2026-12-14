@@ -23,12 +23,6 @@ pub struct PNode {
     pub groups: Vec<String>,
 }
 
-impl PNode {
-    pub fn get(&self, name: &str) -> Option<&Var> {
-        self.props.iter().find(|(k, _)| k == name).map(|(_, v)| v)
-    }
-}
-
 pub fn nodes(bundled: &Var) -> Result<Vec<PNode>, String> {
     let names: &[String] = match bundled.get("names") {
         Some(Var::Strings(s)) => s,

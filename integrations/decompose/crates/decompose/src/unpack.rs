@@ -38,12 +38,11 @@ pub fn detect(dir: &Path) -> Option<Source> {
             return Some(Source::Godot(d));
         }
         let entries: Vec<PathBuf> = fs::read_dir(&d).ok()?.flatten().map(|e| e.path()).collect();
-        if let Some(p) = entries.iter().find(|p| p.extension().is_some_and(|e| e == "pck")) {
+        let with = |exts: &[&str]| entries.iter().find(|p| p.extension().and_then(|e| e.to_str()).is_some_and(|e| exts.contains(&e)));
+        if let Some(p) = with(&["pck"]) {
             return Some(Source::Godot(p.clone()));
         }
-        if d.file_name().is_some_and(|n| n == "Paks")
-            && entries.iter().any(|p| p.extension().is_some_and(|e| e == "pak" || e == "utoc"))
-        {
+        if d.file_name().is_some_and(|n| n == "Paks") && with(&["pak", "utoc"]).is_some() {
             return Some(Source::Unreal(d));
         }
         if depth < 6 {

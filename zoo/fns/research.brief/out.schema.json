@@ -1,0 +1,21 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "brief",
+    "sources"
+  ],
+  "properties": {
+    "brief": {
+      "type": "string",
+      "description": "the facts that matter, most useful first, each with its site, in plain text"
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "the address of each page a fact came from"
+    }
+  }
+}

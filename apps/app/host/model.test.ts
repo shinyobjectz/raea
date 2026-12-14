@@ -5,7 +5,7 @@ import { APP_FNS, misses, rows } from "./evals/fns.ts"
 import { keys } from "./keys.ts"
 import { reviseInput } from "./make.ts"
 import { ask, NoModelKey } from "./model.ts"
-import { answerInput, classifyInput, VERBS } from "./notes.ts"
+import { answerInput, classifyInput } from "./notes.ts"
 import { gameInput, PLAY_RULES } from "./revise-play.ts"
 import { type Correction, FORMS, proposalOf, proposeInput } from "./taste.ts"
 
@@ -42,9 +42,10 @@ describe("each caller and its function agree", () => {
     for (const fn of APP_FNS) expect(fn.model, fn.id).toMatch(/^anthropic\/claude-/)
   })
 
-  it("note.classify: the moves sent are the moves its answer can name", () => {
+  it("note.classify: the moves its prompt lists are the moves its answer can name", () => {
     expect(request(noteClassifyFn, classifyInput("tone it down", "title", "Hello (watch)"))).toBeTruthy()
-    expect((noteClassifyFn.outSchema.properties as { verb: { enum: string[] } }).verb.enum).toEqual(Object.keys(VERBS))
+    const listed = [...noteClassifyFn.system.matchAll(/^- ([a-z]+): /gm)].map((m) => m[1])
+    expect((noteClassifyFn.outSchema.properties as { verb: { enum: string[] } }).verb.enum).toEqual(listed)
   })
 
   it("note.answer: the controls go in with their values, and the values come back by id", () => {
@@ -89,10 +90,6 @@ describe("the eval sets", () => {
       expect(new Set(all.map((r) => r.split)), fn.id).toEqual(new Set(["train", "val", "test"]))
       for (const r of all) expect(() => request(fn, r.input), `${fn.id} ${r.id}`).not.toThrow()
     }
-  })
-
-  it("note.classify's rows send the moves the caller sends", () => {
-    for (const r of rows(noteClassifyFn.id)) expect(r.input.moves).toEqual(VERBS)
   })
 
   it("an answer is held to a row's expect", () => {

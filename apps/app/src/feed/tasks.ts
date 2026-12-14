@@ -8,6 +8,7 @@ import type { Thread } from "@/settings/store"
 import { sentTo } from "@/chat/fromItem"
 import { firstMessages, firstPrompts, startChat } from "@/chat/sessions"
 import { sessionOf } from "@/acp/session"
+import { say } from "../../../../zoo/prompts.ts"
 
 export interface Started {
   /** its session: a connection in the project, a task in the sidebar */
@@ -58,4 +59,7 @@ export const GLOBAL = "global"
 
 /** The first message a feed task sends: the person's words, and where what it makes goes. */
 export const taskPrompt = (words: string, projectName: string) =>
-  `${words}\n\n(A task from ${projectName}'s feed. Start on it now; post what you make to the feed with feed_post, and say in a line what you did.)`
+  `${words}\n\n(${say("app.session.task", { project: projectName })})`
+
+/** Why a round of notes goes to the workspace's own agent: the item's poster, outside raea, is no longer open. */
+export const handedOver = (by: string, source?: string) => [say("app.session.poster_gone", { by }), ...(source ? [say("app.session.source", { source })] : [])].join(" ")

@@ -1,0 +1,6 @@
+{"id": "tiktok-shape", "split": "train", "input": {"question": "What length and shape do TikTok in-feed ads run at?"}, "expect": {"brief": {"$re": "9:16"}, "sources": [{"$re": "tiktok"}]}}
+{"id": "reels-safe-zone", "split": "train", "input": {"question": "How much of a 9:16 Instagram Reel is covered by the app's buttons and caption, so text stays readable?"}, "expect": {"brief": {"$re": "(px|pixels|%)"}, "sources": [{"$re": "\\."}]}}
+{"id": "youtube-skippable", "split": "train", "input": {"question": "After how many seconds can a viewer skip a skippable YouTube in-stream ad?"}, "expect": {"brief": {"$re": "\\b5\\b|five"}, "sources": [{"$re": "google|youtube"}]}}
+{"id": "meta-text", "split": "val", "input": {"question": "What are Meta's recommended specs for a Facebook Feed video ad: ratio, length, file size?"}, "expect": {"brief": {"$re": "4:5|1:1"}, "sources": [{"$re": "facebook|meta"}]}}
+{"id": "loudness", "split": "val", "input": {"question": "What loudness should a TV commercial be mixed to in the US?"}, "expect": {"brief": {"$re": "-?24 ?LKFS|CALM"}, "sources": [{"$re": "\\."}]}}
+{"id": "applovin-playable", "split": "test", "input": {"question": "How big can a playable ad file be on AppLovin, and what format does it take?"}, "expect": {"brief": {"$re": "MB|HTML"}, "sources": [{"$re": "applovin"}]}}

@@ -2,19 +2,11 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "moves",
     "item",
     "pinned",
     "words"
   ],
   "properties": {
-    "moves": {
-      "type": "object",
-      "additionalProperties": {
-        "type": "string"
-      },
-      "description": "each move the note can ask for, with what it's for (apps/app/host/notes.ts VERBS)"
-    },
     "item": {
       "type": "string",
       "description": "the item's title and its kind of work"
@@ -30,11 +22,6 @@
   },
   "examples": [
     {
-      "moves": {
-        "quieter": "less of something: glow, motion, colour, sound, busyness",
-        "polish": "small finishing fixes across the piece",
-        "critique": "asks whether it's good, or for a review"
-      },
       "item": "Lumen launch, 15 s (watch)",
       "pinned": "",
       "words": "the glow on the bottle is way too much"

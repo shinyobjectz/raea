@@ -46,9 +46,9 @@ A function may also keep a starter eval set beside it (`evals.jsonl`): rows `{id
 the function's own (a `{"$file": path}` value is that file of the repo, read as text) and `expect` what its answer must
 hold (a value equal, `{"$re"}` matching, `{"$lt"}`/`{"$gt"}` bounding a number, an object's fields each holding, an
 array holding each expected element somewhere). The raea app's functions (`note.*`, `taste.propose`, `piece.revise`,
-`game.revise`) and raea cloud's keep one each, run offline by `apps/app/host/evals/fns.ts` on the environment's key (a
+`game.revise`, `research.brief`) and raea cloud's keep one each, run offline by `apps/app/host/evals/fns.ts` on the environment's key (a
 row's `attach` goes with it); in the app they ask with the person's own OpenRouter key (`call`'s `key`), and without one
-the feature is off and says so. Eval rows use made-up companies only, never a client's data or names.
+the feature is off and says so, except `research.brief`, which Ideate asks of the person's own AI (`call`'s `send`). Eval rows use made-up companies only, never a client's data or names.
 
 Offline, a function's prompt is tuned and its work scored by the eval layer, `tools/evals` (never in a run, never a gate in
 `raea check`); its README says how, and its models are the zoo key `raea/evals`.

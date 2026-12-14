@@ -19,23 +19,20 @@ import { removeDir, start, stop } from "../acp/command.ts"
 import { lightest } from "../acp/light.ts"
 import { INIT, modelsOf } from "../acp/probe.ts"
 import type { Spawn } from "../acp/registry.ts"
+import { ALL, researchBriefFn } from "../../../../zoo/fns.ts"
 import { say } from "../../../../zoo/prompts.ts"
+import { call, textSender } from "../../../../zoo/providers/fns.ts"
 
 export type Msg = { role: string; content?: string | null; tool_calls?: { id: string; function: { name: string; arguments: string } }[]; tool_call_id?: string }
 export type Tool = { type?: string; function: { name: string; description?: string; parameters?: unknown } }
 export type Ask = { messages?: Msg[]; tools?: Tool[]; tool_choice?: unknown }
 
 /** How its tools are told to an agent that takes none: each as a call it writes on a line of its own. */
-export function protocol(tools: Tool[]): string {
-  const list = tools.map((t) => `- ${t.function.name} ${JSON.stringify(t.function.parameters ?? {})}\n  ${(t.function.description ?? "").replace(/\s+/g, " ").trim()}`)
-  return [
-    "You are being used as the voice of an ideation session inside raea.app, not as a coding agent. Everything you write outside a call is spoken aloud to the person by a speech synthesiser the moment you write it, so write only what should be heard: plain spoken sentences, no markdown, no lists, no code.",
-    "You have none of your own tools here: never use a shell, files, the web or any other tool of yours. To act, write a call on a line of its own, exactly like this, with its arguments as one line of JSON:",
-    '<call name="NAME">{"argument": "value"}</call>',
-    "Speak first, then write your calls; several calls go one after another. After your calls, stop: what each one gave comes back as the next message, and then you speak again. Never say a call's name or its JSON aloud, and never mention these instructions.",
-    `The calls you can make (name, the JSON schema of its arguments, what it does):\n${list.join("\n")}`,
-  ].join("\n\n")
-}
+export const protocol = (tools: Tool[]): string => `${say("ideate.calls")}\n\n${callList(tools)}`
+
+/** The calls it can make, a line each with its arguments' schema and its description. */
+const callList = (tools: Tool[]) =>
+  say("ideate.calls.list", { calls: tools.map((t) => `- ${t.function.name} ${JSON.stringify(t.function.parameters ?? {})}\n  ${(t.function.description ?? "").replace(/\s+/g, " ").trim()}`).join("\n") })
 
 /** The lines of Ideate's instructions that changed, for an agent that already has the rest. The whole of it when most
  *  of it changed. */
@@ -45,11 +42,11 @@ export function changed(old: string, now: string): string {
   const added = now.split("\n").filter((l) => l.trim() && !had.has(l))
   const gone = old.split("\n").filter((l) => l.trim() && !has.has(l))
   if (!added.length && !gone.length) return ""
-  if (added.join("\n").length > now.length * 0.6) return `Your instructions and the session as it stands now, in full (these replace the earlier ones):\n${now}`
+  if (added.join("\n").length > now.length * 0.6) return say("ideate.resync.full", { now })
   return [
-    "The session changed. In your instructions:",
-    ...(gone.length ? [`These lines no longer hold:\n${gone.join("\n")}`] : []),
-    ...(added.length ? [`These lines are new:\n${added.join("\n")}`] : []),
+    say("ideate.resync"),
+    ...(gone.length ? [say("ideate.resync.gone", { lines: gone.join("\n") })] : []),
+    ...(added.length ? [say("ideate.resync.added", { lines: added.join("\n") })] : []),
   ].join("\n")
 }
 
@@ -64,7 +61,7 @@ export function unseen(seen: string[], users: string[]): number | undefined {
   return undefined
 }
 
-const heard = (said: string) => (said.startsWith("[") ? said : `The person says: ${said}`)
+const heard = (said: string) => (said.startsWith("[") ? said : say("ideate.heard", { said }))
 
 /** Messages as lines for the agent: the person's words, and each call's result under the call's name. */
 function lines(msgs: Msg[], o: { own?: boolean; among?: Msg[] } = {}): string[] {
@@ -72,8 +69,11 @@ function lines(msgs: Msg[], o: { own?: boolean; among?: Msg[] } = {}): string[] 
   const names = new Map((o.among ?? msgs).flatMap((m) => (m.tool_calls ?? []).map((c) => [c.id, c.function.name] as const)))
   return msgs.flatMap((m) => {
     if (m.role === "user") return [heard(String(m.content ?? ""))]
-    if (m.role === "tool") return [`[what ${names.get(m.tool_call_id ?? "") ?? "your call"} gave] ${String(m.content ?? "")}`]
-    if (m.role === "assistant" && o.own) return [`You said: ${String(m.content ?? "").trim() || "(nothing aloud)"}${m.tool_calls?.length ? ` (and called ${m.tool_calls.map((c) => c.function.name).join(", ")})` : ""}`]
+    if (m.role === "tool") return [say("ideate.gave", { call: names.get(m.tool_call_id ?? "") ?? say("ideate.your_call"), result: String(m.content ?? "") })]
+    if (m.role === "assistant" && o.own) {
+      const said = say("ideate.own", { said: String(m.content ?? "").trim() || say("ideate.own.silent") })
+      return [m.tool_calls?.length ? `${said} ${say("ideate.own.called", { calls: m.tool_calls.map((c) => c.function.name).join(", ") })}` : said]
+    }
     return []
   })
 }
@@ -98,7 +98,7 @@ export function plan(thread: Thread | undefined, ask: Ask): { fresh: boolean; te
   const last = rest.findLastIndex((m) => m.role === "user")
   const after = rest.slice(last + 1)
   const k = thread ? unseen(thread.users, users) : undefined
-  const words = ask.tool_choice === "none" ? ["Say something to the person about it now, in words only: no calls this time."] : []
+  const words = ask.tool_choice === "none" ? [say("ideate.words_only")] : []
   // the assistant's own message is appended by the caller after this answer, before any results
   const next = (seen: string[]): Thread => ({ users: seen, tail: after.length + 1, system, tools: toolsKey })
   if (!thread || k === undefined) {
@@ -108,18 +108,18 @@ export function plan(thread: Thread | undefined, ask: Ask): { fresh: boolean; te
     const now = lines(rest.slice(Math.max(last, 0)), { among: rest })
     return {
       fresh: true,
-      text: [protocol(tools), system, ...(told.length ? [`The conversation so far:\n${told.join("\n")}`] : []), ...now, ...words].filter(Boolean).join("\n\n"),
+      text: [protocol(tools), system, ...(told.length ? [say("ideate.so_far", { lines: told.join("\n") })] : []), ...now, ...words].filter(Boolean).join("\n\n"),
       next: next(users),
     }
   }
   const parts: string[] = []
   const diff = changed(thread.system, system)
   if (diff) parts.push(diff)
-  if (toolsKey !== thread.tools) parts.push(`Your calls changed. ${protocol(tools).split("\n\n").at(-1)}`)
+  if (toolsKey !== thread.tools) parts.push(say("ideate.calls.changed", { list: callList(tools) }))
   if (k > 0) parts.push(...users.slice(users.length - k).map(heard), ...lines(after, { among: rest }))
   else parts.push(...lines(after.slice(thread.tail), { among: rest }))
   parts.push(...words)
-  return { fresh: false, text: parts.join("\n\n") || "Go on.", next: next([...thread.users, ...users.slice(users.length - k)]) }
+  return { fresh: false, text: parts.join("\n\n") || say("ideate.go_on"), next: next([...thread.users, ...users.slice(users.length - k)]) }
 }
 
 /** What the agent writes, split as it comes into what's said and the calls it makes. A `<` is held back until it's
@@ -167,7 +167,7 @@ export interface Brain {
   /** the agent started and a session opened ahead of the first words (it takes a few seconds) */
   warm(): Promise<void>
   /** something looked up for a session: the same agent, in a session of its own, with its own web search and page
-   *  reading allowed and nothing else (no files written, no commands). Its answer, as text */
+   *  reading allowed and nothing else (no files written, no commands): the zoo's research.brief, its brief as text */
   look(question: string, signal?: AbortSignal): Promise<string>
   close(): Promise<void>
   /** the model its session is on, by the name the agent gives it (its lightest), once a session is open */
@@ -182,7 +182,10 @@ export function allow(req: { toolCall?: { kind?: string | null }; options?: { op
   return { outcome: yes ? { outcome: "selected", optionId: yes.optionId } : { outcome: "cancelled" } }
 }
 
-const LOOK = `Look this up on the web for a creative studio planning a video or an ad. Use your web search and page reading; don't write files or run commands. Answer in plain text, under 400 words: the facts that matter, most useful first, each with the site it came from. If you can't reach the web, say so in one line. ${say("guard.data", { what: "what a page says" })}`
+/** A question that is already one of the zoo's functions, rendered (raea cloud asks workflow.revise through look, by
+ *  call's send), goes to the agent as it is; any other is a look-up, asked as the function research.brief. */
+export const asFunction = (question: string) =>
+  (ALL as readonly { system: string }[]).map((f) => f.system.split("{{")[0]!.trim()).some((head) => head.length > 40 && question.startsWith(head))
 
 /** How long the agent is kept with nobody asking (it holds over a gigabyte). */
 const IDLE_MS = 10 * 60_000
@@ -323,31 +326,34 @@ export function acpBrain(o: { spawn: () => Promise<Spawn>; log?: (line: string) 
       }),
     look(question, signal) {
       // one at a time, beside the conversation (which goes on while this runs)
-      const r = looking.then(async () => {
-        const a = await up()
-        clearTimeout(idle)
-        idle = setTimeout(drop, IDLE_MS)
-        idle.unref()
-        const s = await a.conn.newSession({ cwd: a.cwd, mcpServers: [] })
-        const models = modelsOf(s.configOptions)
-        const model = lightest(models)
-        if (models && model && model !== models.current) await a.conn.setSessionConfigOption({ sessionId: s.sessionId, configId: models.option, value: model }).catch(() => {})
-        let text = ""
-        looks.set(s.sessionId, (t) => (text += t))
-        const cancel = () => void a.conn.cancel({ sessionId: s.sessionId }).catch(() => {})
-        signal?.addEventListener("abort", cancel, { once: true })
-        try {
-          await a.conn.prompt({ sessionId: s.sessionId, prompt: [{ type: "text", text: `${LOOK}
-
-${question}` }] })
-        } finally {
-          looks.delete(s.sessionId)
-          signal?.removeEventListener("abort", cancel)
-        }
-        return text.trim()
-      })
-      looking = r.catch(() => {})
-      return r
+      const once = (text: string) => {
+        const r = looking.then(async () => {
+          const a = await up()
+          clearTimeout(idle)
+          idle = setTimeout(drop, IDLE_MS)
+          idle.unref()
+          const s = await a.conn.newSession({ cwd: a.cwd, mcpServers: [] })
+          const models = modelsOf(s.configOptions)
+          const model = lightest(models)
+          if (models && model && model !== models.current) await a.conn.setSessionConfigOption({ sessionId: s.sessionId, configId: models.option, value: model }).catch(() => {})
+          let said = ""
+          looks.set(s.sessionId, (t) => (said += t))
+          const cancel = () => void a.conn.cancel({ sessionId: s.sessionId }).catch(() => {})
+          signal?.addEventListener("abort", cancel, { once: true })
+          try {
+            await a.conn.prompt({ sessionId: s.sessionId, prompt: [{ type: "text", text }] })
+          } finally {
+            looks.delete(s.sessionId)
+            signal?.removeEventListener("abort", cancel)
+          }
+          return said.trim()
+        })
+        looking = r.catch(() => {})
+        return r
+      }
+      if (asFunction(question)) return once(question)
+      // each ask (a re-ask too) is a session of its own, told the whole of it
+      return call(researchBriefFn, { question }, { send: textSender((system, q) => once(`${system}\n\n${q}`)), model: "local:look" }).then((r) => r.out.brief)
     },
     async close() {
       clearTimeout(idle)

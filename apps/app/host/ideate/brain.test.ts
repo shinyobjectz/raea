@@ -1,7 +1,10 @@
 // Ideate's brain on the person's own AI (brain.ts): what an ACP agent is sent for each chat completion asked of it,
 // and its words split into what's said and the calls it makes.
 import { describe, expect, test } from "vitest"
-import { allow, changed, plan, protocol, Said, unseen, type Ask, type Msg, type Tool } from "./brain.ts"
+import { allow, asFunction, changed, plan, protocol, Said, unseen, type Ask, type Msg, type Tool } from "./brain.ts"
+import { researchBriefFn, workflowReviseFn } from "../../../../zoo/fns.ts"
+import { say } from "../../../../zoo/prompts.ts"
+import { request, type Fn } from "../../../../zoo/providers/fns.ts"
 
 const tools: Tool[] = [
   { type: "function", function: { name: "write_section", description: "Write a section\n of the brief", parameters: { type: "object", properties: { heading: { type: "string" } } } } },
@@ -36,7 +39,7 @@ describe("what the agent is sent", () => {
     expect(p.next.tail).toBe(3)
     // the round after one that only acted: told to speak, with nothing new to send
     const said = [...round2.messages!.slice(1), { role: "assistant", content: "" } as Msg]
-    expect(plan(p.next, ask(said, { tool_choice: "none" })).text).toBe("Say something to the person about it now, in words only: no calls this time.")
+    expect(plan(p.next, ask(said, { tool_choice: "none" })).text).toBe(say("ideate.words_only"))
   })
 
   test("the next turn: the person's new words, and the lines of the instructions that changed", () => {
@@ -120,4 +123,14 @@ test("a look-up may search, fetch and read, once each time, and nothing else", (
   for (const kind of ["edit", "delete", "move", "execute", "other", undefined]) expect(allow({ toolCall: { kind }, options })).toEqual({ outcome: { outcome: "cancelled" } })
   // an agent that offers no "once" isn't given "always"
   expect(allow({ toolCall: { kind: "fetch" }, options: [options[0]!] })).toEqual({ outcome: { outcome: "cancelled" } })
+})
+
+test("a look-up is asked as research.brief, and an ask that is already a zoo function goes as it is", () => {
+  const rendered = <I, O>(fn: Fn<I, O>) => {
+    const [system, user] = (request(fn, fn.example) as { messages: { content: string }[] }).messages
+    return `${system!.content}\n\n${user!.content}`
+  }
+  expect(asFunction(rendered(workflowReviseFn))).toBe(true)
+  expect(asFunction(rendered(researchBriefFn))).toBe(true)
+  expect(asFunction("What length and shape do TikTok in-feed ads run at?")).toBe(false)
 })

@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { posterOpen } from "@/feed/outside"
 import { primaryOf } from "@/chat/provider"
-import { startTask } from "@/feed/tasks"
+import { handedOver, startTask } from "@/feed/tasks"
 import { critiqueItem, polish, polishPlay } from "@/agent/critique"
 import { handEdit, recordPlay, type HandEdit } from "@/agent/edit"
 import { answerTaste, type TasteDeps } from "@/agent/taste"
@@ -390,7 +390,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
               // no AI picked (there is no default, chat/provider.ts): the edits stay on the item, as they were sent
               if (!member) return console.warn(`${by.name}'s session is closed, and no AI is picked to take its edits`)
               const source = "source" in item && typeof item.source === "string" ? item.source : undefined
-              const prompt = `${notePrompt(item, { text })}\n\n(${by.name} posted this item from a session outside raea that is no longer open, so this round is yours.${source ? ` Its source is ${source}.` : ""})`
+              const prompt = `${notePrompt(item, { text })}\n\n(${handedOver(by.name, source)})`
               const conn = startTask(ws, member, item.project, text, setThread, prompt, undefined, model)
               update(itemId, (i) => ({ ...i, connection: conn, by: i.by && { ...i.by, gone: true } }))
             },

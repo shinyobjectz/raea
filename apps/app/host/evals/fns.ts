@@ -8,11 +8,11 @@ import { execFileSync } from "node:child_process"
 import { readFileSync } from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
-import { ALL, gameReviseFn, noteAnswerFn, noteClassifyFn, pieceReviseFn, tasteProposeFn } from "../../../../zoo/fns.ts"
+import { ALL, gameReviseFn, noteAnswerFn, noteClassifyFn, pieceReviseFn, researchBriefFn, tasteProposeFn } from "../../../../zoo/fns.ts"
 import { call, type Fn } from "../../../../zoo/providers/fns.ts"
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../..")
-export const APP_FNS: readonly Fn<Record<string, unknown>, unknown>[] = [noteClassifyFn, noteAnswerFn, tasteProposeFn, pieceReviseFn, gameReviseFn]
+export const APP_FNS: readonly Fn<Record<string, unknown>, unknown>[] = [noteClassifyFn, noteAnswerFn, tasteProposeFn, pieceReviseFn, gameReviseFn, researchBriefFn]
 export type Row = { id: string; split: "train" | "val" | "test"; input: Record<string, unknown>; expect: Record<string, unknown>; /** what the model looks at beside the text: call's attach, OpenRouter content parts */ attach?: Record<string, unknown>[] }
 
 const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === "object" && !Array.isArray(x)

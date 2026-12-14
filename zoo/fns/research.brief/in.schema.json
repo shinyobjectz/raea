@@ -1,0 +1,18 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "question"
+  ],
+  "properties": {
+    "question": {
+      "type": "string",
+      "description": "what to look up, in the asker's words"
+    }
+  },
+  "examples": [
+    {
+      "question": "What length and shape do TikTok in-feed ads run at?"
+    }
+  ]
+}

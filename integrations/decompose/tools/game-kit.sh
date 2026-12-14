@@ -44,8 +44,9 @@ else
 fi
 [ -n "$name" ] || name=$(printf '%s' "${base##*.}" | tr '[:upper:]' '[:lower:]' | tr -c 'a-z0-9\n_-' '-')
 kit="kits/$name"
-# a kit made before raea-decompose carried scenes (kit.json schema < 2) is remade
-current() { python3 -I -c 'import json,sys; sys.exit(0 if json.load(open(sys.argv[1])).get("schema", 0) >= 2 else 1)' "$1/kit.json" 2>/dev/null; }
+# a kit made by an older raea-decompose (its kit.json schema below the one this build writes) is remade
+schema=$("$D" --schema)
+current() { python3 -I -c 'import json,sys; sys.exit(0 if json.load(open(sys.argv[1])).get("schema", 0) >= int(sys.argv[2]) else 1)' "$1/kit.json" "$schema" 2>/dev/null; }
 if [ -s "$kit/SUMMARY.md" ] && current "$kit"; then echo "kit: $kit (made before)"; head -12 "$kit/SUMMARY.md"; exit 0; fi
 # a fetched game, whole: the box's shared kit
 shared=0

@@ -55,10 +55,14 @@ fn args() -> Result<Args, String> {
     })
 }
 
-const USAGE: &str = "usage: raea-decompose INPUT -o KIT_DIR [--name NAME] [--only TEXT] [--limit N] [--aes KEY] [--usmap FILE] [--mono-schema FILE]";
+const USAGE: &str = "usage: raea-decompose INPUT -o KIT_DIR [--name NAME] [--only TEXT] [--limit N] [--aes KEY] [--usmap FILE] [--mono-schema FILE] | raea-decompose --schema";
 
 fn main() {
     let argv: Vec<String> = std::env::args().skip(1).collect();
+    // the kit schema this build writes: raea-game-kit remakes a kit with an older one
+    if argv.first().map(String::as_str) == Some("--schema") {
+        return println!("{}", raea_decompose::kit::entity::SCHEMA);
+    }
     let done = if argv.first().map(String::as_str) == Some("export") { export(&argv[1..]) } else { run() };
     if let Err(e) = done {
         eprintln!("raea-decompose: {e}");

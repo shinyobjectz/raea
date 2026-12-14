@@ -5,8 +5,9 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-/// 2: kits carry the game's scenes (DC4).
-pub const SCHEMA: u32 = 2;
+/// 2: kits carry the game's scenes (DC4). 3: a sprite a material draws over shows that material's texture.
+/// Raised whenever a kit made before would be wrong: raea-game-kit remakes one older than `raea-decompose --schema`.
+pub const SCHEMA: u32 = 3;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]

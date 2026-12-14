@@ -5,12 +5,13 @@ game), as a kit an ad or a scene is built from. The spec is `specs/decompose.fea
 
 - `crates/decompose` (`raea-decompose`): one crate, one binary. `kit` is the engine-neutral kit (entities classified
   as characters, skins, effects, upgrades...; glb models; the game's scenes rebuilt as it draws them, `kit/stage.rs`;
-  the game's data tables); `unity`, `godot` and `unreal` read each engine's build into it (`unity/scene2d.rs` and
+  the game's data tables); `unity`, `godot` and `unreal` read each engine's build into it (`unity/scene2d/` and
   `godot/canvas.rs` read 2D scenes, sprites and UI); `unpack` finds the engine in an .apk, .xapk, .apkm, a .pck, a Paks folder or a Data
   folder.
 
       raea-decompose INPUT -o KIT_DIR [--name NAME] [--only TEXT] [--limit N] [--aes KEY] [--usmap FILE] [--mono-schema FILE]
       raea-decompose export UNITY_DIR OUT [--class N]... [--wav]
+      raea-decompose --schema     the kit.json schema it writes (raea-game-kit remakes an older kit)
 
 - `tools/game-fetch.sh` (`raea-game-fetch` on a box): a game's Android build from Google Play through apkeep and an
   anonymous session from Aurora's token dispenser. Nothing fetched is ever installed or run.

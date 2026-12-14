@@ -12,8 +12,8 @@
   `<Captions>` inside it: they get the clip's words with nothing passed. A line whose edge has no clean place
   outside it (two people talking over each other) is refused with the choices.
 - A take() clip is tight: its silent lead-in and tail are trimmed to a breath, every pause inside it over 0.25 s is
-  cut down to that beat, and fillers ("um", "uh") and a repeated start ("this is this is") come out, each only where
-  the take is quiet. `<Clip>` plays what's left as parts, joined with a 12 ms fade so nothing clicks and every other
+  cut down to that beat, and fillers ("um", "uh") and a repeated start ("this is this is") come out, each cut where
+  the take is quiet, or at the words' edge when they run straight on. `<Clip>` plays what's left as parts, joined with a 12 ms fade so nothing clicks and every other
   part punched in (`punch`, 1.08) so the skip reads as a cut. `take(NAME, from, to, { tight: false })` keeps a pause
   that is the beat (the held look before a laugh). raea check fails a quiet pause over 0.7 s after a cut's first 3 s
   (0.5 s inside them), and warns when the room under the words jumps at a join: run one clip's sound a beat under the

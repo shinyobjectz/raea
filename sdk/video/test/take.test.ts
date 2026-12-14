@@ -126,3 +126,18 @@ test("fillers and a repeated start come out where the places are clean", () => {
   expect(c.words.map((w) => w.text).join(" ")).toBe("so this is Max. she's great")
   expect(c.parts.length).toBe(3)
 })
+
+test("a stutter said straight into its repeat is cut at the words' edge, though no clean place is between them", () => {
+  // 12-14, a street round: "this is this is Max" and "uh sounds great" were kept whole, the check finding no quiet
+  // place inside a run of words to cut on
+  const w = (text: string, start: number, end: number) => ({ text, start, end })
+  const words = [w("This", 1.0, 1.2), w("is", 1.2, 1.4), w("this", 1.4, 1.6), w("is", 1.6, 1.8), w("Max.", 1.8, 2.3), w("Uh", 3.0, 3.3), w("sounds", 3.3, 3.6), w("great.", 3.6, 4.0)]
+  const quiet = { in: [[0, 0.95], [2.35, 2.95], [4.05, 9]], out: [[0, 0.95], [2.35, 2.95], [4.05, 9]] }
+  const t = takes({ S: { src: "footage/S.mp4", words } }, { S: quiet })
+  const said = (c: ReturnType<typeof t>) => c.words.map((x) => x.text).join(" ")
+  expect(said(t("S", 0.9, 2.4))).toBe("this is Max.")
+  expect(t("S", 0.9, 2.4).startFrom).toBe(42)
+  expect(said(t("S", 2.4, 4.1))).toBe("sounds great.")
+  // tight: false keeps it as it was said
+  expect(said(t("S", 0.9, 2.4, { tight: false }))).toBe("This is this is Max.")
+})

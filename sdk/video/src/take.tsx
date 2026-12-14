@@ -135,19 +135,23 @@ function tightParts(
   const kept = inside.map((w, i) => ({ ...w, i })).filter((w) => !drop.has(w.i));
   if (!kept.length) return [[s, e]];
   const least = Math.round(LEAST_CUT * fps);
+  // a word taken out with no clean place beside it (a stutter or an "uh" run straight into the next word: 12-14, a
+  // street round kept "this is this is Gigi" and "uh, sounds great") is cut at the words' edge, the frame nearest
+  // between [lo, hi] (s): <Clip>'s join fade keeps it from clicking
+  const edge = (lo: number, hi: number) => Math.round(((lo + Math.max(lo, hi)) / 2) * fps);
   // the lead-in: from the clip's start (or the last word taken out before the first kept) to just before the first kept
   const first = kept[0];
   const lastOutBefore = inside.slice(0, first.i).reduce((t, w) => Math.max(t, w.end), s / fps);
   let a = s;
   if (first.start - lastOutBefore > LEAD || first.i > 0) {
-    const f = within(first.start - LEAD, places.in, lastOutBefore, first.start, fps);
+    const f = within(first.start - LEAD, places.in, lastOutBefore, first.start, fps) ?? (first.i > 0 ? edge(lastOutBefore, first.start) : null);
     if (f !== null && f > s) a = f;
   }
   const last = kept[kept.length - 1];
   const firstOutAfter = inside.slice(last.i + 1).reduce((t, w) => Math.min(t, w.start), e / fps);
   let b = e;
   if (firstOutAfter - last.end > TAIL || last.i < inside.length - 1) {
-    const f = within(last.end + TAIL, places.out, last.end, firstOutAfter, fps);
+    const f = within(last.end + TAIL, places.out, last.end, firstOutAfter, fps) ?? (last.i < inside.length - 1 ? edge(last.end, firstOutAfter) : null);
     if (f !== null && f < e) b = f;
   }
   const cuts: [number, number][] = [];
@@ -160,9 +164,9 @@ function tightParts(
     // out, before n
     const outHi = between.length ? between[0].start : n.start;
     const inLo = between.length ? Math.max(...between.map((w) => w.end)) : p.end;
-    const o = within(p.end + gap / 2, places.out, p.end, outHi, fps);
+    const o = within(p.end + gap / 2, places.out, p.end, outHi, fps) ?? (between.length ? edge(p.end, outHi) : null);
     if (o === null) continue;
-    const i = within(n.start - gap / 2, places.in, Math.max(inLo, o / fps), n.start, fps);
+    const i = within(n.start - gap / 2, places.in, Math.max(inLo, o / fps), n.start, fps) ?? (between.length ? edge(Math.max(inLo, o / fps), n.start) : null);
     if (i === null || i - o < least) continue;
     cuts.push([o, i]);
   }

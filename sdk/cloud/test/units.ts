@@ -15,6 +15,7 @@ import { landedAnswer, linkIn, packCredential, unpackCredential } from "../serve
 import { AGY_TOKEN, agyLogin } from "../server/antigravity.ts"
 import { localSources } from "../server/media.ts"
 import { keepAlive } from "../server/alive.ts"
+import { stopWhenIdle } from "../server/idle.ts"
 import { read as readJob } from "../bench/job.ts"
 import { socketDir } from "../server/agent-env.ts"
 
@@ -406,4 +407,17 @@ exit 0
   assert.equal(o.billed_usd, 0.005)
   assert.equal(readJob([[1, "raea farm: joined out/a.mp4 in 0.2 s"]]).why, undefined)
   console.log("ok a failed farm job's reading says the step that failed and why")
+}
+
+// a box's log names the request that started it or kept it up after a quiet minute, and only that one
+{
+  const said: string[] = []
+  const server = { getConnections: (f: (e: null, n: number) => void) => f(null, 0), close: () => {} } as never
+  const idle = stopWhenIdle({ server, work: os.tmpdir(), home: os.tmpdir(), busy: () => false, quietMs: 60_000, everyMs: 3_600_000, log: (l) => said.push(l), exit: () => {} })
+  idle.touch("GET /v1/files/x")
+  idle.touch("POST /v1/shell")
+  idle.touch()
+  idle.stop()
+  assert.deepEqual(said, ["raea-cloud: kept up by GET /v1/files/x (the first request since it started)"])
+  console.log("ok a box's log names the request that started it, not every one after")
 }

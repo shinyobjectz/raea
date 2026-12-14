@@ -67,8 +67,9 @@ export interface IdleOptions {
 }
 
 /** watches for the box going idle and exits when it has been idle a whole `quietMs`; returns what marks a request */
-export function stopWhenIdle(o: IdleOptions): { touch: () => void; stop: () => void } {
+export function stopWhenIdle(o: IdleOptions): { touch: (what?: string) => void; stop: () => void } {
   let last = Date.now()
+  let first = true
   const holdMs = o.holdMs ?? 10 * 60_000
   const log = o.log ?? ((l) => process.stderr.write(l + "\n"))
   const exit = o.exit ?? (() => process.exit(0))
@@ -94,5 +95,12 @@ export function stopWhenIdle(o: IdleOptions): { touch: () => void; stop: () => v
     })
   }, o.everyMs ?? 30_000)
   timer.unref()
-  return { touch: () => void (last = Date.now()), stop: () => clearInterval(timer) }
+  // the request that started the box, or kept it up after a quiet minute, is said: who keeps a box up is read off its
+  // log: raea-2 was once started and kept up all day by requests nobody could name
+  const touch = (what?: string) => {
+    if (what && (first || Date.now() - last > 60_000)) log(`raea-cloud: kept up by ${what}${first ? " (the first request since it started)" : ""}`)
+    first = false
+    last = Date.now()
+  }
+  return { touch, stop: () => clearInterval(timer) }
 }

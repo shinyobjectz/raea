@@ -191,12 +191,14 @@ const server = createServer(async (req, res) => {
   const url = new URL(req.url ?? "/", "http://raea-cloud")
   // a request keeps an idle box up (idle.ts), a health read doesn't: the fleet reads every box's, which kept all up (B030)
   // a request is the box at work from when it starts until it ends: a 19-minute upload counted only its start, and the
-  // box stopped as idle the moment it ended (12-03)
-  if (url.pathname !== "/healthz" && url.pathname !== "/v1/health") (idle?.touch(), res.on("close", () => idle?.touch()))
+  // box stopped as idle the moment it ended (12-03). One without the box's token keeps nothing up: anyone may send one
+  // to a box's public address.
+  const keep = () => (idle?.touch(`${req.method} ${url.pathname}`), res.on("close", () => idle?.touch()))
   if (url.pathname === "/healthz") return res.writeHead(200, { "content-type": "text/plain" }).end("ok")
   // the farm for this box's own runs (farm-door.ts): the door's pass, not the box's token
-  if (url.pathname.startsWith(`${DOOR}/`)) return door.handle(req, res, url)
+  if (url.pathname.startsWith(`${DOOR}/`)) return (keep(), door.handle(req, res, url))
   if (!authorized(req, url)) return json(res, { error: "unauthorized" }, 401)
+  if (url.pathname !== "/v1/health") keep()
   try {
     if (url.pathname === "/v1/health" && req.method === "GET") {
       // a moment for raea's version on a fresh start, without holding anything else up
@@ -309,6 +311,7 @@ server.on("upgrade", (req, socket, head) => {
     })
   }
   if (url.pathname !== "/v1/acp" || !authorized(req, url)) return socket.end("HTTP/1.1 401 Unauthorized\r\n\r\n")
+  idle?.touch(`WS /v1/acp ${url.searchParams.get("agent") ?? ""}`.trim())
   let a
   try {
     a = spawnFor(url.searchParams.get("agent") ?? undefined)

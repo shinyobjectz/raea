@@ -5,7 +5,7 @@ it runs on Core ML (the packages are mlboydaisuke/Stable-Audio-Open-Small-CoreML
 CUDA libraries where nvidia-smi finds a GPU, else onnxruntime; RAEA_SAO_CUDA=1|0 decides). RAEA_SAO_BACKEND=coreml|onnx
 picks the backend. Installs into
 $RAEA_SAO (default ~/.cache/raea-sao); raea-render runs this the first time a sound is asked for and nothing is
-installed, and `raea setup-audio` runs it on purpose (tools/local_setup.py: how, on any OS).
+installed, and `raea setup-audio` runs it on purpose (zoo/local/local_setup.py: how, on any OS).
 
 What it fetches, once: the models at a pinned revision, each checked against its SHA-256; t5-base's tokenizer.json
 (1.4 MB), so runs never touch the network; and a small venv. On a Mac the published fp16 T5 encoder overflows, so the

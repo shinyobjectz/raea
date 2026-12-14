@@ -29,7 +29,7 @@ pub(crate) fn register() {
         ("physics.goo",
          "{ spec: Record<string, unknown> }",
          "{ file: string; stats: Record<string, unknown> }",
-         "goo (MLS-MPM, tools/goo) baked to a mesh sequence (.rseq), made once per spec and kept",
+         "goo (MLS-MPM, zoo/local/goo) baked to a mesh sequence (.rseq), made once per spec and kept",
          goo),
     ];
     for (name, takes, gives, doc, f) in calls {

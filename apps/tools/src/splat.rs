@@ -1,5 +1,5 @@
 //! Splats from footage: a video (or a folder of pictures) of a real place or thing trained into a 3D Gaussian splat for
-//! `<Splat src>` (raea_io_assets::Store::splat; tools/splat: frames, COLMAP, Brush on Metal).
+//! `<Splat src>` (raea_io_assets::Store::splat; zoo/local/splat: frames, COLMAP, Brush on Metal).
 //!
 //!   raea make splat train VIDEO|IMAGE_DIR -o OUT.ply [--frames N] [--steps N] [--max-res PX] [--from S]
 //!                     [--seconds N] [--max-splats N] [--matte black] [--match sequential|exhaustive]

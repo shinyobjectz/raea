@@ -1,4 +1,4 @@
-//! Goo (tools/goo: MLS-MPM, or SPH) baked to a mesh sequence.
+//! Goo (zoo/local/goo: MLS-MPM, or SPH) baked to a mesh sequence.
 
 use std::path::{Path, PathBuf};
 
@@ -10,7 +10,7 @@ fn goo_dir() -> PathBuf {
     raea_io_home::env_path("RAEA_GOO", ".cache/raea-goo")
 }
 
-/// the goo tool's scripts (tools/goo): run.py (MPM) and sph.py (SPlisHSPlasH, a spec's "solver": "sph"); a bake is
+/// the goo tool's scripts (zoo/local/goo): run.py (MPM) and sph.py (SPlisHSPlasH, a spec's "solver": "sph"); a bake is
 /// keyed on both
 const GOO_CODE: [&str; 2] = ["run.py", "sph.py"];
 
@@ -37,7 +37,7 @@ fn ensure_goo(script: &Path) -> R<PathBuf> {
     Ok(dir)
 }
 
-/// `physics.goo`: a goo spec (tools/goo/run.py's) baked to a mesh sequence, once per spec and its files.
+/// `physics.goo`: a goo spec (zoo/local/goo/run.py's) baked to a mesh sequence, once per spec and its files.
 pub fn goo(at: &Place, v: &Value) -> R<Value> {
     let mut spec = v.get("spec").cloned().ok_or("physics.goo: spec")?;
     let mut files = Vec::new();

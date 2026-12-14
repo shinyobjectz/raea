@@ -225,31 +225,12 @@ fn every_flag_a_verb_reads_is_in_the_help() {
 
 #[test]
 fn the_release_ships_every_setup_script() {
-    // an installed raea finds a local model's setup.sh under share/raea/tools (raea_io_assets::setup_script):
-    // each model named there must be in what tools/release.sh archives, or <Goo>, `raea make splat` and <Matchmove>
-    // work in a checkout and fail installed
-    let release = include_str!("../../../tools/release.sh");
-    let pat = regex::Regex::new(r#"setup_script\("([a-z]+)"\)"#).unwrap();
-    let mut missing = Vec::new();
-    for src in [
-        include_str!("../../../engine/io/assets/src/lib.rs"),
-        include_str!("../../../engine/io/assets/src/splat.rs"),
-        include_str!("../../../engine/runtime/react/src/scene/physics.rs"),
-        include_str!("../../tools/src/sound.rs"),
-    ] {
-        for c in pat.captures_iter(src) {
-            if !release.contains(&format!(" tools/{} ", &c[1])) {
-                missing.push(c[1].to_string());
-            }
-        }
+    // an installed raea finds a local runner's setup.sh under share/raea/zoo/local (raea_io_assets::setup_script): the
+    // release ships the folder whole, and every runner raea names has one, or it works in neither a checkout nor an install
+    assert!(include_str!("../../../tools/release.sh").contains(" zoo/local "), "tools/release.sh doesn't ship zoo/local");
+    for m in ["sao", "tokensynth", "goo", "splat", "matchmove"] {
+        assert!(raea_io_home::home().join("zoo/local").join(m).join("setup.sh").exists(), "no zoo/local/{m}/setup.sh");
     }
-    // sound.rs names its models through a variable: sao and tokensynth
-    for m in ["sao", "tokensynth"] {
-        if !release.contains(&format!(" tools/{m} ")) {
-            missing.push(m.to_string());
-        }
-    }
-    assert!(missing.is_empty(), "tools/release.sh doesn't ship these setup scripts: {missing:?}");
 }
 
 #[test]

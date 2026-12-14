@@ -483,7 +483,7 @@ type MeshAttribute = [MeshVertexAttribute, (number | number[])[]]
 | Field | Type | What it is |
 | --- | --- | --- |
 | `name` | `string` | the entity's name, for picking and the inspector |
-| `src` (required) | `string` | a.rseq (tools/goo writes them; raea_render::meshseq) |
+| `src` (required) | `string` | a.rseq (zoo/local/goo writes them; raea_render::meshseq) |
 | `frame` (required) | `number` | which of its frames (clamped) |
 | `position` | `Vec3` | where it stands, metres (x, y, z) |
 | `rotation` | `Vec3` | its rotation, Euler angles in radians (x, y, z) |

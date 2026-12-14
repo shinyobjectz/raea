@@ -1,4 +1,4 @@
-//! Mesh sequences (`.rseq`): a baked simulation as one mesh a frame (goo from tools/goo, a deformed part), played back
+//! Mesh sequences (`.rseq`): a baked simulation as one mesh a frame (goo from zoo/local/goo, a deformed part), played back
 //! by the frame (`<MeshSequence>` in raea/3d; engine/meshseq.rs draws it). Each frame is its own triangles, so
 //! the topology may change from frame to frame (a surface reconstructed from particles).
 //!
@@ -194,7 +194,7 @@ pub fn encode(fr: &Frame) -> Vec<u8> {
     b
 }
 
-/// Frames written as a sequence (uncompressed: what raea writes itself is small; tools/goo writes zstd).
+/// Frames written as a sequence (uncompressed: what raea writes itself is small; zoo/local/goo writes zstd).
 pub fn write(path: &Path, fps: f64, frames: &[Frame], texture: Option<&str>) -> Result<(), String> {
     let color = frames.iter().any(|f| !f.col.is_empty());
     let uv = frames.iter().any(|f| !f.uv.is_empty());

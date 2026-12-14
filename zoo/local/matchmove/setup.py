@@ -3,7 +3,7 @@ solves the camera of a stretch of footage (COLMAP through pycolmap: BSD; OpenCV 
 Apache-2.0) and keeps the solve as JSON, cached by the clip's content and the params. run.py is copied in beside the
 venv; it reads the footage through PyAV (BSD; its wheels carry FFmpeg's own libraries), so no FFmpeg need be installed.
 Installs into $RAEA_MATCHMOVE (default ~/.cache/raea-matchmove); raea-render runs this the first time a solve is asked
-for and nothing is installed (a first `raea track`, a <Matchmove>), on any OS (tools/local_setup.py). Size: the venv
+for and nothing is installed (a first `raea track`, a <Matchmove>), on any OS (zoo/local/local_setup.py). Size: the venv
 only (pycolmap, numpy, opencv-python-headless, pillow, av: about 300 MB). No model weights."""
 
 import shutil

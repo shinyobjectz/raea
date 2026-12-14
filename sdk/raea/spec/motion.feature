@@ -263,7 +263,7 @@ Feature: raea, the behaviour of its API
         depth-tested against the meshes, through the frame's look), sorted each frame for the frame's camera alone by a
         stable sort (ties by index), every effect a closed-form function of the row's values and seed
         (conformance/splat.test.tsx; sdk/raea/bench/bevy/splat)
-      And `raea make splat train CLIP|DIR -o x.ply` makes a splat from footage on this Mac (tools/splat: frames,
+      And `raea make splat train CLIP|DIR -o x.ply` makes a splat from footage on this Mac (zoo/local/splat: frames,
         COLMAP through pycolmap, Brush on Metal), cached by the input's content, with a sidecar placing it +Y up in
         metres and listing the solved cameras
       And a render and a baked play draw the same rows (engine/runtime/scene builds them, engine/runtime/render/src/engine/
@@ -274,13 +274,13 @@ Feature: raea, the behaviour of its API
       And sdk/raea/bench/bevy/check.sh compares each fixture's render with its baked play (SSIM >= 0.999)
     Scenario: 3D: matchmove (3D standing in footage's own world)
       Then `raea track CLIP [--subject X,Y,W,H] [--from S] [--seconds N] [--height M] [--fov DEG] [--smooth F]
-        [--dir EDIT_DIR] [-o OUT.json]` solves the clip's camera (tools/matchmove/run.py: COLMAP with one shared
+        [--dir EDIT_DIR] [-o OUT.json]` solves the clip's camera (zoo/local/matchmove/run.py: COLMAP with one shared
         SIMPLE_RADIAL camera and sequential matching, the subject masked out of the features by its EdgeTAM matte;
         unregistered frames slerped, the path smoothed `smooth` frames) and prints an APPLIED line with the frames
         registered, the reprojection error, the fov and the camera's height; a shot with too little parallax falls back
         to rotation only (homographies) or static, and says so in `mode` and `notes`; a bad flag is REFUSED by name
       And the solve is kept in the edit's asset store (raea-render Store::matchmove), keyed by the clip's content and the params,
-        so `<Matchmove>` with the same params finds it; the solver installs itself on first use (tools/matchmove/setup.sh)
+        so `<Matchmove>` with the same params finds it; the solver installs itself on first use (zoo/local/matchmove/setup.sh)
       And the solved world is in metres with +Y up and the ground (the RANSAC plane facing the cameras' up) at y = 0, the
         origin where frame 0's centre ray meets it, frame 0 looking down -Z, scaled so the camera stands `height` (1.6)
         metres up

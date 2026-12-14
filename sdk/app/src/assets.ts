@@ -53,7 +53,7 @@ export function sao(prompt: string, options: { seconds?: number } = {}): Generat
 export function tokensynthNote(timbre: string, midi: number, options: { seconds?: number; velocity?: number; seed?: number; precision?: "fp32" | "fp16" | "bf16" | "int8" | "coreml" } = {}): GeneratedAsset {
   const seconds = options.seconds ?? 2;
   const a = describe("tokensynth", timbre, seconds);
-  // fp16: 2.6x faster than fp32 with the same next token 99.9% of the time (tools/tokensynth/run.py); it's in the
+  // fp16: 2.6x faster than fp32 with the same next token 99.9% of the time (zoo/local/tokensynth/run.py); it's in the
   // params, so the cache key says which precision made the note
   const o = { midi, velocity: options.velocity ?? 100, seed: options.seed ?? 1234, device: "cpu", precision: options.precision ?? "fp16" };
   const key = `${a.id}:${midi}:${o.velocity}:${o.seed}:${o.precision}`;

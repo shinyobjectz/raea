@@ -1,4 +1,4 @@
-# Stable Audio Open Small on raea's Modal GPUs (docs/cloud-render.feature CR24, CR25): tools/sao installed once into the
+# Stable Audio Open Small on raea's Modal GPUs (docs/cloud-render.feature CR24, CR25): zoo/local/sao installed once into the
 # volume raea-models with its ONNX backend (/models/sao, what the farm names as RAEA_SAO), then sounds made on an
 # NVIDIA GPU and on the CPU in the same container, each as raea makes one (a process each, run.py --times). From
 # raea's root:
@@ -7,7 +7,7 @@
 #   MODAL_PROFILE=raea modal run zoo/modal/sao.py [--gpu L4] --out DIR   # times and the wavs
 #
 # run.py's sampler is the same on every backend, from the same seed, so a wav here is compared with the Mac's Core ML
-# take of the same prompt and seed sample by sample (DIR/coreml-*.wav, made with tools/sao/run.py on the Mac).
+# take of the same prompt and seed sample by sample (DIR/coreml-*.wav, made with zoo/local/sao/run.py on the Mac).
 # The venv's Python comes from the image (/opt/uv-python), so every container of this image runs it.
 
 import json
@@ -19,7 +19,7 @@ import time
 import modal
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-TOOL = os.path.normpath(os.path.join(HERE, "..", "..", "tools", "sao"))
+TOOL = os.path.normpath(os.path.join(HERE, "..", "local", "sao"))
 DIR = "/models/sao"
 models = modal.Volume.from_name("raea-models", create_if_missing=True, version=2)
 image = (
@@ -28,7 +28,8 @@ image = (
     .pip_install("uv==0.8.0")
     .env({"UV_PYTHON_INSTALL_DIR": "/opt/uv-python", "UV_PYTHON_PREFERENCE": "only-managed", "UV_CACHE_DIR": "/tmp/uv-cache"})
     .run_commands("uv python install 3.11")
-    .add_local_dir(TOOL, "/tools/sao", ignore=["__pycache__", ".venv"])
+    .add_local_dir(TOOL, "/zoo/local/sao", ignore=["__pycache__", ".venv"])
+    .add_local_file(os.path.join(os.path.dirname(TOOL), "local_setup.py"), "/zoo/local/local_setup.py")
 )
 app = modal.App("raea-sao", image=image)
 
@@ -43,7 +44,7 @@ def setup() -> dict:
     # path), then copied to the volume, which is mounted elsewhere here; the CUDA build, though this container has none
     t = time.time()
     env = {**os.environ, "RAEA_SAO": DIR, "RAEA_SAO_FROM": "/nonexistent", "RAEA_SAO_BACKEND": "onnx", "RAEA_SAO_CUDA": "1"}
-    r = subprocess.run(["sh", "/tools/sao/setup.sh"], capture_output=True, text=True, env=env)
+    r = subprocess.run(["sh", "/zoo/local/sao/setup.sh"], capture_output=True, text=True, env=env)
     out = {"code": r.returncode, "setup_s": round(time.time() - t, 1), "log": (r.stderr or r.stdout)[-1500:]}
     if r.returncode:
         return out

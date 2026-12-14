@@ -1,4 +1,4 @@
-"""What every local model's setup.py shares (tools/sao, tokensynth, matchmove, splat, goo).
+"""What every local runner's setup.py shares (zoo/local/: the models sao and tokensynth, the solvers matchmove, splat, goo).
 
 raea runs a model's setup.py the first time the model is asked for, through uv on any OS
 (`uv run --no-project --python 3.11 python -I tools/<model>/setup.py`, raea_io_assets::run_setup), with the install

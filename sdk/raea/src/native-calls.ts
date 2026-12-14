@@ -224,7 +224,7 @@ export interface NativeCalls {
   "page.viewBox": { args: {}; answer: [number, number, number, number] | null };
   /** rigid bodies stepped by Rapier, deterministic, made once per request and kept: each body's rigid motion from rest per frame */
   "physics.bake": { args: { fps: number; frames: number; gravity?: [number, number, number]; substeps?: number; colliders?: { min: [number, number, number]; max: [number, number, number]; friction?: number; restitution?: number }[]; bodies: Record<string, unknown>[] }; answer: { fps: number; frames: number; file: string; bodies: Record<string, { p: number[]; q: number[]; centre: [number, number, number] }> } };
-  /** goo (MLS-MPM, tools/goo) baked to a mesh sequence (.rseq), made once per spec and kept */
+  /** goo (MLS-MPM, zoo/local/goo) baked to a mesh sequence (.rseq), made once per spec and kept */
   "physics.goo": { args: { spec: Record<string, unknown> }; answer: { file: string; stats: Record<string, unknown> } };
   /** glTF nodes cut out as their own .glb (where they stood), optionally with one material over them (kept in the asset store) */
   "physics.part": { args: { src: string; nodes: string[]; material?: { missing?: boolean; color?: string; emissive?: string; opacity?: number; roughness?: number; unlit?: boolean } }; answer: { file: string; centre: [number, number, number]; lo: [number, number, number]; hi: [number, number, number]; tris: number } };

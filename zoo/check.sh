@@ -5,7 +5,8 @@
 #   zoo/check.sh --code     also fails a vendor's host, its key's variable or a model id written in raea's files outside
 #                           zoo/ (code names a zoo key and calls the zoo's client), and lists model ids found in code
 #                           (raea, and projects/unrender when it's here) that no row names; --strict fails those too;
-#                           and fails a dashboard or Worker call to a capability (capabilities.tsv) that no target answers
+#                           and fails a dashboard or Worker call to a capability (capabilities.tsv) that no target answers,
+#                           or a local runner outside zoo/local/
 #
 # Rules: every row has 9 columns, known targets and a known state; each key's rows (with its project's project/* row
 # for the targets they leave) cover cloud, mac, windows and linux once each; all of a key's own rows carry the same
@@ -73,6 +74,9 @@ done < <(grep -v '^#' "$here/providers/providers.tsv" | grep .)
 raea=$(cd "$here/.." && pwd)
 orgs='stabilityai|atauser001|mlboydaisuke|timm|black-forest-labs|diffusers|speridlabs|moonshotai|z-ai|onnx-community|Xenova|mlx-community|facebook|microsoft|google|openai|Qwen|nvidia|kyutai|istupakov|Ruicheng|unsloth|depth-anything|ByteDance|meta-llama|CPJKU|pipecat-ai|apple|pyannote|fal-ai|tripo3d|meshy|anthropic|fofr|KevinAHM|McGill-NLP|Systran'
 
+# a local runner (a setup.py on zoo/local/local_setup.py) lives only in zoo/local/<name>/, where setup_script finds it
+stray=$(git -C "$raea" grep -l '^from local_setup import' -- . ':!zoo/local/*' || true)
+[ -z "$stray" ] || { echo "zoo: a local runner outside zoo/local/ (move its folder there):"; sed 's/^/  /' <<<"$stray"; exit 1; }
 # Outside zoo/, nothing names a vendor's host, the variable its key is read from, or a model id: code calls the zoo's
 # client (zoo/providers) and names a model by its zoo key (ids.rs, ids.ts, python/zoo_ids.py); a Hugging Face model is
 # caught by its id or by its cache folder's name (models--ORG--NAME). Read in raea's own files

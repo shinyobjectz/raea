@@ -1,8 +1,8 @@
 //! Splats made from footage: a video (or a folder of pictures) of a real place or thing trained into a 3D Gaussian
-//! splat (tools/splat/run.py: frames, COLMAP through pycolmap, Brush on Metal), made once per (the input's content,
+//! splat (zoo/local/splat/run.py: frames, COLMAP through pycolmap, Brush on Metal), made once per (the input's content,
 //! params) and kept in the edit's asset store as `<hash>.ply` with its sidecar `<hash>.ply.json` (where the splat
 //! stands in raea's world, the cameras that shot it; run.py says what it holds). The training installs itself on first
-//! use (tools/splat/setup.sh into $RAEA_SPLAT, else ~/.cache/raea-splat).
+//! use (zoo/local/splat/setup.sh into $RAEA_SPLAT, else ~/.cache/raea-splat).
 //!
 //! Cached as a `splat` line in `assets/made.jsonl` under make_key("splat", "sha256:<input>", 1, params), as matchmove
 //! solves are; `made()` doesn't serve it (it's made from footage, never from a prompt).
@@ -23,7 +23,7 @@ fn splat_installed(dir: &Path) -> bool {
     venv_python(dir).exists() && dir.join("run.py").exists() && dir.join(".ready").exists() && brush(dir).exists()
 }
 
-/// The trainer's install, set up first if it isn't there (tools/splat/setup.sh, about 360 MB, once), unless
+/// The trainer's install, set up first if it isn't there (zoo/local/splat/setup.sh, about 360 MB, once), unless
 /// $RAEA_AUDIO_AUTOSETUP=0 (raea's one switch for local tools installing themselves).
 pub fn ensure_splat() -> Result<PathBuf, String> {
     let dir = splat_dir();

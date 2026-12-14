@@ -4,7 +4,7 @@ the spectrum's flatness (noise), whether the sound has died away by the file's e
 click), and how late it starts. Writes {timbre: {midi: seed}} of the notes that pass (skills/raea/motion/music.md,
 "Instruments from TokenSynth").
 
-  uv run --with numpy --with soundfile python3 -I tools/tokensynth/curate.py EDIT_DIR [--out picks.json]
+  uv run --with numpy --with soundfile python3 -I zoo/local/tokensynth/curate.py EDIT_DIR [--out picks.json]
 EDIT_DIR is the folder holding the edit and its assets/; the picks go to EDIT_DIR/instruments.gen.json by default.
 """
 import json, math, sys

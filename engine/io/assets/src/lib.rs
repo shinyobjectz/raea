@@ -6,8 +6,8 @@
 //! seed, what tests use), the two local audio models, `tokensynth` (an instrument's notes, for music) and `sao` (Stable
 //! Audio Open on Core ML, foley). Every model runs on this computer. `lyria` (music) and `fish` (narration, through
 //! raea's API) are retired: a take made before plays from the index, and a new one is refused. Narration is Pocket TTS
-//! (raea/speech), and Fish Audio is a `raea gen` backend like fal or Replicate (`fish:<model>`, the user's own key). The local models install themselves on first use (tools/sao/setup.py,
-//! tools/tokensynth/setup.py, run through uv on any OS: setup.rs). Each made asset gets a line in `assets/made.jsonl` under its cache key, a hash of
+//! (raea/speech), and Fish Audio is a `raea gen` backend like fal or Replicate (`fish:<model>`, the user's own key). The local models install themselves on first use (zoo/local/sao/setup.py,
+//! zoo/local/tokensynth/setup.py, run through uv on any OS: setup.rs). Each made asset gets a line in `assets/made.jsonl` under its cache key, a hash of
 //! (model, prompt, seed, params); `made` reads only that index, so a render or a check that resolves a make() never
 //! generates.
 
@@ -16,9 +16,9 @@ use std::path::{Path, PathBuf};
 use serde_json::{Value as J, json};
 use sha2::{Digest, Sha256};
 
-// splats trained from footage: Store::splat (assets/splat.rs, tools/splat)
+// splats trained from footage: Store::splat (assets/splat.rs, zoo/local/splat)
 mod splat;
-// baked simulations as a mesh a frame (.rseq): tools/goo writes them, raea-render's engine/meshseq.rs plays them
+// baked simulations as a mesh a frame (.rseq): zoo/local/goo writes them, raea-render's engine/meshseq.rs plays them
 pub mod meshseq;
 pub use splat::{ensure_splat, splat_dir, splat_params};
 
@@ -33,7 +33,7 @@ mod tests;
 /// solve) is made from a clip, by `Store::matchmove`, and indexed the same way.
 pub const MODELS: [&str; 6] = ["stand-in", "tokensynth", "sao", "fish", "lyria", "matchmove"];
 
-/// TokenSynth's runtimes (tools/tokensynth/run.py --precision), and the one a note gets when its params don't say.
+/// TokenSynth's runtimes (zoo/local/tokensynth/run.py --precision), and the one a note gets when its params don't say.
 pub const TOKENSYNTH_PRECISIONS: [&str; 5] = ["fp32", "fp16", "bf16", "int8", "coreml"];
 pub const TOKENSYNTH_PRECISION: &str = "fp16";
 
@@ -187,15 +187,14 @@ fn install_var(model: &str) -> (&'static str, &'static str) {
     }
 }
 
-/// The script that installs a local model (in raea's own files, raea_io_home::home(); $RAEA_TOOLS names another tools/ folder).
+/// The script that installs a local runner: zoo/local/<name>/setup.sh in raea's own files (raea_io_home::home()).
 pub fn setup_script(model: &str) -> PathBuf {
-    let tools = std::env::var_os("RAEA_TOOLS").map(PathBuf::from).unwrap_or_else(|| raea_io_home::home().join("tools"));
-    let p = tools.join(model).join("setup.sh");
+    let p = raea_io_home::home().join("zoo/local").join(model).join("setup.sh");
     dunce::canonicalize(&p).unwrap_or(p)
 }
 
 /// Whether a local model can run from `dir`. SAO: the venv and either run.py with its setup's `.ready`, or the
-/// hand-built spike's coreml_run.py (~/.cache/raea-sao before tools/sao existed, still served as it is). TokenSynth:
+/// hand-built spike's coreml_run.py (~/.cache/raea-sao before zoo/local/sao existed, still served as it is). TokenSynth:
 /// the venv, run.py, and its setup's `.ready` or the fp16 runtime that every finished install has.
 pub fn installed(model: &str, dir: &Path) -> bool {
     let py = venv_python(dir).exists();
@@ -271,7 +270,7 @@ pub fn perceive_bin() -> PathBuf {
 }
 
 impl Store {
-    /// A clip's camera solve (tools/matchmove/run.py: COLMAP, with a rotation-only fallback), made once per (the clip's
+    /// A clip's camera solve (zoo/local/matchmove/run.py: COLMAP, with a rotation-only fallback), made once per (the clip's
     /// content, params) and kept as JSON (`matchmove_params` says what the params are; run.py what the JSON holds). A
     /// subject's cut-outs go beside it in `matchmove-<key>/cut/`, and the JSON's `cut` names them relative to the
     /// store. `fresh`: whether it was solved now (false: from the index).

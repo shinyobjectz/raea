@@ -14,7 +14,7 @@ raea setup-audio --check
 raea setup-audio tokensynth
 ```
 
-Each model's setup (`share/raea/tools/sao/setup.py` and `share/raea/tools/tokensynth/setup.py` beside an installed
+Each model's setup (`share/raea/zoo/local/sao/setup.py` and `share/raea/zoo/local/tokensynth/setup.py` beside an installed
 raea, each with a `setup.sh` that runs it on a Mac or Linux) installs it into `~/.cache/raea-sao` or
 `~/.cache/raea-tokensynth` (`RAEA_SAO` and `RAEA_TOKENSYNTH` move them):
 
@@ -37,8 +37,8 @@ Both need only a network connection, on a Mac, Windows or Linux: no Homebrew, gi
 through [uv](https://docs.astral.sh/uv/), the one on the PATH or else its own (uv 0.12.24, fetched once into
 `~/.cache/raea-tools/uv` and checked against its SHA-256; `RAEA_TOOLS_CACHE` moves it), and uv brings the Python.
 
-When a setup fails, the error names the command: run it yourself to see why (`sh share/raea/tools/sao/setup.sh` on
-a Mac or Linux; on Windows `uv run --no-project --python 3.11 python -I share\raea\tools\sao\setup.py`, with uv
+When a setup fails, the error names the command: run it yourself to see why (`sh share/raea/zoo/local/sao/setup.sh` on
+a Mac or Linux; on Windows `uv run --no-project --python 3.11 python -I share\raea\zoo\local\sao\setup.py`, with uv
 from the PATH or `%USERPROFILE%\.cache\raea-tools\uv`). Exit status 75 is another setup running in the same folder.
 `RAEA_OFFLINE` refuses the download. `RAEA_AUDIO_AUTOSETUP=0` stops a render from installing a model itself, and
 stops `raea setup-audio` and `ensure.sh` too: with it set, run the model's setup yourself.

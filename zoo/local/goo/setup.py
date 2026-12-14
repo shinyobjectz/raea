@@ -3,7 +3,7 @@
 (marching cubes, scikit-image: BSD) into a mesh sequence (.rseq) the engine plays back by frame; thin liquids
 ("solver": "sph") by SPlisHSPlasH (MIT) instead. run.py and sph.py are copied in beside the venv. Installs into
 $RAEA_GOO (default ~/.cache/raea-goo); raea runs this itself the first time a goo bake is asked for
-(tools/local_setup.py: how, on any OS). pySPlisHSPlasH is pinned: 2.19.0 hangs after its first step on a Mac
+(zoo/local/local_setup.py: how, on any OS). pySPlisHSPlasH is pinned: 2.19.0 hangs after its first step on a Mac
 (2026-10-20); 2.17.0 runs. Size: about 600 MB (the venv). No model weights."""
 
 import shutil

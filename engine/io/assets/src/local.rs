@@ -5,7 +5,7 @@ use super::*;
 
 /// Stable Audio Open Small on Core ML ($RAEA_SAO, else ~/.cache/raea-sao; installed on first use), run as its own
 /// process: it writes a wav of `seconds` (default 4; the model's window is 11.9 s) for the prompt and seed. run.py is
-/// tools/sao's runner; an install from before it has the spike's coreml_run.py, which gives the same bytes.
+/// zoo/local/sao's runner; an install from before it has the spike's coreml_run.py, which gives the same bytes.
 pub(crate) fn sao(prompt: &str, seed: u64, params: &J, part: &Path) -> Result<Vec<u8>, String> {
     let dir = ensure_installed("sao")?;
     let seconds = params["seconds"].as_f64().unwrap_or(4.0);
@@ -31,7 +31,7 @@ pub(crate) fn sao(prompt: &str, seed: u64, params: &J, part: &Path) -> Result<Ve
     bytes.map_err(|e| format!("sao: {}: {e}", wav.display()))
 }
 
-/// TokenSynth (local; tools/tokensynth/setup.sh installs it in $RAEA_TOKENSYNTH, else ~/.cache/raea-tokensynth, on first
+/// TokenSynth (local; zoo/local/tokensynth/setup.sh installs it in $RAEA_TOKENSYNTH, else ~/.cache/raea-tokensynth, on first
 /// use): one note of the instrument the prompt describes, {midi, velocity, seconds} in the params, normalised to -1
 /// dBFS. The device is in the params (cpu or cuda: each gives its own sample from the same seed), so the cache key holds it;
 /// so is `precision` (fp32, fp16, bf16, int8 or coreml: run.py --precision), since each precision samples differently
@@ -72,7 +72,7 @@ pub(crate) fn tokensynth(prompt: &str, seed: u64, params: &J, part: &Path) -> Re
     if !out.status.success() {
         let err = String::from_utf8_lossy(&out.stderr);
         if device == "cuda" && err.contains("unrecognized arguments: --device") {
-            return Err(format!("tokensynth: the install in {} is from before cuda: run tools/tokensynth/setup.sh again", dir.display()));
+            return Err(format!("tokensynth: the install in {} is from before cuda: run zoo/local/tokensynth/setup.sh again", dir.display()));
         }
         return Err(format!("tokensynth: {}", err.lines().last().unwrap_or("failed")));
     }

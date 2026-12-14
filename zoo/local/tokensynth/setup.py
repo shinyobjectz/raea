@@ -3,7 +3,7 @@ raea-render's asset store: `make("tokensynth", timbre, seed, {midi, velocity, se
 (torch on the CPU, or CUDA where asked). Installs the code at a pinned commit, the four fp32 weights (about 4 GB) and a
 venv into $RAEA_TOKENSYNTH (default ~/.cache/raea-tokensynth); convert.py then makes the smaller runtime run.py defaults
 to (weights-fp16/, 1.0 GB) and, on a Mac, the Core ML models (coreml/). raea-render runs this the first time a note is
-asked for, and `raea setup-audio` runs it on purpose, on any OS (tools/local_setup.py). Another install's files are
+asked for, and `raea setup-audio` runs it on purpose, on any OS (zoo/local/local_setup.py). Another install's files are
 copied rather than downloaded ($RAEA_TOKENSYNTH_FROM, else ~/.cache/raea-tokensynth when installing elsewhere)."""
 
 import shutil

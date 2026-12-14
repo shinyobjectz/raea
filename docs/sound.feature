@@ -5,8 +5,8 @@ Feature: Sound for picture: the local models on any Mac, open libraries and pack
   result in drones and pads and not actually design real complex music, scoring, sound effects, diegetic and
   non-diegetic."
 
-  Where it stands (2026-11-19): `raea setup-audio` installs both models through tools/sao/setup.py and
-  tools/tokensynth/setup.py, run by uv on a Mac, Windows or Linux with nothing installed first (no Homebrew, git
+  Where it stands (2026-11-19): `raea setup-audio` installs both models through zoo/local/sao/setup.py and
+  zoo/local/tokensynth/setup.py, run by uv on a Mac, Windows or Linux with nothing installed first (no Homebrew, git
   or FFmpeg; raea fetches uv itself when the PATH has none), and `raea make sounds` reaches four libraries (sdk/raea/library/sounds/catalog.json:
   salamander, fluid, tonejs-instruments, vcsl). The guides teach deciding what each scene is heard as, spotting the
   cut and composing for it (skills/raea/motion/music.md, sound.md), and list every vetted source with its licence

@@ -30,7 +30,7 @@ G=tools/bench/tone/game
   -i "aevalsrc='if(eq(n,0),st(0,7));0.52*(2*random(0)-1)*pow(10,-3*n/57600)|if(eq(n,0),st(0,8));0.52*(2*random(0)-1)*pow(10,-3*n/57600)':s=48000:d=1.2" \
   -c:a pcm_s16le tools/bench/tone/gaps/media/ir.wav
 status=0
-# the TokenSynth Sampler too when TokenSynth is installed (tools/tokensynth/setup.sh); its first render makes the roots
+# the TokenSynth Sampler too when TokenSynth is installed (zoo/local/tokensynth/setup.sh); its first render makes the roots
 pieces="song game gaps"; [ -x "${RAEA_TOKENSYNTH:-$HOME/.cache/raea-tokensynth}/.venv/bin/python" ] && pieces="$pieces tokensynth"
 for t in $pieces; do
   edit=tools/bench/tone/$t/edit.tsx

@@ -1,5 +1,5 @@
 //! Bakes for compositions (sdk/raea/src/physics.tsx): rigid bodies baked with Rapier, parts of a glTF cut out as
-//! bodies, and goo (tools/goo: MLS-MPM on Metal) baked to a mesh sequence. Every bake is a pure function of what it's
+//! bodies, and goo (zoo/local/goo: MLS-MPM on Metal) baked to a mesh sequence. Every bake is a pure function of what it's
 //! asked (the request, and the files it names by content), kept in the composition's asset store under that key, so a
 //! render, a `render --at` and a play read the same bytes, and nothing is simulated at a frame. Each call takes the
 //! composition's folder (`dir`); raea-runtime-react registers them as native calls:
@@ -41,7 +41,7 @@ fn file_id(p: &Path) -> R<Value> {
     Ok(json!([p.display().to_string(), m.len(), t]))
 }
 
-/// Where a bake is: the composition's asset store, its media srcs as files, and goo's setup script (tools/goo).
+/// Where a bake is: the composition's asset store, its media srcs as files, and goo's setup script (zoo/local/goo).
 pub struct Place<'a> {
     pub store: PathBuf,
     pub media: &'a dyn Fn(&str) -> PathBuf,

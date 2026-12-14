@@ -9,7 +9,7 @@ import { node } from "./all";
 export interface MeshSequenceProps {
   /** the entity's name, for picking and the inspector */
   name?: string;
-  /** a .rseq (tools/goo writes them; raea_render::meshseq) */
+  /** a .rseq (zoo/local/goo writes them; raea_render::meshseq) */
   src: string;
   /** which of its frames (clamped) */
   frame: number;
@@ -128,7 +128,7 @@ export interface GooProps {
   objects: GooObject[];
   /** static boxes the goo lies on and runs off (world) */
   colliders?: { box: { min: Vec3; max: Vec3 }; friction?: number }[];
-  /** hollow cylinders on a pose track (a mug lifted and tipped) that carry the goo and pour it (tools/goo's cups):
+  /** hollow cylinders on a pose track (a mug lifted and tipped) that carry the goo and pour it (zoo/local/goo's cups):
    * radius inside, height foot to rim, base (the inside floor's height), wall, friction, and poses [t, ...the cup's
    * frame to world, 16 numbers column-major], t in seconds from the goo's start, its axis +y */
   cups?: GooCup[];
@@ -137,7 +137,7 @@ export interface GooProps {
    * maxTris (120000): past it the grid coarsens, which drops a film one particle thick; a wide one needs more */
   surface?: { blur?: number; level?: number; flat?: number; maxTris?: number };
   /** "mpm" (the default: goo, melting things) or "sph": thin liquids that pour, splash and spread (coffee dumped on a
-   * counter, water from a tap), simulated by SPlisHSPlasH (tools/goo/sph.py); each object a liquid, from a cup, a
+   * counter, water from a tap), simulated by SPlisHSPlasH (zoo/local/goo/sph.py); each object a liquid, from a cup, a
    * block, a filled glTF or an emitter */
   solver?: "mpm" | "sph";
   /** the sph solver's settings: particle radius (m, 0.001), viscosity (0.002), surface tension (0: off; at millimetre
@@ -179,7 +179,7 @@ export interface GooBake {
 
 const goos = new Map<string, GooBake>();
 
-/** The spec tools/goo bakes for these props at the composition's `fps`: what `physics goo SPEC.json` takes, and the bake's
+/** The spec zoo/local/goo bakes for these props at the composition's `fps`: what `physics goo SPEC.json` takes, and the bake's
  *  key, so a script can bake (or check) a goo without rendering. */
 export function gooSpec(p: GooProps, fps: number): Record<string, unknown> {
   return {

@@ -18,7 +18,7 @@ const as = (id: string, mode: string, dir = mkdtempSync(path.join(os.tmpdir(), "
   return dir
 }
 const until = async (c: () => Connect, done: (c: Connect) => boolean) => {
-  for (let i = 0; i < 200 && !done(c()); i++) await new Promise((ok) => setTimeout(ok, 50))
+  while (!done(c())) await new Promise((ok) => setTimeout(ok, 50))
   return c()
 }
 

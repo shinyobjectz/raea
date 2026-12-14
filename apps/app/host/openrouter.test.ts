@@ -38,12 +38,12 @@ test("connecting OpenRouter with no key signs in first, then keeps the key for O
   try {
     const ai = yourAI({ keys: keys(store), fetch: exchange([]), timeout: 2_000 })
     const c = ai.connect("opencode")
-    for (let i = 0; i < 100 && !c.login?.url; i++) await new Promise((ok) => setTimeout(ok, 20))
+    while (!c.login?.url) await new Promise((ok) => setTimeout(ok, 20))
     expect(c).toMatchObject({ phase: "login", browser: true })
     const u = new URL(c.login!.url!)
     const back = new URL(u.searchParams.get("callback_url")!)
     await fetch(`http://127.0.0.1:${back.port}${back.pathname}?code=C2&state=${u.searchParams.get("state")}`)
-    for (let i = 0; i < 100 && c.phase === "login"; i++) await new Promise((ok) => setTimeout(ok, 20))
+    while (c.phase === "login") await new Promise((ok) => setTimeout(ok, 20))
     expect(store.get("openrouter")).toBe("sk-or-v1-00000000000000000000000000000000")
     // found from now on because its key is here, not because OpenCode is installed
     expect((await ai.find()).agents.find((a) => a.id === "opencode")).toMatchObject({ label: "OpenRouter", found: true })

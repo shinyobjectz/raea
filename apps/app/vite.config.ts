@@ -167,6 +167,6 @@ export default defineConfig({
   publicDir: "public",
   build: { outDir: "dist", rollupOptions: { input: { main: "index.html", artifact: "artifact.html" } } },
   // the page's and the host's words as a Mac's, on whichever computer the tests run (src/lib/machine.ts)
-  // 20 s a test: the ones that run git or start a process pass 5 s on a busy machine or a shared runner
+  // 20 s a test, the one ceiling (a poll waits for it, never a count): one that runs git or starts a process passes 5 s on a busy machine
   test: { testTimeout: 20_000, env: { VITE_RAEA_OS: "mac" }, include: ["src/**/*.test.ts", "host/**/*.test.ts", "v3/**/*.test.ts"] },
 })

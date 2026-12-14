@@ -3,3 +3,8 @@
 language: "unknown"
 layer: "tool"
 tags: [tools, project, public]
+# every bun test a gate runs (its own, and a register probe's) gets 20 s a test and a hook, as the app's vitest has
+# (apps/app/vite.config.ts): one that starts Blender or ffmpeg passes bun's 5 s alone and fails it beside the other
+# gates (B114). Bun takes no timeout from bunfig, only its flag, which BUN_OPTIONS puts on every bun.
+env:
+  BUN_OPTIONS: "--timeout=20000"

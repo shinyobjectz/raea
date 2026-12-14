@@ -4,9 +4,9 @@
 //! `raea --version` the agent reads `raea skill` instead.
 use super::*;
 
-pub const USAGE: &str = "raea skill [NAME] [--reference cli|feed|files|sdk] | raea skills install --agent claude|codex|kimi|gemini|grokbot [--pin MOVE]... [--no-mcp] [--no-hooks]   (the agent skill this raea ships, for its version, which raea --version prints: an agent whose copy names another version reads this; install puts raea's skills where that agent reads skills, adds the blender and forma MCP servers unless --no-mcp, makes each --pin MOVE a /MOVE of its own, and adds raea's hooks to that agent unless --no-hooks (raea hook AGENT: media opened in the Mac's viewer goes to raea show, and the one check runs as a turn ends; nothing is checked after a save); a skill folder that's a link is left as it is; grokbot, the Grok Bot app, keeps its skills on its own computer, so its copy is staged on this Mac (RAEA_GROKBOT_HOME moves it) with the grokbot:// links that finish it in Grok Bot, and gets no hooks or MCP server)";
+pub const USAGE: &str = raea_prompts::cli::SKILL.text;
 
-/// `raea doctor [--fix] [DIR]`: what doesn't match this raea, an agent's skill reinstalled by --fix.
+/// `raea doctor`: what doesn't match this raea, an agent's skill reinstalled by --fix.
 pub fn doctor(args: &[String]) -> R<String> {
     let again = |agent: &str| install(&["install".into(), "--agent".into(), agent.into(), "--no-mcp".into()]);
     raea_io_workspace::doctor::doctor(args, &tools::agent_skills::agents(), &version(), &again)
@@ -82,7 +82,7 @@ fn copy(from: &Path, to: &Path) -> R<()> {
     Ok(())
 }
 
-/// `raea skills install --agent claude|codex|kimi|gemini|grokbot`: raea's skills, stamped with this version, where that
+/// `raea skills install --agent NAME`: raea's skills, stamped with this version, where that
 /// agent reads them; each replaces the copy that was there, but a link (a checkout of raea's skills/) is the person's to keep.
 pub fn install(args: &[String]) -> R<String> {
     if args.first().map(String::as_str) != Some("install") {

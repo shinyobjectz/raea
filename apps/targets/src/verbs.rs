@@ -9,7 +9,10 @@ use std::path::{Path, PathBuf};
 
 use crate::AppConfig;
 
-pub const USAGE: &str = "usage: raea app check APP.tsx [--script steps.json] [--png DIR] [--size WxH] [--settle N]";
+/// `raea app check`'s usage, as raea help says it (zoo/prompts/cli.md).
+fn usage() -> String {
+    format!("usage: {}", raea_prompts::cli::app::check::USAGE.text)
+}
 
 /// What the check was asked for
 #[derive(Clone, Debug)]
@@ -25,10 +28,10 @@ pub struct Ask {
 
 /// `raea app check ...`: the exit's message (empty on success) or the error.
 pub fn command(args: &[String]) -> Result<String, String> {
-    let (first, rest) = args.split_first().ok_or(USAGE)?;
+    let (first, rest) = args.split_first().ok_or_else(usage)?;
     match first.as_str() {
         "app" => crate::webcheck::check(&parse(rest)?),
-        _ => Err(USAGE.into()),
+        _ => Err(usage()),
     }
 }
 
@@ -36,8 +39,8 @@ pub fn parse(args: &[String]) -> Result<Ask, String> {
     let mut it = args.iter();
     match it.next().map(String::as_str) {
         Some("check") => {}
-        Some("-h" | "--help" | "help") | None => return Err(USAGE.into()),
-        Some(v) => return Err(format!("no verb {v:?}\n{USAGE}")),
+        Some("-h" | "--help" | "help") | None => return Err(usage()),
+        Some(v) => return Err(format!("no verb {v:?}\n{}", usage())),
     }
     let (mut app, mut size, mut script, mut png, mut settle) = (None, None, None, PathBuf::from("out"), 12);
     while let Some(a) = it.next() {
@@ -48,12 +51,12 @@ pub fn parse(args: &[String]) -> Result<Ask, String> {
             "--script" => script = Some(PathBuf::from(val()?)),
             "--png" => png = PathBuf::from(val()?),
             "--settle" => settle = val()?.parse().map_err(|_| "--settle is a number of frames")?,
-            s if s.starts_with('-') => return Err(format!("no option {s}\n{USAGE}")),
+            s if s.starts_with('-') => return Err(format!("no option {s}\n{}", usage())),
             s if app.is_none() => app = Some(PathBuf::from(s)),
             s => return Err(format!("one app at a time ({s:?} too)")),
         }
     }
-    let app = app.ok_or(USAGE)?;
+    let app = app.ok_or_else(usage)?;
     let config = crate::read(&app)?;
     let size = size.or(config.size.map(|(w, h)| (w.round() as u32, h.round() as u32))).unwrap_or((800, 600));
     if script.is_none() {

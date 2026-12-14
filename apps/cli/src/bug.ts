@@ -2,17 +2,14 @@
 // safely submit bug reports to our server ... any time an agent using raea even headlessly outside the app can report
 // a bug it thinks it found in raea"). It goes to raea's own server (raea.io/v1/bugs/agent), words only, with no
 // account needed: raea's version and the Mac's OS are added, and paths, emails and anything shaped like a key are
-// taken out here, before it leaves (the server takes them out again). The same bug sent again is counted on the first
-// report. --dry-run prints what would go and sends nothing. The host (op "bug", native.ts) adds the version and sends.
+// taken out here, before it leaves (the server takes them out again); a bug sent twice counts as its first report, and
+// --dry-run sends nothing (zoo/prompts/cli.md says all of it to the agent). The host (op "bug", native.ts) adds the version and sends.
+
+import { say } from "../../../zoo/prompts";
 
 type Ask = (op: string, args: Record<string, unknown>) => any;
 
-export const BUG_USAGE = `raea bug TITLE... --text TEXT [--command CMD] [--error TEXT] [--agent NAME] [--dry-run]
-  TITLE: what's wrong, in a line. TEXT: what you did, what you expected, what happened. CMD: the raea command that
-  went wrong. --error: what it printed. A bug in raea itself (a command that fails or hangs, a wrong result, help that says one thing while raea does
-  another), not in your own composition. Words only; paths, emails and keys are taken out before it's sent. Five a day
-  from one machine; the same bug again is counted on the first report.
-`;
+export const BUG_USAGE = `${say("cli.bug.usage")}\n${say("cli.bug.detail")}\n`;
 
 /** What an agent wrote, safe to send: a path (/Users/..., ~/...) as <path>, an email as <email>, a key or token as
  *  <secret>. The server (apps/site/api src/bugs.ts scrubAgent) does the same again. */

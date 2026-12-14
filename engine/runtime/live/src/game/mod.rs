@@ -1,7 +1,7 @@
 //! Exported games (sdk/react/docs/game-export.md): a game made into a program that plays on its own, outside the feed and the
 //! dev tree.
 //!
-//!   raea export-game EDIT.tsx -o OUT [--target mac-app|mac-cli] [--name NAME] [--icon PNG] [--keys SETS]
+//!   raea export-game EDIT.tsx -o OUT   (its flags: zoo/prompts/cli.md, cli.export_game.usage)
 //!
 //! bundles the game for live play's runtime ahead of time (bun runs here, never in the export), gathers every file the
 //! bundle names (media, staticFile paths, glTF models and what they name, generated sounds, the brand's CSS and its

@@ -4,8 +4,8 @@
 //! "box"), its skills are held there, and its MCP servers belong to the person's account (Settings → Integrations →
 //! Add a custom connector), a server's command running on that computer, not here. It has no hooks, no CLI and no ACP.
 //! What does reach this Mac is its Execution on this computer: the Bot runs a command here, through its local daemon.
-//! So raea stages its skill in a folder of its own, stamped and with a preface saying where raea runs, and gives the
-//! grokbot:// links that finish it in Grok Bot: the Execution setting, and a message to the Bot, filled in but not
+//! So raea stages its skill in a folder of its own, stamped and with a preface saying where raea runs, and gives two
+//! grokbot:// links that Grok Bot finishes it with: the Execution setting, and a message to the Bot, filled in but not
 //! sent, asking it to make the skill from the staged file ("Ask your Bot to create one", as Grok Bot itself says).
 use std::path::{Path, PathBuf};
 

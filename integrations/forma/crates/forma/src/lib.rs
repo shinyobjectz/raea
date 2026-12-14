@@ -23,7 +23,7 @@ const LINUX: [(&str, &str); 2] = [
 /// Bun; the tarball's sha512, pinned (npm's own integrity for it, in hex).
 const NPM_SHA512: &str = "2b8a8ca53352f553bfb8f8c31758cb964fc3db6aeee2c156d6fd09a6de59c7774b67c4f12d7484b6eab03b3ece5a967aedf2860648c17575cd0ca0b6065ca323";
 
-pub const USAGE: &str = "raea setup forma [--check] [--download]   (find forma or download it into ~/.raea/tools/forma: forma 0.4.5, a headless modeller for hard-surface parts (GPL-3.0-or-later, so raea runs it as its own program and never ships it), its static binary on Linux, else its npm package run by Node 18+ or Bun, each checked against its pinned hash)\n       raea forma SCRIPT.forma -o OUT.glb|.stl|.obj|.3mf|.step [--unit m|cm|mm|um|in|ft] [--render PREVIEW.png] [--draw BLUEPRINT.svg] [--size PX] [--no-strict]   (a forma script made into OUT, each named part its own node; a mesh that isn't watertight is refused with forma's reason unless --no-strict; the .glb is forma's as written: colours linear, as glTF reads them, and curves smoothed where faces meet under 35 degrees (the script's smooth(angle=) or flat() says otherwise); a forma other than the pinned one is named in the report; --render's preview draws the last part, raea render draws them all)\n       raea forma spec [--topic deform|curves|uv|remesh|scene] [--gbnf]   (forma's language reference, about 500 tokens: its primitives, operations and selectors)";
+pub const USAGE: &str = raea_prompts::cli::setup::FORMA.text;
 
 /// How forma is run: its own binary, or its npm package's CLI by a JavaScript runtime.
 #[derive(Debug, Clone, PartialEq)]
@@ -243,7 +243,7 @@ mod tests {
     }
 
     #[test]
-    fn a_forma_other_than_the_pinned_one_is_named() {
+    fn an_unpinned_forma_is_named() {
         assert_eq!(unpinned(&format!("forma {VERSION} (WASM)")), None);
         assert!(unpinned("forma 0.4.4 (WASM)").unwrap().contains("pale"));
         assert!(unpinned(&format!("forma {VERSION}1")).is_some());

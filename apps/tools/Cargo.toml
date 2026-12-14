@@ -7,6 +7,8 @@ publish = false
 description = "The `raea` verbs that run raea's model tools (sao, tokensynth, setup-audio, sounds, splat, song, gen and neural's MLX-DLSS) and the agent's hooks (`raea hook`)"
 
 [dependencies]
+# its usage, a key of the prompt registry (zoo/prompts/cli.md)
+raea-prompts = { path = "../../zoo/prompts/rs" }
 raea-core-ease = { path = "../../engine/core/ease" }
 dunce = "1"
 raea-io-assets = { path = "../../engine/io/assets" }

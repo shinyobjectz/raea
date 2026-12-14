@@ -7,6 +7,8 @@ publish = false
 description = "Index (docs/index.feature): every picture and a few frames of every video on a folder, a drive or Apple Photos embedded by SigLIP 2 on ONNX Runtime (the fast pass) and searched by words"
 
 [dependencies]
+# its usage, a key of the prompt registry (zoo/prompts/cli.md)
+raea-prompts = { path = "../../../zoo/prompts/rs" }
 anyhow = "1"
 dunce = "1"
 half = "2"

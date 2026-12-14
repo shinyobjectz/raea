@@ -7,6 +7,8 @@ publish = false
 description = "`raea export layers`: a composition as its layers (captions, graphics, footage, under, sound) and the timeline that places them, layers.json, which every editor's export is written from (integrations/layers/specs/layers.feature LA4)"
 
 [dependencies]
+# its usage, a key of the prompt registry (zoo/prompts/cli.md)
+raea-prompts = { path = "../../../../zoo/prompts/rs" }
 raea-core-ease = { path = "../../../../engine/core/ease" }
 # the command line's flags
 raea-core-args = { path = "../../../../engine/core/args" }

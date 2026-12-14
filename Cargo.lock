@@ -13548,6 +13548,7 @@ dependencies = [
  "raea-layers-export",
  "raea-light",
  "raea-playable",
+ "raea-prompts",
  "raea-render",
  "raea-runtime-bevy-plugins",
  "raea-runtime-bundle",
@@ -13582,6 +13583,7 @@ dependencies = [
  "raea-io-media",
  "raea-io-trace",
  "raea-io-workspace",
+ "raea-prompts",
  "raea-runtime-bundle",
  "raea-runtime-check",
  "raea-runtime-react",
@@ -13603,6 +13605,7 @@ dependencies = [
  "raea-forma",
  "raea-io-home",
  "raea-io-net",
+ "raea-prompts",
  "raea-runtime-bundle",
  "raea-runtime-calls",
  "raea-runtime-export",
@@ -13649,6 +13652,7 @@ dependencies = [
  "raea-core-facts",
  "raea-core-scene",
  "raea-core-shape",
+ "raea-prompts",
  "raea-zoo",
  "resvg",
  "serde_json",
@@ -13696,6 +13700,7 @@ dependencies = [
  "base64 0.22.1",
  "dunce",
  "raea-io-home",
+ "raea-prompts",
  "raea-runtime-bundle",
  "serde_json",
 ]
@@ -13715,6 +13720,7 @@ dependencies = [
  "raea-io-gen",
  "raea-io-home",
  "raea-io-net",
+ "raea-prompts",
  "raea-runtime-export",
  "serde_json",
 ]
@@ -13783,6 +13789,7 @@ dependencies = [
  "raea-io-home",
  "raea-io-media",
  "raea-layers-export",
+ "raea-prompts",
  "serde_json",
 ]
 
@@ -13805,6 +13812,7 @@ dependencies = [
  "raea-core-args",
  "raea-core-ease",
  "raea-io-home",
+ "raea-prompts",
  "raea-sys-mlx",
  "raea-zoo",
  "serde_json",
@@ -13819,6 +13827,7 @@ dependencies = [
  "parry3d",
  "raea-core-ease",
  "raea-io-assets",
+ "raea-prompts",
  "raea-runtime-native",
  "raea-sys-atlas",
  "raea-sys-bake",
@@ -13937,6 +13946,7 @@ version = "0.2.0"
 dependencies = [
  "raea-io-home",
  "raea-io-net",
+ "raea-prompts",
 ]
 
 [[package]]
@@ -14075,6 +14085,7 @@ dependencies = [
  "junction",
  "libc",
  "raea-io-home",
+ "raea-prompts",
  "reqwest",
  "serde",
  "serde_json",
@@ -14119,6 +14130,7 @@ dependencies = [
  "raea-core-ease",
  "raea-core-scene",
  "raea-io-media",
+ "raea-prompts",
  "serde",
  "serde_json",
 ]
@@ -14132,6 +14144,7 @@ dependencies = [
  "raea-core-facts",
  "raea-io-home",
  "raea-io-trace",
+ "raea-prompts",
  "serde_json",
 ]
 
@@ -14210,6 +14223,7 @@ dependencies = [
  "raea-core-fonts",
  "raea-io-assets",
  "raea-io-home",
+ "raea-prompts",
  "raea-runtime-bundle",
  "regex",
  "serde_json",
@@ -14458,6 +14472,7 @@ dependencies = [
  "raea-io-media",
  "raea-io-net",
  "raea-io-trace",
+ "raea-prompts",
  "raea-runtime-ecs",
  "raea-runtime-native",
  "raea-runtime-plugins",
@@ -14549,6 +14564,7 @@ dependencies = [
  "raea-io-media",
  "raea-io-net",
  "raea-io-trace",
+ "raea-prompts",
  "raea-render",
  "raea-runtime-export",
  "raea-runtime-page",
@@ -14662,6 +14678,7 @@ dependencies = [
  "raea-io-home",
  "raea-io-media",
  "raea-io-trace",
+ "raea-prompts",
  "raea-render",
  "raea-runtime-bevy-plugins",
  "raea-runtime-blitz",
@@ -14912,6 +14929,7 @@ name = "raea-sys-fixes"
 version = "0.2.0"
 dependencies = [
  "raea-io-home",
+ "raea-prompts",
  "rusqlite",
 ]
 
@@ -14991,6 +15009,7 @@ dependencies = [
  "ort",
  "raea-io-home",
  "raea-io-media",
+ "raea-prompts",
  "raea-zoo",
  "rayon",
  "rusqlite",
@@ -15245,6 +15264,7 @@ dependencies = [
  "raea-core-ease",
  "raea-io-home",
  "raea-io-trace",
+ "raea-prompts",
  "raea-zoo",
  "serde_json",
  "tokenizers",

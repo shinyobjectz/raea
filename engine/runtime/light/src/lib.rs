@@ -29,7 +29,7 @@ pub(crate) type R<T> = Result<T, String>;
 const TRACED: [&str; 1] = ["gi"];
 /// How many times a traced path's still is held for `steady`.
 const HELD: usize = 96;
-pub const USAGE: &str = "raea light check SCENES.json -o DIR [--scene NAME] [--paths raster,raster-real,gi] [--spp N] [--fresh] | raea light steady EDIT.tsx --frame N [--composition ID] [--frames 96] [--run M] [--max 1.5] -o DIR | raea light steady DIR [--max 1.5]   (steady: frame N held, and whether its light holds still)";
+pub const USAGE: &str = raea_prompts::cli::light::USAGE.text;
 
 /// The light paths a check compares: RAEA_LIGHT's (raster-real the realistic raster preset, raea-sys-post realistic.rs),
 /// and gi, the traced preset's light.

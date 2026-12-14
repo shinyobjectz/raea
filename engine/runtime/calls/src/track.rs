@@ -1,7 +1,6 @@
 //! Matchmove: a clip's camera solved, so 3D can stand in its world (sdk/raea/src/matchmove.tsx, raea_io_assets::Store::matchmove).
 //!
-//!   raea track CLIP.mp4 [--subject X,Y,W,H] [--from S] [--seconds N] [--height M] [--fov DEG] [--smooth F]
-//!                     [--dir EDIT_DIR] [-o OUT.json]
+//!   raea track CLIP.mp4   (its flags: zoo/prompts/cli.md, cli.track.usage)
 //!   native: matchmove.solve {src, from?, seconds?, subject?, height?, fov?, smooth?} -> the solve
 //!
 //! Both go through the same asset store a composition's render does (beside EDIT_DIR/edit.tsx, default the working
@@ -15,7 +14,7 @@ use raea_core_args::flag;
 
 type R<T> = Result<T, String>;
 
-pub const USAGE: &str = "raea track CLIP.mp4 [--subject X,Y,W,H] [--from S] [--seconds N] [--height M] [--fov DEG] [--smooth F] [--dir EDIT_DIR] [-o OUT.json]";
+pub const USAGE: &str = raea_prompts::cli::track::USAGE.text;
 const WITH_VALUE: [&str; 9] = ["--subject", "--from", "--seconds", "--height", "--fov", "--smooth", "--dir", "-o", "--o"];
 
 /// The CLI's clip and params (what Store::matchmove is asked), checked: (clip, params JSON).

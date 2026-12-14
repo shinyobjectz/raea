@@ -2,7 +2,7 @@
 //! frozen plan (`goal` on brief.ts, engine/core/facts/src/brief goal.rs). The loop itself, every rule at its moments, is TypeScript:
 //! `raea check` and `raea goal tasks` run sdk/check/src/run.ts (apps/cli verbs.rs goal_ts).
 //!
-//!   raea make blockout|refs|sheet refs|gen|pick-sheet|pick|prep|kit|framing|lenschart ...   (the steps, USAGE)
+//!   raea make blockout|refs|sheet refs|gen|pick-sheet|pick|prep|kit|framing|lenschart ...   (the steps: usage())
 
 pub mod floor;
 pub mod kit;
@@ -18,17 +18,14 @@ use raea_core_args::flag_str;
 use raea_core_facts::brief::goal::Goal;
 use serde_json::Value;
 
-pub const USAGE: &str = "raea make place FILE [--at S[,S...]] [--box WxH]   (the clearest places in a shot for a text box that size, in a 1080-wide frame)
-       raea make blockout [DIR] [--no-review]   (a scene's blockout stop: review/plan/floor-plan.png, a grey-box blockout from the entrance and its review sheets, comparison.png beside reference 0)
-       raea make refs [DIR] [--only ID,...] [--model M] [--dry]   (a kit: every object's reference from the style images, in the plan's style, then review/refs.png; --dry quotes it)
-       raea make sheet refs [DIR]   (review/refs.png again: the style images, then every reference)
-       raea make gen [DIR] [--only ID,...] [--tripo M] [--meshy M] [--dry]   (each reference to both generators, Tripo H3.1 and Meshy on fal: out/kit/gen/ID/)
-       raea make pick-sheet [DIR] [--only ID,...]   (review/picks.png: reference | Tripo | Tripo clay | Meshy | Meshy clay, fitted to size)
-       raea make pick ID tripo|meshy \"why\" [DIR]   (the pick and its reason, out/kit/picks.json)
-       raea make prep [DIR] [--only ID,...]   (each pick fitted to its real size, a quarter-triangle _lod1 beside it, .glb.json sidecars)
-       raea make kit [DIR] [--name KIT] [--to FOLDER]   (the kit as a component set: shared/components/KIT, lineup.tsx, cover.png, thumbs, kit.json)
-       raea make framing [DIR] [--only NAME,...] [--out DIR]   (a shot list: each shot's first, middle and last frame on framing.png, stamped)
-       raea make lenschart SHOT [DIR] [--out DIR]   (a shot's first frame at 18, 24, 35, 50, 85 and 135 mm on lens-SHOT.png)";
+/// `raea make place`'s line in raea help: sdk/check/src/run.ts runs it and says it too, so it moves with the check's
+/// wording; the steps' lines are the prompt registry's (zoo/prompts/cli.md, cli.make.steps).
+pub const PLACE_USAGE: &str = "raea make place FILE [--at S[,S...]] [--box WxH]   (the clearest places in a shot for a text box that size, in a 1080-wide frame)";
+
+/// The usage the steps refuse with: make place's line, then the steps'.
+fn usage() -> String {
+    format!("{PLACE_USAGE}\n       {}", raea_prompts::cli::make::STEPS.text)
+}
 
 /// The brief.ts the job is read from: DIR's own, else the nearest above it inside its raea project.
 pub fn brief_path(dir: &Path) -> Option<PathBuf> {
@@ -138,7 +135,7 @@ fn step(verb: &str, args: &[String]) -> Result<String, String> {
         _ => (0, 0),
     };
     if pos.len() < words {
-        return Err(USAGE.into());
+        return Err(usage());
     }
     let dir = pos.get(dir_at).map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."));
     let (brief, m) = job(&dir, flag_str(args, "--goal"))?;
@@ -165,14 +162,14 @@ fn step(verb: &str, args: &[String]) -> Result<String, String> {
         "kit" => kitout::land(&here, &m, flag_str(args, "--name"), flag_str(args, "--to")),
         "framing" => shots::framing(&here, &m, &only, &out_or(here.join("review"))),
         "lenschart" => shots::lenschart(&here, &m, &pos[0], &out_or(here.join("review"))),
-        _ => Err(USAGE.into()),
+        _ => Err(usage()),
     }
 }
 
 pub fn cli(args: &[String]) -> Result<String, String> {
     match args.get(1).map(String::as_str) {
         Some(v @ ("blockout" | "refs" | "sheet" | "gen" | "pick-sheet" | "pick" | "prep" | "kit" | "framing" | "lenschart")) => step(v, args),
-        _ => Err(USAGE.into()),
+        _ => Err(usage()),
     }
 }
 

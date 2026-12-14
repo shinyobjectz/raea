@@ -3,7 +3,7 @@
 //!
 //!   media probe|still|sheet|audio|loudness|motion|cuts|freezes|proxy|lod|trim|concat FILE ...   media work, native (media help)
 //!   ffmpeg ARGS | ffprobe ARGS        ffmpeg and ffprobe command lines read as the media verbs (no ffmpeg involved)
-//!   render PAGE.html -o OUT.mp4|OUT.png|DIR [--at F,F] [--alpha] [--codec apple|soft|av1|ffmpeg] [--kbps K | --quality Q]
+//!   render PAGE.html -o OUT (a video, a still or a folder) [--at F,F] [--alpha] [--codec apple|soft|av1|ffmpeg] [--kbps K | --quality Q]
 
 use std::path::PathBuf;
 

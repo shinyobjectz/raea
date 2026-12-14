@@ -20,7 +20,7 @@ pub fn register() {
         "blender.shot",
         "{ script?: string; file?: string; engine?: string; samples?: number; transparent?: boolean; args?: string[]; fps: number; width: number; height: number; frames: number }",
         GIVES,
-        "a layer drawn by Blender (<BlenderShot>): a raea/blender script's scene or a .blend's animation rendered frame for frame, made once and kept (0000.png on in dir)",
+        "a layer drawn by Blender (<BlenderShot>): the scene of a raea/blender script, or a .blend's animation, rendered frame for frame, made once and kept (0000.png on in dir)",
         |v| shot("blender", v),
     );
     raea_runtime_native::register(

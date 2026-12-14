@@ -21,7 +21,7 @@ use raea_core_args::flag;
 
 pub type R<T> = Result<T, String>;
 
-pub const USAGE: &str = "raea export capcut EDIT.tsx [--composition ID] [-o DIR] [--name NAME] [--alpha-codec prores|hevc|rle|png] [--no-register]   (the composition as a CapCut draft ready in its timeline: its footage and sounds as clips of their own files at their trims and gains, everything raea draws as transparent overlay clips above them; the captions on a track of their own above it; into CapCut's projects, entered in its project list while CapCut is closed, or a draft folder in DIR; the reference render copied into the draft's folder, and it and the layers kept in out/capcut/NAME)";
+pub const USAGE: &str = raea_prompts::cli::EXPORT.text;
 
 /// `export capcut ...` (or what export takes), and `render ... -o OUT.mov --alpha` through `render`, the CLI's own;
 /// None for anything else.
@@ -29,7 +29,7 @@ pub fn cli(args: &[String], render: impl Fn(&[String]) -> R<String>) -> Option<R
     match args.first().map(String::as_str) {
         Some("export") => Some(match args.get(1).map(String::as_str) {
             Some("capcut") => export(&args[2..]),
-            other => Err(format!("raea export takes where to export to{}: capcut, layers or xml\nusage: {USAGE}\n       {}\n       {}", other.map_or(String::new(), |o| format!(", not {o:?}")), raea_layers_export::USAGE, raea_layers_export::USAGE_XML)),
+            other => Err(format!("raea export takes where to export to{}: capcut, layers or xml\nusage: {USAGE}", other.map_or(String::new(), |o| format!(", not {o:?}")))),
         }),
         Some("render") => movie(args, render),
         _ => None,

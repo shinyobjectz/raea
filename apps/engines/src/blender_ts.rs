@@ -1,4 +1,4 @@
-//! `raea blender run SCRIPT.ts [FILE.blend] [ARGS...]`: a headless Blender with raea's bridge (FILE.blend opened, ARGS
+//! `raea blender run SCRIPT.ts` (its usage: zoo/prompts/cli.md, cli.setup.blender): a headless Blender with raea's bridge (FILE.blend opened, ARGS
 //! its sys.argv after --), the script on raea's engine with each batch posted to it (blender.post), Blender quit after.
 
 use std::path::{Path, PathBuf};

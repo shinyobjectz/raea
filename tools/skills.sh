@@ -23,7 +23,7 @@
 #                           check warns on each one untaught
 #   tools/skills.sh stale   every section with sources, by how many commits to them it has missed since it last changed
 #
-# Sources: cli.md from `raea help --markdown` (apps/cli/src/usage.rs); feed.md from FEED_TOOLS (apps/app
+# Sources: cli.md from `raea help --markdown` (apps/cli/src/usage.rs; the help's lines are zoo/prompts/cli.md's keys); feed.md from FEED_TOOLS (apps/app
 # src/acp/protocol.ts; its words are zoo/prompts/tool.feed.md's), with each tool's access tag; files.md from a workspace
 # and project raea makes in a scratch folder, and the ~/.raea paths apps/cli and the feed's host name; sdk.md from the
 # exports of each sdk/raea/src entry.
@@ -47,7 +47,8 @@ raea_bin() {
 }
 
 gen_cli() {
-  # raea writes it from its own help (apps/cli/src/usage.rs help_markdown); its unit test holds the committed file to it
+  # raea writes it from its own help (apps/cli/src/usage.rs help_markdown), whose lines are the prompt registry's
+  # (zoo/prompts/cli.md); its unit test holds the committed file to it
   "$R" help --markdown
 }
 

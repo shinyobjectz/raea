@@ -37,9 +37,9 @@ pub(crate) fn register() {
     }
 }
 
-pub const USAGE: &str = "raea make physics bake REQUEST.json [-o OUT.json] | physics goo SPEC.json | physics part SRC.glb NODE...";
+pub const USAGE: &str = raea_prompts::cli::make::physics::USAGE.text;
 
-/// `raea make physics bake REQUEST.json [-o OUT.json] [--dir EDIT_DIR]`, `raea make physics goo SPEC.json`
+/// `raea make physics bake REQUEST.json`, `raea make physics goo SPEC.json` (USAGE)
 pub fn cli(args: &[String]) -> R<String> {
     let usage = USAGE;
     let verb = args.get(1).map(String::as_str).ok_or(usage)?;

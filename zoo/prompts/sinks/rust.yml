@@ -32,7 +32,9 @@ rule:
 id: rust-usage-const
 language: rust
 severity: info
-message: a verb's usage or about text, read by agents in raea help
+message: a verb's usage or about text, read by agents in raea help, written inline (a const that names a key is not)
 rule:
   kind: const_item
-  has: { field: name, regex: '^(USAGE|ABOUT|[A-Z_]+_USAGE)$' }
+  all:
+    - has: { field: name, regex: '^(USAGE|ABOUT|[A-Z_]+_USAGE|[A-Z_]+_ABOUT|USAGE_[A-Z_]+)$' }
+    - has: { field: value, kind: string_literal }

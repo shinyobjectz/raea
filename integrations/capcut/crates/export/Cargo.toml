@@ -7,6 +7,8 @@ publish = false
 description = "`raea export capcut`: a composition as a CapCut draft ready in its timeline (the draft: CapCut's tracks, segments and materials, the project folder, the store's version markers and its project list), written from its layers (raea-layers-export: footage and sounds as clips of their files, the graphics, captions and what is under the footage as movies; integrations/capcut/specs/capcut.feature, integrations/layers/specs/layers.feature LA4b)"
 
 [dependencies]
+# its usage, a key of the prompt registry (zoo/prompts/cli.md)
+raea-prompts = { path = "../../../../zoo/prompts/rs" }
 raea-core-ease = { path = "../../../../engine/core/ease" }
 dunce = "1"
 # the command line's flags

@@ -1,6 +1,5 @@
-//! `raea make motion "LINE" [--keys KEYS.json] ...`: body motion made on this machine by Kimodo (kimodo/): a SOMA clip
-//! from a line of words and, with --keys, Kimodo constraints (full-body keyframes, hand or foot targets, a root path,
-//! in Kimodo's own constraints format). The clip is the file sdk/raea/tools/library.ts kimodo reads, the same one the
+//! `raea make motion "LINE"` (its usage and note: zoo/prompts/cli.md, cli.make.motion): body motion made on this
+//! machine by Kimodo (kimodo/), a SOMA clip from words, held to Kimodo constraints when --keys gives them. The clip is the file sdk/raea/tools/library.ts kimodo reads, the same one the
 //! cloud runner wrote.
 //!
 //! Which backend makes it is the machine's: MLX on a Mac (Apple silicon), PyTorch elsewhere (Linux, Windows), in the
@@ -18,11 +17,11 @@ use raea_core_args::flag;
 
 type R<T> = Result<T, String>;
 
-pub const USAGE: &str = "raea make motion \"LINE\" [--keys KEYS.json] [--seconds 5 | --frames N] [--seed 1] [--seeds 1] [--steps 100] [-o CLIP.json]";
-pub const ABOUT: &str = "body motion made on this machine by Kimodo (NVIDIA): a SOMA clip from a line of words and, with --keys, Kimodo constraints (full-body keyframes, hand or foot targets, a root path, in Kimodo's own constraints format), as the clip sdk/raea/tools/library.ts kimodo reads. On a Mac it runs on MLX (Apple silicon's GPU): the first use fetches the motion model (1.1 GB) into raea's models folder, and the first new line its text encoder (8.8 GB: Llama 3 8B in 8 bits with LLM2Vec's adapters). On Linux and Windows it runs upstream Kimodo on PyTorch, set up once by raea setup motion: on an NVIDIA GPU with CUDA (the text encoder, 16 GB in bf16, on the CPU unless the card has 18 GB or more), else on the CPU alone; reading a new line on the CPU takes about 18 GB of memory. A line's words are read once and kept. --seeds N makes N takes (seeds SEED to SEED+N-1) and keeps the one with the fewest faults: a foot sliding while planted, the shoulders shrugging, the hips sinking, a hand or forearm into the torso or head (a skeletal check; each take's score is printed and the kept one's written into the clip). Licences: Kimodo's weights NVIDIA's Open Model License, Meta Llama 3 the Meta Llama 3 Community License, LLM2Vec's adapters MIT, Kimodo's code Apache-2.0";
+pub const USAGE: &str = raea_prompts::cli::make::motion::USAGE.text;
+pub const ABOUT: &str = raea_prompts::cli::make::motion::ABOUT.text;
 
-pub const SETUP_USAGE: &str = "raea setup motion [--check]";
-pub const SETUP_ABOUT: &str = "what raea make motion runs on, made where missing (--check only says): on a Mac the MLX models in raea's models folder (the motion model 1.1 GB, the text encoder 8.8 GB); on Linux and Windows, in raea's models folder's kimodo-torch, a Python 3.11 environment made by uv (which it needs on PATH: https://docs.astral.sh/uv) with PyTorch (its CUDA build where there is an NVIDIA driver, about 8 GB, else CPU only, about 2 GB) and upstream Kimodo (nv-tlabs/kimodo at e1c219c, Apache-2.0), then the weights: Kimodo-SOMA-RP-v1 (1.1 GB, NVIDIA Open Model License), LLM2Vec's two adapters (0.3 GB, MIT) and Meta Llama 3 8B Instruct in bf16 (16 GB, Meta Llama 3 Community License, from NousResearch's ungated copy, checked file by file against Meta's SHA-256); about 26 GB in all. It says what this machine has and where each network runs: the denoiser on CUDA when there is an NVIDIA GPU, else the CPU; the text encoder beside it on a GPU of 18 GB or more, else the CPU";
+pub const SETUP_USAGE: &str = raea_prompts::cli::setup::motion::USAGE.text;
+pub const SETUP_ABOUT: &str = raea_prompts::cli::setup::motion::ABOUT.text;
 
 fn number(args: &[String], name: &str, default: f64) -> R<f64> {
     match flag(args, name) {
@@ -256,7 +255,7 @@ fn setup_here(check: bool) -> R<String> {
     let now = crate::kimodo::installed();
     let mut lines = vec!["  backend      MLX, on this Mac's GPU (kimodo/, no Python)".to_string()];
     for ((name, dir, had), (_, _, has)) in was.iter().zip(&now) {
-        let what = if *name == "kimodo" { "the motion model: Kimodo-SOMA-RP-v1, 1.1 GB, NVIDIA Open Model License" } else { "the text encoder: Llama 3 8B Instruct in 8 bits (Meta Llama 3 Community License) with LLM2Vec's adapters (MIT), 8.8 GB" };
+        let what = if *name == "kimodo" { "the motion model Kimodo-SOMA-RP-v1 (NVIDIA Open Model License), 1.1 GB" } else { "the text encoder: Llama 3 8B Instruct in 8 bits (Meta Llama 3 Community License) with LLM2Vec's adapters (MIT), 8.8 GB" };
         let state = match (had, has) {
             (true, _) => "installed",
             (false, true) => "installed now",

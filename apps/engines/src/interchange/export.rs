@@ -1,4 +1,4 @@
-//! `raea scene export EDIT.tsx -o DIR [--composition ID] [--frame N | --at A-B]` (integrations/blender/specs/blender.feature BL37): the
+//! `raea scene export EDIT.tsx -o DIR` (its usage: zoo/prompts/cli.md, cli.scene.export; integrations/blender/specs/blender.feature BL37): the
 //! composition's 3D at a frame, or on every frame of a span, as DIR/scene.json, with each mesh that isn't a primitive in
 //! DIR/meshes/ and each model's file in DIR/models/. Every part is placed in the world (y up, metres; a quaternion
 //! x y z w), so Blender (integrations/blender/sdk/src/scene.ts) and Godot (godot.rs) each build it with their own parts.
@@ -12,7 +12,7 @@ use serde_json::{Value, json};
 
 use super::R;
 
-pub const USAGE: &str = "raea scene export EDIT.tsx -o DIR [--composition ID] [--frame N | --at A-B]";
+pub const USAGE: &str = raea_prompts::cli::scene::EXPORT.text;
 
 /// The frames asked for: --frame N, every frame of --at A-B, else 0.
 fn frames_of(args: &[String]) -> R<Vec<i64>> {

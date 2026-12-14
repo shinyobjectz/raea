@@ -2,10 +2,9 @@
 Apache-2.0) in the Python environment `raea setup motion` makes in raea's models folder (kimodo-torch), run by raea
 (integrations/character/crates/motion/src/kimodo/torch.rs), which keeps this file in its binary and writes it beside the environment before each use.
 
-    python -I run.py fetch DIR             the weights into DIR, each repository at a fixed revision: Kimodo-SOMA-RP-v1
-                                           (NVIDIA Open Model License), LLM2Vec's two adapters (MIT) and Meta Llama 3 8B
-                                           Instruct in bf16 (Meta Llama 3 Community License) from NousResearch's ungated
-                                           copy, whose four weight files are checked by SHA-256 against Meta's own
+    python -I run.py fetch DIR             the weights into DIR, each repository at a fixed revision (FILES below:
+                                           the motion model, LLM2Vec's adapters and the Llama it runs on, from
+                                           NousResearch's ungated copy, its four weight files checked by SHA-256)
     python -I run.py probe DIR             what this machine has and where each network would run, as one JSON line
     python -I run.py make DIR ASK.json OUT one clip: ASK is {line, frames, seed, steps, keys (a constraints file or null),
                                            cfg}; OUT gets the denoised features (frames x 369 float32, normalised, as
@@ -13,8 +12,8 @@ Apache-2.0) in the Python environment `raea setup motion` makes in raea's models
                                            path writes; stdout's last line is JSON about the run
 
 The networks are upstream's own, called as its generate script calls them (post_processing=False, as on MLX). Where
-they run: the denoiser on CUDA when there is an NVIDIA GPU, else on the CPU; LLM2Vec (16 GB in bf16) beside it on a GPU
-of 18 GB or more, else on the CPU. RAEA_MOTION_DEVICE=cpu|cuda and RAEA_MOTION_TEXT_DEVICE=cpu|cuda say otherwise. A
+they run: with an NVIDIA GPU, the denoiser on CUDA (else the CPU), and LLM2Vec (16 GB in bf16) there too when the GPU
+holds 18 GB or more (else the CPU). RAEA_MOTION_DEVICE=cpu|cuda and RAEA_MOTION_TEXT_DEVICE=cpu|cuda say otherwise. A
 line's 4096 numbers are kept in DIR/lines once read, so the encoder loads once a line, as on MLX.
 """
 import hashlib

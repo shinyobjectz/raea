@@ -101,8 +101,8 @@ export const punchIn = (i: number) => {
 `;
 }
 
-/** The AGENTS.md `raea init` writes (zoo/prompts/init.md): a footage edit's, or with --code a piece made from code with
- *  nothing to cut; its render line the local raea's, or with --farm raea cloud's render tool on the GPU farm. */
+/** The AGENTS.md `raea init` writes (zoo/prompts/init.md): a footage edit's, or with --code one for a piece of code
+ *  alone; its render line the local raea's, or with --farm the render tool of raea cloud's farm. */
 export function notes(o: { code?: boolean; farm?: boolean } = {}): string {
   const checked = say("init.agents_md.checked");
   const render = o.farm ? say("init.agents_md.render_farm", { checked }) : say("init.agents_md.render_local", { checked });

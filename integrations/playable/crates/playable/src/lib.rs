@@ -7,14 +7,14 @@
 mod fonts;
 mod lint;
 mod pages;
+pub use pages::NETWORKS;
 mod sound;
 
 use std::path::{Path, PathBuf};
 
 type R<T> = Result<T, String>;
 
-pub const USAGE: &str = "raea playable GAME.tsx -o DIR [--name NAME] [--networks LIST] [--ios URL] [--android URL] [--title TEXT] [--cta TEXT] [--orientation portrait|landscape|both]";
-pub const ABOUT: &str = "a game as a playable ad: one page or ZIP per network (applovin, unity, google, meta, moloco, mintegral, tiktok, liftoff, preview), each under its 5 MB cap, from the TSX that renders as the video ad";
+pub const USAGE: &str = raea_prompts::cli::playable::USAGE.text;
 
 /// A path as an import specifier (no Windows verbatim prefix, which Rolldown can't open): raea-bundle's own
 pub(crate) use raea_runtime_bundle::spec;

@@ -95,7 +95,7 @@ pub fn cli(args: &[String]) -> R<String> {
         Some("add") if !words.is_empty() => add(&root, &words, dev)?,
         Some("remove") if !words.is_empty() => remove(&root, &words)?,
         Some("install") => install(&root, offline)?,
-        _ => return Err("add PKG[@RANGE]... [--dev] | remove NAME... | install [--offline]  [--in DIR]".into()),
+        _ => return Err(format!("usage: {}", raea_prompts::cli::add::USAGE.text)),
     };
     Ok(report.summary())
 }

@@ -2,7 +2,7 @@
 //! sends from the raea app (an edit comment with its pin, or a note on an item) or says in a session to a file,
 //! notes/<round>/<id>.ts, with their words verbatim and no asks. The agent restates each as its asks before anything
 //! in the work changes, each with a check, or a clip for the person to sign. raea check's notes source (`raea check
-//! --only notes`, source.rs) runs each ask's check on the work as it stands, which must fail first, and
+//! --only notes`, source.rs) runs every ask's check, which must fail at first, on the work now, and
 //! `raea notes ls` says where each note and ask stands and what its restatement still owes. `raea notes post` shows the asks and where they stand on the person's comments in the
 //! app, and their corrections and signs come back with the next take. In a project's world each note is an entity
 //! with a Note.
@@ -20,7 +20,10 @@ pub use source::{SOURCE_USAGE, source};
 pub mod state;
 mod take;
 
-pub const USAGE: &str = "raea notes take [PROJECT] [--inbox NAME] [--said WORDS]... | raea notes ls [PROJECT] [--json] | raea notes post [PROJECT]   (a person's notes as files the work is held to: take writes each note sent from the raea app or said in a session to notes/ROUND/ID.ts, the words verbatim, to be restated as asks before anything changes, and writes in each correction and sign the person sent back; `raea check --only notes` runs each ask's check on the work as it stands, which must fail before the work changes (a check that passes first is refused), and cuts each clip the person is to sign from the newest render; ls says where each note and ask stands (to restate, to check, failing, to sign, passing, signed) and what its restatement still owes; post shows each note's asks and where they stand on its comment in the raea app, and each clip to sign)";
+/// `raea notes`'s usage (zoo/prompts/cli.md), naming where a note can stand.
+fn usage() -> String {
+    raea_prompts::cli::notes(&state::Standing::words()).into()
+}
 
 /// Evaluates a .ts file's default export to its JSON (the CLI's spec host).
 pub type Eval = fn(&Path) -> Result<String, String>;
@@ -52,7 +55,7 @@ pub fn cli(args: &[String], eval: Eval) -> i32 {
 
 fn go(args: &[String], eval: Eval) -> R<(String, i32)> {
     let Some(verb) = args.first().map(String::as_str).filter(|v| !matches!(*v, "--help" | "-h" | "help")) else {
-        return Ok((USAGE.into(), 0));
+        return Ok((usage(), 0));
     };
     let rest = &args[1..];
     let mut target = None;
@@ -60,21 +63,21 @@ fn go(args: &[String], eval: Eval) -> R<(String, i32)> {
     while let Some(a) = it.next() {
         match FLAGS.iter().find(|(f, _)| f == a) {
             Some((_, true)) => {
-                it.next().ok_or_else(|| format!("{a} takes a value\n{USAGE}"))?;
+                it.next().ok_or_else(|| format!("{a} takes a value\n{}", usage()))?;
             }
             Some(_) => {}
-            None if a.starts_with("--") => return Err(format!("no flag {a}\n{USAGE}")),
+            None if a.starts_with("--") => return Err(format!("no flag {a}\n{}", usage())),
             None if target.is_none() => target = Some(a.as_str()),
-            None => return Err(format!("one project at a time ({a} is a second)\n{USAGE}")),
+            None => return Err(format!("one project at a time ({a} is a second)\n{}", usage())),
         }
     }
     let target = target.unwrap_or(".");
-    let project = record::up(Path::new(target), ".raea/project").ok_or_else(|| format!("{target} isn't in a raea project (no .raea/project at or above it)\n{USAGE}"))?;
+    let project = record::up(Path::new(target), ".raea/project").ok_or_else(|| format!("{target} isn't in a raea project (no .raea/project at or above it)\n{}", usage()))?;
     match verb {
         "take" => take::take(&project, rest).map(|s| (s, 0)),
         "ls" => Ok(ls(&project, rest.iter().any(|a| a == "--json"), eval)),
         "post" => Ok(post::post(&project, eval, post::run_raea)),
-        v => Err(format!("no verb {v}\n{USAGE}")),
+        v => Err(format!("no verb {v}\n{}", usage())),
     }
 }
 

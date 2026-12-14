@@ -1,13 +1,9 @@
 //! A kit's steps (docs/goal.feature MK10-MK12, from AnyKit): every object's reference made in one style from the
-//! style images, checked on one sheet before any 3D; each reference to both generators (Tripo H3.1 and Meshy, on fal)
-//! and the pick made on clay renders (kitout.rs draws the pick sheets); the pick fitted to its real size with a
+//! style images, checked on one sheet before any 3D; every reference sent to Tripo H3.1 and to Meshy (on fal), and
+//! the pick made on clay renders (kitout.rs draws the pick sheets); the pick fitted to its real size with a
 //! quarter-triangle LOD beside it, each with a sidecar saying how it was made.
 //!
-//!   raea make refs [DIR] [--only ID,...] [--model M] [--dry]
-//!   raea make sheet refs [DIR]
-//!   raea make gen [DIR] [--only ID,...] [--tripo M] [--meshy M] [--dry]
-//!   raea make pick ID GENERATOR "why"
-//!   raea make prep [DIR] [--only ID,...]
+//!   raea make refs | sheet refs | gen | pick | prep   (their usage: zoo/prompts/cli.md, cli.make.steps)
 
 use std::path::{Path, PathBuf};
 

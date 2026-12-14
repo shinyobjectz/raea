@@ -7,6 +7,8 @@ publish = false
 description = "How raea takes direction: a person's notes (`raea notes`), raea check's world and notes sources, a composition's frames as worlds of facts its checks run over (`raea check EDIT.tsx --world` prints them)"
 
 [dependencies]
+# raea notes's usage, a key of the prompt registry (zoo/prompts/cli.md)
+raea-prompts = { path = "../../zoo/prompts/rs" }
 # the command line's flags
 raea-core-args = { path = "../../engine/core/args" }
 dunce = "1"

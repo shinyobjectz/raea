@@ -87,8 +87,8 @@ pub fn taste_file(dir: &Path, name: &str) -> Option<(PathBuf, String)> {
 /// brief, script, taste or parts in it; anything else is checked as Taste, the files in
 /// ~/.raea/taste being named for their kind).
 pub fn spec_cli(args: &[String]) -> R<String> {
-    const USAGE: &str = "usage: raea spec FILE.ts [--as brief|script|taste|parts]";
-    let file = args.iter().enumerate().find(|(i, a)| !a.starts_with("--") && (*i == 0 || args[i - 1] != "--as")).map(|(_, a)| PathBuf::from(a)).ok_or(USAGE)?;
+    let usage = || format!("usage: {}", raea_prompts::cli::spec::USAGE.text);
+    let file = args.iter().enumerate().find(|(i, a)| !a.starts_with("--") && (*i == 0 || args[i - 1] != "--as")).map(|(_, a)| PathBuf::from(a)).ok_or_else(usage)?;
     let kind = raea_core_args::flag(args, "--as").unwrap_or_else(|| {
         let base = file.file_name().map(|n| n.to_string_lossy().to_lowercase()).unwrap_or_default();
         ["brief", "script", "parts"].iter().find(|k| base.contains(*k)).map(|k| k.to_string()).unwrap_or_else(|| "taste".into())
@@ -100,7 +100,7 @@ pub fn spec_cli(args: &[String]) -> R<String> {
         "script" => serde_json::to_value(schema::read::<schema::Script>(&name, &json)?),
         "taste" => serde_json::to_value(schema::read::<schema::Taste>(&name, &json)?),
         "parts" => serde_json::to_value(schema::read::<schema::Parts>(&name, &json)?),
-        k => return Err(format!("raea spec can't check a {k:?}: brief, script, taste or parts\n{USAGE}")),
+        k => return Err(format!("raea spec can't check a {k:?}: brief, script, taste or parts\n{}", usage())),
     }
     .map_err(|e| e.to_string())?;
     Ok(value.to_string())

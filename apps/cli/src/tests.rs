@@ -13,7 +13,7 @@ fn shell_runs() {
 #[test]
 fn help_lists_every_verb() {
     // the verbs run() dispatches (`Some("v") => return`, `== Some("v")`, `matches!(.., Some("a" | "b"))`, SHELL),
-    // each with a line in `raea help`; a verb's flags come from its own USAGE, so a line can't drift from it
+    // each with a line in `raea help` (its lines and each verb's own usage are the same keys of zoo/prompts/cli.md)
     let help = run(&["help".to_string()]).unwrap();
     let src = include_str!("cli.rs");
     let body = &src[src.find("\npub fn run(").unwrap()..];
@@ -33,9 +33,6 @@ fn help_lists_every_verb() {
     let listed = |v: &str| ["raea ", "raea make ", "raea goal "].iter().any(|r| [format!("{r}{v} "), format!("{r}{v}\n")].iter().any(|l| help.contains(l.as_str()))) || help.contains(&format!("| {v} "));
     let missing: Vec<_> = verbs.iter().filter(|v| !listed(v) && !unlisted.contains(&v.as_str())).collect();
     assert!(missing.is_empty(), "not in raea help: {missing:?}");
-    for usage in [raea_app_direction::notes::USAGE, raea_runtime_live::game::USAGE, raea_playable::USAGE, raea_sys_speech::voice::USAGE, motion::physics::USAGE, raea_character_wear::USAGE, tools::splat::USAGE, tools::sound::SAO_USAGE, tools::sound::TOKENSYNTH_USAGE, tools::song::USAGE, motion::track::USAGE, raea_app_make::solid::USAGE, raea_app_make::USAGE, raea_app_engines::blender::USAGE, raea_app_engines::forma::USAGE, raea_app_lightbake::USAGE] {
-        assert!(help.contains(usage), "{usage}");
-    }
 }
 
 #[test]

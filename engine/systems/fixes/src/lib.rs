@@ -20,8 +20,8 @@ use std::path::PathBuf;
 #[cfg(test)]
 mod tests;
 
-pub const USAGE: &str = "raea fix SYMPTOM... [--domain DOMAIN] [--limit N] [--sources] [--notice]";
-pub const ABOUT: &str = "a problem looked up before you guess: what you see or the error text, \"quoted\" for an exact phrase; raea's own fixes first, then community skills' and docs'";
+pub const USAGE: &str = raea_prompts::cli::fix::USAGE.text;
+pub const ABOUT: &str = raea_prompts::cli::fix::ABOUT.text;
 
 const STOP: &[&str] = &[
     "a", "an", "the", "and", "or", "of", "to", "in", "on", "for", "with", "by", "is", "are", "be", "it", "its", "this", "that", "my", "i", "me", "we",
@@ -269,7 +269,7 @@ pub fn render(hits: &[Hit], sources: bool) -> String {
     out
 }
 
-/// `raea fix SYMPTOM... [--domain DOMAIN] [--limit N] [--sources] [--notice]`
+/// `raea fix SYMPTOM...` (USAGE)
 pub fn cli(args: &[String]) -> Result<String, String> {
     let (mut words, mut domain, mut limit, mut sources, mut notice) = (Vec::new(), None::<String>, 6usize, false, false);
     let mut it = args.iter();

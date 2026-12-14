@@ -284,8 +284,8 @@ PARTS = sorted(set(TRUNK.values()) | {v[0] for v in LIMB.values()} | {"hand", "h
 
 
 def part_of(name):
-    """a joint's part (hips, waist, torso, chest, neck, head, upperArm, foreArm, hand, thigh, shin, foot, toes) and,
-    for a limb, the joint it starts at and the one it ends at"""
+    """a joint's part (one of the thirteen a garment covers, from hips to toes) and, for a limb, the joint it starts at
+    and the one it ends at"""
     side = "Left" if name.startswith("Left") else "Right" if name.startswith("Right") else ""
     j = name[len(side):]
     if "Twist" in j:  # a twist joint is its limb's

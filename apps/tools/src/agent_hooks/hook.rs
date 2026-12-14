@@ -1,7 +1,7 @@
 //! `raea hook [AGENT]` (docs/agents.feature A5d, A5e): one runner for every agent harness's
 //! tool hooks, whichever harness runs the agent (Claude Code, Codex, Gemini CLI, Kimi Code; `raea skills install
-//! --agent A` adds them, and they hold inside the raea app too, which leaves each agent its own shell). Before a shell
-//! command: media opened in the Mac's viewer or a browser is stopped once while the raea app is installed, the reason
+//! --agent A` adds them, and they hold inside the raea app too, which leaves each agent its own shell). As a shell
+//! command starts: with the raea app installed, media it opens in the Mac's viewer or a browser is stopped once, the reason
 //! naming `raea show`; the same command tried again goes through, so an agent that means it says so twice. After a
 //! file is saved: nothing (docs/check.feature: a render checks its own output at its end). As a turn ends: `raea check
 //! --at done` on the brief's goals (make.rs), which reads each deliverable's kept check. After any tool, and as

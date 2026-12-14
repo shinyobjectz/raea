@@ -321,7 +321,7 @@ function frame(a: { take: string; at?: number }): string {
   return lines.join("\n");
 }
 
-/** `raea bug`'s report (bug.ts) to raea's server, with raea's version and the OS added; RAEA_API names the server
+/** `raea bug`'s report (bug.ts) sent to raea's server, raea's version and the OS added; RAEA_API names the server
  *  (https://raea.io, where raea's server takes reports). No account: the server takes a report from anyone. */
 function bug(a: { report: Record<string, unknown>; dry?: boolean }) {
   const version = (spawnSync(raea, ["--version"], { encoding: "utf8" }).stdout ?? "").trim().split(/\s+/).pop() || undefined;

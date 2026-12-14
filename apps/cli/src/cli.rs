@@ -1,4 +1,5 @@
 use super::*;
+use raea_prompts::Prompt;
 
 /// The sandbox's WASI tools (RAEA_SANDBOX_TOOLS, else raea/sandbox/modules) as wsx.* calls, in the current folder.
 pub fn register_sandbox() {
@@ -130,6 +131,92 @@ pub fn run_script(args: &[String]) -> R<i32> {
     Ok(code)
 }
 
+/// The media verbs and gen's kinds as the help lists them: names, which raea-app-media's and raea-io-gen's own usage
+/// list too, so they fill the keys' {{verbs}} and {{kinds}} rather than being their words.
+const MEDIA_VERBS: &str = "probe|still|sheet|audio|loudness|motion|cuts|freezes|proxy|share|lod|trim|concat";
+const GEN_KINDS: &str = "image|video|music|sfx|speech|mesh|text";
+
+/// `raea show`'s and `raea make clothes`'s lines in the help: still here, as their verbs' own usage (show.ts, clothes.ts)
+/// says the same forms another way; the two move to zoo/prompts/cli.md together, as one copy.
+const SHOW_USAGE: &str = "raea show FILE... [--title T] [--ask LINE] [--project P] [--replaces ITEM] [--as NAME] [--role ROLE] [--inbox NAME] [--open] [--playable] [--label LABEL] [--detail PARAGRAPH] [--labels FILE.json] [--despite CHECK WHY] | raea show --choose LABEL FILE... --choose LABEL FILE... [--recommend N] | raea show --question Q --choice A --choice B [STILL...] | raea show [--title T] --question Q [--preview FILE] --choice A [--preview FILE] --choice B ... [--question Q2] ... | raea show --on ITEM [--working ID] [--ask TEXT] [--status S] [--states S1,S2] [--sign N --clip FILE --render HASH] [--done ID] [--note LINE] [--sub NAME]   (shown in the raea app as an item the person can use and answer, posted quietly with a notice, the window left where they are unless --open: stills (several, a storyboard), a video, a sound, a NAME.script.ts or .md, a .tsx (an interactive artifact; a project's composition opens in its editor), a playable ad's NAME-preview.html (played in a phone, sandboxed; --playable exports a game's .tsx with raea playable and shows that), or questions, all of them one item; --choose LABEL FILE... once per option (2 to 6) for the person to pick one, --recommend N the one you would (nothing is picked for them), their pick back as {\"kind\":\"answer\",\"choice\":LABEL}; --label \"PLACE TAG\" a label beside the picture, never on it, that points at PLACE (x0,y0,x1,y1 or x,y in its 0-1, then #N the Nth file, @T or @T-TO a film's seconds, or part=KEY a scene's part; the tag the rest), --detail the paragraph of the --label before it, --labels a JSON list of them as feed_post takes them, and a sheet raea media sheet made comes labelled; each question and choice with a --preview to play or read while answering (a still, a video, a sound, a script or .md; after a --choice that choice's, else the question's); what they send comes to ~/.raea/inbox/INBOX.jsonl; their edit comments are tasks: --working ID as you start one (each --ask with it one ask you read it as, for the person to correct; --status and --states where the note and each ask stand: to restate, to check, failing, to sign, passing, signed; --sign N --clip FILE --render HASH a clip under ask N for them to sign; a note closes when they retire it, never with --done), --done ID when it's settled, or with the version that settles it, FILE --replaces ITEM --done ID; never open media in Preview while the app is installed)";
+const CLOTHES_USAGE: &str = "raea make clothes [make NAME [\"WHAT IT IS\"] [--plain] [--set PATH=VALUE,...] [--colour #RRGGBB] | settings | cover NAME --parts PART[:SHARE],... --colour #RRGGBB [--stand MM] [--over UNDER] [--hard [--sole MM] [--sole-colour #RRGGBB] [--panels #RRGGBB,...]] | wear OUT_DIR GARMENT... [--body DIR] [--head HEAD_DIR]]   (clothes for SOMA's body from words: make sews a garment: a sewing pattern (GarmentCode, MIT) from the words, or the plain base with --plain, its settings changed by --set PATH=VALUE (settings lists them and what each may be), cut to SOMA's measurements, draped by raea's own cloth and baked, as assets/clothes/NAME.json and its .glb, in --colour or the palette's next; the first make sets up GarmentCode and its Python in raea's models folder; cover makes one by procedure in the same file, no picture: the skin of the parts named (hips, waist, torso, chest, neck, head, upperArm, foreArm, hand, thigh, shin, foot, toes; a limb's SHARE is how far along it from its top), in one colour, MM off the skin (6 unless said), --over a garment already made as the one under it; wear puts garments on a body, innermost first (each GARMENT a name or its .json): OUT_DIR/NAME.glb each, with OUT_DIR/body.glb the body without the skin wholly under cloth; --body DIR another SOMA body folder (a headless one for a head part); --head HEAD_DIR the head that joins it (head.json), whose skin the body's is graded to at the collar; alone, the project's garments. The first use fetches SOMA's body (NVlabs/SOMA-X, Apache-2.0) into raea's models folder and needs Blender: raea setup blender)";
+
+/// The verbs `raea render` alone lists, which open the help: their lines, zoo/prompts/cli.md's keys.
+fn render_lines() -> Vec<Prompt> {
+    let n = |usage: Prompt, about: Prompt| raea_prompts::cli::help::noted(&usage, &about);
+    vec![
+        raea_prompts::cli::render::edit(), raea_prompts::cli::render::review(), raea_prompts::cli::render::page(), raea_prompts::cli::render::bundle(), raea_prompts::cli::media(MEDIA_VERBS), raea_prompts::cli::bundle(), n(raea_prompts::cli::add::usage(), raea_prompts::cli::add::about()),
+        n(raea_prompts::cli::make::sao::usage(), raea_prompts::cli::make::sao::about()),
+        n(raea_prompts::cli::make::tokensynth::usage(), raea_prompts::cli::make::tokensynth::about()),
+        raea_prompts::cli::setup_audio(),
+        n(raea_prompts::cli::song::usage(), raea_prompts::cli::song::about()),
+        raea_prompts::cli::make::sounds(),
+        n(raea_prompts::cli::track::usage(), raea_prompts::cli::track::about()),
+    ]
+}
+
+/// `raea help`'s lines in its order (usage.rs reads each verb's flags from them): each a key of zoo/prompts/cli.md, a
+/// verb's usage and its note joined as cli.help.noted says. Five are still their own (cli.help.kept): raea check's
+/// (goal.rs) and make place's, whose words sdk/check says too and which move with the check's wording,
+/// raea-app-lightbake's, and show's and make clothes's (SHOW_USAGE).
+fn help_lines() -> Vec<Prompt> {
+    let n = |usage: Prompt, about: Prompt| raea_prompts::cli::help::noted(&usage, &about);
+    let states = raea_app_direction::notes::state::Standing::words();
+    let mut lines = render_lines();
+    lines.extend([
+        raea_prompts::cli::library(),
+        raea_prompts::cli::help::kept(SHOW_USAGE),
+        raea_prompts::cli::help::kept(CLOTHES_USAGE),
+        n(raea_prompts::cli::make::motion::usage(), raea_prompts::cli::make::motion::about()),
+        n(raea_prompts::cli::bug::usage(), raea_prompts::cli::bug::about()),
+        n(raea_prompts::cli::fix::usage(), raea_prompts::cli::fix::about()),
+        n(raea_prompts::cli::voice::usage(), raea_prompts::cli::voice::about()),
+        n(raea_prompts::cli::spec::usage(), raea_prompts::cli::spec::about()),
+        n(raea_prompts::cli::workspace::usage(), raea_prompts::cli::workspace::about()),
+        n(raea_prompts::cli::project::usage(), raea_prompts::cli::project::about()),
+        raea_prompts::cli::hook(),
+        raea_prompts::cli::doctor(),
+        n(raea_prompts::cli::app::check::usage(), raea_prompts::cli::app::check::about()),
+        raea_prompts::cli::skill(),
+        raea_prompts::cli::setup::blender(),
+        raea_prompts::cli::setup::forma(),
+        n(raea_prompts::cli::setup::motion::usage(), raea_prompts::cli::setup::motion::about()),
+        raea_prompts::cli::setup::godot(),
+        n(raea_prompts::cli::shot::blender::usage(), raea_prompts::cli::shot::blender::about()),
+        n(raea_prompts::cli::shot::godot::usage(), raea_prompts::cli::shot::godot::about()),
+        raea_prompts::cli::scene::export(),
+        raea_prompts::cli::init(),
+        raea_prompts::cli::cut(),
+        raea_prompts::cli::words(),
+        raea_prompts::cli::frame(),
+        raea_prompts::cli::make::component(),
+        raea_prompts::cli::brand(),
+        raea_prompts::cli::guide(),
+        raea_prompts::cli::context(),
+        raea_prompts::cli::make::solid(),
+        raea_prompts::cli::help::kept(GOAL_USAGE),
+        raea_prompts::cli::help::kept(raea_app_make::PLACE_USAGE),
+        raea_prompts::cli::make::steps(),
+        raea_prompts::cli::notes(&states),
+        raea_prompts::cli::index(),
+        raea_prompts::cli::play(),
+        n(raea_prompts::cli::export_game::usage(), raea_prompts::cli::export_game::about()),
+        n(raea_prompts::cli::playable::usage(), raea_prompts::cli::playable::about(&raea_playable::NETWORKS.join(", "))),
+        raea_prompts::cli::export(),
+        n(raea_prompts::cli::make::physics::usage(), raea_prompts::cli::make::physics::about()),
+        raea_prompts::cli::help::kept(raea_app_lightbake::USAGE),
+        n(raea_prompts::cli::make::wear::usage(), raea_prompts::cli::make::wear::about()),
+        n(raea_prompts::cli::make::splat::usage(), raea_prompts::cli::make::splat::about()),
+        raea_prompts::cli::run(),
+        raea_prompts::cli::r#gen(GEN_KINDS),
+        n(raea_prompts::cli::neural::usage(), raea_prompts::cli::neural::about()),
+        n(raea_prompts::cli::light::usage(), raea_prompts::cli::light::about()),
+        raea_prompts::cli::mezz(),
+        raea_prompts::cli::traces(),
+    ]);
+    lines
+}
+
 pub fn run(args: &[String]) -> R<String> {
     // no arguments, or asking for help: the usage, plainly (the render line's refusal is for a render missing its file)
     // `help --json`: the same help, each verb's usage, flags and access tag
@@ -143,27 +230,7 @@ pub fn run(args: &[String]) -> R<String> {
         return Ok(md.strip_suffix('\n').unwrap_or(&md).to_string());
     }
     if args.is_empty() || matches!(args[0].as_str(), "help" | "--help" | "-h") {
-        let neural_usage = neural::USAGE;
-        let light_usage = light::USAGE;
-        let was = IN_HELP.replace(true);
-        let usage = run(&["render".to_string()]).err().unwrap_or_default();
-        IN_HELP.set(was);
-        // `raea library` (apps/cli/src/library.ts) and `raea show` (show.ts: in the raea app, not Preview, Shane 11-09), under render's usage
-        let usage = format!("{usage}\n       raea library [new NAME [--cloud] | add LIBRARY PATH | files LIBRARY | tag SHA TAGS | status | scan ...] | raea library search \"WORDS\" [--library LIBRARY] [--kind KIND] [--limit N] [--sound]   (the person's libraries in the raea app: folders and drives indexed on this machine, searched by meaning; a folder an agent adds waits for the person's yes)");
-        let usage = format!("{usage}\n       raea show FILE... [--title T] [--ask LINE] [--project P] [--replaces ITEM] [--as NAME] [--role ROLE] [--inbox NAME] [--open] [--playable] [--label LABEL] [--detail PARAGRAPH] [--labels FILE.json] [--despite CHECK WHY] | raea show --choose LABEL FILE... --choose LABEL FILE... [--recommend N] | raea show --question Q --choice A --choice B [STILL...] | raea show [--title T] --question Q [--preview FILE] --choice A [--preview FILE] --choice B ... [--question Q2] ... | raea show --on ITEM [--working ID] [--ask TEXT] [--status S] [--states S1,S2] [--sign N --clip FILE --render HASH] [--done ID] [--note LINE] [--sub NAME]   (shown in the raea app as an item the person can use and answer, posted quietly with a notice, the window left where they are unless --open: stills (several, a storyboard), a video, a sound, a NAME.script.ts or .md, a .tsx (an interactive artifact; a project's composition opens in its editor), a playable ad's NAME-preview.html (played in a phone, sandboxed; --playable exports a game's .tsx with raea playable and shows that), or questions, all of them one item; --choose LABEL FILE... once per option (2 to 6) for the person to pick one, --recommend N the one you would (nothing is picked for them), their pick back as {{\"kind\":\"answer\",\"choice\":LABEL}}; --label \"PLACE TAG\" a label beside the picture, never on it, that points at PLACE (x0,y0,x1,y1 or x,y in its 0-1, then #N the Nth file, @T or @T-TO a film's seconds, or part=KEY a scene's part; the tag the rest), --detail the paragraph of the --label before it, --labels a JSON list of them as feed_post takes them, and a sheet raea media sheet made comes labelled; each question and choice with a --preview to play or read while answering (a still, a video, a sound, a script or .md; after a --choice that choice's, else the question's); what they send comes to ~/.raea/inbox/INBOX.jsonl; their edit comments are tasks: --working ID as you start one (each --ask with it one ask you read it as, for the person to correct; --status and --states where the note and each ask stand: to restate, to check, failing, to sign, passing, signed; --sign N --clip FILE --render HASH a clip under ask N for them to sign; a note closes when they retire it, never with --done), --done ID when it's settled, or with the version that settles it, FILE --replaces ITEM --done ID; never open media in Preview while the app is installed)");
-        // clothes for SOMA's body, sewn or laid on the skin: apps/cli/src/clothes.ts, wardrobe.ts and sewn.ts
-        let usage = format!("{usage}\n       raea make clothes [make NAME [\"WHAT IT IS\"] [--plain] [--set PATH=VALUE,...] [--colour #RRGGBB] | settings | cover NAME --parts PART[:SHARE],... --colour #RRGGBB [--stand MM] [--over UNDER] [--hard [--sole MM] [--sole-colour #RRGGBB] [--panels #RRGGBB,...]] | wear OUT_DIR GARMENT... [--body DIR] [--head HEAD_DIR]]   (clothes for SOMA's body from words: make sews a garment: a sewing pattern (GarmentCode, MIT) from the words, or the plain base with --plain, its settings changed by --set PATH=VALUE (settings lists them and what each may be), cut to SOMA's measurements, draped by raea's own cloth and baked, as assets/clothes/NAME.json and its .glb, in --colour or the palette's next; the first make sets up GarmentCode and its Python in raea's models folder; cover makes one by procedure in the same file, no picture: the skin of the parts named (hips, waist, torso, chest, neck, head, upperArm, foreArm, hand, thigh, shin, foot, toes; a limb's SHARE is how far along it from its top), in one colour, MM off the skin (6 unless said), --over a garment already made as the one under it; wear puts garments on a body, innermost first (each GARMENT a name or its .json): OUT_DIR/NAME.glb each, with OUT_DIR/body.glb the body without the skin wholly under cloth; --body DIR another SOMA body folder (a headless one for a head part); --head HEAD_DIR the head that joins it (head.json), whose skin the body's is graded to at the collar; alone, the project's garments. The first use fetches SOMA's body (NVlabs/SOMA-X, Apache-2.0) into raea's models folder and needs Blender: raea setup blender)");
-        // body motion made by Kimodo, on MLX on a Mac and on PyTorch elsewhere:
-        // apps/tools/src/motion.rs; `raea setup motion` is listed with the other setups, after blender's
-        let usage = format!("{usage}\n       {}   ({})", tools::motion::USAGE, tools::motion::ABOUT);
-        // an agent's report of a bug in raea itself, to raea's server (apps/cli/src/bug.ts; Shane 11-16)
-        let usage = format!("{usage}\n       raea bug TITLE... --text TEXT [--command CMD] [--error TEXT] [--agent NAME] [--dry-run]   (a bug in raea itself, not in your own composition, sent to raea's server with raea's version and the OS, no account needed: words only, paths, emails and keys taken out before it goes; five a day from a machine, the same bug again counted on the first report; --dry-run prints what would go and sends nothing)");
-        let usage = format!("{usage}\n       {}   ({})\n       {}   ({})", raea_sys_fixes::USAGE, raea_sys_fixes::ABOUT, raea_sys_speech::voice::USAGE, raea_sys_speech::voice::ABOUT); // a problem looked up before it's guessed at (engine/systems/fixes); speech to speech (raea-sys-speech's voice)
-        // a workspace's files and specs, listed under render's usage like library
-        let usage = format!("{usage}\n       raea spec FILE.ts [--as brief|script|taste|parts]   (a spec's default export as JSON, checked against its schema: brief.ts, script.ts, taste.ts, NAME.parts.ts)\n       {workspace}   (a workspace: a git repo of projects under raea.root, ~/Documents/raea unless git config says)\n       {project}   (a project in the workspace: its folder, brief.ts, media/, out/; its client, what raea.app files every card shown from it under (raea cloud's tags: projects don't nest); split and join keep its history; scan lists its compositions and components and what of it isn't connected to raea's project system)\n       raea hook [claude|codex|gemini|kimi]   (every agent's tool hooks, which raea skills install adds: before a shell command, media opened in the Mac's viewer while the raea app is installed is stopped once for raea show (the same command again goes through); as a turn ends, the one check on the brief's goals; nothing is checked after a save, since a render checks its own output)\n       raea doctor [--fix] [DIR]   (what doesn't match this raea: a brief that still names its goal make: (--fix renames it goal:) or writes it as goal(...) with its words under goal: (--fix renames them rules(...) and aim:), an older workspace format, an agent's skill from another version)\n       raea app check APP.tsx [--size WxH] [--script steps.json] [--png DIR] [--settle N]   (a TSX app on @raea/ui, on Blitz on Bevy, checked headless: a PNG after the mount and each step; the app's `export const app` sets its size)\n       {}\n       {}\n       {}\n       {}   ({})\n       {}\n       {}\n       {}", skill::USAGE, raea_app_engines::blender::USAGE, raea_app_engines::forma::USAGE, tools::motion::SETUP_USAGE, tools::motion::SETUP_ABOUT, raea_app_engines::godot::USAGE, raea_app_engines::shot::USAGE, raea_app_engines::round::USAGE, workspace = raea_io_workspace::WORKSPACE_USAGE, project = raea_io_workspace::PROJECT_USAGE);
-        let (export_game, capcut, layers, xml, physics, splat, wear, bake) = (raea_runtime_live::game::USAGE, raea_capcut_export::USAGE, raea_layers_export::USAGE, raea_layers_export::USAGE_XML, motion::physics::USAGE, tools::splat::USAGE, raea_character_wear::USAGE, raea_app_lightbake::USAGE);
-        let apps = format!("       {}\n       {}\n       {}\n       {}\n", raea_app_make::solid::USAGE, format!("{GOAL_USAGE}\n       {}", raea_app_make::USAGE), raea_app_direction::notes::USAGE, raea_sys_index::cli::USAGE);
-        return Ok(usage::under_make(&format!("raea: renders, plays and checks raea compositions (React and TypeScript) on the GPU.\n\nusage: {usage}\n       raea init [--layout feature] [--code] [--farm]   (a project's files where they're missing: edit.tsx, cuts.ts, components/, AGENTS.md; AGENTS.md says how a footage edit is made and rendered here; --code: a piece made from code, with nothing to cut; --farm: rendered by raea cloud's render tool on the GPU farm; --layout feature lays a new project out by feature, as a Bevy project is: space.json, package.json, src/main.tsx and a file a feature)\n       raea cut TAKE \"line\" ... | --at A-B ... [--append]   (cuts.ts and words.json: a take under media/ cut in the pauses around each line it says, transcribed first if it has no TAKE.words.json; or at those seconds)\n       raea words FILE [-o OUT.words.json]   (what FILE says, word by word, into its words.json beside it: parakeet-mlx on a Mac, the farm's Whisper on a raea cloud box)\n       raea frame TAKE [--at S]   (how a take fits the edit: a talking take for <FaceFrame>, a screen for <ScreenFit>, from where its face is)\n       raea make component list [WORDS] [--json] | raea make component show NAME [--json] | raea make component add NAME ... [--shared] [--force]   (a ready component or set copied into components/, or the workspace's shared/components/ with --shared, yours to change; WORDS search the library by use and by how people ask: text/reveal, \"count up\", \"chat input\", template; show tells one in full: what it draws, when to use it and when not, its props)\n       raea brand DOMAIN|URL   (the brand kit read from its website on this machine: brand/brand.css, brand/brand.json, BRAND.md, logos in media/brand; says when a plain fetch saw too little)\n       raea guide [NAME]   (craft, the floor read before any edit; the modes: pitch, explain, story, play, tool; motion, music, layout and the rest; bevy and bevy/NAME for 3D)\n       raea context PROJECT   (what to read before working on a project: taste, brief, look, the floor and its modes' guides)\n{apps}       raea play EDIT.tsx [--input | --input-script KEYS.json] [--size WxH] [--seconds N|end]   (a game, live; also: --input-log FILE --offscreen --snapshot T FILE --json FILE --seek F FILE --pick X,Y --view YAW,PITCH,DISTANCE --scrub N --baked --autoplay --no-vsync --master --3d)\n       {export_game}   (a game as a program of its own: a Mac app or a command)\n       {}   ({})\n       {capcut}\n       {layers}\n       {xml}\n       {physics}   (the bakes <Physics> and <Goo> make)\n       {bake}\n       {wear}   (a .glb's weathering causes for raea/wear: the model with a second UV set and its cause maps, made once in the asset store)\n       {splat}   (footage trained into a Gaussian splat for <Splat>; setup installs its tools)\n       raea run SCRIPT.ts   (a TypeScript program on the engine, headless: its default export is called, what it prints is the answer; a check like a room's checkLayout; also: --timeout S)\n       raea gen image|video|music|sfx|speech|mesh|text \"PROMPT\" | gen plan|run FLOW.ts|FLOW.json | gen models | gen balance   (generated media through made.app, fal, Replicate, OpenRouter, Modal, Fish or Tripo: raea gen alone lists its flags)\n       {neural_usage}   (DLSS 5 neural rendering on a `render --aov` folder, with its motion and depth: your own MLX-DLSS build and weights, RAEA_MLXDLSS and RAEA_DLSS_MODEL)\n       {light_usage}   (each scene on each light path against its path-traced reference: distance in stops, the worst tile, a moving shot's flicker, a frame's cost; DIR/report.json)\n       raea mezz [--check] PATH...   (an intra-only ProRes copy of each long-GOP source over 1080p, for smooth scrubbing; --check says which would get one)\n       raea traces [show [N|last|DIR]]   (the sessions raea left, newest first: how each ended, its glitches; show tells one in full)", raea_playable::USAGE, raea_playable::ABOUT)));
+        return Ok(usage::help(&help_lines()));
     }
     // `--version`: the release's version, which a skill's front matter names
     if args.len() == 1 && matches!(args[0].as_str(), "--version" | "-V") {
@@ -174,10 +241,8 @@ pub fn run(args: &[String]) -> R<String> {
     if let Some(why) = gone(args) { return Err(why); }
     // an argument the verb doesn't take is refused with its usage, never dropped (zsh's "--frame 20", one word, rendered
     // every frame): the verb's flags and how many arguments it takes are read from its lines in the help, the one list
-    if !IN_HELP.get() {
-        if let Some(why) = stray(&run(&["help".to_string()])?, args) {
-            return Err(why);
-        }
+    if let Some(why) = stray(&run(&["help".to_string()])?, args) {
+        return Err(why);
     }
     // `guide [NAME]`: the craft guides the skill points to, from the checkout or the install (share/raea)
     if args[0] == "guide" {
@@ -274,7 +339,7 @@ pub fn run(args: &[String]) -> R<String> {
         Some("voice") => return raea_sys_speech::voice::cli(args), // `voice [hear FILE.wav | say "WORDS" -o OUT.wav]`: speech in and out on this computer, as JSON lines for raea.app's Ideate (raea-sys-speech's voice)
         // `song FILE [-o OUT.song.json] [--plot OUT.png]`: the song's energy map for pacing (apps/tools/src/song.rs)
         Some("song") => return tools::song::song(args),
-        // `track CLIP.mp4 [--subject X,Y,W,H] [--from S]`: the clip's camera solved for <Matchmove> (motion/track.rs)
+        // `track CLIP.mp4`: the clip's camera solved for <Matchmove> (motion/track.rs)
         Some("track") => return motion::track::track(args),
         // `motion "LINE" [--keys KEYS.json]`: body motion made by Kimodo, on MLX on a Mac, on PyTorch elsewhere (raea-character-motion, integrations/character/crates/motion)
         Some("motion") => return tools::motion::motion(args),
@@ -385,12 +450,7 @@ pub fn run(args: &[String]) -> R<String> {
         return render_bundle(&js, &dir, &out, wanted);
     }
     if args.first().map(String::as_str) != Some("render") || args.len() < 2 {
-        return Err(format!(
-            "raea render EDIT.tsx -o OUT.mp4|OUT.png|OUT.wav|DIR [--audio OUT.wav] [--frame N | --at A,B] [--composition ID] [--w W] [--h H] [--fps FPS] [--frames N] [--words W.json] [--perception P.json] [--input I.json|inputs.rrl] [--props JSON|P.json] [--scale S] [--hold FRAME[:FRAMES]] [--manifest render.json] [--keys keys.json] [--layers] [--stage WxH] [--10bit] [--aov] [--alpha [--alpha-codec prores|hevc|rle|png]] [--kbps N | --quality draft|high|master|0..1] [--clay] [--despite CHECK WHY]   (--w, --h, --fps and --frames size a file that has no <Composition> or config, --frames N its length in frames; a <Composition> keeps its own size, rate and length, and the render then says NOT APPLIED; also: --lite --comps)\n       raea render EDIT.tsx --review DIR [--frame N]   (fixed cameras hero, front, right, top, iso, low in colour and clay: DIR/colour.png, clay.png, review.json)\n       raea render PAGE.html -o OUT.mp4|OUT.png|DIR [--at A,B] [--alpha]   (an HTML composition)\n       raea render --bundle NAME.comp.js -o OUT.png|DIR [--dir DIR] [--frame N]   (a bundle from raea bundle, as render_bundle draws it)
-       raea media probe|still|sheet|audio|loudness|motion|cuts|freezes|proxy|share|lod|trim|concat FILE ... | ffmpeg ARGS | ffprobe ARGS   (media work, native: media help)
-       raea bundle EDIT.tsx --composition-bundle -o OUT.js [--portable DIR]   (a composition for render_bundle)\n       raea add PKG[@RANGE]... [--dev] | remove NAME... | install [--offline]  [--in DIR]   (npm packages for the project: raea.lock, node_modules)\n       {}   (foley, local)\n       {}   (an instrument's notes, local)\n       raea setup-audio [--check] [sao|tokensynth]   (install or check the local audio models)\n       {}   (the song's energy map: beats, sections, builds, drops, stops, hits, cuts per bar; also: --backend NAME)\n       raea make sounds [WORDS] | sounds get PACK/INSTRUMENT [--notes ..|--all] [-o DIR]   (open sample libraries for a Sampler)\n       {}   (the clip's camera solved, for <Matchmove>)",
-            tools::sound::SAO_USAGE, tools::sound::TOKENSYNTH_USAGE, tools::song::USAGE, motion::track::USAGE
-        ));
+        return Err(usage::joined(&render_lines()));
     }
     // the sound alone (-o OUT.wav), or a video's sound beside it (--audio OUT.wav): sound.rs
     crate::sound::render(args).unwrap_or_else(|| raea_runtime_export::render(args))

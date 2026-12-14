@@ -108,6 +108,12 @@ pub enum Standing {
 }
 
 impl Standing {
+    /// Every word a standing has, the least settled first: how raea help and raea notes's usage list them.
+    pub fn words() -> String {
+        let all = [Standing::ToRestate, Standing::ToCheck(String::new()), Standing::Failing(0), Standing::ToSign(String::new()), Standing::Passing, Standing::Signed(None)];
+        all.iter().map(Standing::word).collect::<Vec<_>>().join(", ")
+    }
+
     pub fn word(&self) -> &'static str {
         match self {
             Standing::ToRestate => "to restate",

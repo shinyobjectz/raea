@@ -1,9 +1,6 @@
 //! A shot's frames made by another engine, numbered from DIR/0000.png (integrations/blender/specs/blender.feature BL36, integrations/godot/specs/godot.feature
 //! GD11): what <BlenderShot> and <GodotShot> show, made through their native calls (engine/runtime/react's scene/shots.rs).
-//!   raea blender shot SCRIPT.ts|FILE.blend -o DIR --frames N [--fps F] [--size WxH] [--file FILE.blend]
-//!     [--engine eevee|cycles|workbench] [--samples S] [--transparent] [--timeout S] [-- ARGS]
-//!   raea godot shot SCRIPT.ts|res://SCENE.tscn [--project DIR] -o DIR --frames N [--fps F] [--size WxH] [--scene res://X]
-//!     [--timeout S] [-- ARGS]
+//!   raea blender shot | godot shot   (their usage: zoo/prompts/cli.md, cli.shot)
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -12,10 +9,8 @@ use serde_json::json;
 
 use crate::{R, blender_ts};
 
-pub const BLENDER_USAGE: &str = "raea blender shot SCRIPT.ts|FILE.blend -o DIR --frames N [--fps F] [--size WxH] [--file FILE.blend] [--engine eevee|cycles|workbench] [--samples S] [--transparent] [--timeout S] [-- ARGS]";
-/// Both, as raea's help says them.
-pub const USAGE: &str = "raea blender shot SCRIPT.ts|FILE.blend -o DIR --frames N [--fps F] [--size WxH] [--engine eevee|cycles|workbench] [--samples S] [--transparent]   (a shot's frames rendered by Blender, DIR/0000.png on: a raea/blender script's scene or a .blend's animation; what <BlenderShot> shows, from raea/blender/shot)\n       raea godot shot SCRIPT.ts|res://SCENE.tscn [--project DIR] -o DIR --frames N [--fps F] [--size WxH]   (a shot's frames recorded by Godot's Movie Maker, DIR/0000.png on, its sound as sound.wav; what <GodotShot> shows, from raea/godot/shot)";
-pub const GODOT_USAGE: &str = "raea godot shot SCRIPT.ts|res://SCENE.tscn [--project DIR] -o DIR --frames N [--fps F] [--size WxH] [--scene res://X.tscn] [--timeout S] [-- ARGS]";
+pub const BLENDER_USAGE: &str = raea_prompts::cli::shot::blender::USAGE.text;
+pub const GODOT_USAGE: &str = raea_prompts::cli::shot::godot::USAGE.text;
 
 #[derive(Debug)]
 struct Shot {

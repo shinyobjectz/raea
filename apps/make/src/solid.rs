@@ -1,4 +1,4 @@
-//! `raea make solid info FILE.ts [--json] [--set k=v,...] [--expect E.json] [--walk]`: the file's solid measured
+//! `raea make solid info FILE.ts` (its usage: zoo/prompts/cli.md, cli.make.solid): the file's solid measured
 //! (raea_core_shape::solidinfo). FILE.ts exports `default`: a Solid, an object of named Solids (the parts), or a function
 //! of the params returning either; and optionally `params`, each a number, a boolean, or `[low, high, default]`. The
 //! file is run by `raea run` (a wrapper that prints each part's shape expression), then measured natively. --set
@@ -17,8 +17,6 @@ use serde_json::{Map, Value, json};
 
 mod export;
 mod view;
-
-pub const USAGE: &str = "raea make solid info FILE.ts [--json] [--set k=v,...] [--expect E.json] [--walk]   (volume, box, pieces, genus per part; joints; predictions and mutants)\n       raea make solid view FILE.ts -o DIR [--set k=v,...] [--json]   (the solid's parts in colour and clay from fixed cameras)\n       raea make solid export FILE.ts -o OUT.glb [--set k=v,...] [--part NAME] [--colour #RRGGBB]   (the solid as one .glb for a Blender step, read back and checked)";
 
 thread_local! {
     /// the last run file's `roles` and `needs` exports
@@ -102,7 +100,7 @@ pub fn verb(args: &[String]) -> Option<Result<String, String>> {
 }
 
 pub fn cli(args: &[String]) -> Result<String, String> {
-    let (Some(verb @ ("info" | "view" | "export")), Some(file)) = (args.get(1).map(String::as_str), args.get(2)) else { return Err(USAGE.into()) };
+    let (Some(verb @ ("info" | "view" | "export")), Some(file)) = (args.get(1).map(String::as_str), args.get(2)) else { return Err(raea_prompts::cli::make::SOLID.text.into()) };
     let file = dunce::canonicalize(&PathBuf::from(file)).map_err(|e| format!("{file}: {e}"))?;
     let json_out = args.iter().any(|a| a == "--json");
     let set = flag(args, "--set").map(|s| parse_set(&s)).transpose()?.unwrap_or_default();

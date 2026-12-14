@@ -28,7 +28,7 @@ pub(crate) fn keep_dsym(player: &Path) {
 // ---------------------------------------------------------------------------------------------------------------------
 // Export
 
-pub const USAGE: &str = "raea export-game EDIT.tsx -o OUT [--target mac-app|mac-cli] [--name NAME] [--icon PNG] [--keys SETS] [--player BIN] [--no-strip]";
+pub const USAGE: &str = raea_prompts::cli::export_game::USAGE.text;
 
 /// `raea export-game EDIT.tsx -o OUT ...`
 pub fn export(args: &[String]) -> R<String> {

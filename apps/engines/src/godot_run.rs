@@ -1,5 +1,4 @@
-//! `raea godot run SCRIPT.ts [--project DIR] [--window] [--movie FILE [--fps N] [--frames N]] [--scene res://X.tscn]
-//! [--size WxH] [--timeout S] [ARGS...]`: a TypeScript script against Godot's whole API (raea/godot, integrations/godot/sdk). raea's
+//! `raea godot run SCRIPT.ts` (its usage: zoo/prompts/cli.md, cli.setup.godot): a TypeScript script against Godot's whole API (raea/godot, integrations/godot/sdk). raea's
 //! bundler makes one CommonJS file of the script, with GodotJS's modules ("godot", "godot.annotations", ...) aliased to
 //! integrations/godot/sdk/src/shim's stand-ins, which read GodotJS's own when the script runs. It goes into the project's
 //! .godot/raea/<pid>/ as run.js, beside integrations/godot/sdk/src/host/main.js, which Godot loads as its main loop (--script):
@@ -35,7 +34,7 @@ struct Opts {
 }
 
 fn opts(args: &[String]) -> R<Opts> {
-    let script = args.get(2).ok_or("raea godot run SCRIPT.ts [--project DIR] [--window] [--movie FILE [--fps N] [--frames N]] [--scene res://X.tscn] [--size WxH] [--timeout S] [ARGS...]")?;
+    let script = args.get(2).ok_or(raea_prompts::cli::setup::GODOT.text)?;
     // no script, only flags: the project's --scene plays with nothing of yours added (integrations/godot/sdk/src/host/none.ts)
     let bare = script.starts_with("--");
     let script = if bare { raea_io_home::home().join("integrations/godot/sdk/src/host/none.ts") } else { dunce::canonicalize(&PathBuf::from(script)).map_err(|e| format!("{script}: {e}"))? };
@@ -175,7 +174,7 @@ pub fn run(args: &[String]) -> R<String> {
     if !host.is_file() {
         return Err(format!("{} is missing: this raea's install has no integrations/godot/sdk", host.display()));
     }
-    // the project: --project, the nearest project.godot above the script, else an empty one for this run
+    // the project: --project, else the closest project.godot over the script, else an empty one for this run
     let found = match &o.project {
         Some(p) => Some(dunce::canonicalize(&p).map_err(|e| format!("{}: {e}", p.display()))?),
         None => nearest_project(o.script.parent().unwrap_or(Path::new("."))),

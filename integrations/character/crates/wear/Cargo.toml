@@ -7,6 +7,8 @@ publish = false
 description = "raea/wear's cause maps baked from a glTF's geometry (rain, run-off, shelter, sun, damp, touch, damage: weathering), as a native call (wear.bake) and a verb (raea make wear bake), made once in the composition's asset store"
 
 [dependencies]
+# its usage, a key of the prompt registry (zoo/prompts/cli.md)
+raea-prompts = { path = "../../../../zoo/prompts/rs" }
 # the native-call registry
 raea-runtime-native = { path = "../../../../engine/runtime/native", default-features = false, features = ["shell"] }
 # the composition's asset store, where a bake is kept

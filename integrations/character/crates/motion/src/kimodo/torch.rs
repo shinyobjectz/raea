@@ -2,9 +2,8 @@
 //! the MLX port was checked against, in a Python environment raea makes in its models folder (`raea setup motion`),
 //! with the same Kimodo-SOMA-RP-v1 checkpoint and LLM2Vec on Llama 3 8B Instruct (in bf16 here, 8 bits on MLX). The
 //! runner (torch/run.py, kept in this binary) hands back the sampler's features, and decode.rs turns them into the
-//! clip the MLX path writes, so the two backends write one file. Where the networks run is the runner's call: the
-//! denoiser on CUDA when there is an NVIDIA GPU, else the CPU; the text encoder beside it on a GPU of 18 GB or more,
-//! else the CPU.
+//! clip the MLX path writes, so the two backends write one file. Where the networks run is the runner's call
+//! (run.py's docstring says how it picks a device for each).
 //!
 //! Plain Rust (it runs a program), so it builds everywhere; `raea make motion` uses it where the networks aren't on MLX.
 
@@ -148,7 +147,7 @@ impl Torch {
             made.push(format!("made the Python environment (Python 3.11, PyTorch, Kimodo at {}): {}", &KIMODO[..7], venv.display()));
         }
         if self.missing().iter().any(|m| *m != "Python environment") {
-            say("fetching the weights: Kimodo-SOMA-RP-v1 (1.1 GB), LLM2Vec's adapters (0.3 GB) and Llama 3 8B Instruct in bf16 (16 GB)");
+            say("fetching the weights (about 17 GB): Kimodo-SOMA-RP-v1, LLM2Vec's adapters, and Llama 3 8B Instruct in bf16");
             let runner = self.runner()?;
             run(Command::new(self.python()).arg("-I").arg(&runner).arg("fetch").arg(&self.dir), "fetching the weights")?;
             made.push(format!("fetched the weights: {}", self.dir.display()));

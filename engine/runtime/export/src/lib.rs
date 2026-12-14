@@ -14,7 +14,7 @@
 //! The frames become one raea-render program (the painted pages as image rows, each for the frames it shows; the sound and 3D
 //! as rows, keyed by frame), built as raea-render's IR directly and drawn by raea-render.
 //!
-//!   raea render EDIT.tsx -o OUT.mp4|OUT.png|DIR [--frame N | --at A,B] [--composition ID]
+//!   raea render EDIT.tsx -o OUT (a video, a still or a folder) [--frame N | --at A,B] [--composition ID]
 //!                     [--w 1080 --h 1920 --fps 30 --frames N]   (for a default export without a <Composition>)
 //!                     [--10bit]   (HEVC Main10: decoded colours match the render exactly; H.264 8-bit by default)
 //!                     [--kbps N | --quality draft|high|master|0..1]   (the video's average bitrate, by default from its

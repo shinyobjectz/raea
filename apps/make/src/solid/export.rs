@@ -1,4 +1,4 @@
-//! `raea make solid export FILE.ts -o OUT.glb [--set k=v,...] [--part NAME] [--colour #RRGGBB]` (integrations/blender/specs/blender.feature BL1):
+//! `raea make solid export` (its usage: zoo/prompts/cli.md, cli.make.solid; integrations/blender/specs/blender.feature BL1):
 //! a solid written as one .glb, metres, y up, so a Blender step can take it (bake.py for real UVs and baked maps, a
 //! cloth to fall on). The solid stays the source: the .glb is made again from it whenever it changes. An empty solid,
 //! or one solid info finds an error in, is refused with the findings. The file is read back and measured against the
@@ -52,7 +52,7 @@ fn said(info: &Value, level: &str, part: Option<&str>) -> Vec<String> {
 }
 
 pub fn export(file: &Path, parts: &[(String, String)], info: &Value, args: &[String]) -> Result<String, String> {
-    let out = flag(args, "-o").filter(|o| o.ends_with(".glb")).ok_or("raea make solid export FILE.ts -o OUT.glb: give the .glb to write")?;
+    let out = flag(args, "-o").filter(|o| o.ends_with(".glb")).ok_or("raea make solid export: give the .glb to write with -o OUT.glb")?;
     let part = flag(args, "--part");
     let chosen: Vec<&(String, String)> = parts.iter().filter(|(n, _)| part.as_deref().is_none_or(|p| p == n)).collect();
     if chosen.is_empty() {

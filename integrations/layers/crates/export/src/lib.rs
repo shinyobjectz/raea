@@ -31,9 +31,7 @@ use serde_json::Value;
 
 pub type R<T> = Result<T, String>;
 
-pub const USAGE: &str = "raea export layers EDIT.tsx [--composition ID] [-o DIR] [--name NAME] [--alpha-codec prores|hevc|rle|png]   (the composition as its layers and the timeline that places them, layers.json: the captions and the graphics as transparent movies, what's under the footage (and any 3D) as an opaque one, the footage and sounds as clips of their own files where they are, the captions also as SubRip, and the reference render; into out/layers/NAME, or DIR)";
-
-pub const USAGE_XML: &str = "raea export xml EDIT.tsx [--composition ID] [-o DIR] [--name NAME] [--alpha-codec prores|hevc|rle|png]   (the composition as an FCP7 XML project for Premiere Pro (File, Import) and DaVinci Resolve (File, Import, Timeline): its layers as raea export layers writes them, NAME.premiere.xml and NAME.resolve.xml beside them placing them on a timeline, each as that editor writes it, the footage and sounds as clips of their own files where they are, each clip's own sound linked to it; into out/xml/NAME, or DIR)";
+pub const USAGE: &str = raea_prompts::cli::EXPORT.text;
 
 /// `export layers ...` and `export xml ...`; None for anything else.
 pub fn cli(args: &[String]) -> Option<R<String>> {
@@ -49,7 +47,7 @@ pub fn cli(args: &[String]) -> Option<R<String>> {
 
 /// `raea export xml`: the layers into DIR (out/xml/NAME unless -o says), then NAME.xml beside them (LA5a).
 fn export_xml(args: &[String]) -> R<String> {
-    let tsx = args.first().filter(|a| !a.starts_with('-')).ok_or(USAGE_XML)?;
+    let tsx = args.first().filter(|a| !a.starts_with('-')).ok_or(USAGE)?;
     let edit = dunce::canonicalize(PathBuf::from(tsx)).map_err(|e| format!("{tsx}: {e}"))?;
     let name = named(args, &edit);
     let dir = flag(args, "-o").map_or_else(|| edit.parent().unwrap().join("out/xml").join(&name), PathBuf::from);

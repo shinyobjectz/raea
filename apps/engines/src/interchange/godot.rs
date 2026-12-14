@@ -1,5 +1,5 @@
 //! A raea scene as a Godot project (integrations/godot/specs/godot.feature GD12): scene export's folder made into project.godot and
-//! main.tscn, each part Godot's own node (a primitive its own mesh with a StandardMaterial3D, any other mesh an imported
+//! main.tscn, every part a node of Godot's own (a primitive its own mesh with a StandardMaterial3D, any other mesh an imported
 //! .obj, a model its .glb instanced, lights, the camera, a WorldEnvironment), named for the part and carrying its id;
 //! a span's frames an AnimationPlayer that plays as the project runs.
 

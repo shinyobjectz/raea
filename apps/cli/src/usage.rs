@@ -1,8 +1,15 @@
 use super::*;
+use raea_prompts::Prompt;
 
-thread_local! {
-    /// set while run() builds the help, whose render line comes from a run of its own, so that run isn't checked
-    pub static IN_HELP: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+/// `raea help`: its opening line, then LINES under "usage:" (cli.rs help_lines, each a key of zoo/prompts/cli.md), an
+/// asset tool's as `raea make TOOL`.
+pub fn help(lines: &[Prompt]) -> String {
+    under_make(&format!("{}\n\nusage: {}", &*raea_prompts::cli::help::head(), joined(lines)))
+}
+
+/// LINES one under the other, as the help and a refusal list them.
+pub fn joined(lines: &[Prompt]) -> String {
+    lines.iter().map(|l| &**l).collect::<Vec<&str>>().join("\n       ")
 }
 /// A verb's usage as `raea help` gives it: each flag it takes with how many values follow it (`--snapshot T FILE`
 /// takes two), how many arguments it takes besides its flags (None after a `...`: any number), and its help lines
@@ -199,7 +206,7 @@ pub fn verb_list(help: &str) -> Vec<String> {
 /// Where a verb runs: HEADLESS unless it needs the feed's host.
 fn access(verb: &str) -> &'static str {
     match verb {
-        // in the raea app's host: a folder an agent adds waits for the person's yes; what's shown is theirs to answer
+        // in the raea app's host: the person says yes to a folder an agent adds; what's shown is theirs to answer
         "library" => "HOST, then PERSON to add a folder",
         "show" => "HOST (starts the app), then PERSON to answer",
         // take and ls read files; post shows the asks on the person's comments through show

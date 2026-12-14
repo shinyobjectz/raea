@@ -1,6 +1,6 @@
 //! Blocking a shot list (docs/goal.feature MK15): `raea make framing` renders each shot's first, middle and last
 //! frame and puts them on one sheet, a row a shot, each stamped with its name and time, so the person sees every shot's
-//! start and end at once; `raea make lenschart SHOT` renders a shot's first frame at 18, 24, 35, 50, 85 and 135 mm
+//! start and end at once; `raea make lenschart SHOT` renders the first frame of a shot at each of six lenses, 18 to 135 mm
 //! (RAEA_LENS, engine/core/scene/src/review) to choose its lens before it's moved.
 
 use std::path::{Path, PathBuf};

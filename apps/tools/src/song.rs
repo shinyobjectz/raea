@@ -1,6 +1,6 @@
 //! A song's energy map from the command line (engine/systems/vision/src/song/song/; raea's song(), useSong() and <SongPlot>).
 //!
-//!   raea song FILE [-o OUT.song.json] [--srt S.srt | --srt none] [--plot OUT.png] [--size 2400x1350]
+//!   raea song FILE   (its flags: zoo/prompts/cli.md, cli.song.usage)
 //!
 //! The map is raea-perceive's (`raea-perceive song`: Beat This! for beats, downbeats and bars; per-beat loudness,
 //! onsets, brightness, low end and energy; sections; builds, drops, stops, hits, dips and breaks; cuts per bar),
@@ -14,7 +14,7 @@ use raea_core_args::flag;
 
 type R<T> = Result<T, String>;
 
-pub const USAGE: &str = "raea song FILE [-o OUT.song.json] [--srt S.srt|none] [--plot OUT.png] [--size 2400x1350]";
+pub const USAGE: &str = raea_prompts::cli::song::USAGE.text;
 const WITH_VALUE: [&str; 5] = ["-o", "--srt", "--plot", "--size", "--backend"];
 
 /// The song file and the map's path from the arguments, checked.

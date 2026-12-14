@@ -18,8 +18,8 @@ pub mod session;
 pub mod speak;
 pub mod turns;
 
-pub const USAGE: &str = "raea voice [--voice NAME] [--duplex] [--over] [--pause MS] [--from IN.wav] [--to OUT.wav] [--room GAIN] [--fast] | raea voice hear FILE.wav | raea voice say \"WORDS\" -o OUT.wav [--voice NAME]";
-pub const ABOUT: &str = "speech in and out on this computer, as lines of JSON on stdin and stdout: what raea.app's Ideate hears and speaks with. While it speaks it doesn't listen, unless --duplex (headphones: it listens all the time) or --over (speakers: its own voice is taken out of the microphone's sound, new and not yet tried across real rooms); --room GAIN is a simulated room for checking --over with files; hear writes a recording's words, say speaks words to a file";
+pub const USAGE: &str = raea_prompts::cli::voice::USAGE.text;
+pub const ABOUT: &str = raea_prompts::cli::voice::ABOUT.text;
 
 /// A model's download told as it goes, once every 20 MB of each file.
 pub fn fetching(emit: fn(serde_json::Value)) -> impl FnMut(&str, u64) {

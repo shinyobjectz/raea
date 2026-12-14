@@ -11,6 +11,8 @@ description = "A composition's native calls answered in Rust: Manifold solids, E
 ml = ["dep:raea-zoo", "raea-zoo/ml", "dep:raea-sys-speech"]
 
 [dependencies]
+# its usage, a key of the prompt registry (zoo/prompts/cli.md)
+raea-prompts = { path = "../../../zoo/prompts/rs" }
 raea-core-ease = { path = "../../core/ease" }
 raea-runtime-plugins = { path = "../plugins" }
 # raea/wear's bake as the native call wear.bake, registered with these (integrations/character/specs/wear.feature WR4)

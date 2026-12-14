@@ -7,6 +7,8 @@ publish = false
 description = "A composition stepped live at the display's rate: its page, 3D and sound each frame, with the person's keys and pointer"
 
 [dependencies]
+# its usage, a key of the prompt registry (zoo/prompts/cli.md)
+raea-prompts = { path = "../../../zoo/prompts/rs" }
 raea-core-ease = { path = "../../core/ease" }
 dunce = "1"
 raea-runtime-react = { path = "../react", default-features = false }

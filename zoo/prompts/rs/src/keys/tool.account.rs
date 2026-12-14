@@ -31,6 +31,7 @@ pub mod skill {
     use crate::{Key, Prompt};
     pub const ID: Key = Key { key: "tool.account.skill.id", version: "tool.account.skill.id@c5c91278dcc5", text: "the skill's id, from your instructions" }; pub fn id() -> Prompt { ID.fill(&[]) }
     pub const NONE: Key = Key { key: "tool.account.skill.none", version: "tool.account.skill.none@964c4ee3a0db", text: "(none beyond its brief)" }; pub fn none() -> Prompt { NONE.fill(&[]) }
+    pub const REQUIRED: Key = Key { key: "tool.account.skill.required", version: "tool.account.skill.required@056564b905a7", text: "{{label}} (required)" }; pub fn required(label: &str) -> Prompt { REQUIRED.fill(&[("label", label)]) }
 }
 pub mod library {
     use crate::{Key, Prompt};

@@ -83,9 +83,9 @@ private name. Text still inline where a model reads it is counted as the census 
 the ast-grep rules in `prompts/sinks/*.yml`): each rule's count can only fall, a fall in one never paying for a rise
 in another, and no Census-Raise line allows a rise. A rule whose count reached 0 is strict (`severity: error`): any
 match of it fails. The errors and refusals an agent reads are rules too (an `invalid()`, an `ApiError`'s or an
-`Error`'s message, a JSON answer's `error`, a tool's `{ refused }`, Rust's `anyhow!`, `bail!` and `ensure!`; a test's
+`Error`'s message or one of the code's own error classes' (an `HttpError`), a JSON answer's `error`, a tool's `{ refused }`, Rust's `anyhow!`, `bail!` and `ensure!`; a test's
 own text isn't counted). A module whose text is all keys is named in its root's `strict.txt` (`prompts/strict.txt`
-here): any match in it fails.
+here), a folder (`dir/`) naming every file under it: any match in it fails.
 
 raea-platform's private text is a root of its own, `prompts/` at its top, in the same format: `gen_prompts.py --root
 prompts --out FILE`, run at its `raea.pin` from the zoo it links, writes its `say()` over raea's keys and its own (its

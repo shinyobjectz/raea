@@ -41,3 +41,33 @@ the picked concept's title
 
 ## interrupt.show
 Fill this in
+
+## heard.picked
+[Picked: {{picked}}]
+
+## heard.concept
+[Picked concept: {{title}}: {{idea}}{{look}}{{hook}}]
+
+## heard.concept.look
+Look: {{look}}
+
+## heard.concept.hook
+Opens: {{hook}}
+
+## heard.concept.title
+[Picked concept: {{title}}]
+
+## heard.swiped
+[Swiped "{{why}}": liked {{liked}}; passed {{passed}}]
+
+## heard.none
+none
+
+## heard.no
+[They said no to: {{title}}]
+
+## heard.answered
+[Answered: {{answers}}]
+
+## heard.answered.titled
+[Answered "{{title}}": {{answers}}]

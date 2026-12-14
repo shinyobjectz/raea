@@ -158,12 +158,12 @@ def prose(files, strict=None, where=None, done=(), marks=True):
 
 
 def strict_files(listing, files, strict):
-    """{path: LISTING} for each file LISTING (a prompt root's strict.txt) names, past its # lines: a module whose text
-    is all keys, every sink rule strict in it. A name that isn't a file here is added to STRICT, as the list's own"""
+    """{path: LISTING} for each file LISTING (a prompt root's strict.txt) names, past its # lines (a dir/ every file under
+    it): a module whose text is all keys, every sink rule strict in it. A name of nothing here is added to STRICT"""
     names = [l.strip() for l in listing.read_text().splitlines() if l.strip() and not l.startswith("#")] if listing.is_file() else []
-    where = str(listing.relative_to(ROOT))
-    strict.extend(f"{where} names {f}, which isn't a hand-written file here: take it off" for f in names if f not in files)
-    return dict.fromkeys(names, where)
+    where, hits = str(listing.relative_to(ROOT)), {n: [f for f in files if f == n or n.endswith("/") and f.startswith(n)] for n in names}
+    strict.extend(f"{where} names {n}, which isn't a hand-written file or a folder of them here: take it off" for n, fs in hits.items() if not fs)
+    return {f: where for fs in hits.values() for f in fs}
 
 
 def prose_rose(now, was, base):

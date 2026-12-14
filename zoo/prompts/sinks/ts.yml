@@ -81,10 +81,10 @@ rule:
       has: { field: function, regex: '^tool$' }
 ---
 # Errors and refusals an agent reads (an API's answer, a tool's result, a thrown error a command prints), each rule held
-# to its count at the base, so it only falls. A test's own text isn't one (ignores)
+# to its count at the base, so it only falls; invalid()'s and ApiError's are strict, at 0 here. A test's own text isn't one (ignores)
 id: ts-error-invalid
 language: tsx
-severity: info
+severity: error
 message: a refusal invalid() makes (an API's 400 an agent reads), written inline
 ignores: ["**/test/**", "**/tests/**", "**/*.test.*", "**/*.spec.*"]
 rule:
@@ -99,7 +99,7 @@ rule:
 ---
 id: ts-error-api
 language: tsx
-severity: info
+severity: error
 message: an ApiError's message (the third thing it takes), written inline
 ignores: ["**/test/**", "**/tests/**", "**/*.test.*", "**/*.spec.*"]
 rule:
@@ -162,3 +162,19 @@ rule:
       kind: object
       inside:
         any: [{ kind: return_statement }, { kind: arrow_function }, { kind: parenthesized_expression }]
+---
+id: ts-error-class
+language: tsx
+severity: info
+message: an error's message given to an error class of the code's own (an HttpError, a ReviewError), written inline
+ignores: ["**/test/**", "**/tests/**", "**/*.test.*", "**/*.spec.*"]
+rule:
+  any: [{ kind: string }, { kind: template_string }]
+  regex: '\w+\W+\w+\W+\w+'
+  inside:
+    kind: arguments
+    inside:
+      kind: new_expression
+      all:
+        - has: { field: constructor, regex: '^[A-Z]\w*Error$' }
+        - not: { has: { field: constructor, regex: '^(Error|TypeError|RangeError|ApiError)$' } }

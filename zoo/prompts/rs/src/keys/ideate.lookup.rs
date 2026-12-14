@@ -146,3 +146,12 @@ pub mod connected {
     use crate::{Key, Prompt};
     pub const PAUSED: Key = Key { key: "ideate.lookup.connected.paused", version: "ideate.lookup.connected.paused@efcf4aef86dc", text: "The workspace is paused: its connected apps can't be read now." }; pub fn paused() -> Prompt { PAUSED.fill(&[]) }
 }
+pub mod note {
+    use crate::{Key, Prompt};
+    pub const SEARCHED: Key = Key { key: "ideate.lookup.note.searched", version: "ideate.lookup.note.searched@1ab73c514e5e", text: "Searched for {{query}}" }; pub fn searched(query: &str) -> Prompt { SEARCHED.fill(&[("query", query)]) }
+    pub const LOOKED_AT: Key = Key { key: "ideate.lookup.note.looked_at", version: "ideate.lookup.note.looked_at@f43639dcd0e6", text: "Looked at {{name}}" }; pub fn looked_at(name: &str) -> Prompt { LOOKED_AT.fill(&[("name", name)]) }
+    pub const OPENED: Key = Key { key: "ideate.lookup.note.opened", version: "ideate.lookup.note.opened@bbe6828516af", text: "Opened {{title}}" }; pub fn opened(title: &str) -> Prompt { OPENED.fill(&[("title", title)]) }
+    pub const LISTED: Key = Key { key: "ideate.lookup.note.listed", version: "ideate.lookup.note.listed@f34cee5e56e6", text: "Listed projects{{what}}" }; pub fn listed(what: &str) -> Prompt { LISTED.fill(&[("what", what)]) }
+    pub const LIBRARY: Key = Key { key: "ideate.lookup.note.library", version: "ideate.lookup.note.library@e9c969cd7a8d", text: "Looked in the library{{folder}}" }; pub fn library(folder: &str) -> Prompt { LIBRARY.fill(&[("folder", folder)]) }
+    pub const STANDARDS: Key = Key { key: "ideate.lookup.note.standards", version: "ideate.lookup.note.standards@927aeff25c59", text: "the workspace's standards" }; pub fn standards() -> Prompt { STANDARDS.fill(&[]) }
+}

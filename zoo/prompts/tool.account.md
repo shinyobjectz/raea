@@ -86,3 +86,6 @@ a folder's id (fd-…); none: the library's top
 
 ## plan
 Read your plan: the list your team keeps your work in, as its value (the same kind of plan a raea project's brief gives, raea/task's). Its "Agent" entry has your stages, where each review goes, how many projects you take at once, your tools and your libraries' sources; each entry with a keyword (TODO, MAKING, REVIEW, DONE or DROPPED) is a project with its checks, notes and parts (Log, Input, Checkpoint: ...); "Triggers" are what start them. Read it before planning a project, to fit it to what's already queued.
+
+## skill.required
+{{label}} (required)

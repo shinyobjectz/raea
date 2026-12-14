@@ -290,3 +290,21 @@ nothing close.
 
 ## look_at.avoided
 marked as what to avoid
+
+## note.searched
+Searched for {{query}}
+
+## note.looked_at
+Looked at {{name}}
+
+## note.opened
+Opened {{title}}
+
+## note.listed
+Listed projects{{what}}
+
+## note.library
+Looked in the library{{folder}}
+
+## note.standards
+the workspace's standards

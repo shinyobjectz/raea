@@ -27,3 +27,22 @@ pub mod interrupt {
         pub const PICKED: Key = Key { key: "tool.agui.interrupt.concepts.picked", version: "tool.agui.interrupt.concepts.picked@a2a6fcbc0b65", text: "the picked concept's title" }; pub fn picked() -> Prompt { PICKED.fill(&[]) }
     }
 }
+pub mod heard {
+    use crate::{Key, Prompt};
+    pub const PICKED: Key = Key { key: "tool.agui.heard.picked", version: "tool.agui.heard.picked@2a9e868e7fa8", text: "[Picked: {{picked}}]" }; pub fn picked(picked: &str) -> Prompt { PICKED.fill(&[("picked", picked)]) }
+    pub const CONCEPT: Key = Key { key: "tool.agui.heard.concept", version: "tool.agui.heard.concept@8f6aa463d23a", text: "[Picked concept: {{title}}: {{idea}}{{look}}{{hook}}]" }; pub fn concept(title: &str, idea: &str, look: &str, hook: &str) -> Prompt { CONCEPT.fill(&[("title", title), ("idea", idea), ("look", look), ("hook", hook)]) }
+    pub const SWIPED: Key = Key { key: "tool.agui.heard.swiped", version: "tool.agui.heard.swiped@8d8506df49d4", text: "[Swiped \"{{why}}\": liked {{liked}}; passed {{passed}}]" }; pub fn swiped(why: &str, liked: &str, passed: &str) -> Prompt { SWIPED.fill(&[("why", why), ("liked", liked), ("passed", passed)]) }
+    pub const NONE: Key = Key { key: "tool.agui.heard.none", version: "tool.agui.heard.none@140bedbf9c3f", text: "none" }; pub fn none() -> Prompt { NONE.fill(&[]) }
+    pub const NO: Key = Key { key: "tool.agui.heard.no", version: "tool.agui.heard.no@5b3996767721", text: "[They said no to: {{title}}]" }; pub fn no(title: &str) -> Prompt { NO.fill(&[("title", title)]) }
+    pub const ANSWERED: Key = Key { key: "tool.agui.heard.answered", version: "tool.agui.heard.answered@e370c999912f", text: "[Answered: {{answers}}]" }; pub fn answered(answers: &str) -> Prompt { ANSWERED.fill(&[("answers", answers)]) }
+    pub mod concept {
+        use crate::{Key, Prompt};
+        pub const LOOK: Key = Key { key: "tool.agui.heard.concept.look", version: "tool.agui.heard.concept.look@322771ea00ed", text: "Look: {{look}}" }; pub fn look(look: &str) -> Prompt { LOOK.fill(&[("look", look)]) }
+        pub const HOOK: Key = Key { key: "tool.agui.heard.concept.hook", version: "tool.agui.heard.concept.hook@a2402be6930e", text: "Opens: {{hook}}" }; pub fn hook(hook: &str) -> Prompt { HOOK.fill(&[("hook", hook)]) }
+        pub const TITLE: Key = Key { key: "tool.agui.heard.concept.title", version: "tool.agui.heard.concept.title@92a7cf076790", text: "[Picked concept: {{title}}]" }; pub fn title(title: &str) -> Prompt { TITLE.fill(&[("title", title)]) }
+    }
+    pub mod answered {
+        use crate::{Key, Prompt};
+        pub const TITLED: Key = Key { key: "tool.agui.heard.answered.titled", version: "tool.agui.heard.answered.titled@ac836be8dfae", text: "[Answered \"{{title}}\": {{answers}}]" }; pub fn titled(title: &str, answers: &str) -> Prompt { TITLED.fill(&[("title", title), ("answers", answers)]) }
+    }
+}

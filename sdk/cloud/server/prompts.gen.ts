@@ -220,6 +220,655 @@ export type Vars = {
   "err.account.form_file_size": { mb: string };
   "err.account.webhook.not_object": Record<never, never>;
   "err.account.not_served": { method: string; path: string };
+  "err.acp.offer_thought_level_offers": { agent: string; effort: string; offered: string };
+  "err.acp.offer_model_offers": { agent: string; model: string; offered: string };
+  "err.acp.box_didnt_open_agent": { status: string; body: string };
+  "err.admin_clients.persons_id_om_invitation": Record<never, never>;
+  "err.admin_clients.no_client": { id: string };
+  "err.admin_clients.only_raeas_staff_partners": Record<never, never>;
+  "err.admin_clients.most_admins_once": { max_admins: string };
+  "err.admin_clients.admins_list_email_addresses": Record<never, never>;
+  "err.admin_clients.domain_verified_true_false": Record<never, never>;
+  "err.admin_clients.public_email_domain_anyone": { d: string };
+  "err.admin_clients.domain_clients_email_domain": Record<never, never>;
+  "err.admin_clients.plan_one": { plans: string };
+  "err.agents.primary_agent_deleted_make": Record<never, never>;
+  "err.agents.agent_keep_own_rules": Record<never, never>;
+  "err.agents.primary_true_false": Record<never, never>;
+  "err.agents.theres_always_primary_agent": Record<never, never>;
+  "err.agents.instances_whole_number_null": { max_instances: string };
+  "err.agents.use_internal_teams_own": Record<never, never>;
+  "err.agents.model_one_model_connected": { model_names: string };
+  "err.agents.engine_one_null_follow": { engines: string };
+  "err.agents.job_most_characters": { max_job: string };
+  "err.agents.job_text": Record<never, never>;
+  "err.agents.look_seed_text_up": Record<never, never>;
+  "err.agents.look_style_one": { avatar_styles: string };
+  "err.agents.look_face_one": { faces: string };
+  "err.agents.look_gear_one": { gear: string };
+  "err.agents.look_finish_one": { finishes: string };
+  "err.agents.name_most_characters": { max_name: string };
+  "err.agents.agent_needs_name": Record<never, never>;
+  "err.agents.budget_usd_dollars_period": { period_words: string };
+  "err.agents.tools_list": { tools: string };
+  "err.agents.review_list": { reviews: string };
+  "err.agents.picks_id_market_id": Record<never, never>;
+  "err.agents.picks_list_up_tools": { max_picks: string };
+  "err.agents.say_which_frame_io": Record<never, never>;
+  "err.agents.stop_sent_slack_needs": Record<never, never>;
+  "err.agents.emailed_stop_needs_email": Record<never, never>;
+  "err.agents.stop_sent": { send_via: string };
+  "err.agents.sends_stops_are": { reviews: string };
+  "err.agents.stage_has_most_requirements": Record<never, never>;
+  "err.agents.rounds_whole_number_null": Record<never, never>;
+  "err.agents.approvals_whole_number": Record<never, never>;
+  "err.agents.spend_signed_off_person": Record<never, never>;
+  "err.agents.stage_signed_off_assignee": { forms: string };
+  "err.agents.who_forms": Record<never, never>;
+  "err.agents.rules_stops_are": { reviews: string };
+  "err.agents.stages_colour": { stage_colors: string };
+  "err.agents.stage_needs_name": Record<never, never>;
+  "err.agents.stages_are": { reviews: string };
+  "err.agents.access": { k: string; levels: string };
+  "err.agents.access_has_no_library": { k: string };
+  "err.agents.access_library_research_web": Record<never, never>;
+  "err.agents.maps_stop": { field: string; what: string };
+  "err.agents.maps_stop.stages": Record<never, never>;
+  "err.agents.maps_stop.rules": Record<never, never>;
+  "err.agents.maps_stop.sends": Record<never, never>;
+  "err.agui.thread_waits_send_resume": { answers: string; missing: string };
+  "err.agui.no_interrupt_thread": { interrupt_id: string };
+  "err.agui.each_resume_entry_interruptid": Record<never, never>;
+  "err.agui.messages_conversation_so_far": Record<never, never>;
+  "err.agui.threadid_conversations_id_letters": Record<never, never>;
+  "err.arrange.proposal_was_dismissed": Record<never, never>;
+  "err.arrange.no_proposal_folder": { folder: string };
+  "err.artifacts.artifacts_prefix_few_lowercase": { detail: string };
+  "err.auth.nobody_signed_here": Record<never, never>;
+  "err.auth.change_made_sign_cookie": Record<never, never>;
+  "err.auth.raea_app_signed_raea": Record<never, never>;
+  "err.auth.invitation_sign_google_account": { email: string; why: string };
+  "err.board.each_group_names_files": Record<never, never>;
+  "err.board.each_group_has_title": Record<never, never>;
+  "err.board.one_files_shown": { at: string };
+  "err.board.most_groups": { max_groups: string };
+  "err.board.groups_list_title_says": Record<never, never>;
+  "err.board.text": { field: string };
+  "err.boards.allowed": { method: string; pathname: string };
+  "err.boards.send_json_object": Record<never, never>;
+  "err.boards.no_board": { id: string };
+  "err.boards.workspace_has_most_boards": { max_boards: string };
+  "err.boards.tags_has_most_ids": { k: string; max_tags: string };
+  "err.boards.tags_must_list_ids": { k: string };
+  "err.boards.tags_tag_use": { k: string; tag_kinds: string };
+  "err.boards.tags_must_object_lists": Record<never, never>;
+  "err.boards.icon_emoji_images_https": Record<never, never>;
+  "err.boards.uploaded_icon_most_about": Record<never, never>;
+  "err.boards.workflow_must_workflows_id": Record<never, never>;
+  "err.boards.name_most_characters": Record<never, never>;
+  "err.boards.name_empty": Record<never, never>;
+  "err.boards.name_must_string": Record<never, never>;
+  "err.bot.stream_background_supported_yet": Record<never, never>;
+  "err.bot.background_response_must_stored": Record<never, never>;
+  "err.bot.body_json": Record<never, never>;
+  "err.bot.only_background_response_cancelled": Record<never, never>;
+  "err.bot.bot_working_cancel_responses": Record<never, never>;
+  "err.bot.turn_didnt_stop_try": Record<never, never>;
+  "err.bot.session_working_send_stop": Record<never, never>;
+  "err.bot.no_session": { ss: string };
+  "err.bot.input_message": Record<never, never>;
+  "err.bot.no_sessions_folder": { rel: string };
+  "err.bot.sessions_folder": { want: string };
+  "err.bot.only_sessions_pictures_video_2": Record<never, never>;
+  "err.bot.too_long_show": { rel: string };
+  "err.bot.has_no_picture_show": { rel: string };
+  "err.bot.only_sessions_pictures_video": Record<never, never>;
+  "err.bot.runs_box_reachable": Record<never, never>;
+  "err.bot.sessions_box_reachable": Record<never, never>;
+  "err.bot.served_v1_budget": { method: string };
+  "err.bot.budget_usd_dollars_period": { period_words: string };
+  "err.bot.response_running_cancel_first": { fo: string };
+  "err.bot.title_sessions_name": Record<never, never>;
+  "err.bots.no_bot": { id: string };
+  "err.bots.bots_name_characters": Record<never, never>;
+  "err.bots.runs_most_bot_raise": { name: string; instances: string; s: string };
+  "err.bounded.bot_didnt_answer": { what: string; seconds: string };
+  "err.boxes.no_such_route": { m: string; p: string };
+  "err.boxes.folders_are_run_folders": Record<never, never>;
+  "err.boxes.workspace_id_workspace_whose": Record<never, never>;
+  "err.boxes.workspace_workspaces_id_like": Record<never, never>;
+  "err.boxes.answering_token": { name: string; note: string };
+  "err.boxes.name_box_like_raea": Record<never, never>;
+  "err.boxes.only_raeas_staff_manage": Record<never, never>;
+  "err.boxes.only_raeas_staff_see": Record<never, never>;
+  "err.boxes.theres_no_box_list": { name: string };
+  "err.boxes.already_kept_another_agent": { name: string };
+  "err.boxes.conversations_files_are_computer": Record<never, never>;
+  "err.boxes.own_box": { who: string; then: string };
+  "err.boxes.own_box.starts": Record<never, never>;
+  "err.boxes.own_box.retry": Record<never, never>;
+  "err.boxes.no_box": Record<never, never>;
+  "err.brief.attachments_link_http_https": { i: string };
+  "err.brief.most_attachments": Record<never, never>;
+  "err.brief.attachments_list_links_name": Record<never, never>;
+  "err.brief.two_questions_are_both": { dup: string };
+  "err.brief.preset_one_options": { at: string; options: string };
+  "err.brief.requirement_most_characters": Record<never, never>;
+  "err.brief.has_most_requirements": { at: string };
+  "err.brief.choice_give_two_options": { at: string };
+  "err.brief.type_one": { at: string; field_types: string };
+  "err.brief.questions_label_most_characters": Record<never, never>;
+  "err.brief.needs_label": { at: string };
+  "err.brief.brief_has_least_one": Record<never, never>;
+  "err.brief.most_questions": Record<never, never>;
+  "err.brief.list_questions_label_type": { param: string };
+  "err.budget.budget_usd_number_dollars": { period_words: string };
+  "err.catalog.link_web_page_skill": Record<never, never>;
+  "err.catalog.couldnt_read_skill_md": { from: string; status: string };
+  "err.catalog.github_link_names_no": Record<never, never>;
+  "err.catalog.url_https_link": Record<never, never>;
+  "err.catalog.url_link_skill_md": Record<never, never>;
+  "err.catalog.played_here": { skip: string };
+  "err.catalog.syncs_dont_run_yet": { app: string };
+  "err.catalog.no_brand_relate_client": { id: string };
+  "err.catalog.library_item_has_no": Record<never, never>;
+  "err.catalog.problem_true_when_render": Record<never, never>;
+  "err.catalog.report_index_stop_reviewed": Record<never, never>;
+  "err.catalog.project_projects_id": Record<never, never>;
+  "err.catalog.file_empty": Record<never, never>;
+  "err.chats_route.title_chats_name": Record<never, never>;
+  "err.chats_route.no_agent_bot_chat": { agent: string };
+  "err.chats_route.agent_agents_id": Record<never, never>;
+  "err.chats_route.file_over_mb_goes": { mb: string };
+  "err.chats_route.send_file_multipart_form": Record<never, never>;
+  "err.chats_route.chats_agent_start_read": Record<never, never>;
+  "err.chats_route.files_up_id_post": Record<never, never>;
+  "err.claude.renewal_chatgpt_sign_cdx1": Record<never, never>;
+  "err.claude.no_claude_sign": { id: string };
+  "err.claude.keys_opened_here_worker": Record<never, never>;
+  "err.claude.didnt_answer": { who: string; said: string };
+  "err.claude.claude_token_sk_ant": Record<never, never>;
+  "err.claude.keys_stored_here_worker": Record<never, never>;
+  "err.claude.theres_no_agent_box": Record<never, never>;
+  "err.client_fill.nothing_web": { domain: string };
+  "err.client_fill.no_site_found_add": { name: string };
+  "err.client_import.model_reading_what_raea": Record<never, never>;
+  "err.client_import.answered": { status: string };
+  "err.client_import.give_public_websites_address": Record<never, never>;
+  "err.client_import.web_pages_address_starts": Record<never, never>;
+  "err.client_import.web_address": Record<never, never>;
+  "err.cloud_acp_run.error": { what: string; seconds: string };
+  "err.cloud_admin.only_raeas_staff_partners": Record<never, never>;
+  "err.cloud_admin.only_raeas_staff_see": Record<never, never>;
+  "err.cloud_api.only_raeas_staff_key": Record<never, never>;
+  "err.cloud_api.raea_cloud_key_needed": Record<never, never>;
+  "err.cloud_api.parts_part_etag": { i: string };
+  "err.cloud_api.parts_list_part_etag": Record<never, never>;
+  "err.cloud_api.upload_needed": Record<never, never>;
+  "err.cloud_api.parts_bytes_are_body": Record<never, never>;
+  "err.cloud_api.part_most_mb": { mb: string };
+  "err.cloud_api.part_needs_content_length": Record<never, never>;
+  "err.cloud_api.part": Record<never, never>;
+  "err.cloud_api.upload_needed_post_v1": Record<never, never>;
+  "err.cloud_api.file_most_gb": { gb: string };
+  "err.cloud_api.bytes_files_length": Record<never, never>;
+  "err.cloud_api.filename_needed": Record<never, never>;
+  "err.cloud_api.file_over_mb_goes_2": { mb: string };
+  "err.cloud_api.file_missing": Record<never, never>;
+  "err.cloud_api.file_over_mb_goes": { mb: string };
+  "err.cloud_api.only_raeas_staff_backfill": Record<never, never>;
+  "err.cloud_api.send_multipart": { fields: string };
+  "err.cloud_errors.raea_cloud_hit_error": Record<never, never>;
+  "err.cloud_input.unknown_role": { role: string };
+  "err.cloud_input.unknown_input_item_type": { type: string };
+  "err.cloud_input.item_reference_supported_use": Record<never, never>;
+  "err.cloud_input.arguments_must_json": Record<never, never>;
+  "err.cloud_input.no_function_call_waiting": { call_id: string };
+  "err.cloud_input.call_has_two_outputs": { call_id: string };
+  "err.cloud_input.call_id_missing": Record<never, never>;
+  "err.cloud_input.each_input_item_must": Record<never, never>;
+  "err.cloud_input.input_must_string_non": Record<never, never>;
+  "err.cloud_input.input_empty": Record<never, never>;
+  "err.cloud_input.only_text_here": { type: string };
+  "err.cloud_input.must_string_array_content": { where: string };
+  "err.cloud_input.unknown_content_type": { type: string };
+  "err.cloud_input.most_files_request": { max_attachments: string };
+  "err.cloud_input.file_needs_file_url": Record<never, never>;
+  "err.cloud_input.files_url_must_http": Record<never, never>;
+  "err.cloud_respond.name_one_raea_clouds": { name: string };
+  "err.cloud_respond.tools_name_letters_digits": Record<never, never>;
+  "err.cloud_respond.raea_cloud_takes_function": { where: string; type: string };
+  "err.cloud_respond.tools_must_array": Record<never, never>;
+  "err.cloud_respond.bots_budget_spent_raise": { usd: string; per_words: string; span: string };
+  "err.cloud_respond.no_agent_connected_run": Record<never, never>;
+  "err.cloud_respond.input_must_end_user": Record<never, never>;
+  "err.cloud_respond.bot_has_no_computer": Record<never, never>;
+  "err.cloud_respond.response_still_running": { id: string };
+  "err.cloud_respond.no_response": { previous_response_id: string };
+  "err.cloud_respond.raea_cloud_has_no": { model: string };
+  "err.cloud_respond.model_required": Record<never, never>;
+  "err.coding.like": { label: string; placeholder: string };
+  "err.coding.paste": { label: string };
+  "err.coding.read_key_yet": { name: string; limits: string };
+  "err.coding.provider_one": { providers: string };
+  "err.coding.copilot_needs_github_organization": Record<never, never>;
+  "err.coding.no_coding_agent_subscription": { id: string };
+  "err.composio.no_such_bot": Record<never, never>;
+  "err.composio.needs_config": { slug: string; lacks: string };
+  "err.composio.connect_first_no_connected": { app: string };
+  "err.composio.no_trigger": { trigger: string };
+  "err.composio.connect_first": { app: string };
+  "err.composio.trello_answered": { status: string };
+  "err.composio.no_integration_account": { id: string };
+  "err.composio.connection_someone_elses": Record<never, never>;
+  "err.composio.sign_link_sent_only": Record<never, never>;
+  "err.composio.clients_own_account_needs": Record<never, never>;
+  "err.composio.owner_us_client": Record<never, never>;
+  "err.composio.signature_match": Record<never, never>;
+  "err.composio_list.parent_id_list_2": Record<never, never>;
+  "err.composio_list.made_inside_anything_leave": { app: string; noun: string };
+  "err.composio_list.name_most_letters_one": { noun: string };
+  "err.composio_list.say_what_new_called": { noun: string };
+  "err.composio_list.makes_here": { app: string; kinds: string; kind: string };
+  "err.composio_list.raea_make_places": { makers: string; app: string };
+  "err.composio_list.was_made_but_id": { noun: string };
+  "err.composio_list.parent_id_list": Record<never, never>;
+  "err.composio_list.arent_inside_anything_leave": { app: string; kind: string };
+  "err.composio_list.inside_something_say_which": { noun: string; parent: string };
+  "err.composio_list.lists": { app: string; kinds: string; kind: string };
+  "err.composio_list.app_one_raea_lists": { listers: string; asked: string };
+  "err.composio_list.error": { doing: string; plain_of: string };
+  "err.composio_list.connection_has_expired_reconnect": { name: string };
+  "err.composio_list.connected_but_raea_wasnt": { app: string };
+  "err.composio_list.connected_connect_settings_connected": { name: string };
+  "err.composio_list.still_being_connected_finish": { name: string };
+  "err.computer.no_file": { file_id: string };
+  "err.computer.pushing": { out: string };
+  "err.deck.deck_has_title": Record<never, never>;
+  "err.deck.needs": { n: string; layout: string; k: string };
+  "err.deck.items_are_list_most": { n: string };
+  "err.deck.stats_are_list_most": { n: string };
+  "err.deck.bullets_are_list_most": { n: string };
+  "err.deck.layout_one": { n: string; layouts: string };
+  "err.deck.deck_has_most_slides": { max_slides: string };
+  "err.deck.deck_has_slides_list": Record<never, never>;
+  "err.deck.http_address_file_your": { what: string };
+  "err.deck.runs_past_characters_say": { what: string; max: string };
+  "err.directory.couldnt_read_exit": { name: string; exit: string };
+  "err.directory.has_no_shell_read": { name: string };
+  "err.files.raea_cloud_needs_cloud": Record<never, never>;
+  "err.files.sha": Record<never, never>;
+  "err.files.computer_sent_part_without": { p: string; path: string };
+  "err.files.couldnt_cut_into_parts": { path: string };
+  "err.files.computer_sent_without_length": { path: string };
+  "err.files.computer_sent_without_body": { path: string };
+  "err.files.file_id": Record<never, never>;
+  "err.files.streamed_file_needs_length": Record<never, never>;
+  "err.fleet.no_healthy_box_make": { why: string };
+  "err.fleet.runs_no_image_read": { name: string };
+  "err.fleet.names_no_farm_no": { name: string };
+  "err.fleet.say_what_runs_build": { name: string };
+  "err.footage.folder": { folder: string; library: string };
+  "err.footage.no_library": { library: string };
+  "err.footage.footage_list_places_library": Record<never, never>;
+  "err.game_kits.couldnt_make_folder": { name: string; kit_library: string; message: string };
+  "err.index_run.indexers_query": { status: string };
+  "err.index_run.indexer": { status: string };
+  "err.index_run.job_ran_over_two": Record<never, never>;
+  "err.index_run.wasnt_handed_computer_index": { id: string };
+  "err.index_run.workspaces_files_arent_indexed": Record<never, never>;
+  "err.index_run.proxy_maker": { status: string };
+  "err.intake.what_was_given_characters": { to_locale_string: string; to_locale_string_2: string };
+  "err.integrations.integration_needs_name": Record<never, never>;
+  "err.integrations.kind_mcp_server_built": Record<never, never>;
+  "err.integrations.no_integration": { id: string };
+  "err.integrations.providers_list_youtube_drive": Record<never, never>;
+  "err.integrations.mcp_servers_url_https": Record<never, never>;
+  "err.integrations.mcp_integration_needs_servers": Record<never, never>;
+  "err.integrations.most_characters": { field: string; max: string };
+  "err.intel_route.give_website_handle_first": Record<never, never>;
+  "err.intel_route.workspace_paused_right_now": Record<never, never>;
+  "err.intel_route.send_what_watch_site": Record<never, never>;
+  "err.intel_run.brand_profile_needs_raeas": Record<never, never>;
+  "err.intel_run.no_design_system_found": { domain: string };
+  "err.intel_run.no_brand_found": { domain: string };
+  "err.intel_run.months_research_cap": Record<never, never>;
+  "err.intel_run.website_look_like_web": Record<never, never>;
+  "err.intel_sources.error": { provider: string; endpoint: string; status: string; detail: string };
+  "err.library.site_web_address_like": { v: string };
+  "err.library.listing_apps_store_listing": { example: string; s: string };
+  "err.library.contact_has_name_email": Record<never, never>;
+  "err.library.contacts_list_name_email": Record<never, never>;
+  "err.library.logo_https_image_address": Record<never, never>;
+  "err.library.colour_hex_like_f0612e": { bad: string };
+  "err.library.clients_name_most_characters": Record<never, never>;
+  "err.library.client_needs_name": Record<never, never>;
+  "err.library.say_which_folder_mirrors": Record<never, never>;
+  "err.library.source_kind_one": { sources: string };
+  "err.library.librarys_name_most_characters": Record<never, never>;
+  "err.library.library_needs_name": Record<never, never>;
+  "err.library.folders_name_most_characters": Record<never, never>;
+  "err.library.folder_needs_name": Record<never, never>;
+  "err.library.status_draft_approved": Record<never, never>;
+  "err.library.file_link_needed": Record<never, never>;
+  "err.library.link_http_address": Record<never, never>;
+  "err.library.no_item": { id: string };
+  "err.library.theres_already_client_called": { name: string };
+  "err.library.sources_folder_stop_syncing": Record<never, never>;
+  "err.library.folder_stays_library": Record<never, never>;
+  "err.library.folder_go_inside_itself": Record<never, never>;
+  "err.library.theres_already_folder_called": { name: string };
+  "err.library.no_folder": { id: string };
+  "err.library.no_source": { sid: string };
+  "err.library.no_sync": { sid: string };
+  "err.library.thats_already_one_sources": Record<never, never>;
+  "err.library.library_has_most_sources": Record<never, never>;
+  "err.library.direction": { directions: string };
+  "err.library.say_where_folder_board": Record<never, never>;
+  "err.library.source_one": { sources: string };
+  "err.library.main_library_deleted": Record<never, never>;
+  "err.library.main_library_raeas_own": Record<never, never>;
+  "err.library.already_includes_one": { name: string };
+  "err.library.library_include_itself": Record<never, never>;
+  "err.library.theres_already_library_called": { name: string };
+  "err.library.about_what_library_sentence": Record<never, never>;
+  "err.library.related_one": { k: string; bad: string };
+  "err.library.related_list": { k: string };
+  "err.library.related_clients_brands_libraries": Record<never, never>;
+  "err.library.deliver_app_one": { sources: string };
+  "err.library.email_address_like_name": Record<never, never>;
+  "err.library_agent.no_file_yours_publish": { file: string };
+  "err.library_agent.file_you_published_file": Record<never, never>;
+  "err.library_agent.library_you_arrange": { name: string };
+  "err.library_agent.say_which_library": { mine: string };
+  "err.library_agent.none_your_libraries_raeas": Record<never, never>;
+  "err.library_agent.may_look_libraries_change": { name: string };
+  "err.live.picture_made_yet": Record<never, never>;
+  "err.live.pic_picture_live_report": Record<never, never>;
+  "err.loop_mcp.mcp": { label: string; method: string; detail: string };
+  "err.loop_tool.took_longer_than_was": { name: string; seconds: string };
+  "err.meter.answered_no_json": { label: string; status: string; text: string };
+  "err.meter.answered": { label: string; status: string; why: string };
+  "err.method.never_states_clock_write": { field: string; clock: string; tokens: string };
+  "err.method.has_no_token_tokens": { field: string; unknown: string; tokens: string };
+  "err.method.text_up_characters": { field: string; what: string };
+  "err.method.method_steps_minutes_more": { k: string };
+  "err.method.method_steps_has": { kinds: string; k: string };
+  "err.method.method_minutes_minutes_more": { k: string };
+  "err.method.method_minutes_has_run": { k: string };
+  "err.method.method_strategy_has": { strategy_parts: string; k: string };
+  "err.method.method_strategy_raeas_words": { strategy_parts: string };
+  "err.method.method_text_minutes_run": { kinds: string; strategy_parts: string };
+  "err.notes.saved_brief_workflow_one": { bad: string };
+  "err.notes.register_rows_id_b": Record<never, never>;
+  "err.notes.what_became_register_rows": Record<never, never>;
+  "err.notes.i_one_drafts": { list: string; kind: string };
+  "err.people.no_person": { id: string };
+  "err.people.already_workspace": { email: string };
+  "err.people.role_owner_admin_member": Record<never, never>;
+  "err.people.email_address_like_ana": Record<never, never>;
+  "err.people.workspace_keeps_least_one": Record<never, never>;
+  "err.people.only_owner_workspace_do": Record<never, never>;
+  "err.people.only_admin_workspace_change": Record<never, never>;
+  "err.plan.plan_read_so_nothing": { problem: string };
+  "err.profile.served_v1_me_picture": { method: string };
+  "err.profile.picture_most_mb": Record<never, never>;
+  "err.profile.body_image": Record<never, never>;
+  "err.profile.picture_png_jpeg_webp": Record<never, never>;
+  "err.profile.served_v1_me": { method: string };
+  "err.profile.key_person_sign_have": Record<never, never>;
+  "err.project_import.repo_true_false": Record<never, never>;
+  "err.project_import.events_needs_text": { i: string };
+  "err.project_import.most_events": { max_events: string };
+  "err.project_import.events_list_text": Record<never, never>;
+  "err.project_import.delivered_comes_after_created": Record<never, never>;
+  "err.project_import.holds_library_item_ids": { field: string; x: string };
+  "err.project_import.most": { max_items: string; field: string };
+  "err.project_import.list_library_item_ids": { field: string };
+  "err.project_import.time_past_ms_seconds": { field: string };
+  "err.project_shown.intent_fyi_review_choose": Record<never, never>;
+  "err.project_shown.show_some_items_say": Record<never, never>;
+  "err.project_shown.items_library_item_id": { i: string };
+  "err.project_shown.most_items": { max_items: string };
+  "err.project_shown.items_list_library_item": Record<never, never>;
+  "err.project_shown.shown_project_needs": { field: string };
+  "err.projects.project_waiting_decision": Record<never, never>;
+  "err.projects.loop_list_people_agents": Record<never, never>;
+  "err.projects.via_one": { field: string; assignee_via: string };
+  "err.projects.most_checks": { steps: string };
+  "err.projects.steps_list_checks": Record<never, never>;
+  "err.projects.needed": { field: string };
+  "err.projects.most_one_option_recommended": Record<never, never>;
+  "err.projects.options_files_are_indexes": { i: string };
+  "err.projects.options_label_name": { i: string };
+  "err.projects.options_label_files": { i: string };
+  "err.projects.options_list_options": Record<never, never>;
+  "err.publish.op_move_cancel_retry": Record<never, never>;
+  "err.publish.which_account_retry_names": Record<never, never>;
+  "err.publish.hasnt_been_published_yet": Record<never, never>;
+  "err.publish.delivered_video_read_any": Record<never, never>;
+  "err.publish.theres_no_video_what": Record<never, never>;
+  "err.publish.pick_least_one_account": Record<never, never>;
+  "err.publish.publish_file_one_delivered": Record<never, never>;
+  "err.publish.publish_accounts_one_ten": Record<never, never>;
+  "err.publish.publish_time_future_null": Record<never, never>;
+  "err.publish.publish_caption_text_up": Record<never, never>;
+  "err.publish.publish_caption_accounts": Record<never, never>;
+  "err.raea_account.raea_io_answered_without": Record<never, never>;
+  "err.raea_account.code_expired_before_was": Record<never, never>;
+  "err.raea_account.start_post_v1_raea": Record<never, never>;
+  "err.raea_account.raea_cloud_keep_sign": Record<never, never>;
+  "err.references.reference_link_http_https": Record<never, never>;
+  "err.references.no_reference": { id: string };
+  "err.references.workspace_all_work_clients": Record<never, never>;
+  "err.references.no_rule": { id: string };
+  "err.references.note_most_characters": Record<never, never>;
+  "err.references.note_text": Record<never, never>;
+  "err.references.tags_list_words": Record<never, never>;
+  "err.references.verdict_good_work_match": Record<never, never>;
+  "err.review_routes.resolved_true_false": Record<never, never>;
+  "err.review_routes.no_project": { m: string };
+  "err.review_routes.ids_are_inbox_entries": Record<never, never>;
+  "err.review_routes.ids_list_inbox_entries": Record<never, never>;
+  "err.review_routes.ids_inbox_entrys_id": { i: string };
+  "err.review_routes.ids_list_entry_id": Record<never, never>;
+  "err.review_routes.check_cleared_answering": Record<never, never>;
+  "err.review_routes.id_inbox_entrys": Record<never, never>;
+  "err.review_routes.changes_are_being_made": { title: string };
+  "err.review_routes.no_such_route": Record<never, never>;
+  "err.review_routes.newer_version_came_while": Record<never, never>;
+  "err.review_routes.waiting_answer_any_more": Record<never, never>;
+  "err.review_routes.give_your_email_approve": Record<never, never>;
+  "err.review_routes.resolve_comments_id": Record<never, never>;
+  "err.review_routes.thats_comments_id": Record<never, never>;
+  "err.review_routes.served_here": { method: string };
+  "err.review_routes.link_show_work_while": Record<never, never>;
+  "err.review_routes.snapshot_jpeg_png_webp": Record<never, never>;
+  "err.review_routes.snapshot_most_mb": { mb: string };
+  "err.review_routes.send_snapshot_multipart_form": Record<never, never>;
+  "err.review_routes.link_takes_no_files": Record<never, never>;
+  "err.reviews.say_who_you_are": Record<never, never>;
+  "err.reviews.went_decision_already": Record<never, never>;
+  "err.reviews.only_whoever_wrote_comment": Record<never, never>;
+  "err.reviews.has_answers_resolve_instead": Record<never, never>;
+  "err.reviews.comment_most_characters": { body: string };
+  "err.reviews.comment_says_something": Record<never, never>;
+  "err.reviews.pin_one_versions_files": Record<never, never>;
+  "err.reviews.slide_number": { slide: string };
+  "err.reviews.range_ends_after_starts": Record<never, never>;
+  "err.reviews.point_x_y_together": Record<never, never>;
+  "err.reviews.number": { k: string; lo: string; hi: string };
+  "err.reviews.file_version": Record<never, never>;
+  "err.reviews.version_link": Record<never, never>;
+  "err.reviews.thats_lot_comments_minute": Record<never, never>;
+  "err.reviews.link_has_had_comments": { comments: string };
+  "err.reviews.write_comment_first": Record<never, never>;
+  "err.reviews.no_comment": { id: string };
+  "err.reviews.marks_points_are_picture": Record<never, never>;
+  "err.reviews.drawing_most_points": { points: string };
+  "err.reviews.marks_colour_rrggbb": Record<never, never>;
+  "err.reviews.mark_pen_line_arrow": Record<never, never>;
+  "err.reviews.drawing_most_marks": { marks: string };
+  "err.reviews.kind_edit_note": Record<never, never>;
+  "err.reviews.img_file_link_page": Record<never, never>;
+  "err.rules.label_words_list_words": Record<never, never>;
+  "err.rules.values_object_numbers_words": Record<never, never>;
+  "err.rules.check_name_form_value": { forms: string };
+  "err.rules.check_checks_name_path": Record<never, never>;
+  "err.rules.level_one": { levels: string };
+  "err.rules.rule_most_characters": Record<never, never>;
+  "err.rules.rule_says_what_do": Record<never, never>;
+  "err.rules.rule_line_text": Record<never, never>;
+  "err.run_audit.rows_answers_no_item": { i: string };
+  "err.run_audit.rows_items_answered_yes": { i: string; k: string };
+  "err.run_audit.rows_needs_piece_model": { i: string };
+  "err.run_audit.rows_list_scores": Record<never, never>;
+  "err.search.search_needs_workers_ai": Record<never, never>;
+  "err.search.scope_one": { scopes: string };
+  "err.search.workers_ai_didnt_return": Record<never, never>;
+  "err.settings.workspace_paused_nothing_runs": Record<never, never>;
+  "err.settings.brands_colour_hex_colour": Record<never, never>;
+  "err.settings.brands_name_text": Record<never, never>;
+  "err.settings.brand_name_accent_logo": Record<never, never>;
+  "err.settings.monthly_limit_dollars_none": Record<never, never>;
+  "err.settings_route.workspace_has_no_sign": { label: string };
+  "err.settings_route.timeout_seconds": Record<never, never>;
+  "err.settings_route.images_base64_data_url": { i: string };
+  "err.settings_route.images_list_data_urls": Record<never, never>;
+  "err.settings_route.name_left_out": { k: string };
+  "err.settings_route.only_workspaces_key_raeas": Record<never, never>;
+  "err.settings_route.usd_month_dollars_month": Record<never, never>;
+  "err.settings_route.subscription_one_null": { subscriptions_of: string };
+  "err.settings_route.api_key_billed_token": Record<never, never>;
+  "err.settings_route.paste_code_claude_com": Record<never, never>;
+  "err.settings_route.invites_role_set_when": Record<never, never>;
+  "err.settings_route.only_open_invite_sent": Record<never, never>;
+  "err.settings_route.workspace": Record<never, never>;
+  "err.settings_route.link_valid_any_more": Record<never, never>;
+  "err.skill_zip.empty": { name: string };
+  "err.skill_zip.zip_over_mb_zip": Record<never, never>;
+  "err.skill_zip.packed_way_raea_read": { name: string; method: string };
+  "err.skill_zip.zip_damaged": Record<never, never>;
+  "err.skill_zip.over_kb_skill_md": { name: string };
+  "err.skill_zip.zips_directory_damaged": Record<never, never>;
+  "err.skill_zip.file_zip": Record<never, never>;
+  "err.skills.skill_mds_front_matter": { kv: string };
+  "err.skills.no_skill": { id: string };
+  "err.skills.checks_list": { reviews: string };
+  "err.skills.skill_needs": { field: string };
+  "err.stages.approved_already_waits_more": { by: string; name: string; left: string };
+  "err.stages.has_had_round_changes": { name: string; rounds: string; s: string; who: string };
+  "err.stages.give_your_name_email": { name: string };
+  "err.stages.wait": { name: string; party: string };
+  "err.step_answers.answer_approve": { gaps: string; name: string };
+  "err.step_answers.one": { label: string; q: string };
+  "err.step_answers.error": { label: string; bad: string };
+  "err.step_answers.answer_most_characters": { max: string };
+  "err.step_answers.ask": { name: string; k: string };
+  "err.step_answers.answers_object_question_keys": Record<never, never>;
+  "err.steps.two_steps_are_both": { twice: string };
+  "err.steps.workflow_stops_person_most": { person: string };
+  "err.steps.kind_person_agent": { at: string };
+  "err.steps.step_has_most_checks": { checks: string; check: string };
+  "err.steps.what_step_makes_most": { makes: string };
+  "err.steps.say_what_makes": { at: string };
+  "err.steps.fills_answers_give_question": { at: string };
+  "err.steps.who_names_agent_here": { at: string };
+  "err.steps.who_assignee_link_email": { at: string; forms: string };
+  "err.steps.stop_one_null": { at: string; reviews: string };
+  "err.steps.steps_name_most_characters": { name: string };
+  "err.steps.needs_name": { at: string };
+  "err.steps.workflow_has_most_steps": { steps: string };
+  "err.steps.steps_list_steps_kind": Record<never, never>;
+  "err.steps.at": { at: string; why: string };
+  "err.swipe.one_vector_per_read": Record<never, never>;
+  "err.swipe.give_label_every_axis": { g: string };
+  "err.swipe.post_graph_already": Record<never, never>;
+  "err.swipe.source_wild_someone_elses": Record<never, never>;
+  "err.swipe.post_http_link": Record<never, never>;
+  "err.swipe.link": Record<never, never>;
+  "err.swipe.map_crosses_two_graphs": { g: string };
+  "err.swipe.swipe_graph_swipe": { swipe_version: string };
+  "err.swipe.json": Record<never, never>;
+  "err.swipe.swipe_graph_needs_name": Record<never, never>;
+  "err.swipe_sources.account_needs_handle": Record<never, never>;
+  "err.swipe_sources.meta_ads_takes_ad": Record<never, never>;
+  "err.swipe_store.upkeep_run_here": Record<never, never>;
+  "err.swipe_store.grow_accounts_one_run": { grow_max: string };
+  "err.swipe_store.every_day_week_off": Record<never, never>;
+  "err.swipe_store.pulled_post_goes_when": Record<never, never>;
+  "err.swipe_store.no_post_graph": { want: string };
+  "err.swipe_store.no_swipe_graph": { id: string };
+  "err.swipe_store.swipe_graph_saved_client": Record<never, never>;
+  "err.swipe_store.swipe_graph_too_large": Record<never, never>;
+  "err.sync_run.item_has_no_file": Record<never, never>;
+  "err.sync_run.item_library_send_own": Record<never, never>;
+  "err.sync_run.say_which_library_item": Record<never, never>;
+  "err.sync_run.syncs_dont_run_yet": { app: string };
+  "err.sync_run.sync_only_brings_files": Record<never, never>;
+  "err.sync_run.raea_send_yet": { app: string };
+  "err.sync_run.dropbox_didnt_say_where": Record<never, never>;
+  "err.sync_run.raea_sync_yet": { app: string };
+  "err.sync_run.sync_only_sends_deliveries": Record<never, never>;
+  "err.sync_run.project_any_frame_io": Record<never, never>;
+  "err.sync_run.pick_from_list": { noun: string; app: string };
+  "err.sync_run.no_ref": { pick: string };
+  "err.trigger_versions.no_workflow": { id: string };
+  "err.voice_media.nothing_look": Record<never, never>;
+  "err.voicebox.parallel_answered": { status: string };
+  "err.voicebox.voices_model_answered": { status: string; text: string };
+  "err.voicebox.history_turns_earlier_messages": Record<never, never>;
+  "err.voicebox_route.set_up_here": Record<never, never>;
+  "err.voicebox_route.only_workspaces_owners_admins": Record<never, never>;
+  "err.voicebox_route.no_ask": { id: string };
+  "err.voicebox_route.no_voice_session": { m: string };
+  "err.voicebox_route.workspace_paused": Record<never, never>;
+  "err.voicebox_route.kind_board_cut_scene": Record<never, never>;
+  "err.voicebox_route.no_route_views": { method: string };
+  "err.voicebox_route.said_what_person_said": Record<never, never>;
+  "err.voicebox_route.voice_session_has_ended": Record<never, never>;
+  "err.voicebox_route.saved_session_holds_characters": { snapshot_max: string };
+  "err.voicebox_route.say_what_look": Record<never, never>;
+  "err.voicebox_route.session_voice_session_these": Record<never, never>;
+  "err.voicebox_route.picture_over_mb": Record<never, never>;
+  "err.voicebox_route.no_picture_there": Record<never, never>;
+  "err.voicebox_route.url_public_https_picture": Record<never, never>;
+  "err.voicebox_route.url_pictures_address": Record<never, never>;
+  "err.watch.say_which_field_changes": Record<never, never>;
+  "err.watch.say_which_starts_work": { signal: string };
+  "err.watch.watch_signal": { signals: string };
+  "err.watch.watch_app": { board_apps: string };
+  "err.watch.deliver_publishes_once_put": Record<never, never>;
+  "err.watch.deliver_slack_channel_name": { i: string };
+  "err.watch.deliver_webhook_https_address": { i: string };
+  "err.watch.deliver_email_address": { i: string };
+  "err.watch.deliver_accounts_up_connection": { i: string };
+  "err.watch.deliver_pick_least_one": { i: string };
+  "err.watch.deliver_via": { i: string; deliver_via: string };
+  "err.watch.deliver_has_most_places": Record<never, never>;
+  "err.watch.deliver_list_via": Record<never, never>;
+  "err.watch.reply_address_email_address": Record<never, never>;
+  "err.watch.reply_url_https": Record<never, never>;
+  "err.watch.reply_via": { reply_via: string };
+  "err.workflow_revise.agents_change_couldnt_used": { errors: string };
+  "err.workflow_revise.patch_changed_nothing_put": Record<never, never>;
+  "err.workflow_revise.kind_changes_questions": Record<never, never>;
+  "err.workflow_revise.questions_needs_least_one": Record<never, never>;
+  "err.workflow_revise.answer_wasnt_one_json": Record<never, never>;
+  "err.workspace_logo.served_v1_workspaces_logo_2": { method: string; id: string };
+  "err.workspace_logo.logo_most_mb": Record<never, never>;
+  "err.workspace_logo.logo_send_image_body": { types: string };
+  "err.workspace_logo.no_workspace": { id: string };
+  "err.workspace_logo.no_logo_found_upload": { domain: string };
+  "err.workspace_logo.served_v1_workspaces_logo": { method: string; id: string };
+  "err.workspaces.raeas_own_workspace_removed": Record<never, never>;
+  "err.workspaces.theres_already_workspace": { id: string };
+  "err.workspaces.id_lowercase_letters_digits": Record<never, never>;
+  "err.workspaces.name_most_characters": Record<never, never>;
+  "err.workspaces.workspace_needs_name_agencys": Record<never, never>;
+  "err.zernio.has_no_contact_email": { name: string };
+  "err.zernio.no_connected_account_here": { id: string };
+  "err.zernio.platform_one": { ads: string };
   "evals.month": { month: string; usd: string; cap: string; cloud_usd: string; calls: string; hosted_usd: string; api_usd: string };
   "evals.over_cap": { spent: string };
   "evals.needs_key": Record<never, never>;
@@ -567,6 +1216,12 @@ export type Vars = {
   "ideate.lookup.unknown": { name: string };
   "ideate.lookup.search.nothing_close": Record<never, never>;
   "ideate.lookup.look_at.avoided": Record<never, never>;
+  "ideate.lookup.note.searched": { query: string };
+  "ideate.lookup.note.looked_at": { name: string };
+  "ideate.lookup.note.opened": { title: string };
+  "ideate.lookup.note.listed": { what: string };
+  "ideate.lookup.note.library": { folder: string };
+  "ideate.lookup.note.standards": Record<never, never>;
   "ideate.make.agent_tools": Record<never, never>;
   "ideate.make.agent_tools.agent": Record<never, never>;
   "ideate.make.find_tools": Record<never, never>;
@@ -1148,6 +1803,7 @@ export type Vars = {
   "tool.account.library_file.folder": Record<never, never>;
   "tool.account.library_file.library": { one: string };
   "tool.account.plan": Record<never, never>;
+  "tool.account.skill.required": { label: string };
   "tool.agui.identity": Record<never, never>;
   "tool.agui.state.brief": Record<never, never>;
   "tool.agui.state.watching": Record<never, never>;
@@ -1162,6 +1818,16 @@ export type Vars = {
   "tool.agui.interrupt.concepts": Record<never, never>;
   "tool.agui.interrupt.concepts.picked": Record<never, never>;
   "tool.agui.interrupt.show": Record<never, never>;
+  "tool.agui.heard.picked": { picked: string };
+  "tool.agui.heard.concept": { title: string; idea: string; look: string; hook: string };
+  "tool.agui.heard.concept.look": { look: string };
+  "tool.agui.heard.concept.hook": { hook: string };
+  "tool.agui.heard.concept.title": { title: string };
+  "tool.agui.heard.swiped": { why: string; liked: string; passed: string };
+  "tool.agui.heard.none": Record<never, never>;
+  "tool.agui.heard.no": { title: string };
+  "tool.agui.heard.answered": { answers: string };
+  "tool.agui.heard.answered.titled": { title: string; answers: string };
   "tool.box.shell": Record<never, never>;
   "tool.box.shell.command": Record<never, never>;
   "tool.box.shell.cwd": Record<never, never>;
@@ -1734,6 +2400,655 @@ export const PROMPTS: { readonly [K in Key]: { readonly version: string; readonl
   "err.account.form_file_size": {"version": "err.account.form_file_size@a5ac910411d2", "text": "a file is at most {{mb}} MB: send a link to a bigger one"},
   "err.account.webhook.not_object": {"version": "err.account.webhook.not_object@4abf8ded89a9", "text": "the body must be a JSON object"},
   "err.account.not_served": {"version": "err.account.not_served@7d0aba0c92a8", "text": "{{method}} isn't served on {{path}}"},
+  "err.acp.offer_thought_level_offers": {"version": "err.acp.offer_thought_level_offers@7f22008110fe", "text": "{{agent}} doesn't offer the thought level {{effort}} (it offers {{offered}})"},
+  "err.acp.offer_model_offers": {"version": "err.acp.offer_model_offers@c51157801c31", "text": "{{agent}} doesn't offer the model {{model}} (it offers {{offered}})"},
+  "err.acp.box_didnt_open_agent": {"version": "err.acp.box_didnt_open_agent@f5671c4d379d", "text": "the box didn't open an agent: {{status}} {{body}}"},
+  "err.admin_clients.persons_id_om_invitation": {"version": "err.admin_clients.persons_id_om_invitation@c125f8fc596d", "text": "a person's id (om_…, invitation_…, pm_…) or their email"},
+  "err.admin_clients.no_client": {"version": "err.admin_clients.no_client@7f4b94896925", "text": "no client {{id}}"},
+  "err.admin_clients.only_raeas_staff_partners": {"version": "err.admin_clients.only_raeas_staff_partners@7ada5587072e", "text": "only raea's staff and partners manage clients"},
+  "err.admin_clients.most_admins_once": {"version": "err.admin_clients.most_admins_once@ecde55761e50", "text": "at most {{max_admins}} admins at once"},
+  "err.admin_clients.admins_list_email_addresses": {"version": "err.admin_clients.admins_list_email_addresses@7ab4a2f4f2d1", "text": "admins is a list of email addresses"},
+  "err.admin_clients.domain_verified_true_false": {"version": "err.admin_clients.domain_verified_true_false@f4082635044b", "text": "domain_verified is true or false"},
+  "err.admin_clients.public_email_domain_anyone": {"version": "err.admin_clients.public_email_domain_anyone@621776bdd19f", "text": "{{d}} is a public email domain: anyone could join with it"},
+  "err.admin_clients.domain_clients_email_domain": {"version": "err.admin_clients.domain_clients_email_domain@f4abcb647a0a", "text": "domain is the client's email domain, like halden.com"},
+  "err.admin_clients.plan_one": {"version": "err.admin_clients.plan_one@012d5fac6f54", "text": "a plan is one of {{plans}}"},
+  "err.agents.primary_agent_deleted_make": {"version": "err.agents.primary_agent_deleted_make@27e0e8ea1298", "text": "the Primary agent can't be deleted: make another one the Primary first"},
+  "err.agents.agent_keep_own_rules": {"version": "err.agents.agent_keep_own_rules@0a08ded4fb1c", "text": "an agent doesn't keep its own rules: add them for all work or for a client (POST /v1/rules), or put them in its instructions"},
+  "err.agents.primary_true_false": {"version": "err.agents.primary_true_false@ab16f5c47ec4", "text": "primary is true or false"},
+  "err.agents.theres_always_primary_agent": {"version": "err.agents.theres_always_primary_agent@f7f43cc81cf4", "text": "there's always a Primary agent: make another one the Primary instead"},
+  "err.agents.instances_whole_number_null": {"version": "err.agents.instances_whole_number_null@814143893948", "text": "instances is a whole number from 1 to {{max_instances}}, or null for no limit"},
+  "err.agents.use_internal_teams_own": {"version": "err.agents.use_internal_teams_own@6d37ead93a0f", "text": "use is internal (the team's own work) or external (sold, or working for people outside the account)"},
+  "err.agents.model_one_model_connected": {"version": "err.agents.model_one_model_connected@7d6b74ab9180", "text": "model is one of {{model_names}}, or a model a connected sign-in offers (gemini-4-carbon-high, claude-opus)"},
+  "err.agents.engine_one_null_follow": {"version": "err.agents.engine_one_null_follow@fc3171b1d8c1", "text": "engine is one of {{engines}}, or null to follow the model"},
+  "err.agents.job_most_characters": {"version": "err.agents.job_most_characters@1e3b4584f017", "text": "a job is at most {{max_job}} characters"},
+  "err.agents.job_text": {"version": "err.agents.job_text@314704c29dae", "text": "job is text"},
+  "err.agents.look_seed_text_up": {"version": "err.agents.look_seed_text_up@04eede503d39", "text": "look.seed is text, up to 64 characters"},
+  "err.agents.look_style_one": {"version": "err.agents.look_style_one@71ead5889548", "text": "look.style is one of {{avatar_styles}}"},
+  "err.agents.look_face_one": {"version": "err.agents.look_face_one@7c0d06544e8c", "text": "look.face is one of {{faces}}"},
+  "err.agents.look_gear_one": {"version": "err.agents.look_gear_one@29af4a943a4e", "text": "look.gear is one of {{gear}}"},
+  "err.agents.look_finish_one": {"version": "err.agents.look_finish_one@39d78baa5750", "text": "look.finish is one of {{finishes}}"},
+  "err.agents.name_most_characters": {"version": "err.agents.name_most_characters@86461ba2355a", "text": "a name is at most {{max_name}} characters"},
+  "err.agents.agent_needs_name": {"version": "err.agents.agent_needs_name@8f1d56c6e617", "text": "an agent needs a name"},
+  "err.agents.budget_usd_dollars_period": {"version": "err.agents.budget_usd_dollars_period@a1e55ce7e26a", "text": "budget is {usd: dollars, period: {{period_words}}}, or null"},
+  "err.agents.tools_list": {"version": "err.agents.tools_list@2535db8225d8", "text": "tools is a list of {{tools}}"},
+  "err.agents.review_list": {"version": "err.agents.review_list@7d191f5f3f8c", "text": "review is a list of {{reviews}}"},
+  "err.agents.picks_id_market_id": {"version": "err.agents.picks_id_market_id@a25c7eb125f5", "text": "a pick's id is a market id (gen:… or data:…)"},
+  "err.agents.picks_list_up_tools": {"version": "err.agents.picks_list_up_tools@2587c53216d1", "text": "picks is a list of up to {{max_picks}} tools from the market"},
+  "err.agents.say_which_frame_io": {"version": "err.agents.say_which_frame_io@ca761aa5c3f9", "text": "say which Frame.io project the stop goes to"},
+  "err.agents.stop_sent_slack_needs": {"version": "err.agents.stop_sent_slack_needs@4966666a90ee", "text": "a stop sent on Slack needs a channel (#reviews) or a person's Slack id"},
+  "err.agents.emailed_stop_needs_email": {"version": "err.agents.emailed_stop_needs_email@8aaf1d747bf3", "text": "an emailed stop needs an email address"},
+  "err.agents.stop_sent": {"version": "err.agents.stop_sent@4c4c84dc3acf", "text": "a stop is sent by {{send_via}}"},
+  "err.agents.sends_stops_are": {"version": "err.agents.sends_stops_are@ae2764bd0088", "text": "sends' stops are {{reviews}}"},
+  "err.agents.stage_has_most_requirements": {"version": "err.agents.stage_has_most_requirements@bb715b7a857d", "text": "a stage has at most 8 requirements of 120 characters"},
+  "err.agents.rounds_whole_number_null": {"version": "err.agents.rounds_whole_number_null@842737babb31", "text": "rounds is a whole number from 1 to 20, or null for no limit"},
+  "err.agents.approvals_whole_number": {"version": "err.agents.approvals_whole_number@65509d7ff0ce", "text": "approvals is a whole number from 1 to 10"},
+  "err.agents.spend_signed_off_person": {"version": "err.agents.spend_signed_off_person@a24783d3a112", "text": "Spend is signed off by a person, never an agent"},
+  "err.agents.stage_signed_off_assignee": {"version": "err.agents.stage_signed_off_assignee@ba0d811647e9", "text": "a stage is signed off by its assignee, anyone with the link, an email, {{forms}}"},
+  "err.agents.who_forms": {"version": "err.agents.who_forms@922df2c0eecc", "text": "agent:<id> or mcp:<name>:<email>"},
+  "err.agents.rules_stops_are": {"version": "err.agents.rules_stops_are@34d5f5ea6301", "text": "rules' stops are {{reviews}}"},
+  "err.agents.stages_colour": {"version": "err.agents.stages_colour@8b8aede1103e", "text": "a stage's colour is {{stage_colors}}"},
+  "err.agents.stage_needs_name": {"version": "err.agents.stage_needs_name@bd2df9f9bba2", "text": "a stage needs a name"},
+  "err.agents.stages_are": {"version": "err.agents.stages_are@74f39be033d7", "text": "stages are {{reviews}}"},
+  "err.agents.access": {"version": "err.agents.access@3b6c262991b6", "text": "access.{{k}} is {{levels}}"},
+  "err.agents.access_has_no_library": {"version": "err.agents.access_has_no_library@875658659418", "text": "access has no \"{{k}}\": it's library, research, web, social or effects"},
+  "err.agents.access_library_research_web": {"version": "err.agents.access_library_research_web@356e64df28b9", "text": "access is { library, research, web, social, effects }"},
+  "err.agents.maps_stop": {"version": "err.agents.maps_stop@35a7ee8f70ca", "text": "{{field}} maps a stop (plan, spend, first_cut, deliver) to {{what}}"},
+  "err.agents.maps_stop.stages": {"version": "err.agents.maps_stop.stages@693bc7412b43", "text": "its name and colour"},
+  "err.agents.maps_stop.rules": {"version": "err.agents.maps_stop.rules@c52f05a117bc", "text": "{who, approvals, rounds, needs}"},
+  "err.agents.maps_stop.sends": {"version": "err.agents.maps_stop.sends@60abc95d71b0", "text": "where it goes"},
+  "err.agui.thread_waits_send_resume": {"version": "err.agui.thread_waits_send_resume@bf99cb1a9e69", "text": "this thread waits on {{answers}}: send resume for {{missing}} (status \"cancelled\" when they moved on)"},
+  "err.agui.no_interrupt_thread": {"version": "err.agui.no_interrupt_thread@16cba89ba9c2", "text": "no interrupt {{interrupt_id}} on this thread"},
+  "err.agui.each_resume_entry_interruptid": {"version": "err.agui.each_resume_entry_interruptid@abc205e2c084", "text": "each resume entry is { interruptId, status: resolved | cancelled, payload? }"},
+  "err.agui.messages_conversation_so_far": {"version": "err.agui.messages_conversation_so_far@c58032689b16", "text": "messages is the conversation so far"},
+  "err.agui.threadid_conversations_id_letters": {"version": "err.agui.threadid_conversations_id_letters@a243a7630b4a", "text": "threadId is the conversation's id: letters, digits, . _ : -"},
+  "err.arrange.proposal_was_dismissed": {"version": "err.arrange.proposal_was_dismissed@100f67868347", "text": "this proposal was dismissed"},
+  "err.arrange.no_proposal_folder": {"version": "err.arrange.no_proposal_folder@014be6bdc18e", "text": "no proposal for folder {{folder}}"},
+  "err.artifacts.artifacts_prefix_few_lowercase": {"version": "err.artifacts.artifacts_prefix_few_lowercase@5b7b4daa9b25", "text": "ARTIFACTS_PREFIX is a few lowercase letters, digits or dashes, not {{detail}}"},
+  "err.auth.nobody_signed_here": {"version": "err.auth.nobody_signed_here@7843477a1998", "text": "nobody is signed in here"},
+  "err.auth.change_made_sign_cookie": {"version": "err.auth.change_made_sign_cookie@ff607da6d848", "text": "a change made with a sign-in cookie needs the x-requested-with header"},
+  "err.auth.raea_app_signed_raea": {"version": "err.auth.raea_app_signed_raea@f8cdbbd0a387", "text": "raea.app is signed in from raea cloud's own page"},
+  "err.auth.invitation_sign_google_account": {"version": "err.auth.invitation_sign_google_account@c148f31af199", "text": "This invitation is for {{email}}. Sign in with that Google account ({{why}})."},
+  "err.board.each_group_names_files": {"version": "err.board.each_group_names_files@1af08dcff138", "text": "each group names its files"},
+  "err.board.each_group_has_title": {"version": "err.board.each_group_has_title@c22a2786d71b", "text": "each group has a title"},
+  "err.board.one_files_shown": {"version": "err.board.one_files_shown@64fcd6e09060", "text": "{{at}} isn't one of the files shown"},
+  "err.board.most_groups": {"version": "err.board.most_groups@7711863e28dd", "text": "at most {{max_groups}} groups"},
+  "err.board.groups_list_title_says": {"version": "err.board.groups_list_title_says@b569918c6d89", "text": "groups is a list of {title, says?, files}"},
+  "err.board.text": {"version": "err.board.text@cc396c27dd4b", "text": "{{field}} is text"},
+  "err.boards.allowed": {"version": "err.boards.allowed@24722f696a17", "text": "{{method}} isn't allowed on {{pathname}}"},
+  "err.boards.send_json_object": {"version": "err.boards.send_json_object@7dd41f025de0", "text": "send a JSON object"},
+  "err.boards.no_board": {"version": "err.boards.no_board@d437d97aee0c", "text": "no board {{id}}"},
+  "err.boards.workspace_has_most_boards": {"version": "err.boards.workspace_has_most_boards@9810cb276fef", "text": "a workspace has at most {{max_boards}} boards"},
+  "err.boards.tags_has_most_ids": {"version": "err.boards.tags_has_most_ids@580b6dd1fecd", "text": "tags.{{k}} has at most {{max_tags}} ids"},
+  "err.boards.tags_must_list_ids": {"version": "err.boards.tags_must_list_ids@32685c259750", "text": "tags.{{k}} must be a list of ids"},
+  "err.boards.tags_tag_use": {"version": "err.boards.tags_tag_use@40e4496e1b1b", "text": "tags.{{k}} isn't a tag: use {{tag_kinds}}"},
+  "err.boards.tags_must_object_lists": {"version": "err.boards.tags_must_object_lists@8730817af4d0", "text": "tags must be an object of lists"},
+  "err.boards.icon_emoji_images_https": {"version": "err.boards.icon_emoji_images_https@215db6c44430", "text": "icon is an emoji, an image's https link, an uploaded image, or null"},
+  "err.boards.uploaded_icon_most_about": {"version": "err.boards.uploaded_icon_most_about@1d10a8e8c90e", "text": "an uploaded icon is at most about 60 KB: the studio shrinks it to 96 px"},
+  "err.boards.workflow_must_workflows_id": {"version": "err.boards.workflow_must_workflows_id@268c96977782", "text": "workflow must be a workflow's id, or null"},
+  "err.boards.name_most_characters": {"version": "err.boards.name_most_characters@0c715cabf6a1", "text": "name is at most 80 characters"},
+  "err.boards.name_empty": {"version": "err.boards.name_empty@5013219563ef", "text": "name can't be empty"},
+  "err.boards.name_must_string": {"version": "err.boards.name_must_string@6d2ab44b4c60", "text": "name must be a string"},
+  "err.bot.stream_background_supported_yet": {"version": "err.bot.stream_background_supported_yet@9b394b755142", "text": "stream with background isn't supported yet: poll GET /v1/responses/:id"},
+  "err.bot.background_response_must_stored": {"version": "err.bot.background_response_must_stored@768dbcd0b3d9", "text": "a background response must be stored"},
+  "err.bot.body_json": {"version": "err.bot.body_json@117d6db3cf12", "text": "the body isn't JSON"},
+  "err.bot.only_background_response_cancelled": {"version": "err.bot.only_background_response_cancelled@05366f363e45", "text": "only a background response can be cancelled"},
+  "err.bot.bot_working_cancel_responses": {"version": "err.bot.bot_working_cancel_responses@53a08bfde7cf", "text": "this bot is working: cancel its responses first"},
+  "err.bot.turn_didnt_stop_try": {"version": "err.bot.turn_didnt_stop_try@33c8e2ccbd11", "text": "its turn didn't stop: try again in a moment"},
+  "err.bot.session_working_send_stop": {"version": "err.bot.session_working_send_stop@9d5ebc59740d", "text": "this session is working: send with stop: true to stop its turn and say this instead"},
+  "err.bot.no_session": {"version": "err.bot.no_session@577ba74a8333", "text": "no session {{ss}}"},
+  "err.bot.input_message": {"version": "err.bot.input_message@b3c503b2d19c", "text": "input is the message"},
+  "err.bot.no_sessions_folder": {"version": "err.bot.no_sessions_folder@ebfbdea31461", "text": "no {{rel}} in this session's folder"},
+  "err.bot.sessions_folder": {"version": "err.bot.sessions_folder@3fd4aeda5b50", "text": "{{want}} isn't in this session's folder"},
+  "err.bot.only_sessions_pictures_video_2": {"version": "err.bot.only_sessions_pictures_video_2@a3173cb0ecfc", "text": "only a session's pictures, video, sound, pages and documents are linked"},
+  "err.bot.too_long_show": {"version": "err.bot.too_long_show@e66ea40d81d7", "text": "{{rel}} is too long to show"},
+  "err.bot.has_no_picture_show": {"version": "err.bot.has_no_picture_show@ed78f79a9015", "text": "{{rel}} has no picture to show"},
+  "err.bot.only_sessions_pictures_video": {"version": "err.bot.only_sessions_pictures_video@6e81095bd8f5", "text": "only a session's pictures, video, sound and text files are shown"},
+  "err.bot.runs_box_reachable": {"version": "err.bot.runs_box_reachable@515c0e84292c", "text": "this run's box isn't reachable"},
+  "err.bot.sessions_box_reachable": {"version": "err.bot.sessions_box_reachable@0c34449ab6ac", "text": "this session's box isn't reachable"},
+  "err.bot.served_v1_budget": {"version": "err.bot.served_v1_budget@63a91afa65c0", "text": "{{method}} isn't served on /v1/budget"},
+  "err.bot.budget_usd_dollars_period": {"version": "err.bot.budget_usd_dollars_period@07ace6ae4616", "text": "a budget is {usd: dollars, period: {{period_words}}}"},
+  "err.bot.response_running_cancel_first": {"version": "err.bot.response_running_cancel_first@f1a88ad3b4b2", "text": "response {{fo}} is running: cancel it first"},
+  "err.bot.title_sessions_name": {"version": "err.bot.title_sessions_name@2bef96b22d67", "text": "title is the session's name"},
+  "err.bots.no_bot": {"version": "err.bots.no_bot@2b03a31bcc34", "text": "no bot {{id}}"},
+  "err.bots.bots_name_characters": {"version": "err.bots.bots_name_characters@f75e5e749259", "text": "a bot's name is 1 to 40 characters"},
+  "err.bots.runs_most_bot_raise": {"version": "err.bots.runs_most_bot_raise@69166bef7b2d", "text": "{{name}} runs at most {{instances}} bot{{s}}: raise its instances first"},
+  "err.bounded.bot_didnt_answer": {"version": "err.bounded.bot_didnt_answer@6763efb0f95d", "text": "the bot didn't answer {{what}} in {{seconds}} s"},
+  "err.boxes.no_such_route": {"version": "err.boxes.no_such_route@dfc4ebadfda6", "text": "no such route: {{m}} {{p}}"},
+  "err.boxes.folders_are_run_folders": {"version": "err.boxes.folders_are_run_folders@d314cc02d23e", "text": "folders are run folders under threads/, like resp_0123abcd"},
+  "err.boxes.workspace_id_workspace_whose": {"version": "err.boxes.workspace_id_workspace_whose@eaedce607687", "text": "workspace is the id of the workspace whose folders these are, like northwind"},
+  "err.boxes.workspace_workspaces_id_like": {"version": "err.boxes.workspace_workspaces_id_like@0a1ba6436dbe", "text": "workspace is a workspace's id, like northwind, or null to share the box again"},
+  "err.boxes.answering_token": {"version": "err.boxes.answering_token@427f91271232", "text": "{{name}} isn't answering with that token: {{note}}"},
+  "err.boxes.name_box_like_raea": {"version": "err.boxes.name_box_like_raea@9caa294972e0", "text": "name a box like raea-2: lowercase letters, numbers and dashes"},
+  "err.boxes.only_raeas_staff_manage": {"version": "err.boxes.only_raeas_staff_manage@f43369aa9142", "text": "only raea's staff manage the agent boxes"},
+  "err.boxes.only_raeas_staff_see": {"version": "err.boxes.only_raeas_staff_see@1602bc1a9be9", "text": "only raea's staff see the fleet"},
+  "err.boxes.theres_no_box_list": {"version": "err.boxes.theres_no_box_list@dd2ef52d983a", "text": "there's no box {{name}} in the list"},
+  "err.boxes.already_kept_another_agent": {"version": "err.boxes.already_kept_another_agent@e58da6f99530", "text": "{{name}} is already kept for another agent"},
+  "err.boxes.conversations_files_are_computer": {"version": "err.boxes.conversations_files_are_computer@e7935ac50b4a", "text": "This conversation's files are on a computer that isn't this workspace's own, and its work no longer runs there. Start a new one: what it made is kept in its project."},
+  "err.boxes.own_box": {"version": "err.boxes.own_box@a926047401ce", "text": "{{who}}'s own computer is being set up (a few minutes). {{then}}"},
+  "err.boxes.own_box.starts": {"version": "err.boxes.own_box.starts@bc26d75edf59", "text": "It starts by itself when it's ready."},
+  "err.boxes.own_box.retry": {"version": "err.boxes.own_box.retry@2fcbfaab14d4", "text": "Try again then."},
+  "err.boxes.no_box": {"version": "err.boxes.no_box@a8d710b41a5b", "text": "there's no agent box"},
+  "err.brief.attachments_link_http_https": {"version": "err.brief.attachments_link_http_https@5e40fadb2d51", "text": "attachments[{{i}}] is a link (http or https)"},
+  "err.brief.most_attachments": {"version": "err.brief.most_attachments@48ab83fa665b", "text": "at most 20 attachments"},
+  "err.brief.attachments_list_links_name": {"version": "err.brief.attachments_list_links_name@398d92ccff95", "text": "attachments is a list of links or {name, url}"},
+  "err.brief.two_questions_are_both": {"version": "err.brief.two_questions_are_both@8ce2ac77e742", "text": "two questions are both named {{dup}}"},
+  "err.brief.preset_one_options": {"version": "err.brief.preset_one_options@f8c493e2800f", "text": "{{at}}.preset is one of its options ({{options}})"},
+  "err.brief.requirement_most_characters": {"version": "err.brief.requirement_most_characters@c057829904d8", "text": "a requirement is at most 120 characters"},
+  "err.brief.has_most_requirements": {"version": "err.brief.has_most_requirements@684dadbc083c", "text": "{{at}} has at most 8 requirements"},
+  "err.brief.choice_give_two_options": {"version": "err.brief.choice_give_two_options@65bbb9a6a9d2", "text": "{{at}} is a choice: give it two options or more"},
+  "err.brief.type_one": {"version": "err.brief.type_one@47c18e14b004", "text": "{{at}}.type is one of {{field_types}}"},
+  "err.brief.questions_label_most_characters": {"version": "err.brief.questions_label_most_characters@959e09e4d32b", "text": "a question's label is at most 80 characters"},
+  "err.brief.needs_label": {"version": "err.brief.needs_label@aa14354cfed4", "text": "{{at}} needs a label"},
+  "err.brief.brief_has_least_one": {"version": "err.brief.brief_has_least_one@cb66ba698dc7", "text": "a brief has at least one question"},
+  "err.brief.most_questions": {"version": "err.brief.most_questions@8d3a4f23c6e1", "text": "at most 20 questions"},
+  "err.brief.list_questions_label_type": {"version": "err.brief.list_questions_label_type@99edb55e2e40", "text": "{{param}} is a list of questions ({label, type})"},
+  "err.budget.budget_usd_number_dollars": {"version": "err.budget.budget_usd_number_dollars@64c25da6d673", "text": "a budget is {usd: a number of dollars, period: {{period_words}}}"},
+  "err.catalog.link_web_page_skill": {"version": "err.catalog.link_web_page_skill@f844342a6d22", "text": "that link is a web page, not a SKILL.md: link the file, or its GitHub folder"},
+  "err.catalog.couldnt_read_skill_md": {"version": "err.catalog.couldnt_read_skill_md@8922ee98af0d", "text": "couldn't read a SKILL.md at {{from}}{{status}}"},
+  "err.catalog.github_link_names_no": {"version": "err.catalog.github_link_names_no@129b267d777a", "text": "that GitHub link names no repo"},
+  "err.catalog.url_https_link": {"version": "err.catalog.url_https_link@9a1b7d72d24d", "text": "url is an https link"},
+  "err.catalog.url_link_skill_md": {"version": "err.catalog.url_link_skill_md@d7e55fae36d2", "text": "url is a link to a SKILL.md, or to a GitHub folder or repo with one"},
+  "err.catalog.played_here": {"version": "err.catalog.played_here@911affb268a3", "text": "this can't be played here: {{skip}}"},
+  "err.catalog.syncs_dont_run_yet": {"version": "err.catalog.syncs_dont_run_yet@5e3d63cabbfd", "text": "{{app}} syncs don't run yet: sync Google Drive, Dropbox, Box, Frame.io or Slack"},
+  "err.catalog.no_brand_relate_client": {"version": "err.catalog.no_brand_relate_client@3251a6b33293", "text": "no brand {{id}}: relate its client instead"},
+  "err.catalog.library_item_has_no": {"version": "err.catalog.library_item_has_no@f6de85f56484", "text": "that library item has no link to keep"},
+  "err.catalog.problem_true_when_render": {"version": "err.catalog.problem_true_when_render@d557382c8ff4", "text": "problem is true when the render breaks the rule, false when it keeps it"},
+  "err.catalog.report_index_stop_reviewed": {"version": "err.catalog.report_index_stop_reviewed@458109d6ffee", "text": "report is the index of the stop reviewed (0 for the first)"},
+  "err.catalog.project_projects_id": {"version": "err.catalog.project_projects_id@982e912aba1d", "text": "project is the project's id (t-…)"},
+  "err.catalog.file_empty": {"version": "err.catalog.file_empty@21a7a4160678", "text": "that file is empty"},
+  "err.chats_route.title_chats_name": {"version": "err.chats_route.title_chats_name@c7195638f653", "text": "title is the chat's name"},
+  "err.chats_route.no_agent_bot_chat": {"version": "err.chats_route.no_agent_bot_chat@b268a2aa2bac", "text": "no agent {{agent}} with a bot to chat on"},
+  "err.chats_route.agent_agents_id": {"version": "err.chats_route.agent_agents_id@91ace6860716", "text": "agent is an agent's id"},
+  "err.chats_route.file_over_mb_goes": {"version": "err.chats_route.file_over_mb_goes@5cbd726b2684", "text": "a file over {{mb}} MB goes into a library, not a message"},
+  "err.chats_route.send_file_multipart_form": {"version": "err.chats_route.send_file_multipart_form@fe6e21d4b231", "text": "send the file as multipart/form-data, as file"},
+  "err.chats_route.chats_agent_start_read": {"version": "err.chats_route.chats_agent_start_read@aa44b4e843b2", "text": "a chat's agent can't start or read chats"},
+  "err.chats_route.files_up_id_post": {"version": "err.chats_route.files_up_id_post@528c26f0e383", "text": "files is up to 10 of an id from POST /v1/chats/files, or {id, name}"},
+  "err.claude.renewal_chatgpt_sign_cdx1": {"version": "err.claude.renewal_chatgpt_sign_cdx1@1b29daab6ee7", "text": "a renewal is a ChatGPT sign-in (cdx1:…)"},
+  "err.claude.no_claude_sign": {"version": "err.claude.no_claude_sign@726df5c79a13", "text": "no Claude sign-in {{id}}"},
+  "err.claude.keys_opened_here_worker": {"version": "err.claude.keys_opened_here_worker@78747ac5b45a", "text": "keys can't be opened here: the Worker needs CLOUD_SEAL_KEY"},
+  "err.claude.didnt_answer": {"version": "err.claude.didnt_answer@616479262efc", "text": "{{who}} didn't answer on it{{said}}"},
+  "err.claude.claude_token_sk_ant": {"version": "err.claude.claude_token_sk_ant@23055333da46", "text": "that isn't a Claude token (sk-ant-oat01-…, from claude setup-token), an Anthropic API key (sk-ant-api03-…), a Gemini API key (AIza…) or an OpenAI API key (sk-…)"},
+  "err.claude.keys_stored_here_worker": {"version": "err.claude.keys_stored_here_worker@942ca544966f", "text": "keys can't be stored here: the Worker needs CLOUD_SEAL_KEY"},
+  "err.claude.theres_no_agent_box": {"version": "err.claude.theres_no_agent_box@e27415e8f633", "text": "there's no agent box to sign in on"},
+  "err.client_fill.nothing_web": {"version": "err.client_fill.nothing_web@819d74c5ac30", "text": "nothing on the web for {{domain}}"},
+  "err.client_fill.no_site_found_add": {"version": "err.client_fill.no_site_found_add@1455f9f1b846", "text": "no site found for {{name}}: add its site, then fill it in"},
+  "err.client_import.model_reading_what_raea": {"version": "err.client_import.model_reading_what_raea@7c888d2a3307", "text": "The model reading what raea found didn't answer. Try again in a moment."},
+  "err.client_import.answered": {"version": "err.client_import.answered@1c20db09042e", "text": "answered {{status}}"},
+  "err.client_import.give_public_websites_address": {"version": "err.client_import.give_public_websites_address@fe80456a8c1e", "text": "give a public website's address"},
+  "err.client_import.web_pages_address_starts": {"version": "err.client_import.web_pages_address_starts@951735242e9a", "text": "a web page's address starts https://"},
+  "err.client_import.web_address": {"version": "err.client_import.web_address@a26c48148232", "text": "that isn't a web address"},
+  "err.cloud_acp_run.error": {"version": "err.cloud_acp_run.error@6a1517552fc1", "text": "{{what}} in {{seconds}} s"},
+  "err.cloud_admin.only_raeas_staff_partners": {"version": "err.cloud_admin.only_raeas_staff_partners@5432d471dcd3", "text": "only raea's staff and partners see the admin page"},
+  "err.cloud_admin.only_raeas_staff_see": {"version": "err.cloud_admin.only_raeas_staff_see@5d4242ad5e6e", "text": "only raea's staff see versions"},
+  "err.cloud_api.only_raeas_staff_key": {"version": "err.cloud_api.only_raeas_staff_key@77be09f75d3f", "text": "only raea's staff key makes workspaces and their keys"},
+  "err.cloud_api.raea_cloud_key_needed": {"version": "err.cloud_api.raea_cloud_key_needed@171cabe44ef4", "text": "a raea-cloud key is needed: Authorization: Bearer <key>"},
+  "err.cloud_api.parts_part_etag": {"version": "err.cloud_api.parts_part_etag@988ad0193cce", "text": "parts[{{i}}] is {part, etag}"},
+  "err.cloud_api.parts_list_part_etag": {"version": "err.cloud_api.parts_list_part_etag@2739e70b61a9", "text": "parts is the list of {part, etag} each PUT answered"},
+  "err.cloud_api.upload_needed": {"version": "err.cloud_api.upload_needed@fd4a2e0c693f", "text": "upload is needed"},
+  "err.cloud_api.parts_bytes_are_body": {"version": "err.cloud_api.parts_bytes_are_body@2f3497430bcc", "text": "the part's bytes are the body"},
+  "err.cloud_api.part_most_mb": {"version": "err.cloud_api.part_most_mb@e2863a142910", "text": "a part is at most {{mb}} MB"},
+  "err.cloud_api.part_needs_content_length": {"version": "err.cloud_api.part_needs_content_length@31d84938263f", "text": "a part needs its Content-Length"},
+  "err.cloud_api.part": {"version": "err.cloud_api.part@4d3b21bc8fd4", "text": "part is 1 to 10000"},
+  "err.cloud_api.upload_needed_post_v1": {"version": "err.cloud_api.upload_needed_post_v1@aa1617465289", "text": "upload is needed (from POST /v1/library/uploads)"},
+  "err.cloud_api.file_most_gb": {"version": "err.cloud_api.file_most_gb@6d7e706cabc8", "text": "a file is at most {{gb}} GB"},
+  "err.cloud_api.bytes_files_length": {"version": "err.cloud_api.bytes_files_length@10472b80ed5a", "text": "bytes is the file's length"},
+  "err.cloud_api.filename_needed": {"version": "err.cloud_api.filename_needed@3dd507f21612", "text": "filename is needed"},
+  "err.cloud_api.file_over_mb_goes_2": {"version": "err.cloud_api.file_over_mb_goes_2@231c5350167a", "text": "a file over {{mb}} MB goes in as a link"},
+  "err.cloud_api.file_missing": {"version": "err.cloud_api.file_missing@398a340551cc", "text": "file is missing"},
+  "err.cloud_api.file_over_mb_goes": {"version": "err.cloud_api.file_over_mb_goes@1c538673e35f", "text": "a file over {{mb}} MB goes in as a URL (input_file's file_url)"},
+  "err.cloud_api.only_raeas_staff_backfill": {"version": "err.cloud_api.only_raeas_staff_backfill@da0f3ecfcc1d", "text": "only raea's staff backfill model use"},
+  "err.cloud_api.send_multipart": {"version": "err.cloud_api.send_multipart@4891f56a6de0", "text": "send the file as multipart/form-data, with {{fields}}"},
+  "err.cloud_errors.raea_cloud_hit_error": {"version": "err.cloud_errors.raea_cloud_hit_error@689b08f221c4", "text": "raea-cloud hit an error it didn't expect"},
+  "err.cloud_input.unknown_role": {"version": "err.cloud_input.unknown_role@eacf353502e1", "text": "unknown role {{role}}"},
+  "err.cloud_input.unknown_input_item_type": {"version": "err.cloud_input.unknown_input_item_type@31e56bf60c27", "text": "unknown input item type {{type}}"},
+  "err.cloud_input.item_reference_supported_use": {"version": "err.cloud_input.item_reference_supported_use@6e4d2d4294b9", "text": "item_reference isn't supported: use previous_response_id"},
+  "err.cloud_input.arguments_must_json": {"version": "err.cloud_input.arguments_must_json@6b199331b3dd", "text": "arguments must be JSON"},
+  "err.cloud_input.no_function_call_waiting": {"version": "err.cloud_input.no_function_call_waiting@19e1aa9e6b9a", "text": "no function call {{call_id}} is waiting for an output"},
+  "err.cloud_input.call_has_two_outputs": {"version": "err.cloud_input.call_has_two_outputs@487bdbdea896", "text": "call {{call_id}} has two outputs"},
+  "err.cloud_input.call_id_missing": {"version": "err.cloud_input.call_id_missing@7d1d0c5c2d2b", "text": "call_id is missing"},
+  "err.cloud_input.each_input_item_must": {"version": "err.cloud_input.each_input_item_must@c2d7fda9d84b", "text": "each input item must be an object"},
+  "err.cloud_input.input_must_string_non": {"version": "err.cloud_input.input_must_string_non@358f2d8f308f", "text": "input must be a string or a non-empty array of items"},
+  "err.cloud_input.input_empty": {"version": "err.cloud_input.input_empty@09cddb13f445", "text": "input is empty"},
+  "err.cloud_input.only_text_here": {"version": "err.cloud_input.only_text_here@0ae5db484c1e", "text": "only text here: {{type}}"},
+  "err.cloud_input.must_string_array_content": {"version": "err.cloud_input.must_string_array_content@239d3aff0bf1", "text": "{{where}} must be a string or an array of content parts"},
+  "err.cloud_input.unknown_content_type": {"version": "err.cloud_input.unknown_content_type@51ed9876d28b", "text": "unknown content type {{type}}"},
+  "err.cloud_input.most_files_request": {"version": "err.cloud_input.most_files_request@cc3d4293efe8", "text": "at most {{max_attachments}} files a request"},
+  "err.cloud_input.file_needs_file_url": {"version": "err.cloud_input.file_needs_file_url@3bc283e3ea57", "text": "a file needs a file_url, file_id or file_data (an image an image_url or file_id)"},
+  "err.cloud_input.files_url_must_http": {"version": "err.cloud_input.files_url_must_http@63ee34ea7883", "text": "a file's URL must be http(s) or a base64 data URL"},
+  "err.cloud_respond.name_one_raea_clouds": {"version": "err.cloud_respond.name_one_raea_clouds@158b8882a69a", "text": "{{name}} is the name of one of raea-cloud's own tools or another of yours"},
+  "err.cloud_respond.tools_name_letters_digits": {"version": "err.cloud_respond.tools_name_letters_digits@99a677b61b70", "text": "a tool's name is 1-64 letters, digits, _ or -"},
+  "err.cloud_respond.raea_cloud_takes_function": {"version": "err.cloud_respond.raea_cloud_takes_function@161a4c8c1a2b", "text": "raea-cloud takes function tools (raea's own tools are always on): {{where}} is {{type}}"},
+  "err.cloud_respond.tools_must_array": {"version": "err.cloud_respond.tools_must_array@1aa27c8a147e", "text": "tools must be an array"},
+  "err.cloud_respond.bots_budget_spent_raise": {"version": "err.cloud_respond.bots_budget_spent_raise@1e6408e10924", "text": "this bot's budget (${{usd}} {{per_words}}) is spent{{span}}: raise it at /v1/budget"},
+  "err.cloud_respond.no_agent_connected_run": {"version": "err.cloud_respond.no_agent_connected_run@0348f06d66b6", "text": "no agent is connected to run this: connect Claude, Gemini or Codex in Settings › Models (a Claude Pro or Max, Google AI Pro or Ultra, or ChatGPT sign-in, or an Anthropic, Gemini or OpenAI API key)"},
+  "err.cloud_respond.input_must_end_user": {"version": "err.cloud_respond.input_must_end_user@6c6863929d28", "text": "input must end with a user message or function call outputs"},
+  "err.cloud_respond.bot_has_no_computer": {"version": "err.cloud_respond.bot_has_no_computer@76d55ecab812", "text": "this bot has no computer to put files on"},
+  "err.cloud_respond.response_still_running": {"version": "err.cloud_respond.response_still_running@1262805e1ae7", "text": "response {{id}} is still running"},
+  "err.cloud_respond.no_response": {"version": "err.cloud_respond.no_response@8dd42afa6fde", "text": "no response {{previous_response_id}}"},
+  "err.cloud_respond.raea_cloud_has_no": {"version": "err.cloud_respond.raea_cloud_has_no@8d2d74e48a07", "text": "raea-cloud has no model \"{{model}}\": use raea-cloud or raea-cloud-flash"},
+  "err.cloud_respond.model_required": {"version": "err.cloud_respond.model_required@d66f7a27e8bc", "text": "model is required"},
+  "err.coding.like": {"version": "err.coding.like@cdccdffa9f0c", "text": "the {{label}}, like {{placeholder}}"},
+  "err.coding.paste": {"version": "err.coding.paste@d6b1a8e24c92", "text": "paste the {{label}}"},
+  "err.coding.read_key_yet": {"version": "err.coding.read_key_yet@ae2f225a6fc6", "text": "{{name}} can't be read with a key yet: {{limits}}"},
+  "err.coding.provider_one": {"version": "err.coding.provider_one@a0e922edc31b", "text": "provider is one of {{providers}}"},
+  "err.coding.copilot_needs_github_organization": {"version": "err.coding.copilot_needs_github_organization@ab14be2aec5f", "text": "Copilot needs the GitHub organization"},
+  "err.coding.no_coding_agent_subscription": {"version": "err.coding.no_coding_agent_subscription@e1ea7ae5c326", "text": "no coding-agent subscription {{id}}"},
+  "err.composio.no_such_bot": {"version": "err.composio.no_such_bot@c31bcab12c7c", "text": "no such bot"},
+  "err.composio.needs_config": {"version": "err.composio.needs_config@e4f40f591a2f", "text": "{{slug}} needs {{lacks}} in config"},
+  "err.composio.connect_first_no_connected": {"version": "err.composio.connect_first_no_connected@75526a721b8d", "text": "connect {{app}} first: no connected {{app}} account reaches this trigger's work"},
+  "err.composio.no_trigger": {"version": "err.composio.no_trigger@382dcbbe192f", "text": "no trigger {{trigger}}"},
+  "err.composio.connect_first": {"version": "err.composio.connect_first@fc9a45109af5", "text": "connect {{app}} first"},
+  "err.composio.trello_answered": {"version": "err.composio.trello_answered@f9909733693d", "text": "Trello answered {{status}}"},
+  "err.composio.no_integration_account": {"version": "err.composio.no_integration_account@5badabfc2bc6", "text": "no integration account {{id}}"},
+  "err.composio.connection_someone_elses": {"version": "err.composio.connection_someone_elses@3aa1b0c0ab1a", "text": "that connection is someone else's"},
+  "err.composio.sign_link_sent_only": {"version": "err.composio.sign_link_sent_only@0d746a6093dc", "text": "a sign-in link is sent only for a client's own account"},
+  "err.composio.clients_own_account_needs": {"version": "err.composio.clients_own_account_needs@785ece109885", "text": "a client's own account needs the client"},
+  "err.composio.owner_us_client": {"version": "err.composio.owner_us_client@757cae8b0758", "text": "owner is \"us\" or \"client\""},
+  "err.composio.signature_match": {"version": "err.composio.signature_match@187dfbc2608d", "text": "the signature doesn't match"},
+  "err.composio_list.parent_id_list_2": {"version": "err.composio_list.parent_id_list_2@d45b7dcb151b", "text": "parent is an id from the list"},
+  "err.composio_list.made_inside_anything_leave": {"version": "err.composio_list.made_inside_anything_leave@14e792db85a6", "text": "a {{app}} {{noun}} isn't made inside anything: leave parent out"},
+  "err.composio_list.name_most_letters_one": {"version": "err.composio_list.name_most_letters_one@70fef04edf1d", "text": "a {{noun}}'s name is at most 255 letters, on one line"},
+  "err.composio_list.say_what_new_called": {"version": "err.composio_list.say_what_new_called@a5337714fa6c", "text": "say what the new {{noun}} is called"},
+  "err.composio_list.makes_here": {"version": "err.composio_list.makes_here@d22eb3adcd7c", "text": "{{app}} makes {{kinds}} here, not {{kind}}"},
+  "err.composio_list.raea_make_places": {"version": "err.composio_list.raea_make_places@1ebe16470658", "text": "raea can make places in {{makers}}, not {{app}}"},
+  "err.composio_list.was_made_but_id": {"version": "err.composio_list.was_made_but_id@f996ecf9ddf8", "text": "the {{noun}} was made, but its id didn't come back"},
+  "err.composio_list.parent_id_list": {"version": "err.composio_list.parent_id_list@10e37df59a31", "text": "parent is an id from this list"},
+  "err.composio_list.arent_inside_anything_leave": {"version": "err.composio_list.arent_inside_anything_leave@19bdfc85b48c", "text": "{{app}} {{kind}} aren't inside anything: leave parent out"},
+  "err.composio_list.inside_something_say_which": {"version": "err.composio_list.inside_something_say_which@ae1a7f737d3d", "text": "a {{noun}} is inside something: say which in parent (a {{parent}}'s id)"},
+  "err.composio_list.lists": {"version": "err.composio_list.lists@231d3cbcb1d1", "text": "{{app}} lists {{kinds}}, not {{kind}}"},
+  "err.composio_list.app_one_raea_lists": {"version": "err.composio_list.app_one_raea_lists@d43c4185dc3c", "text": "app is one of {{listers}} (raea lists {{asked}} not yet)"},
+  "err.composio_list.error": {"version": "err.composio_list.error@1d10016853a9", "text": "{{doing}}: {{plain_of}}"},
+  "err.composio_list.connection_has_expired_reconnect": {"version": "err.composio_list.connection_has_expired_reconnect@63da4dfa0d12", "text": "The {{name}} connection has expired: reconnect {{name}} in Settings › Connected apps"},
+  "err.composio_list.connected_but_raea_wasnt": {"version": "err.composio_list.connected_but_raea_wasnt@f23c6878e598", "text": "{{app}} is connected, but raea wasn't given permission for this. Reconnect {{app}} in Settings › Connected apps and allow everything it asks for."},
+  "err.composio_list.connected_connect_settings_connected": {"version": "err.composio_list.connected_connect_settings_connected@1f6587f4d069", "text": "{{name}} isn't connected: connect it in Settings › Connected apps"},
+  "err.composio_list.still_being_connected_finish": {"version": "err.composio_list.still_being_connected_finish@681644669989", "text": "{{name}} is still being connected: finish signing in on its page"},
+  "err.computer.no_file": {"version": "err.computer.no_file@5aeaf5eb28b9", "text": "no file {{file_id}}"},
+  "err.computer.pushing": {"version": "err.computer.pushing@23376d9165f5", "text": "pushing: {{out}}"},
+  "err.deck.deck_has_title": {"version": "err.deck.deck_has_title@bdf43443cfad", "text": "a deck has a title"},
+  "err.deck.needs": {"version": "err.deck.needs@38560894e6a6", "text": "{{n}} ({{layout}}) needs its {{k}}"},
+  "err.deck.items_are_list_most": {"version": "err.deck.items_are_list_most@b52fb02c15bf", "text": "{{n}}'s items are a list of at most 4"},
+  "err.deck.stats_are_list_most": {"version": "err.deck.stats_are_list_most@6c1933ba6640", "text": "{{n}}'s stats are a list of at most 4"},
+  "err.deck.bullets_are_list_most": {"version": "err.deck.bullets_are_list_most@1a901c16d8d7", "text": "{{n}}'s bullets are a list of at most 7"},
+  "err.deck.layout_one": {"version": "err.deck.layout_one@1b588264da09", "text": "{{n}}'s layout is one of {{layouts}}"},
+  "err.deck.deck_has_most_slides": {"version": "err.deck.deck_has_most_slides@4413f74b5b54", "text": "a deck has at most {{max_slides}} slides"},
+  "err.deck.deck_has_slides_list": {"version": "err.deck.deck_has_slides_list@3e917ab53604", "text": "a deck has slides: a list of 1 to 40"},
+  "err.deck.http_address_file_your": {"version": "err.deck.http_address_file_your@be238aa46af4", "text": "{{what}} is an http(s) address (a file from your computer or the library)"},
+  "err.deck.runs_past_characters_say": {"version": "err.deck.runs_past_characters_say@869fc9b0d741", "text": "{{what}} runs past {{max}} characters: say it shorter"},
+  "err.directory.couldnt_read_exit": {"version": "err.directory.couldnt_read_exit@75be62933917", "text": "{{name}} couldn't be read (exit {{exit}})"},
+  "err.directory.has_no_shell_read": {"version": "err.directory.has_no_shell_read@6eb97eece0cd", "text": "{{name}} has no shell to read"},
+  "err.files.raea_cloud_needs_cloud": {"version": "err.files.raea_cloud_needs_cloud@f2609ba172a3", "text": "raea-cloud needs CLOUD_FILE_SECRET to sign file links"},
+  "err.files.sha": {"version": "err.files.sha@78bbfb37af21", "text": "not a SHA-256"},
+  "err.files.computer_sent_part_without": {"version": "err.files.computer_sent_part_without@1c53ccec5353", "text": "the computer sent part {{p}} of {{path}} without its length"},
+  "err.files.couldnt_cut_into_parts": {"version": "err.files.couldnt_cut_into_parts@04ed8afe1d9f", "text": "couldn't cut {{path}} into parts on the computer"},
+  "err.files.computer_sent_without_length": {"version": "err.files.computer_sent_without_length@d6723c34bcb4", "text": "the computer sent {{path}} without its length"},
+  "err.files.computer_sent_without_body": {"version": "err.files.computer_sent_without_body@b701cb28c4b8", "text": "the computer sent {{path}} without a body"},
+  "err.files.file_id": {"version": "err.files.file_id@afb0ab1b3fbc", "text": "not a file id"},
+  "err.files.streamed_file_needs_length": {"version": "err.files.streamed_file_needs_length@76cbce7db98e", "text": "a streamed file needs its length"},
+  "err.fleet.no_healthy_box_make": {"version": "err.fleet.no_healthy_box_make@387ba1f35e3b", "text": "no healthy box to make another from: {{why}}"},
+  "err.fleet.runs_no_image_read": {"version": "err.fleet.runs_no_image_read@c2d00fb7a57c", "text": "{{name}} runs no image this can read: no box can be made from it"},
+  "err.fleet.names_no_farm_no": {"version": "err.fleet.names_no_farm_no@c81b3f128239", "text": "{{name}} names no farm: no box can be made from it"},
+  "err.fleet.say_what_runs_build": {"version": "err.fleet.say_what_runs_build@61c3096d9d68", "text": "{{name}} doesn't say what it runs (its BUILD.json or agents): no box can be made from it"},
+  "err.footage.folder": {"version": "err.footage.folder@5d92907abfcf", "text": "folder {{folder}} isn't in {{library}}"},
+  "err.footage.no_library": {"version": "err.footage.no_library@f7a814ea8c48", "text": "no library {{library}}"},
+  "err.footage.footage_list_places_library": {"version": "err.footage.footage_list_places_library@5503b6bb99dc", "text": "footage is a list of places: [{ library, folder? }]"},
+  "err.game_kits.couldnt_make_folder": {"version": "err.game_kits.couldnt_make_folder@a6a3317c3a75", "text": "couldn't make the folder {{name}} in {{kit_library}}: {{message}}"},
+  "err.index_run.indexers_query": {"version": "err.index_run.indexers_query@0c7d5b9db1aa", "text": "the indexer's query: {{status}}"},
+  "err.index_run.indexer": {"version": "err.index_run.indexer@7685b7841c62", "text": "the indexer: {{status}}"},
+  "err.index_run.job_ran_over_two": {"version": "err.index_run.job_ran_over_two@370c04dbf106", "text": "its job ran over two hours"},
+  "err.index_run.wasnt_handed_computer_index": {"version": "err.index_run.wasnt_handed_computer_index@eb9e79e02025", "text": "{{id}} wasn't handed to a computer to index"},
+  "err.index_run.workspaces_files_arent_indexed": {"version": "err.index_run.workspaces_files_arent_indexed@8ee4d62e1c01", "text": "this workspace's files aren't indexed on a computer"},
+  "err.index_run.proxy_maker": {"version": "err.index_run.proxy_maker@efcd42b5e17e", "text": "the proxy maker: {{status}}"},
+  "err.intake.what_was_given_characters": {"version": "err.intake.what_was_given_characters@02a0e87fb23b", "text": "what was given is {{to_locale_string}} characters, more than a project holds ({{to_locale_string_2}}): attach it as a file instead, and the agent reads the file"},
+  "err.integrations.integration_needs_name": {"version": "err.integrations.integration_needs_name@de2f373a1e5d", "text": "an integration needs a name"},
+  "err.integrations.kind_mcp_server_built": {"version": "err.integrations.kind_mcp_server_built@585956c2d8e9", "text": "kind is mcp (a server built for the client) or connections (the accounts connected on raea.io)"},
+  "err.integrations.no_integration": {"version": "err.integrations.no_integration@7da83c814d43", "text": "no integration {{id}}"},
+  "err.integrations.providers_list_youtube_drive": {"version": "err.integrations.providers_list_youtube_drive@8138ced312bd", "text": "providers is a list (youtube, drive, slack...)"},
+  "err.integrations.mcp_servers_url_https": {"version": "err.integrations.mcp_servers_url_https@de0ede71e94f", "text": "an MCP server's URL is https"},
+  "err.integrations.mcp_integration_needs_servers": {"version": "err.integrations.mcp_integration_needs_servers@271574bbe60b", "text": "an MCP integration needs its server's URL"},
+  "err.integrations.most_characters": {"version": "err.integrations.most_characters@67eb62caa27a", "text": "{{field}} is at most {{max}} characters"},
+  "err.intel_route.give_website_handle_first": {"version": "err.intel_route.give_website_handle_first@d227b1630da1", "text": "give it a website or a handle first"},
+  "err.intel_route.workspace_paused_right_now": {"version": "err.intel_route.workspace_paused_right_now@a57f7d5820c3", "text": "This workspace is paused right now: research runs again once it's back on."},
+  "err.intel_route.send_what_watch_site": {"version": "err.intel_route.send_what_watch_site@583e43008e3c", "text": "send what to watch: site, handles, on or cap_usd"},
+  "err.intel_run.brand_profile_needs_raeas": {"version": "err.intel_run.brand_profile_needs_raeas@39a0fe463880", "text": "the brand profile needs raea's model key, and this server has none"},
+  "err.intel_run.no_design_system_found": {"version": "err.intel_run.no_design_system_found@093de7a03f76", "text": "no design system found on {{domain}}"},
+  "err.intel_run.no_brand_found": {"version": "err.intel_run.no_brand_found@467bafd84184", "text": "no brand found for {{domain}}"},
+  "err.intel_run.months_research_cap": {"version": "err.intel_run.months_research_cap@7618602ef41d", "text": "a month's research cap is $0 to $500"},
+  "err.intel_run.website_look_like_web": {"version": "err.intel_run.website_look_like_web@0e99ec7f0820", "text": "that website doesn't look like a web address"},
+  "err.intel_sources.error": {"version": "err.intel_sources.error@12ab595a608a", "text": "{{provider}}{{endpoint}}: {{status}}{{detail}}"},
+  "err.library.site_web_address_like": {"version": "err.library.site_web_address_like@16d44403e526", "text": "a site is a web address like sunmelt.com, not {{v}}"},
+  "err.library.listing_apps_store_listing": {"version": "err.library.listing_apps_store_listing@807c90c8fb09", "text": "a listing is an app's store listing link like {{example}}, not {{s}}"},
+  "err.library.contact_has_name_email": {"version": "err.library.contact_has_name_email@9b70a0d9cab8", "text": "a contact has a name or an email"},
+  "err.library.contacts_list_name_email": {"version": "err.library.contacts_list_name_email@a77996638ef7", "text": "contacts is a list of {name, email, role}"},
+  "err.library.logo_https_image_address": {"version": "err.library.logo_https_image_address@05ac6207c553", "text": "a logo is an https image address"},
+  "err.library.colour_hex_like_f0612e": {"version": "err.library.colour_hex_like_f0612e@9af22fd58363", "text": "a colour is a hex like #f0612e, not {{bad}}"},
+  "err.library.clients_name_most_characters": {"version": "err.library.clients_name_most_characters@8f1ecc8ae83d", "text": "a client's name is at most 60 characters"},
+  "err.library.client_needs_name": {"version": "err.library.client_needs_name@3fa4e6b51d59", "text": "a client needs a name"},
+  "err.library.say_which_folder_mirrors": {"version": "err.library.say_which_folder_mirrors@9dcc22c5e359", "text": "say which folder it mirrors (its link or path)"},
+  "err.library.source_kind_one": {"version": "err.library.source_kind_one@4139b376a3ce", "text": "source.kind is one of {{sources}}"},
+  "err.library.librarys_name_most_characters": {"version": "err.library.librarys_name_most_characters@8d43458a5f3d", "text": "a library's name is at most 60 characters"},
+  "err.library.library_needs_name": {"version": "err.library.library_needs_name@0c009f54457e", "text": "a library needs a name"},
+  "err.library.folders_name_most_characters": {"version": "err.library.folders_name_most_characters@f27fe9cd1e36", "text": "a folder's name is at most 80 characters"},
+  "err.library.folder_needs_name": {"version": "err.library.folder_needs_name@26c270d44e84", "text": "a folder needs a name"},
+  "err.library.status_draft_approved": {"version": "err.library.status_draft_approved@4b4fb5f7728b", "text": "status is draft or approved"},
+  "err.library.file_link_needed": {"version": "err.library.file_link_needed@63de2ce6f3d6", "text": "a file or a link is needed"},
+  "err.library.link_http_address": {"version": "err.library.link_http_address@1f17ce796437", "text": "a link is an http(s) address"},
+  "err.library.no_item": {"version": "err.library.no_item@fcbc095b7629", "text": "no item {{id}}"},
+  "err.library.theres_already_client_called": {"version": "err.library.theres_already_client_called@e1e4bfcaa3ea", "text": "there's already a client called {{name}}"},
+  "err.library.sources_folder_stop_syncing": {"version": "err.library.sources_folder_stop_syncing@b46e6caa9515", "text": "it's a source's folder: stop syncing the source first"},
+  "err.library.folder_stays_library": {"version": "err.library.folder_stays_library@08d57bc60e6c", "text": "a folder stays in its library"},
+  "err.library.folder_go_inside_itself": {"version": "err.library.folder_go_inside_itself@aff8fbb2a9e3", "text": "a folder can't go inside itself"},
+  "err.library.theres_already_folder_called": {"version": "err.library.theres_already_folder_called@8d0104a78b10", "text": "there's already a folder called {{name}} here"},
+  "err.library.no_folder": {"version": "err.library.no_folder@063b975da562", "text": "no folder {{id}}"},
+  "err.library.no_source": {"version": "err.library.no_source@b8e88fddcab2", "text": "no source {{sid}}"},
+  "err.library.no_sync": {"version": "err.library.no_sync@05e3cd4a1182", "text": "no sync {{sid}}"},
+  "err.library.thats_already_one_sources": {"version": "err.library.thats_already_one_sources@9ab8cf91dd68", "text": "that's already one of its sources"},
+  "err.library.library_has_most_sources": {"version": "err.library.library_has_most_sources@d5767c045553", "text": "a library has at most 50 sources"},
+  "err.library.direction": {"version": "err.library.direction@de25925a5460", "text": "direction is {{directions}}"},
+  "err.library.say_where_folder_board": {"version": "err.library.say_where_folder_board@3cfc427f499d", "text": "say where in it: its folder, board, channel or project"},
+  "err.library.source_one": {"version": "err.library.source_one@e5e5ff0f362d", "text": "a source is one of {{sources}}"},
+  "err.library.main_library_deleted": {"version": "err.library.main_library_deleted@a49d50172e9a", "text": "the main library can't be deleted"},
+  "err.library.main_library_raeas_own": {"version": "err.library.main_library_raeas_own@3e8eb7d97475", "text": "the main library is raea's own storage"},
+  "err.library.already_includes_one": {"version": "err.library.already_includes_one@dbde445f0882", "text": "{{name}} already includes this one"},
+  "err.library.library_include_itself": {"version": "err.library.library_include_itself@ac403d0d9e11", "text": "a library can't include itself"},
+  "err.library.theres_already_library_called": {"version": "err.library.theres_already_library_called@fa397bf2ce80", "text": "there's already a library called {{name}}"},
+  "err.library.about_what_library_sentence": {"version": "err.library.about_what_library_sentence@4475c4f9f4eb", "text": "about is what the library is, in a sentence"},
+  "err.library.related_one": {"version": "err.library.related_one@4385799d0ad9", "text": "related.{{k}}: {{bad}} isn't one"},
+  "err.library.related_list": {"version": "err.library.related_list@3397a63fa313", "text": "related.{{k}} is a list"},
+  "err.library.related_clients_brands_libraries": {"version": "err.library.related_clients_brands_libraries@c6b5561cd721", "text": "related is {clients, brands, libraries}"},
+  "err.library.deliver_app_one": {"version": "err.library.deliver_app_one@36ef4a37f87f", "text": "deliver.app is one of {{sources}}"},
+  "err.library.email_address_like_name": {"version": "err.library.email_address_like_name@e84221e8a199", "text": "email is an address like name@company.com"},
+  "err.library_agent.no_file_yours_publish": {"version": "err.library_agent.no_file_yours_publish@681e17231443", "text": "no file {{file}} of yours: publish it first"},
+  "err.library_agent.file_you_published_file": {"version": "err.library_agent.file_you_published_file@745a118b465f", "text": "a file you published (file-…) or a link (url)"},
+  "err.library_agent.library_you_arrange": {"version": "err.library_agent.library_you_arrange@9b824fdd7342", "text": "{{name}} isn't in a library you arrange"},
+  "err.library_agent.say_which_library": {"version": "err.library_agent.say_which_library@5eed267a251d", "text": "say which library: {{mine}}"},
+  "err.library_agent.none_your_libraries_raeas": {"version": "err.library_agent.none_your_libraries_raeas@a97013d6b13d", "text": "none of your libraries is raea's own storage: synced ones keep their tool's folders"},
+  "err.library_agent.may_look_libraries_change": {"version": "err.library_agent.may_look_libraries_change@41e78987f892", "text": "{{name}} may look at libraries, not change them"},
+  "err.live.picture_made_yet": {"version": "err.live.picture_made_yet@8d4cbffc203c", "text": "that picture isn't made yet"},
+  "err.live.pic_picture_live_report": {"version": "err.live.pic_picture_live_report@7d38372318df", "text": "pic is a picture a live report named"},
+  "err.loop_mcp.mcp": {"version": "err.loop_mcp.mcp@ea1574c7dc9f", "text": "{{label}} MCP {{method}}: {{detail}}"},
+  "err.loop_tool.took_longer_than_was": {"version": "err.loop_tool.took_longer_than_was@4943e1d32536", "text": "{{name}} took longer than {{seconds}}s and was stopped"},
+  "err.meter.answered_no_json": {"version": "err.meter.answered_no_json@80e892e8910a", "text": "{{label}} answered {{status}} with no JSON: {{text}}"},
+  "err.meter.answered": {"version": "err.meter.answered@7e0de4a76ad3", "text": "{{label}} answered {{status}}: {{why}}"},
+  "err.method.never_states_clock_write": {"version": "err.method.never_states_clock_write@82e6019882eb", "text": "{{field}} never states the clock (\"{{clock}}\"): write a token ({{tokens}}) and change method.minutes or method.steps for the time"},
+  "err.method.has_no_token_tokens": {"version": "err.method.has_no_token_tokens@d02e8897f758", "text": "{{field}} has no token {{unknown}}: its tokens are {{tokens}}"},
+  "err.method.text_up_characters": {"version": "err.method.text_up_characters@cdfd73ac7ff3", "text": "{{field}} is {{what}}: text, up to 20,000 characters"},
+  "err.method.method_steps_minutes_more": {"version": "err.method.method_steps_minutes_more@1acbd27472a1", "text": "method.steps.{{k}} is minutes, more than 0 and at most the run's"},
+  "err.method.method_steps_has": {"version": "err.method.method_steps_has@19461e95fd77", "text": "method.steps has {{kinds}}, not {{k}}"},
+  "err.method.method_minutes_minutes_more": {"version": "err.method.method_minutes_minutes_more@642d51e31238", "text": "method.minutes.{{k}} is minutes, more than 0 and at most 600"},
+  "err.method.method_minutes_has_run": {"version": "err.method.method_minutes_has_run@150915d58b94", "text": "method.minutes has run, due and calm, not {{k}}"},
+  "err.method.method_strategy_has": {"version": "err.method.method_strategy_has@f99a52e46026", "text": "method.strategy has {{strategy_parts}}, not {{k}}"},
+  "err.method.method_strategy_raeas_words": {"version": "err.method.method_strategy_raeas_words@cf4de384565b", "text": "method.strategy is raea's words to the agent by part ({{strategy_parts}}), each text"},
+  "err.method.method_text_minutes_run": {"version": "err.method.method_text_minutes_run@f9271e7297f2", "text": "method is { text, minutes: { run, due, calm }, steps: { {{kinds}} }, strategy: { {{strategy_parts}} } } (any part of it), or null for raea's"},
+  "err.notes.saved_brief_workflow_one": {"version": "err.notes.saved_brief_workflow_one@c9214b933e87", "text": "{{bad}} isn't a saved brief of this workflow (one of its own projects that ran)"},
+  "err.notes.register_rows_id_b": {"version": "err.notes.register_rows_id_b@885416e33097", "text": "a register row's id is B and its number (docs/system/broken.tsv)"},
+  "err.notes.what_became_register_rows": {"version": "err.notes.what_became_register_rows@6a98ebe5460a", "text": "as is what it became: the register row's id, or where the failures row went"},
+  "err.notes.i_one_drafts": {"version": "err.notes.i_one_drafts@c2e9d589f899", "text": "i is one of its {{list}} {{kind}} drafts, from 0"},
+  "err.people.no_person": {"version": "err.people.no_person@6eb534ccded5", "text": "no person {{id}}"},
+  "err.people.already_workspace": {"version": "err.people.already_workspace@e5953fc14111", "text": "{{email}} is already in this workspace"},
+  "err.people.role_owner_admin_member": {"version": "err.people.role_owner_admin_member@0cdc6ee52d28", "text": "role is owner, admin or member"},
+  "err.people.email_address_like_ana": {"version": "err.people.email_address_like_ana@9a405e848aef", "text": "an email address, like ana@halden.com"},
+  "err.people.workspace_keeps_least_one": {"version": "err.people.workspace_keeps_least_one@3147a92b333f", "text": "a workspace keeps at least one owner: make someone else its owner first"},
+  "err.people.only_owner_workspace_do": {"version": "err.people.only_owner_workspace_do@a21117560723", "text": "only an owner of this workspace can do this"},
+  "err.people.only_admin_workspace_change": {"version": "err.people.only_admin_workspace_change@5e682c1caf65", "text": "only an admin of this workspace can change this"},
+  "err.plan.plan_read_so_nothing": {"version": "err.plan.plan_read_so_nothing@94f17ff472ed", "text": "the plan can't be read, so nothing was written over it: {{problem}}"},
+  "err.profile.served_v1_me_picture": {"version": "err.profile.served_v1_me_picture@57865fb6cf9c", "text": "{{method}} isn't served on /v1/me/picture"},
+  "err.profile.picture_most_mb": {"version": "err.profile.picture_most_mb@1e0ea7c711df", "text": "a picture is at most 1 MB"},
+  "err.profile.body_image": {"version": "err.profile.body_image@5b9dd760a7c6", "text": "the body is the image"},
+  "err.profile.picture_png_jpeg_webp": {"version": "err.profile.picture_png_jpeg_webp@d51ce803bfcf", "text": "a picture is a PNG, JPEG or WebP"},
+  "err.profile.served_v1_me": {"version": "err.profile.served_v1_me@ae82a9941654", "text": "{{method}} isn't served on /v1/me"},
+  "err.profile.key_person_sign_have": {"version": "err.profile.key_person_sign_have@f35982704ec8", "text": "a key isn't a person: sign in to have an account"},
+  "err.project_import.repo_true_false": {"version": "err.project_import.repo_true_false@56bc98a8f9c4", "text": "repo is true or false"},
+  "err.project_import.events_needs_text": {"version": "err.project_import.events_needs_text@f81d7884c7e2", "text": "events[{{i}}] needs its text"},
+  "err.project_import.most_events": {"version": "err.project_import.most_events@df487634622b", "text": "at most {{max_events}} events"},
+  "err.project_import.events_list_text": {"version": "err.project_import.events_list_text@95c1b1b30e44", "text": "events is a list of {at, text}"},
+  "err.project_import.delivered_comes_after_created": {"version": "err.project_import.delivered_comes_after_created@f0bf9210824e", "text": "delivered_at comes after created_at"},
+  "err.project_import.holds_library_item_ids": {"version": "err.project_import.holds_library_item_ids@feb4dcde1f00", "text": "{{field}} holds library item ids (it-…): {{x}}"},
+  "err.project_import.most": {"version": "err.project_import.most@1f5793d81028", "text": "at most {{max_items}} {{field}}"},
+  "err.project_import.list_library_item_ids": {"version": "err.project_import.list_library_item_ids@700f6699fec4", "text": "{{field}} is a list of library item ids (it-…)"},
+  "err.project_import.time_past_ms_seconds": {"version": "err.project_import.time_past_ms_seconds@0ea0be37bf5e", "text": "{{field}} is a time in the past (ms, seconds or ISO 8601)"},
+  "err.project_shown.intent_fyi_review_choose": {"version": "err.project_shown.intent_fyi_review_choose@3169e5be7be5", "text": "intent is \"fyi\", \"review\" or \"choose\""},
+  "err.project_shown.show_some_items_say": {"version": "err.project_shown.show_some_items_say@7527ca963a92", "text": "show some items, or say something (summary)"},
+  "err.project_shown.items_library_item_id": {"version": "err.project_shown.items_library_item_id@f28b0a937103", "text": "items[{{i}}] isn't a library item id"},
+  "err.project_shown.most_items": {"version": "err.project_shown.most_items@c637d1739e31", "text": "at most {{max_items}} items"},
+  "err.project_shown.items_list_library_item": {"version": "err.project_shown.items_list_library_item@6359266f993a", "text": "items is a list of library item ids"},
+  "err.project_shown.shown_project_needs": {"version": "err.project_shown.shown_project_needs@606c886281b6", "text": "a shown project needs its {{field}}"},
+  "err.projects.project_waiting_decision": {"version": "err.projects.project_waiting_decision@1a063e89a9e6", "text": "this project isn't waiting for a decision"},
+  "err.projects.loop_list_people_agents": {"version": "err.projects.loop_list_people_agents@9b7cc9dcef20", "text": "loop is a list of people or agents"},
+  "err.projects.via_one": {"version": "err.projects.via_one@ed50c388a206", "text": "{{field}}.via is one of {{assignee_via}}"},
+  "err.projects.most_checks": {"version": "err.projects.most_checks@bbf24bc825e0", "text": "at most {{steps}} checks"},
+  "err.projects.steps_list_checks": {"version": "err.projects.steps_list_checks@2dc9944021f2", "text": "steps is a list of checks"},
+  "err.projects.needed": {"version": "err.projects.needed@8b31da0ee07f", "text": "{{field}} is needed"},
+  "err.projects.most_one_option_recommended": {"version": "err.projects.most_one_option_recommended@6a53b62f240f", "text": "at most one option is recommended"},
+  "err.projects.options_files_are_indexes": {"version": "err.projects.options_files_are_indexes@e900c522ff62", "text": "options[{{i}}].files are indexes into what's shown"},
+  "err.projects.options_label_name": {"version": "err.projects.options_label_name@0633c4996f64", "text": "options[{{i}}].label is its name"},
+  "err.projects.options_label_files": {"version": "err.projects.options_label_files@5c11c0c356c1", "text": "options[{{i}}] is {label, files}"},
+  "err.projects.options_list_options": {"version": "err.projects.options_list_options@0ce0525737cb", "text": "options is a list of 2 to 6 options"},
+  "err.publish.op_move_cancel_retry": {"version": "err.publish.op_move_cancel_retry@fdcd5442d85e", "text": "op is move, cancel, retry or refresh"},
+  "err.publish.which_account_retry_names": {"version": "err.publish.which_account_retry_names@6860f2581b1b", "text": "which account? retry names a target"},
+  "err.publish.hasnt_been_published_yet": {"version": "err.publish.hasnt_been_published_yet@5b76259c595d", "text": "it hasn't been published yet"},
+  "err.publish.delivered_video_read_any": {"version": "err.publish.delivered_video_read_any@ffcf5f583078", "text": "the delivered video can't be read any more"},
+  "err.publish.theres_no_video_what": {"version": "err.publish.theres_no_video_what@2feb01642312", "text": "there's no video in what it delivered to publish"},
+  "err.publish.pick_least_one_account": {"version": "err.publish.pick_least_one_account@99b9351f41cd", "text": "pick at least one account to publish to"},
+  "err.publish.publish_file_one_delivered": {"version": "err.publish.publish_file_one_delivered@eefb2b9d45e6", "text": "publish.file is one of the delivered videos"},
+  "err.publish.publish_accounts_one_ten": {"version": "err.publish.publish_accounts_one_ten@fbfdbed9c54b", "text": "publish.accounts is one to ten accounts"},
+  "err.publish.publish_time_future_null": {"version": "err.publish.publish_time_future_null@ad498b56d9c3", "text": "publish.at is a time in the future, or null for now"},
+  "err.publish.publish_caption_text_up": {"version": "err.publish.publish_caption_text_up@21f71d9a2d9e", "text": "publish.caption is text, up to 5000 characters"},
+  "err.publish.publish_caption_accounts": {"version": "err.publish.publish_caption_accounts@6830391b50b4", "text": "publish is {caption, at, accounts}"},
+  "err.raea_account.raea_io_answered_without": {"version": "err.raea_account.raea_io_answered_without@bda93cd16b17", "text": "raea.io answered without a token"},
+  "err.raea_account.code_expired_before_was": {"version": "err.raea_account.code_expired_before_was@4f5e4f4c0b71", "text": "The code expired before it was entered. Start again for a new one."},
+  "err.raea_account.start_post_v1_raea": {"version": "err.raea_account.start_post_v1_raea@ac05ed21ca92", "text": "start with POST /v1/raea-account/code"},
+  "err.raea_account.raea_cloud_keep_sign": {"version": "err.raea_account.raea_cloud_keep_sign@a3d26ad8ef63", "text": "raea cloud can't keep a sign-in here (no CLOUD_SEAL_KEY)"},
+  "err.references.reference_link_http_https": {"version": "err.references.reference_link_http_https@99de3ef26a9d", "text": "a reference is a link (http or https) or an upload"},
+  "err.references.no_reference": {"version": "err.references.no_reference@c83815f29dfa", "text": "no reference {{id}}"},
+  "err.references.workspace_all_work_clients": {"version": "err.references.workspace_all_work_clients@585e3f4594ae", "text": "on is \"workspace\" (all work) or a client's id (that client's work)"},
+  "err.references.no_rule": {"version": "err.references.no_rule@bf3de59139ef", "text": "no rule {{id}}"},
+  "err.references.note_most_characters": {"version": "err.references.note_most_characters@0d7df5d3257d", "text": "a note is at most 2000 characters"},
+  "err.references.note_text": {"version": "err.references.note_text@9dfe26eb96d5", "text": "note is text"},
+  "err.references.tags_list_words": {"version": "err.references.tags_list_words@b9e33221da57", "text": "tags is a list of words"},
+  "err.references.verdict_good_work_match": {"version": "err.references.verdict_good_work_match@50685643acca", "text": "verdict is \"good\" (work to match) or \"bad\" (what to avoid)"},
+  "err.review_routes.resolved_true_false": {"version": "err.review_routes.resolved_true_false@e582150a96cd", "text": "resolved is true or false"},
+  "err.review_routes.no_project": {"version": "err.review_routes.no_project@e3734f85e416", "text": "no project {{m}}"},
+  "err.review_routes.ids_are_inbox_entries": {"version": "err.review_routes.ids_are_inbox_entries@25796fd532b3", "text": "ids are inbox entries'"},
+  "err.review_routes.ids_list_inbox_entries": {"version": "err.review_routes.ids_list_inbox_entries@e6ad6194217c", "text": "ids is a list of 1 to 500 inbox entries"},
+  "err.review_routes.ids_inbox_entrys_id": {"version": "err.review_routes.ids_inbox_entrys_id@1a5cb0c10a9d", "text": "ids[{{i}}] is [an inbox entry's id, its time]"},
+  "err.review_routes.ids_list_entry_id": {"version": "err.review_routes.ids_list_entry_id@54f0c0d903b5", "text": "ids is a list of 1 to 500 [entry id, its time]"},
+  "err.review_routes.check_cleared_answering": {"version": "err.review_routes.check_cleared_answering@b00c86c7396f", "text": "a check is cleared by answering it"},
+  "err.review_routes.id_inbox_entrys": {"version": "err.review_routes.id_inbox_entrys@ece1a26495b0", "text": "id is an inbox entry's"},
+  "err.review_routes.changes_are_being_made": {"version": "err.review_routes.changes_are_being_made@4905b19333b1", "text": "changes are being made already, in \"{{title}}\""},
+  "err.review_routes.no_such_route": {"version": "err.review_routes.no_such_route@5e95a413f614", "text": "no such route"},
+  "err.review_routes.newer_version_came_while": {"version": "err.review_routes.newer_version_came_while@ec492d2eb36c", "text": "a newer version came while you were looking: see it first"},
+  "err.review_routes.waiting_answer_any_more": {"version": "err.review_routes.waiting_answer_any_more@6b52b4624a78", "text": "it isn't waiting for an answer any more: the page has what it's doing now"},
+  "err.review_routes.give_your_email_approve": {"version": "err.review_routes.give_your_email_approve@5a42d70689e7", "text": "give your email to approve the delivery"},
+  "err.review_routes.resolve_comments_id": {"version": "err.review_routes.resolve_comments_id@e98d0604db3d", "text": "resolve is a comment's id"},
+  "err.review_routes.thats_comments_id": {"version": "err.review_routes.thats_comments_id@33b89190673a", "text": "that's a comment's id"},
+  "err.review_routes.served_here": {"version": "err.review_routes.served_here@45d2b6143796", "text": "{{method}} isn't served here"},
+  "err.review_routes.link_show_work_while": {"version": "err.review_routes.link_show_work_while@97b20aa23063", "text": "this link doesn't show the work while it happens"},
+  "err.review_routes.snapshot_jpeg_png_webp": {"version": "err.review_routes.snapshot_jpeg_png_webp@aa32c76c19a4", "text": "a snapshot is a JPEG, PNG or WebP"},
+  "err.review_routes.snapshot_most_mb": {"version": "err.review_routes.snapshot_most_mb@64875672aaf4", "text": "a snapshot is at most {{mb}} MB"},
+  "err.review_routes.send_snapshot_multipart_form": {"version": "err.review_routes.send_snapshot_multipart_form@440114821773", "text": "send the snapshot as multipart/form-data, in file"},
+  "err.review_routes.link_takes_no_files": {"version": "err.review_routes.link_takes_no_files@2fff9c767cad", "text": "this link takes no files"},
+  "err.reviews.say_who_you_are": {"version": "err.reviews.say_who_you_are@1e8ecee425a8", "text": "say who you are: your name goes with what you say"},
+  "err.reviews.went_decision_already": {"version": "err.reviews.went_decision_already@f8340a9ed346", "text": "it went with a decision already"},
+  "err.reviews.only_whoever_wrote_comment": {"version": "err.reviews.only_whoever_wrote_comment@b2fc57863e8f", "text": "only whoever wrote a comment changes it"},
+  "err.reviews.has_answers_resolve_instead": {"version": "err.reviews.has_answers_resolve_instead@55ac2092eab9", "text": "it has answers: resolve it instead"},
+  "err.reviews.comment_most_characters": {"version": "err.reviews.comment_most_characters@f4fea8a14eb3", "text": "a comment is at most {{body}} characters"},
+  "err.reviews.comment_says_something": {"version": "err.reviews.comment_says_something@e9daf81e3040", "text": "a comment says something"},
+  "err.reviews.pin_one_versions_files": {"version": "err.reviews.pin_one_versions_files@77df7a69af8c", "text": "a pin is on one of the version's files"},
+  "err.reviews.slide_number": {"version": "err.reviews.slide_number@7aa83d424407", "text": "a slide is a number from 1 to {{slide}}"},
+  "err.reviews.range_ends_after_starts": {"version": "err.reviews.range_ends_after_starts@9d0798bb9874", "text": "a range ends after it starts"},
+  "err.reviews.point_x_y_together": {"version": "err.reviews.point_x_y_together@37db56c64db1", "text": "a point is x and y together"},
+  "err.reviews.number": {"version": "err.reviews.number@3610a6be240b", "text": "{{k}} is a number from {{lo}} to {{hi}}"},
+  "err.reviews.file_version": {"version": "err.reviews.file_version@a89513b3c6ff", "text": "that file isn't in this version"},
+  "err.reviews.version_link": {"version": "err.reviews.version_link@fa276d8ce7e3", "text": "that version isn't on this link"},
+  "err.reviews.thats_lot_comments_minute": {"version": "err.reviews.thats_lot_comments_minute@a939cd827cda", "text": "that's a lot of comments in a minute: wait a moment, then carry on"},
+  "err.reviews.link_has_had_comments": {"version": "err.reviews.link_has_had_comments@5f15b861f9f8", "text": "this link has had {{comments}} comments, all it takes"},
+  "err.reviews.write_comment_first": {"version": "err.reviews.write_comment_first@ee6d750dfea2", "text": "write a comment first"},
+  "err.reviews.no_comment": {"version": "err.reviews.no_comment@e09b366df93d", "text": "no comment {{id}}"},
+  "err.reviews.marks_points_are_picture": {"version": "err.reviews.marks_points_are_picture@221cb4fa649b", "text": "a mark's points are on the picture (0 to 1)"},
+  "err.reviews.drawing_most_points": {"version": "err.reviews.drawing_most_points@08c62e97d87d", "text": "a drawing is at most {{points}} points"},
+  "err.reviews.marks_colour_rrggbb": {"version": "err.reviews.marks_colour_rrggbb@33e2d431eea9", "text": "a mark's colour is #rrggbb"},
+  "err.reviews.mark_pen_line_arrow": {"version": "err.reviews.mark_pen_line_arrow@e203258855f9", "text": "a mark is a pen line, an arrow or a box"},
+  "err.reviews.drawing_most_marks": {"version": "err.reviews.drawing_most_marks@5be416470743", "text": "a drawing is at most {{marks}} marks"},
+  "err.reviews.kind_edit_note": {"version": "err.reviews.kind_edit_note@61f924dd69d7", "text": "kind is edit or note"},
+  "err.reviews.img_file_link_page": {"version": "err.reviews.img_file_link_page@f4975aabf055", "text": "img is a file link the page uploaded"},
+  "err.rules.label_words_list_words": {"version": "err.rules.label_words_list_words@344f55dc3de8", "text": "label_words is a list of words"},
+  "err.rules.values_object_numbers_words": {"version": "err.rules.values_object_numbers_words@d91e40a0429d", "text": "values is an object of numbers, words or yes/no"},
+  "err.rules.check_name_form_value": {"version": "err.rules.check_name_form_value@b70b792af805", "text": "a check is a name, or { form, value } with form one of {{forms}}"},
+  "err.rules.check_checks_name_path": {"version": "err.rules.check_checks_name_path@ef9b55a9f158", "text": "a check is a check's name or a path of up to 200 characters"},
+  "err.rules.level_one": {"version": "err.rules.level_one@58752e1bdfae", "text": "level is one of {{levels}}"},
+  "err.rules.rule_most_characters": {"version": "err.rules.rule_most_characters@824ac9413cbb", "text": "a rule is at most 500 characters"},
+  "err.rules.rule_says_what_do": {"version": "err.rules.rule_says_what_do@e73ab92a9143", "text": "a rule says what to do or avoid, in a few words (\"Open on a reaction, never the question\")"},
+  "err.rules.rule_line_text": {"version": "err.rules.rule_line_text@d0866f19692c", "text": "a rule is a line of text"},
+  "err.run_audit.rows_answers_no_item": {"version": "err.run_audit.rows_answers_no_item@bd28b90b33f8", "text": "rows[{{i}}] answers no item"},
+  "err.run_audit.rows_items_answered_yes": {"version": "err.run_audit.rows_items_answered_yes@fe1a28b3f11a", "text": "rows[{{i}}].items.{{k}} is answered yes, no or n/a"},
+  "err.run_audit.rows_needs_piece_model": {"version": "err.run_audit.rows_needs_piece_model@1049e84dd819", "text": "rows[{{i}}] needs its piece and the model it's by"},
+  "err.run_audit.rows_list_scores": {"version": "err.run_audit.rows_list_scores@4e2d2a984fe1", "text": "rows is a list of 1 to 200 scores"},
+  "err.search.search_needs_workers_ai": {"version": "err.search.search_needs_workers_ai@1e7b92e6c5ba", "text": "search needs Workers AI, which isn't bound here (AI)"},
+  "err.search.scope_one": {"version": "err.search.scope_one@bc00540e6461", "text": "scope is one of {{scopes}}"},
+  "err.search.workers_ai_didnt_return": {"version": "err.search.workers_ai_didnt_return@3656d2ecd3a2", "text": "Workers AI didn't return embeddings"},
+  "err.settings.workspace_paused_nothing_runs": {"version": "err.settings.workspace_paused_nothing_runs@11e2a1b9909d", "text": "this workspace is paused: nothing runs or spends until someone resumes it in Settings"},
+  "err.settings.brands_colour_hex_colour": {"version": "err.settings.brands_colour_hex_colour@a67ae7383650", "text": "the brand's colour is a hex colour like #1f4fd8"},
+  "err.settings.brands_name_text": {"version": "err.settings.brands_name_text@29244763ab57", "text": "the brand's name is text"},
+  "err.settings.brand_name_accent_logo": {"version": "err.settings.brand_name_accent_logo@9db48ec274b7", "text": "brand is {name, accent, logo, hide_raea}"},
+  "err.settings.monthly_limit_dollars_none": {"version": "err.settings.monthly_limit_dollars_none@adeee700f7e6", "text": "a monthly limit is 1 to 1,000,000 dollars, or none"},
+  "err.settings_route.workspace_has_no_sign": {"version": "err.settings_route.workspace_has_no_sign@eadbf4d40699", "text": "this workspace has no {{label}} sign-in that works: connect one in Settings › Models"},
+  "err.settings_route.timeout_seconds": {"version": "err.settings_route.timeout_seconds@2e886629de8b", "text": "timeout_s is seconds, 1 to 3600"},
+  "err.settings_route.images_base64_data_url": {"version": "err.settings_route.images_base64_data_url@10d84bb6b9bc", "text": "images[{{i}}] isn't a base64 data: URL of a JPEG, PNG, WebP or GIF"},
+  "err.settings_route.images_list_data_urls": {"version": "err.settings_route.images_list_data_urls@976c1392b846", "text": "images is a list of data: URLs"},
+  "err.settings_route.name_left_out": {"version": "err.settings_route.name_left_out@519cbfeff3b2", "text": "{{k}} is a name, or left out"},
+  "err.settings_route.only_workspaces_key_raeas": {"version": "err.settings_route.only_workspaces_key_raeas@6e1985ce2968", "text": "only a workspace's key or raea's staff key asks the workspace's models (the eval layer's tools): never a person's session or an agent's"},
+  "err.settings_route.usd_month_dollars_month": {"version": "err.settings_route.usd_month_dollars_month@e3f4b926ed7b", "text": "usd_month is dollars a month (0 to 100000), or null for the subscription's price"},
+  "err.settings_route.subscription_one_null": {"version": "err.settings_route.subscription_one_null@c4fb8a884014", "text": "subscription is one of {{subscriptions_of}}, or null"},
+  "err.settings_route.api_key_billed_token": {"version": "err.settings_route.api_key_billed_token@86a72db13921", "text": "an API key is billed by the token: it has no subscription"},
+  "err.settings_route.paste_code_claude_com": {"version": "err.settings_route.paste_code_claude_com@9ef5d959e528", "text": "paste the code claude.com showed"},
+  "err.settings_route.invites_role_set_when": {"version": "err.settings_route.invites_role_set_when@6cd49eabd122", "text": "an invite's role is set when it's sent: send a new one"},
+  "err.settings_route.only_open_invite_sent": {"version": "err.settings_route.only_open_invite_sent@caf6db13f110", "text": "only an open invite can be sent again"},
+  "err.settings_route.workspace": {"version": "err.settings_route.workspace@b1001ff837ba", "text": "not in this workspace"},
+  "err.settings_route.link_valid_any_more": {"version": "err.settings_route.link_valid_any_more@accb07680111", "text": "this link isn't valid any more"},
+  "err.skill_zip.empty": {"version": "err.skill_zip.empty@dc5f506e8d9f", "text": "{{name}} is empty"},
+  "err.skill_zip.zip_over_mb_zip": {"version": "err.skill_zip.zip_over_mb_zip@f06cba217070", "text": "that zip is over 20 MB: zip the skill's folder, not its renders"},
+  "err.skill_zip.packed_way_raea_read": {"version": "err.skill_zip.packed_way_raea_read@550436d13e84", "text": "{{name}} is packed a way raea can't read (method {{method}}); zip it again"},
+  "err.skill_zip.zip_damaged": {"version": "err.skill_zip.zip_damaged@6a37b162cb6a", "text": "that zip is damaged"},
+  "err.skill_zip.over_kb_skill_md": {"version": "err.skill_zip.over_kb_skill_md@09cce829afb1", "text": "{{name}} is over 200 KB: a SKILL.md is instructions, not its assets"},
+  "err.skill_zip.zips_directory_damaged": {"version": "err.skill_zip.zips_directory_damaged@77760221676f", "text": "that zip's directory is damaged"},
+  "err.skill_zip.file_zip": {"version": "err.skill_zip.file_zip@2790800e3263", "text": "that file isn't a zip"},
+  "err.skills.skill_mds_front_matter": {"version": "err.skills.skill_mds_front_matter@4c5fada2db90", "text": "{{kv}} in SKILL.md's front matter is JSON"},
+  "err.skills.no_skill": {"version": "err.skills.no_skill@a080990e70ae", "text": "no skill {{id}}"},
+  "err.skills.checks_list": {"version": "err.skills.checks_list@31a055163ed2", "text": "checks is a list of {{reviews}}"},
+  "err.skills.skill_needs": {"version": "err.skills.skill_needs@b20c16bb8116", "text": "a skill needs a {{field}}"},
+  "err.stages.approved_already_waits_more": {"version": "err.stages.approved_already_waits_more@59e912f972d3", "text": "{{by}} approved {{name}} already: it waits for {{left}} more"},
+  "err.stages.has_had_round_changes": {"version": "err.stages.has_had_round_changes@fccdc792c046", "text": "{{name}} has had its {{rounds}} round{{s}} of changes: approve it, or ask {{who}} for more"},
+  "err.stages.give_your_name_email": {"version": "err.stages.give_your_name_email@2451dff7ced1", "text": "give your name and email to approve {{name}}"},
+  "err.stages.wait": {"version": "err.stages.wait@886e769c7b35", "text": "{{name}} doesn't wait on {{party}}"},
+  "err.step_answers.answer_approve": {"version": "err.step_answers.answer_approve@15129828c46f", "text": "answer {{gaps}} to approve {{name}}"},
+  "err.step_answers.one": {"version": "err.step_answers.one@1c0ba45cee44", "text": "{{label}} is one of {{q}}"},
+  "err.step_answers.error": {"version": "err.step_answers.error@1d7993db7352", "text": "{{label}} {{bad}}"},
+  "err.step_answers.answer_most_characters": {"version": "err.step_answers.answer_most_characters@ad59b54d2afe", "text": "an answer is at most {{max}} characters"},
+  "err.step_answers.ask": {"version": "err.step_answers.ask@171b9fc2f453", "text": "{{name}} doesn't ask {{k}}"},
+  "err.step_answers.answers_object_question_keys": {"version": "err.step_answers.answers_object_question_keys@5ad634f56ea7", "text": "answers is an object of question keys to answers"},
+  "err.steps.two_steps_are_both": {"version": "err.steps.two_steps_are_both@29f36fc9eace", "text": "two steps are both the {{twice}} stop"},
+  "err.steps.workflow_stops_person_most": {"version": "err.steps.workflow_stops_person_most@2589983ab58c", "text": "a workflow stops for a person at most {{person}} times"},
+  "err.steps.kind_person_agent": {"version": "err.steps.kind_person_agent@3a266bd2ce80", "text": "{{at}}.kind is person or agent"},
+  "err.steps.step_has_most_checks": {"version": "err.steps.step_has_most_checks@be1405e1c455", "text": "a step has at most {{checks}} checks of {{check}} characters"},
+  "err.steps.what_step_makes_most": {"version": "err.steps.what_step_makes_most@8d7e165794e8", "text": "what a step makes is at most {{makes}} characters"},
+  "err.steps.say_what_makes": {"version": "err.steps.say_what_makes@3faac654a7ac", "text": "say what {{at}} makes"},
+  "err.steps.fills_answers_give_question": {"version": "err.steps.fills_answers_give_question@7ca1a90e57dd", "text": "{{at}} fills in answers: give it a question"},
+  "err.steps.who_names_agent_here": {"version": "err.steps.who_names_agent_here@5c1daec6b970", "text": "{{at}}.who names an agent that isn't here"},
+  "err.steps.who_assignee_link_email": {"version": "err.steps.who_assignee_link_email@91045914b5ec", "text": "{{at}}.who is assignee, link, an email, {{forms}}"},
+  "err.steps.stop_one_null": {"version": "err.steps.stop_one_null@a2abed90c0bf", "text": "{{at}}.stop is one of {{reviews}}, or null"},
+  "err.steps.steps_name_most_characters": {"version": "err.steps.steps_name_most_characters@eb740ee22a8c", "text": "a step's name is at most {{name}} characters"},
+  "err.steps.needs_name": {"version": "err.steps.needs_name@2878cfa959cc", "text": "{{at}} needs a name"},
+  "err.steps.workflow_has_most_steps": {"version": "err.steps.workflow_has_most_steps@e7889ae732f1", "text": "a workflow has at most {{steps}} steps"},
+  "err.steps.steps_list_steps_kind": {"version": "err.steps.steps_list_steps_kind@115a1504697a", "text": "steps is a list of steps ({kind: person | agent, name, ...})"},
+  "err.steps.at": {"version": "err.steps.at@e6397dab25e6", "text": "{{at}}: {{why}}"},
+  "err.swipe.one_vector_per_read": {"version": "err.swipe.one_vector_per_read@d513ed1c75ee", "text": "one vector per read item"},
+  "err.swipe.give_label_every_axis": {"version": "err.swipe.give_label_every_axis@1d5913f4f2ec", "text": "give a label on every axis: {{g}}"},
+  "err.swipe.post_graph_already": {"version": "err.swipe.post_graph_already@011851b26665", "text": "that post is in this graph already"},
+  "err.swipe.source_wild_someone_elses": {"version": "err.swipe.source_wild_someone_elses@66069a678b4a", "text": "source is \"wild\" (someone else's post, found) or \"ours\" (a concept we made)"},
+  "err.swipe.post_http_link": {"version": "err.swipe.post_http_link@61112b2dbc05", "text": "a post is an http(s) link"},
+  "err.swipe.link": {"version": "err.swipe.link@ecc95becc3de", "text": "that isn't a link"},
+  "err.swipe.map_crosses_two_graphs": {"version": "err.swipe.map_crosses_two_graphs@58640a0240dc", "text": "a map crosses two of this graph's axes: {{g}}"},
+  "err.swipe.swipe_graph_swipe": {"version": "err.swipe.swipe_graph_swipe@78429c1f23dd", "text": "that isn't a swipe graph (swipe: {{swipe_version}})"},
+  "err.swipe.json": {"version": "err.swipe.json@a23de68a9a0c", "text": "that isn't JSON"},
+  "err.swipe.swipe_graph_needs_name": {"version": "err.swipe.swipe_graph_needs_name@541c143419f5", "text": "a swipe graph needs a name: what it maps (\"pet food competitors\")"},
+  "err.swipe_sources.account_needs_handle": {"version": "err.swipe_sources.account_needs_handle@80f7b487b29b", "text": "an account needs a handle"},
+  "err.swipe_sources.meta_ads_takes_ad": {"version": "err.swipe_sources.meta_ads_takes_ad@44d7a1126623", "text": "meta_ads takes an Ad Library page id (digits): social_accounts finds it from the brand's website"},
+  "err.swipe_store.upkeep_run_here": {"version": "err.swipe_store.upkeep_run_here@e085bdfda894", "text": "upkeep can't run here"},
+  "err.swipe_store.grow_accounts_one_run": {"version": "err.swipe_store.grow_accounts_one_run@0f5a4519116c", "text": "grow is the accounts one run may add: 0 to {{grow_max}}"},
+  "err.swipe_store.every_day_week_off": {"version": "err.swipe_store.every_day_week_off@bf6dc33ba0fc", "text": "every is \"day\", \"week\" or \"off\""},
+  "err.swipe_store.pulled_post_goes_when": {"version": "err.swipe_store.pulled_post_goes_when@ba671a8ef25a", "text": "a pulled post goes when its account does: only one added by hand can be taken out"},
+  "err.swipe_store.no_post_graph": {"version": "err.swipe_store.no_post_graph@52e0c6c43e1a", "text": "no post {{want}} in this graph"},
+  "err.swipe_store.no_swipe_graph": {"version": "err.swipe_store.no_swipe_graph@27c3b5603790", "text": "no swipe graph {{id}}"},
+  "err.swipe_store.swipe_graph_saved_client": {"version": "err.swipe_store.swipe_graph_saved_client@96b10272f463", "text": "a swipe graph is saved for the client you work for"},
+  "err.swipe_store.swipe_graph_too_large": {"version": "err.swipe_store.swipe_graph_too_large@7fa148f3b477", "text": "this swipe graph is too large to keep: map fewer accounts in one graph"},
+  "err.sync_run.item_has_no_file": {"version": "err.sync_run.item_has_no_file@2b7b5c92a3fb", "text": "that item has no file or link to send"},
+  "err.sync_run.item_library_send_own": {"version": "err.sync_run.item_library_send_own@d68445e3e404", "text": "that item isn't in this library: send it from its own library's syncs"},
+  "err.sync_run.say_which_library_item": {"version": "err.sync_run.say_which_library_item@e1d0b8be43b1", "text": "say which library item to send: {item: its id}"},
+  "err.sync_run.syncs_dont_run_yet": {"version": "err.sync_run.syncs_dont_run_yet@6060303586a0", "text": "{{app}} syncs don't run yet: raea can't send to {{app}}"},
+  "err.sync_run.sync_only_brings_files": {"version": "err.sync_run.sync_only_brings_files@f2cb864cc38e", "text": "this sync only brings files in: it doesn't send anything out"},
+  "err.sync_run.raea_send_yet": {"version": "err.sync_run.raea_send_yet@b1424681270f", "text": "raea can't send to {{app}} yet"},
+  "err.sync_run.dropbox_didnt_say_where": {"version": "err.sync_run.dropbox_didnt_say_where@e675be617ec4", "text": "Dropbox didn't say where the folder is"},
+  "err.sync_run.raea_sync_yet": {"version": "err.sync_run.raea_sync_yet@ff76e32f0255", "text": "raea can't sync {{app}} yet"},
+  "err.sync_run.sync_only_sends_deliveries": {"version": "err.sync_run.sync_only_sends_deliveries@1dd179f5a020", "text": "this sync only sends deliveries out: there's nothing to bring in"},
+  "err.sync_run.project_any_frame_io": {"version": "err.sync_run.project_any_frame_io@22ae525b738b", "text": "the project isn't in any Frame.io account this connection reaches"},
+  "err.sync_run.pick_from_list": {"version": "err.sync_run.pick_from_list@9007abfa77fb", "text": "Pick the {{noun}} from {{app}}'s list (add the sync again) so raea knows which one it is"},
+  "err.sync_run.no_ref": {"version": "err.sync_run.no_ref@37506bc29839", "text": "{{pick}}: a typed name can't be read"},
+  "err.trigger_versions.no_workflow": {"version": "err.trigger_versions.no_workflow@bfe3dcbac829", "text": "no workflow {{id}}"},
+  "err.voice_media.nothing_look": {"version": "err.voice_media.nothing_look@f39077f475e6", "text": "nothing to look at"},
+  "err.voicebox.parallel_answered": {"version": "err.voicebox.parallel_answered@ab43a028fea2", "text": "Parallel answered {{status}}"},
+  "err.voicebox.voices_model_answered": {"version": "err.voicebox.voices_model_answered@a513cd97fad6", "text": "the voice's model answered {{status}}: {{text}}"},
+  "err.voicebox.history_turns_earlier_messages": {"version": "err.voicebox.history_turns_earlier_messages@156375964d90", "text": "history is the turn's earlier messages"},
+  "err.voicebox_route.set_up_here": {"version": "err.voicebox_route.set_up_here@494fd5947fff", "text": "this isn't set up here"},
+  "err.voicebox_route.only_workspaces_owners_admins": {"version": "err.voicebox_route.only_workspaces_owners_admins@2f93556b432d", "text": "only the workspace's owners and admins can run this"},
+  "err.voicebox_route.no_ask": {"version": "err.voicebox_route.no_ask@d5a934b23651", "text": "no ask {{id}}"},
+  "err.voicebox_route.no_voice_session": {"version": "err.voicebox_route.no_voice_session@9f0af76905b7", "text": "no voice session {{m}}"},
+  "err.voicebox_route.workspace_paused": {"version": "err.voicebox_route.workspace_paused@0f3423911595", "text": "the workspace is paused"},
+  "err.voicebox_route.kind_board_cut_scene": {"version": "err.voicebox_route.kind_board_cut_scene@b3c965bdca4e", "text": "kind is board, cut or scene"},
+  "err.voicebox_route.no_route_views": {"version": "err.voicebox_route.no_route_views@fcb0ed9fc80a", "text": "no route {{method}} views"},
+  "err.voicebox_route.said_what_person_said": {"version": "err.voicebox_route.said_what_person_said@e56e1452ba96", "text": "said is what the person said"},
+  "err.voicebox_route.voice_session_has_ended": {"version": "err.voicebox_route.voice_session_has_ended@e177f2b07af2", "text": "this voice session has ended"},
+  "err.voicebox_route.saved_session_holds_characters": {"version": "err.voicebox_route.saved_session_holds_characters@c76b87c68c9f", "text": "a saved session holds {{snapshot_max}} characters at most"},
+  "err.voicebox_route.say_what_look": {"version": "err.voicebox_route.say_what_look@e9584ab727ec", "text": "say what to look for"},
+  "err.voicebox_route.session_voice_session_these": {"version": "err.voicebox_route.session_voice_session_these@a14386dd9c50", "text": "session is the voice session these are for"},
+  "err.voicebox_route.picture_over_mb": {"version": "err.voicebox_route.picture_over_mb@9309239973a6", "text": "that picture is over 12 MB"},
+  "err.voicebox_route.no_picture_there": {"version": "err.voicebox_route.no_picture_there@9eba2f037c9e", "text": "no picture there"},
+  "err.voicebox_route.url_public_https_picture": {"version": "err.voicebox_route.url_public_https_picture@980ccb1b3da1", "text": "url: a public https picture"},
+  "err.voicebox_route.url_pictures_address": {"version": "err.voicebox_route.url_pictures_address@93c378824589", "text": "url: the picture's address"},
+  "err.watch.say_which_field_changes": {"version": "err.watch.say_which_field_changes@94816567b8b2", "text": "say which field changes"},
+  "err.watch.say_which_starts_work": {"version": "err.watch.say_which_starts_work@07fa0a176433", "text": "say which {{signal}} starts the work"},
+  "err.watch.watch_signal": {"version": "err.watch.watch_signal@e7396a3710a0", "text": "watch.signal is {{signals}}"},
+  "err.watch.watch_app": {"version": "err.watch.watch_app@81ca3d5922f0", "text": "watch.app is {{board_apps}}"},
+  "err.watch.deliver_publishes_once_put": {"version": "err.watch.deliver_publishes_once_put@a1389853be0e", "text": "deliver publishes once: put every account in the one publish entry"},
+  "err.watch.deliver_slack_channel_name": {"version": "err.watch.deliver_slack_channel_name@877e1689aed2", "text": "deliver[{{i}}]: a Slack channel is its name (#launches) or id"},
+  "err.watch.deliver_webhook_https_address": {"version": "err.watch.deliver_webhook_https_address@1d0b44d0d136", "text": "deliver[{{i}}]: a webhook is an https:// address"},
+  "err.watch.deliver_email_address": {"version": "err.watch.deliver_email_address@a3235ea28acc", "text": "deliver[{{i}}]: that isn't an email address"},
+  "err.watch.deliver_accounts_up_connection": {"version": "err.watch.deliver_accounts_up_connection@7abf4b739b8e", "text": "deliver[{{i}}].accounts is up to 10 connection ids"},
+  "err.watch.deliver_pick_least_one": {"version": "err.watch.deliver_pick_least_one@a228081fdd87", "text": "deliver[{{i}}]: pick at least one account to publish to"},
+  "err.watch.deliver_via": {"version": "err.watch.deliver_via@1e7a26954b00", "text": "deliver[{{i}}].via is {{deliver_via}}"},
+  "err.watch.deliver_has_most_places": {"version": "err.watch.deliver_has_most_places@fb23036d62f7", "text": "deliver has at most 5 places"},
+  "err.watch.deliver_list_via": {"version": "err.watch.deliver_list_via@6cfbdab9e474", "text": "deliver is a list of {via, to}"},
+  "err.watch.reply_address_email_address": {"version": "err.watch.reply_address_email_address@d64870999787", "text": "a reply address is an email address"},
+  "err.watch.reply_url_https": {"version": "err.watch.reply_url_https@b8af06ef924b", "text": "a reply URL is https://…"},
+  "err.watch.reply_via": {"version": "err.watch.reply_via@3519b193bfd8", "text": "reply.via is {{reply_via}}"},
+  "err.workflow_revise.agents_change_couldnt_used": {"version": "err.workflow_revise.agents_change_couldnt_used@9934e2ac6abd", "text": "The agent's change couldn't be used ({{errors}}). Say it another way, or make the change by hand."},
+  "err.workflow_revise.patch_changed_nothing_put": {"version": "err.workflow_revise.patch_changed_nothing_put@44587062a4b4", "text": "patch changed nothing: put each field you change in patch as its whole new value, or ask a question"},
+  "err.workflow_revise.kind_changes_questions": {"version": "err.workflow_revise.kind_changes_questions@2223c03559b7", "text": "kind is \"changes\" or \"questions\""},
+  "err.workflow_revise.questions_needs_least_one": {"version": "err.workflow_revise.questions_needs_least_one@0ced6e821641", "text": "questions needs at least one question with a label and two or more options"},
+  "err.workflow_revise.answer_wasnt_one_json": {"version": "err.workflow_revise.answer_wasnt_one_json@d977055ea20e", "text": "the answer wasn't one JSON object"},
+  "err.workspace_logo.served_v1_workspaces_logo_2": {"version": "err.workspace_logo.served_v1_workspaces_logo_2@7ca4b137109f", "text": "{{method}} isn't served on /v1/workspaces/{{id}}/logo"},
+  "err.workspace_logo.logo_most_mb": {"version": "err.workspace_logo.logo_most_mb@406ece2f9758", "text": "a logo is at most 1 MB"},
+  "err.workspace_logo.logo_send_image_body": {"version": "err.workspace_logo.logo_send_image_body@be38388c676f", "text": "a logo is {{types}}: send the image as the body, with its content-type"},
+  "err.workspace_logo.no_workspace": {"version": "err.workspace_logo.no_workspace@4f8cca876022", "text": "no workspace {{id}}"},
+  "err.workspace_logo.no_logo_found_upload": {"version": "err.workspace_logo.no_logo_found_upload@16f23eb9de06", "text": "no logo found for {{domain}}: upload one instead"},
+  "err.workspace_logo.served_v1_workspaces_logo": {"version": "err.workspace_logo.served_v1_workspaces_logo@2186e059d719", "text": "{{method}} isn't served on /v1/workspaces/{{id}}/logo/find"},
+  "err.workspaces.raeas_own_workspace_removed": {"version": "err.workspaces.raeas_own_workspace_removed@48b156b82d5f", "text": "raea's own workspace can't be removed"},
+  "err.workspaces.theres_already_workspace": {"version": "err.workspaces.theres_already_workspace@b2b036b8d3e3", "text": "there's already a workspace {{id}}"},
+  "err.workspaces.id_lowercase_letters_digits": {"version": "err.workspaces.id_lowercase_letters_digits@626afee600f0", "text": "id is lowercase letters, digits and dashes, at most 32"},
+  "err.workspaces.name_most_characters": {"version": "err.workspaces.name_most_characters@af1799fe3fd0", "text": "name is at most 60 characters"},
+  "err.workspaces.workspace_needs_name_agencys": {"version": "err.workspaces.workspace_needs_name_agencys@08d6906c8a4b", "text": "a workspace needs a name: the agency's or the client's"},
+  "err.zernio.has_no_contact_email": {"version": "err.zernio.has_no_contact_email@aa554367e4ce", "text": "{{name}} has no contact email: add one, or give the address"},
+  "err.zernio.no_connected_account_here": {"version": "err.zernio.no_connected_account_here@8ecf43a8c676", "text": "no connected account {{id}} here"},
+  "err.zernio.platform_one": {"version": "err.zernio.platform_one@ecc55e942ffb", "text": "platform is one of {{ads}}"},
   "evals.month": {"version": "evals.month@069fc7e86c3a", "text": "evals {{month}}: {{usd}} of the ${{cap}} cap (raea cloud's subscription share {{cloud_usd}} over {{calls}} answers, hosted API {{hosted_usd}}); at API prices the cloud's answers would be {{api_usd}}"},
   "evals.over_cap": {"version": "evals.over_cap@38ccadf90fab", "text": "{{spent}}. No batch starts at or over the cap until the month ends."},
   "evals.needs_key": {"version": "evals.needs_key@5ce09a19fd6b", "text": "evals: rubric and pair need --key @FILE, to read the month's spend from raea cloud"},
@@ -2081,6 +3396,12 @@ export const PROMPTS: { readonly [K in Key]: { readonly version: string; readonl
   "ideate.lookup.unknown": {"version": "ideate.lookup.unknown@c8f7d9185bdb", "text": "No lookup {{name}}."},
   "ideate.lookup.search.nothing_close": {"version": "ideate.lookup.search.nothing_close@43a41d77c6d4", "text": "nothing close."},
   "ideate.lookup.look_at.avoided": {"version": "ideate.lookup.look_at.avoided@2744733cad8e", "text": "marked as what to avoid"},
+  "ideate.lookup.note.searched": {"version": "ideate.lookup.note.searched@1ab73c514e5e", "text": "Searched for {{query}}"},
+  "ideate.lookup.note.looked_at": {"version": "ideate.lookup.note.looked_at@f43639dcd0e6", "text": "Looked at {{name}}"},
+  "ideate.lookup.note.opened": {"version": "ideate.lookup.note.opened@bbe6828516af", "text": "Opened {{title}}"},
+  "ideate.lookup.note.listed": {"version": "ideate.lookup.note.listed@f34cee5e56e6", "text": "Listed projects{{what}}"},
+  "ideate.lookup.note.library": {"version": "ideate.lookup.note.library@e9c969cd7a8d", "text": "Looked in the library{{folder}}"},
+  "ideate.lookup.note.standards": {"version": "ideate.lookup.note.standards@927aeff25c59", "text": "the workspace's standards"},
   "ideate.make.agent_tools": {"version": "ideate.make.agent_tools@6abca0b57121", "text": "The workspace's agents and what each one works with: its job, skills, tool groups (editing project files, checking its own work, web search, paid data, generating media), the apps and libraries it reaches, and its computer's tools (raea, ffmpeg, mobile game kits). Use it when they ask what an agent can do, or before promising what the work will draw on."},
   "ideate.make.agent_tools.agent": {"version": "ideate.make.agent_tools.agent@dad327dae484", "text": "an agent's name, to see that one only"},
   "ideate.make.find_tools": {"version": "ideate.make.find_tools@de0704fd3202", "text": "Search the tool market: generation models (image, video, voice, music, sound) and paid data sources (social posts, app stores, reviews, ads, company and people data, scrapers, search), each with its maker and price. Free. Use it when they ask what's possible, or before make_media or pull_data."},
@@ -2662,6 +3983,7 @@ export const PROMPTS: { readonly [K in Key]: { readonly version: string; readonl
   "tool.account.library_file.folder": {"version": "tool.account.library_file.folder@3e367a3e321a", "text": "a folder's id (fd-…); none: the library's top"},
   "tool.account.library_file.library": {"version": "tool.account.library_file.library@d9beaa0414ec", "text": "{{one}} and give no folder"},
   "tool.account.plan": {"version": "tool.account.plan@38061baf2d36", "text": "Read your plan: the list your team keeps your work in, as its value (the same kind of plan a raea project's brief gives, raea/task's). Its \"Agent\" entry has your stages, where each review goes, how many projects you take at once, your tools and your libraries' sources; each entry with a keyword (TODO, MAKING, REVIEW, DONE or DROPPED) is a project with its checks, notes and parts (Log, Input, Checkpoint: ...); \"Triggers\" are what start them. Read it before planning a project, to fit it to what's already queued."},
+  "tool.account.skill.required": {"version": "tool.account.skill.required@056564b905a7", "text": "{{label}} (required)"},
   "tool.agui.identity": {"version": "tool.agui.identity@00c6c7e62187", "text": "An ideation session: a creative producer that shapes a project's brief, or a whole pitch deck, by talking it through, and shows what it means as it goes."},
   "tool.agui.state.brief": {"version": "tool.agui.state.brief@b6fddcf0e0cc", "text": "string (Markdown; the caller's)"},
   "tool.agui.state.watching": {"version": "tool.agui.state.watching@d043cb282f16", "text": "object ({ id, title, site, url, at, playing }: a reference open on their screen) or null"},
@@ -2676,6 +3998,16 @@ export const PROMPTS: { readonly [K in Key]: { readonly version: string; readonl
   "tool.agui.interrupt.concepts": {"version": "tool.agui.interrupt.concepts@8b473933b0bb", "text": "Which direction?"},
   "tool.agui.interrupt.concepts.picked": {"version": "tool.agui.interrupt.concepts.picked@a2a6fcbc0b65", "text": "the picked concept's title"},
   "tool.agui.interrupt.show": {"version": "tool.agui.interrupt.show@2baa9fccae34", "text": "Fill this in"},
+  "tool.agui.heard.picked": {"version": "tool.agui.heard.picked@2a9e868e7fa8", "text": "[Picked: {{picked}}]"},
+  "tool.agui.heard.concept": {"version": "tool.agui.heard.concept@8f6aa463d23a", "text": "[Picked concept: {{title}}: {{idea}}{{look}}{{hook}}]"},
+  "tool.agui.heard.concept.look": {"version": "tool.agui.heard.concept.look@322771ea00ed", "text": "Look: {{look}}"},
+  "tool.agui.heard.concept.hook": {"version": "tool.agui.heard.concept.hook@a2402be6930e", "text": "Opens: {{hook}}"},
+  "tool.agui.heard.concept.title": {"version": "tool.agui.heard.concept.title@92a7cf076790", "text": "[Picked concept: {{title}}]"},
+  "tool.agui.heard.swiped": {"version": "tool.agui.heard.swiped@8d8506df49d4", "text": "[Swiped \"{{why}}\": liked {{liked}}; passed {{passed}}]"},
+  "tool.agui.heard.none": {"version": "tool.agui.heard.none@140bedbf9c3f", "text": "none"},
+  "tool.agui.heard.no": {"version": "tool.agui.heard.no@5b3996767721", "text": "[They said no to: {{title}}]"},
+  "tool.agui.heard.answered": {"version": "tool.agui.heard.answered@e370c999912f", "text": "[Answered: {{answers}}]"},
+  "tool.agui.heard.answered.titled": {"version": "tool.agui.heard.answered.titled@ac836be8dfae", "text": "[Answered \"{{title}}\": {{answers}}]"},
   "tool.box.shell": {"version": "tool.box.shell@76282871cb57", "text": "Run a bash command line on your computer, in the conversation's folder (or cwd in it). Returns its output (stdout and stderr together) and exit code. Stopped after timeout_seconds (default 600, at most 3600)."},
   "tool.box.shell.command": {"version": "tool.box.shell.command@95b454970926", "text": "a bash command line"},
   "tool.box.shell.cwd": {"version": "tool.box.shell.cwd@accf8a7d37f2", "text": "a folder in the conversation's"},
@@ -3033,7 +4365,7 @@ export const PROMPTS: { readonly [K in Key]: { readonly version: string; readonl
 };
 
 /** a hash over every key's version: the registry's words, in one name a run can record */
-export const BUNDLE = "2710894893c8";
+export const BUNDLE = "2a8f51b447b8";
 
 /** KEY's text with each {{var}} filled from VARS */
 export function say<K extends Key>(key: K, ...vars: keyof Vars[K] extends never ? [] : [Vars[K]]): Prompt {

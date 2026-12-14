@@ -125,7 +125,9 @@ case("prose: a match in a file zoo/prompts/strict.txt names fails, though the ba
      and "a.ts:3: ts-error-new is strict (zoo/prompts/strict.txt names its file)" in out, out)
 code, out = check(d, {"a.ts": BASE["a.ts"], "zoo/prompts/strict.txt": "a.ts\ngone.ts\n"}, "gone.ts is listed")
 case("prose: a strict.txt naming a file that isn't here fails", code == 1
-     and "zoo/prompts/strict.txt names gone.ts, which isn't a hand-written file here" in out and "a.ts:" not in out, out)
+     and "zoo/prompts/strict.txt names gone.ts, which isn't a hand-written file or a folder of them here" in out and "a.ts:" not in out, out)
+code, out = check(d, {"app/b.ts": thrown, "zoo/prompts/strict.txt": "# done\napp/\n"}, "app/ is done")
+case("prose: a folder strict.txt names (dir/) holds every file under it", "app/b.ts:1: ts-error-new is strict (zoo/prompts/strict.txt names its file)" in out, out)
 
 # another repo's tree (raea-platform's gate): raea's script and sink rules from outside it, each rule held to its own count
 raea = pathlib.Path(tempfile.mkdtemp(prefix="raea-"))

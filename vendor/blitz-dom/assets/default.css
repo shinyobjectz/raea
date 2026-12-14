@@ -1194,7 +1194,7 @@ slot {
     }
 }
 
-/* raea: bevy-tsx's 3D view (engine/runtime/blitz/src/view3d.rs): a block its camera draws into; its parts aren't boxes */
+/* raea: the page's 3D view (raea-runtime-blitz): a block its camera draws into; its parts aren't boxes */
 view3d { display: block; }
 mesh3d, light3d { display: none; }
 /* raea: the page root under a modal's body or html pointer-events: none (engine/runtime/blitz/src/host.rs) */

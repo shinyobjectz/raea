@@ -429,7 +429,7 @@ impl Engine {
     /// A live engine's target after `draw`, read back: its stored bytes, w x h (the tag row left out). What the bevy_ui
     /// page lays its page over for a still (raea), where the fed render samples `texture` on the device instead.
     #[cfg(feature = "native")]
-    /// Whether the 3D's GPU still runs work (raea-page's gpucheck `canary`).
+    /// Whether the 3D's GPU still runs work (raea-runtime-blitz's gpucheck `canary`).
     pub fn canary(&self) -> Result<(), String> {
         let rw = self.app.get_sub_app(bevy::render::RenderApp).ok_or("no render app")?.world();
         let device = rw.resource::<bevy::render::renderer::RenderDevice>().wgpu_device();

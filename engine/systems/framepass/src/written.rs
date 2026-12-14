@@ -1,4 +1,4 @@
-//! A frame pass as written (docs/control.feature FC2d): a shader file compiled as it is, drawn over the frame with
+//! A frame pass as written: a shader file compiled as it is, drawn over the frame with
 //! Bevy's FullscreenShader vertex state, as shader_advanced/custom_post_processing's post_process_system draws its
 //! own. Its `@group(0)` bindings are its own: each `texture_2d<f32>` the frame as drawn so far (the one `frame`
 //! names: the ViewTarget's post_process_write source) or an image, each `sampler` Bevy's SamplerDescriptor::default()

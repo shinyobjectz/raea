@@ -15,7 +15,7 @@ use style::values::generics::text::{GenericTextDecorationInset, GenericTextDecor
 use crate::color::{Color, ToColorColor as _};
 use crate::FONT_EMBOLDEN_ENABLED;
 
-/// raea: how glyphs are drawn to match Chrome's text on macOS, as bevy-tsx's page fits it (its render/mod.rs
+/// raea: how glyphs are drawn to match Chrome's text on macOS, as raea's page fits it (raea-runtime-blitz
 /// `chrome_glyph_raster`): each outline grows by `per_size` of the font size up to `max` (CSS px), light text by
 /// `light_per_size` up to `light_max` more; glyphs sit at Skia's places, a quarter pixel across and whole pixels down.
 /// RAEA_PAGE_GLYPH="per_size,max,light_per_size,light_max" and RAEA_PAGE_GLYPH_SNAP (any of "x", "y", "u") override it.
@@ -954,8 +954,8 @@ pub(crate) fn stroke_text<'a>(
                 // the run, multiplied: Blitz drew a `<span style="opacity: 0.14">`'s text at full strength
                 let alpha: f32 = stack.iter().skip(1).map(|e| e.opacity).product();
 
-                // raea: Chrome's macOS text (CoreText's font smoothing through Skia) as bevy-tsx's page fits it
-                // (engine/bevy-tsx/src/render/mod.rs): every outline grown by a share of its size, light text more
+                // raea: Chrome's macOS text (CoreText's font smoothing through Skia) as raea's page fits it
+                // (raea-runtime-blitz): every outline grown by a share of its size, light text more
                 // raea: none under -webkit-font-smoothing: antialiased (stylo's grayscale), where Chrome's macOS text
                 // isn't smoothed (feed's app screens: Geist 500 at 12px drawn heavy); RAEA_PAGE_FONT_SMOOTHING=0
                 // grows it anyway

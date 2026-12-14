@@ -1,5 +1,5 @@
 //! raea's and Bevy's own shaders read from files when an Engine opens, in place of the ones compiled into this binary
-//! (docs/nobuild.feature NB5b), so trying a change to one needs no build:
+//! (skills/raea/3d/limits.md), so trying a change to one needs no build:
 //! - a project's `engine-shaders/` folder (beside the edit, or up to three folders above it) mirrors the engine's
 //!   embedded paths, `<crate>/<path under its src>`: `engine-shaders/raea_sys_fog/froxel_grid.wesl`
 //!   replaces fog's. raea says which, once, since such a file is tied to this raea's version of the shader. An empty
@@ -54,7 +54,7 @@ pub fn shadow(app: &mut App, edit_dir: &Path, prog: &Program) {
             }
         }
         if !ours.is_empty() {
-            eprintln!("raea: {} of the engine's shaders from {} in place of this raea's ({}); each is tied to this raea's version of it (docs/nobuild.feature NB5b)", ours.len(), dir.display(), ours.join(", "));
+            eprintln!("raea: {} of the engine's shaders from {} in place of this raea's ({}); each is tied to this raea's version of it (the raea skill's 3d/limits.md)", ours.len(), dir.display(), ours.join(", "));
         }
         // the bare paths, without what was said of each
         for r in &mut ours {
@@ -217,7 +217,7 @@ fn source(rel: &str, builtin: &'static str) -> std::borrow::Cow<'static, str> {
     let Some(file) = project.or_else(tree) else { return builtin.into() };
     match std::fs::read_to_string(&file) {
         Ok(s) if s != builtin => {
-            eprintln!("raea: the engine's {rel} from {} in place of this raea's (docs/nobuild.feature NB5b)", file.display());
+            eprintln!("raea: the engine's {rel} from {} in place of this raea's (the raea skill's 3d/limits.md)", file.display());
             s.into()
         }
         Ok(_) => builtin.into(),

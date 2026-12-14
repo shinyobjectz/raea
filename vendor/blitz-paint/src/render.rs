@@ -2053,7 +2053,7 @@ impl ElementCx<'_, '_> {
         }
     }
 
-    /// raea: a number field's spin buttons while it's hovered or focused, as Chrome on macOS draws them (bevy-tsx's
+    /// raea: a number field's spin buttons while it's hovered or focused, as Chrome on macOS draws them (raea-runtime-blitz's
     /// controls.rs): a 15x16 box at the content box's right, centred, an arrow up and one down in rows 1, 3, 5, 7
     /// pixels wide, unsmoothed
     fn draw_spin_buttons(&self, scene: &mut impl PaintScene) {
@@ -2076,7 +2076,7 @@ impl ElementCx<'_, '_> {
         }
     }
 
-    /// raea: a closed select's chevron, as Chrome on macOS draws it (bevy-tsx's controls.rs): a 10x6 vee stroked
+    /// raea: a closed select's chevron, as Chrome on macOS draws it (raea-runtime-blitz): a 10x6 vee stroked
     /// 1.8px in the select's text colour, 4px in from its right, centred
     fn draw_select_chevron(&self, scene: &mut impl PaintScene) {
         if self.element.name.local != local_name!("select") || self.element.attr(local_name!("multiple")).is_some() {

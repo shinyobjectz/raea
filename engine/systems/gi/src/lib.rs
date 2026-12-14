@@ -218,7 +218,7 @@ fn textures(
         let then_clip = kept.then_clip.replace(clip);
         // Each surface's openness to the sky scales the environment map's specular (screen.wesl); RAEA_GI_SPECULAR=off
         // leaves it unscaled. Without it an enclosed room fills with the sky's reflection: Whiteout's trailer room went from
-        // 3.23 to 1.90 RMSE against its reference, and the red toolbox drawn white came back red (a judge: 3/10 to 4/10).
+        // 3.23 to 1.90 RMSE against its reference, and the red toolbox drawn white came back red (a reading by eye: 3/10 to 4/10).
         // The price: a cell's openness settles over the first frames after the warm-up (the room's worst square 12.7%).
         let open = !raea_sys_rt::gi::switch("RAEA_GI_SPECULAR", "off");
         // the scene's own glossy light (screen.wesl glossy): RAEA_GI_GLOSSY=off leaves it out, =show draws its raw ray

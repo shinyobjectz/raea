@@ -1,12 +1,12 @@
-// <FramePass>: a shader over the frame (docs/shaders.feature SH6), from its source here or a file as written (FC2d).
+// <FramePass>: a shader over the frame (skills/raea/3d/passes.md), from its source here or a file as written.
 import { assetPath, node3d, samplerSpec, shaderDefs, surfaceShader, type SamplerSpec, type ShaderDefs, type StorageValue } from "./all";
 
-/** A shader over the whole frame (raea-sys-framepass, docs/shaders.feature SH6). Its source defines
+/** A shader over the whole frame (raea-sys-framepass, skills/raea/3d/passes.md). Its source defines
  *   fn shade(in: FullscreenVertexOutput) -> vec4<f32>
  * (or its own @fragment) and reads frame(uv), u_NAME(), tex_NAME / samp_NAME, and with `prepass` depth(uv) (metres
  * from the camera, 1e30 where nothing was drawn) and normal(uv) (world space). */
 export interface FramePassProps {
-  /** a shader file compiled as written, staticFile("shaders/x.wesl") (docs/control.feature FC2d), in place of wesl: its
+  /** a shader file compiled as written, staticFile("shaders/x.wesl"), in place of wesl: its
    * `@group(0)` bindings its own, as custom_post_processing's pipeline binds them: each texture_2d<f32> the frame (the
    * one `frame` names) or an image of `textures`, each sampler Bevy's default (nearest) or `samplers`' one, each
    * var<uniform> its value in `uniforms` (which may change frame by frame) */

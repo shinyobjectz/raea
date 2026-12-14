@@ -386,7 +386,7 @@ pub struct BaseDocument {
     /// raea: each `<img>` whose source came in (its natural size) or failed (None), since the app last took them: a
     /// browser's `load` and `error`
     pub image_loads: Vec<(NodeId, Option<(u32, u32)>)>,
-    /// raea: scrollers to scroll to their end once layout has their content (bevy-tsx's `scrollEnd`), taken by resolve
+    /// raea: scrollers to scroll to their end once layout has their content (the page's `scrollEnd`, raea-sys-page), taken by resolve
     pub scroll_to_end: Vec<NodeId>,
     /// raea: scrollers whose offset the page set (scrollTop, scrollLeft), kept in their range by resolve
     pub scroll_set: Vec<NodeId>,

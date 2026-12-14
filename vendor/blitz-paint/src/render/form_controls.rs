@@ -6,7 +6,7 @@ use kurbo::{BezPath, Cap, Circle, Join, Point, Stroke};
 use peniko::Fill;
 use style::dom::TElement as _;
 
-// raea: Chrome's look on macOS (appearance: auto), as bevy-tsx's page draws it (engine/bevy-tsx/src/controls.rs
+// raea: Chrome's look on macOS (appearance: auto), as raea's page draws it (raea-runtime-blitz
 // `faces`): a 1px edge, grey or the accent blue, darker under the pointer; a checked checkbox filled with it and a white
 // check, a checked radio white with a dot of it 60% across. Blitz drew smaller, darker controls in the text colour.
 const ACCENT: Color = Color::from_rgba8(0, 117, 255, 255);

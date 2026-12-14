@@ -1,4 +1,4 @@
-//! raea-render's ray tracing (docs/raytracing.feature): the traced scene (raea-sys-rt's binder) and the path tracer,
+//! raea-render's ray tracing: the traced scene (raea-sys-rt's binder) and the path tracer,
 //! for a scene whose camera asks for <Pathtracer> or under RAEA_LIGHT=pathtracer. raea-render brings this crate in under
 //! its `raytracing` feature and adds it to an engine only when the program asks. raea's real-time traced light is raea
 //! GI (raea-sys-rt gi.rs, the traced preset), which needs none of this; Bevy's Solari, its MetalFX denoiser and scaler
@@ -50,7 +50,7 @@ pub fn fresh_samples(world: &mut World) -> u32 {
     spp
 }
 
-/// A cut to another camera (docs/rerender.feature RR2): the path tracer's history starts again and raea GI's cache
+/// A cut to another camera: the path tracer's history starts again and raea GI's cache
 /// warms, so the last shot's light isn't carried into this one.
 pub fn cut(world: &mut World) {
     for mut p in world.query::<&mut raea_sys_rt::pathtracer::Pathtracer>().iter_mut(world) {

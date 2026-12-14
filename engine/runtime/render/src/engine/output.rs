@@ -159,7 +159,7 @@ impl Engine {
     }
 
     /// A frame that came out all black (RGBA, not NV12) drawn once more the careful way, every page drawn again with
-    /// Vello's own bump buffers (raea-page `redraw_full`): a Vello overflow or a GPU fault (wgpu-hal's Metal backend
+    /// Vello's own bump buffers (raea-runtime-blitz `redraw_full`): a Vello overflow or a GPU fault (wgpu-hal's Metal backend
     /// doesn't report a command buffer that ended in error) draws a frame black and says nothing. Black again, the
     /// GPU's canary says whether it's the scene's own black (kept) or a GPU that's dropping work (refused). The page
     /// render does the same (raea-gpu-device check.rs).

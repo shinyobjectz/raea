@@ -1,7 +1,7 @@
 //! One set against Cycles (docs/bake.feature BK0): its Cycles still (blender/look.py) and Cycles bake
 //! (blender/lightbake.py), kept in DIR/NAME until the set or the samples change, then raea's frames beside them: the set
 //! unbaked, the set with Cycles' maps, and the set with raea's own bake. A frame is measured against the Cycles still by
-//! its RMSE (sRGB 0..1 over every pixel and channel, as docs/blender-research.md's table) and in stops (raea light
+//! its RMSE (sRGB 0..1 over every pixel and channel) and in stops (raea light
 //! check's distance); a lightmap against Cycles' in stops, texel by texel on the same UVs (map_stops).
 
 use crate::{key, library, run, Ran, Set, R};

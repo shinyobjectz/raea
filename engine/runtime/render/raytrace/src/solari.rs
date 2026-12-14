@@ -1,4 +1,4 @@
-//! RT3 (docs/raytracing.feature): the traced scene for a scene whose camera asks for the path tracer (<Pathtracer> in
+//! The traced scene for a scene whose camera asks for the path tracer (<Pathtracer> in
 //! raea/3d, or RAEA_LIGHT=pathtracer). raea-sys-rt's binder traces a mesh only in one layout (positions, normals, UV 0,
 //! tangents, nothing else, u32 indices), so each mesh gets a copy in that layout for its RaytracingMesh3d, made once
 //! per mesh. Skinned and morphed meshes (a <Character>) are left out unless RAEA_RT_DYNAMIC=1 gives a skinned one a
@@ -217,7 +217,7 @@ fn meshes(
         if skinned || morphed {
             if !*said {
                 *said = true;
-                eprintln!("raea: <Pathtracer>: a skinned or morphed mesh (a <Character>) isn't traced (RAEA_RT_DYNAMIC=1 traces a skinned one's twin; docs/raytracing.feature RT5)");
+                eprintln!("raea: <Pathtracer>: a skinned or morphed mesh (a <Character>) isn't traced (RAEA_RT_DYNAMIC=1 traces a skinned one's twin)");
             }
             cmd.entity(e).insert(Done);
             continue;

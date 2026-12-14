@@ -1,4 +1,4 @@
-//! A shader over the frame, written in TypeScript (docs/shaders.feature SH6): <FramePass wesl|wgsl uniforms textures
+//! A shader over the frame, written in TypeScript (skills/raea/3d/passes.md): <FramePass wesl|wgsl uniforms textures
 //! at prepass> in a <Canvas3D>, more than one in order. Written the way Bevy 0.20's FullscreenMaterial is (its
 //! FullscreenShader vertex state, a ViewTarget post_process_write, ordered in Core3d by Core3dSystems), but one generic
 //! pass whose pipeline is specialized per shader, as ShaderMaterial's is: the source's module is hashed into a uuid.
@@ -91,7 +91,7 @@ pub struct Pass {
     pub prepass: bool,
     pub slots: [Vec4; SLOTS],
     pub textures: Vec<Handle<Image>>,
-    /// the one texture array (docs/shaders.feature SH9)
+    /// the one texture array
     pub array: Option<Handle<Image>>,
     /// a pass as written (a <FramePass file>): its own bindings (written.rs)
     pub written: Option<written::Written>,

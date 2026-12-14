@@ -1,4 +1,4 @@
-//! Constants in the engine's shaders set from TypeScript (docs/nobuild.feature NB1a): <ShaderConstants> and the typed
+//! Constants in the engine's shaders set from TypeScript: <ShaderConstants> and the typed
 //! props built on it (<SolariLighting constants>) put a ShaderConstants component in the scene, and when an Engine opens
 //! each named `const NAME = value;` in that shader's text is rewritten before anything compiles, its type kept (a
 //! float, a u32, an i32, a bool). The shader's own value is the default. They are compiled in once, at load: a value

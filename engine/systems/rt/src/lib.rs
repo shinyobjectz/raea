@@ -9,7 +9,7 @@ extern crate alloc;
 
 // traced ambient occlusion, the TLAS's first reader; raea GI's world probes (RAEA_GI=1, docs/realism.feature LT2)
 pub mod gi;
-// <Pathtracer>'s samples and media, read by raea-sys-fog and the render (docs/nobuild.feature NB1a)
+// <Pathtracer>'s samples and media, read by raea-sys-fog and the render
 pub mod pathtracer;
 pub mod scene;
 // raea GI's world cache: a hash grid of the light on the surfaces rays hit (LT3); its layout read by raea-sys-gi

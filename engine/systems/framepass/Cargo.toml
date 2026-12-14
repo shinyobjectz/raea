@@ -4,7 +4,7 @@ version.workspace = true
 edition = "2024"
 license = "FSL-1.1-ALv2"
 publish = false
-description = "Full-screen passes written in TypeScript (docs/shaders.feature SH6): <FramePass>, a generic pass on the frame whose pipeline is specialized per shader, with the camera's depth and normal prepasses"
+description = "Full-screen passes written in TypeScript (skills/raea/3d/passes.md): <FramePass>, a generic pass on the frame whose pipeline is specialized per shader, with the camera's depth and normal prepasses"
 
 [dependencies]
 raea-sys-compose = { path = "../compose" }

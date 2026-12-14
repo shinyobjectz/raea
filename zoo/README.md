@@ -82,8 +82,8 @@ nothing uses, a run of 9 words in two keys or in a code file (a generated one is
 private name. Text still inline where a model reads it is counted as the census kind `prose` (`tools/system.py`, with
 the ast-grep rules in `prompts/sinks/*.yml`): each rule's count can only fall, a fall in one never paying for a rise
 in another, and no Census-Raise line allows a rise. A rule whose count reached 0 is strict (`severity: error`): any
-match of it fails. The errors and refusals an agent reads are rules too (an `invalid()`, an `ApiError`'s or an
-`Error`'s message or one of the code's own error classes' (an `HttpError`), a JSON answer's `error`, a tool's `{ refused }`, Rust's `anyhow!`, `bail!` and `ensure!`; a test's
+match of it fails, as does a page action's description (`about`, in the actions a page emits). The errors and refusals an agent reads are rules too (an `invalid()`, an `ApiError`'s or an
+`Error`'s message or one of the code's own error classes' (an `HttpError`), a JSON answer's `error`, a tool's `{ refused }`, Rust's `anyhow!`, `bail!` and `ensure!`, and an `Err(...)`'s message or what `map_err`, `ok_or` and `ok_or_else` are given; a test's
 own text isn't counted). A module whose text is all keys is named in its root's `strict.txt` (`prompts/strict.txt`
 here), a folder (`dir/`) naming every file under it: any match in it fails.
 

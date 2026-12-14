@@ -8,8 +8,8 @@
 // one per walker (patrolling right and left, looking round at each end). Each machine's snapshot is plain data inside
 // the state, so a render, a play and a playtest bot all see the same states on the same frames.
 //
-// The level is the repaired one (sdk/react/bench/playtest/fixtures/ledge-fixed): the jump rises above the raised ledges and
-// a ledge spans every gap, so the playtest bots can finish it (the first LEDGE stopped every bot at its first gap).
+// The level is the repaired one: the jump rises above the raised ledges and a ledge spans every gap, so the playtest bots
+// can finish it (the first LEDGE stopped every bot at its first gap).
 import {
   Composition, Overlay, machine, registerRoot, stepAll, useCurrentFrame, useGameEvents, useGameState, useInput, useVideoConfig,
   type Snapshot,

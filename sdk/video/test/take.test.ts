@@ -185,3 +185,15 @@ test("an edge typed a word off a line moves to where the line ends or starts who
   // line whole in reach, so a line given by its words that would play it is refused
   expect(() => take(T, "we're asking", "each question")).toThrow(/end the line short on "Can"/)
 })
+
+test("a long word before a filler plays in full even after its caption ends", () => {
+  const words = [{ text: "Wait.", start: 0.9, end: 2.12 }, { text: "um", start: 2.12, end: 2.33 }]
+  const points = { in: [[0, 0.8]], out: [[2.34, 3]] }
+  const t = takes({ S: { src: "s.mp4", words, points } })
+  for (const fps of [24, 30, 60]) {
+    const c = t("S", 0.7, 2.38, { fps })
+    expect(c.endAt).toBe(Math.round(2.12 * fps))
+    expect(c.words.map((w) => w.text)).toEqual(["Wait."])
+    expect(c.words[0].to).toBe(Math.round(1.9 * fps) - c.startFrom)
+  }
+})

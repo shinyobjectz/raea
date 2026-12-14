@@ -3,7 +3,7 @@
 import path from "node:path"
 import type { Clip } from "./facts.ts"
 import type { Levels, Word } from "./media.ts"
-import { cutLine, ENDS, isFiller, JITTER, pct, tailOpen } from "../../video/src/heard.ts"
+import { cutLine, ENDS, isFiller, JITTER, pct, SPOKEN_WORD_MAX as WORD_MAX, tailOpen } from "../../video/src/heard.ts"
 
 
 /** a voice clip's speech level is its take's loud 10 ms frames (the 90th percentile) inside the clip */
@@ -106,8 +106,7 @@ function quietBetween(l: Levels, a: number, b: number, under: number): boolean {
 /** whether any 10 ms of the take between a and b is quiet (under `under`) */
 const dipsBetween = (l: Levels, a: number, b: number, under: number) => frames(l, a, b).some((d) => d <= under)
 
-/** the longest a spoken word runs (s): a drawn-out "sooo" is under it */
-export const WORD_MAX = 2.5
+export { WORD_MAX }
 
 /** how close (s) a cut is to a boundary between two words that run together to count as on it (word timings are good
  *  to about 30 ms) */

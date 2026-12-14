@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs"
 import path from "node:path"
 import * as media from "./media.ts"
 import { slice } from "./packs/clean.ts"
-import { editPoints } from "./sound.ts"
+import { editPoints, WORD_MAX } from "./sound.ts"
 import { keptGaps, snapped } from "./snap.ts"
 
 /** a command's flag's value, and its words that are neither a flag nor a flag's value (`valued`: the flags with one) */
@@ -128,7 +128,7 @@ export function gapsOf(abs: string, given: media.Word[], L: media.Levels, step =
     const was = dt
     dt = d > 0.6 ? 0.1 : step
     // inside a word (one a transcriber timed past WORD_MAX is read by its sound, as the check does) no point is clean
-    if (words.some((w) => w.start + 0.02 < t && w.end - 0.02 > t && w.end - w.start <= 2.5)) continue
+    if (words.some((w) => w.start + 0.02 < t && w.end - 0.02 > t && w.end - w.start <= WORD_MAX)) continue
     const wi = Math.min(W, dur - t)
     if (wi >= 0.5) {
       const f = editPoints({ src: abs, from: 0, to: Math.round(wi * FPS), at: t }, FPS, near(t - 1, t + wi + 1), slice(L, t - 0.5, t + wi + 0.5))

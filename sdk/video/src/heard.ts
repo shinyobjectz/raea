@@ -4,6 +4,9 @@
 /** A word heard, in the take's own seconds */
 export type Heard = { text: string; start: number; end: number };
 
+/** Longest credible spoken word in seconds. Longer transcript spans can include the silence after a word. */
+export const SPOKEN_WORD_MAX = 2.5;
+
 /** Parakeet's tokens as words: a token starting with a space starts one, and so does a digit after a letter
  *  ("just" "2%" come as "just" + "2%" with no space). */
 export function wordsOf(tokens: Heard[]): Heard[] {

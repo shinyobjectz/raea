@@ -26,7 +26,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useLocalTime, type TimelineWord } from "@raea/app/clock";
 import type { GapWord } from "./airgaps";
-import { cutLine, ENDS, isFiller, tailOpen } from "./heard";
+import { cutLine, ENDS, isFiller, SPOKEN_WORD_MAX, tailOpen } from "./heard";
 import { findPhrase } from "./phrase";
 import { Video, type VideoProps } from "./media";
 import { Sequence } from "./timeline";
@@ -316,8 +316,9 @@ export function takes(table: Record<string, TakeSource>, points: Record<string, 
     // straight into another voice has no place before that voice, and the nearest was inside the line (12-14, a street
     // round: "She's a sassy lady." run into the host's "Hello" was cut to "She's a sassy"). Such an edge reaches out
     // past the other voice, or is refused as a phrase's is
-    const mid = (w: { start: number; end: number }) => (w.start + Math.min(w.end, w.start + WORD_MAX)) / 2;
-    const held = ws.filter((w) => mid(w) > a && mid(w) < b);
+    const timed = ws.map((w) => w.end - w.start > SPOKEN_WORD_MAX ? { ...w, end: w.start + WORD_MAX } : w);
+    const mid = (w: { start: number; end: number }) => (w.start + w.end) / 2;
+    const held = timed.filter((w) => mid(w) > a && mid(w) < b);
     const lostIn = typeof from === "number" && s !== null && held.some((w) => mid(w) * fps < s!);
     const lostOut = typeof to === "number" && e !== null && held.some((w) => mid(w) * fps >= e!);
     if (lostIn) s = pause(a, places.in, fps, LINE_REACH, -1);
@@ -340,16 +341,12 @@ export function takes(table: Record<string, TakeSource>, points: Record<string, 
     // street round: edges typed a word off ("entire" | "year?") played "Oh my | year. | That sounds" where host and
     // guest overlapped, and the sound check failed each join
     if (lines) {
-      const whole = wholeLine(ws.map((w) => ({ ...w, end: Math.min(w.end, w.start + WORD_MAX) })), s, e, places, fps, a, b, typeof from === "string", typeof to === "string");
+      const whole = wholeLine(timed, s, e, places, fps, a, b, typeof from === "string", typeof to === "string");
       if (typeof whole === "string") throw refuse(whole);
       [s, e] = whole;
     }
-    // a word is the clip's when its middle plays in it (an edge on a clean place can still overlap a word's transcript
-    // time by a frame or two: two people talking, or a transcriber's loose end)
-    // a word a transcriber stretched over the silence after it ("test." timed 21.1-25.5 s, said in half a second) is
-    // taken as its first second, as the check reads such a word by its sound
     const whole: [number, number][] = [[s, e]];
-    const spans = tight === false ? whole : tightParts(ws.map((w) => ({ ...w, end: Math.min(w.end, w.start + WORD_MAX) })), s, e, places, fps, tight);
+    const spans = tight === false ? whole : tightParts(timed, s, e, places, fps, tight);
     const parts: Part[] = [];
     let length = 0;
     for (const [x, y] of spans) {
@@ -358,11 +355,12 @@ export function takes(table: Record<string, TakeSource>, points: Record<string, 
     }
     // each word in the part its middle plays in, on the clip's own frames
     const words: TimelineWord[] = [];
-    for (const w of ws.map((w) => ({ ...w, end: Math.min(w.end, w.start + WORD_MAX) }))) {
-      const mid = ((w.start + w.end) / 2) * fps;
-      const p = parts.find((p) => mid >= p.startFrom && mid < p.endAt);
+    for (const w of timed) {
+      const center = mid(w) * fps;
+      const p = parts.find((p) => center >= p.startFrom && center < p.endAt);
       if (!p) continue;
-      words.push({ text: w.text, from: p.at + Math.max(0, Math.round(w.start * fps) - p.startFrom), to: p.at + Math.min(p.frames, Math.round(w.end * fps) - p.startFrom) });
+      const captionEnd = Math.min(w.end, w.start + WORD_MAX);
+      words.push({ text: w.text, from: p.at + Math.max(0, Math.round(w.start * fps) - p.startFrom), to: p.at + Math.min(p.frames, Math.round(captionEnd * fps) - p.startFrom) });
     }
     const first = parts[0].startFrom;
     const last = parts[parts.length - 1].endAt;

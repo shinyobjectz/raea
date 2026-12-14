@@ -300,7 +300,7 @@ def join(frames_dir, out, sound, run, seconds=None):
     return r
 
 
-# the true peak a delivery's sound is held at (dBTP): raea check's own line (apps/check/src/sound.rs)
+# the true peak a delivery's sound is held at (dBTP): raea check's own line (engine/runtime/check/src/sound.rs)
 CEILING_DBTP = -1.0
 
 

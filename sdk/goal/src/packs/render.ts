@@ -7,7 +7,7 @@ import { check, type Finding, found, readFinding } from "raea/check"
 import type { FileFacts } from "../facts.ts"
 import { bookkeeping } from "./naming.ts"
 
-/** check-text's rules (apps/check text.rs), which the render's end checks and the floor both hold a rendered video's
+/** check-text's rules (engine/runtime/check text.rs), which the render's end checks and the floor both hold a rendered video's
  *  text to, each held by one of them where both run, so one fault is one finding: the render keeps what it measured as
  *  it drew (text clipped off the frame); the floor what needs more than the manifest (the platform's UI zones). A
  *  goal holding one of the two packs keeps every rule in it */

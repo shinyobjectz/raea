@@ -1,5 +1,5 @@
 // A brief as raea wrote it before 11-29, when its goal was the field `make`: the fixture `raea doctor --fix` is held to
-// (apps/workspace/src/tests.rs).
+// (engine/io/workspace/src/tests.rs).
 import { brief, kit } from "raea/brief";
 
 export default brief({

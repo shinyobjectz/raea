@@ -1,6 +1,6 @@
 //! The project's record (docs/direction.feature DR3): what each render and each `raea check` found, one JSON file
 //! apiece under the project's .raea/record/, with the commit the project was at. raea check keeps its entries through
-//! `raea check-source record` (apps/check source.rs), which sets each new entry against the one before it (compare():
+//! `raea check-source record` (engine/runtime/check source.rs), which sets each new entry against the one before it (compare():
 //! what was fixed, what is new, what is carried and since when) for `raea check --json`; `raea goal next` reads what
 //! stands. A file with neither a raea project (.raea/project) nor a brief (brief.ts) at or above it has no record.
 

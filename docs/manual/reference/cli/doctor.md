@@ -2,7 +2,7 @@
 title: "raea doctor"
 summary: "Find what doesn't match this version of raea: a brief's retired make: field, an older workspace format, an agent's stale skill."
 order: 47
-sources: ["apps/workspace/src/doctor.rs"]
+sources: ["engine/io/workspace/src/doctor.rs"]
 ---
 
 `raea doctor` looks for drift between a project and the raea you have: a brief.ts

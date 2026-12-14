@@ -43,7 +43,7 @@ pub fn command(args: &[String]) -> i32 {
 fn run(args: Vec<String>) {
     let flag = |n: &str| raea_core_args::flag(&args, n);
     let flag_on = |n: &str| args.iter().any(|a| a == n);
-    let arg = |i: usize| args.get(i).cloned().unwrap_or_else(|| fail("missing argument (see apps/media/src/command.rs)"));
+    let arg = |i: usize| args.get(i).cloned().unwrap_or_else(|| fail("missing argument (see engine/runtime/media/src/command.rs)"));
     match args.first().map(String::as_str).unwrap_or("") {
         "media" => std::panic::panic_any(Exit(crate::cli(&args[1..]))),
         "ffmpeg" => std::panic::panic_any(Exit(crate::ffmpeg_cli(&args[1..]))),
@@ -60,6 +60,6 @@ fn run(args: Vec<String>) {
                 println!("{note}");
             }
         }
-        other => fail(format!("unknown command {other:?}: media, ffmpeg, ffprobe, or render (see apps/media/src/command.rs)")),
+        other => fail(format!("unknown command {other:?}: media, ffmpeg, ffprobe, or render (see engine/runtime/media/src/command.rs)")),
     }
 }

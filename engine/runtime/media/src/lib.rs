@@ -47,7 +47,7 @@ use encode::*;
 mod ff;
 use ff::*;
 mod frames;
-/// what `raea check` reads natively where there's no FFmpeg (apps/check read.rs)
+/// what `raea check` reads natively where there's no FFmpeg (engine/runtime/check read.rs)
 pub use {change::{frames_of, freezes, times, video_span, yuv}, probe::{probe_of, standard_fps}, sound::audio_folded};
 
 type R<T> = Result<T, String>;

@@ -17,7 +17,7 @@ running on this machine (its host answers). **PAGE**: needs the person's feed op
 person can do it. Every PAGE step says what a headless agent does instead.
 
 ## 0. First, every time: which workspace, which project — HEADLESS
-<!-- sources: apps/workspace/src apps/cli/src -->
+<!-- sources: engine/io/workspace/src apps/cli/src -->
 
 A one-off test in a bare folder (a scene to try something, kept nowhere) needs none of this: `raea add` and `raea
 render` work there, and `raea workspace --json` refusing ("not in a workspace") is expected. Before you write,
@@ -126,7 +126,7 @@ an explain, a story, a game or a tool has to do; `craft/verbs/` has one file per
 [craft/verbs/critique.md](craft/verbs/critique.md) is how a critique is judged and ranked. `craft/story/` is stories as data: a router, how to write, check and score one, and a page per framework (McKee, the story spine, Storynomics, PAS, Campbell, Vogler, Harmon, Save the Cat, Kishōtenketsu, Propp, Bernays, and the launch film with priors measured on 156 real launch pairs).
 
 ## 2. The workspace and its projects — HEADLESS
-<!-- sources: apps/workspace/src -->
+<!-- sources: engine/io/workspace/src -->
 
 Work lives in a workspace: a git repo under raea.root (`git config --global raea.root`; unset, `~/Studio` where
 workspaces already are, else `~/Documents/raea`, or `~/raea` when iCloud keeps Documents), one per studio or client,
@@ -146,7 +146,7 @@ its client's board.
   layout), renders in `out/`.
 
 ## 3. Read before you make — HEADLESS
-<!-- sources: apps/cli/src/guide.rs apps/workspace/src engine/core/facts/src/brief -->
+<!-- sources: apps/cli/src/guide.rs engine/io/workspace/src engine/core/facts/src/brief -->
 
 - `raea context .` in the project prints everything to read first, in order: the person's taste
   (`~/.raea/taste/taste.ts`; a line there beats any guide's default), the workspace's taste, the brief, the look, the

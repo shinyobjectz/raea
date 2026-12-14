@@ -41,7 +41,7 @@ export const slug = (s: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
 
-/** Where a workspace the person names goes with no raea.root set, as raea's own (apps/workspace workspace.rs
+/** Where a workspace the person names goes with no raea.root set, as raea's own (engine/io/workspace workspace.rs
  *  default_root): ~/Documents/raea, or ~/raea when iCloud keeps the Documents folder (a workspace's git history and
  *  footage don't belong in a synced folder). Nothing is made there until the person or an agent sets a workspace up;
  *  ~/Studio, the root on raea's own Mac before 11-10, is no one else's (Shane 11-14: "no internal no studio"). */

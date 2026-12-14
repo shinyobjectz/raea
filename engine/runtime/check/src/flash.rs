@@ -1,4 +1,4 @@
-//! The flashing screen behind `raea check` (apps/check flashing.rs feeds it the decoded frames): a pure measure of pixels.
+//! The flashing screen behind `raea check` (engine/runtime/check flashing.rs feeds it the decoded frames): a pure measure of pixels.
 
 /// Flashing past WCAG 2.3.1: more than three flashes in any one second, over enough of the frame to matter. A flash is a
 /// pair of opposing changes in the same pixels, so a shape sliding past isn't one. Each window, a third of the frame wide

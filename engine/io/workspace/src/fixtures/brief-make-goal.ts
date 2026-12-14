@@ -1,5 +1,5 @@
 // A brief as an older raea wrote it for work held to a goal: the field `make`, the function `goal` and, in it, the
-// goal's words under `goal`. `raea doctor --fix` is held to it (apps/workspace/src/tests.rs): `goal: rules({ aim, ... })`.
+// goal's words under `goal`. `raea doctor --fix` is held to it (engine/io/workspace/src/tests.rs): `goal: rules({ aim, ... })`.
 import { brief, goal } from "raea/brief";
 
 export default brief({

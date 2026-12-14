@@ -2,7 +2,7 @@
 title: "raea project"
 summary: "Make a project in the workspace, list them, or move one between inline and a repository of its own."
 order: 24
-sources: ["apps/workspace/src/workspace.rs", "apps/workspace/src/storage.rs"]
+sources: ["engine/io/workspace/src/workspace.rs", "engine/io/workspace/src/storage.rs"]
 ---
 
 A project is one piece of work in a workspace: its folder, `brief.ts`, `media/` and `out/`. In the raea app it shows

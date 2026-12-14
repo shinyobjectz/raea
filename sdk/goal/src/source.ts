@@ -1,4 +1,4 @@
-// raea check's Rust sources, run through `raea check-source ID ARGS -o OUT.json` (apps/check source.rs): the floor, the
+// raea check's Rust sources, run through `raea check-source ID ARGS -o OUT.json` (engine/runtime/check source.rs): the floor, the
 // record, and the sources of a target the goal packs don't read (a composition's world, notes and scene, and a model's
 // mesh). run.ts is their one orchestrator; a source never runs the check it is part of.
 import { spawnSync } from "node:child_process"

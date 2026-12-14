@@ -2,7 +2,7 @@
 title: "raea workspace"
 summary: "Make, adopt or show a workspace: the git repository that holds a studio's projects and house taste."
 order: 23
-sources: ["apps/workspace/src/workspace.rs"]
+sources: ["engine/io/workspace/src/workspace.rs"]
 ---
 
 A workspace is a git repository, one per studio or client, under your raea root (`~/Documents/raea` unless

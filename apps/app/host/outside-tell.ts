@@ -1,7 +1,7 @@
 // A message for a session started outside raea while its terminal still has it open (Shane 11-14: "nothing confirms ...
 // or interrupts the agent", and a reply in TarotChess's feed forked a copy of the session, so two agents edited the
 // project at once). It goes to that session's own inbox, never to a copy: raea's hook hands it over after the session's
-// next tool call and keeps its turn from ending until it has (raea apps/check/src/inbox.rs), and moves the inbox's
+// next tool call and keeps its turn from ending until it has (raea engine/runtime/check/src/inbox.rs), and moves the inbox's
 // read mark, which `told` reads to say the message was read. Once its terminal has closed, the chat takes the session
 // up as itself (outside-chat.ts, acp/hub.ts).
 import { readFileSync } from "node:fs"
@@ -14,7 +14,7 @@ export const outsideInbox = (id: string) => `claude-code-${id.replace(/[^\w.-]/g
 
 /** Writes the person's words into the open session's inbox; `sent: false` when its terminal has closed. With `queue`,
  *  a closed session's inbox takes them too (`open: false`): raea's hook hands them over when it next starts (Shane
- *  11-28: "notes reach closed sessions"; apps/check hook.rs at SessionStart and UserPromptSubmit). */
+ *  11-28: "notes reach closed sessions"; engine/runtime/check hook.rs at SessionStart and UserPromptSubmit). */
 export function tell(b: Record<string, unknown>, open: (id: string) => boolean = (id) => outsideOpen(id)): { sent: false } | { sent: true; inbox: string; open: boolean } {
   const { id, text, message, project, inbox } = b
   if (typeof id !== "string" || !id || typeof text !== "string" || !text.trim()) throw new Error("tell needs the session's id and the words")

@@ -19,7 +19,7 @@
 #   near:  engine/runtime/live props.rs Live::controls/held (accessors); engine/io/media/src/av1.rs and soft Backend::sound (one-line forwards)
 # Moved one from exact to near when styles.gen.ts stopped being written beside the edit: 293/57 -> 292/58, the same 350
 # groups. styles.rs's file-time closure went with the write, and engine/runtime/live game/export.rs:72 (the newest file by time), its
-# exact pair, now matches apps/media lod.rs:243 (a file's size) by shape only.
+# exact pair, now matches engine/runtime/media lod.rs:243 (a file's size) by shape only.
 # Moved one from exact to near when raea-sys-foliage was removed (nothing called it): 292/58 -> 291/59, the same 350
 # groups. Its hash_str was the exact pair of tone tonegraph.rs hash, which then matched a native-target crate's fnv by shape only.
 # Down one when raea-native's seed() gated the shell's calls behind its feature: its pair with raea-runtime-calls'

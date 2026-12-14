@@ -78,7 +78,7 @@ that moves each (when there is one) and the files that name them.
 | `~/.raea/local-cloud` |  | apps/app/host/local-cloud/home.ts, apps/app/host/local-cloud/run.ts |
 | `~/.raea/logs/js-heap-` |  | engine/runtime/native/src/jsengine/upkeep.rs |
 | `~/.raea/machine-id` |  | apps/app/host/machine.ts |
-| `~/.raea/media` |  | apps/app/host/compositions.ts, apps/workspace/src/registry.rs |
+| `~/.raea/media` |  | apps/app/host/compositions.ts, engine/io/workspace/src/registry.rs |
 | `~/.raea/models` | `RAEA_LIBRARY_MODELS` | apps/app/host/library/embed.ts, apps/app/host/library/words.ts, engine/systems/index/src/encode/gemma.rs, engine/systems/index/src/encode/models.rs |
 | `~/.raea/node.json` | `RAEA_NODE_FILE` | apps/app/host/link.ts, apps/app/host/reach.ts |
 | `~/.raea/notes-checks.json` |  | apps/direction/src/notes/state.rs |
@@ -95,7 +95,7 @@ that moves each (when there is one) and the files that name them.
 | `~/.raea/plugins.json` | `RAEA_PLUGINS_FILE` | apps/app/host/plugins.ts |
 | `~/.raea/publish/drive.json` | `RAEA_DRIVE_PICKS` | apps/app/host/publish-source.ts |
 | `~/.raea/publish/ready.json` | `RAEA_PUBLISH_READY` | apps/app/host/publish-ready.ts |
-| `~/.raea/record` |  | apps/check/src/cause/tests.rs, apps/check/src/source.rs, apps/workspace/src/tests.rs, engine/core/facts/src/record.rs |
+| `~/.raea/record` |  | engine/runtime/check/src/cause/tests.rs, engine/runtime/check/src/source.rs, engine/io/workspace/src/tests.rs, engine/core/facts/src/record.rs |
 | `~/.raea/renders` |  | apps/app/host/renderProgress.ts, engine/runtime/export/src/encode/progress.rs |
 | `~/.raea/sessions` | `RAEA_SESSIONS_DIR` | apps/app/host/sessions.ts |
 | `~/.raea/storage-log.jsonl` | `RAEA_STORAGE_LOG` | apps/app/host/storage/trash.ts |

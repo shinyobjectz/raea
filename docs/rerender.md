@@ -63,7 +63,7 @@ in a cut composition that plays the rendered MP4s.
    33 min for 3,618 frames on three processes, and it includes 80 process start-ups. Where the time goes inside a
    frame hasn't been measured (step S0 below).
 4. **No parallelism across a render.** One render is one process. Agents parallelize with `xargs -P`.
-5. **raea's join re-encodes.** `raea media concat` decodes and re-encodes (`apps/media/src/encode.rs`). ffmpeg's
+5. **raea's join re-encodes.** `raea media concat` decodes and re-encodes (`engine/runtime/media/src/encode.rs`). ffmpeg's
    `-c copy` joins in a moment with no quality loss, so agents pick ffmpeg.
 6. **Off the Mac, raea encodes in software.** `engine/io/media` has a hardware encoder only for Apple (VideoToolbox); on
    Windows and Linux H.264 is openh264 on the CPU ("other platforms slot in behind the same trait"). Windows renders

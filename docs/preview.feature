@@ -84,7 +84,7 @@ Feature: Preview: anything in a project opens at once, in its space, with its pr
   Rule: PV3. Proxies and levels of detail (app host)
     # Status 11-09: built (raea-feed host/preview proxies.ts; GET /host/proxy, POST /host/proxies; Settings › General ›
     # Light copies). thumb, light and peaks are raea's own verbs (media still --width, new; media proxy; media audio);
-    # a model's still is its view rendered; lod is `raea media lod` (new, apps/media lod.rs: meshoptimizer on the
+    # a model's still is its view rendered; lod is `raea media lod` (new, engine/runtime/media lod.rs: meshoptimizer on the
     # model's own vertices, so skins and UVs are untouched; embedded pictures at most 1024 px; what nothing uses
     # leaves the file). A render's light copy (editing.feature E4) is the same store's now. Checked: body.glb 27,420
     # triangles -> 6,854 at level 2, rendered and looked at; a 1280x720 take's still in 0.28 s and light copy in

@@ -212,7 +212,7 @@ fn an_old_goal_is_told_its_new_names() {
     assert!(e.contains("goal: kind `goal` is now `rules`") && e.contains("`aim`"), "{e}");
     let e = read::<Brief>("brief.ts", r#"{"title": "Old", "goal": [{"kind": "rules", "aim": "a"}, {"kind": "rules", "goal": "ship the site"}]}"#).unwrap_err();
     assert!(e.contains("goal[1]: the field `goal`") && e.contains("is now `aim`"), "{e}");
-    // any other fault in a goal names its field too (apps/workspace's fixture: an object's `make`)
+    // any other fault in a goal names its field too (engine/io/workspace's fixture: an object's `make`)
     let e = read::<Brief>("brief.ts", r#"{"title": "Old", "goal": {"kind": "kit", "objects": [{"id": "phone", "label": "Rotary phone", "make": "a rotary desk phone"}]}}"#).unwrap_err();
     assert!(e.contains("goal: unknown field `make`, expected one of `id`, `label`") && !e.contains("untagged"), "{e}");
     // what doctor --fix leaves reads: one goal, and several

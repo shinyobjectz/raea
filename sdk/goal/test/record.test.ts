@@ -1,6 +1,6 @@
 // `raea check --json` against the project's record (run.ts marked()): each finding new or carried since the entry that
 // first had it, and what the check before had that this one hasn't, fixed. The record source's side (which entry is set
-// against which) is apps/check source.rs's a_second_check_says_what_is_new_carried_and_fixed
+// against which) is engine/runtime/check source.rs's a_second_check_says_what_is_new_carried_and_fixed
 import { expect, test } from "bun:test"
 import { type Finding, finding } from "raea/check"
 import { type Kept, marked, type Report, text } from "../src/run.ts"

@@ -12,8 +12,6 @@
 apps/app/src-tauri/Cargo.lock	the raea app's window shell: the system web view's own library (Tauri's lock file), not a JS engine of raea's
 apps/cli/src/goal.rs	the refusals themselves (gone(), regroup())
 apps/dashboard/test/workread.test.ts	the steps an older agent ran, as the dashboard's working view reads them back (its verdict was a raea goal seen call)
-apps/workspace/src/fixtures/brief-make-goal.ts	the same brief with its goal as an older raea wrote it (the old goal call and its field, which the fix renames too)
-apps/workspace/src/fixtures/brief-make.ts	the brief from before 11-29 that `raea doctor --fix` is tested on (its `make:` is what the fix renames)
 docs/check.feature	the one check's spec, which names what it removed
 docs/decisions/one-js-engine.md	says which JS engines were removed
 docs/denoise.feature	says what was replaced
@@ -24,6 +22,8 @@ docs/plan.feature	the plan spec's history of the move from Org to plan.ts
 docs/system/baseline.md	a dated record
 docs/system/broken.tsv	a dated record
 docs/system/glossary.tsv	names each retired name with the one to use
+engine/io/workspace/src/fixtures/brief-make-goal.ts	the same brief with its goal as an older raea wrote it (the old goal call and its field, which the fix renames too)
+engine/io/workspace/src/fixtures/brief-make.ts	the brief from before 11-29 that `raea doctor --fix` is tested on (its `make:` is what the fix renames)
 target/**	build output
 tools/dupes.max	a dated record
 tools/legacy-names.sh	this gate and its lists, which name every gone name

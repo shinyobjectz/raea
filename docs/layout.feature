@@ -7,7 +7,7 @@ Feature: One project layout: compositions, components, assets, artifacts; and th
   before they land; `raea part` becomes `raea make component`.
 
   Read 11-12, before any change:
-    - `raea project new` (apps/workspace/src/workspace.rs new_project) makes brief.ts, AGENTS.md, media/, brand/, out/.
+    - `raea project new` (engine/io/workspace/src/workspace.rs new_project) makes brief.ts, AGENTS.md, media/, brand/, out/.
       Compositions and components are loose .tsx at the project's root, told apart by `raea project scan` (PJ8).
     - Agents made parts/ by hand in stay and orientation (scene pieces); nothing scaffolds it. "Parts" is otherwise
       raea's own sets: `raea make component add reel` copies examples/parts/reel into components/reel/ (apps/cli index.ts,

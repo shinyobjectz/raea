@@ -41,7 +41,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
       `raea scene lint` (raea_sys_faults::contact) and `raea gen check`
     And `raea ask` (gone since, docs/check.feature CK4): typed clef questions with a ledger that calibrates each question
       on labels
-    And the raea plugin's hooks (skills/hooks/hooks.json -> `raea hook claude`, apps/check hook.rs), whose Stop
+    And the raea plugin's hooks (skills/hooks/hooks.json -> `raea hook claude`, engine/runtime/check hook.rs), whose Stop
       branch already blocks a turn's end to hand over what the person sent from the app
     And the project's record (.raea/record/, engine/core/facts record.rs): what each render and check found, and when
 
@@ -356,7 +356,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
 
     What it replaces. Six rule systems said overlapping things in four places: `raea make status`'s gates in Rust
     (cut-plan, goal-plan, apps/make status.rs), `raea check PROJECT`'s taste rules and project checks (apps/direction),
-    `raea notes check`'s asks (apps/direction notes/), `raea check VIDEO`'s floor (apps/check), the box's `raea words check`,
+    `raea notes check`'s asks (apps/direction notes/), `raea check VIDEO`'s floor (engine/runtime/check), the box's `raea words check`,
     `raea frames check` and `raea sound check` (sdk/cloud/server), and raea cloud's own gates (make-checks.ts, the
     naming and count checks, the publish gate) beside five method paragraphs in every project's first message. An
     agent met each with its own command, report and wording, and the prose told it what the code didn't hold.

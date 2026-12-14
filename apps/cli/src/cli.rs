@@ -14,7 +14,7 @@ pub fn register_sandbox() {
 
 pub fn cli(args: &[String]) -> i32 {
     // the media verbs (`media probe|still|sheet|...`, `ffmpeg`, `ffprobe`: raea-media, no ffmpeg binary) and an HTML
-    // composition's render are raea-app-media's (apps/media/src/command.rs)
+    // composition's render are raea-app-media's (engine/runtime/media/src/command.rs)
     let html = args.first().map(String::as_str) == Some("render") && args.get(1).is_some_and(|e| e.ends_with(".html") || Path::new(e).join("index.html").is_file());
     if html || matches!(args.first().map(String::as_str), Some("media" | "ffmpeg" | "ffprobe")) {
         return raea_app_media::command(args);
@@ -99,7 +99,7 @@ pub fn traces(args: &[String]) -> R<String> {
 
 /// `raea check`'s host (the TS evaluator, the bundle runner, taste's kinds) for its composition sources.
 const CHECK: raea_app_direction::check::Host = raea_app_direction::check::Host { ts: raea_app_direction::ts::Host { eval: spec::spec_json, run: run_bundle }, kinds: taste_kinds };
-/// raea check's sources this binary holds beside apps/check's: the world source (a composition's or a story's checks,
+/// raea check's sources this binary holds beside engine/runtime/check's: the world source (a composition's or a story's checks,
 /// DR4) and the notes source (the person's notes' asks, DR6), lent its TS evaluator and bundle runner, the scene
 /// source (a composition's 3D frames stepped, nothing drawn) and the mesh source (a model measured and fitted).
 pub(crate) const SOURCES: &[raea_app_check::source::Source] = &[

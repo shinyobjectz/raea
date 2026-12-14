@@ -2125,7 +2125,7 @@ export const PROMPTS = {
   "run.goal_checks.kept.lowered": {"version": "run.goal_checks.kept.lowered@52cbf7a1b360", "text": "brief.ts changed since the last stop: {{lowered}}. Approve to accept it, or send it back"},
   "run.goal_checks.kept.sizes": {"version": "run.goal_checks.kept.sizes@24161e6dee83", "text": "sizes: {{sizes}} taken out"},
   "run.goal_checks.everything": {"version": "run.goal_checks.everything@5bd0d0eede6a", "text": "Makes everything the brief asks for"},
-  "run.goal_checks.everything.short": {"version": "run.goal_checks.everything.short@00c567e2d320", "text": "{{have}} of the brief's {{asks}}: only a person can make it fewer, and brief.ts answers that itself{{answered}}. Approve to accept {{have}}, or send edits to hold to {{asks}}"},
+  "run.goal_checks.everything.short": {"version": "run.goal_checks.everything.short@d0c100969a53", "text": "This review includes {{have}} of the brief's {{asks}} cuts{{answered}}. Only a person can accept fewer cuts. Approve to accept {{have}} or request edits to keep all {{asks}}."},
   "run.goal_checks.report": {"version": "run.goal_checks.report@dc174dd0d623", "text": "raea check {{result}}: {{errors}}{{by_check}}, {{warnings}}, {{checks}} checks over {{files}} files"},
   "run.goal_checks.goals.one": {"version": "run.goal_checks.goals.one@2761b24a43d0", "text": "a {{kind}} goal"},
   "run.goal_checks.goals.workflow": {"version": "run.goal_checks.goals.workflow@adfd0d90dce3", "text": "a workflow of {{n}}: {{names}}"},
@@ -2682,7 +2682,7 @@ export const PROMPTS = {
 };
 
 /** a hash over every key's version: the registry's words, in one name a run can record */
-export const BUNDLE = "3cf22e7ee077";
+export const BUNDLE = "7ecd86b74e7e";
 
 /** KEY's text with each {{var}} filled from VARS */
 export function say(key, ...vars) {

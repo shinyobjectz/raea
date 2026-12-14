@@ -31,7 +31,7 @@ pub mod kept {
 }
 pub mod everything {
     use crate::{Key, Prompt};
-    pub const SHORT: Key = Key { key: "run.goal_checks.everything.short", version: "run.goal_checks.everything.short@00c567e2d320", text: "{{have}} of the brief's {{asks}}: only a person can make it fewer, and brief.ts answers that itself{{answered}}. Approve to accept {{have}}, or send edits to hold to {{asks}}" }; pub fn short(have: &str, asks: &str, answered: &str) -> Prompt { SHORT.fill(&[("have", have), ("asks", asks), ("answered", answered)]) }
+    pub const SHORT: Key = Key { key: "run.goal_checks.everything.short", version: "run.goal_checks.everything.short@d0c100969a53", text: "This review includes {{have}} of the brief's {{asks}} cuts{{answered}}. Only a person can accept fewer cuts. Approve to accept {{have}} or request edits to keep all {{asks}}." }; pub fn short(have: &str, asks: &str, answered: &str) -> Prompt { SHORT.fill(&[("have", have), ("asks", asks), ("answered", answered)]) }
 }
 pub mod goals {
     use crate::{Key, Prompt};

@@ -28,7 +28,7 @@ sizes: {{sizes}} taken out
 Makes everything the brief asks for
 
 ## everything.short
-{{have}} of the brief's {{asks}}: only a person can make it fewer, and brief.ts answers that itself{{answered}}. Approve to accept {{have}}, or send edits to hold to {{asks}}
+This review includes {{have}} of the brief's {{asks}} cuts{{answered}}. Only a person can accept fewer cuts. Approve to accept {{have}} or request edits to keep all {{asks}}.
 
 ## report
 raea check {{result}}: {{errors}}{{by_check}}, {{warnings}}, {{checks}} checks over {{files}} files

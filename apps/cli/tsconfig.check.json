@@ -1,0 +1,6 @@
+{
+  "//": "tools/tsc.sh's check of the CLI's own TypeScript (the verbs raea runs on its V8: show, clothes, library, native...), typed as sdk/raea's check types the SDK. A file of its own, not tsconfig.json, so bun's bundle of sdk/shell (which imports src/index.ts) resolves nothing differently.",
+  "extends": "../../sdk/raea/tsconfig.check.json",
+  "include": ["src/**/*.ts"],
+  "exclude": []
+}

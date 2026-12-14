@@ -9,7 +9,7 @@ import { basename, delimiter, dirname, extname } from "node:path";
 import { brandKit, pixelsOf } from "./brand";
 import { readSite, stylesOf } from "./scrape";
 import { settled, wordsOf } from "../../../sdk/video/src/heard";
-import { evenLevels, unsqueezed, linesIn, markJumps, speechOf, toSound, type PaceOptions } from "./pace";
+import { evenLevels, unsqueezed, linesIn, markJumps, speechOf, toSound, type PaceOptions, type Trim } from "./pace";
 import { heldTo, timing } from "./cutplan";
 import { faceKept } from "./faces";
 import { harness, library, show, task } from "./app";

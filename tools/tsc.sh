@@ -1,8 +1,8 @@
 #!/bin/bash
 # S8a's tsc: the SDK's library sources (sdk/*/src, integrations/*/sdk/src) and the committed
 # compositions (content/, examples/) typed by the SDK umbrella's TypeScript, with bun's own types
-# (sdk/raea/tsconfig.check.json; the packages' tsconfig.json is unchanged), and sdk/r3f against its own three with its own
-# TypeScript under a bounded heap. A ratchet, run by tools/check: tools/tsc.known
+# (sdk/raea/tsconfig.check.json; the packages' tsconfig.json is unchanged), and sdk/r3f and apps/cli's verbs (its
+# tsconfig.check.json) with sdk/r3f's own TypeScript, each under a bounded heap. A ratchet, run by tools/check: tools/tsc.known
 # lists the errors left, each as file, code and message (no line or column, so an edit above one doesn't move it).
 # Exits 1 on an error not in the list; one fixed is printed so the list can shrink.
 #
@@ -14,11 +14,9 @@ set -uo pipefail
 export LC_ALL=C
 cd "$(dirname "$0")/.."
 CHECK=sdk/raea/tsconfig.check.json
-TSC=$(dirname "$CHECK")/node_modules/.bin/tsc
-KNOWN=tools/tsc.known
+TSC=$(dirname "$CHECK")/node_modules/.bin/tsc; KNOWN=tools/tsc.known
 [ -x "$TSC" ] || { echo "FAIL tsc: $TSC missing (bun install in $(dirname "$CHECK"))"; exit 1; }
-out=$(mktemp -d)
-trap 'rm -rf "$out"' EXIT
+out=$(mktemp -d); trap 'rm -rf "$out"' EXIT
 "$TSC" -p "$CHECK" > "$out/raw" 2>&1
 # sdk/r3f with its own TypeScript 6 (sdk/r3f/package.json): 7 never finishes @types/three's TSL types (B143). The heap
 # cap fails a regression here instead of swapping the machine; its own errors only (the rest are the check above's).
@@ -26,7 +24,9 @@ R3F=sdk/r3f/node_modules/typescript/lib/tsc.js
 [ -f "$R3F" ] || { echo "FAIL tsc: $R3F missing (bun install in sdk/r3f)"; exit 1; }
 node --max-old-space-size=2048 "$R3F" -p sdk/r3f/tsconfig.json --pretty false > "$out/r3f" 2>&1
 [ $? -le 2 ] || { echo "FAIL tsc: sdk/r3f's tsc went over its 2 GB heap, or crashed (B143)"; tail -5 "$out/r3f"; exit 1; }
-grep '^sdk/r3f/' "$out/r3f" >> "$out/raw"
+# apps/cli's verbs (show, clothes, library...), which raea runs on its V8 and nothing else types: about 400 MB of 1 GB
+node --max-old-space-size=1024 "$R3F" -p apps/cli/tsconfig.check.json --pretty false > "$out/cli" 2>&1; [ $? -le 2 ] || { echo "FAIL tsc: apps/cli's tsc went over its 1 GB heap, or crashed"; tail -5 "$out/cli"; exit 1; }
+grep '^sdk/r3f/' "$out/r3f" >> "$out/raw"; grep '^apps/cli/' "$out/cli" >> "$out/raw"
 # "path(line,col): error TSn: message" -> "path: TSn: message", paths from the repo root (in a message too); a message's
 # own lines kept as one
 sed -nE 's|^(\.\./)*([^(]+)\([0-9]+,[0-9]+\): error (TS[0-9]+): (.*)$|\2: \3: \4|p' "$out/raw" \

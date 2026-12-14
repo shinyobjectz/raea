@@ -8,7 +8,8 @@
 // staged, not stood still (B140, a decomposed round whose cuts moved only the camera over the kit's characters and
 // put "BOSS CRUSHED" over a boss that never moved): from the render's models (raea-sys-faults stage::Mounts), a cut
 // whose kit scenes never move or play a clip, or whose words claim something happened (a boss crushed, a level won)
-// with nothing of the kit moving, playing or bursting then, is an error in a cut (out/cuts/), a warning elsewhere.
+// with nothing of the kit showing it then (one of its effects coming in with the words, or the clip of it: something
+// merely moving isn't it, B144), is an error in a cut (out/cuts/), a warning elsewhere.
 import { existsSync, readdirSync, readFileSync } from "node:fs"
 import path from "node:path"
 import { check, found } from "raea/check"
@@ -29,13 +30,15 @@ export type Shown = { src: string; first: number; last: number; moved: boolean; 
 /** a kit's scene: its role (level, character, prop, effect, screen, scene) and its clips */
 type Scene = { name: string; role: string; model: string; animations?: string[] }
 /** words that say something happened in the game: a boss crushed, a level won, a combo */
-export const CLAIM = /\b(crush(ed|es)?|smash(ed)?|defeat(ed)?|destroy(ed)?|beat(en)?|kill(ed)?|k\.?o\.?|knock(ed)? out|win(s|ner)?|won|victory|combo|level(ed)? up|unlock(ed)?|boss|explod(e|ed)|boom|perfect|streak|merge[ds]?|upgrade[ds]?)\b/i
+export const CLAIM = /\b(crush(ed|es)?|smash(ed)?|defeat(ed)?|destroy(ed)?|beat(en)?|kill(ed)?|k\.?o\.?|knock(ed)? out|win(s|ner)?|won|victory|clear(ed|s)?|wiped? out|combo|level(ed)? up|unlock(ed)?|explod(e|ed)|boom|perfect|streak|merge[ds]?|upgrade[ds]?)\b/i
+/** a clip that is what such words claim: a defeat, a win, a merge (not an idle, a walk or an attack) */
+export const OUTCOME = /die|death|dead|defeat|destroy|explo|victor|celebrat|merge|upgrade|evolv|level.?up|^win/i
 type Frame = { frame: number; videos?: Box[]; pictures?: Box[]; text?: { text?: string; family?: string; caption?: boolean; opacity?: number }[] }
 
 /** the kits in a project (kits/NAME/kit.json, a link into the box's cache as raea-game-kit leaves it, or a kit
  *  fetched from the library elsewhere in the folder), each with how many scenes it carries */
-export function kitsIn(root: string, depth = 3): { dir: string; scenes: number; schema: number }[] {
-  const out: { dir: string; scenes: number; schema: number }[] = []
+export function kitsIn(root: string, depth = 3): { dir: string; scenes: Scene[]; schema: number }[] {
+  const out: { dir: string; scenes: Scene[]; schema: number }[] = []
   const walk = (dir: string, d: number) => {
     let names: string[]
     try {
@@ -45,8 +48,8 @@ export function kitsIn(root: string, depth = 3): { dir: string; scenes: number; 
     }
     if (names.includes("kit.json")) {
       try {
-        const k = JSON.parse(readFileSync(path.join(dir, "kit.json"), "utf8")) as { schema?: number; scenes?: unknown[]; entities?: unknown[]; game?: unknown }
-        if (k.game !== undefined || k.entities !== undefined) out.push({ dir: path.relative(root, dir) || ".", scenes: k.scenes?.length ?? 0, schema: k.schema ?? 0 })
+        const k = JSON.parse(readFileSync(path.join(dir, "kit.json"), "utf8")) as { schema?: number; scenes?: Scene[]; entities?: unknown[]; game?: unknown }
+        if (k.game !== undefined || k.entities !== undefined) out.push({ dir: path.relative(root, dir) || ".", scenes: k.scenes ?? [], schema: k.schema ?? 0 })
       } catch {
         // a kit.json half written, or not a kit's: no kit here
       }
@@ -60,26 +63,17 @@ export function kitsIn(root: string, depth = 3): { dir: string; scenes: number; 
 }
 
 /** every kit's scenes in a project, by their model's file name (a scene is staged from a copy in media/) */
-export function kitScenes(root: string): Map<string, Scene> {
-  const out = new Map<string, Scene>()
-  for (const k of kitsIn(root))
-    try {
-      for (const s of (JSON.parse(readFileSync(path.join(root, k.dir, "kit.json"), "utf8")) as { scenes?: Scene[] }).scenes ?? []) if (s.model) out.set(path.basename(s.model), s)
-    } catch {
-      // a kit.json half written: its scenes unknown
-    }
-  return out
-}
+export const kitScenes = (root: string) => new Map(kitsIn(root).flatMap((k) => k.scenes.filter((s) => s.model).map((s): [string, Scene] => [path.basename(s.model), s])))
 
 /** how a cut stages the game: the kit's scenes it shows, whether any of them ever moves or plays a clip, and its words
- *  that claim something happened with nothing of the kit moving, playing or bursting while they show */
+ *  that claim something happened with nothing of the kit showing it while they show */
 export function staging(m: Manifest & { models?: Shown[] }, scenes: Map<string, Scene>): { shown: string[]; still: boolean; claims: string[] } {
   const kit = (m.models ?? []).flatMap((x) => {
     const s = scenes.get(path.basename(x.src))
     return s ? [{ ...x, role: s.role, name: s.name }] : []
   })
   const still = kit.length > 0 && kit.every((x) => !x.moved && !x.clips.length)
-  // each claim's frames, and whether a kit scene does something in them: an effect shown, or one moving or playing
+  // each claim's frames, and whether the kit shows it then: an effect coming in, the clip of it (no effects: any move)
   const said = new Map<string, [number, number]>()
   for (const f of (m.frames ?? []) as Frame[])
     for (const t of f.text ?? []) {
@@ -89,7 +83,8 @@ export function staging(m: Manifest & { models?: Shown[] }, scenes: Map<string, 
       said.set(words, r ? [Math.min(r[0], f.frame), Math.max(r[1], f.frame)] : [f.frame, f.frame])
     }
   const over = (a: number, b: number, c: number, d: number) => a <= d && c <= b
-  const backed = ([a, b]: [number, number]) => kit.some((x) => (x.role === "effect" && over(a, b, x.first, x.last)) || x.active.some(([c, d]) => over(a, b, c, d)))
+  const [lead, bursts] = [m.fps ?? 30, [...scenes.values()].some((s) => s.role === "effect")]
+  const backed = ([a, b]: [number, number]) => kit.some((x) => (x.role === "effect" && over(a - lead, b, x.first, x.first)) || x.active.some(([c, d]) => over(a, b, c, d) && (!bursts || x.clips.some((y) => OUTCOME.test(y)))))
   return { shown: [...new Set(kit.map((x) => x.name))], still, claims: kit.length ? [...said].filter(([, r]) => !backed(r)).map(([w]) => w) : [] }
 }
 
@@ -148,7 +143,7 @@ export const rebuiltPack = check<FileFacts>(
     if (!f.made || f.kind !== "video" || bookkeeping(f.path) || !f.manifest) return
     const kits = kitsIn(f.root)
     if (!kits.length) return
-    const bare = kits.filter((k) => k.scenes === 0)
+    const bare = kits.filter((k) => !k.scenes.length)
     if (bare.length === kits.length)
       found({
         level: "error",
@@ -174,7 +169,7 @@ export const rebuiltPack = check<FileFacts>(
     if (st.claims.length)
       found({
         level,
-        says: `${st.claims.map((c) => `“${c}”`).join(", ")} ${st.claims.length === 1 ? "says" : "say"} something happened in the game, and nothing of the kit moves, plays a clip or bursts while ${st.claims.length === 1 ? "it shows" : "they show"}`,
+        says: `${st.claims.map((c) => `“${c}”`).join(", ")} ${st.claims.length === 1 ? "says" : "say"} something happened in the game, and the kit doesn't show it then: none of its effects comes in with the words, and nothing plays the clip of it (a defeat, a win, a merge); something merely moving isn't it`,
         fix: "show what the words claim, as the game shows it: the character's clip for it (a hit, a defeat, a win) and the kit's effect scenes over it, timed to the words; or take the words out",
       })
     if (m.stock / Math.max(1, m.frames) > 0.1)

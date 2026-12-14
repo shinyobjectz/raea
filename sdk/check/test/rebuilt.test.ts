@@ -23,7 +23,7 @@ const frames = (n: number, f: (i: number) => object) => ({ width: 1080, height: 
 
 test("a project's kits are found, with how many scenes each carries", () => {
   const root = project({ schema: 1, game: { name: "g" }, entities: [] })
-  expect(kitsIn(root)).toEqual([{ dir: "kits/game", scenes: 0, schema: 1 }])
+  expect(kitsIn(root)).toEqual([{ dir: "kits/game", scenes: [], schema: 1 }])
   expect(kitsIn(project(null))).toEqual([])
 })
 
@@ -76,6 +76,11 @@ test("the game staged, not stood still: a cut whose kit scenes never move or pla
   const early = boss({ moved: true, active: [[0, 20]] })
   expect(staging({ ...words, models: [still, early] }, kit).claims).toEqual(["BOSS CRUSHED"])
   expect(staging({ ...words, models: [still, early, { src: "media/burst.glb", first: 40, last: 50, moved: false, clips: [], active: [] }] }, kit).claims).toEqual([])
+  // a walk, or a burst running from the start, isn't the claim shown (B144); with no effects in the kit, the walk is
+  const walks = boss({ moved: true, clips: ["Move"], active: [[0, 59]] })
+  expect(staging({ ...words, models: [still, walks, { src: "media/burst.glb", first: 0, last: 59, moved: false, clips: [], active: [] }] }, kit).claims).toEqual(["BOSS CRUSHED"])
+  expect(staging({ ...words, models: [still, walks] }, kitScenes(project({ schema: 3, game: { name: "g" }, entities: [], scenes: scenes.slice(0, 2) }))).claims).toEqual([])
+  expect(staging({ ...words, models: [still], frames: words.frames.map((f) => ({ ...f, text: [{ text: "WAVE 10 CLEARED!" }] })) }, kit).claims).toEqual(["WAVE 10 CLEARED!"])
   // no kit scene on screen, or a render from before the manifest said its models: nothing to hold
   expect(staging({ ...words, models: [] }, kit)).toEqual({ shown: [], still: false, claims: [] })
   expect(staging(words, kit).still).toBe(false)

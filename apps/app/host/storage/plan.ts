@@ -6,7 +6,7 @@
 //
 // Never a candidate: a file anything mentions (names.ts reads every text file of every workspace under raea.root, the
 // ones linked into it, RAEA_STORAGE_REFS, and the workspace that posted a render, for its name written out, URL-encoded
-// or fitting a template like `out/shot-${i}.mp4`), final work (a name or folder with final, master, deliver, export or
+// or matching a template like `out/shot-${i}.mp4`), final work (a name or folder with final, master, deliver, export or
 // approved anywhere in it), one changed or opened in the last week, anything without an explicit version number in
 // out/ (shot-1, spot-30 and ep-02 are different files, not versions) and the newest of each name's versions, and
 // anything in a project's sources (media/, assets/, brand/, refs/, attachments/, footage/). The classes:

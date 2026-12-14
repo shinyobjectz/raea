@@ -1,6 +1,6 @@
 // raea's one Script (NAME.script.ts, `export default script({...})` from "raea/brief"; Shane 10-27: Fountain and .board
 // retired for it), as the feed shows an agent's posted plan (Shane 11-09: "i prefer to see actual previz if not a script
-// or storyboard", and "fountain or a/v/t scripts"): the same script read two ways, as a screenplay and as an A/V table.
+// or storyboard", and "fountain or a/v/t scripts"): the same script read two ways, a screenplay and an A/V table.
 // The host gets it from `raea spec FILE --as script`, checked against core/brief's schema; these types mirror
 // sdk/raea/src/brief.gen.ts (generated from that schema).
 

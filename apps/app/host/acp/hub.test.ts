@@ -5,6 +5,7 @@ import path from "node:path"
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from "vitest"
 import type { BridgeEvent } from "./bridge.ts"
 import { act, closeAll, events, open } from "./hub.ts"
+import { say } from "../../../../zoo/prompts.ts"
 
 // The hub when an agent's process dies (raea 0.1.4 review B5): crash-agent.mjs exits mid-turn, as an adapter crash or
 // an out-of-memory kill does. The hub kept the dead connection for the life of the host, so every later prompt,
@@ -108,7 +109,7 @@ test("a body that isn't a tool call, sent to the agent's tool port, is answered 
   expect((await post("{", "wrong")).status).toBe(403)
   // the port still answers a real call (here no page is open to take it), and the agent still takes turns
   const real = await post(JSON.stringify({ name: "feed_items", input: {} }))
-  expect([real.status, ((await real.json()) as { error: string }).error]).toEqual([500, "no feed page is open to take this call"])
+  expect([real.status, ((await real.json()) as { error: string }).error]).toEqual([500, say("tool.feed.refused.no_page")])
   const turn = next(link, ended)
   await act({ op: "prompt", agent: "c-hub-port", prompt: text("Still there?") })
   expect(said(await turn)).toMatch(/^turn 1 of s-1/)

@@ -1,7 +1,7 @@
 // What the person has open and picked in a composition's editor, for an agent to read (the feed tool
 // editor_selection): the composition and version, the playhead, and the part picked in the frame with any unsaved
-// move or scale on it. One editor is open at a time, so this is one value; null when none is. The timeline open under
-// a film, a scene or a sound (src/timeline) adds itself as `timeline`, and takes the agent's edits (raea
+// move or scale on it. One editor is open at a time, so this is one value; null when none is. A film's, a scene's or a
+// sound's open timeline (src/timeline) adds itself as `timeline`, and takes the agent's edits (raea
 // docs/timeline.feature TL9c).
 import type { Op } from "@/timeline/sdk"
 
@@ -54,7 +54,7 @@ export interface EditorEdit {
   split?: number
   delete?: boolean
   /** the open timeline's own operations (raea/editor's Op: move, trim, split, remove, set, key, ease, transition, ...)
-   *  on the clip ids and frames editor_selection's `timeline` gives, made as one step */
+   *  on the clip ids and frames that editor_selection's `timeline` gives, made as one step */
   ops?: Op[]
 }
 

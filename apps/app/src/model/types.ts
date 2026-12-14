@@ -485,7 +485,7 @@ interface Base {
   /** tags of its own; it also carries the tags of every brief task linked to it (model/tags.ts). `export` marks a
    *  deliverable, and `key:value` tags (platform:tiktok) describe it */
   tags?: string[]
-  /** the library files it was made from (footage, stills, sound), as the agent said when it posted */
+  /** the library files the agent said it was made from (footage, stills, sound) when it posted */
   uses?: { library: string; path: string }[]
   /** stamped by the feed on posting */
   when: string
@@ -562,8 +562,8 @@ export interface SceneEntry {
   /** what the poster called it ("prop", "character", "set", "shot"): a word on its card, nothing more */
   kind?: string
 }
-/** scene: raea 3D looked at from inside (docs/scene-feed.feature): one scene, or a board of them (a storyboard's
- *  shots, a grid of props or characters). Each opens live on the stage with a free camera, its timeline when time is
+/** scene: raea 3D looked at from inside (docs/scene-feed.feature): one scene, or a board of several (a
+ *  storyboard's shots, a grid of characters or props). Each opens live on the stage with a free camera, its timeline when time is
  *  part of it, comments pinned in its space, and its parts moved, drawn and re-timed in its own code. */
 export interface SceneItem extends Base {
   type: "scene"

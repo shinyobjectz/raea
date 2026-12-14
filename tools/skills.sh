@@ -24,8 +24,9 @@
 #   tools/skills.sh stale   every section with sources, by how many commits to them it has missed since it last changed
 #
 # Sources: cli.md from `raea help --markdown` (apps/cli/src/usage.rs); feed.md from FEED_TOOLS (apps/app
-# src/acp/protocol.ts), with each tool's access tag; files.md from a workspace and project raea makes in a scratch
-# folder, and the ~/.raea paths apps/cli and the feed's host name; sdk.md from the exports of each sdk/raea/src entry.
+# src/acp/protocol.ts; its words are zoo/prompts/tool.feed.md's), with each tool's access tag; files.md from a workspace
+# and project raea makes in a scratch folder, and the ~/.raea paths apps/cli and the feed's host name; sdk.md from the
+# exports of each sdk/raea/src entry.
 # RAEA_BIN picks the raea (default: this checkout's target/debug/raea, else target/release/raea, else PATH); where the
 # feed app is read from, tools/skills-app.sh.
 set -euo pipefail
@@ -79,13 +80,12 @@ gen_platforms() {
 }
 
 gen_feed() {
-  # protocol.ts at the recorded commit (it imports nothing), evaluated from a scratch copy
-  local p; p=$(mktemp -d "${TMPDIR:-/tmp}/skills-feed.XXXXXX")
-  app_show src/acp/protocol.ts > "$p/protocol.ts"
+  # protocol.ts where it is, with the registry it imports; an app of its own checkout (it imported nothing) from a copy
+  local p=; [ -z "$APP_REV" ] || { p=$(mktemp -d "${TMPDIR:-/tmp}/skills-feed.XXXXXX"); app_show src/acp/protocol.ts > "$p/protocol.ts"; }
   bun -e '
     const { FEED_TOOLS } = await import(process.argv[1] + "/protocol.ts")
     console.log(JSON.stringify(Object.entries(FEED_TOOLS).map(([name, t]) => ({ name, ...t }))))
-  ' "$p" | jq -r --arg head "$HEAD_LINE" '
+  ' "${p:-$APP/src/acp}" | jq -r --arg head "$HEAD_LINE" '
     $head, "",
     "# The feed'"'"'s tools",
     "",
@@ -103,7 +103,7 @@ gen_feed() {
            "| `\(.key)` | \(if ($req | index($k)) then "required" else "optional" end) | \((.value.description // .value.type // "") | gsub("\\|"; "\\\\|")) |"),
          "")
        else ("No input.", "") end))'
-  rm -rf "$p"
+  [ -z "$p" ] || rm -rf "${p:?}"
 }
 
 gen_app() {

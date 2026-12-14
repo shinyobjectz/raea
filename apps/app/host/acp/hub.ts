@@ -23,6 +23,7 @@ import { keyEnv } from "../keys.ts"
 import { agentKind, commandOf, errorClass, milestone, setupResult, track } from "../telemetry.ts"
 import { keepAgentSession, keptAgent, keptKey } from "../sessions.ts"
 import { outsideOpen } from "../outside.ts"
+import { say } from "../../../../zoo/prompts.ts"
 
 // The host's side of the bridge, for the dev server: one ACP connection per agent, opened when the page asks, kept
 // for the life of the host. The page follows a connection's events over server-sent events and answers what only it
@@ -112,17 +113,17 @@ export function safeCommand(command: string): boolean {
 /** A plugin item's post checked: the plugin is installed and on, adds that item view, and the file is JSON it reads. */
 function pluginPost(spec: string, file: string): { pluginName: string; view: string; data: unknown } {
   const [name, view] = spec.split("#")
-  if (!name || !view) throw new Error(`feed_post: a plugin item names its plugin and view, as plugin: "@you/raea-moodboard#moodboard"`)
+  if (!name || !view) throw new Error(say("tool.feed.refused.post.plugin_named"))
   const p = listPackages().find((x) => x.name === name)
   const views = (p?.manifest?.contributes ?? []).filter((c) => c.point === "item").map((c) => c.id)
-  if (!p || !p.approved || !p.enabled) throw new Error(`feed_post: the plugin ${name} isn't installed and on here; the person installs it in Plugins`)
-  if (!views.includes(view)) throw new Error(`feed_post: ${name} has no item view ${view}${views.length ? `; it has ${views.join(", ")}` : ""}`)
-  if (!/\.json$/.test(file)) throw new Error(`feed_post: a plugin item's file is the JSON its view reads, not ${path.basename(file)}`)
-  if (statSync(file).size > 256 * 1024) throw new Error("feed_post: a plugin item's JSON is at most 256 KB")
+  if (!p || !p.approved || !p.enabled) throw new Error(say("tool.feed.refused.post.plugin_off", { plugin: name }))
+  if (!views.includes(view)) throw new Error(say("tool.feed.refused.post.plugin_view", { plugin: name, view, views: views.join(", ") || "none" }))
+  if (!/\.json$/.test(file)) throw new Error(say("tool.feed.refused.post.plugin_file", { file: path.basename(file) }))
+  if (statSync(file).size > 256 * 1024) throw new Error(say("tool.feed.refused.post.plugin_size"))
   try {
     return { pluginName: name, view, data: JSON.parse(readFileSync(file, "utf8")) }
   } catch (e) {
-    throw new Error(`feed_post: ${path.basename(file)} isn't JSON: ${(e as Error).message}`)
+    throw new Error(say("tool.feed.refused.post.plugin_json", { file: path.basename(file), error: (e as Error).message }))
   }
 }
 
@@ -132,8 +133,8 @@ export const SCENE_FILE = /\.(tsx|glb|gltf|fbx|obj|usd[acz]?|blend|ply|spz|splat
 /** A scene item's entries, checked: each an absolute path to a file the stage can open. */
 export function scenePost(files: string[], names: string[] = []): { file: string; title?: string; kind: string }[] {
   return files.map((f, i) => {
-    if (!path.isAbsolute(f) || !existsSync(f)) throw new Error(`feed_post: ${f || "file"} isn't an absolute path to a file on this machine`)
-    if (!SCENE_FILE.test(f)) throw new Error(`feed_post: a scene is a 3D composition's or component's .tsx, or a model (.glb, .gltf, .fbx, .obj, .usd, .blend, a splat), not ${path.basename(f)}`)
+    if (!path.isAbsolute(f) || !existsSync(f)) throw new Error(say("tool.feed.refused.not_a_file", { who: "feed_post", file: f || "file" }))
+    if (!SCENE_FILE.test(f)) throw new Error(say("tool.feed.refused.scene_file", { who: "feed_post", file: path.basename(f) }))
     const title = names[i]?.trim()
     return { file: f, ...(title ? { title: title.slice(0, 80) } : {}), kind: /\.tsx$/i.test(f) ? "scene" : "model" }
   })
@@ -142,7 +143,7 @@ export function scenePost(files: string[], names: string[] = []): { file: string
 /** A file an agent posts, copied where the page serves media, with what its item needs (watch and listen: duration). */
 export function prepare(agent: string, input: Record<string, unknown>, owner?: string): Record<string, unknown> {
   const file = String(input.file ?? "")
-  if (!path.isAbsolute(file) || !existsSync(file)) throw new Error(`feed_post: ${file || "file"} isn't an absolute path to a file on this machine`)
+  if (!path.isAbsolute(file) || !existsSync(file)) throw new Error(say("tool.feed.refused.not_a_file", { who: "feed_post", file: file || "file" }))
   // a playable ad's exported page is copied in like a render and played from there (host/playable.ts); a game's
   // composition plays live from where it is
   if (input.type === "play" && /\.html?$/i.test(file)) return { ...input, page: copyIn(agent, file, owner).media }
@@ -153,7 +154,7 @@ export function prepare(agent: string, input: Record<string, unknown>, owner?: s
   if (input.type === "plugin") return { ...input, ...pluginPost(String(input.plugin ?? ""), file) }
   // an artifact runs from its own file: the host bundles it for the frame and follows its edits (artifact.ts)
   if (input.type === "artifact") {
-    if (!/\.tsx$/.test(file)) throw new Error(`feed_post: an artifact is a .tsx file, not ${path.basename(file)}`)
+    if (!/\.tsx$/.test(file)) throw new Error(say("tool.feed.refused.post.artifact_file", { file: path.basename(file) }))
     return { ...input, source: file }
   }
   // a script (raea's one Script, NAME.script.ts) or prose (.md) the person reads in the feed (Shane 11-09: plan with
@@ -163,7 +164,7 @@ export function prepare(agent: string, input: Record<string, unknown>, owner?: s
   if (input.type === "look" && Array.isArray(input.files) && input.files.length) {
     const files = input.files.map(String)
     const bad = files.find((f) => !path.isAbsolute(f) || !existsSync(f))
-    if (bad) throw new Error(`feed_post: ${bad} isn't an absolute path to a file on this machine`)
+    if (bad) throw new Error(say("tool.feed.refused.not_a_file", { who: "feed_post", file: bad }))
     const all = [file, ...files.filter((f) => f !== file)].map((f) => copyIn(agent, f, owner))
     return { ...input, media: all[0].media, medias: all.map((c) => c.media), raeaMade: all.some((c) => c.raeaMade) }
   }
@@ -183,14 +184,14 @@ export function readPost(file: string, spec = (f: string) => execFileSync(proces
     } catch (e) {
       // raea says why it refused on stdout ("REFUSED  spot.script.ts: missing field `onScreen` …")
       const said = [(e as { stderr?: unknown }).stderr, (e as { stdout?: unknown }).stdout].map((s) => String(s ?? "").trim()).filter(Boolean).join(" ").replace(/^REFUSED\s+/, "") || (e as Error).message
-      throw new Error(`feed_post: ${path.basename(file)} isn't a script raea can read: ${said.slice(0, 600)}`)
+      throw new Error(say("tool.feed.refused.post.script", { file: path.basename(file), why: said.slice(0, 600) }))
     }
     return { script: JSON.parse(out), file }
   }
-  if (!/\.(md|markdown)$/i.test(file)) throw new Error(`feed_post: read takes a NAME.script.ts (a script: \`export default script({...})\` from "raea/brief") or a .md (prose), not ${path.basename(file)}`)
-  if (statSync(file).size > 512 * 1024) throw new Error(`feed_post: ${path.basename(file)} is over 512 KB; post the part the person should read`)
+  if (!/\.(md|markdown)$/i.test(file)) throw new Error(say("tool.feed.refused.post.read_file", { file: path.basename(file) }))
+  if (statSync(file).size > 512 * 1024) throw new Error(say("tool.feed.refused.post.read_size", { file: path.basename(file) }))
   const text = readFileSync(file, "utf8")
-  if (!text.trim()) throw new Error(`feed_post: ${path.basename(file)} is empty`)
+  if (!text.trim()) throw new Error(say("tool.feed.refused.post.read_empty", { file: path.basename(file) }))
   return { text, file }
 }
 
@@ -275,7 +276,7 @@ export async function open(agent: string, project: string, launch: Launch): Prom
         tools: (name, input) =>
           new Promise((ok, no) => {
             // the agent editor's tool list: a tool left off is refused here, whichever side would have answered it
-            if (launch.tools && !launch.tools.includes(name)) return no(new Error(`${name} isn't one of this agent's tools; the person can allow it in the agent's settings`))
+            if (launch.tools && !launch.tools.includes(name)) return no(new Error(say("tool.feed.refused.not_allowed", { tool: name })))
             // what raea keeps on this computer and in its cloud, old files' dry run, and footage in: the host's own, page or no
             // page (storage/agent.ts); nothing an agent calls here moves a file without the person
             if (STORAGE_TOOLS.has(name)) return void storageTool(name, input, { cwd, agent: launch.registry ?? agent, workspace: launch.workspace, project }).then(ok, no)
@@ -285,7 +286,7 @@ export async function open(agent: string, project: string, launch: Launch): Prom
             // rule an agent adds lands in the project's file whether or not a page is open
             if (RULES_TOOLS.has(name)) return void rulesTool(name, input, { cwd, agent: launch.registry ?? agent, workspace: launch.workspace, project }).then(ok, no)
             // a tool call with no page to take it fails now rather than holding the agent's turn
-            if (!self.pages.size) return no(new Error("no feed page is open to take this call"))
+            if (!self.pages.size) return no(new Error(say("tool.feed.refused.no_page")))
             const id = `tool-${++self.seq}`
             let ask: Record<string, unknown>
             try {

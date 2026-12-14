@@ -5,7 +5,7 @@
 //   synced       here, committed, and raea's storage holds it
 //   upload       committed here, raea's storage hasn't it yet: the next Sync sends it
 //   uncommitted  new or changed since the last commit: the next Sync commits and sends it
-//   cloud        only in raea's cloud: a pointer here, back when it's opened (or Bring back)
+//   cloud        in raea's cloud alone: a pointer here, back when it's opened (or Bring back)
 //   local        on this computer only: the project isn't saved to raea's cloud (Free, or not saved yet)
 //   unchecked    committed, but raea's storage couldn't be asked (offline, signed out)
 import { lstat, readdir, realpath } from "node:fs/promises"

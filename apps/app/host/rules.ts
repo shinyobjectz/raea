@@ -1,5 +1,5 @@
 // The person's rules as one tree (Shane 11-16: "a tree of rules or files like a
-// skill that the agent can find, if this then this"): their own taste (~/.raea/taste: taste.ts for everything, then
+// skill that the agent can find, if this then this"): their own taste (~/.raea/taste: taste.ts for all of it, then
 // motion, games, sound and ui for each kind of work), each workspace's house rules (<workspace>/taste.ts) and each
 // project's own rules (<project>/taste.ts), nearest last. Every file is a taste module raea already reads; what raea's
 // schema has no field for (when a rule applies, what checks it, who wrote it) is its `about` export (rules-file.ts).

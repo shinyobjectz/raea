@@ -1,5 +1,5 @@
 // scene: raea 3D looked at from inside (raea docs/scene-feed.feature). One entry opens straight into its inspector;
-// several are a board first (a storyboard's shots, a grid of props or characters), each opening from its tile and
+// several are a board first (a storyboard's shots, a grid of characters or props), each opening from its tile and
 // Esc going back to the board. Under the picture is the feed's one timeline (the watch view's own strip and
 // transport), there only when time is part of the scene; the tools stand in the feed's one toolbar.
 import { DrawnFrames, DrawnSwitch, useDrawnPlay, useSceneFrames } from "@/timeline/sceneFrames"

@@ -24,6 +24,7 @@ import { INBOX_DIR, INBOX_NAME } from "./inbox.ts"
 import { show as workspaceShow, titleOf } from "./projects.ts"
 import { root } from "./workspace.ts"
 import { osWords } from "../src/lib/machine.ts"
+import { say } from "../../../zoo/prompts.ts"
 
 export interface ShowBody {
   files?: unknown
@@ -188,7 +189,7 @@ export function typeOf(files: string[], question: boolean, scene = false): "look
   // 3D to look around in (docs/scene-feed.feature SF1): models, several 3D .tsx as a board, or anything asked for as a scene
   const three = files.every((f) => SCENE_FILE.test(f))
   if (three && (scene || files.length > 1 || !/\.tsx$/i.test(files[0]))) return "scene"
-  if (scene) throw new Error("raea show: a scene is a 3D composition's or component's .tsx, or a model (.glb, .gltf, .fbx, .obj, .usd, .blend, a splat)")
+  if (scene) throw new Error(say("tool.feed.refused.scene_file", { who: "raea show", file: path.basename(files.find((f) => !SCENE_FILE.test(f)) ?? files[0]) }))
   if (files.length > 1) throw new Error("raea show: one file at a time, unless they're all stills (a sheet); show each on its own")
   const f = files[0]
   if (VIDEO.test(f)) return "watch"
@@ -240,7 +241,7 @@ export async function show(b: ShowBody, all?: Place[]): Promise<Shown> {
   const by = poster(b.by)
   const files = (Array.isArray(b.files) ? b.files : []).map(String)
   const bad = files.find((f) => !path.isAbsolute(f) || !existsSync(f))
-  if (bad) throw new Error(`raea show: ${bad} isn't an absolute path to a file on this machine`)
+  if (bad) throw new Error(say("tool.feed.refused.not_a_file", { who: "raea show", file: bad }))
   const question = typeof b.question === "string" && b.question.trim() ? b.question.trim().slice(0, 300) : undefined
   const many = questionsIn(b.questions)
   if (many && (question || files.length)) throw new Error("raea show: questions carry their own previews; send them without --question's files")
@@ -365,7 +366,7 @@ function questionsIn(v: unknown): Asked[] | undefined {
 /** A preview of a question or a choice: a still, a video, a sound (copied where the page serves media, with a video's
  *  or a sound's length) or a read (a NAME.script.ts as raea spec reads it, or a .md's text). */
 export function previewOf(file: string, inbox: string, title: string): Preview {
-  if (!path.isAbsolute(file) || !existsSync(file)) throw new Error(`raea show: ${file} isn't an absolute path to a file on this machine`)
+  if (!path.isAbsolute(file) || !existsSync(file)) throw new Error(say("tool.feed.refused.not_a_file", { who: "raea show", file }))
   const name = path.basename(file)
   if (IMAGE.test(file)) return { kind: "still", media: prepare(inbox, { type: "look", title, file }).media as string, name }
   if (VIDEO.test(file) || AUDIO.test(file)) {

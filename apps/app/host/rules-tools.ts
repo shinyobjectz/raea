@@ -1,7 +1,7 @@
 // The rules tools as an agent calls them (src/acp/protocol.ts rules_read, rule_add), answered by the host
 // whether or not a page is open (acp/hub.ts), from the rules files (rules.ts). An agent reads
 // every rule its work follows and adds the person's standing preferences to the project (never to the person's own taste:
-// they move a rule up when it should hold everywhere). Nothing holds its work to them inside its loop: raea's one check runs
+// moving a rule up to hold everywhere is the person's call). Nothing holds its work to them inside its loop: raea's one check runs
 // after each render (raea docs/check.feature), and the person reviews the rest.
 import { execFile } from "node:child_process"
 import { existsSync } from "node:fs"
@@ -12,6 +12,7 @@ import { putRule } from "./rules-file.ts"
 import { checkOf, FORMS, validCheck } from "./taste.ts"
 import { root, slug } from "./workspace.ts"
 import { osWords } from "../src/lib/machine.ts"
+import { say } from "../../../zoo/prompts.ts"
 
 export const RULES_TOOLS = new Set(["rules_read", "rule_add"])
 
@@ -78,7 +79,7 @@ export async function rulesTool(name: string, input: Record<string, unknown>, ct
     return {
       rules: levels,
       count: levels.reduce((n, l) => n + l.rules.length, 0),
-      how: "Follow every rule, nearest first: the project's, then the workspace's, then the person's own; where two disagree the nearer wins. A rule's when says when it applies. When the person states a standing preference (\"make this a rule\", \"always\", \"never again\"), add it with rule_add: it holds at once, and they keep, edit or drop it in its rules file.",
+      how: say("tool.feed.rules_read.how"),
     }
   }
   if (name === "rule_add") return add(input, ctx, d)
@@ -87,32 +88,32 @@ export async function rulesTool(name: string, input: Record<string, unknown>, ct
 
 async function add(input: Record<string, unknown>, ctx: Ctx, d: Deps) {
   const text = typeof input.text === "string" ? input.text.trim().replace(/\s+/g, " ") : ""
-  if (!text) throw new Error("rule_add: text is the rule, one plain sentence")
-  if (text.length > 300) throw new Error("rule_add: a rule is one sentence; this is over 300 characters")
+  if (!text) throw new Error(say("tool.feed.refused.rule.text"))
+  if (text.length > 300) throw new Error(say("tool.feed.refused.rule.long"))
   const level = input.level ?? (ctx.project?.startsWith("ws-") ? "workspace" : "project")
-  if (level !== "project" && level !== "workspace") throw new Error("rule_add: level is project or workspace. The person's own taste is theirs: add it to the project, and they move it up if it should hold everywhere")
+  if (level !== "project" && level !== "workspace") throw new Error(say("tool.feed.refused.rule.level"))
   const why = typeof input.why === "string" ? input.why.trim() : ""
-  if (!why) throw new Error("rule_add: why is one line on what the person said or did that makes it a rule")
+  if (!why) throw new Error(say("tool.feed.refused.rule.why"))
   const raw = input.check && typeof input.check === "object" ? `${(input.check as { form?: unknown }).form} ${(input.check as { value?: unknown }).value}` : input.check
   const check = raw === undefined || raw === null || raw === "" ? undefined : validCheck(raw)
-  if (raw !== undefined && raw !== null && raw !== "" && !check) throw new Error(`rule_add: raea can't measure ${JSON.stringify(raw)}; a check is one of ${Object.keys(FORMS).join(", ")} with a number, or leave it out`)
+  if (raw !== undefined && raw !== null && raw !== "" && !check) throw new Error(say("tool.feed.refused.rule.check", { check: JSON.stringify(raw), forms: Object.keys(FORMS).join(", ") }))
   const { ws, dir } = await d.folders(ctx)
   const home = level === "project" ? dir : ws
-  if (!home) throw new Error(level === "project" ? osWords("rule_add: this session has no project folder on this Mac; use level workspace") : osWords("rule_add: this session's workspace isn't on this Mac"))
+  if (!home) throw new Error(level === "project" ? osWords(say("tool.feed.refused.rule.no_project_folder")) : osWords(say("tool.feed.refused.rule.no_workspace_folder")))
   const run = typeof input.run === "string" && input.run.trim() ? input.run.trim() : undefined
-  if (run && (path.isAbsolute(run) || run.split(/[\\/]/).includes("..") || !existsSync(path.join(home, run)))) throw new Error(`rule_add: run is a script inside the ${level}'s folder, by its path there (${run} isn't one)`)
+  if (run && (path.isAbsolute(run) || run.split(/[\\/]/).includes("..") || !existsSync(path.join(home, run)))) throw new Error(say("tool.feed.refused.rule.run", { level, run }))
   const section = typeof input.section === "string" && input.section.trim() ? input.section.trim() : "Always"
   const when = typeof input.when === "string" && input.when.trim() ? input.when.trim() : undefined
   const [place] = (await applying(ws, dir, ctx.workspace, ctx.project)).filter((p) => p.level === level)
-  if (!place) throw new Error(osWords(`rule_add: this session's ${level} isn't in a workspace on this Mac; use level workspace`))
+  if (!place) throw new Error(osWords(say("tool.feed.refused.rule.no_place", { level })))
   await change(
     place,
     (spec, about) => {
-      if (spec.sections.some((s) => s.rules.some((r) => r.text === text))) throw new Error(`rule_add: “${text}” is already one of the ${level}'s rules`)
+      if (spec.sections.some((s) => s.rules.some((r) => r.text === text))) throw new Error(say("tool.feed.refused.rule.have", { text, level }))
       return { spec: putRule(spec, section, { text, check: checkOf(check) }), about: { ...about, [text]: { by: ctx.agent, why, added: today(), ...(when ? { when } : {}), ...(run ? { run } : {}) } } }
     },
     `rule by ${ctx.agent}: ${text}`,
     d.reader,
   )
-  return { added: { level, place: place.place, file: place.file, section, text, ...(when ? { when } : {}), ...(check ? { check } : {}), ...(run ? { run } : {}) }, note: "It holds from now. It waits for the person in the rules file, where they keep it, change it or drop it." }
+  return { added: { level, place: place.place, file: place.file, section, text, ...(when ? { when } : {}), ...(check ? { check } : {}), ...(run ? { run } : {}) }, note: say("tool.feed.rule_add.added") }
 }

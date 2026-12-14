@@ -1,6 +1,7 @@
 import { cleanLabels } from "../model/labels.ts"
 import type { Item } from "../model/types.ts"
 import { isScript, scriptSummary, type Script } from "../script/script.ts"
+import { say } from "../../../../zoo/prompts.ts"
 
 // An item from an agent's feed_post (or feed_propose), as the feed stamps it: the host has already put the file where
 // the page serves it (media, under public/media) and measured its duration. The author is the connection, never the
@@ -98,12 +99,12 @@ export function postedItem(p: Posted, project: string, connection: string, when 
     }
     case "read": {
       const file = p.file ? { file: p.file } : {}
-      // a script: raea's one Script (NAME.script.ts), shown as a screenplay or an A/V table
+      // a script: raea's one Script (NAME.script.ts), shown as a screenplay or as an A/V table
       if (p.script !== undefined) {
-        if (!isScript(p.script)) throw new Error("a script is a NAME.script.ts whose default export is script({ title, scenes: [{ heading, beats: [{ onScreen, … }] }] }) from \"raea/brief\"")
+        if (!isScript(p.script)) throw new Error(say("tool.feed.refused.post.script_shape"))
         return { ...base, type: "read", doc: "", summary: scriptSummary(p.script), script: p.script, ...file, media: [], component: { template: "read" } }
       }
-      if (typeof p.text !== "string" || !p.text.trim()) throw new Error("read is posted with its file: a NAME.script.ts (a script), or a .md (prose): feed_post { type: \"read\", file: \"/abs/path/spot.script.ts\" }")
+      if (typeof p.text !== "string" || !p.text.trim()) throw new Error(say("tool.feed.refused.post.read_needs_file"))
       const summary = p.text.replace(/^#.*$/gm, "").replace(/\s+/g, " ").trim().slice(0, 280)
       return { ...base, type: "read", doc: "", summary, text: p.text, ...file, media: [], component: { template: "read" } }
     }
@@ -111,7 +112,7 @@ export function postedItem(p: Posted, project: string, connection: string, when 
       return { ...base, type: "play", game: p.title, controls: p.controls ?? [], source: p.source, ...(p.page ? { page: p.page } : {}), media: [], component: { template: "play" } }
     case "scene": {
       const entries = (Array.isArray(p.entries) ? p.entries : []).filter((e) => e && typeof e.file === "string" && e.file)
-      if (!entries.length) throw new Error("a scene is posted with its file: a 3D composition's or component's .tsx, or a model (feed_post { type: \"scene\", file: \"/abs/path/kitchen.tsx\" }); files adds more, as a board")
+      if (!entries.length) throw new Error(say("tool.feed.refused.post.scene_needs_file"))
       return {
         ...base,
         type: "scene",
@@ -121,13 +122,13 @@ export function postedItem(p: Posted, project: string, connection: string, when 
       }
     }
     case "artifact": {
-      if (!p.source || !/\.tsx$/.test(p.source)) throw new Error("an artifact is posted with its .tsx file: feed_post { type: \"artifact\", file: \"/abs/path/picker.tsx\" }")
+      if (!p.source || !/\.tsx$/.test(p.source)) throw new Error(say("tool.feed.refused.post.artifact_needs_file"))
       return { ...base, type: "artifact", source: p.source, ask: typeof p.ask === "string" && p.ask.trim() ? p.ask.trim().slice(0, 300) : p.title, media: [], component: { template: "artifact" } }
     }
     case "plugin": {
-      if (!p.pluginName || !p.view) throw new Error("a plugin item names its plugin and view: feed_post { type: \"plugin\", plugin: \"@you/raea-moodboard#moodboard\", file: \"/abs/board.json\" }")
+      if (!p.pluginName || !p.view) throw new Error(say("tool.feed.refused.post.plugin_named"))
       return { ...base, type: "plugin", plugin: p.pluginName, view: p.view, data: p.data, media: [], component: { template: "plugin" } }
     }
   }
-  throw new Error(`feed_post can't post a ${p.type} item: watch, look, listen, play, scene, read, artifact or plugin`)
+  throw new Error(say("tool.feed.refused.post.type", { type: String(p.type), types: say("tool.feed.feed_post.type") }))
 }

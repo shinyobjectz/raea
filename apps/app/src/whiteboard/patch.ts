@@ -15,7 +15,7 @@ export interface BoardPatch {
   notes?: (Partial<Note> & { id: string; section?: string })[]
   /** links added, or relabelled by from and to */
   links?: Link[]
-  /** sections, notes, links ("FROM->TO") or any element on the board, by id */
+  /** by id: sections, notes, links ("FROM->TO") or anything else on the board */
   remove?: string[]
 }
 
@@ -93,7 +93,7 @@ export function planWrite(laid: El[], file: El[], remove: string[] = []): El[] {
   return out
 }
 
-/** The board as an agent reads it: each live element by id, with its text, the frame it's in, what an arrow joins,
+/** The board as an agent reads it: each live element by id, with its text, its frame, what an arrow joins,
  *  and whether the plan laid it out or a person drew it. A label is read as its container's text. */
 export function summarize(elements: El[]) {
   const live = elements.filter((e) => !e.isDeleted)

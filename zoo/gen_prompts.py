@@ -31,9 +31,9 @@ VAR = re.compile(r"\{\{([a-z_][a-z0-9_]*)\}\}")
 PART = re.compile(r'\{\{>\s*([a-z0-9_.]+)((?:\s+[a-z_][a-z0-9_]*="[^"]*")*)\s*\}\}')
 ARG = re.compile(r'([a-z_][a-z0-9_]*)="([^"]*)"')
 NAME = re.compile(r"[a-z][a-z0-9_]*")
-RUST_WORDS = {"as", "async", "await", "box", "break", "const", "continue", "crate", "dyn", "else", "enum", "extern", "fn", "for",
-              "if", "impl", "in", "let", "loop", "match", "mod", "move", "mut", "pub", "ref", "return", "static", "struct",
-              "super", "trait", "type", "unsafe", "use", "where", "while", "yield"}
+RUST_WORDS = {"abstract", "as", "async", "await", "become", "box", "break", "const", "continue", "crate", "do", "dyn", "else", "enum", "extern",
+              "final", "fn", "for", "gen", "if", "impl", "in", "let", "loop", "macro", "match", "mod", "move", "mut", "override", "priv", "pub",
+              "ref", "return", "static", "struct", "super", "trait", "try", "type", "typeof", "unsafe", "unsized", "use", "virtual", "where", "while", "yield"}  # keywords and reserved words: r#name
 SHINGLE = 9
 
 

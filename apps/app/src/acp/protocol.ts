@@ -1,6 +1,7 @@
 // The slice of the Agent Client Protocol (agentclientprotocol.com) the feed speaks as the client. An agent is a process
 // the feed launches and talks JSON-RPC to over stdio: the feed sends session/new and session/prompt; the agent streams
 // session/update notifications back. These are those updates, spelled as the protocol spells them.
+import { type Prompt, say } from "../../../../zoo/prompts.ts"
 
 /** Text, or a resource embedded whole (how the client hands an agent context it should read, such as `raea context`). */
 export type ContentBlock = { type: "text"; text: string; _meta?: { raea?: { note?: StructuredNote; /** the feed message (a MessageItem's id) this prompt carries */ message?: string; /** steered into a turn already running */ steered?: boolean } } } | { type: "resource"; resource: { uri: string; text: string; mimeType?: string } }
@@ -76,31 +77,39 @@ export interface AgentCommand {
 /** The feed's own tools, offered to every agent it launches (as an MCP server passed in session/new: host/acp/feed-mcp.ts).
  *  An agent posts and proposes items, authors feeds and reads the brief through these; it never writes the feed's state
  *  any other way. Each has its MCP input schema, and its access (raea docs/agent-surfaces.md): PAGE when the feed's page
- *  answers it, then PERSON when a click finishes it. tools/skills.sh gen writes the skill's feed reference from these. */
-const str = (description: string) => ({ type: "string", description }) as const
+ *  answers it, then PERSON when a click finishes it. Every description, a tool's and each input's, is a key of
+ *  zoo/prompts/tool.feed.md (a Prompt: a literal here doesn't compile); tools/skills.sh gen writes the skill's feed
+ *  reference from these. */
+type Schema = { readonly type?: string; readonly description?: Prompt; readonly enum?: readonly string[]; readonly properties?: { readonly [name: string]: Schema }; readonly items?: Schema; readonly required?: readonly string[] }
+interface FeedToolRecord {
+  readonly access: string
+  readonly description: Prompt
+  readonly inputSchema: Schema
+}
+const str = (description: Prompt) => ({ type: "string", description }) as const
 const TYPES = { type: "string", enum: ["watch", "look", "listen", "play", "scene", "read", "artifact"] } as const
 /** feed_post's: a plugin item too, drawn by a plugin the person installed */
 const POST_TYPES = { type: "string", enum: [...TYPES.enum, "plugin"] } as const
 const NOTE = {
   type: "object",
   properties: {
-    id: str("a short id, unique on the board, to change it by later"),
-    text: str("what the card says"),
+    id: str(say("tool.feed.board.note.id")),
+    text: str(say("tool.feed.board.note.text")),
     hue: { type: "string", enum: ["yellow", "blue", "green", "pink", "violet", "gray"] },
-    item: str("a feed item's id: its poster on the card, linked to the item"),
-    image: str("an image's library path"),
+    item: str(say("tool.feed.board.note.item")),
+    image: str(say("tool.feed.board.note.image")),
   },
   required: ["id", "text"],
 } as const
 const SECTION = {
   type: "object",
-  properties: { id: str("a short id, unique on the board"), title: str("the frame's name"), kind: { type: "string", enum: ["notes", "flow", "refs"] }, notes: { type: "array", items: NOTE } },
+  properties: { id: str(say("tool.feed.board.section.id")), title: str(say("tool.feed.board.section.title")), kind: { type: "string", enum: ["notes", "flow", "refs"] }, notes: { type: "array", items: NOTE } },
   required: ["id", "title", "notes"],
 } as const
-const LINK = { type: "object", properties: { from: str("a note's id"), to: str("a note's id"), label: str("words on the arrow") }, required: ["from", "to"] } as const
-const PLAN = { type: "object", properties: { title: str("the board's title"), sections: { type: "array", items: SECTION }, links: { type: "array", items: LINK } }, required: ["title", "sections"] } as const
-// the computer the host runs on, by its navigator as src/lib/machine.ts reads it: this file imports nothing (raea's
-// tools/skills.sh evaluates it alone to write the skill's feed.md)
+const LINK = { type: "object", properties: { from: str(say("tool.feed.board.link.from")), to: str(say("tool.feed.board.link.to")), label: str(say("tool.feed.board.link.label")) }, required: ["from", "to"] } as const
+const PLAN = { type: "object", properties: { title: str(say("tool.feed.board.title")), sections: { type: "array", items: SECTION }, links: { type: "array", items: LINK } }, required: ["title", "sections"] } as const
+// the computer the host runs on, by its navigator as src/lib/machine.ts reads it: this file imports only the registry
+// (raea's tools/skills.sh evaluates it to write the skill's feed.md)
 const PLATFORM = (globalThis as { navigator?: { platform?: string } }).navigator?.platform ?? ""
 const THIS = /^Win/.test(PLATFORM) ? "this PC" : /Linux/.test(PLATFORM) ? "this computer" : "this Mac"
 const THE = /^Win/.test(PLATFORM) ? "the PC" : /Linux/.test(PLATFORM) ? "the computer" : "the Mac"
@@ -108,42 +117,40 @@ const THE = /^Win/.test(PLATFORM) ? "the PC" : /Linux/.test(PLATFORM) ? "the com
 export const FEED_TOOLS = {
   feed_post: {
     access: "PAGE",
-    description:
-      "Post an item to the project's feed: a render to watch (.mp4), a still to look at (.png/.jpg) or a storyboard of stills (look with files, in order), audio to listen to (.wav/.mp3/.m4a), a game to play (its .tsx), a 3D scene to look around in (scene: a 3D composition's or component's .tsx, or a model; with files, a board of them: a storyboard's shots, a grid of props or characters. The person moves through each one live, pins comments to points in its space, and moves, draws and re-times parts in its code), a script to read (read: its NAME.script.ts, raea's Script, which the feed shows as a screenplay and as an A/V table; or a .md for prose), or an artifact (a React .tsx of your own that the person uses in the feed: a picker, a form, a tool. Its default export is the component; it imports react, @raea/app (its item, its result back to you, comments) and its own files, nothing else; Tailwind classes use the feed's tokens; saving the file updates it in place), or an item a plugin the person installed draws (type plugin, its JSON as the file). The person sees it in the feed and leaves notes on it; a new version of an item names the one it replaces.",
+    description: say("tool.feed.feed_post"),
     inputSchema: {
       type: "object",
       properties: {
-        type: { ...POST_TYPES, description: "watch, look, listen, play, scene, read, artifact or plugin" },
-        files: { type: "array", items: { type: "string" }, description: "look: a storyboard's frames after the first (file), absolute paths, in order; the person sees them side by side. scene: the other scenes, props or characters after the first, in order" },
-        names: { type: "array", items: { type: "string" }, description: "scene: what each entry is called on the board, in the files' order (file first); left out, each takes its file's name" },
-        plugin: str("plugin: the installed plugin and its item view, as \"@you/raea-moodboard#moodboard\"; the file is the JSON that view reads"),
-        ask: str("artifact: one line on what you want from the person, shown on its card"),
-        title: str("what the person sees on the card"),
-        file: str("absolute path of the file to post"),
-        replaces: str("the id of the item this is a new version of"),
-        changed: str("with replaces: one short line on what this version changed (\"title bigger, cut the second shot\"); the card shows it beside the new picture"),
-        answers: { type: "array", items: { type: "string" }, description: "with replaces: the ids of the person's comments on that item this version settles; each shows done, linked to this version" },
-        export: { type: "boolean", description: "true when this is a deliverable (an export for the client or a platform): it shows under Exports in the project's Table" },
-        final: { type: "boolean", description: "true when this version is ready to share with reviewers, as you'd send it: it's tagged final and offered first when the person makes a review link. Say so only when it is, after the person's notes on it are settled" },
-        tags: { type: "array", items: { type: "string" }, description: "tags; key:value tags (platform:tiktok, aspect:9x16, cut:15s, market:uk) become the Table's columns, so use the same keys across a project's exports" },
-        uses: { type: "array", description: "the library files it was made from (footage, stills, music)", items: { type: "object", properties: { library: str("the library's id"), path: str("the file's path in the library") }, required: ["library", "path"] } },
-        controls: { type: "array", description: "play: the game's controls", items: { type: "object", properties: { keys: { type: "string" }, does: { type: "string" } }, required: ["keys", "does"] } },
+        type: { ...POST_TYPES, description: say("tool.feed.feed_post.type") },
+        files: { type: "array", items: { type: "string" }, description: say("tool.feed.feed_post.files") },
+        names: { type: "array", items: { type: "string" }, description: say("tool.feed.feed_post.names") },
+        plugin: str(say("tool.feed.feed_post.plugin")),
+        ask: str(say("tool.feed.feed_post.ask")),
+        title: str(say("tool.feed.feed_post.title")),
+        file: str(say("tool.feed.feed_post.file")),
+        replaces: str(say("tool.feed.feed_post.replaces")),
+        changed: str(say("tool.feed.feed_post.changed")),
+        answers: { type: "array", items: { type: "string" }, description: say("tool.feed.feed_post.answers") },
+        export: { type: "boolean", description: say("tool.feed.feed_post.export") },
+        final: { type: "boolean", description: say("tool.feed.feed_post.final") },
+        tags: { type: "array", items: { type: "string" }, description: say("tool.feed.feed_post.tags") },
+        uses: { type: "array", description: say("tool.feed.feed_post.uses"), items: { type: "object", properties: { library: str(say("tool.feed.feed_post.uses.library")), path: str(say("tool.feed.feed_post.uses.path")) }, required: ["library", "path"] } },
+        controls: { type: "array", description: say("tool.feed.feed_post.controls"), items: { type: "object", properties: { keys: { type: "string" }, does: { type: "string" } }, required: ["keys", "does"] } },
         labels: {
           type: "array",
-          description:
-            "what each part of it is, shown as tags beside the picture that point at their place on hover: when one still holds several things (a contact sheet, a side by side, before and after, a grid of props), label each instead of naming them by position in the title. A few words each, a detail paragraph only when a tag isn't enough. Places are fractions of the picture, 0-1 from its top left",
+          description: say("tool.feed.feed_post.labels"),
           items: {
             type: "object",
             properties: {
-              text: str("the tag, a few words (up to 60 characters)"),
-              detail: str("a paragraph more, opened from the tag"),
-              box: { type: "array", items: { type: "number" }, description: "x0, y0, x1, y1: the part of the picture it names" },
-              point: { type: "array", items: { type: "number" }, description: "x, y: a point it names" },
-              frame: { type: "number", description: "look with files: which still, from 0" },
-              t: { type: "number", description: "watch: the moment it's about, seconds (with to, the span)" },
-              to: { type: "number", description: "watch: the span's end, seconds" },
-              part: str("scene: the part it names, by its source key or name"),
-              space: { type: "array", items: { type: "number" }, description: "scene: a point in the scene's space, x, y, z metres" },
+              text: str(say("tool.feed.feed_post.labels.text")),
+              detail: str(say("tool.feed.feed_post.labels.detail")),
+              box: { type: "array", items: { type: "number" }, description: say("tool.feed.feed_post.labels.box") },
+              point: { type: "array", items: { type: "number" }, description: say("tool.feed.feed_post.labels.point") },
+              frame: { type: "number", description: say("tool.feed.feed_post.labels.frame") },
+              t: { type: "number", description: say("tool.feed.feed_post.labels.t") },
+              to: { type: "number", description: say("tool.feed.feed_post.labels.to") },
+              part: str(say("tool.feed.feed_post.labels.part")),
+              space: { type: "array", items: { type: "number" }, description: say("tool.feed.feed_post.labels.space") },
             },
             required: ["text"],
           },
@@ -154,70 +161,67 @@ export const FEED_TOOLS = {
   },
   feed_propose: {
     access: "PAGE, then PERSON (accept)",
-    description: "Propose a planned item for the person to accept: what you would make next, before making it.",
-    inputSchema: { type: "object", properties: { type: TYPES, title: str("the item you would make"), why: str("one line on why") }, required: ["type", "title"] },
+    description: say("tool.feed.feed_propose"),
+    inputSchema: { type: "object", properties: { type: TYPES, title: str(say("tool.feed.feed_propose.title")), why: str(say("tool.feed.feed_propose.why")) }, required: ["type", "title"] },
   },
   comment_task: {
     access: "PAGE",
-    description:
-      "Mark the person's comments on an item as you work them: each edit comment they send is a task they watch in the feed. Call it with state \"working\" as you start one (sub: a subagent's name when several of you split them), and \"done\" with a one-line note when it's settled without a new version or can't be; a version that settles comments says so with feed_post's answers instead. The note that sends them lists their ids.",
+    description: say("tool.feed.comment_task"),
     inputSchema: {
       type: "object",
       properties: {
-        item: str("the item the comments are on"),
-        comments: { type: "array", items: { type: "string" }, description: "the comments' ids" },
-        state: { type: "string", enum: ["working", "done"], description: "working: you've started them; done: they're settled" },
-        sub: str("the subagent working them, when several split the comments"),
-        note: str("done: one line on what changed, or why it can't be done"),
+        item: str(say("tool.feed.comment_task.item")),
+        comments: { type: "array", items: { type: "string" }, description: say("tool.feed.comment_task.comments") },
+        state: { type: "string", enum: ["working", "done"], description: say("tool.feed.comment_task.state") },
+        sub: str(say("tool.feed.comment_task.sub")),
+        note: str(say("tool.feed.comment_task.note")),
       },
       required: ["item", "comments", "state"],
     },
   },
   item_tags: {
     access: "PAGE",
-    description: "Set the tags of an item already in the project's feed (feed_items lists them with their tags), to give the project's Table its structure: key:value tags (platform:tiktok, aspect:9x16) are its columns, the tag export makes the item a deliverable, and the tag final says this version is ready to share (it's offered first for a review link; put it on the newest version only, once it is). Replaces the item's own tags.",
-    inputSchema: { type: "object", properties: { item: str("the item's id"), tags: { type: "array", items: { type: "string" }, description: "its tags, whole" } }, required: ["item", "tags"] },
+    description: say("tool.feed.item_tags"),
+    inputSchema: { type: "object", properties: { item: str(say("tool.feed.item_tags.item")), tags: { type: "array", items: { type: "string" }, description: say("tool.feed.item_tags.tags") } }, required: ["item", "tags"] },
   },
   feed_brief: {
     access: "PAGE",
-    description: "Read the project's brief as it stands now, as brief.ts (`export default brief({...})` from \"raea/brief\"): what to make, for whom, the one thing to believe and its deliverables. Its tasks are the plan's: plan_read.",
+    description: say("tool.feed.feed_brief"),
     inputSchema: { type: "object", properties: {} },
   },
   // the project's plan (raea docs/plan.feature PL5; sdk/task src/tools.ts answers them): brief.ts's `plan`,
   // the one list of its work that the person's to-do list shows. Every task is named by its id
   plan_read: {
     access: "PAGE",
-    description:
-      "Read the project's plan, brief.ts's `plan`: its open tasks under their stage headings, each with its id, keyword (one of the plan's keywords), priority, tags, dates, progress, the feed item it stands on and who has it, and how many are closed. full: the whole plan as well. Read it before you plan or change a task; the ids are how the other plan tools name tasks.",
-    inputSchema: { type: "object", properties: { full: { type: "boolean", description: "the whole plan as well: closed tasks, notes, checkboxes" } } },
+    description: say("tool.feed.plan_read"),
+    inputSchema: { type: "object", properties: { full: { type: "boolean", description: say("tool.feed.plan_read.full") } } },
   },
   plan_add: {
     access: "PAGE",
-    description:
-      "Add tasks to the project's plan, in order: before work of more than one step, its steps; whatever you find left to do. Each goes under a stage heading (under: its words, made when there's none) or a task (under: its id, a subtask), or before or after a task; with none of them, at the end. A task is yours unless agents names others. Answers with the new ids and the open tasks.",
+    description: say("tool.feed.plan_add"),
     inputSchema: {
       type: "object",
       properties: {
         tasks: {
           type: "array",
-          description: "the tasks, in order, each { title, under?, before?, after?, state?, priority?, tags?, deadline?, scheduled?, item?, agents?, from?, checks?, note? }: under a stage heading's words or a task's id; deadline and scheduled as YYYY-MM-DD; agents by id (you when left out); checks its checkboxes",
+          description: say("tool.feed.plan_add.tasks"),
           items: {
             type: "object",
             properties: {
-              title: str("what's to be done, in a few words"),
-              under: str("a stage heading's words, or a task's id to make this its subtask"),
-              before: str("a task's id: just before it"),
-              after: str("a task's id: just after it"),
-              state: str("todo (the default), making or review"),
-              priority: str("A, B or C"),
-              tags: { type: "array", items: { type: "string" }, description: "tags (a dash becomes _)" },
-              deadline: str("the day it's due: YYYY-MM-DD"),
-              scheduled: str("the day to start it: YYYY-MM-DD"),
-              item: str("the feed item it stands on"),
-              agents: { type: "array", items: { type: "string" }, description: "who has it, by agent id; you when left out, nobody with []" },
-              from: str("what asked for it: a message id, or ITEM#COMMENT"),
-              checks: { type: "array", items: { type: "string" }, description: "checkboxes under it: its small steps" },
-              note: str("a line of text under it"),
+              title: str(say("tool.feed.plan_add.tasks.title")),
+              under: str(say("tool.feed.plan_add.tasks.under")),
+              before: str(say("tool.feed.plan_add.tasks.before")),
+              after: str(say("tool.feed.plan_add.tasks.after")),
+              state: str(say("tool.feed.plan_add.tasks.state")),
+              priority: str(say("tool.feed.plan_add.tasks.priority")),
+              tags: { type: "array", items: { type: "string" }, description: say("tool.feed.plan_add.tasks.tags") },
+              deadline: str(say("tool.feed.plan_add.tasks.deadline")),
+              scheduled: str(say("tool.feed.plan_add.tasks.scheduled")),
+              item: str(say("tool.feed.plan_add.tasks.item")),
+              agents: { type: "array", items: { type: "string" }, description: say("tool.feed.plan_add.tasks.agents") },
+              from: str(say("tool.feed.plan_add.tasks.from")),
+              checks: { type: "array", items: { type: "string" }, description: say("tool.feed.plan_add.tasks.checks") },
+              note: str(say("tool.feed.plan_add.tasks.note")),
             },
             required: ["title"],
           },
@@ -228,32 +232,31 @@ export const FEED_TOOLS = {
   },
   plan_update: {
     access: "PAGE",
-    description:
-      "Change tasks in the project's plan by id: set its keyword (one of the plan's keywords; where an open task stands is read from its item and the work on it, so it needn't be marked as you go), tick a checkbox (check: its place, 0 first) or add one, change its words, priority, tags, dates, item or who has it, add a note, move it, or remove it (a mistake only: drop work that no longer applies with plan_close). Answers with the open tasks.",
+    description: say("tool.feed.plan_update"),
     inputSchema: {
       type: "object",
       properties: {
         changes: {
           type: "array",
-          description: "the changes, in order, each { id, state?, title?, priority?, tags?, deadline?, scheduled?, item?, agents?, note?, check?, done?, add_check?, move?, remove? }: state todo, making, review, done or dropped; check a checkbox's place (0 first) to tick; move { before, after or under }",
+          description: say("tool.feed.plan_update.changes"),
           items: {
             type: "object",
             properties: {
-              id: str("the task's id, from plan_read"),
-              state: str("todo, making, review, done or dropped (or one of the plan's own keywords)"),
-              title: str("new words"),
-              priority: str("A, B or C; empty takes it off"),
-              tags: { type: "array", items: { type: "string" }, description: "its tags, whole" },
-              deadline: str("YYYY-MM-DD; empty takes it off"),
-              scheduled: str("YYYY-MM-DD; empty takes it off"),
-              item: str("the feed item it stands on"),
-              agents: { type: "array", items: { type: "string" }, description: "who has it, by agent id, whole" },
-              note: str("a line of text added under it"),
-              check: { type: "number", description: "a checkbox under it by its place (0 is the first): ticked, or as done says" },
-              done: { type: "boolean", description: "with check: ticked (true) or not (false)" },
-              add_check: str("a checkbox added under it"),
-              move: { type: "object", description: "where it goes, with its subtasks", properties: { before: str("a task's id"), after: str("a task's id"), under: str("a stage heading's words or a task's id") } },
-              remove: { type: "boolean", description: "take it and its subtasks out of the plan" },
+              id: str(say("tool.feed.plan_update.changes.id")),
+              state: str(say("tool.feed.plan_update.changes.state")),
+              title: str(say("tool.feed.plan_update.changes.title")),
+              priority: str(say("tool.feed.plan_update.changes.priority")),
+              tags: { type: "array", items: { type: "string" }, description: say("tool.feed.plan_update.changes.tags") },
+              deadline: str(say("tool.feed.plan_update.changes.deadline")),
+              scheduled: str(say("tool.feed.plan_update.changes.scheduled")),
+              item: str(say("tool.feed.plan_update.changes.item")),
+              agents: { type: "array", items: { type: "string" }, description: say("tool.feed.plan_update.changes.agents") },
+              note: str(say("tool.feed.plan_update.changes.note")),
+              check: { type: "number", description: say("tool.feed.plan_update.changes.check") },
+              done: { type: "boolean", description: say("tool.feed.plan_update.changes.done") },
+              add_check: str(say("tool.feed.plan_update.changes.add_check")),
+              move: { type: "object", description: say("tool.feed.plan_update.changes.move"), properties: { before: str(say("tool.feed.plan_update.changes.move.before")), after: str(say("tool.feed.plan_update.changes.move.after")), under: str(say("tool.feed.plan_update.changes.move.under")) } },
+              remove: { type: "boolean", description: say("tool.feed.plan_update.changes.remove") },
             },
             required: ["id"],
           },
@@ -264,86 +267,81 @@ export const FEED_TOOLS = {
   },
   plan_close: {
     access: "PAGE",
-    description:
-      "Close a task in the project's plan when its work is done: DONE with the time (CLOSED) and the feed item it made, or dropped when it no longer applies. Close each task you finish in the turn you finish it, with the item you posted. Done with checkboxes unticked or subtasks open is refused, naming them, unless all is true. Answers with the open tasks.",
+    description: say("tool.feed.plan_close"),
     inputSchema: {
       type: "object",
       properties: {
-        id: str("the task's id, from plan_read"),
-        state: str("done (the default) or dropped"),
-        item: str("the feed item that did it: feed_post's answer"),
-        note: str("one line on what was done, or why it was dropped"),
-        all: { type: "boolean", description: "every checkbox and subtask under it is done too: they are ticked and closed with it" },
+        id: str(say("tool.feed.plan_close.id")),
+        state: str(say("tool.feed.plan_close.state")),
+        item: str(say("tool.feed.plan_close.item")),
+        note: str(say("tool.feed.plan_close.note")),
+        all: { type: "boolean", description: say("tool.feed.plan_close.all") },
       },
       required: ["id"],
     },
   },
   workspace_read: {
     access: "PAGE (Chat only)",
-    description: "Read the workspace: its channels (id, name, logline), its agents, and its repo as raea keeps it (repo: its folder, layout, and each project's path, storage and id, from .raea/workspace). Workspace sessions (Chat) only.",
+    description: say("tool.feed.workspace_read"),
     inputSchema: { type: "object", properties: {} },
   },
   channel_create: {
     access: "PAGE",
-    description: "Make a channel (a client, a game, a show) from one sentence on what it is. Returns its id.",
-    inputSchema: { type: "object", properties: { about: str("one sentence on what the channel is") }, required: ["about"] },
+    description: say("tool.feed.channel_create"),
+    inputSchema: { type: "object", properties: { about: str(say("tool.feed.channel_create.about")) }, required: ["about"] },
   },
   editor_selection: {
     access: "PAGE",
-    description:
-      "What the person has open in the composition editor right now: the composition, its version file, the playhead (seconds), the part they picked in the frame (id, name, box as fractions of the frame, any unsaved move/scale), and how many unsaved changes there are. Read it when they say \"this\", \"here\" or \"the selected one\". With a timeline open under a film, a scene or a sound, it also gives `timeline`: the item, fps, the playhead and length in frames, each track and its clips by id (start and length in frames, their speed and keyed properties), the picked clips, and how many edits stand unsent.",
+    description: say("tool.feed.editor_selection"),
     inputSchema: { type: "object", properties: {} },
   },
   editor_edit: {
     access: "PAGE",
-    description:
-      "Change the composition open in the editor, the way the person does, in the version they're editing: it shows on their picture and their undo takes it back, and it's saved with their changes. Move, scale or fade a part on the picture (`part`: an id from editor_selection's parts; dx/dy in pixels, scale/opacity as multipliers), or move, trim, split or delete a <Sequence> on the timeline (`clip`: an i from editor_selection's clips; from/to/split in seconds, delete: true). Or, on the open timeline, make any of its edits as one step with `ops`: a list of raea/editor operations on the clip ids and frames editor_selection's `timeline` gives (`{ op: \"split\", at: 90, ids: [\"seq-2\"] }`, `{ op: \"move\", ids, by }`, `{ op: \"trim\", id, edge: \"start\"|\"end\", to }`, `{ op: \"remove\", ids }`, `{ op: \"set\", id, set: { speed, volume, props } }`, `{ op: \"key\", id, prop, at, value, ease }`, `{ op: \"transition\", ... }`); they land in the person's undo history, the clips they touch light up, and Send carries them with the person's. One change a call (one `ops` list is one change). Read editor_selection first.",
+    description: say("tool.feed.editor_edit"),
     inputSchema: {
       type: "object",
       properties: {
-        part: str("a part id from editor_selection's parts"),
-        dx: { type: "number", description: "pixels right" },
-        dy: { type: "number", description: "pixels down" },
-        scale: { type: "number", description: "times its size now (1.2 = 20% bigger)" },
-        opacity: { type: "number", description: "times its opacity now" },
-        clip: { type: "number", description: "a clip's i from editor_selection's clips" },
-        from: { type: "number", description: "the clip's new start, seconds" },
-        to: { type: "number", description: "the clip's new end, seconds" },
-        split: { type: "number", description: "split the clip here, seconds" },
-        delete: { type: "boolean", description: "delete the clip" },
-        ops: { type: "array", items: { type: "object" }, description: "raea/editor operations on the open timeline's clip ids (editor_selection's timeline), made as one step" },
+        part: str(say("tool.feed.editor_edit.part")),
+        dx: { type: "number", description: say("tool.feed.editor_edit.dx") },
+        dy: { type: "number", description: say("tool.feed.editor_edit.dy") },
+        scale: { type: "number", description: say("tool.feed.editor_edit.scale") },
+        opacity: { type: "number", description: say("tool.feed.editor_edit.opacity") },
+        clip: { type: "number", description: say("tool.feed.editor_edit.clip") },
+        from: { type: "number", description: say("tool.feed.editor_edit.from") },
+        to: { type: "number", description: say("tool.feed.editor_edit.to") },
+        split: { type: "number", description: say("tool.feed.editor_edit.split") },
+        delete: { type: "boolean", description: say("tool.feed.editor_edit.delete") },
+        ops: { type: "array", items: { type: "object" }, description: say("tool.feed.editor_edit.ops") },
       },
     },
   },
   feed_items: {
     access: "PAGE",
-    description: "List the project's items, newest first: id, type, title, status, what each replaces, and the notes people left on it.",
+    description: say("tool.feed.feed_items"),
     inputSchema: { type: "object", properties: {} },
   },
   whiteboard_read: {
     access: "PAGE",
-    description:
-      "Read a whiteboard item: its plan (what you or another agent wrote) and every element on the board by id, with its text, the frame it's in, what an arrow joins, and by: plan or person (what people drew by hand).",
-    inputSchema: { type: "object", properties: { board: str("the whiteboard item's id") }, required: ["board"] },
+    description: say("tool.feed.whiteboard_read"),
+    inputSchema: { type: "object", properties: { board: str(say("tool.feed.whiteboard_read.board")) }, required: ["board"] },
   },
   whiteboard_write: {
     access: "PAGE",
-    description:
-      "For mapping, not for showing the plan: how ideas, options and references connect, a structure to rearrange. A plan the person should decide on is better shown as what it will be: previz (a rough raea render, feed_post watch), a storyboard (key frames as one look item with files), or a script (read: its NAME.script.ts, shown as a screenplay or an A/V table); use those first. Make a whiteboard (a plan, with no board) or change one (board plus a plan to replace its plan, or a patch). Say what is on it and how it's grouped; the feed lays it out, so never give positions. Sections become frames side by side: notes stacks cards, flow stacks them with arrows between, refs shows feed items' posters. People's own drawing on the board is kept.",
+    description: say("tool.feed.whiteboard_write"),
     inputSchema: {
       type: "object",
       properties: {
-        board: str("the whiteboard to change; leave out to make a new one"),
-        plan: { ...PLAN, description: "the whole board" },
+        board: str(say("tool.feed.whiteboard_write.board")),
+        plan: { ...PLAN, description: say("tool.feed.whiteboard_write.plan") },
         patch: {
           type: "object",
-          description: "changes by id to the board's plan",
+          description: say("tool.feed.whiteboard_write.patch"),
           properties: {
-            title: str("a new title"),
-            sections: { type: "array", description: "sections added, or replaced whole by id", items: SECTION },
-            notes: { type: "array", description: "notes changed by id (fields given replace the note's), added (with section and text), or moved (a new section)", items: { ...NOTE, required: ["id"], properties: { ...NOTE.properties, section: str("the section's id") } } },
-            links: { type: "array", description: "links added, or relabelled", items: LINK },
-            remove: { type: "array", description: "ids of sections, notes, links (FROM->TO) or any element on the board", items: { type: "string" } },
+            title: str(say("tool.feed.whiteboard_write.patch.title")),
+            sections: { type: "array", description: say("tool.feed.whiteboard_write.patch.sections"), items: SECTION },
+            notes: { type: "array", description: say("tool.feed.whiteboard_write.patch.notes"), items: { ...NOTE, required: ["id"], properties: { ...NOTE.properties, section: str(say("tool.feed.whiteboard_write.patch.notes.section")) } } },
+            links: { type: "array", description: say("tool.feed.whiteboard_write.patch.links"), items: LINK },
+            remove: { type: "array", description: say("tool.feed.whiteboard_write.patch.remove"), items: { type: "string" } },
           },
         },
       },
@@ -353,40 +351,39 @@ export const FEED_TOOLS = {
   // share (Settings → Sharing); otherwise each answers that it isn't allowed, and says where the person turns it on
   share_link: {
     access: "PAGE, when the person allows agents to share",
-    description:
-      "Share an item for review: its file goes up to the person's raea storage (Pro or Team) and a link anyone can open is made, raea.io/r/<token>, where reviewers watch it and comment on the picture without an account. Hand the link on as you're asked. Sharing an item that already has a live link adds this file to it as the next version, on the same URL. Good for 30 days unless days says otherwise; downloads off unless download is true; an optional password.",
+    description: say("tool.feed.share_link"),
     inputSchema: {
       type: "object",
       properties: {
-        item: str("the feed item to share (feed_items lists them); its media is the file"),
-        title: str("what the reviewer sees as its name; the item's title when left out"),
-        days: { type: "number", description: "how long the link works, 1 to 365 (30 when left out)" },
-        download: { type: "boolean", description: "let reviewers download the file" },
-        password: str("a password reviewers must give"),
+        item: str(say("tool.feed.share_link.item")),
+        title: str(say("tool.feed.share_link.title")),
+        days: { type: "number", description: say("tool.feed.share_link.days") },
+        download: { type: "boolean", description: say("tool.feed.share_link.download") },
+        password: str(say("tool.feed.share_link.password")),
       },
       required: ["item"],
     },
   },
   share_links: {
     access: "PAGE, when the person allows agents to share",
-    description: "List the person's review links, newest first: each one's url, item, state (live, expired, stopped), views, comments from reviewers, approval and expiry. With item, that item's alone. With link, one link in full: its versions, every comment (guest is a reviewer's) and who viewed it.",
-    inputSchema: { type: "object", properties: { item: str("only this item's links"), link: str("one link's id, in full") } },
+    description: say("tool.feed.share_links"),
+    inputSchema: { type: "object", properties: { item: str(say("tool.feed.share_links.item")), link: str(say("tool.feed.share_links.link")) } },
   },
   share_change: {
     access: "PAGE, when the person allows agents to share",
-    description: "Change a live review link: its title, how many more days it works (from now), downloads on or off, its password (an empty string takes it off). Or stop it (stop: true): the link stops working for everyone at once. Or answer a reviewer's comment on it (reply, with parent: the comment's id), or mark one resolved.",
+    description: say("tool.feed.share_change"),
     inputSchema: {
       type: "object",
       properties: {
-        link: str("the link's id (share_links lists them)"),
-        title: str("its new title"),
-        days: { type: "number", description: "it works this many days from now, 1 to 365" },
-        download: { type: "boolean", description: "let reviewers download the file" },
-        password: str("a new password; empty to take it off"),
-        stop: { type: "boolean", description: "stop sharing: the link stops working" },
-        reply: str("an answer to show on the link's page"),
-        parent: str("the comment it answers"),
-        resolve: str("a comment's id to mark resolved"),
+        link: str(say("tool.feed.share_change.link")),
+        title: str(say("tool.feed.share_change.title")),
+        days: { type: "number", description: say("tool.feed.share_change.days") },
+        download: { type: "boolean", description: say("tool.feed.share_change.download") },
+        password: str(say("tool.feed.share_change.password")),
+        stop: { type: "boolean", description: say("tool.feed.share_change.stop") },
+        reply: str(say("tool.feed.share_change.reply")),
+        parent: str(say("tool.feed.share_change.parent")),
+        resolve: str(say("tool.feed.share_change.resolve")),
       },
       required: ["link"],
     },
@@ -394,16 +391,15 @@ export const FEED_TOOLS = {
   // a bug in raea itself, sent as `raea bug` sends it (host/bug.ts): answered by the host, page or no page
   bug_report: {
     access: "HOST",
-    description:
-      "Tell raea about a bug you found in raea itself: a raea command that fails or hangs, a wrong result, help or a guide that says one thing while raea does another. Not for a bug in your own composition. Words only: paths, emails and keys are taken out before it's sent, and the same bug again is counted on the first report. Then carry on with a workaround.",
+    description: say("tool.feed.bug_report"),
     inputSchema: {
       type: "object",
       properties: {
-        title: str("what's wrong, in a line"),
-        text: str("what you did, what you expected, what happened"),
-        command: str("the raea command that went wrong, when there was one"),
-        error: str("what it printed"),
-        dry_run: { type: "boolean", description: "show what would be sent, and send nothing" },
+        title: str(say("tool.feed.bug_report.title")),
+        text: str(say("tool.feed.bug_report.text")),
+        command: str(say("tool.feed.bug_report.command")),
+        error: str(say("tool.feed.bug_report.error")),
+        dry_run: { type: "boolean", description: say("tool.feed.bug_report.dry_run") },
       },
       required: ["title", "text"],
     },
@@ -412,39 +408,35 @@ export const FEED_TOOLS = {
   // computer, page or no page. An agent looks and lists; the person confirms anything that moves
   storage_status: {
     access: "HOST",
-    description:
-      `What raea keeps on ${THIS} and in its cloud: every byte by place (projects' files, Git LFS's second copies, the feed's renders, drafts, light copies, playback copies), the cloud's room on the person's plan, and this project's media files each with its state: synced (here and in raea's cloud), upload (committed, not sent yet), uncommitted (new or changed), cloud (only in raea's cloud: a pointer here, back when opened), local (${THIS} only: Free, or not saved to raea), unchecked (raea's cloud couldn't be asked). Read it before rendering big or when the person asks where space went.`,
-    inputSchema: { type: "object", properties: { max: { type: "number", description: "how many of the project's files to list, biggest first (50 when left out)" } } },
+    description: say("tool.feed.storage_status", { this_computer: THIS }),
+    inputSchema: { type: "object", properties: { max: { type: "number", description: say("tool.feed.storage_status.max") } } },
   },
   storage_plan: {
     access: "HOST",
-    description:
-      "A dry run of old and unused files: feed renders no item mentions (class render; unowned for ones posted before raea recorded who posted them, which a workspace outside raea's folder could still name), earlier versions (NAME-v1 beside a newer NAME-v2) in a project's out/ that nothing mentions, frame folders and half-written .part files a render left. Each with its path, size, class and why, how many files in which workspaces raea read for their names (written out, URL-encoded, or fitting a template like out/shot-${i}.mp4), and the list's id. Never listed: anything mentioned, final work (final, master, export, deliver, approved anywhere in its name), a file without an explicit -vN in out/ (shot-1, spot-30 are different files), the newest of a name's versions, anything opened or changed in the last week, a project's sources. Moves nothing.",
-    inputSchema: { type: "object", properties: { max: { type: "number", description: "how many candidates to list, biggest first (300 when left out)" } } },
+    description: say("tool.feed.storage_plan"),
+    inputSchema: { type: "object", properties: { max: { type: "number", description: say("tool.feed.storage_plan.max") } } },
   },
   storage_trash: {
     access: "HOST, then PERSON (they confirm in Settings › Storage)",
-    description:
-      "Ask the person to move files from a storage_plan list to the Trash. Moves nothing itself: the list shows in Settings › Storage › Old and unused, ticked, and the person moves it (each file checked again, then to the Trash, where Put Back returns it) or keeps it. Show the person the list in your reply first, and call this only with the paths they agreed to. Never rm or overwrite a render or a project's file yourself.",
+    description: say("tool.feed.storage_trash"),
     inputSchema: {
       type: "object",
       properties: {
-        plan: str("the list's id, from storage_plan"),
-        paths: { type: "array", items: { type: "string" }, description: "the paths from that list the person agreed to" },
-        why: str("one line the person sees with the list"),
+        plan: str(say("tool.feed.storage_trash.plan")),
+        paths: { type: "array", items: { type: "string" }, description: say("tool.feed.storage_trash.paths") },
+        why: str(say("tool.feed.storage_trash.why")),
       },
       required: ["plan", "paths"],
     },
   },
   footage_add: {
     access: "HOST",
-    description:
-      `Bring footage, sounds or stills into this project's assets/footage/ by their paths (files, or folders of them). Without go, a dry run: each clip, where it lands, and whether it's a clone (same APFS disk: takes no space) or a copy (another disk: its full size), refused if a copy would leave ${THE} under its reserve. With go: true, the clips are cloned in. For a drive or an archive that should stay where it is, ask the person to link it as a library instead (Library → New library).`,
+    description: say("tool.feed.footage_add", { the_computer: THE }),
     inputSchema: {
       type: "object",
       properties: {
-        files: { type: "array", items: { type: "string" }, description: "absolute paths of the clips or folders" },
-        go: { type: "boolean", description: "true: add them (after a dry run you've read); left out: the dry run only" },
+        files: { type: "array", items: { type: "string" }, description: say("tool.feed.footage_add.files") },
+        go: { type: "boolean", description: say("tool.feed.footage_add.go") },
       },
       required: ["files"],
     },
@@ -453,40 +445,38 @@ export const FEED_TOOLS = {
   // the project's own, as one tree; answered by the app's helper, page or no page
   rules_read: {
     access: "HOST",
-    description:
-      "Read every rule this project's work follows, nearest first: the project's own (its taste.ts), the workspace's house rules, then the person's taste (taste.ts for everything, then motion, games, sound and ui). Each rule has its words, its section, and when known: when it applies, what checks it (a check raea measures, a script in the project), and who wrote it (an agent's rule the person hasn't kept yet says waiting). Read it before you start, and again before you post: the person changes rules while you work.",
+    description: say("tool.feed.rules_read"),
     inputSchema: { type: "object", properties: {} },
   },
   rule_add: {
     access: "HOST",
-    description:
-      "Add a standing rule to the project's rules (or the workspace's house rules, level workspace), when the person states a preference that should hold for all of this work from now (\"make this a rule\", \"always…\", \"never again…\", \"note that for later\"), not a fix for one item. One plain sentence that holds for future work, with when it applies. It holds at once, written to the project's taste.ts and committed; it waits for the person in that file, where they keep, change or drop it, or move it into their own taste. Never for the person's own taste: they move a rule up themselves. check only when raea can measure the rule; run for a script in the project that exits 0 while the rule holds.",
+    description: say("tool.feed.rule_add"),
     inputSchema: {
       type: "object",
       properties: {
-        text: str("the rule, one plain sentence in the person's terms (\"Words never cover the action.\")"),
-        when: str("when it applies, the \"if this\" (\"a line is on screen in a 9:16 ad\"); left out, always"),
-        why: str("one line: what the person said or did that makes it a rule"),
-        section: str("its section: a topic (Sound, Captions, Camera) or Always or Never; Always when left out"),
-        check: str("a check raea measures, as FORM VALUE: text-hold S, text-above P%, text-below P%, text-margin N, loudness L, still-max S"),
-        run: str("a script in the project's (or workspace's) folder, by its path there, that takes the file and exits 0 while the rule holds"),
-        level: { type: "string", enum: ["project", "workspace"], description: "project (the default) or workspace" },
+        text: str(say("tool.feed.rule_add.text")),
+        when: str(say("tool.feed.rule_add.when")),
+        why: str(say("tool.feed.rule_add.why")),
+        section: str(say("tool.feed.rule_add.section")),
+        check: str(say("tool.feed.rule_add.check")),
+        run: str(say("tool.feed.rule_add.run")),
+        level: { type: "string", enum: ["project", "workspace"], description: say("tool.feed.rule_add.level") },
       },
       required: ["text", "why"],
     },
   },
   project_collaborators: {
     access: "PAGE, when the person allows agents to share",
-    description: "The people invited into this project (Team): list them, invite someone who has a raea account by their GitHub username or email (they reach the project's media once they accept, and the person's GitHub adds them to its repo), or remove someone.",
+    description: say("tool.feed.project_collaborators"),
     inputSchema: {
       type: "object",
       properties: {
-        invite: str("a GitHub username or email to invite"),
-        remove: str("a collaborator's user id to remove (the list gives it)"),
+        invite: str(say("tool.feed.project_collaborators.invite")),
+        remove: str(say("tool.feed.project_collaborators.remove")),
       },
     },
   },
-} as const
+} as const satisfies Record<string, FeedToolRecord>
 export type FeedTool = keyof typeof FEED_TOOLS
 
 /** Agents offered when one is added, by their id in the ACP registry (agentclientprotocol.com/registry); the feed's

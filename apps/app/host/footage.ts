@@ -81,7 +81,7 @@ async function expand(p: string): Promise<{ files: string[]; skipped: { from: st
   return { files, skipped: [] }
 }
 
-/** The dry run: each clip, where it lands, and whether it's a clone or a copy. */
+/** The dry run: where each clip lands, and whether it's a clone or a copy. */
 export async function planFootage(dir: string, given: string[], o: { disk?: (d: string) => { bavail: number | bigint; bsize: number | bigint; blocks: number | bigint }; devOf?: (p: string) => number } = {}): Promise<FootagePlan> {
   const disk = o.disk ?? ((d: string) => statfsSync(d))
   const devOf = o.devOf ?? ((p: string) => statSync(p).dev)

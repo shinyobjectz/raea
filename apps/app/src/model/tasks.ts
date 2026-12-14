@@ -57,7 +57,7 @@ export function taskLines(item: Pick<Item, "id" | "type" | "comments">, ids: str
   return [
     ...lines,
     planNotesLine(item.id, false),
-    `As you start a note's work, call comment_task with item ${item.id}, its id in comments and state "working" (sub: a subagent's name when several of you split them). Post the next version with feed_post answers: [the ids it settles], or call comment_task with state "done" and a one-line note when a note is settled another way or can't be.`,
+    `As you start a note's work, call comment_task with item ${item.id}, its id in comments and state "working" (sub: the subagent's name, when you split them among subagents). Post the next version with feed_post answers: [the ids it settles], or call comment_task with state "done" and a one-line note when a note is settled another way or can't be.`,
   ].join("\n")
 }
 

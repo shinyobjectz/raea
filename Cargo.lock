@@ -13333,6 +13333,7 @@ dependencies = [
  "raea-core-ease",
  "raea-io-home",
  "raea-runtime-light",
+ "raea-zoo-prompts",
  "serde_json",
  "sha2 0.10.9",
 ]
@@ -13569,6 +13570,7 @@ dependencies = [
  "gltf",
  "image-webp",
  "png",
+ "raea-zoo-prompts",
  "ruzstd",
  "serde",
  "serde_json",
@@ -13626,6 +13628,7 @@ dependencies = [
  "raea-core-shape",
  "raea-io-home",
  "raea-zoo",
+ "raea-zoo-prompts",
  "serde_json",
  "sha2 0.10.9",
 ]
@@ -13812,6 +13815,7 @@ dependencies = [
  "raea-core-args",
  "raea-io-media",
  "raea-sys-vision",
+ "raea-zoo-prompts",
  "serde_json",
 ]
 
@@ -14021,6 +14025,7 @@ dependencies = [
  "raea-io-trace",
  "raea-runtime-media",
  "raea-sys-measure",
+ "raea-zoo-prompts",
  "serde_json",
 ]
 
@@ -15007,6 +15012,7 @@ dependencies = [
  "raea-core-args",
  "raea-core-scene",
  "raea-sys-faults",
+ "raea-zoo-prompts",
  "serde_json",
 ]
 

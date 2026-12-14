@@ -19,7 +19,7 @@ pub fn guide(name: Option<&str>) -> R<String> {
     let (modes, verbs, names, bevy) = (listed("craft/modes"), listed("craft/verbs"), listed("motion"), listed("3d"));
     let story: Vec<String> = listed("craft/story").iter().map(|n| format!("story/{n}")).collect();
     if names.is_empty() {
-        return Err(format!("no craft guides at {}: reinstall raea (curl -fsSL https://raea.io/install | sh)", craft.display()));
+        return Err(raea_zoo_prompts::err::cli::missing("craft guides", &craft.display().to_string(), &raea_zoo_prompts::err::cli::reinstall()).into());
     }
     let bevy: Vec<String> = bevy.iter().map(|n| format!("bevy/{n}")).collect();
     let Some(n) = name.map(|n| n.trim_end_matches(".md")) else {
@@ -35,7 +35,7 @@ pub fn guide(name: Option<&str>) -> R<String> {
     if n.ends_with(".ts") || n.ends_with(".tsx") {
         let p = raea_io_home::home().join("sdk/check/examples").join(n);
         if n.split('/').any(|p| matches!(p, "" | "." | "..")) || !p.is_file() {
-            return Err(format!("no worked file named {n:?} in {}: checks/NAME.ts, or match-cuts/chain.ts, plan.ts, thirds.ts and board.tsx", p.parent().and_then(|d| d.parent()).unwrap_or(&p).display()));
+            return Err(raea_zoo_prompts::err::cli::guide::no_worked_file(&format!("{n:?}"), &p.parent().and_then(|d| d.parent()).unwrap_or(&p).display().to_string()).into());
         }
         return std::fs::read_to_string(&p).map_err(|e| format!("{}: {e}", p.display()));
     }
@@ -51,7 +51,7 @@ pub fn guide(name: Option<&str>) -> R<String> {
                 .chain([skill.join(format!("{in_skill}.md"))]).find(|p| p.is_file())
         })
         .flatten()
-        .ok_or_else(|| format!("no guide named {n:?}: router, craft, {}, {}, motion, {}, bevy, {}", modes.join(", "), verbs.join(", "), names.join(", "), bevy.join(", ")))?;
+        .ok_or_else(|| raea_zoo_prompts::err::cli::guide::no_guide(&format!("{n:?}"), &modes.join(", "), &verbs.join(", "), &names.join(", "), &bevy.join(", ")))?;
     std::fs::read_to_string(&path).map_err(|e| e.to_string())
 }
 
@@ -70,7 +70,7 @@ pub fn taste_kinds(mode: &str) -> &'static [&'static str] {
 /// project's brief and the briefs and script it names, its look (the brief's look and brand/brand.css), and the craft
 /// floor and each mode's guide. PROJECT is a folder holding brief.ts, or the file.
 pub fn context(project: Option<&str>) -> R<String> {
-    let project = project.ok_or("usage: raea context PROJECT (a folder with brief.ts, or a brief.ts file)")?;
+    let project = project.ok_or_else(raea_zoo_prompts::err::cli::context::usage)?;
     let brief_path = brief_at(project)?;
     let spec::Loaded { path: brief_path, text: brief, title, modes, more: subs, look, .. } = spec::load_brief_ts(&brief_path)?;
     let dir = brief_path.parent().unwrap_or(Path::new(".")).to_path_buf();
@@ -109,7 +109,7 @@ fn brief_at(project: &str) -> R<PathBuf> {
         path.to_path_buf()
     };
     if !brief_path.is_file() {
-        return Err(format!("no brief at {}: a project starts as brief.ts (`export default brief({{ title: ... }})` from \"raea/brief\")", brief_path.display()));
+        return Err(raea_zoo_prompts::err::cli::context::no_brief(&brief_path.display().to_string()).into());
     }
     Ok(brief_path)
 }

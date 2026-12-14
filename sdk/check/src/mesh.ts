@@ -4,6 +4,7 @@
 import path from "node:path"
 import type { Finding } from "raea/check"
 import { checkSource, onlyFor, sourced } from "./source.ts"
+import { say } from "../../../zoo/prompts.ts"
 
 /** a target the mesh source checks: a model, in a format raea loads or one it says how to convert */
 export const MESH = /\.(glb|gltf|fbx|obj|blend|usdz?|stl|ply)$/i
@@ -21,7 +22,7 @@ export function meshOf(targets: string[], root: string, flags: string[], only: s
   const ids = onlyFor("mesh", only, new Set())
   const models = targets.filter((t) => MESH.test(t))
   if (ids === null) return m
-  if (only && !models.length) throw new Error(`--only ${only.join(",")} asks for the mesh source, which runs on a model (MODEL.glb): name one`)
+  if (only && !models.length) throw new Error(say("err.check.mesh.only_needs_model", { only: String(only.join(",")) }))
   for (const t of models) {
     const a = run("mesh", [path.join(root, t), ...flags], root)
     if ("refused" in a) throw new Error(a.refused)

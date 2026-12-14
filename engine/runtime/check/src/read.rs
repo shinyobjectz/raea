@@ -47,7 +47,7 @@ pub struct Probe {
 pub fn probe(video: &str) -> R<Probe> {
     if native() {
         let p = raea_runtime_media::probe_of(Path::new(video))?;
-        let v = p.video.as_ref().ok_or("no video stream")?;
+        let v = p.video.as_ref().ok_or_else(raea_zoo_prompts::err::check::read::no_video_stream)?;
         let picture = p.track.as_ref().map_or(v.duration, |t| t.duration);
         return Ok(Probe { w: v.width as f64, h: v.height as f64, duration: p.duration.max(picture), picture, audio: p.audio.is_some(), fps: v.fps });
     }
@@ -55,7 +55,7 @@ pub fn probe(video: &str) -> R<Probe> {
     let out = Command::new("ffprobe").args(["-v", "error", "-show_entries", entries, "-of", "json", video]).output().map_err(|e| format!("ffprobe: {e}"))?;
     let v: Value = serde_json::from_slice(&out.stdout).map_err(|e| format!("ffprobe: {e}"))?;
     let streams = v["streams"].as_array().cloned().unwrap_or_default();
-    let vid = streams.iter().find(|s| s["codec_type"] == "video").ok_or("no video stream")?;
+    let vid = streams.iter().find(|s| s["codec_type"] == "video").ok_or_else(raea_zoo_prompts::err::check::read::no_video_stream)?;
     let seconds = |field: &Value| -> Option<f64> { field.as_str()?.parse().ok() };
     let duration = seconds(&v["format"]["duration"]).unwrap_or(0.0);
     let origin = seconds(&v["format"]["start_time"]).unwrap_or(0.0);
@@ -159,7 +159,7 @@ pub fn mono(video: &str, rate: u32) -> R<Vec<f32>> {
 fn ffmpeg_f32(video: &str, channels: u32, rate: u32) -> R<Vec<f32>> {
     let out = Command::new("ffmpeg").args(["-v", "error", "-i", video, "-vn", "-ac", &channels.to_string(), "-ar", &rate.to_string(), "-f", "f32le", "-"]).output().map_err(|e| format!("ffmpeg: {e}"))?;
     if !out.status.success() {
-        return Err(format!("ffmpeg couldn't read the sound of {video}: {}", String::from_utf8_lossy(&out.stderr).trim()));
+        return Err(raea_zoo_prompts::err::check::read::sound(video, String::from_utf8_lossy(&out.stderr).trim()).into());
     }
     Ok(out.stdout.chunks_exact(4).map(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]])).collect())
 }

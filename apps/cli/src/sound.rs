@@ -27,7 +27,7 @@ pub fn render(args: &[String]) -> Option<R<String>> {
     }
     let a = flag(args, "--audio")?;
     if !is_wav(Path::new(&a)) {
-        return Some(Err(format!("--audio {a}: the sound is written as a .wav (OUT.wav)")));
+        return Some(Err(raea_zoo_prompts::err::cli::sound::audio_wav(&a).into()));
     }
     let a = match std::path::absolute(&a) {
         Ok(a) => a,
@@ -42,15 +42,15 @@ pub fn render(args: &[String]) -> Option<R<String>> {
 /// The composition's sound alone: bundled as a render bundles it (its --composition and flags), stepped for its sounds,
 /// mastered by its <Mix>, written as 48 kHz WAV, with what it measures.
 fn sound(args: &[String], out: &Path) -> R<String> {
-    let edit = args.get(1).filter(|a| !a.starts_with('-')).ok_or("raea render EDIT.tsx -o OUT.wav")?;
+    let edit = args.get(1).filter(|a| !a.starts_with('-')).ok_or_else(raea_zoo_prompts::err::cli::sound::form)?;
     let tsx = dunce::canonicalize(&PathBuf::from(edit)).map_err(|e| format!("{edit}: {e}"))?;
-    let dir = tsx.parent().ok_or("the edit has no folder")?.to_path_buf();
+    let dir = tsx.parent().ok_or_else(raea_zoo_prompts::err::cli::sound::no_folder)?.to_path_buf();
     let js = std::env::temp_dir().join(format!("raea-sound-{}.js", std::process::id()));
     raea_runtime_bundle::bundle_composition(&tsx, &js, &raea_runtime_bundle::comp_opts(args)?, None)?;
     let t = std::time::Instant::now();
     let a = raea_runtime_export::sound_only(&js, &dir);
     let _ = std::fs::remove_file(&js);
-    let a = a?.ok_or_else(|| format!("{edit} makes no sound: no <Audio>, no <Video> with sound and no Tone in any frame"))?;
+    let a = a?.ok_or_else(|| raea_zoo_prompts::err::cli::sound::no_sound(edit))?;
     raea_sys_mix::write_wav(&a, out)?;
     Ok(format!(
         "{}: {:.1} s of sound, {:.1} LUFS, true peak {:.1} dBTP, in {:.1} s (no frames drawn)",
@@ -69,7 +69,7 @@ pub fn out_folders(args: &[String]) -> R<()> {
     for f in ["-o", "--audio"] {
         let Some(file) = flag(args, f).map(PathBuf::from) else { continue };
         if let Some(d) = file.parent().filter(|d| !d.as_os_str().is_empty()) {
-            std::fs::create_dir_all(d).map_err(|e| format!("{f} {}: couldn't make {}: {e}", file.display(), d.display()))?;
+            std::fs::create_dir_all(d).map_err(|e| raea_zoo_prompts::err::cli::sound::couldnt_make(f, &file.display().to_string(), &d.display().to_string(), &e.to_string()))?;
         }
     }
     Ok(())

@@ -120,7 +120,7 @@ fn blotching_cause(video: &str, probe: &Probe, scores: &[Option<f64>], w: usize,
     let (project, comp) = cause::composition_of(std::path::Path::new(video))?;
     Some((|| {
         if probe.fps <= 0.0 {
-            return Err("the video doesn't say its frame rate".to_string());
+            return Err(raea_zoo_prompts::err::check::picture::no_frame_rate().into());
         }
         let frames = cause::sampled(scores.len(), 2.0, probe.fps, (probe.picture * probe.fps).round() as i64 - 1);
         let me = std::env::current_exe().map_err(|e| e.to_string())?;

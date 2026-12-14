@@ -1,5 +1,5 @@
 //! Verdicts given on the scene source's scene.faults and scene.motion findings by their keys (docs/notice.feature NT4,
-//! NT10), as `raea check EDIT.tsx --only scene.faults|scene.motion` takes them and the notice bench's clips do:
+//! NT10), as raea check takes them (on EDIT.tsx, with --only scene.faults or scene.motion) and the notice bench's clips do:
 //! `--real KEY` and `--fine KEY` (each may repeat), `--by NAME` (an agent that looked says claude; a person when it
 //! isn't said), and the sizes a motion verdict covers, in the finding's own units (`--real-from N`, `--real-upto N`,
 //! `--fine-from N`, `--fine-upto N`: a pinky's small bends fine, its big one real). The one reading of those flags,

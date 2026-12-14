@@ -29,10 +29,10 @@ pub(crate) fn picture_rules(video: &str, probe: &Probe, taste: Option<&Taste>, i
     let once = crate::read::once::picture(video, (w, h), kept.is_none().then_some((cw, ch)), taste.map_or(3.0, |t| t.value), |t, buf| screen.push(buf, t), scorer(&mut scores, cw, ch))?;
     freezes_from(&once.freezes, probe, taste, issues, passed);
     if once.lost {
-        return Err(format!("{video}: flashing can't be screened, frame {} has no timestamp of its own", once.frames));
+        return Err(raea_zoo_prompts::err::check::flashing::no_timestamp(video, &once.frames.to_string()).into());
     }
     if !once.ok || once.frames == 0 {
-        return Err(format!("{video}: flashing can't be screened, FFmpeg decoded {} frames ({})", once.frames, once.first));
+        return Err(raea_zoo_prompts::err::check::flashing::decoded(video, &once.frames.to_string(), &once.first.to_string()).into());
     }
     screened(screen, once.errors, &once.first, issues, passed);
     flash_frame_from(&once.lumas, ffmpeg_rate(video)?, issues, passed);
@@ -48,7 +48,7 @@ pub(crate) fn flashing(video: &str, probe: &Probe, issues: &mut Vec<Issue>, pass
     if crate::read::native() {
         let mut screen = FlashScreen::new(w, h);
         if crate::read::flash_frames(video, w, h, |t, buf| screen.push(buf, t))? == 0 {
-            return Err(format!("{video}: flashing can't be screened, no frame decoded"));
+            return Err(raea_zoo_prompts::err::check::flashing::none_decoded(video).into());
         }
         screened(screen, 0, "", issues, passed);
         return Ok(());
@@ -106,10 +106,10 @@ pub(crate) fn flashing(video: &str, probe: &Probe, issues: &mut Vec<Issue>, pass
     let status = child.wait().map_err(|e| format!("ffmpeg: {e}"))?;
     let (errors, first) = log.join().unwrap_or_default();
     if lost {
-        return Err(format!("{video}: flashing can't be screened, frame {frames} has no timestamp of its own"));
+        return Err(raea_zoo_prompts::err::check::flashing::no_timestamp(video, &frames.to_string()).into());
     }
     if !status.success() || frames == 0 {
-        return Err(format!("{video}: flashing can't be screened, FFmpeg decoded {frames} frames ({first})"));
+        return Err(raea_zoo_prompts::err::check::flashing::decoded(video, &frames.to_string(), &first.to_string()).into());
     }
     screened(screen, errors, &first, issues, passed);
     Ok(())

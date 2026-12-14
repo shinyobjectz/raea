@@ -131,12 +131,12 @@ export function raeaHandler(host?: Host, engine?: Engine) {
     const c = ctx as unknown as Ctx;
     const p = (rel: string) => fromCwd(c.cwd, rel);
     const ask = (op: string, a: Record<string, unknown> = {}) => {
-      if (!host) throw new Error(`raea ${op} needs a host (the native raea's src/native.ts); this shell has none`);
+      if (!host) throw new Error(say("err.cli.index.needs_host_native_src", { op }));
       return host(op, a);
     };
     const text = (v: unknown) => (typeof v === "string" ? v : JSON.stringify(v, null, 2)) + "\n";
     const native = (a: string[] = args) => {
-      if (!engine) throw new Error(`raea ${a[0]} is the engine's (the native raea), and this shell has none`);
+      if (!engine) throw new Error(say("err.cli.index.engine_native_shell_has", { verb: String(a[0]) }));
       return engine(a, ctx);
     };
     // a set is a folder of examples/components (`raea make component add reel` copies it whole); a component is one file of a

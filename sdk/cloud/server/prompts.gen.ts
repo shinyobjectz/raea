@@ -11,10 +11,13 @@ export type Vars = {
   "app.session.task": { project: string };
   "app.session.poster_gone": { by: string };
   "app.session.source": { source: string };
+  "app.stage.call": Record<never, never>;
   "bench.bevy.craft": Record<never, never>;
   "bench.bevy.no_craft": { name: string; names: string };
   "bench.realtime.call": Record<never, never>;
   "bench.realtime.calls": Record<never, never>;
+  "bench.notice.usage": Record<never, never>;
+  "calls.wear.bake": Record<never, never>;
   "chat.goal.start": { mark: string; goal: string; held: string };
   "chat.goal.held_by_reply": Record<never, never>;
   "chat.goal.held_by_check": Record<never, never>;
@@ -111,6 +114,13 @@ export type Vars = {
   "cli.light.about": Record<never, never>;
   "cli.mezz": Record<never, never>;
   "cli.traces": Record<never, never>;
+  "cli.show": { states: string };
+  "cli.make.clothes": Record<never, never>;
+  "cli.make.sounds_get": Record<never, never>;
+  "cli.perceive.track": Record<never, never>;
+  "cli.make.bake_light": Record<never, never>;
+  "cli.gen_forms": Record<never, never>;
+  "cli.decompose": Record<never, never>;
   "err.account.sign_in": Record<never, never>;
   "err.account.agent_mcp_only": Record<never, never>;
   "err.account.no_site": { client: string };
@@ -384,6 +394,35 @@ export type Vars = {
   "err.chats_route.send_file_multipart_form": Record<never, never>;
   "err.chats_route.chats_agent_start_read": Record<never, never>;
   "err.chats_route.files_up_id_post": Record<never, never>;
+  "err.check.check.found_outside_system": Record<never, never>;
+  "err.check.check.not_a_check": { n: string };
+  "err.check.media.ffmpeg_failed": { args: string; said: string };
+  "err.check.media.farm_failed": { route: string; why: string };
+  "err.check.media.ffmpeg_couldnt_decode": { file: string; said: string };
+  "err.check.mesh.only_needs_model": { only: string };
+  "err.check.run.no_goal_named": { goal: string; goals: string };
+  "err.check.source.no_report": { id: string; exit: string; said: string };
+  "err.check.source.no_answer": { id: string };
+  "err.check.tasks.brief_doesnt_run": { problem: string };
+  "err.check.world.only_said": { only: string; says: string };
+  "err.check.world.verdict_without_scene_rule": { only: string };
+  "err.check.world.no_3d": { t: string; why: string };
+  "err.check.world.only_needs_composition": { why: string };
+  "err.check.run.brief_has_none": Record<never, never>;
+  "err.check.cause.frames_short": { got: string; wanted: string; said: string };
+  "err.check.cause.draws_smaller": { drawn: string; export: string };
+  "err.check.read.picture": { video: string; said: string };
+  "err.check.read.sound": { video: string; said: string };
+  "err.check.flashing.no_timestamp": { video: string; frame: string };
+  "err.check.flashing.decoded": { video: string; frames: string; first: string };
+  "err.check.flashing.none_decoded": { video: string };
+  "err.check.floor.no_file": { video: string; usage: string };
+  "err.check.picture.no_frame_rate": Record<never, never>;
+  "err.check.read.no_video_stream": Record<never, never>;
+  "err.check.read.needs_named_pipes": Record<never, never>;
+  "err.check.record.no_root": { report: string };
+  "err.check.record.since_unknown": { entry: string };
+  "err.check.text.not_words": { path: string };
   "err.claude.renewal_chatgpt_sign_cdx1": Record<never, never>;
   "err.claude.no_claude_sign": { id: string };
   "err.claude.keys_opened_here_worker": Record<never, never>;
@@ -391,6 +430,146 @@ export type Vars = {
   "err.claude.claude_token_sk_ant": Record<never, never>;
   "err.claude.keys_stored_here_worker": Record<never, never>;
   "err.claude.theres_no_agent_box": Record<never, never>;
+  "err.cli.app.app_didnt_answer": { at: string; said: string };
+  "err.cli.app.question_needs_app_isnt": { computer: string };
+  "err.cli.app.app_didnt_start_no": { app: string };
+  "err.cli.app.app_isnt_running_here": Record<never, never>;
+  "err.cli.app.libraries_live_app_open_set": { computer: string };
+  "err.cli.bug.report_needs_line_saying_what": { usage: string };
+  "err.cli.bug.s_server_didnt_take": { status: string; said: string };
+  "err.cli.clothes.garment_name_letters_digits": { name: string };
+  "err.cli.clothes.set_setting_path_value_sleeve": { x: string };
+  "err.cli.clothes.colour_colour_rrggbb": { colour: string };
+  "err.cli.clothes.say_what_make_from_plain": { name: string; clothes_usage: string };
+  "err.cli.clothes.make_clothes_settings_takes_nothing": { clothes_usage: string };
+  "err.cli.clothes.parts_no_part_parts_are": { part: string; parts: string };
+  "err.cli.clothes.parts_share_how_far_along": { p: string };
+  "err.cli.clothes.stand_takes_how_far_cloth": Record<never, never>;
+  "err.cli.clothes.over_name_garment_already_made": { over: string };
+  "err.cli.clothes.sole_sole_colour_panels_are": Record<never, never>;
+  "err.cli.clothes.sole_takes_sole_thickness": Record<never, never>;
+  "err.cli.clothes.colour_rrggbb": { c: string };
+  "err.cli.grade.no_collar_ring_colours_no": { head: string };
+  "err.cli.grade.no_mesh_material_named_skin": { glb: string };
+  "err.cli.index.needs_host_native_src": { op: string };
+  "err.cli.index.engine_native_shell_has": { verb: string };
+  "err.cli.library.which_library": { usage: string };
+  "err.cli.library.no_library_there_are": { key: string; there: string };
+  "err.cli.library.library_new_name_cloud": Record<never, never>;
+  "err.cli.library.library_add_library_path": Record<never, never>;
+  "err.cli.library.library_search_words": Record<never, never>;
+  "err.cli.library.library_tag_sha256_tag_tag": Record<never, never>;
+  "err.cli.native.failed": { command: string; said: string };
+  "err.cli.native.no_take_under_media_footage": { name: string; takes: string };
+  "err.cli.native.cutting_words_needs_transcript_transcribes": { take: string; words_file: string };
+  "err.cli.native.no_sound_transcribe": { take: string; said: string };
+  "err.cli.native.transcribing_needs_parakeet_mlx_tools": { take: string; said: string };
+  "err.cli.native.cut_needs_lines_what": Record<never, never>;
+  "err.cli.native.span_outside": { s: string; e: string; file: string; seconds: string };
+  "err.cli.native.cutaway_laid_over_cut": Record<never, never>;
+  "err.cli.native.cutaway_runs_over_last": { over: string; seconds: string };
+  "err.cli.native.finding_face_needs_perceive_beside": { said: string };
+  "err.cli.native.fetch_failed": { url: string; status: string; body: string };
+  "err.cli.native.brand_give_brand_website": { guess: string };
+  "err.cli.native.brand_gave_no_colours_faces": { url: string; thin: string };
+  "err.cli.native.step_isnt_native_yet": { op: string };
+  "err.cli.native.playable_refused": { file: string; said: string };
+  "err.cli.native.playable_made_no_preview_page": { file: string };
+  "err.cli.pace.line_empty": { line: string };
+  "err.cli.pace.line_isnt_transcript_word": { n: string; line: string; near: string };
+  "err.cli.pace.not_wav_file": Record<never, never>;
+  "err.cli.pace.not_mono_16_bit_pcm": Record<never, never>;
+  "err.cli.pace.wav_no_data": Record<never, never>;
+  "err.cli.sewn.couldnt_fetch_garmentcode_sewing": { said: string };
+  "err.cli.sewn.garmentcode_has_no_commit_nothing": { garmentcode: string };
+  "err.cli.sewn.sewing_needs_uv_make_python": Record<never, never>;
+  "err.cli.sewn.couldnt_make_sewing_environment": { said: string };
+  "err.cli.sewn.couldnt_install_sewing_environment": { said: string };
+  "err.cli.sewn.couldnt_measure_soma": { said: string };
+  "err.cli.sewn.no_words_model_here_yet": { model: string; name: string };
+  "err.cli.sewn.wasnt_sewn": { name: string; why: string };
+  "err.cli.sewn.couldnt_leave_out_skin": { said: string };
+  "err.cli.show.no_here": { unknown: string; show_usage: string };
+  "err.cli.show.group_title_then_what_after": { group: string; show_usage: string };
+  "err.cli.show.group_has_no_files_put": { title: string; show_usage: string };
+  "err.cli.show.choose_group_dont_mix": { show_usage: string };
+  "err.cli.show.choose_gives_2_6_options": { show_usage: string };
+  "err.cli.show.choose_every_file_goes_after": { show_usage: string };
+  "err.cli.show.choose_own_question_no_question": { show_usage: string };
+  "err.cli.show.recommend_n_names_one_choose": { to: string; show_usage: string };
+  "err.cli.show.despite_takes_check_why_goes": { show_usage: string };
+  "err.cli.show.label_place_then_tag_label": { v: string; show_usage: string };
+  "err.cli.show.detail_goes_after_label_whose": { show_usage: string };
+  "err.cli.show.one_detail_label": { text: string; show_usage: string };
+  "err.cli.show.preview_goes_after_question_choice": { show_usage: string };
+  "err.cli.show.choice_goes_after_question": { show_usage: string };
+  "err.cli.show.labels_go_files_you_show": { show_usage: string };
+  "err.cli.show.label_labels_not_both": { show_usage: string };
+  "err.cli.show.several_questions_previews_each_file": { show_usage: string };
+  "err.cli.show.fyi_shows_files_only_looked": { show_usage: string };
+  "err.cli.show.labels_isnt_json": { name: string; said: string };
+  "err.cli.show.labels_list_labels_labels_each": { name: string };
+  "err.cli.show.status_states_sign_go_working": { show_usage: string };
+  "err.cli.show.sign_n_shows_one_comment": { show_usage: string };
+  "err.cli.show.clip_render_go_sign_n": { show_usage: string };
+  "err.cli.show.states_says_one_state_each": { asks: string; states: string; show_usage: string };
+  "err.cli.show.which_item_comments_are_item": { show_usage: string };
+  "err.cli.show.working_marks_comments_without_showing": { show_usage: string };
+  "err.cli.show.done_files_settles_comments_item": { show_usage: string };
+  "err.cli.show.labels_labels_werent_read": { labels_file: string };
+  "err.cli.show.playable_shows_one_game": { show_usage: string };
+  "err.cli.wardrobe.integrations_character_tools_clothes_failed": { file: string; said: string };
+  "err.cli.wardrobe.couldnt_fetch_soma": { url: string; said: string };
+  "err.cli.wardrobe.soma_x_came_back": { file: string; got: string; sha: string };
+  "err.cli.wardrobe.no_garment_assets_clothes_json": { over: string };
+  "err.cli.wardrobe.garment_cant_laid_over": Record<never, never>;
+  "err.cli.wardrobe.no_garment_was_written": Record<never, never>;
+  "err.cli.wardrobe.no_garment_make_clothes_lists": { garment: string };
+  "err.cli.wardrobe.put_garments_innermost_first_their": { layers: string };
+  "err.cli.wardrobe.not_body_folder_no_body": { body: string };
+  "err.cli.wardrobe.not_head_folder_no_head": { head: string };
+  "err.cli.wardrobe.make_clothes_no_step": { step: string };
+  "err.cli.pace.no_match_first_word": Record<never, never>;
+  "err.cli.library.none_yet": Record<never, never>;
+  "err.cli.show.option_has_no_files": { label: string; show_usage: string };
+  "err.cli.show.option_needs_name": { label: string; show_usage: string };
+  "err.cli.show.one_preview_choice": { label: string; show_usage: string };
+  "err.cli.show.one_preview_question": { ask: string; show_usage: string };
+  "err.cli.no_tool_beside": { tool: string; bin: string; folder: string };
+  "err.cli.app.older": Record<never, never>;
+  "err.cli.traces.no_session": Record<never, never>;
+  "err.cli.goal.tasks_or_next": { usage: string };
+  "err.cli.bundle.form": Record<never, never>;
+  "err.cli.test.failed": { files: string };
+  "err.cli.run.exit": { script: string; code: string };
+  "err.cli.render.bundle_out": Record<never, never>;
+  "err.cli.render.frame_number": Record<never, never>;
+  "err.cli.missing": { what: string; path: string; reinstall: string };
+  "err.cli.reinstall": Record<never, never>;
+  "err.cli.skill.no_skills": { path: string; reinstall: string };
+  "err.cli.moved_to_make": { tool: string };
+  "err.cli.guide.no_worked_file": { name: string; dir: string };
+  "err.cli.guide.no_guide": { name: string; modes: string; verbs: string; names: string; bevy: string };
+  "err.cli.context.usage": Record<never, never>;
+  "err.cli.context.no_brief": { path: string };
+  "err.cli.skill.reference_takes": Record<never, never>;
+  "err.cli.skill.no_skill": { name: string };
+  "err.cli.skill.not_installed": { name: string; why: string; installed: string };
+  "err.cli.skill.bevy_moved": Record<never, never>;
+  "err.cli.skill.no_reference": { reference: string; name: string };
+  "err.cli.skill.which_agent": Record<never, never>;
+  "err.cli.skill.pin_takes": Record<never, never>;
+  "err.cli.sound.audio_wav": { audio: string };
+  "err.cli.sound.form": Record<never, never>;
+  "err.cli.sound.no_folder": Record<never, never>;
+  "err.cli.sound.no_sound": { edit: string };
+  "err.cli.sound.couldnt_make": { flag: string; file: string; dir: string; error: string };
+  "err.cli.spec.cant_check": { kind: string; usage: string };
+  "err.cli.refused.unchanged": { error: string };
+  "err.cli.refused.removed_after": { line: string };
+  "err.cli.refused.changed": { error: string; lines: string };
+  "err.cli.refused.away": { line: string; lines: string };
+  "err.cli.fix.no_library": { reinstall: string };
   "err.client_fill.nothing_web": { domain: string };
   "err.client_fill.no_site_found_add": { name: string };
   "err.client_import.model_reading_what_raea": Record<never, never>;
@@ -1061,6 +1240,13 @@ export type Vars = {
   "err.skills.no_skill": { id: string };
   "err.skills.checks_list": { reviews: string };
   "err.skills.skill_needs": { field: string };
+  "err.stage.run.no_program": { program: string };
+  "err.stage.run.page_not_built": Record<never, never>;
+  "err.stage.run.ended_at_start": { exit_code: string };
+  "err.stage.run.never_answered": Record<never, never>;
+  "err.stage.run.not_a_call": { name: string };
+  "err.stage.run.nothing_on_stage": { name: string };
+  "err.stage.run.no_bin": Record<never, never>;
   "err.stages.approved_already_waits_more": { by: string; name: string; left: string };
   "err.stages.has_had_round_changes": { name: string; rounds: string; s: string; who: string };
   "err.stages.give_your_name_email": { name: string };
@@ -2504,10 +2690,13 @@ export const PROMPTS: { readonly [K in Key]: { readonly version: string; readonl
   "app.session.task": {"version": "app.session.task@20ad116f11d9", "text": "A task from {{project}}'s feed. Start on it now; post what you make to the feed with feed_post, and say in a line what you did."},
   "app.session.poster_gone": {"version": "app.session.poster_gone@0c399ca807dd", "text": "{{by}} posted this item from a session outside raea that is no longer open, so this round is yours."},
   "app.session.source": {"version": "app.session.source@42ac32a25073", "text": "Its source is {{source}}."},
+  "app.stage.call": {"version": "app.stage.call@0c146742ca3f", "text": "one of the engine's stage.* calls: {name, args}"},
   "bench.bevy.craft": {"version": "bench.bevy.craft@6effb148e245", "text": "Read a craft file by name."},
   "bench.bevy.no_craft": {"version": "bench.bevy.no_craft@4f58a231aefe", "text": "no craft file {{name}}; one of {{names}}"},
   "bench.realtime.call": {"version": "bench.realtime.call@989a7911d3c8", "text": "a stage host call: {name, args}"},
   "bench.realtime.calls": {"version": "bench.realtime.calls@5e3a252ae0df", "text": "several stage host calls sent at once: {calls: [{name, args}]}"},
+  "bench.notice.usage": {"version": "bench.notice.usage@5d1e7adb60d1", "text": "notice faults EDIT.tsx [--composition ID] [--frames N] [--seed N] [--json] | notice clip CLIP.json|FOLDER... [--real KEY]... [--fine KEY]... [--fine-from N] [--fine-upto N] [--real-from N] [--real-upto N] [--by NAME] [--seed N] [--json] | notice train [FOLDER]   (a composition's verdicts: raea check EDIT.tsx --only scene.faults|scene.motion --real KEY --fine KEY)"},
+  "calls.wear.bake": {"version": "calls.wear.bake@dd9b414979d3", "text": "a .glb's weathering causes baked once and kept (raea/wear): a second UV set on the model, and four maps over it (sky, sun, cavity, edge; run-off, deposit, touch; height over the ground, element, open sky; December's sun, driven snow, litter)"},
   "chat.goal.start": {"version": "chat.goal.start@dca21a5cd6ad", "text": "{{mark}} The person set a goal for this chat: {{goal}}\n\nWork toward it now; when it takes more than one step, plan the steps in the project's plan first. Each time you stop, raea {{held}}"},
   "chat.goal.held_by_reply": {"version": "chat.goal.held_by_reply@978c7d9a94f9", "text": "asks you to check the goal, and keeps you going until you reply with a line that starts \"GOAL MET:\" and how you checked."},
   "chat.goal.held_by_check": {"version": "chat.goal.held_by_check@e5c23ac76d38", "text": "runs `raea check` in this folder and keeps you going until it passes: saying it's done doesn't end it. So before you start, write the goal as rules in the project's brief.ts for raea check to hold you to: `goal: rules({ aim: \"their words\", rules: [...] })` from \"raea/brief\", each rule a command that must pass (`run`) or a file you deliver (`file`). If brief.ts already has a goal this is about, add this one beside it (`goal` takes a list) or add what it lacks to that one."},
@@ -2604,6 +2793,13 @@ export const PROMPTS: { readonly [K in Key]: { readonly version: string; readonl
   "cli.light.about": {"version": "cli.light.about@39ed165ad0de", "text": "each scene on each light path against its path-traced reference: distance in stops, the worst tile, a moving shot's flicker, a frame's cost; DIR/report.json"},
   "cli.mezz": {"version": "cli.mezz@b6e3a273fbe5", "text": "raea mezz [--check] PATH...   (an intra-only ProRes copy of each long-GOP source over 1080p, for smooth scrubbing; --check says which would get one)"},
   "cli.traces": {"version": "cli.traces@fd9774e3cc95", "text": "raea traces [show [N|last|DIR]]   (the sessions raea left, newest first: how each ended, its glitches; show tells one in full)"},
+  "cli.show": {"version": "cli.show@b335df207a57", "text": "raea show FILE... [--title T] [--ask LINE] [--project P] [--replaces ITEM] [--as NAME] [--role ROLE] [--inbox NAME] [--open] [--playable] [--label LABEL] [--detail PARAGRAPH] [--labels FILE.json] [--despite CHECK WHY] [--fyi] | raea show --choose LABEL FILE... --choose LABEL FILE... [--recommend N] | raea show --group GROUP FILE... --group GROUP FILE... [--title T] | raea show --question Q --choice A --choice B [STILL...] | raea show [--title T] --question Q [--preview FILE] --choice A [--preview FILE] --choice B ... [--question Q2] ... | raea show --on ITEM [--working ID] [--ask TEXT] [--status S] [--states S1,S2] [--sign N --clip FILE --render HASH] [--done ID] [--note LINE] [--sub NAME]   (shown in the raea app as an item the person can use and answer, posted quietly with a notice, the window left where they are unless --open: stills (several, a storyboard), a video, a sound, a script (NAME.script.ts) or .md, a .tsx (an interactive artifact; a project's composition opens in its editor), a playable ad's NAME-preview.html (played in a phone, sandboxed; --playable exports a game's .tsx with raea playable and shows that), or questions, all of them one item; --choose LABEL FILE... once per option (2 to 6) for the person to pick one, --recommend N the one you would (nothing is picked for them), their pick back as {\"kind\":\"answer\",\"choice\":LABEL}; --fyi only for the person to look at, nothing to approve ({\"kind\":\"seen\"} comes back once they have); --group GROUP once per group the person sees side by side, GROUP its title, a colon and what it is in a plain line (\"Night: practicals only\"), its files after it; --label \"PLACE TAG\" a label beside the picture, never on it, that points at PLACE (x0,y0,x1,y1 or x,y in its 0-1, then #N the Nth file, @T or @T-TO a film's seconds, or part=KEY a scene's part; the tag the rest), --detail the paragraph of the --label before it, --labels a JSON list of them as feed_post takes them, and a sheet raea media sheet made comes labelled; each question and choice with a --preview to play or read while answering (a still, a video, a sound, a script or .md; after a --choice that choice's, else the question's); what they send comes to ~/.raea/inbox/INBOX.jsonl; their edit comments are tasks: --working ID as you start one (each --ask with it one ask you read it as, for the person to correct; --status and --states where the note and each ask stand: {{states}}; --sign N --clip FILE --render HASH a clip under ask N for them to sign; a note closes when they retire it, never with --done), --done ID when it's settled, or with the version that settles it, FILE --replaces ITEM --done ID; never open media in Preview while the app is installed)"},
+  "cli.make.clothes": {"version": "cli.make.clothes@4f94c1f2b396", "text": "raea make clothes [make NAME [\"WHAT IT IS\"] [--plain] [--set PATH=VALUE,...] [--colour #RRGGBB] | settings | cover NAME --parts PART[:SHARE],... --colour #RRGGBB [--stand MM] [--over UNDER] [--hard [--sole MM] [--sole-colour #RRGGBB] [--panels #RRGGBB,...]] | wear OUT_DIR GARMENT... [--body DIR] [--head HEAD_DIR]]   (clothes for SOMA's body from words: make sews a garment: a sewing pattern (GarmentCode, MIT) from the words, or the plain base with --plain, its settings changed by --set PATH=VALUE (settings lists them and what each may be), cut to SOMA's measurements, draped by raea's own cloth and baked, as assets/clothes/NAME.json and its .glb, in --colour or the palette's next; the first make sets up GarmentCode and its Python in raea's models folder; cover makes one by procedure in the same file, no picture: the skin of the parts named (hips, waist, torso, chest, neck, head, upperArm, foreArm, hand, thigh, shin, foot, toes; a limb's SHARE is how far along it from its top), in one colour, MM off the skin (6 unless said), --over a garment already made as the one under it; wear puts garments on a body, innermost first (each GARMENT a name or its .json): OUT_DIR/NAME.glb each, with OUT_DIR/body.glb the body without the skin wholly under cloth; --body DIR another SOMA body folder (a headless one for a head part); --head HEAD_DIR the head that joins it (head.json), whose skin the body's is graded to at the collar; alone, the project's garments. The first use fetches SOMA's body (NVlabs/SOMA-X, Apache-2.0) into raea's models folder and needs Blender: raea setup blender)"},
+  "cli.make.sounds_get": {"version": "cli.make.sounds_get@13069294b295", "text": "raea make sounds get PACK/INSTRUMENT [--notes C2,C4 | --all] [--dir EDIT_DIR] [-o OUT_DIR]   (raea make sounds WORDS finds one)"},
+  "cli.perceive.track": {"version": "cli.perceive.track@9509a2eaf6f1", "text": "raea-perceive track OUTDIR X,Y,W,H IMG...   (the box in 0..1 of the first frame)"},
+  "cli.make.bake_light": {"version": "cli.make.bake_light@1d6dcff2e61b", "text": "raea make bake light EDIT.tsx [--composition ID] [--samples N] | raea make bake light --compare DIR [--sets FILE] [--set NAME] [--samples N] [--fresh]   (bounce light baked into lightmaps on raea's ray tracer; --compare measures the test set against Cycles' bake and still, docs/bake.feature)"},
+  "cli.gen_forms": {"version": "cli.gen_forms@63e815d03130", "text": "raea gen models [--kind image|video|audio] [--query WORDS] | balance | flow FLOW.ts [-o FLOW.json]\n       raea gen image|video|music|sfx|speech|mesh|text \"PROMPT\" [--model M] [--image FILE]... [--seconds S] [--aspect W:H] [-o DIR] [--max-cents N] [--plan]   (mesh: --model tripo:H3.1|tripo:P2|fal:<endpoint>)\n       raea gen mesh \"PROMPT\" [--image FILE] [--h METRES] [--dims W,D,H] [--turn DEG]   (the model checked and fitted: its real height, origin at the bottom centre)\n       raea gen plan FLOW.json|FLOW.ts | raea gen run FLOW.json|FLOW.ts [-o DIR] [--max-cents N] [--no-local] [--no-tripo]"},
+  "cli.decompose": {"version": "cli.decompose@aa1275804df7", "text": "usage: raea-decompose INPUT -o KIT_DIR [--name NAME] [--only TEXT] [--limit N] [--aes KEY] [--usmap FILE] [--mono-schema FILE] | raea-decompose --schema"},
   "err.account.sign_in": {"version": "err.account.sign_in@6815d2c1f218", "text": "sign in to raea cloud first"},
   "err.account.agent_mcp_only": {"version": "err.account.agent_mcp_only@1246fe6de2f8", "text": "only an agent signed in over the workspace's MCP server is kept here"},
   "err.account.no_site": {"version": "err.account.no_site@ee5dce1a6129", "text": "{{client}} has no site in its kit: add it (kit.site), and its accounts are read off it"},
@@ -2877,6 +3073,35 @@ export const PROMPTS: { readonly [K in Key]: { readonly version: string; readonl
   "err.chats_route.send_file_multipart_form": {"version": "err.chats_route.send_file_multipart_form@fe6e21d4b231", "text": "send the file as multipart/form-data, as file"},
   "err.chats_route.chats_agent_start_read": {"version": "err.chats_route.chats_agent_start_read@aa44b4e843b2", "text": "a chat's agent can't start or read chats"},
   "err.chats_route.files_up_id_post": {"version": "err.chats_route.files_up_id_post@528c26f0e383", "text": "files is up to 10 of an id from POST /v1/chats/files, or {id, name}"},
+  "err.check.check.found_outside_system": {"version": "err.check.check.found_outside_system@f1b073b40085", "text": "found() is for a check's system: raea check runs it on each frame"},
+  "err.check.check.not_a_check": {"version": "err.check.check.not_a_check@7c125ccc4f2f", "text": "check {{n}}: its file's default export isn't a check({ id, text }, system)"},
+  "err.check.media.ffmpeg_failed": {"version": "err.check.media.ffmpeg_failed@a9a723e75c40", "text": "ffmpeg {{args}}...: {{said}}"},
+  "err.check.media.farm_failed": {"version": "err.check.media.farm_failed@9b96626c6cc7", "text": "the farm's {{route}}: {{why}}"},
+  "err.check.media.ffmpeg_couldnt_decode": {"version": "err.check.media.ffmpeg_couldnt_decode@0edaae756d00", "text": "ffmpeg couldn't decode {{file}}: {{said}}"},
+  "err.check.mesh.only_needs_model": {"version": "err.check.mesh.only_needs_model@138e2a67eca1", "text": "--only {{only}} asks for the mesh source, which runs on a model (MODEL.glb): name one"},
+  "err.check.run.no_goal_named": {"version": "err.check.run.no_goal_named@ce5717b0e8e4", "text": "no goal is named {{goal}}: {{goals}}"},
+  "err.check.source.no_report": {"version": "err.check.source.no_report@6f2aa3e8d366", "text": "raea check-source {{id}} wrote no report (exit {{exit}}): {{said}}"},
+  "err.check.source.no_answer": {"version": "err.check.source.no_answer@aecc7bb579f8", "text": "raea check-source {{id}} gave no answer in 10 minutes"},
+  "err.check.tasks.brief_doesnt_run": {"version": "err.check.tasks.brief_doesnt_run@45be89fb84c3", "text": "brief.ts doesn't run, so nothing was written: {{problem}}"},
+  "err.check.world.only_said": {"version": "err.check.world.only_said@897c6cf6d9b7", "text": "--only {{only}}: {{says}}"},
+  "err.check.world.verdict_without_scene_rule": {"version": "err.check.world.verdict_without_scene_rule@051b24693904", "text": "a verdict (--real, --fine) is on a scene.faults or scene.motion finding, and --only {{only}} runs no scene rule"},
+  "err.check.world.no_3d": {"version": "err.check.world.no_3d@d30e11be844e", "text": "{{t}} has no 3D, so {{why}} has nothing to check"},
+  "err.check.world.only_needs_composition": {"version": "err.check.world.only_needs_composition@251b1666b8fa", "text": "{{why}} asks for the scene source, which runs on a composition (EDIT.tsx): name one"},
+  "err.check.run.brief_has_none": {"version": "err.check.run.brief_has_none@39f677163bec", "text": "the brief has none"},
+  "err.check.cause.frames_short": {"version": "err.check.cause.frames_short@0d32458bedbd", "text": "its render gave {{got}} of {{wanted}} frames {{said}}"},
+  "err.check.cause.draws_smaller": {"version": "err.check.cause.draws_smaller@7db5563659c6", "text": "it draws {{drawn}}, smaller than the export's {{export}}"},
+  "err.check.read.picture": {"version": "err.check.read.picture@cfe014a81e0e", "text": "ffmpeg couldn't read the picture of {{video}}: {{said}}"},
+  "err.check.read.sound": {"version": "err.check.read.sound@4e7450d3ab96", "text": "ffmpeg couldn't read the sound of {{video}}: {{said}}"},
+  "err.check.flashing.no_timestamp": {"version": "err.check.flashing.no_timestamp@b199833bcf35", "text": "{{video}}: flashing can't be screened, frame {{frame}} has no timestamp of its own"},
+  "err.check.flashing.decoded": {"version": "err.check.flashing.decoded@c538d0f85327", "text": "{{video}}: flashing can't be screened, FFmpeg decoded {{frames}} frames ({{first}})"},
+  "err.check.flashing.none_decoded": {"version": "err.check.flashing.none_decoded@1a0b63c051dd", "text": "{{video}}: flashing can't be screened, no frame decoded"},
+  "err.check.floor.no_file": {"version": "err.check.floor.no_file@19af44531d43", "text": "no file at {{video}}\n{{usage}}"},
+  "err.check.picture.no_frame_rate": {"version": "err.check.picture.no_frame_rate@b0a744ada61b", "text": "the video doesn't say its frame rate"},
+  "err.check.read.no_video_stream": {"version": "err.check.read.no_video_stream@23f93d4cc203", "text": "no video stream"},
+  "err.check.read.needs_named_pipes": {"version": "err.check.read.needs_named_pipes@c29f7eee9bbb", "text": "one read needs named pipes"},
+  "err.check.record.no_root": {"version": "err.check.record.no_root@fd6e68ab9f6a", "text": "{{report}}: no root, so not a raea check report"},
+  "err.check.record.since_unknown": {"version": "err.check.record.since_unknown@7958950a3d0d", "text": "--since {{entry}}: no earlier raea check of what this one checks has an entry in the project's record that starts with it"},
+  "err.check.text.not_words": {"version": "err.check.text.not_words@3dda8339fab8", "text": "{{path}}: expected an array of words ({text, start} in seconds or {text, from} in frames)"},
   "err.claude.renewal_chatgpt_sign_cdx1": {"version": "err.claude.renewal_chatgpt_sign_cdx1@1b29daab6ee7", "text": "a renewal is a ChatGPT sign-in (cdx1:…)"},
   "err.claude.no_claude_sign": {"version": "err.claude.no_claude_sign@726df5c79a13", "text": "no Claude sign-in {{id}}"},
   "err.claude.keys_opened_here_worker": {"version": "err.claude.keys_opened_here_worker@78747ac5b45a", "text": "keys can't be opened here: the Worker needs CLOUD_SEAL_KEY"},
@@ -2884,6 +3109,146 @@ export const PROMPTS: { readonly [K in Key]: { readonly version: string; readonl
   "err.claude.claude_token_sk_ant": {"version": "err.claude.claude_token_sk_ant@23055333da46", "text": "that isn't a Claude token (sk-ant-oat01-…, from claude setup-token), an Anthropic API key (sk-ant-api03-…), a Gemini API key (AIza…) or an OpenAI API key (sk-…)"},
   "err.claude.keys_stored_here_worker": {"version": "err.claude.keys_stored_here_worker@942ca544966f", "text": "keys can't be stored here: the Worker needs CLOUD_SEAL_KEY"},
   "err.claude.theres_no_agent_box": {"version": "err.claude.theres_no_agent_box@e27415e8f633", "text": "there's no agent box to sign in on"},
+  "err.cli.app.app_didnt_answer": {"version": "err.cli.app.app_didnt_answer@7478aed43b84", "text": "the raea app at {{at}} didn't answer: {{said}}"},
+  "err.cli.app.question_needs_app_isnt": {"version": "err.cli.app.question_needs_app_isnt@40b061ae384b", "text": "a question needs the raea app, and it isn't on {{computer}} (raea.io)"},
+  "err.cli.app.app_didnt_start_no": {"version": "err.cli.app.app_didnt_start_no@0bfc19f00d70", "text": "the raea app didn't start (no ~/.raea/app-host.json after a minute); open {{app}} and show it again"},
+  "err.cli.app.app_isnt_running_here": {"version": "err.cli.app.app_isnt_running_here@0761645ce293", "text": "the raea app isn't running here: open it, then mark the comments again"},
+  "err.cli.app.libraries_live_app_open_set": {"version": "err.cli.app.libraries_live_app_open_set@6726e09d2b67", "text": "libraries live in the raea app: open it on {{computer}} (or set RAEA_FEED_HOST to its address)"},
+  "err.cli.bug.report_needs_line_saying_what": {"version": "err.cli.bug.report_needs_line_saying_what@023ff0c64b57", "text": "a report needs a line saying what's wrong and --text saying what you did, what you expected and what happened.\n{{usage}}"},
+  "err.cli.bug.s_server_didnt_take": {"version": "err.cli.bug.s_server_didnt_take@b7cb0626cdbe", "text": "raea's server didn't take it{{status}}: {{said}}. github.com/shinyobjectz/raea/issues takes it too."},
+  "err.cli.clothes.garment_name_letters_digits": {"version": "err.cli.clothes.garment_name_letters_digits@61f9ed75642a", "text": "{{name}}: a garment's name is letters, digits, - and _ (it names its file)"},
+  "err.cli.clothes.set_setting_path_value_sleeve": {"version": "err.cli.clothes.set_setting_path_value_sleeve@efdc0c976e73", "text": "--set {{x}}: a setting is PATH=VALUE, sleeve.length=0.3 (raea make clothes settings lists them)"},
+  "err.cli.clothes.colour_colour_rrggbb": {"version": "err.cli.clothes.colour_colour_rrggbb@a426d6d2a79b", "text": "--colour {{colour}}: a colour is #RRGGBB"},
+  "err.cli.clothes.say_what_make_from_plain": {"version": "err.cli.clothes.say_what_make_from_plain@cd8f45316212", "text": "say what {{name}} is, or make it from the plain base: --plain, --set PATH=VALUE,...\n{{clothes_usage}}"},
+  "err.cli.clothes.make_clothes_settings_takes_nothing": {"version": "err.cli.clothes.make_clothes_settings_takes_nothing@7b69471e071d", "text": "raea make clothes settings takes nothing after it\n{{clothes_usage}}"},
+  "err.cli.clothes.parts_no_part_parts_are": {"version": "err.cli.clothes.parts_no_part_parts_are@73ff0385ea60", "text": "--parts: no part {{part}}; the parts are {{parts}}"},
+  "err.cli.clothes.parts_share_how_far_along": {"version": "err.cli.clothes.parts_share_how_far_along@ffafce939f30", "text": "--parts {{p}}: a share is how far along the limb, above 0 and at most 1"},
+  "err.cli.clothes.stand_takes_how_far_cloth": {"version": "err.cli.clothes.stand_takes_how_far_cloth@339eac878724", "text": "--stand takes how far the cloth stands off the skin, in millimetres (above 0, at most 80)"},
+  "err.cli.clothes.over_name_garment_already_made": {"version": "err.cli.clothes.over_name_garment_already_made@aaca24259481", "text": "--over {{over}}: name a garment already made (raea make clothes lists them)"},
+  "err.cli.clothes.sole_sole_colour_panels_are": {"version": "err.cli.clothes.sole_sole_colour_panels_are@13ba25250f97", "text": "--sole, --sole-colour and --panels are a hard piece's: add --hard"},
+  "err.cli.clothes.sole_takes_sole_thickness": {"version": "err.cli.clothes.sole_takes_sole_thickness@c9080c7a1864", "text": "--sole takes the sole's thickness in millimetres (0 to 60)"},
+  "err.cli.clothes.colour_rrggbb": {"version": "err.cli.clothes.colour_rrggbb@d3aa7918235e", "text": "{{c}}: a colour is #RRGGBB"},
+  "err.cli.grade.no_collar_ring_colours_no": {"version": "err.cli.grade.no_collar_ring_colours_no@5521e890cf78", "text": "{{head}}: no collar ring with its colours and no neck colour: the head was not joined to a body's collar"},
+  "err.cli.grade.no_mesh_material_named_skin": {"version": "err.cli.grade.no_mesh_material_named_skin@5e22dc3702fd", "text": "{{glb}}: no mesh with a material named \"skin\" to grade"},
+  "err.cli.index.needs_host_native_src": {"version": "err.cli.index.needs_host_native_src@9d5a1371341e", "text": "raea {{op}} needs a host (the native raea's src/native.ts); this shell has none"},
+  "err.cli.index.engine_native_shell_has": {"version": "err.cli.index.engine_native_shell_has@e417abdd7de0", "text": "raea {{verb}} is the engine's (the native raea), and this shell has none"},
+  "err.cli.library.which_library": {"version": "err.cli.library.which_library@d81d77eac7e8", "text": "which library?\n{{usage}}"},
+  "err.cli.library.no_library_there_are": {"version": "err.cli.library.no_library_there_are@7957749b1ac2", "text": "no library \"{{key}}\"; there are: {{there}}"},
+  "err.cli.library.library_new_name_cloud": {"version": "err.cli.library.library_new_name_cloud@f132e2302451", "text": "raea library new NAME [--cloud]"},
+  "err.cli.library.library_add_library_path": {"version": "err.cli.library.library_add_library_path@b49c74937aa6", "text": "raea library add LIBRARY PATH"},
+  "err.cli.library.library_search_words": {"version": "err.cli.library.library_search_words@a1a55bdc2bef", "text": "raea library search \"WORDS\""},
+  "err.cli.library.library_tag_sha256_tag_tag": {"version": "err.cli.library.library_tag_sha256_tag_tag@eed5a87dc822", "text": "raea library tag SHA256 TAG[,TAG...]"},
+  "err.cli.native.failed": {"version": "err.cli.native.failed@9e52b1f33ce3", "text": "raea {{command}}: {{said}}"},
+  "err.cli.native.no_take_under_media_footage": {"version": "err.cli.native.no_take_under_media_footage@e538680844b7", "text": "no take \"{{name}}\" under media/ or footage/ ({{takes}})"},
+  "err.cli.native.cutting_words_needs_transcript_transcribes": {"version": "err.cli.native.cutting_words_needs_transcript_transcribes@47c86ed393e5", "text": "cutting {{take}} by its words needs its transcript, and raea transcribes only on a Mac so far: give it one as {{words_file}} ([{ \"text\", \"start_ms\", \"end_ms\" }], beside it), or cut it by time: --at A-B"},
+  "err.cli.native.no_sound_transcribe": {"version": "err.cli.native.no_sound_transcribe@919c040ea65f", "text": "no sound to transcribe in {{take}}: {{said}}"},
+  "err.cli.native.transcribing_needs_parakeet_mlx_tools": {"version": "err.cli.native.transcribing_needs_parakeet_mlx_tools@a508c63b985e", "text": "transcribing {{take}} needs parakeet-mlx (tools/ensure.sh installs it: {{said}}), or cut it by time: --at A-B"},
+  "err.cli.native.cut_needs_lines_what": {"version": "err.cli.native.cut_needs_lines_what@c682f5b9df49", "text": "cut needs lines (\"what's said\") or spans (--at A-B, in the take's seconds)"},
+  "err.cli.native.span_outside": {"version": "err.cli.native.span_outside@e6430f14253f", "text": "the span {{s}}-{{e}} is outside {{file}} ({{seconds}} s)"},
+  "err.cli.native.cutaway_laid_over_cut": {"version": "err.cli.native.cutaway_laid_over_cut@55f2fa1fb4fc", "text": "a cutaway is laid over the cut's clips: cut a line first, then the cutaway with --append"},
+  "err.cli.native.cutaway_runs_over_last": {"version": "err.cli.native.cutaway_runs_over_last@3319302c49ba", "text": "the cutaway runs {{over}} s over the last clip's end, and it's {{seconds}} s long: give it less, or --j to put some over the next line"},
+  "err.cli.native.finding_face_needs_perceive_beside": {"version": "err.cli.native.finding_face_needs_perceive_beside@e4ff912b4654", "text": "finding the face needs raea-perceive (beside raea; RAEA_PERCEIVE names another): {{said}}"},
+  "err.cli.native.fetch_failed": {"version": "err.cli.native.fetch_failed@87e3843bdcb9", "text": "{{url}}: {{status}} {{body}}"},
+  "err.cli.native.brand_give_brand_website": {"version": "err.cli.native.brand_give_brand_website@cdee63bdfa6f", "text": "raea brand: give the brand's website (its domain or URL, e.g. {{guess}}.com); raea reads the site itself"},
+  "err.cli.native.brand_gave_no_colours_faces": {"version": "err.cli.native.brand_gave_no_colours_faces@bb30403ff721", "text": "raea brand: {{url}} gave no colours or faces to a plain fetch ({{thin}}). BRAND.md says what to do: open the site in your browser tool, read the live page's computed styles, and write brand/brand.css and brand/brand.json yourself"},
+  "err.cli.native.step_isnt_native_yet": {"version": "err.cli.native.step_isnt_native_yet@0aade9302e9b", "text": "raea: this step ({{op}}) isn't in the native raea yet"},
+  "err.cli.native.playable_refused": {"version": "err.cli.native.playable_refused@178b05c25924", "text": "raea playable refused {{file}}: {{said}}"},
+  "err.cli.native.playable_made_no_preview_page": {"version": "err.cli.native.playable_made_no_preview_page@ed522b1caab9", "text": "raea playable made no preview page for {{file}}"},
+  "err.cli.pace.line_empty": {"version": "err.cli.pace.line_empty@3814e80cde52", "text": "line {{line}} is empty"},
+  "err.cli.pace.line_isnt_transcript_word": {"version": "err.cli.pace.line_isnt_transcript_word@6e7e60044153", "text": "line {{n}} isn't in the transcript word for word: \"{{line}}\"; it says near there: {{near}}"},
+  "err.cli.pace.not_wav_file": {"version": "err.cli.pace.not_wav_file@7878c7e3f804", "text": "not a WAV file"},
+  "err.cli.pace.not_mono_16_bit_pcm": {"version": "err.cli.pace.not_mono_16_bit_pcm@dd10f0f81302", "text": "not mono 16-bit PCM"},
+  "err.cli.pace.wav_no_data": {"version": "err.cli.pace.wav_no_data@add62d385975", "text": "a WAV with no data"},
+  "err.cli.sewn.couldnt_fetch_garmentcode_sewing": {"version": "err.cli.sewn.couldnt_fetch_garmentcode_sewing@74184eb6670a", "text": "couldn't fetch GarmentCode (the sewing patterns): {{said}}"},
+  "err.cli.sewn.garmentcode_has_no_commit_nothing": {"version": "err.cli.sewn.garmentcode_has_no_commit_nothing@732dd27894e7", "text": "GarmentCode has no commit {{garmentcode}}; nothing was kept"},
+  "err.cli.sewn.sewing_needs_uv_make_python": {"version": "err.cli.sewn.sewing_needs_uv_make_python@c603d9fe1315", "text": "sewing needs uv to make its Python environment (https://docs.astral.sh/uv: brew install uv), or GARMENT_PY naming one that has integrations/character/tools/garments/README.md's packages"},
+  "err.cli.sewn.couldnt_make_sewing_environment": {"version": "err.cli.sewn.couldnt_make_sewing_environment@24b9c6f1630e", "text": "couldn't make the sewing environment: {{said}}"},
+  "err.cli.sewn.couldnt_install_sewing_environment": {"version": "err.cli.sewn.couldnt_install_sewing_environment@50f0370832dc", "text": "couldn't install the sewing environment's packages: {{said}}"},
+  "err.cli.sewn.couldnt_measure_soma": {"version": "err.cli.sewn.couldnt_measure_soma@ad374bc1928a", "text": "couldn't measure SOMA's body for the drape: {{said}}"},
+  "err.cli.sewn.no_words_model_here_yet": {"version": "err.cli.sewn.no_words_model_here_yet@30d0a91af62f", "text": "no words model here yet ({{model}}): make it from the plain base, raea make clothes make {{name}} --plain --set PATH=VALUE,... (raea make clothes settings lists the settings)"},
+  "err.cli.sewn.wasnt_sewn": {"version": "err.cli.sewn.wasnt_sewn@d3750d09e39d", "text": "{{name}} wasn't sewn: {{why}}"},
+  "err.cli.sewn.couldnt_leave_out_skin": {"version": "err.cli.sewn.couldnt_leave_out_skin@890eeeaee30f", "text": "couldn't leave out the skin under the sewn garments: {{said}}"},
+  "err.cli.show.no_here": {"version": "err.cli.show.no_here@befa3101fe7d", "text": "no {{unknown}} here\n{{show_usage}}"},
+  "err.cli.show.group_title_then_what_after": {"version": "err.cli.show.group_title_then_what_after@70b092aeab4e", "text": "--group \"{{group}}\" is a title, then what it is after a colon: --group \"Night: practicals only\"\n{{show_usage}}"},
+  "err.cli.show.group_has_no_files_put": {"version": "err.cli.show.group_has_no_files_put@e67b1ce02712", "text": "the group \"{{title}}\" has no files: put its files after its --group\n{{show_usage}}"},
+  "err.cli.show.choose_group_dont_mix": {"version": "err.cli.show.choose_group_dont_mix@f869f8921787", "text": "--choose and --group don't mix: each option is its own group\n{{show_usage}}"},
+  "err.cli.show.choose_gives_2_6_options": {"version": "err.cli.show.choose_gives_2_6_options@b9ef9262df12", "text": "--choose gives 2 to 6 options, each with its files\n{{show_usage}}"},
+  "err.cli.show.choose_every_file_goes_after": {"version": "err.cli.show.choose_every_file_goes_after@73353d7d8922", "text": "with --choose, every file goes after the option it's in\n{{show_usage}}"},
+  "err.cli.show.choose_own_question_no_question": {"version": "err.cli.show.choose_own_question_no_question@64634cbb3634", "text": "--choose is its own question: no --question or --fyi with it\n{{show_usage}}"},
+  "err.cli.show.recommend_n_names_one_choose": {"version": "err.cli.show.recommend_n_names_one_choose@ea71a900364b", "text": "--recommend N names one of the --choose options, from 1{{to}}\n{{show_usage}}"},
+  "err.cli.show.despite_takes_check_why_goes": {"version": "err.cli.show.despite_takes_check_why_goes@e08816ad05df", "text": "--despite takes the check and why it goes anyway: --despite type-small \"a sign seen in passing\"\n{{show_usage}}"},
+  "err.cli.show.label_place_then_tag_label": {"version": "err.cli.show.label_place_then_tag_label@207e82c55821", "text": "--label \"{{v}}\" is a place, then its tag: --label \"0,0,.5,1 v1, hook first\"\n{{show_usage}}"},
+  "err.cli.show.detail_goes_after_label_whose": {"version": "err.cli.show.detail_goes_after_label_whose@a01ee60f5b11", "text": "--detail goes after the --label whose paragraph it is\n{{show_usage}}"},
+  "err.cli.show.one_detail_label": {"version": "err.cli.show.one_detail_label@b9afb3c85043", "text": "one --detail for the label \"{{text}}\"\n{{show_usage}}"},
+  "err.cli.show.preview_goes_after_question_choice": {"version": "err.cli.show.preview_goes_after_question_choice@5cadd47ea827", "text": "--preview goes after the --question or the --choice it shows\n{{show_usage}}"},
+  "err.cli.show.choice_goes_after_question": {"version": "err.cli.show.choice_goes_after_question@104a6b6fcd8e", "text": "a --choice goes after its --question\n{{show_usage}}"},
+  "err.cli.show.labels_go_files_you_show": {"version": "err.cli.show.labels_go_files_you_show@3873fb427f63", "text": "labels go on the files you show: raea show FILE --label \"PLACE TAG\"\n{{show_usage}}"},
+  "err.cli.show.label_labels_not_both": {"version": "err.cli.show.label_labels_not_both@5ef1bfe4f042", "text": "--label or --labels, not both\n{{show_usage}}"},
+  "err.cli.show.several_questions_previews_each_file": {"version": "err.cli.show.several_questions_previews_each_file@b36b53a35aad", "text": "with several questions or previews, each file is a --preview of the question or choice it shows\n{{show_usage}}"},
+  "err.cli.show.fyi_shows_files_only_looked": {"version": "err.cli.show.fyi_shows_files_only_looked@9e38f4031dc0", "text": "--fyi shows files only to be looked at: a question, or marking comments, is answered\n{{show_usage}}"},
+  "err.cli.show.labels_isnt_json": {"version": "err.cli.show.labels_isnt_json@71a78eb5c7bf", "text": "--labels {{name}} isn't JSON: {{said}}"},
+  "err.cli.show.labels_list_labels_labels_each": {"version": "err.cli.show.labels_list_labels_labels_each@a43d10175ac3", "text": "--labels {{name}} is a list of labels, or { \"labels\": [...] }, each { text, detail?, box? | point? | part?, frame?, t?, to? }"},
+  "err.cli.show.status_states_sign_go_working": {"version": "err.cli.show.status_states_sign_go_working@b089a40ee439", "text": "--status, --states and --sign go with --working: raea show --on ITEM --working ID --status S\n{{show_usage}}"},
+  "err.cli.show.sign_n_shows_one_comment": {"version": "err.cli.show.sign_n_shows_one_comment@d2e30686954b", "text": "--sign N shows one comment's clip: raea show --on ITEM --working ID --sign N --clip FILE --render HASH\n{{show_usage}}"},
+  "err.cli.show.clip_render_go_sign_n": {"version": "err.cli.show.clip_render_go_sign_n@81c7422839b9", "text": "--clip and --render go with --sign N, the ask the clip is for\n{{show_usage}}"},
+  "err.cli.show.states_says_one_state_each": {"version": "err.cli.show.states_says_one_state_each@824fe8738f4e", "text": "--states says one state for each --ask: {{asks}} asks, {{states}} states\n{{show_usage}}"},
+  "err.cli.show.which_item_comments_are_item": {"version": "err.cli.show.which_item_comments_are_item@76024c8a51fa", "text": "which item the comments are on: --on ITEM\n{{show_usage}}"},
+  "err.cli.show.working_marks_comments_without_showing": {"version": "err.cli.show.working_marks_comments_without_showing@d3416d1e3fa0", "text": "--working marks comments without showing anything: raea show --on ITEM --working ID\n{{show_usage}}"},
+  "err.cli.show.done_files_settles_comments_item": {"version": "err.cli.show.done_files_settles_comments_item@2230557ff14a", "text": "--done with files settles comments on the item they replace: add --replaces ITEM\n{{show_usage}}"},
+  "err.cli.show.labels_labels_werent_read": {"version": "err.cli.show.labels_labels_werent_read@d4ec7dcf1fcb", "text": "--labels {{labels_file}}: its labels weren't read (raea's own handler reads the file)"},
+  "err.cli.show.playable_shows_one_game": {"version": "err.cli.show.playable_shows_one_game@eff12b0dc429", "text": "--playable shows one game's .tsx as its playable: raea show GAME.tsx --playable\n{{show_usage}}"},
+  "err.cli.wardrobe.integrations_character_tools_clothes_failed": {"version": "err.cli.wardrobe.integrations_character_tools_clothes_failed@c20b5a5bead1", "text": "integrations/character/tools/clothes/{{file}} failed in Blender:\n{{said}}"},
+  "err.cli.wardrobe.couldnt_fetch_soma": {"version": "err.cli.wardrobe.couldnt_fetch_soma@1efe2ab7297e", "text": "couldn't fetch SOMA's body from {{url}}: {{said}}"},
+  "err.cli.wardrobe.soma_x_came_back": {"version": "err.cli.wardrobe.soma_x_came_back@1532b3851037", "text": "SOMA-X's {{file}} came back changed (SHA-256 {{got}}, not {{sha}}); nothing was kept"},
+  "err.cli.wardrobe.no_garment_assets_clothes_json": {"version": "err.cli.wardrobe.no_garment_assets_clothes_json@1bf34a37a439", "text": "no garment {{over}} (assets/clothes/{{over}}.json): raea make clothes lists the ones made"},
+  "err.cli.wardrobe.garment_cant_laid_over": {"version": "err.cli.wardrobe.garment_cant_laid_over@026e1763ce3a", "text": "a garment can't be laid over itself"},
+  "err.cli.wardrobe.no_garment_was_written": {"version": "err.cli.wardrobe.no_garment_was_written@3c0a324746b8", "text": "no garment was written"},
+  "err.cli.wardrobe.no_garment_make_clothes_lists": {"version": "err.cli.wardrobe.no_garment_make_clothes_lists@11a0bd219f7a", "text": "no garment {{garment}}: raea make clothes lists the ones made"},
+  "err.cli.wardrobe.put_garments_innermost_first_their": {"version": "err.cli.wardrobe.put_garments_innermost_first_their@b12e93afed77", "text": "put the garments innermost first (their layers are {{layers}})"},
+  "err.cli.wardrobe.not_body_folder_no_body": {"version": "err.cli.wardrobe.not_body_folder_no_body@ad048751e0a4", "text": "{{body}}: not a body folder (no body.glb)"},
+  "err.cli.wardrobe.not_head_folder_no_head": {"version": "err.cli.wardrobe.not_head_folder_no_head@1c4c787fa861", "text": "{{head}}: not a head folder (no head.json)"},
+  "err.cli.wardrobe.make_clothes_no_step": {"version": "err.cli.wardrobe.make_clothes_no_step@9042913b27ea", "text": "raea make clothes: no step {{step}}"},
+  "err.cli.pace.no_match_first_word": {"version": "err.cli.pace.no_match_first_word@924b6a84b37d", "text": "(no match for its first word)"},
+  "err.cli.library.none_yet": {"version": "err.cli.library.none_yet@5182761556bd", "text": "none yet (raea library new NAME)"},
+  "err.cli.show.option_has_no_files": {"version": "err.cli.show.option_has_no_files@26d5933d6657", "text": "the option \"{{label}}\" has no files: put its files after its --choose\n{{show_usage}}"},
+  "err.cli.show.option_needs_name": {"version": "err.cli.show.option_needs_name@126551fec849", "text": "the option \"{{label}}\" needs a name\n{{show_usage}}"},
+  "err.cli.show.one_preview_choice": {"version": "err.cli.show.one_preview_choice@3cb71e5b8150", "text": "one --preview for the choice \"{{label}}\"\n{{show_usage}}"},
+  "err.cli.show.one_preview_question": {"version": "err.cli.show.one_preview_question@13d96fd59425", "text": "one --preview for \"{{ask}}\"\n{{show_usage}}"},
+  "err.cli.no_tool_beside": {"version": "err.cli.no_tool_beside@639e01810a74", "text": "no {{tool}} beside {{bin}} (a release keeps it in share/raea/{{folder}})"},
+  "err.cli.app.older": {"version": "err.cli.app.older@138865b391f0", "text": "the raea app running here is older than this raea: quit it and open it again to update, then run the command again"},
+  "err.cli.traces.no_session": {"version": "err.cli.traces.no_session@1a3c619cce34", "text": "no such session (raea traces lists them)"},
+  "err.cli.goal.tasks_or_next": {"version": "err.cli.goal.tasks_or_next@9f507b460b01", "text": "raea goal tasks|next (raea check checks the work)\n       {{usage}}"},
+  "err.cli.bundle.form": {"version": "err.cli.bundle.form@b33d29706b6f", "text": "raea bundle SCRIPT.ts -o OUT.js"},
+  "err.cli.test.failed": {"version": "err.cli.test.failed@71761b0975e7", "text": "{{files}} test file(s): some failed"},
+  "err.cli.run.exit": {"version": "err.cli.run.exit@3fb2b6931d4a", "text": "{{script}} ended with exit {{code}}"},
+  "err.cli.render.bundle_out": {"version": "err.cli.render.bundle_out@42b7da2f9e9c", "text": "-o OUT.mp4|OUT.png|DIR"},
+  "err.cli.render.frame_number": {"version": "err.cli.render.frame_number@f1339320749b", "text": "--frame takes a frame number"},
+  "err.cli.missing": {"version": "err.cli.missing@855ad1f12956", "text": "no {{what}} at {{path}}: {{reinstall}}"},
+  "err.cli.reinstall": {"version": "err.cli.reinstall@96fba90902ed", "text": "reinstall raea (curl -fsSL https://raea.io/install | sh)"},
+  "err.cli.skill.no_skills": {"version": "err.cli.skill.no_skills@abaf1eb984aa", "text": "no skills under {{path}}: {{reinstall}}, or in a checkout, git submodule update --init skills"},
+  "err.cli.moved_to_make": {"version": "err.cli.moved_to_make@f0ee8d4f6a1e", "text": "raea {{tool}} is now raea make {{tool}}: the asset tools are under make, the loop under goal (raea help)"},
+  "err.cli.guide.no_worked_file": {"version": "err.cli.guide.no_worked_file@32e94ab477d7", "text": "no worked file named {{name}} in {{dir}}: checks/NAME.ts, or match-cuts/chain.ts, plan.ts, thirds.ts and board.tsx"},
+  "err.cli.guide.no_guide": {"version": "err.cli.guide.no_guide@97042f07b8b8", "text": "no guide named {{name}}: router, craft, {{modes}}, {{verbs}}, motion, {{names}}, bevy, {{bevy}}"},
+  "err.cli.context.usage": {"version": "err.cli.context.usage@ff1c5a153af4", "text": "usage: raea context PROJECT (a folder with brief.ts, or a brief.ts file)"},
+  "err.cli.context.no_brief": {"version": "err.cli.context.no_brief@0472af8efe84", "text": "no brief at {{path}}: a project starts as brief.ts (`export default brief({ title: ... })` from \"raea/brief\")"},
+  "err.cli.skill.reference_takes": {"version": "err.cli.skill.reference_takes@9c572aafbb07", "text": "--reference takes cli, feed, files or sdk"},
+  "err.cli.skill.no_skill": {"version": "err.cli.skill.no_skill@897649146a7a", "text": "no skill {{name}}"},
+  "err.cli.skill.not_installed": {"version": "err.cli.skill.not_installed@31816807516b", "text": "no skill {{name}}{{why}}: {{installed}}"},
+  "err.cli.skill.bevy_moved": {"version": "err.cli.skill.bevy_moved@36af8188348e", "text": "(raea-bevy is the raea skill's 3D guide now: 3d.md beside its SKILL.md)"},
+  "err.cli.skill.no_reference": {"version": "err.cli.skill.no_reference@89061f5d4493", "text": "no reference {{reference}} in {{name}}: cli, feed, files or sdk"},
+  "err.cli.skill.which_agent": {"version": "err.cli.skill.which_agent@06a384a154f7", "text": "which agent: --agent claude|codex|kimi|gemini|grokbot"},
+  "err.cli.skill.pin_takes": {"version": "err.cli.skill.pin_takes@86beae074876", "text": "--pin takes a move: quieter, bolder, layout, adapt..."},
+  "err.cli.sound.audio_wav": {"version": "err.cli.sound.audio_wav@7db39313ce38", "text": "--audio {{audio}}: the sound is written as a .wav (OUT.wav)"},
+  "err.cli.sound.form": {"version": "err.cli.sound.form@16947631c817", "text": "raea render EDIT.tsx -o OUT.wav"},
+  "err.cli.sound.no_folder": {"version": "err.cli.sound.no_folder@ee9a8a47eefd", "text": "the edit has no folder"},
+  "err.cli.sound.no_sound": {"version": "err.cli.sound.no_sound@0e78ae4a13db", "text": "{{edit}} makes no sound: no <Audio>, no <Video> with sound and no Tone in any frame"},
+  "err.cli.sound.couldnt_make": {"version": "err.cli.sound.couldnt_make@80d8bbd2663a", "text": "{{flag}} {{file}}: couldn't make {{dir}}: {{error}}"},
+  "err.cli.spec.cant_check": {"version": "err.cli.spec.cant_check@d2c06c80ffa4", "text": "raea spec can't check a {{kind}}: brief, script, taste or parts\n{{usage}}"},
+  "err.cli.refused.unchanged": {"version": "err.cli.refused.unchanged@439ecb0a76e9", "text": "The file is unchanged since raea last refused it ({{error}})."},
+  "err.cli.refused.removed_after": {"version": "err.cli.refused.removed_after@6a91ef0c7103", "text": "removed after line {{line}}"},
+  "err.cli.refused.changed": {"version": "err.cli.refused.changed@77cd8d6bc442", "text": "Since raea last refused this file ({{error}}), these lines changed: {{lines}}."},
+  "err.cli.refused.away": {"version": "err.cli.refused.away@659efdfaf88a", "text": "That error was at line {{line}} (before your change); {{lines}} away from it. If this error is in a change the last one didn't ask for, put those lines back as they were."},
+  "err.cli.fix.no_library": {"version": "err.cli.fix.no_library@e161add3ec7c", "text": "raea fix: the library isn't installed here: {{reinstall}}"},
   "err.client_fill.nothing_web": {"version": "err.client_fill.nothing_web@819d74c5ac30", "text": "nothing on the web for {{domain}}"},
   "err.client_fill.no_site_found_add": {"version": "err.client_fill.no_site_found_add@1455f9f1b846", "text": "no site found for {{name}}: add its site, then fill it in"},
   "err.client_import.model_reading_what_raea": {"version": "err.client_import.model_reading_what_raea@7c888d2a3307", "text": "The model reading what raea found didn't answer. Try again in a moment."},
@@ -3554,6 +3919,13 @@ export const PROMPTS: { readonly [K in Key]: { readonly version: string; readonl
   "err.skills.no_skill": {"version": "err.skills.no_skill@a080990e70ae", "text": "no skill {{id}}"},
   "err.skills.checks_list": {"version": "err.skills.checks_list@31a055163ed2", "text": "checks is a list of {{reviews}}"},
   "err.skills.skill_needs": {"version": "err.skills.skill_needs@b20c16bb8116", "text": "a skill needs a {{field}}"},
+  "err.stage.run.no_program": {"version": "err.stage.run.no_program@7a04ad6442a6", "text": "the stage's program isn't here ({{program}})"},
+  "err.stage.run.page_not_built": {"version": "err.stage.run.page_not_built@c552b244cd7b", "text": "the stage's page isn't built (host/stage/build.mjs)"},
+  "err.stage.run.ended_at_start": {"version": "err.stage.run.ended_at_start@ee7d3cde83ed", "text": "the stage's program ended as it started ({{exit_code}})"},
+  "err.stage.run.never_answered": {"version": "err.stage.run.never_answered@93dda7c2b638", "text": "the stage's program never answered"},
+  "err.stage.run.not_a_call": {"version": "err.stage.run.not_a_call@83b3141a6da5", "text": "{{name}}: not a stage call"},
+  "err.stage.run.nothing_on_stage": {"version": "err.stage.run.nothing_on_stage@d84965cba30e", "text": "{{name}}: nothing is on the stage"},
+  "err.stage.run.no_bin": {"version": "err.stage.run.no_bin@7f60fdb9ca4e", "text": "RAEA_BIN isn't set"},
   "err.stages.approved_already_waits_more": {"version": "err.stages.approved_already_waits_more@59e912f972d3", "text": "{{by}} approved {{name}} already: it waits for {{left}} more"},
   "err.stages.has_had_round_changes": {"version": "err.stages.has_had_round_changes@fccdc792c046", "text": "{{name}} has had its {{rounds}} round{{s}} of changes: approve it, or ask {{who}} for more"},
   "err.stages.give_your_name_email": {"version": "err.stages.give_your_name_email@2451dff7ced1", "text": "give your name and email to approve {{name}}"},
@@ -4991,7 +5363,7 @@ export const PROMPTS: { readonly [K in Key]: { readonly version: string; readonl
 };
 
 /** a hash over every key's version: the registry's words, in one name a run can record */
-export const BUNDLE = "2eab2273ea83";
+export const BUNDLE = "19ebf2172296";
 
 /** KEY's text with each {{var}} filled from VARS */
 export function say<K extends Key>(key: K, ...vars: keyof Vars[K] extends never ? [] : [Vars[K]]): Prompt {

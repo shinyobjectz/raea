@@ -292,7 +292,7 @@ pub use raea_core_facts::Word;
 /// in frames at `fps`), as the app's words.json and `raea render --words` have them.
 pub fn transcript(path: &str, fps: f64) -> R<Vec<Word>> {
     let v: Value = serde_json::from_str(&std::fs::read_to_string(path).map_err(|e| format!("{path}: {e}"))?).map_err(|e| format!("{path}: {e}"))?;
-    v.as_array().ok_or_else(|| format!("{path}: expected an array of words ({{text, start}} in seconds or {{text, from}} in frames)"))?;
+    v.as_array().ok_or_else(|| raea_zoo_prompts::err::check::text::not_words(path))?;
     Ok(raea_core_facts::transcript_words(&v, fps))
 }
 

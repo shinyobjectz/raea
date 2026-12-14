@@ -82,7 +82,7 @@ pub fn can() -> bool {
 /// (`crop`, w x h; None when blotching doesn't read) every 2 s to `crops`, freezedetect at `still` seconds
 #[cfg(not(unix))]
 pub fn picture(_: &str, _: (usize, usize), _: Option<(usize, usize)>, _: f64, _: impl FnMut(f64, &[u8]) + Send, _: impl FnMut(&[u8]) + Send) -> R<Once> {
-    Err("one read needs named pipes".into())
+    Err(raea_zoo_prompts::err::check::read::needs_named_pipes().into())
 }
 
 #[cfg(unix)]

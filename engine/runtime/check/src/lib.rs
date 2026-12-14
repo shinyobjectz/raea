@@ -82,7 +82,7 @@ pub fn floor(args: &[String], held: &[(&'static str, f64, String)], without: &[&
 fn measured(args: &[String], taste: Vec<Taste>) -> R<(String, Vec<Issue>, Vec<String>, f64)> {
     let video = raea_core_args::words(args, &TAKES).first().map(|v| v.to_string()).ok_or(USAGE)?;
     if !std::path::Path::new(&video).exists() {
-        return Err(format!("no file at {video}\n{USAGE}"));
+        return Err(raea_zoo_prompts::err::check::floor::no_file(&video, USAGE).into());
     }
     let probe = read::probe(&video)?;
     let (mut issues, mut passed) = (Vec::new(), Vec::new());

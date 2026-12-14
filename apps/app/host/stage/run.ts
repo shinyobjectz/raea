@@ -17,6 +17,7 @@ import { existsSync } from "node:fs"
 import type { IncomingMessage, ServerResponse } from "node:http"
 import { createServer } from "node:net"
 import path from "node:path"
+import { say } from "../../../../zoo/prompts.ts"
 
 export const STAGE_PREFIX = "/host/stage"
 
@@ -25,9 +26,9 @@ export const STAGE_PREFIX = "/host/stage"
 export function stageCommand(env: Record<string, string | undefined> = process.env): { command: string; page: string } | { error: string } {
   const exe = process.platform === "win32" ? "raea-page-host.exe" : "raea-page-host"
   const command = env.RAEA_STAGE_BIN ?? (env.RAEA_BIN ? path.join(path.dirname(env.RAEA_BIN), exe) : "")
-  if (!command || !existsSync(command)) return { error: `the stage's program isn't here (${command || "RAEA_BIN isn't set"})` }
+  if (!command || !existsSync(command)) return { error: say("err.stage.run.no_program", { program: command || say("err.stage.run.no_bin") }) }
   const page = env.RAEA_STAGE_PAGE ?? [path.join(env.RAEA_FEED_APP ?? "", "stage-page.js"), path.join(import.meta.dirname, "out/page.js")].find((f) => existsSync(f))
-  if (!page || !existsSync(page)) return { error: "the stage's page isn't built (host/stage/build.mjs)" }
+  if (!page || !existsSync(page)) return { error: say("err.stage.run.page_not_built") }
   return { command, page }
 }
 
@@ -96,10 +97,10 @@ export function liveStage(o: { command?: () => ReturnType<typeof stageCommand>; 
     child.once("exit", (code) => { log(`the stage's program ended (${code})`); if (run === mine) { run = null; showing = false } })
     mine.up = (async () => {
       for (let i = 0; i < 240; i++) {
-        if (child.exitCode !== null) throw new Error(`the stage's program ended as it started (${child.exitCode})`)
+        if (child.exitCode !== null) throw new Error(say("err.stage.run.ended_at_start", { exit_code: String(child.exitCode) }))
         try { if (await mcp(port, "actions", {}, 2_000)) return } catch { await sleep(250) }
       }
-      throw new Error("the stage's program never answered")
+      throw new Error(say("err.stage.run.never_answered"))
     })()
     run = mine
     log(`the stage's program started (${size})`)
@@ -109,7 +110,7 @@ export function liveStage(o: { command?: () => ReturnType<typeof stageCommand>; 
   return {
     running: () => !!run && run.child.exitCode === null,
     async call(name, args) {
-      if (!/^stage\.[a-z]+$/.test(name)) return { error: `${name}: not a stage call` }
+      if (!/^stage\.[a-z]+$/.test(name)) return { error: say("err.stage.run.not_a_call", { name }) }
       const a = (args ?? {}) as { src?: string | null; w?: number; h?: number }
       try {
         if (name === "stage.show" && a.src) {
@@ -122,7 +123,7 @@ export function liveStage(o: { command?: () => ReturnType<typeof stageCommand>; 
           // nothing was ever shown: a status says so, the rest have nothing to act on
           if (name === "stage.show") return { value: null }
           if (name === "stage.status") return { value: { showing: null, frame: 0, playing: false, painted: 0, size: [0, 0], error: null } }
-          return { error: `${name}: nothing is on the stage` }
+          return { error: say("err.stage.run.nothing_on_stage", { name }) }
         }
         const r = run!
         await r.up

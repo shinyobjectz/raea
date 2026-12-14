@@ -20,7 +20,7 @@ afterAll(() => {
 
 test("raea's own skill is named by name, raea:NAME or a link to it in one of raea's repositories", () => {
   expect(raeaSkill("raea")).toBe("raea")
-  // raea-bevy is the raea skill's 3D guide now
+  // raea-bevy is now the raea skill's own 3D guide
   expect(raeaSkill("raea-bevy")).toBe("raea")
   expect(raeaSkill("raea:raea-bevy")).toBe("raea")
   expect(raeaSkill("https://github.com/shinyobjectz/raea/tree/main/skills/raea")).toBe("raea")

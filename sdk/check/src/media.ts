@@ -8,6 +8,7 @@ import os from "node:os"
 import path from "node:path"
 import { settled } from "../../video/src/heard.ts"
 import type { Scene } from "./packs/place.ts"
+import { say } from "../../../zoo/prompts.ts"
 
 export type Word = { text: string; start: number; end: number }
 /** a file's level every 10 ms (dB) from `start` s on */
@@ -36,7 +37,7 @@ export function ffmpeg(args: string[]): void {
   const r = spawnSync(RAEA, ["media", "ffmpeg", ...args], { encoding: "utf8" })
   if (r.status === 0) return
   const r2 = spawnSync("ffmpeg", args, { encoding: "utf8" })
-  if (r2.status !== 0) throw new Error(`ffmpeg ${args.slice(0, 6).join(" ")}...: ${(r2.stderr || r.stderr || "").slice(-300)}`)
+  if (r2.status !== 0) throw new Error(say("err.check.media.ffmpeg_failed", { args: String(args.slice(0, 6).join(" ")), said: String((r2.stderr || r.stderr || "").slice(-300)) }))
 }
 
 /** a file's length in seconds, or null when it has none (a still, a text) */
@@ -165,7 +166,7 @@ async function post(route: string, body: Uint8Array | string, type: string): Pro
     why = `${r.status || "no answer"} ${r.text.slice(0, 300)}`
     if (r.status >= 400 && r.status < 500) break
   }
-  throw new Error(`the farm's ${route}: ${why}`)
+  throw new Error(say("err.check.media.farm_failed", { route, why }))
 }
 
 /** the first line a program said, its usage or REFUSED head cut to what it's about */
@@ -227,7 +228,7 @@ export function decode(file: string, stills: boolean): { dir: string | null; bla
   if (r.status !== 0) r = spawnSync(RAEA, ["media", "ffmpeg", ...args], { encoding: "utf8", maxBuffer: 1 << 26 })
   if (r.status !== 0) {
     if (dir) rmSync(dir, { recursive: true, force: true })
-    throw new Error(`ffmpeg couldn't decode ${path.basename(file)}: ${String(r.stderr ?? "").slice(-300)}`)
+    throw new Error(say("err.check.media.ffmpeg_couldnt_decode", { file: String(path.basename(file)), said: String(r.stderr ?? "").slice(-300) }))
   }
   const blacks = [...String(r.stderr ?? "").matchAll(/black_start:([\d.]+) black_end:([\d.]+)/g)].map((m) => [+m[1], +m[2]] as [number, number])
   const got = { at, dir, blacks }

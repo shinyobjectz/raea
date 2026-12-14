@@ -17,6 +17,7 @@ raea-io-home = { path = "../../engine/io/home" }
 image = { version = "0.25", default-features = false, features = ["png"] }
 serde_json = "1"
 sha2 = "0.10"
+raea-zoo-prompts = { path = "../../zoo/prompts/rs" }
 
 [target.'cfg(unix)'.dependencies]
 # wait4: a step's peak memory

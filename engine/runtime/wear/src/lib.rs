@@ -22,7 +22,7 @@ pub struct Place {
 
 pub const TAKES: &str = "{ src: string; env?: { up?: [number, number, number]; north?: [number, number, number]; rain?: { dir?: [number, number, number]; spread?: number }; sun?: { lat?: number }; snow?: { dir?: [number, number, number]; spread?: number }; walk?: string[] | { y: number }; density?: number | Record<string, number>; max_side?: number; rays?: { sky?: number; cavity?: number } }; classes?: Record<string, string | { alpha: Record<string, string>; default?: string }> }";
 pub const GIVES: &str = "{ key: string; file: string; maps: { causes0: string; causes1: string; causes2: string; causes3: string }; spots: string; size: [number, number]; density: number; charts: number; tris: number; ms: Record<string, number> }";
-const ABOUT: &str = "a .glb's weathering causes baked once and kept (raea/wear): a second UV set on the model, and four maps over it (sky, sun, cavity, edge; run-off, deposit, touch; height over the ground, element, open sky; December's sun, driven snow, litter)";
+const ABOUT: &str = raea_zoo_prompts::calls::wear::BAKE.text;
 
 pub const USAGE: &str = raea_zoo_prompts::cli::make::wear::USAGE.text;
 

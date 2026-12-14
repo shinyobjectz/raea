@@ -24,7 +24,7 @@ pub fn version() -> String {
 /// The skills raea ships: an install's share/raea/skills, or a checkout's skills/.
 fn shipped() -> R<PathBuf> {
     let home = raea_io_home::home();
-    ["skills", "skills"].iter().map(|d| home.join(d)).find(|d| d.join("raea/SKILL.md").is_file()).ok_or_else(|| format!("no skills under {}: reinstall raea (curl -fsSL https://raea.io/install | sh), or in a checkout, git submodule update --init skills", home.display()))
+    ["skills", "skills"].iter().map(|d| home.join(d)).find(|d| d.join("raea/SKILL.md").is_file()).ok_or_else(|| raea_zoo_prompts::err::cli::skill::no_skills(&home.display().to_string(), &raea_zoo_prompts::err::cli::reinstall()).into())
 }
 
 /// SKILL.md with `version: V` in its front matter (replacing one that's there), so a copy says which raea it came with.
@@ -38,21 +38,22 @@ pub fn stamp(text: &str, v: &str) -> String {
 /// `raea skill [NAME] [--reference cli|feed|files|sdk]`: the shipped skill's text, or one of its references.
 pub fn skill(args: &[String]) -> R<String> {
     let name = args.first().filter(|a| !a.starts_with("--")).map(String::as_str).unwrap_or("raea");
-    let reference = args.iter().position(|a| a == "--reference").map(|i| args.get(i + 1).cloned().ok_or("--reference takes cli, feed, files or sdk"));
+    let reference = args.iter().position(|a| a == "--reference").map(|i| args.get(i + 1).cloned().ok_or_else(raea_zoo_prompts::err::cli::skill::reference_takes));
     let ok = |s: &str| !s.is_empty() && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '-');
     if !ok(name) {
-        return Err(format!("no skill {name:?}"));
+        return Err(raea_zoo_prompts::err::cli::skill::no_skill(&format!("{name:?}")).into());
     }
     let dir = shipped()?.join(name);
     if !dir.join("SKILL.md").is_file() {
-        return Err(format!("no skill {name:?}{}: {}", if name == "raea-bevy" { " (raea-bevy is the raea skill's 3D guide now: 3d.md beside its SKILL.md)" } else { "" }, installed_names()?.join(", ")));
+        let why = if name == "raea-bevy" { format!(" {}", &*raea_zoo_prompts::err::cli::skill::bevy_moved()) } else { String::new() };
+        return Err(raea_zoo_prompts::err::cli::skill::not_installed(&format!("{name:?}"), &why, &installed_names()?.join(", ")).into());
     }
     match reference {
         Some(r) => {
             let r = r?;
             let path = dir.join("reference").join(format!("{r}.md"));
             if !ok(&r) || !path.is_file() {
-                return Err(format!("no reference {r:?} in {name}: cli, feed, files or sdk"));
+                return Err(raea_zoo_prompts::err::cli::skill::no_reference(&format!("{r:?}"), name).into());
             }
             std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))
         }
@@ -88,7 +89,7 @@ pub fn install(args: &[String]) -> R<String> {
     if args.first().map(String::as_str) != Some("install") {
         return Err(format!("usage: {USAGE}"));
     }
-    let agent = raea_core_args::flag_str(args, "--agent").ok_or("which agent: --agent claude|codex|kimi|gemini|grokbot")?;
+    let agent = raea_core_args::flag_str(args, "--agent").ok_or_else(raea_zoo_prompts::err::cli::skill::which_agent)?;
     let to = tools::agent_skills::folder(agent)?;
     let (from, v) = (shipped()?, version());
     let mut out = String::new();
@@ -109,7 +110,7 @@ pub fn install(args: &[String]) -> R<String> {
     // pinned moves: a skill per move, so an agent's /quieter loads the one guide
     for (i, a) in args.iter().enumerate() {
         if a == "--pin" {
-            let m = args.get(i + 1).ok_or("--pin takes a move: quieter, bolder, layout, adapt...")?;
+            let m = args.get(i + 1).ok_or_else(raea_zoo_prompts::err::cli::skill::pin_takes)?;
             out += &tools::agent_mcp::pin(&to, m, &v)?;
         }
     }

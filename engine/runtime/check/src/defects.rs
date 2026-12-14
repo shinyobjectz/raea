@@ -128,7 +128,7 @@ fn lumas(video: &str) -> R<(Vec<f32>, f64)> {
         .output()
         .map_err(|e| format!("ffmpeg: {e}"))?;
     if !out.status.success() {
-        return Err(format!("ffmpeg couldn't read the picture of {video}: {}", String::from_utf8_lossy(&out.stderr).trim()));
+        return Err(raea_zoo_prompts::err::check::read::picture(video, String::from_utf8_lossy(&out.stderr).trim()).into());
     }
     Ok((crate::read::once::lumas_of(&out.stdout), ffmpeg_rate(video)?))
 }

@@ -6,3 +6,7 @@ pub mod session {
     pub const POSTER_GONE: Key = Key { key: "app.session.poster_gone", version: "app.session.poster_gone@0c399ca807dd", text: "{{by}} posted this item from a session outside raea that is no longer open, so this round is yours." }; pub fn poster_gone(by: &str) -> Prompt { POSTER_GONE.fill(&[("by", by)]) }
     pub const SOURCE: Key = Key { key: "app.session.source", version: "app.session.source@42ac32a25073", text: "Its source is {{source}}." }; pub fn source(source: &str) -> Prompt { SOURCE.fill(&[("source", source)]) }
 }
+pub mod stage {
+    use crate::{Key, Prompt};
+    pub const CALL: Key = Key { key: "app.stage.call", version: "app.stage.call@0c146742ca3f", text: "one of the engine's stage.* calls: {name, args}" }; pub fn call() -> Prompt { CALL.fill(&[]) }
+}

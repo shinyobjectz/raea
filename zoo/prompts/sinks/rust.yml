@@ -57,3 +57,23 @@ rule:
       kind: macro_invocation
       has: { field: macro, regex: '^(anyhow::)?(anyhow|bail|ensure)$' }
   not: { inside: { kind: mod_item, stopBy: end, has: { field: name, regex: '^tests?$' } } }
+---
+# An error's message a command fails with: what Err(...) holds, or what map_err, ok_or and ok_or_else are given (a String
+# error is what raea prints), held to its count at the base so it only falls; a test's own isn't one
+id: rust-error-string
+language: rust
+severity: info
+message: an error's message, written inline in an Err(...) or in what map_err, ok_or or ok_or_else are given
+ignores: ["**/tests/**", "**/benches/**", "**/tests.rs"]
+rule:
+  kind: string_literal
+  regex: '[A-Za-z]{2,}\W+[A-Za-z]+\W+[A-Za-z]+'
+  inside:
+    stopBy: end
+    kind: arguments
+    inside:
+      kind: call_expression
+      any:
+        - has: { field: function, regex: '^Err$' }
+        - has: { field: function, kind: field_expression, has: { field: field, regex: '^(map_err|ok_or|ok_or_else)$' } }
+  not: { inside: { kind: mod_item, stopBy: end, has: { field: name, regex: '^tests?$' } } }

@@ -178,3 +178,22 @@ rule:
       all:
         - has: { field: constructor, regex: '^[A-Z]\w*Error$' }
         - not: { has: { field: constructor, regex: '^(Error|TypeError|RangeError|ApiError)$' } }
+---
+# What a page's action does, as a driver of the page reads it (an agent over the stage's actions): strict, at 0
+id: ts-page-action
+language: tsx
+severity: error
+message: a page action's description (about, in the actions a page emits), written inline
+rule:
+  any: [{ kind: string }, { kind: template_string }]
+  regex: '\w+\W+\w+\W+\w+'
+  inside:
+    kind: pair
+    has: { field: key, regex: '^["'']?about["'']?$' }
+    inside:
+      kind: object
+      inside:
+        kind: array
+        inside:
+          kind: arguments
+          has: { kind: string, regex: '^["'']actions["'']$' }

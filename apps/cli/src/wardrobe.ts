@@ -11,6 +11,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, realpat
 import { basename, dirname, isAbsolute, join, relative } from "node:path";
 import { gradeToHead } from "./grade";
 import { settings, sew, wearSewn } from "./sewn";
+import { say } from "../../../zoo/prompts.ts";
 
 type Env = Record<string, string | undefined>;
 type Said = { said: string };
@@ -27,7 +28,7 @@ const modelsDir = (env: Env) => (process.platform === "win32" && env.LOCALAPPDAT
 function tool(raea: string, env: Env, file: string): string {
   const bin = dirname(realpathSync(raea));
   const found = [env.RAEA_HOME && join(env.RAEA_HOME, "integrations/character/tools/clothes", file), join(bin, "../share/raea/integrations/character/tools/clothes", file), join(bin, "../../integrations/character/tools/clothes", file)].find((p) => p && existsSync(p));
-  if (!found) throw new Error(`no integrations/character/tools/clothes/${file} beside ${bin} (a release keeps it in share/raea/integrations/character/tools/clothes)`);
+  if (!found) throw new Error(say("err.cli.no_tool_beside", { tool: `integrations/character/tools/clothes/${file}`, bin, folder: "integrations/character/tools/clothes" }));
   return found;
 }
 
@@ -35,7 +36,7 @@ function tool(raea: string, env: Env, file: string): string {
 function blender(raea: string, env: Env, file: string, args: string[]): string[] {
   const r = spawnSync(raea, ["blender", "run", tool(raea, env, file), ...args], { encoding: "utf8", maxBuffer: 256 << 20 });
   const all = `${r.stdout ?? ""}${r.stderr ?? ""}`;
-  if (r.status !== 0) throw new Error(`integrations/character/tools/clothes/${file} failed in Blender:\n${all.trim().split("\n").slice(-12).join("\n")}`);
+  if (r.status !== 0) throw new Error(say("err.cli.wardrobe.integrations_character_tools_clothes_failed", { file, said: String(all.trim().split("\n").slice(-12).join("\n")) }));
   return all.split("\n").filter((l) => l.startsWith("clothes: ")).map((l) => l.slice(9));
 }
 
@@ -44,7 +45,7 @@ function somaX(dir: string): { rig: string; shapes: string } {
   mkdirSync(dir, { recursive: true });
   const get = (url: string, to: string) => {
     const r = spawnSync("curl", ["-fsSL", "--retry", "2", "-o", to, url], { encoding: "utf8" });
-    if (r.status !== 0) throw new Error(`couldn't fetch SOMA's body from ${url}: ${(r.stderr ?? "").trim()}`);
+    if (r.status !== 0) throw new Error(say("err.cli.wardrobe.couldnt_fetch_soma", { url, said: String((r.stderr ?? "").trim()) }));
   };
   for (const [file, sha] of Object.entries(SOMA_X)) {
     const to = join(dir, file);
@@ -53,7 +54,7 @@ function somaX(dir: string): { rig: string; shapes: string } {
     const got = createHash("sha256").update(readFileSync(`${to}.part`)).digest("hex");
     if (got !== sha) {
       rmSync(`${to}.part`, { force: true });
-      throw new Error(`SOMA-X's ${file} came back changed (SHA-256 ${got}, not ${sha}); nothing was kept`);
+      throw new Error(say("err.cli.wardrobe.soma_x_came_back", { file, got, sha }));
     }
     renameSync(`${to}.part`, to);
   }
@@ -81,26 +82,26 @@ function list(cwd: string) {
 
 function cover(raea: string, cwd: string, env: Env, a: { name: string; parts: string; colour: string; stand: number; over?: string; hard?: { sole?: number; soleColour?: string; panels?: string[] } }): Said {
   const clothes = join(cwd, "assets/clothes"), file = join(clothes, `${a.name}.json`), under = a.over ? join(clothes, `${a.over}.json`) : undefined;
-  if (under && !existsSync(under)) throw new Error(`no garment ${a.over} (assets/clothes/${a.over}.json): raea make clothes lists the ones made`);
-  if (a.over === a.name) throw new Error("a garment can't be laid over itself");
+  if (under && !existsSync(under)) throw new Error(say("err.cli.wardrobe.no_garment_assets_clothes_json", { over: String(a.over) }));
+  if (a.over === a.name) throw new Error(say("err.cli.wardrobe.garment_cant_laid_over"));
   const s = soma(raea, env);
   mkdirSync(clothes, { recursive: true });
   const hard = a.hard ? ["--hard", ...(a.hard.sole !== undefined ? ["--sole", String(a.hard.sole)] : []), ...(a.hard.soleColour ? ["--sole-colour", a.hard.soleColour] : []), ...(a.hard.panels?.length ? ["--panels", a.hard.panels.join(",")] : [])] : [];
   const said = blender(raea, env, "garment.py", ["cover", join(s.body, "body.glb"), s.rig, file, a.parts, a.colour, String(a.stand), ...(under ? [under] : []), ...hard]);
-  if (!existsSync(file)) throw new Error("no garment was written");
+  if (!existsSync(file)) throw new Error(say("err.cli.wardrobe.no_garment_was_written"));
   return { said: [...s.made, ...said, `${relative(cwd, file)}. raea make clothes wear assets/characters/NAME ${a.over ? `${a.over} ` : ""}${a.name} puts it on SOMA's body.`].join("\n") + "\n" };
 }
 
 function wear(raea: string, cwd: string, env: Env, a: { out: string; garments: string[]; body?: string; head?: string }): Said {
   const at = (p: string) => (isAbsolute(p) ? p : join(cwd, p));
   const files = a.garments.map((g) => (g.endsWith(".json") ? at(g) : join(cwd, "assets/clothes", `${g}.json`)));
-  for (const f of files) if (!existsSync(f)) throw new Error(`no garment ${relative(cwd, f)}: raea make clothes lists the ones made`);
+  for (const f of files) if (!existsSync(f)) throw new Error(say("err.cli.wardrobe.no_garment_make_clothes_lists", { garment: String(relative(cwd, f)) }));
   // sewn garments are their own meshes; the ones made on the skin are laid on it innermost first
   const sewn = files.filter((f) => readGarment(f).kind === "sewn"), onSkin = files.filter((f) => !sewn.includes(f));
   const layers = onSkin.map((f) => readGarment(f).layer);
-  if (layers.some((l, k) => k > 0 && l < layers[k - 1])) throw new Error(`put the garments innermost first (their layers are ${layers.join(", ")})`);
+  if (layers.some((l, k) => k > 0 && l < layers[k - 1])) throw new Error(say("err.cli.wardrobe.put_garments_innermost_first_their", { layers: String(layers.join(", ")) }));
   const s = soma(raea, env), body = a.body ? at(a.body) : s.body, out = at(a.out);
-  if (!existsSync(join(body, "body.glb"))) throw new Error(`${a.body}: not a body folder (no body.glb)`);
+  if (!existsSync(join(body, "body.glb"))) throw new Error(say("err.cli.wardrobe.not_body_folder_no_body", { body: String(a.body) }));
   mkdirSync(out, { recursive: true });
   const said = blender(raea, env, "garment.py", ["wear", join(body, "body.glb"), s.rig, out, ...onSkin]);
   if (sewn.length) said.push(...wearSewn(raea, cwd, env, out, sewn));
@@ -109,7 +110,7 @@ function wear(raea: string, cwd: string, env: Env, a: { out: string; garments: s
   // a head that joins the body at the collar: the body's skin graded to the head's (grade.ts)
   if (a.head) {
     const json = join(at(a.head), "head.json");
-    if (!existsSync(json)) throw new Error(`${a.head}: not a head folder (no head.json)`);
+    if (!existsSync(json)) throw new Error(say("err.cli.wardrobe.not_head_folder_no_head", { head: String(a.head) }));
     said.push(gradeToHead(join(out, "body.glb"), json));
   }
   const served = relative(join(cwd, "assets"), out);
@@ -137,6 +138,6 @@ export function clothesHost(raea: string, cwd: string, env: Env, a: Record<strin
     case "wear":
       return wear(raea, cwd, env, a as Parameters<typeof wear>[3]);
     default:
-      throw new Error(`raea make clothes: no step ${String(a.op)}`);
+      throw new Error(say("err.cli.wardrobe.make_clothes_no_step", { step: String(String(a.op)) }));
   }
 }

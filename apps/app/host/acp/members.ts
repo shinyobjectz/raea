@@ -30,7 +30,7 @@ const raw = (owner: string, repo: string, ref: string, file: string) => `https:/
 
 /** raea's own skill a source names: `raea`, `raea:NAME`, or a link to skills/NAME in raea's repository (or in any
  *  repository of raea's that held the skills before: a link someone saved then still means this machine's skill).
- *  raea-bevy is the raea skill's 3D guide now (its 3d.md), so it names raea. */
+ *  raea-bevy is now the raea skill's own 3D guide (its 3d.md), so it names raea. */
 export function raeaSkill(source: string): string | undefined {
   const s = source.trim()
   const named = /^raea(-bevy)?$/.test(s)

@@ -236,7 +236,7 @@ pub(crate) fn run(args: &[String], flag: &dyn Fn(&str) -> Option<String>) -> Res
         Some("track") => {
             // an object tracked through frames from a box on the first (EdgeTAM): a matte per frame at the
             // frame's own size, OUTDIR/<frame's name>.png (255 on the object), and a JSON line each with its box
-            const USAGE: &str = "raea-perceive track OUTDIR X,Y,W,H IMG...   (the box in 0..1 of the first frame)";
+            const USAGE: &str = raea_zoo_prompts::cli::perceive::TRACK.text;
             let out = std::path::PathBuf::from(args.get(1).ok_or(USAGE)?);
             std::fs::create_dir_all(&out).map_err(|e| e.to_string())?;
             let b: Vec<f64> = args.get(2).ok_or(USAGE)?.split(',').filter_map(|v| v.trim().parse().ok()).collect();

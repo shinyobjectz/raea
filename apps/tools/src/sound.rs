@@ -4,7 +4,7 @@
 //!   raea make sao "PROMPT" | raea make tokensynth "TIMBRE"   (their flags: zoo/prompts/cli.md)
 //!   raea setup-audio [--check] [sao|tokensynth]
 //!   raea make sounds [WORDS...]
-//!   raea make sounds get PACK/INSTRUMENT [--notes C2,C4 | --all] [--dir EDIT_DIR] [-o OUT_DIR]
+//!   raea make sounds get   (its flags: zoo/prompts/cli.md's make.sounds_get)
 //!
 //! sao and tokensynth make through the same asset store a composition's render does (raea_io_assets::Store beside
 //! EDIT_DIR/edit.tsx, default the working folder), with the same parameters, so a sound made here is the one

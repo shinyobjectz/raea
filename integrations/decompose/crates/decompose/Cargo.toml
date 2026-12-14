@@ -24,6 +24,7 @@ crc32fast = "1"
 unity-rs-core = { path = "../../vendor/unity-rs/crates/unity-rs-core" }
 # Android packages (.apk, .xapk, .apkm)
 zip = { version = "9", default-features = false, features = ["deflate-flate2"] }
+raea-zoo-prompts = { path = "../../../../zoo/prompts/rs" }
 
 [dev-dependencies]
 # the glb read back by an independent reader

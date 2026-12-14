@@ -2,19 +2,13 @@
 // host (apps/app host/library/service.ts, asked as host op "library"). An agent can list libraries, make one, ask to
 // add a folder or drive (the person allows it in the app; a folder they already granted is added at once), search by
 // meaning, list files and tag them. Every command prints what a person would read.
+import { say } from "../../../zoo/prompts.ts";
 
 type Ask = (op: string, args: Record<string, unknown>) => any;
 type Lib = { id: string; name: string; files: number; indexed: number; sources: { kind: string; label: string; here?: boolean; online: boolean }[] };
 
-export const LIBRARY_USAGE = `raea library   (the workspace's libraries, their sources, and folders waiting for the person)
-raea library new NAME
-raea library add LIBRARY PATH   (a folder or a drive: the person allows it in the app unless it's already granted)
-raea library search "WORDS" [--library LIBRARY] [--kind video|image|audio] [--limit N] [--sound]   (--sound: a described sound, ranked by sound alone)
-raea library files LIBRARY
-raea library tag SHA256 TAG[,TAG...]
-raea library status | raea library scan
-LIBRARY is a library's name or id.
-`;
+/** library's usage: its line in raea help (zoo/prompts/cli.md, cli.library) */
+export const LIBRARY_USAGE = say("cli.library");
 
 const flagOf = (args: string[], name: string) => {
   const i = args.indexOf(name);
@@ -28,10 +22,10 @@ export function libraryVerb(ask: Ask, args: string[], env: Record<string, string
   const q = (op: string, a: Record<string, unknown> = {}) => ask("library", { op, ...a });
   const all = (): Lib[] => q("list", { workspace }).libraries;
   const find = (key?: string): Lib => {
-    if (!key) throw new Error(`which library?\n${LIBRARY_USAGE}`);
+    if (!key) throw new Error(say("err.cli.library.which_library", { usage: LIBRARY_USAGE }));
     const ls = all();
     const l = ls.find((x) => x.id === key) ?? ls.find((x) => x.name.toLowerCase() === key.toLowerCase());
-    if (!l) throw new Error(`no library "${key}"; there are: ${ls.map((x) => x.name).join(", ") || "none yet (raea library new NAME)"}`);
+    if (!l) throw new Error(say("err.cli.library.no_library_there_are", { key, there: ls.map((x) => x.name).join(", ") || say("err.cli.library.none_yet") }));
     return l;
   };
   const [sub, ...rest] = args;
@@ -54,13 +48,13 @@ export function libraryVerb(ask: Ask, args: string[], env: Record<string, string
     case "new": {
       // on this Mac unless --cloud (Pro: searchable from the web and other devices)
       const name = rest.filter((w) => w !== "--cloud").join(" ").trim();
-      if (!name) throw new Error("raea library new NAME [--cloud]");
+      if (!name) throw new Error(say("err.cli.library.library_new_name_cloud"));
       const l = q("create", { workspace, name, by, where: rest.includes("--cloud") ? "cloud" : "local" });
       return `made ${l.name} [${l.id}]${l.id.startsWith("loc_") ? " on this Mac" : " in raea cloud"}. raea library add "${l.name}" PATH asks to add a folder or drive.\n`;
     }
     case "add": {
       const [key, path] = rest;
-      if (!path) throw new Error("raea library add LIBRARY PATH");
+      if (!path) throw new Error(say("err.cli.library.library_add_library_path"));
       const l = find(key);
       const r = q("add", { library: l.id, path, by });
       return r.state === "needs-approval"
@@ -71,7 +65,7 @@ export function libraryVerb(ask: Ask, args: string[], env: Record<string, string
       // --sound takes no value; the other flags take the word after them
       const valued = (a?: string) => !!a?.startsWith("--") && a !== "--sound";
       const words = rest.filter((a, i) => !a.startsWith("--") && !valued(rest[i - 1])).join(" ");
-      if (!words) throw new Error('raea library search "WORDS"');
+      if (!words) throw new Error(say("err.cli.library.library_search_words"));
       const lib = flagOf(rest, "--library");
       const r = q("search", { workspace, words, libraries: lib ? [find(lib).id] : undefined, kind: flagOf(rest, "--kind"), limit: Number(flagOf(rest, "--limit")) || 10, sound: rest.includes("--sound") });
       if (!r.hits.length) return `nothing found for "${words}"\n`;
@@ -90,7 +84,7 @@ export function libraryVerb(ask: Ask, args: string[], env: Record<string, string
     }
     case "tag": {
       const [sha, tags] = rest;
-      if (!tags) throw new Error("raea library tag SHA256 TAG[,TAG...]");
+      if (!tags) throw new Error(say("err.cli.library.library_tag_sha256_tag_tag"));
       const r = q("tag", { sha256: sha, tags: tags.split(",").map((x) => x.trim()).filter(Boolean) });
       return `tagged ${sha.slice(0, 12)}: ${r.tags.join(", ")}\n`;
     }

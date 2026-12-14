@@ -7,6 +7,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { type Despite, held } from "./held";
 import { HARNESSES } from "./show";
+import { say } from "../../../zoo/prompts.ts";
 
 /** What these verbs ask of the computer they run on (a test gives its own: conformance/app.test.ts). */
 export interface Here {
@@ -109,7 +110,7 @@ function postHost(at: string, route: string, a: Record<string, unknown>): any {
   const text = r.stdout ?? "";
   const cut = text.lastIndexOf("\n");
   const [body, code] = [text.slice(0, cut), Number(text.slice(cut + 1))];
-  if (r.status !== 0) throw new Error(`the raea app at ${at} didn't answer: ${(r.stderr ?? "").trim()}`);
+  if (r.status !== 0) throw new Error(say("err.cli.app.app_didnt_answer", { at, said: String((r.stderr ?? "").trim()) }));
   if (!(code >= 200 && code < 300)) throw Object.assign(new Error(body.trim() || `the raea app said ${code}`), { code });
   return JSON.parse(body);
 }
@@ -128,18 +129,18 @@ export function show(a: Record<string, unknown>, h: Here = HERE): unknown {
     const app = installedApp(h);
     const files = (a.files as string[]) ?? [];
     if (!app) {
-      if (a.question || a.questions) throw new Error(`a question needs the raea app, and it isn't on ${computer(h).name} (raea.io)`);
+      if (a.question || a.questions) throw new Error(say("err.cli.app.question_needs_app_isnt", { computer: String(computer(h).name) }));
       openFiles(files, h);
       return { opened: files, ...computer(h) };
     }
     if (h.platform === "darwin" && h.run("pgrep", ["-f", `${app}/Contents/MacOS/raea-window`]).status === 0)
-      throw new Error("the raea app running here is older than raea show (it leaves no ~/.raea/app-host.json); quit it and open it again to update, then show it again");
+      throw new Error(say("err.cli.app.older"));
     startApp(app, h);
     launched = true;
     // the window's host writes its address once it listens: a minute at most
     const until = Date.now() + 60_000;
     while (!(at = appHost(h)) && Date.now() < until) pause(h);
-    if (!at) throw new Error(`the raea app didn't start (no ~/.raea/app-host.json after a minute); open ${app} and show it again`);
+    if (!at) throw new Error(say("err.cli.app.app_didnt_start_no", { app }));
   }
   let shown: { url: string };
   try {
@@ -210,19 +211,19 @@ export function harness(h: Here = HERE): { name: string; pid: number } | undefin
  *  app's host (apps/app host/tasks.ts), which the window shows as who's on each and which are done. */
 export function task(a: Record<string, unknown>): unknown {
   const at = appHost();
-  if (!at) throw new Error("the raea app isn't running here: open it, then mark the comments again");
+  if (!at) throw new Error(say("err.cli.app.app_isnt_running_here"));
   try {
     return postHost(at, "/host/task", a);
   } catch (e) {
     const old = (e as { code?: number }).code === 404 && !/^raea show: /.test((e as Error).message); // an app from before --on: its host's bare "not found"
-    throw new Error(old ? "the raea app running here is older than raea show --on; quit it and open it again to update, then mark the comments again" : String((e as Error).message).replace(/^raea show: /, ""));
+    throw new Error(old ? say("err.cli.app.older") : String((e as Error).message).replace(/^raea show: /, ""));
   }
 }
 
 /** An op of the feed host's libraries (apps/app host/library/service.ts): POST <the app's host>/host/library. */
 export function library(a: Record<string, unknown>): unknown {
   const at = appHost();
-  if (!at) throw new Error(`libraries live in the raea app: open it on ${computer().name} (or set RAEA_FEED_HOST to its address)`);
+  if (!at) throw new Error(say("err.cli.app.libraries_live_app_open_set", { computer: String(computer().name) }));
   return postHost(at, "/host/library", a);
 }
 

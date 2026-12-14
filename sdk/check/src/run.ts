@@ -45,6 +45,7 @@ import { tasksMain } from "./tasks.ts"
 import { wellFormed } from "./text.ts"
 import { heldOver, notesOf, SCENE_FLAGS, sceneFlags, sceneOf, WORLD, worldFacts, worldOf } from "./world.ts"
 import { MESH, MESH_FLAGS, meshOf } from "./mesh.ts"
+import { say } from "../../../zoo/prompts.ts"
 
 /** packs a brief may still name that raea took out, with why: skipped, and said so (a brief never crashes the check) */
 const GONE_PACKS: Record<string, string> = {
@@ -211,7 +212,7 @@ export async function goalCheck(o: { files?: string[]; at?: Moment; goal?: strin
   const cwd = o.cwd ?? process.cwd()
   const root = rootOf(o.files?.length ? path.dirname(path.resolve(cwd, o.files[0])) : cwd) ?? cwd
   const { goals: all, brief, project } = await goalsIn(root)
-  if (o.goal && !all.some((g) => nameOf(g) === o.goal)) throw new Error(`no goal is named ${o.goal}: ${all.map(nameOf).join(", ") || "the brief has none"}`)
+  if (o.goal && !all.some((g) => nameOf(g) === o.goal)) throw new Error(say("err.check.run.no_goal_named", { goal: String(o.goal), goals: all.map(nameOf).join(", ") || say("err.check.run.brief_has_none") }))
   const goals: (Contract | null)[] = all.length ? all.filter((g) => !o.goal || nameOf(g) === o.goal) : [null]
   const named = (o.files ?? []).map((f) => path.relative(root, path.resolve(cwd, f)))
   const findings: Finding[] = []

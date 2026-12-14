@@ -10,6 +10,7 @@
 import { spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
+import { say } from "../../../zoo/prompts.ts";
 
 type Env = Record<string, string | undefined>;
 
@@ -28,7 +29,7 @@ const tail = (r: { stdout?: string; stderr?: string }) => `${r.stdout ?? ""}${r.
 function tools(raea: string, env: Env): string {
   const bin = dirname(realpathSync(raea));
   const found = [env.RAEA_HOME && join(env.RAEA_HOME, "integrations/character/tools/garments"), join(bin, "../share/raea/integrations/character/tools/garments"), join(bin, "../../integrations/character/tools/garments")].find((p) => p && existsSync(join(p, "sew.sh")));
-  if (!found) throw new Error(`no integrations/character/tools/garments/sew.sh beside ${bin} (a release keeps it in share/raea/integrations/character/tools/garments)`);
+  if (!found) throw new Error(say("err.cli.no_tool_beside", { tool: "integrations/character/tools/garments/sew.sh", bin, folder: "integrations/character/tools/garments" }));
   return found;
 }
 
@@ -40,23 +41,23 @@ function setup(raea: string, env: Env, models: string, body: string): { env: Env
     mkdirSync(dir, { recursive: true });
     rmSync(gc, { recursive: true, force: true });
     const c = run("git", ["clone", "--quiet", "https://github.com/maria-korosteleva/GarmentCode", gc]);
-    if (c.status !== 0) throw new Error(`couldn't fetch GarmentCode (the sewing patterns): ${tail(c)}`);
+    if (c.status !== 0) throw new Error(say("err.cli.sewn.couldnt_fetch_garmentcode_sewing", { said: String(tail(c)) }));
     const o = run("git", ["-C", gc, "checkout", "--quiet", GARMENTCODE]), at = run("git", ["-C", gc, "rev-parse", "HEAD"]).stdout?.trim();
     if (o.status !== 0 || at !== GARMENTCODE) {
       rmSync(gc, { recursive: true, force: true });
-      throw new Error(`GarmentCode has no commit ${GARMENTCODE}; nothing was kept`);
+      throw new Error(say("err.cli.sewn.garmentcode_has_no_commit_nothing", { garmentcode: String(GARMENTCODE) }));
     }
     made.push(`fetched GarmentCode (MIT) at ${GARMENTCODE.slice(0, 7)}: ${gc}`);
   }
   if (!existsSync(py)) {
     const venv = dirname(dirname(py));
     const v = run("uv", ["venv", "--quiet", "--python", "3.11", venv]);
-    if (v.error) throw new Error("sewing needs uv to make its Python environment (https://docs.astral.sh/uv: brew install uv), or GARMENT_PY naming one that has integrations/character/tools/garments/README.md's packages");
-    if (v.status !== 0) throw new Error(`couldn't make the sewing environment: ${tail(v)}`);
+    if (v.error) throw new Error(say("err.cli.sewn.sewing_needs_uv_make_python"));
+    if (v.status !== 0) throw new Error(say("err.cli.sewn.couldnt_make_sewing_environment", { said: String(tail(v)) }));
     const p = run("uv", ["pip", "install", "--quiet", "--python", py, ...PACKAGES]);
     if (p.status !== 0) {
       rmSync(venv, { recursive: true, force: true });
-      throw new Error(`couldn't install the sewing environment's packages: ${tail(p)}`);
+      throw new Error(say("err.cli.sewn.couldnt_install_sewing_environment", { said: String(tail(p)) }));
     }
     made.push(`made the sewing environment (Python 3.11, ${PACKAGES.length} packages): ${venv}`);
   }
@@ -64,7 +65,7 @@ function setup(raea: string, env: Env, models: string, body: string): { env: Env
   if (!existsSync(sdf)) {
     mkdirSync(dir, { recursive: true });
     const r = run(py, ["-I", join(t, "sdf_igl.py"), join(body, "body.glb"), sdf]);
-    if (r.status !== 0 || !existsSync(sdf)) throw new Error(`couldn't measure SOMA's body for the drape: ${tail(r)}`);
+    if (r.status !== 0 || !existsSync(sdf)) throw new Error(say("err.cli.sewn.couldnt_measure_soma", { said: String(tail(r)) }));
     made.push(`measured SOMA's body as a distance grid for the drape: ${sdf}`);
   }
   const model = env.GARMENT_MODEL ?? join(dir, "garment-words.npz");
@@ -82,7 +83,7 @@ export function settings(raea: string, env: Env, models: string, body: string): 
 export function sew(raea: string, cwd: string, env: Env, models: string, body: string, a: { name: string; words?: string; set?: string[]; plain?: boolean; colour?: string; layer?: number }): { said: string } {
   const s = setup(raea, env, models, body), clothes = join(cwd, "assets/clothes"), own = join(clothes, a.name), file = join(clothes, `${a.name}.json`);
   const plain = a.plain || !a.words;
-  if (!plain && !s.model) throw new Error(`no words model here yet (${join(models, "garments/garment-words.npz")}): make it from the plain base, raea make clothes make ${a.name} --plain --set PATH=VALUE,... (raea make clothes settings lists the settings)`);
+  if (!plain && !s.model) throw new Error(say("err.cli.sewn.no_words_model_here_yet", { model: String(join(models, "garments/garment-words.npz")), name: String(a.name) }));
   mkdirSync(clothes, { recursive: true });
   const args = [clothes, a.name, a.words ?? "", ...(plain ? ["--plain"] : []), ...(a.set ?? []).flatMap((x) => ["--set", x]), ...(a.colour ? ["--colour", a.colour] : [])];
   const r = run("bash", [join(tools(raea, env), "sew.sh"), ...args], { ...s.env, ...(s.model ? { GARMENT_MODEL: s.model } : {}) });
@@ -90,7 +91,7 @@ export function sew(raea: string, cwd: string, env: Env, models: string, body: s
   if (r.status !== 0 || !existsSync(join(own, `${a.name}.glb`))) {
     const why = `${r.stderr ?? ""}`.split("\n").filter((l) => l.startsWith("sew: FAILED") || l.startsWith("design: ")).map((l) => l.replace(/^(sew: FAILED |design: )/, "")).join("; ");
     if (!existsSync(file)) rmSync(own, { recursive: true, force: true }); // (nothing half-made left beside the project's garments)
-    throw new Error(`${a.name} wasn't sewn: ${why || tail(r)}`);
+    throw new Error(say("err.cli.sewn.wasnt_sewn", { name: String(a.name), why: String(why || tail(r)) }));
   }
   const bake = JSON.parse(readFileSync(join(own, `${a.name}.bake.json`), "utf8")) as { colour: string; vertices: number };
   const drape = JSON.parse(readFileSync(join(own, `${a.name}.drape.json`), "utf8")) as { ok: boolean };
@@ -114,6 +115,6 @@ export function wearSewn(raea: string, cwd: string, env: Env, out: string, files
   });
   const body = join(out, "body.glb"), r = run(raea, ["blender", "run", join(tools(raea, env), "hide_under.py"), body, body, ...glbs]);
   const said = `${r.stdout ?? ""}${r.stderr ?? ""}`.split("\n").filter((l) => l.startsWith("hide_under: ")).map((l) => `the body under ${files.length > 1 ? "the sewn garments" : "the sewn garment"}: ${l.slice(12)}`);
-  if (r.status !== 0 || !said.length) throw new Error(`couldn't leave out the skin under the sewn garments: ${tail(r)}`);
+  if (r.status !== 0 || !said.length) throw new Error(say("err.cli.sewn.couldnt_leave_out_skin", { said: String(tail(r)) }));
   return [...glbs.map((g) => `wore ${relative(cwd, g)}`), ...said];
 }

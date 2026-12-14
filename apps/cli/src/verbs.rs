@@ -105,7 +105,7 @@ pub const SHELL: &[&str] = &["init", "cut", "words", "frame", "component", "bran
 pub fn shell(args: &[String]) -> R<String> {
     let script = raea_io_home::home().join("apps/cli/src/native.ts");
     if !script.is_file() {
-        return Err(format!("no agent shell at {}: reinstall raea (curl -fsSL https://raea.io/install | sh)", script.display()));
+        return Err(raea_zoo_prompts::err::cli::missing("agent shell", &script.display().to_string(), &raea_zoo_prompts::err::cli::reinstall()).into());
     }
     let me = std::env::current_exe().map_err(|e| e.to_string())?;
     let argv: Vec<String> = std::iter::once(me.display().to_string()).chain(args.iter().cloned()).collect();

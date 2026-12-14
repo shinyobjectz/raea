@@ -9,10 +9,7 @@ use crate::run::{Local, Run};
 use raea_core_args::{flag_str, flags};
 use raea_zoo::made::Made;
 
-pub const USAGE: &str = "raea gen models [--kind image|video|audio] [--query WORDS] | balance | flow FLOW.ts [-o FLOW.json]
-       raea gen image|video|music|sfx|speech|mesh|text \"PROMPT\" [--model M] [--image FILE]... [--seconds S] [--aspect W:H] [-o DIR] [--max-cents N] [--plan]   (mesh: --model tripo:H3.1|tripo:P2|fal:<endpoint>)
-       raea gen mesh \"PROMPT\" [--image FILE] [--h METRES] [--dims W,D,H] [--turn DEG]   (the model checked and fitted: its real height, origin at the bottom centre)
-       raea gen plan FLOW.json|FLOW.ts | raea gen run FLOW.json|FLOW.ts [-o DIR] [--max-cents N] [--no-local] [--no-tripo]";
+pub const USAGE: &str = raea_zoo_prompts::cli::GEN_FORMS.text;
 
 /// A JSON file's value, or an error naming the file.
 fn read_json(p: impl AsRef<Path>) -> Result<J, String> {

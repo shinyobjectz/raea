@@ -59,15 +59,15 @@ fn since(before: &str, last: &str, now: &str) -> String {
     let (old, new): (Vec<&str>, Vec<&str>) = (before.lines().collect(), now.lines().collect());
     let Some(hunks) = hunks(&old, &new) else { return String::new() };
     if hunks.is_empty() {
-        return format!("\nThe file is unchanged since raea last refused it ({first}).");
+        return format!("\n{}", &*raea_zoo_prompts::err::cli::refused::unchanged(&first));
     }
     let lines = |h: &Hunk| match h.new.1 - h.new.0 {
-        0 => format!("removed after line {}", h.new.0),
+        0 => raea_zoo_prompts::err::cli::refused::removed_after(&h.new.0.to_string()).into(),
         1 => format!("{}", h.new.0 + 1),
         _ => format!("{}-{}", h.new.0 + 1, h.new.1),
     };
     let all = hunks.iter().map(lines).collect::<Vec<_>>().join(", ");
-    let mut s = format!("\nSince raea last refused this file ({first}), these lines changed: {all}.");
+    let mut s = format!("\n{}", &*raea_zoo_prompts::err::cli::refused::changed(&first, &all));
     let near = where_(last, &old);
     if near.is_empty() {
         return s;
@@ -75,7 +75,7 @@ fn since(before: &str, last: &str, now: &str) -> String {
     let away: Vec<String> = hunks.iter().filter(|h| !near.iter().any(|&l| h.old.0 <= l + NEAR && l < h.old.1 + NEAR)).map(lines).collect();
     if !away.is_empty() {
         let shown = near.iter().map(|l| (l + 1).to_string()).collect::<Vec<_>>().join(", ");
-        s += &format!(" That error was at line {shown} (before your change); {} away from it. If this error is in a change the last one didn't ask for, put those lines back as they were.", if away.len() == 1 { format!("{} is", away[0]) } else { format!("{} are", away.join(", ")) });
+        s += &format!(" {}", &*raea_zoo_prompts::err::cli::refused::away(&shown, &if away.len() == 1 { format!("{} is", away[0]) } else { format!("{} are", away.join(", ")) }));
     }
     s
 }

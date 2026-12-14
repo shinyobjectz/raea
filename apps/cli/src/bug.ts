@@ -35,7 +35,7 @@ const plain = (args: string[]) => args.filter((a, i) => !a.startsWith("--") && (
 export function bugVerb(ask: Ask, args: string[], env: Record<string, string | undefined> = {}): string {
   const title = plain(args).join(" ").trim();
   const text = flagOf(args, "--text")?.trim();
-  if (!title || !text) throw new Error(`a report needs a line saying what's wrong and --text saying what you did, what you expected and what happened.\n${BUG_USAGE}`);
+  if (!title || !text) throw new Error(say("err.cli.bug.report_needs_line_saying_what", { usage: BUG_USAGE }));
   const harness = (() => {
     try {
       return (ask("harness", {}) as { name?: string } | undefined)?.name;
@@ -54,7 +54,7 @@ export function bugVerb(ask: Ask, args: string[], env: Record<string, string | u
   const dry = args.includes("--dry-run");
   const r = ask("bug", { report, dry }) as { sent?: Record<string, unknown>; id?: string; count?: number; known?: boolean; status?: number; message?: string };
   if (dry) return `Would send to raea (nothing sent):\n${JSON.stringify(r.sent ?? report, null, 2)}\n`;
-  if (!r.id) throw new Error(`raea's server didn't take it${r.status ? ` (${r.status})` : ""}: ${r.message ?? "no answer"}. github.com/shinyobjectz/raea/issues takes it too.`);
+  if (!r.id) throw new Error(say("err.cli.bug.s_server_didnt_take", { status: String(r.status ? ` (${r.status})` : ""), said: String(r.message ?? "no answer") }));
   return r.known
     ? `Sent: raea already had this one (${r.id}); it's counted, ${r.count} reports now. Thank you.\n`
     : `Sent to raea as ${r.id}. Thank you. What was sent:\n${JSON.stringify(r.sent ?? report, null, 2)}\n`;

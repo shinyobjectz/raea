@@ -10,3 +10,7 @@ pub mod realtime {
     pub const CALL: Key = Key { key: "bench.realtime.call", version: "bench.realtime.call@989a7911d3c8", text: "a stage host call: {name, args}" }; pub fn call() -> Prompt { CALL.fill(&[]) }
     pub const CALLS: Key = Key { key: "bench.realtime.calls", version: "bench.realtime.calls@5e3a252ae0df", text: "several stage host calls sent at once: {calls: [{name, args}]}" }; pub fn calls() -> Prompt { CALLS.fill(&[]) }
 }
+pub mod notice {
+    use crate::{Key, Prompt};
+    pub const USAGE: Key = Key { key: "bench.notice.usage", version: "bench.notice.usage@5d1e7adb60d1", text: "notice faults EDIT.tsx [--composition ID] [--frames N] [--seed N] [--json] | notice clip CLIP.json|FOLDER... [--real KEY]... [--fine KEY]... [--fine-from N] [--fine-upto N] [--real-from N] [--real-upto N] [--by NAME] [--seed N] [--json] | notice train [FOLDER]   (a composition's verdicts: raea check EDIT.tsx --only scene.faults|scene.motion --real KEY --fine KEY)" }; pub fn usage() -> Prompt { USAGE.fill(&[]) }
+}

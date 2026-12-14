@@ -17,6 +17,7 @@
 
 import { createWorld, type World } from "@raea/app/ecs";
 import type { About, Finding, Level, Measure, Part, Where } from "raea/facts.gen";
+import { say } from "../../../zoo/prompts.ts";
 
 export type * from "raea/facts.gen";
 export type { World };
@@ -182,7 +183,7 @@ let running: { world: World; frame: number; check: Check; plan: Planned; out: Fi
 
 /** Says what the running check found. Only inside a check's system, as raea check runs it. */
 export function found(f: Found): void {
-  if (!running) throw new Error("found() is for a check's system: raea check runs it on each frame");
+  if (!running) throw new Error(say("err.check.check.found_outside_system"));
   const { world, frame, check: c, plan, out, fps } = running;
   const sec = typeof f.seconds === "number" ? [f.seconds, f.seconds] : f.seconds;
   const fromSeconds = sec && fps ? ([Math.floor(sec[0] * fps), Math.max(Math.floor(sec[0] * fps) + 1, Math.ceil(sec[1] * fps))] as [number, number]) : undefined;
@@ -280,7 +281,7 @@ export function worldOf(facts: Facts): World {
 /** Each check's declaration, as raea check reads it before it reads any frame. */
 export function declared(checks: Check[]): CheckMeta[] {
   return checks.map((c, i) => {
-    if (!c || typeof c.run !== "function") throw new Error(`check ${i + 1}: its file's default export isn't a check({ id, text }, system)`);
+    if (!c || typeof c.run !== "function") throw new Error(say("err.check.check.not_a_check", { n: String(i + 1) }));
     return { id: c.id, text: c.text, needs: c.needs, level: c.level ?? "error", frames: c.frames ?? "all", over: c.over, at: c.at };
   });
 }

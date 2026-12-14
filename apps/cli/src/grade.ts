@@ -6,6 +6,7 @@
 // head (compositions/seam_check.tsx in the sheet3d project): the step across the collar at the front went from 8
 // levels of 255 to under 1.
 import { readFileSync, writeFileSync } from "node:fs";
+import { say } from "../../../zoo/prompts.ts";
 
 type Vec3 = [number, number, number];
 interface HeadJson { neck_colour_srgb?: number[]; collar_ring?: { positions?: Vec3[] }; collar?: { ring_colours_srgb?: number[][] } }
@@ -24,7 +25,7 @@ const near = (a: number, b: number) => Math.abs(((a - b + 3 * Math.PI) % (2 * Ma
 export function gradeToHead(glb: string, head: string, fade = 0.08): string {
   const h = JSON.parse(readFileSync(head, "utf8")) as HeadJson;
   const ring = h.collar_ring?.positions, cols = h.collar?.ring_colours_srgb, tone = h.neck_colour_srgb;
-  if (!ring?.length || !cols || cols.length !== ring.length || !tone) throw new Error(`${head}: no collar ring with its colours and no neck colour: the head was not joined to a body's collar`);
+  if (!ring?.length || !cols || cols.length !== ring.length || !tone) throw new Error(say("err.cli.grade.no_collar_ring_colours_no", { head }));
   // (bytes read through a DataView: the native raea's readFileSync gives a plain Uint8Array, not Node's Buffer)
   const b = new Uint8Array(readFileSync(glb)), dv = new DataView(b.buffer, b.byteOffset, b.byteLength), n = dv.getUint32(12, true);
   const g = JSON.parse(new TextDecoder().decode(b.subarray(20, 20 + n))) as Gltf;
@@ -59,7 +60,7 @@ export function gradeToHead(glb: string, head: string, fade = 0.08): string {
     at += out.byteLength;
     graded += a.count;
   }
-  if (!graded) throw new Error(`${glb}: no mesh with a material named "skin" to grade`);
+  if (!graded) throw new Error(say("err.cli.grade.no_mesh_material_named_skin", { glb }));
   g.buffers[0].byteLength = at;
   const text = new TextEncoder().encode(JSON.stringify(g)), jlen = text.length + ((4 - (text.length % 4)) % 4);
   // the file again: its header, the JSON padded with spaces to four bytes, the buffer with the colours after it

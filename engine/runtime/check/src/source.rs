@@ -63,7 +63,7 @@ pub fn cli(args: &[String], more: &[Source]) -> i32 {
 fn record(args: &[String]) -> R<Ran> {
     let at = raea_core_args::words(args, &["-o", "--since"]).first().copied().ok_or(RECORD_USAGE)?;
     let r: Value = serde_json::from_str(&std::fs::read_to_string(at).map_err(|e| format!("{at}: {e}"))?).map_err(|e| format!("{at}: {e}"))?;
-    let root = PathBuf::from(r["root"].as_str().ok_or_else(|| format!("{at}: no root, so not a raea check report"))?);
+    let root = PathBuf::from(r["root"].as_str().ok_or_else(|| raea_zoo_prompts::err::check::record::no_root(at))?);
     let all: Vec<Finding> = r["findings"].as_array().into_iter().flatten().filter_map(|v| Finding::read(v, "raea check")).collect();
     let files: Vec<&str> = r["files"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
     let mine = |f: Option<&str>| all.iter().filter(|x| x.r#where.file.as_deref() == f).cloned().collect::<Vec<_>>();
@@ -79,7 +79,7 @@ fn record(args: &[String]) -> R<Ran> {
         let project = record::home(&root);
         let ofs: Vec<String> = project.iter().flat_map(|p| of.iter().map(move |(f, _)| record::rel(p, f))).collect();
         if !project.is_some_and(|p| record::read(&p).iter().any(|e| e.kind == "check" && ofs.contains(&e.of) && e.id.starts_with(s))) {
-            return Err(format!("--since {s}: no earlier raea check of what this one checks has an entry in the project's record that starts with it"));
+            return Err(raea_zoo_prompts::err::check::record::since_unknown(s).into());
         }
     }
     let stamp = raea_io_trace::utc(std::time::SystemTime::now()).1;

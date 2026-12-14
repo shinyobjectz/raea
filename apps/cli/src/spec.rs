@@ -100,7 +100,7 @@ pub fn spec_cli(args: &[String]) -> R<String> {
         "script" => serde_json::to_value(schema::read::<schema::Script>(&name, &json)?),
         "taste" => serde_json::to_value(schema::read::<schema::Taste>(&name, &json)?),
         "parts" => serde_json::to_value(schema::read::<schema::Parts>(&name, &json)?),
-        k => return Err(format!("raea spec can't check a {k:?}: brief, script, taste or parts\n{}", usage())),
+        k => return Err(raea_zoo_prompts::err::cli::spec::cant_check(&format!("{k:?}"), &usage()).into()),
     }
     .map_err(|e| e.to_string())?;
     Ok(value.to_string())

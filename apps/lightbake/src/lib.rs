@@ -1,4 +1,4 @@
-//! `raea make bake light EDIT.tsx [--composition ID] [--samples N] [--compare DIR]` (docs/bake.feature): raea's own bake of a
+//! `raea make bake light` (docs/bake.feature; its usage is zoo/prompts/cli.md's make.bake_light): raea's own bake of a
 //! composition's static parts (BK1-BK5), and the bar it is held to (BK0). `--compare DIR` runs the test set (sets.json)
 //! through Cycles (blender/look.py's still and blender/lightbake.py's bake, both at --samples, 1024 by default) and
 //! through raea, then writes DIR/report.json and a table: each frame's RMSE and stops against the Cycles still, each
@@ -18,7 +18,7 @@ use std::path::{Path, PathBuf};
 
 pub(crate) type R<T> = Result<T, String>;
 
-pub const USAGE: &str = "raea make bake light EDIT.tsx [--composition ID] [--samples N] | raea make bake light --compare DIR [--sets FILE] [--set NAME] [--samples N] [--fresh]   (bounce light baked into lightmaps on raea's ray tracer; --compare measures the test set against Cycles' bake and still, docs/bake.feature)";
+pub const USAGE: &str = raea_zoo_prompts::cli::make::BAKE_LIGHT.text;
 
 /// One set of the test set, as sets.json lists it.
 pub struct Set {

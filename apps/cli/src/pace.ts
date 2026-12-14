@@ -17,6 +17,7 @@
 // Pure: native.ts reads the words and levels and writes cuts.ts.
 
 import { isFiller, pct, quietUnder } from "../../../sdk/video/src/heard";
+import { say } from "../../../zoo/prompts.ts";
 
 /** a word in its take's seconds */
 export type Word = { text: string; from: number; to: number };
@@ -336,7 +337,7 @@ export function linesIn(ws: { text: string }[], lines: string[]): { spans: [numb
   const notes: string[] = [];
   lines.forEach((line, k) => {
     const want = parts(line);
-    if (!want.length) throw new Error(`line ${k + 1} is empty`);
+    if (!want.length) throw new Error(say("err.cli.pace.line_empty", { line: String(k + 1) }));
     const fits = (i: number) => want.every((t, o) => toks[i + o] === t);
     const close = () => {
       const n = want.length;
@@ -355,7 +356,7 @@ export function linesIn(ws: { text: string }[], lines: string[]): { spans: [numb
     let i = exact ?? close();
     if (i === undefined) {
       const near = toks.flatMap((t, n) => (t === want[0] ? [ws.slice(owner[n], owner[n] + 10).map((w) => w.text).join(" ")] : [])).slice(0, 3);
-      throw new Error(`line ${k + 1} isn't in the transcript word for word: "${line}"; it says near there: ${near.length ? near.join(" | ") : "(no match for its first word)"}`);
+      throw new Error(say("err.cli.pace.line_isnt_transcript_word", { n: String(k + 1), line, near: near.length ? near.join(" | ") : say("err.cli.pace.no_match_first_word") }));
     }
     let j = Math.min(i + want.length - 1, toks.length - 1);
     if (exact === undefined) {
@@ -426,13 +427,13 @@ export function levelsOf(pcm: Int16Array, rate = 16000): number[] {
 export function wavSamples(buf: Uint8Array): { pcm: Int16Array; rate: number } {
   const v = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
   const tag = (o: number) => String.fromCharCode(buf[o], buf[o + 1], buf[o + 2], buf[o + 3]);
-  if (tag(0) !== "RIFF" || tag(8) !== "WAVE") throw new Error("not a WAV file");
+  if (tag(0) !== "RIFF" || tag(8) !== "WAVE") throw new Error(say("err.cli.pace.not_wav_file"));
   let rate = 16000;
   for (let o = 12; o + 8 <= buf.length; ) {
     const id = tag(o);
     const size = v.getUint32(o + 4, true);
     if (id === "fmt ") {
-      if (v.getUint16(o + 10, true) !== 1 || v.getUint16(o + 22, true) !== 16) throw new Error("not mono 16-bit PCM");
+      if (v.getUint16(o + 10, true) !== 1 || v.getUint16(o + 22, true) !== 16) throw new Error(say("err.cli.pace.not_mono_16_bit_pcm"));
       rate = v.getUint32(o + 12, true);
     }
     if (id === "data") {
@@ -442,5 +443,5 @@ export function wavSamples(buf: Uint8Array): { pcm: Int16Array; rate: number } {
     }
     o += 8 + size + (size % 2);
   }
-  throw new Error("a WAV with no data");
+  throw new Error(say("err.cli.pace.wav_no_data"));
 }

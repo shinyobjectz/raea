@@ -1,0 +1,47 @@
+# A module whose text a model reads is all keys of the prompt registry (zoo/README.md, "Prompts"): every sink rule is
+# strict in it, so any match fails (tools/system.py). A folder (dir/) names every file under it. apps/cli/src/goal.rs and
+# engine/runtime/check/src/{lib,source}.rs wait for raea check's wording (its usage and its gone verbs' refusals).
+apps/app/host/stage/
+apps/cli/src/app.ts
+apps/cli/src/bin/raea-bevy-sdk.rs
+apps/cli/src/brand.ts
+apps/cli/src/bug.ts
+apps/cli/src/catalog.ts
+apps/cli/src/cli.rs
+apps/cli/src/clothes.ts
+apps/cli/src/cutplan.ts
+apps/cli/src/faces.ts
+apps/cli/src/grade.ts
+apps/cli/src/guide.rs
+apps/cli/src/held.ts
+apps/cli/src/index.ts
+apps/cli/src/layout.ts
+apps/cli/src/lib.rs
+apps/cli/src/library.ts
+apps/cli/src/main.rs
+apps/cli/src/native.ts
+apps/cli/src/pace.ts
+apps/cli/src/refused.rs
+apps/cli/src/scrape.ts
+apps/cli/src/sewn.ts
+apps/cli/src/show.ts
+apps/cli/src/skill.rs
+apps/cli/src/sound.rs
+apps/cli/src/spec.rs
+apps/cli/src/tests.rs
+apps/cli/src/usage.rs
+apps/cli/src/verbs.rs
+apps/cli/src/wardrobe.ts
+engine/runtime/check/src/cause.rs
+engine/runtime/check/src/cause/tests.rs
+engine/runtime/check/src/defects.rs
+engine/runtime/check/src/flash.rs
+engine/runtime/check/src/flash/tests.rs
+engine/runtime/check/src/flashing.rs
+engine/runtime/check/src/picture.rs
+engine/runtime/check/src/read.rs
+engine/runtime/check/src/read/once.rs
+engine/runtime/check/src/sound.rs
+engine/runtime/check/src/tests.rs
+engine/runtime/check/src/text.rs
+sdk/check/src/

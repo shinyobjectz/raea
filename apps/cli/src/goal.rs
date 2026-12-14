@@ -93,7 +93,7 @@ pub fn render_moment(args: &[String]) -> i32 {
 fn goal_run(args: &[String]) -> Result<i32, String> {
     let script = raea_io_home::home().join("sdk/check/src/run.ts");
     if !script.is_file() {
-        return Err(format!("no goal runner at {}: reinstall raea (curl -fsSL https://raea.io/install | sh)", script.display()));
+        return Err(raea_zoo_prompts::err::cli::missing("goal runner", &script.display().to_string(), &raea_zoo_prompts::err::cli::reinstall()).into());
     }
     let me = std::env::current_exe().map_err(|e| e.to_string())?;
     // what doctor says of brief.ts's goals (engine/core/facts/src/brief keeps the types and their doctor): said before anything runs
@@ -131,7 +131,7 @@ pub fn regroup(args: Vec<String>) -> Result<Vec<String>, String> {
     let a1 = args.get(1).map(String::as_str);
     match (a0, a1) {
         (Some("make"), Some(t)) if MAKE_TOOLS.contains(&t) => Ok(args[1..].to_vec()),
-        (Some(t), _) if MAKE_TOOLS.contains(&t) => Err(format!("raea {t} is now raea make {t}: the asset tools are under make, the loop under goal (raea help)")),
+        (Some(t), _) if MAKE_TOOLS.contains(&t) => Err(raea_zoo_prompts::err::cli::moved_to_make(t).into()),
         (Some("make"), Some(v @ ("check" | "seen" | "look" | "judge" | "gates"))) => Err(format!("raea make {v} is gone: `raea check` is the one check, and make is the asset tools (raea help)")),
         _ => Ok(args),
     }

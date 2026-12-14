@@ -103,7 +103,7 @@ pub(crate) fn static_path(p: &Path) -> String {
 /// `raea make sounds get PACK/INSTRUMENT [--notes ..|--all] [-o DIR]`: an instrument's samples into the edit's
 /// media (default media/sounds/PACK-INSTRUMENT/), its licence beside them, and the TSX that plays them.
 pub(crate) fn sounds_get(args: &[String]) -> R<String> {
-    const USAGE: &str = "raea make sounds get PACK/INSTRUMENT [--notes C2,C4 | --all] [--dir EDIT_DIR] [-o OUT_DIR]   (raea make sounds WORDS finds one)";
+    const USAGE: &str = raea_zoo_prompts::cli::make::SOUNDS_GET.text;
     let id = *positional(&args[2..], &["--notes", "--dir", "-o"]).first().ok_or(USAGE)?;
     let (pid, iid) = id.split_once('/').ok_or(USAGE)?;
     let c = catalog()?;

@@ -82,7 +82,7 @@ pub fn traces(args: &[String]) -> R<String> {
             n if n.parse::<usize>().is_ok() => all.get(n.parse::<usize>().unwrap()).map(|s| s.1.clone()),
             p => Some(PathBuf::from(p)),
         }
-        .ok_or("no such session (raea traces lists them)")?;
+        .ok_or_else(raea_zoo_prompts::err::cli::traces::no_session)?;
         return Ok(raea_io_trace::summarize(&dir));
     }
     let mut out = format!("{:<4} {:<12} {:<28} {:<18} {:>9} {:>8}  {}\n", "#", "app", "session", "ended", "glitches", "errors", "folder");
@@ -135,10 +135,6 @@ pub fn run_script(args: &[String]) -> R<i32> {
 const MEDIA_VERBS: &str = "probe|still|sheet|audio|loudness|motion|cuts|freezes|proxy|share|lod|trim|concat";
 const GEN_KINDS: &str = "image|video|music|sfx|speech|mesh|text";
 
-/// show's and make clothes's help lines: here until show.ts's and clothes.ts's usage, the same forms, are one copy with them.
-const SHOW_USAGE: &str = "raea show FILE... [--title T] [--ask LINE] [--project P] [--replaces ITEM] [--as NAME] [--role ROLE] [--inbox NAME] [--open] [--playable] [--label LABEL] [--detail PARAGRAPH] [--labels FILE.json] [--despite CHECK WHY] | raea show --choose LABEL FILE... --choose LABEL FILE... [--recommend N] | raea show --question Q --choice A --choice B [STILL...] | raea show [--title T] --question Q [--preview FILE] --choice A [--preview FILE] --choice B ... [--question Q2] ... | raea show --on ITEM [--working ID] [--ask TEXT] [--status S] [--states S1,S2] [--sign N --clip FILE --render HASH] [--done ID] [--note LINE] [--sub NAME]   (shown in the raea app as an item the person can use and answer, posted quietly with a notice, the window left where they are unless --open: stills (several, a storyboard), a video, a sound, a NAME.script.ts or .md, a .tsx (an interactive artifact; a project's composition opens in its editor), a playable ad's NAME-preview.html (played in a phone, sandboxed; --playable exports a game's .tsx with raea playable and shows that), or questions, all of them one item; --choose LABEL FILE... once per option (2 to 6) for the person to pick one, --recommend N the one you would (nothing is picked for them), their pick back as {\"kind\":\"answer\",\"choice\":LABEL}; --label \"PLACE TAG\" a label beside the picture, never on it, that points at PLACE (x0,y0,x1,y1 or x,y in its 0-1, then #N the Nth file, @T or @T-TO a film's seconds, or part=KEY a scene's part; the tag the rest), --detail the paragraph of the --label before it, --labels a JSON list of them as feed_post takes them, and a sheet raea media sheet made comes labelled; each question and choice with a --preview to play or read while answering (a still, a video, a sound, a script or .md; after a --choice that choice's, else the question's); what they send comes to ~/.raea/inbox/INBOX.jsonl; their edit comments are tasks: --working ID as you start one (each --ask with it one ask you read it as, for the person to correct; --status and --states where the note and each ask stand: to restate, to check, failing, to sign, passing, signed; --sign N --clip FILE --render HASH a clip under ask N for them to sign; a note closes when they retire it, never with --done), --done ID when it's settled, or with the version that settles it, FILE --replaces ITEM --done ID; never open media in Preview while the app is installed)";
-const CLOTHES_USAGE: &str = "raea make clothes [make NAME [\"WHAT IT IS\"] [--plain] [--set PATH=VALUE,...] [--colour #RRGGBB] | settings | cover NAME --parts PART[:SHARE],... --colour #RRGGBB [--stand MM] [--over UNDER] [--hard [--sole MM] [--sole-colour #RRGGBB] [--panels #RRGGBB,...]] | wear OUT_DIR GARMENT... [--body DIR] [--head HEAD_DIR]]   (clothes for SOMA's body from words: make sews a garment: a sewing pattern (GarmentCode, MIT) from the words, or the plain base with --plain, its settings changed by --set PATH=VALUE (settings lists them and what each may be), cut to SOMA's measurements, draped by raea's own cloth and baked, as assets/clothes/NAME.json and its .glb, in --colour or the palette's next; the first make sets up GarmentCode and its Python in raea's models folder; cover makes one by procedure in the same file, no picture: the skin of the parts named (hips, waist, torso, chest, neck, head, upperArm, foreArm, hand, thigh, shin, foot, toes; a limb's SHARE is how far along it from its top), in one colour, MM off the skin (6 unless said), --over a garment already made as the one under it; wear puts garments on a body, innermost first (each GARMENT a name or its .json): OUT_DIR/NAME.glb each, with OUT_DIR/body.glb the body without the skin wholly under cloth; --body DIR another SOMA body folder (a headless one for a head part); --head HEAD_DIR the head that joins it (head.json), whose skin the body's is graded to at the collar; alone, the project's garments. The first use fetches SOMA's body (NVlabs/SOMA-X, Apache-2.0) into raea's models folder and needs Blender: raea setup blender)";
-
 /// A verb's usage and its note, as one line of the help.
 fn noted(usage: Prompt, about: Prompt) -> Prompt { raea_zoo_prompts::cli::help::noted(&usage, &about) }
 
@@ -152,13 +148,13 @@ fn render_lines() -> Vec<Prompt> {
     ]
 }
 
-/// `raea help`'s lines in order (usage.rs reads each verb's flags from them), keys of zoo/prompts/cli.md but five kept:
-/// check's and make place's (sdk/check says them too; they move with its wording), lightbake's, show's and clothes's.
+/// `raea help`'s lines in order (usage.rs reads each verb's flags from them), keys of zoo/prompts/cli.md but two kept:
+/// check's and make place's (sdk/check says them too; they move with its wording).
 fn help_lines() -> Vec<Prompt> {
     let states = raea_app_direction::notes::state::Standing::words();
     let mut lines = render_lines();
     lines.extend([
-        raea_zoo_prompts::cli::library(), raea_zoo_prompts::cli::help::kept(SHOW_USAGE), raea_zoo_prompts::cli::help::kept(CLOTHES_USAGE),
+        raea_zoo_prompts::cli::library(), raea_zoo_prompts::cli::show(&states), raea_zoo_prompts::cli::make::clothes(),
         noted(raea_zoo_prompts::cli::make::motion::usage(), raea_zoo_prompts::cli::make::motion::about()), noted(raea_zoo_prompts::cli::bug::usage(), raea_zoo_prompts::cli::bug::about()),
         noted(raea_zoo_prompts::cli::fix::usage(), raea_zoo_prompts::cli::fix::about()), noted(raea_zoo_prompts::cli::voice::usage(), raea_zoo_prompts::cli::voice::about()),
         noted(raea_zoo_prompts::cli::spec::usage(), raea_zoo_prompts::cli::spec::about()), noted(raea_zoo_prompts::cli::workspace::usage(), raea_zoo_prompts::cli::workspace::about()),
@@ -171,7 +167,7 @@ fn help_lines() -> Vec<Prompt> {
         raea_zoo_prompts::cli::help::kept(raea_app_make::PLACE_USAGE), raea_zoo_prompts::cli::make::steps(), raea_zoo_prompts::cli::notes(&states), raea_zoo_prompts::cli::index(), raea_zoo_prompts::cli::play(),
         noted(raea_zoo_prompts::cli::export_game::usage(), raea_zoo_prompts::cli::export_game::about()),
         noted(raea_zoo_prompts::cli::playable::usage(), raea_zoo_prompts::cli::playable::about(&raea_playable::NETWORKS.join(", "))), raea_zoo_prompts::cli::export(),
-        noted(raea_zoo_prompts::cli::make::physics::usage(), raea_zoo_prompts::cli::make::physics::about()), raea_zoo_prompts::cli::help::kept(raea_app_lightbake::USAGE),
+        noted(raea_zoo_prompts::cli::make::physics::usage(), raea_zoo_prompts::cli::make::physics::about()), raea_zoo_prompts::cli::make::bake_light(),
         noted(raea_zoo_prompts::cli::make::wear::usage(), raea_zoo_prompts::cli::make::wear::about()), noted(raea_zoo_prompts::cli::make::splat::usage(), raea_zoo_prompts::cli::make::splat::about()),
         raea_zoo_prompts::cli::run(), raea_zoo_prompts::cli::r#gen(GEN_KINDS), noted(raea_zoo_prompts::cli::neural::usage(), raea_zoo_prompts::cli::neural::about()),
         noted(raea_zoo_prompts::cli::light::usage(), raea_zoo_prompts::cli::light::about()), raea_zoo_prompts::cli::mezz(), raea_zoo_prompts::cli::traces(),
@@ -315,7 +311,7 @@ pub fn run(args: &[String]) -> R<String> {
         Some("goal") if args.get(1).is_some_and(|v| GOAL_TS.contains(&v.as_str())) => return goal_ts(args),
         Some("make") if args.get(1).map(String::as_str) == Some("place") => return goal_ts(&[&["goal".to_string()], &args[1..]].concat()),
         Some("goal") if args.get(1).map(String::as_str) == Some("next") => return next(&args[2..]),
-        Some("goal") => return Err(format!("raea goal tasks|next (raea check checks the work)\n       {GOAL_USAGE}")),
+        Some("goal") => return Err(raea_zoo_prompts::err::cli::goal::tasks_or_next(GOAL_USAGE).into()),
         _ => if let Some(r) = raea_app_make::solid::verb(args) { return r }, // `make solid info|view FILE.ts` and `make ...` (apps/make solid.rs)
     }
     // `master-gain BUNDLE.js DIR`: the gain and ceiling a composition's render masters its sound with, as JSON (live
@@ -330,7 +326,7 @@ pub fn run(args: &[String]) -> R<String> {
     }
     if args.first().map(String::as_str) == Some("bundle") && args.len() >= 2 {
         let ts = dunce::canonicalize(&PathBuf::from(&args[1])).map_err(|e| format!("{}: {e}", args[1]))?;
-        let out = PathBuf::from(flag(args, "-o").ok_or("raea bundle SCRIPT.ts -o OUT.js")?);
+        let out = PathBuf::from(flag(args, "-o").ok_or_else(raea_zoo_prompts::err::cli::bundle::form)?);
         if args.iter().any(|a| a == "--composition-bundle") {
             let portable = flag(args, "--portable").map(PathBuf::from);
             bundle_composition(&ts, &out, &comp_opts(args)?, portable.as_deref())?;
@@ -391,14 +387,14 @@ pub fn run(args: &[String]) -> R<String> {
         let (code, _) = run_bundle_to_terminal(&out, secs)?;
         let _ = std::fs::remove_file(&out);
         if code != 0 {
-            return Err(format!("{} test file(s): some failed", files.len()));
+            return Err(raea_zoo_prompts::err::cli::test::failed(&files.len().to_string()).into());
         }
         return Ok(String::new());
     }
     if args.first().map(String::as_str) == Some("run") && args.len() >= 2 {
         let code = run_script(args)?;
         if code != 0 {
-            return Err(format!("{} ended with exit {code}", args[1]));
+            return Err(raea_zoo_prompts::err::cli::run::exit(&args[1], &code.to_string()).into());
         }
         return Ok(String::new());
     }
@@ -407,8 +403,8 @@ pub fn run(args: &[String]) -> R<String> {
     if args.first().map(String::as_str) == Some("render") && args.get(1).map(String::as_str) == Some("--bundle") && args.len() >= 3 {
         let js = PathBuf::from(&args[2]);
         let dir = PathBuf::from(flag(args, "--dir").unwrap_or_else(|| js.parent().unwrap().to_string_lossy().into_owned()));
-        let out = PathBuf::from(flag(args, "-o").ok_or("-o OUT.mp4|OUT.png|DIR")?);
-        let wanted = flag(args, "--frame").map(|f| f.parse::<i64>().map(|f| vec![f]).map_err(|_| "--frame takes a frame number")).transpose()?;
+        let out = PathBuf::from(flag(args, "-o").ok_or_else(raea_zoo_prompts::err::cli::render::bundle_out)?);
+        let wanted = flag(args, "--frame").map(|f| f.parse::<i64>().map(|f| vec![f]).map_err(|_| raea_zoo_prompts::err::cli::render::frame_number())).transpose()?;
         return render_bundle(&js, &dir, &out, wanted);
     }
     if args.first().map(String::as_str) != Some("render") || args.len() < 2 {

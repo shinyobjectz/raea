@@ -6,60 +6,20 @@
 // artifact (or, when it's one of the project's compositions, that composition open in its editor), a question an ask.
 // It lands quietly: the page finds it and says so in a notice, the window left where the person is (Shane 11-10: "any
 // time you make an update to the feed it takes me out of the thing im currently doing"); --open brings the window up on
-// it (raea://item/...). Several questions are one item, each question and each choice with a preview to play or read
+// it (raea://item/...). Several questions are one item, each question and each choice able to carry a preview to play or read
 // while answering (Shane 11-10: "all in one feed item rather than a bunch of them"). What the person sends on it comes
 // back as lines in the session's inbox (~/.raea/inbox/<inbox>.jsonl). Without the app on this Mac, the files open in
 // the Mac's own viewer and it says so. A render that still holds an error isn't shown (held.ts, SG15).
 import { askWith } from "./held";
+import { say } from "../../../zoo/prompts.ts";
 
 type Ask = (op: string, args: Record<string, unknown>) => any;
 
-export const SHOW_USAGE = `raea show FILE... [--title T] [--ask "what you want from the person"] [--project P] [--replaces ITEM] [--open]
-raea show --question "Which look?" (--choice A --choice B ... | STILL.png STILL.png ...) [--project P] [--open]
-raea show [--title T] --question Q1 [--preview FILE] --choice A [--preview FILE] --choice B ... --question Q2 ... [--open]
-  Ask everything at once: one item, every question in it, each question and each choice with what it is to play or
-  read while answering (--preview after a --choice is that choice's, before any choice the question's: a still, a
-  video, a sound, a NAME.script.ts or a .md). The first choice is the one you suggest.
-  It lands in the person's feed with a notice and the window stays where they are; --open brings the window up on it
-  (only when they're waiting on it).
-  FILE: stills (several make a storyboard), a video, a sound, a NAME.script.ts or .md, or a .tsx (an interactive
-  artifact; one of the project's compositions opens in its editor), or a playable ad's .html (raea playable's
-  NAME-preview.html: it plays in a phone, sandboxed). --playable takes a game's .tsx, exports its preview with
-  \`raea playable\` and shows that page. P: Workspace/id (ids as raea workspace --json
-  lists them), a folder in the project, or a Copy reference from the app; a title only when it's the only one and
-  this folder isn't in another project. Else the one this folder is in. Who's showing it: --as NAME [--role ROLE]
-  [--inbox NAME], else your harness's.
-raea show FILE... --fyi
-  Only for the person to look at, nothing to approve: they say Got it (you hear {"kind":"seen"}), and anything they
-  want to say back comes through the chat. Without it a show is a version for them to approve or send notes on.
-raea show --choose "Warm grade" A.png B.png --choose "Cool grade" C.png [--recommend 2] [--title T] [--ask TEXT]
-  The person picks one: 2 to 6 options, each named, its files after it. --recommend N marks the one you'd pick (from
-  1); nothing is picked for them. Their pick comes back as {"kind":"answer","choice":"Cool grade"}.
-raea show --group "Day: sun through the doors" A.png B.png --group "Night: practicals only" C.png [--title T]
-  Lay the files out in groups the person sees side by side, each titled before the colon and said after it in a plain
-  line (never shorthand); the files after a --group are its own. Keep it short: enough to know what each group is.
-raea show FILE... --despite CHECK "why"
-  A render that still holds an error (raea check FILE --open lists them) isn't shown: fix it and render again, or say
-  why it goes anyway, once per check; the person reads the why on the item. One let through at the render (raea render
-  --despite) needs none.
-raea show FILE... --label "PLACE TAG" [--detail "PARAGRAPH"] --label ... | --labels LABELS.json
-  Labels say what's where in what you show: each tag stands beside the picture, never on it, and points at its place
-  when the person's pointer is on it. PLACE is x0,y0,x1,y1 or x,y in the picture's own 0-1, then #N for the Nth file
-  shown (from 1), @T or @T-TO for a film's seconds, or part=KEY for a scene's part (its source key, or its name),
-  joined without spaces (0,0,.5,1#2@3-5); the tag is the rest, a few words. A --detail is the paragraph its --label
-  opens, where a tag isn't enough. --labels gives them as feed_post takes them. A sheet raea media sheet wrote comes
-  labelled by itself (its OUT.labels.json, beside it). When one picture holds several things (a sheet, a side by side,
-  a grid), label each instead of naming them by position in the title.
-raea show --on ITEM --working ID... [--ask TEXT]... [--status S [--states S1,S2...]] | --done ID... [--note LINE] [--sub NAME]
-raea show --on ITEM --working ID --sign N --clip FILE --render HASH
-raea show FILE... --replaces ITEM --done ID...
-  The person's edit comments are tasks they watch: mark each working as you start it and done when it's settled
-  (the version that settles them, with --replaces); --sub names a subagent when several split them. With --working,
-  each --ask is one ask you read the comment as, shown on it for the person to correct, --status where the note
-  stands on its badge and --states each ask's (to restate, to check, failing, to sign, passing, signed); --sign shows
-  ask N's clip, cut from the render whose sha256 is HASH, for the person to sign. A comment read as asks is a note: it
-  closes when the person retires it, never with --done. raea notes post sends all of these from the notes.
-`;
+/** where a note and each of its asks stand, least settled first: apps/direction's Standing::words(), as raea help says them */
+const STATES = ["to restate", "to check", "failing", "to sign", "passing", "signed"].join(", ");
+
+/** show's usage: its line in raea help (zoo/prompts/cli.md, cli.show) */
+export const SHOW_USAGE = say("cli.show", { states: STATES });
 
 const WITH_VALUE = new Set(["--group", "--choose", "--recommend", "--despite", "--label", "--detail", "--labels", "--title", "--ask", "--project", "--replaces", "--as", "--role", "--inbox", "--question", "--choice", "--preview", "--on", "--working", "--done", "--note", "--sub", "--status", "--states", "--sign", "--clip", "--render"]);
 const FLAGS = new Set(["--open", "--fyi", "--playable"]);
@@ -105,7 +65,7 @@ export function parseShow(args: string[], cwd: string) {
   const many = (name: string) => args.flatMap((a, i) => (a === name && args[i + 1] !== undefined ? [args[i + 1]] : []));
   const choices = many("--choice");
   const unknown = args.find((a, i) => a.startsWith("--") && !WITH_VALUE.has(a) && !FLAGS.has(a) && !WITH_VALUE.has(args[i - 1] ?? ""));
-  if (unknown) throw new Error(`no ${unknown} here\n${SHOW_USAGE}`);
+  if (unknown) throw new Error(say("err.cli.show.no_here", { unknown, show_usage: SHOW_USAGE }));
   const abs = (f: string) => fromCwd(cwd, f);
   // --despite takes two: the check, then why
   const isFile = (a: string, i: number) => !a.startsWith("--") && !WITH_VALUE.has(args[i - 1] ?? "") && args[i - 2] !== "--despite";
@@ -115,36 +75,36 @@ export function parseShow(args: string[], cwd: string) {
   args.forEach((a, i) => {
     if (a === "--group" && args[i + 1] !== undefined) {
       const [title, ...rest] = args[i + 1].split(":");
-      if (!title.trim()) throw new Error(`--group "${args[i + 1]}" is a title, then what it is after a colon: --group "Night: practicals only"\n${SHOW_USAGE}`);
+      if (!title.trim()) throw new Error(say("err.cli.show.group_title_then_what_after", { group: String(args[i + 1]), show_usage: SHOW_USAGE }));
       groups.push({ title: title.trim(), ...(rest.join(":").trim() ? { says: rest.join(":").trim() } : {}), files: [] });
     } else if (groups.length && isFile(a, i)) groups.at(-1)!.files.push(abs(a));
   });
   const empty = groups.find((g) => !g.files.length);
-  if (empty) throw new Error(`the group "${empty.title}" has no files: put its files after its --group\n${SHOW_USAGE}`);
+  if (empty) throw new Error(say("err.cli.show.group_has_no_files_put", { title: String(empty.title), show_usage: SHOW_USAGE }));
   // the options to choose from (apps/dashboard/docs/home.feature HM5): each --choose "Label" holds the files after it
   const options: { label: string; files: string[]; recommended?: true }[] = [];
   args.forEach((a, i) => {
     if (a === "--choose" && args[i + 1] !== undefined) options.push({ label: args[i + 1].trim(), files: [] });
-    else if (a === "--group" && options.length) throw new Error(`--choose and --group don't mix: each option is its own group\n${SHOW_USAGE}`);
+    else if (a === "--group" && options.length) throw new Error(say("err.cli.show.choose_group_dont_mix", { show_usage: SHOW_USAGE }));
     else if (options.length && isFile(a, i)) options.at(-1)!.files.push(abs(a));
   });
   if (options.length) {
-    if (options.length < 2 || options.length > 6) throw new Error(`--choose gives 2 to 6 options, each with its files\n${SHOW_USAGE}`);
+    if (options.length < 2 || options.length > 6) throw new Error(say("err.cli.show.choose_gives_2_6_options", { show_usage: SHOW_USAGE }));
     const bare = options.find((o) => !o.label || !o.files.length);
-    if (bare) throw new Error(`the option "${bare.label}" ${bare.label ? "has no files: put its files after its --choose" : "needs a name"}\n${SHOW_USAGE}`);
-    if (files.length !== options.flatMap((o) => o.files).length) throw new Error(`with --choose, every file goes after the option it's in\n${SHOW_USAGE}`);
-    if (args.includes("--question") || args.includes("--fyi")) throw new Error(`--choose is its own question: no --question or --fyi with it\n${SHOW_USAGE}`);
+    if (bare) throw new Error(bare.label ? say("err.cli.show.option_has_no_files", { label: bare.label, show_usage: SHOW_USAGE }) : say("err.cli.show.option_needs_name", { label: String(bare.label), show_usage: SHOW_USAGE }));
+    if (files.length !== options.flatMap((o) => o.files).length) throw new Error(say("err.cli.show.choose_every_file_goes_after", { show_usage: SHOW_USAGE }));
+    if (args.includes("--question") || args.includes("--fyi")) throw new Error(say("err.cli.show.choose_own_question_no_question", { show_usage: SHOW_USAGE }));
   }
   const recommend = one("--recommend");
   if (recommend !== undefined) {
     const n = Number(recommend);
-    if (!options.length || !Number.isInteger(n) || n < 1 || n > options.length) throw new Error(`--recommend N names one of the --choose options, from 1${options.length ? ` to ${options.length}` : ""}\n${SHOW_USAGE}`);
+    if (!options.length || !Number.isInteger(n) || n < 1 || n > options.length) throw new Error(say("err.cli.show.recommend_n_names_one_choose", { to: String(options.length ? ` to ${options.length}` : ""), show_usage: SHOW_USAGE }));
     options[n - 1].recommended = true;
   }
   const despite = args.flatMap((a, i) => {
     if (a !== "--despite") return [];
     const [check, why] = [args[i + 1], args[i + 2]];
-    if (!check || !why || check.startsWith("--") || why.startsWith("--")) throw new Error(`--despite takes the check and why it goes anyway: --despite type-small "a sign seen in passing"\n${SHOW_USAGE}`);
+    if (!check || !why || check.startsWith("--") || why.startsWith("--")) throw new Error(say("err.cli.show.despite_takes_check_why_goes", { show_usage: SHOW_USAGE }));
     return [{ check, why }];
   });
   // the questions in order: each --question starts one and its --choice's follow; a --preview after a --choice is that
@@ -156,30 +116,30 @@ export function parseShow(args: string[], cwd: string) {
     const v = args[i + 1];
     if (args[i] === "--label" && v !== undefined) {
       const m = /^\s*(\S+)\s+(\S[\s\S]*)$/.exec(v);
-      if (!m) throw new Error(`--label "${v}" is a place, then its tag: --label "0,0,.5,1 v1, hook first"\n${SHOW_USAGE}`);
+      if (!m) throw new Error(say("err.cli.show.label_place_then_tag_label", { v, show_usage: SHOW_USAGE }));
       labels.push({ place: m[1], text: m[2].trim() });
     } else if (args[i] === "--detail" && v !== undefined) {
       const l = labels.at(-1);
-      if (!l) throw new Error(`--detail goes after the --label whose paragraph it is\n${SHOW_USAGE}`);
-      if (l.detail !== undefined) throw new Error(`one --detail for the label "${l.text}"\n${SHOW_USAGE}`);
+      if (!l) throw new Error(say("err.cli.show.detail_goes_after_label_whose", { show_usage: SHOW_USAGE }));
+      if (l.detail !== undefined) throw new Error(say("err.cli.show.one_detail_label", { text: String(l.text), show_usage: SHOW_USAGE }));
       l.detail = v;
     } else if (args[i] === "--question" && v !== undefined) asked.push({ ask: v, choices: [] });
     else if (args[i] === "--choice" && v !== undefined) asked.at(-1)?.choices.push({ label: v });
     else if (args[i] === "--preview" && v !== undefined) {
       const q = asked.at(-1);
-      if (!q) throw new Error(`--preview goes after the --question or the --choice it shows\n${SHOW_USAGE}`);
+      if (!q) throw new Error(say("err.cli.show.preview_goes_after_question_choice", { show_usage: SHOW_USAGE }));
       const at = q.choices.at(-1) ?? q;
-      if (at.preview) throw new Error(`one --preview for ${"label" in at ? `the choice "${at.label}"` : `"${q.ask}"`}\n${SHOW_USAGE}`);
+      if (at.preview) throw new Error("label" in at ? say("err.cli.show.one_preview_choice", { label: at.label, show_usage: SHOW_USAGE }) : say("err.cli.show.one_preview_question", { ask: q.ask, show_usage: SHOW_USAGE }));
       at.preview = abs(v);
     }
   }
-  if (args.includes("--choice") && args.indexOf("--choice") < args.indexOf("--question")) throw new Error(`a --choice goes after its --question\n${SHOW_USAGE}`);
+  if (args.includes("--choice") && args.indexOf("--choice") < args.indexOf("--question")) throw new Error(say("err.cli.show.choice_goes_after_question", { show_usage: SHOW_USAGE }));
   // several questions, or any preview: one item with them all (host/show.ts questions); else the one question as before
   const questions = asked.length > 1 || asked.some((q) => q.preview || q.choices.some((c) => c.preview)) ? asked : undefined;
-  if ((labels.length || args.includes("--labels")) && (!files.length || questions || asked.length)) throw new Error(`labels go on the files you show: raea show FILE --label "PLACE TAG"\n${SHOW_USAGE}`);
-  if (labels.length && args.includes("--labels")) throw new Error(`--label or --labels, not both\n${SHOW_USAGE}`);
-  if (questions && files.length) throw new Error(`with several questions or previews, each file is a --preview of the question or choice it shows\n${SHOW_USAGE}`);
-  if (args.includes("--fyi") && (asked.length || marking(args))) throw new Error(`--fyi shows files only to be looked at: a question, or marking comments, is answered\n${SHOW_USAGE}`);
+  if ((labels.length || args.includes("--labels")) && (!files.length || questions || asked.length)) throw new Error(say("err.cli.show.labels_go_files_you_show", { show_usage: SHOW_USAGE }));
+  if (labels.length && args.includes("--labels")) throw new Error(say("err.cli.show.label_labels_not_both", { show_usage: SHOW_USAGE }));
+  if (questions && files.length) throw new Error(say("err.cli.show.several_questions_previews_each_file", { show_usage: SHOW_USAGE }));
+  if (args.includes("--fyi") && (asked.length || marking(args))) throw new Error(say("err.cli.show.fyi_shows_files_only_looked", { show_usage: SHOW_USAGE }));
   return { groups, options, fyi: args.includes("--fyi"), labels, labelsFile: one("--labels"), files, despite, choices, questions, open: args.includes("--open"), playable: args.includes("--playable"), title: one("--title"), ask: one("--ask"), asks: many("--ask"), project: one("--project"), replaces: one("--replaces"), question: questions ? undefined : one("--question"), as: one("--as"), role: one("--role"), inbox: one("--inbox"), on: one("--on"), working: many("--working"), done: many("--done"), note: one("--note"), sub: one("--sub"), status: one("--status"), states: one("--states")?.split(",").map((s) => s.trim()).filter(Boolean), sign: one("--sign"), clip: one("--clip"), render: one("--render") };
 }
 
@@ -189,10 +149,10 @@ export function labelsIn(text: string, name: string): unknown[] {
   try {
     json = JSON.parse(text);
   } catch (e) {
-    throw new Error(`--labels ${name} isn't JSON: ${(e as Error).message}`);
+    throw new Error(say("err.cli.show.labels_isnt_json", { name, said: String((e as Error).message) }));
   }
   const list = Array.isArray(json) ? json : (json as { labels?: unknown } | null)?.labels;
-  if (!Array.isArray(list)) throw new Error(`--labels ${name} is a list of labels, or { "labels": [...] }, each { text, detail?, box? | point? | part?, frame?, t?, to? }`);
+  if (!Array.isArray(list)) throw new Error(say("err.cli.show.labels_list_labels_labels_each", { name }));
   return list;
 }
 
@@ -213,17 +173,17 @@ export function showVerb(ask: Ask, args: string[], cwd: string, env: Record<stri
   // person to correct
   // where a note stands (DR6): its badge and each ask's, and a clip under one of its asks for the person to sign
   const noted = a.status !== undefined || a.states !== undefined || a.sign !== undefined;
-  if (noted && !a.working.length) throw new Error(`--status, --states and --sign go with --working: raea show --on ITEM --working ID --status S\n${SHOW_USAGE}`);
-  if (a.sign !== undefined && (a.working.length !== 1 || a.done.length || !a.clip || !a.render)) throw new Error(`--sign N shows one comment's clip: raea show --on ITEM --working ID --sign N --clip FILE --render HASH\n${SHOW_USAGE}`);
-  if ((a.clip || a.render) && a.sign === undefined) throw new Error(`--clip and --render go with --sign N, the ask the clip is for\n${SHOW_USAGE}`);
-  if (a.states && a.asks.length && a.states.length !== a.asks.length) throw new Error(`--states says one state for each --ask: ${a.asks.length} asks, ${a.states.length} states\n${SHOW_USAGE}`);
+  if (noted && !a.working.length) throw new Error(say("err.cli.show.status_states_sign_go_working", { show_usage: SHOW_USAGE }));
+  if (a.sign !== undefined && (a.working.length !== 1 || a.done.length || !a.clip || !a.render)) throw new Error(say("err.cli.show.sign_n_shows_one_comment", { show_usage: SHOW_USAGE }));
+  if ((a.clip || a.render) && a.sign === undefined) throw new Error(say("err.cli.show.clip_render_go_sign_n", { show_usage: SHOW_USAGE }));
+  if (a.states && a.asks.length && a.states.length !== a.asks.length) throw new Error(say("err.cli.show.states_says_one_state_each", { asks: String(a.asks.length), states: String(a.states.length), show_usage: SHOW_USAGE }));
   const sign = a.sign === undefined ? undefined : { ask: Number(a.sign), clip: fromCwd(cwd, a.clip!), render: a.render };
   const mark = (item: string, comments: string[], state: "working" | "done", version?: string) =>
     ask("task", { item, comments, state, by, sub: a.sub, note: state === "done" ? a.note : undefined, asks: state === "working" && a.asks.length ? a.asks : undefined, version, ...(state === "working" ? { status: a.status, states: a.states, sign } : {}) }) as { item: string; comments: string[] };
   const said = (m: { item: string; comments: string[] }, state: string) => `Marked ${m.comments.join(", ")} ${state} on ${m.item}: the person sees ${a.sub ? `${by.name} · ${a.sub}` : by.name} ${state === "working" ? "on them" : "finished them"}${state === "working" && a.status ? `; it reads "${a.status}"${a.states?.length ? ` (its asks: ${a.states.join(", ")})` : ""}` : ""}.`;
   if (!a.files.length && !a.question && !a.questions && (a.working.length || a.done.length)) {
     const item = a.on ?? a.replaces;
-    if (!item) throw new Error(`which item the comments are on: --on ITEM\n${SHOW_USAGE}`);
+    if (!item) throw new Error(say("err.cli.show.which_item_comments_are_item", { show_usage: SHOW_USAGE }));
     if (sign) {
       const m = mark(item, a.working, "working");
       return `Shown ask ${sign.ask}'s clip on ${m.comments[0]} of ${m.item} for the person to sign (render ${String(sign.render).slice(0, 12)}…): their sign comes to the inbox, and raea notes take keeps it.\n`;
@@ -231,13 +191,13 @@ export function showVerb(ask: Ask, args: string[], cwd: string, env: Record<stri
     const out = [...(a.working.length ? [said(mark(item, a.working, "working"), "working")] : []), ...(a.done.length ? [said(mark(item, a.done, "done"), "done")] : [])];
     return `${out.join("\n")}\n`;
   }
-  if (a.working.length) throw new Error(`--working marks comments without showing anything: raea show --on ITEM --working ID\n${SHOW_USAGE}`);
-  if (a.done.length && !a.replaces) throw new Error(`--done with files settles comments on the item they replace: add --replaces ITEM\n${SHOW_USAGE}`);
-  if (a.labelsFile !== undefined && !listed) throw new Error(`--labels ${a.labelsFile}: its labels weren't read (raea's own handler reads the file)`);
+  if (a.working.length) throw new Error(say("err.cli.show.working_marks_comments_without_showing", { show_usage: SHOW_USAGE }));
+  if (a.done.length && !a.replaces) throw new Error(say("err.cli.show.done_files_settles_comments_item", { show_usage: SHOW_USAGE }));
+  if (a.labelsFile !== undefined && !listed) throw new Error(say("err.cli.show.labels_labels_werent_read", { labels_file: String(a.labelsFile) }));
   const labels = a.labels.length ? a.labels : listed;
   // --playable: the game's preview exported (raea playable --networks preview) and that page shown (integrations/playable/specs/playables.feature PA16)
   if (a.playable) {
-    if (a.files.length !== 1 || !/\.tsx$/.test(a.files[0]) || a.question || a.questions) throw new Error(`--playable shows one game's .tsx as its playable: raea show GAME.tsx --playable\n${SHOW_USAGE}`);
+    if (a.files.length !== 1 || !/\.tsx$/.test(a.files[0]) || a.question || a.questions) throw new Error(say("err.cli.show.playable_shows_one_game", { show_usage: SHOW_USAGE }));
     a.files = [(ask("playable", { file: a.files[0], cwd }) as { page: string }).page];
     a.title ??= a.files[0].replace(/^.*[\\/]/, "").replace(/-preview\.html$/, "").replace(/[-_]+/g, " ").replace(/^\w/, (c) => c.toUpperCase());
   }

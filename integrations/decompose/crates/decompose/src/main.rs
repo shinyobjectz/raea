@@ -2,7 +2,7 @@
 //! it. Takes a game folder, an Android package (.apk, .apkm, .xapk) or an engine archive (.pck, Paks/), finds the
 //! engine, and runs that engine's reader.
 //!
-//!   raea-decompose INPUT -o KIT_DIR [--name NAME] [--only TEXT] [--limit N] [--aes KEY] [--usmap FILE] [--mono-schema FILE]
+//!   raea-decompose INPUT -o KIT_DIR ...   (its flags: zoo/prompts/cli.md's decompose)
 //!   raea-decompose export UNITY_DIR OUT [--class N]... [--wav]    a Unity build's objects of those classes as files
 //!
 //! Unreal needs RAEA_UE_EXPORT (tools/ue-export) and, for UE5, RAEA_UE_MAPPINGS (a folder of <version>.usmap).
@@ -55,7 +55,7 @@ fn args() -> Result<Args, String> {
     })
 }
 
-const USAGE: &str = "usage: raea-decompose INPUT -o KIT_DIR [--name NAME] [--only TEXT] [--limit N] [--aes KEY] [--usmap FILE] [--mono-schema FILE] | raea-decompose --schema";
+const USAGE: &str = raea_zoo_prompts::cli::DECOMPOSE.text;
 
 fn main() {
     let argv: Vec<String> = std::env::args().skip(1).collect();

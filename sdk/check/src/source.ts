@@ -7,6 +7,7 @@ import os from "node:os"
 import path from "node:path"
 import { type Finding, findingId, readFinding } from "raea/check"
 import { RAEA } from "./media.ts"
+import { say } from "../../../zoo/prompts.ts"
 
 /** the sources whose findings are `ID.rule`, beside the goal packs' */
 export const SOURCES = ["world", "notes", "scene", "mesh"]
@@ -62,7 +63,7 @@ function answered(id: string, dir: string, stdout: string, stderr: string, exit:
   if (existsSync(out)) return { report: JSON.parse(readFileSync(out, "utf8")), lines: stdout.split("\n").filter(Boolean) }
   const refused = /\bREFUSED\s+(.*)/s.exec(said)
   if (refused) return { refused: refused[1].trim() }
-  throw new Error(`raea check-source ${id} wrote no report (exit ${exit}): ${said.slice(-300)}`)
+  throw new Error(say("err.check.source.no_report", { id, exit: String(exit), said: String(said.slice(-300)) }))
 }
 
 /** a source started ahead: `read` waits for its answer; `stop` ends it at once, with whatever it started, and removes
@@ -99,7 +100,7 @@ export function sourceAhead(id: string, args: string[], cwd: string, bin = RAEA)
     read: () => {
       try {
         for (let i = 0; i < 12_000 && !existsSync(file("done")); i++) spawnSync("sleep", ["0.05"])
-        if (!existsSync(file("done"))) throw new Error(`raea check-source ${id} gave no answer in 10 minutes`)
+        if (!existsSync(file("done"))) throw new Error(say("err.check.source.no_answer", { id }))
         return answered(id, dir, read("stdout"), read("stderr"), read("done").trim())
       } finally {
         stop()

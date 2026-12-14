@@ -68,14 +68,15 @@ pub fn unencoded(raea: &Path, project: &Path, comp: &Path, frames: &[i64], w: us
         pngs.sort();
         if pngs.len() != wanted.len() {
             let said = String::from_utf8_lossy(&run.stderr).lines().chain(String::from_utf8_lossy(&run.stdout).lines()).find(|l| l.contains("REFUSED") || l.contains("rror")).unwrap_or("").to_string();
-            return Err(format!("its render gave {} of {} frames {said}", pngs.len(), wanted.len()).trim_end().to_string());
+            return Err(raea_zoo_prompts::err::check::cause::frames_short(&pngs.len().to_string(), &wanted.len().to_string(), &said).trim_end().to_string());
         }
         let mut by_frame = std::collections::HashMap::new();
         for (f, p) in wanted.iter().zip(&pngs) {
             let img = image::open(p).map_err(|e| format!("{}: {e}", p.display()))?.to_rgba8();
             let (iw, ih) = (img.width() as usize, img.height() as usize);
             if iw < w || ih < h {
-                return Err(format!("it draws {iw}x{ih}, smaller than the export's {w}x{h}"));
+                let (drawn, export) = (format!("{iw}x{ih}"), format!("{w}x{h}"));
+                return Err(raea_zoo_prompts::err::check::cause::draws_smaller(&drawn, &export).into());
             }
             by_frame.insert(*f, luma(img.as_raw(), iw, w, h));
         }

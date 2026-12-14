@@ -284,7 +284,7 @@ pub fn cli(args: &[String]) -> Result<String, String> {
     }
     let library = library_path();
     if notice {
-        let path = library.ok_or("raea fix: the library isn't installed here (reinstall raea: curl -fsSL https://raea.io/install | sh)")?;
+        let path = library.ok_or_else(|| raea_zoo_prompts::err::cli::fix::no_library(&raea_zoo_prompts::err::cli::reinstall()))?;
         return open_library(&path)?.query_row("SELECT v FROM meta WHERE k = 'notice'", [], |r| r.get(0)).map_err(|e| format!("raea fix: {e}"));
     }
     let text = words.join(" ");

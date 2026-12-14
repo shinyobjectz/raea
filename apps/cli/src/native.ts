@@ -1,7 +1,6 @@
 // The agent shell's own verbs (init ...) on the native `raea`, which runs this file on its V8 with Node's core
 // (engine/runtime/react/src/scene.rs shell(), raea_runtime_native::js::run_node), so each verb has one source: this package's
 // handler. The host's ops it needs are answered here, one more with each verb ported; the rest refuse.
-//
 //   native.ts RAEA VERB ARGS...    RAEA: the native raea's path, for the engine's own verbs
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
@@ -18,6 +17,7 @@ import { fromCwd } from "./show";
 import { clothesHost } from "./wardrobe";
 import { componentsHost } from "./catalog";
 import { raeaHandler, type Engine, type Host } from "./index";
+import { say } from "../../../zoo/prompts.ts";
 
 const [raea, ...args] = process.argv.slice(2);
 const cwd = process.cwd();
@@ -33,7 +33,7 @@ function shape() {
 /** The engine's own verb run for its effect (`raea media still ...`); its answer, or why it refused */
 function engineRun(a: string[]): string {
   const r = spawnSync(raea, a, { cwd, encoding: "utf8" });
-  if (r.status !== 0) throw new Error(`raea ${a.join(" ")}: ${(r.stdout + r.stderr).trim()}`);
+  if (r.status !== 0) throw new Error(say("err.cli.native.failed", { command: String(a.join(" ")), said: String((r.stdout + r.stderr).trim()) }));
   return r.stdout;
 }
 
@@ -70,7 +70,7 @@ function takeOf(name: string): string {
   const all = takes();
   const bare = (p: string) => p.slice(0, p.length - extname(p).length);
   const found = all.find((p) => p === t || bare(p) === t) ?? all.find((p) => basename(p) === t || basename(bare(p)) === t || p.endsWith(`/${t}`) || p.includes(`${t}/`));
-  if (!found) throw new Error(`no take "${name}" under media/ or footage/ (${all.join(", ") || "none"})`);
+  if (!found) throw new Error(say("err.cli.native.no_take_under_media_footage", { name, takes: String(all.join(", ") || "none") }));
   return found;
 }
 
@@ -113,14 +113,14 @@ function ensure(name: string): string {
 function hearTake(take: string, out: string) {
   // parakeet-mlx is Apple silicon's (MLX); elsewhere raea has no transcriber yet, so the two ways that work there
   if (process.platform !== "darwin")
-    throw new Error(`cutting ${take} by its words needs its transcript, and raea transcribes only on a Mac so far: give it one as ${basename(out)} ([{ "text", "start_ms", "end_ms" }], beside it), or cut it by time: --at A-B`);
+    throw new Error(say("err.cli.native.cutting_words_needs_transcript_transcribes", { take, words_file: String(basename(out)) }));
   const dir = mkdtempSync(`${tmpdir()}/raea-hear-`);
   try {
     const wav = `${dir}/take.wav`;
     const a = spawnSync(raea, ["media", "audio", at(take), "--rate", "16000", "--mono", "-o", wav], { encoding: "utf8" });
-    if (a.status !== 0) throw new Error(`no sound to transcribe in ${take}: ${(a.stdout + a.stderr).trim()}`);
+    if (a.status !== 0) throw new Error(say("err.cli.native.no_sound_transcribe", { take, said: String((a.stdout + a.stderr).trim()) }));
     const p = spawnSync(ensure("parakeet-mlx"), [wav, "--output-format", "json", "--output-dir", dir], { encoding: "utf8" });
-    if (p.status !== 0) throw new Error(`transcribing ${take} needs parakeet-mlx (tools/ensure.sh installs it: ${(p.stderr ?? "").trim().split("\n").pop()}), or cut it by time: --at A-B`);
+    if (p.status !== 0) throw new Error(say("err.cli.native.transcribing_needs_parakeet_mlx_tools", { take, said: String((p.stderr ?? "").trim().split("\n").pop()) }));
     const heard = JSON.parse(readFileSync(`${dir}/take.json`, "utf8")) as { sentences: { tokens: { text: string; start: number; end: number }[] }[] };
     const ws = heard.sentences.flatMap((s) => wordsOf(s.tokens)).map((w) => ({ text: w.text, start_ms: Math.round(w.start * 1000), end_ms: Math.round(w.end * 1000) }));
     writeFileSync(out, JSON.stringify(ws) + "\n");
@@ -153,7 +153,7 @@ function heardWords(file: string): Word[] {
  *  marked, the words in the edit's frames, and what was cut */
 function cut(a: CutAsk) {
   const file = takeOf(a.take);
-  if (!a.lines.length && !a.spans.length) throw new Error(`cut needs lines ("what's said") or spans (--at A-B, in the take's seconds)`);
+  if (!a.lines.length && !a.spans.length) throw new Error(say("err.cli.native.cut_needs_lines_what"));
   const edit = shape();
   const stem = basename(file, extname(file));
   const kind = isAudio(file) ? "audio" as const : "video" as const;
@@ -181,13 +181,13 @@ function cut(a: CutAsk) {
   const { dur } = probeOf(file);
   for (const [s, e] of a.spans) {
     const [from, to] = [Math.max(s, 0), dur > 0 ? Math.min(e, dur) : e];
-    if (!(to > from)) throw new Error(`the span ${s}-${e} is outside ${file} (${dur.toFixed(1)} s)`);
+    if (!(to > from)) throw new Error(say("err.cli.native.span_outside", { s: String(s), e: String(e), file, seconds: String(dur.toFixed(1)) }));
     if (a.cutaway) {
       const k = clips.length - 1;
-      if (k < 0) throw new Error("a cutaway is laid over the cut's clips: cut a line first, then the cutaway with --append");
+      if (k < 0) throw new Error(say("err.cli.native.cutaway_laid_over_cut"));
       const j = Math.min(Math.max(a.j ?? 0, 0), to - from);
       const l = ms(to - from - j);
-      if (l > clips[k].to - clips[k].from) throw new Error(`the cutaway runs ${l.toFixed(2)} s over the last clip's end, and it's ${(clips[k].to - clips[k].from).toFixed(2)} s long: give it less, or --j to put some over the next line`);
+      if (l > clips[k].to - clips[k].from) throw new Error(say("err.cli.native.cutaway_runs_over_last", { over: String(l.toFixed(2)), seconds: String((clips[k].to - clips[k].from).toFixed(2)) }));
       cutaways.push({ take: stem, file, from: ms(from), to: ms(to), line: "", kind: "video", after: k, l, j: ms(j) });
       continue;
     }
@@ -249,7 +249,7 @@ function faceAt(file: string, t: number): Box | undefined {
     const still = `${dir}/still.jpg`;
     engineRun(["media", "still", at(file), "--at", t.toFixed(2), "-o", still]);
     const r = spawnSync(perceive(), ["see-layout", still], { encoding: "utf8" });
-    if (r.status !== 0) throw new Error(`finding the face needs raea-perceive (beside raea; RAEA_PERCEIVE names another): ${(r.stderr || r.error?.message || "").trim()}`);
+    if (r.status !== 0) throw new Error(say("err.cli.native.finding_face_needs_perceive_beside", { said: String((r.stderr || r.error?.message || "").trim()) }));
     const zones = (JSON.parse(r.stdout.split("\n")[0] || "{}").layout?.zones ?? []) as { face?: Box }[];
     return zones.find((z) => z.face)?.face;
   } finally {
@@ -356,7 +356,7 @@ function curl(url: string, o: { out?: string; secs?: number } = {}): { body: str
   const cut = text.lastIndexOf("\n");
   const [body, tail] = [text.slice(0, cut), text.slice(cut + 1)];
   const [code, final] = [Number(tail.split(" ")[0]), tail.slice(tail.indexOf(" ") + 1)];
-  if (r.status !== 0 || !(code >= 200 && code < 300)) throw Object.assign(new Error(`${url}: ${code || r.stderr.trim()} ${body.slice(0, 200)}`), { code });
+  if (r.status !== 0 || !(code >= 200 && code < 300)) throw Object.assign(new Error(say("err.cli.native.fetch_failed", { url, status: String(code || r.stderr.trim()), body: String(body.slice(0, 200)) })), { code });
   return { body, url: final || url };
 }
 
@@ -379,7 +379,7 @@ function sizeOf(file: string): { width?: number; height?: number } {
  *  brand/styleguide.json). What a plain fetch couldn't see is said, and a kit with nothing in it refuses. */
 function brand(a: { brand: string }): string {
   const q = a.brand.trim();
-  if (!/[.:]/.test(q)) throw new Error(`raea brand: give the brand's website (its domain or URL, e.g. ${q.toLowerCase().replace(/\s+/g, "")}.com); raea reads the site itself`);
+  if (!/[.:]/.test(q)) throw new Error(say("err.cli.native.brand_give_brand_website", { guess: String(q.toLowerCase().replace(/\s+/g, "")) }));
   const page = curl(/^https?:\/\//.test(q) ? q : `https://${q}`);
   const { links, inline } = stylesOf(page.body, page.url);
   const sheets = [...inline];
@@ -421,7 +421,7 @@ function brand(a: { brand: string }): string {
     writeFileSync(at(f), text);
   }
   if (!site.styleguide)
-    throw new Error(`raea brand: ${page.url} gave no colours or faces to a plain fetch (${site.thin.join("; ")}). BRAND.md says what to do: open the site in your browser tool, read the live page's computed styles, and write brand/brand.css and brand/brand.json yourself`);
+    throw new Error(say("err.cli.native.brand_gave_no_colours_faces", { url: String(page.url), thin: String(site.thin.join("; ")) }));
   return kit.said;
 }
 
@@ -458,7 +458,7 @@ const host: Host = (op, a) => {
     case "task":
       return task(a);
     default:
-      throw new Error(`raea: this step (${op}) isn't in the native raea yet`);
+      throw new Error(say("err.cli.native.step_isnt_native_yet", { op }));
   }
 };
 
@@ -484,9 +484,9 @@ process.exitCode = r.exitCode;
 function playable(a: { file: string }): { page: string } {
   const out = mkdtempSync(`${tmpdir()}/raea-playable-`);
   const r = spawnSync(raea, ["playable", a.file, "-o", out, "--networks", "preview"], { encoding: "utf8" });
-  if (r.status !== 0) throw new Error(`raea playable refused ${basename(a.file)}: ${`${r.stdout ?? ""}${r.stderr ?? ""}`.trim().slice(0, 1200)}`);
+  if (r.status !== 0) throw new Error(say("err.cli.native.playable_refused", { file: String(basename(a.file)), said: String(`${r.stdout ?? ""}${r.stderr ?? ""}`.trim().slice(0, 1200)) }));
   const page = readdirSync(out).find((f) => f.endsWith("-preview.html"));
-  if (!page) throw new Error(`raea playable made no preview page for ${basename(a.file)}`);
+  if (!page) throw new Error(say("err.cli.native.playable_made_no_preview_page", { file: String(basename(a.file)) }));
   return { page: `${out}/${page}` };
 }
 

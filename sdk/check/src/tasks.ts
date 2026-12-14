@@ -14,6 +14,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs"
 import path from "node:path"
 import { applyEdits, type PlanEdit, type PlanFile, planDigest, readPlan, registerPlan, writeBack } from "raea/task"
 import { loadProject, reached } from "./project.ts"
+import { say } from "../../../zoo/prompts.ts"
 
 const SOURCE = /\.(m?[jt]sx?)$/
 
@@ -36,7 +37,7 @@ export async function tasksOf(root: string): Promise<{ plan: PlanFile | undefine
 /** the edits applied and written back; the files written, relative to the root */
 export async function applyTasks(root: string, edits: PlanEdit[], o: { now?: Date; who?: string } = {}): Promise<{ written: string[]; refs: string[] }> {
   const t = await tasksOf(root)
-  if (t.problem) throw new Error(`brief.ts doesn't run, so nothing was written: ${t.problem}`)
+  if (t.problem) throw new Error(say("err.check.tasks.brief_doesnt_run", { problem: String(t.problem) }))
   const r = applyEdits(t.plan, edits, { now: o.now })
   return { written: writeTo(root, t, r.file), refs: r.refs }
 }
@@ -46,7 +47,7 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stri
 /** `plan` written back whole, only while the brief's plan is `base` (null: it has none); else nothing */
 export async function putTasks(root: string, plan: PlanFile, base: PlanFile | null): Promise<{ put: boolean; written: string[]; plan: PlanFile | null }> {
   const t = await tasksOf(root)
-  if (t.problem) throw new Error(`brief.ts doesn't run, so nothing was written: ${t.problem}`)
+  if (t.problem) throw new Error(say("err.check.tasks.brief_doesnt_run", { problem: String(t.problem) }))
   if (!same(t.plan, base)) return { put: false, written: [], plan: t.plan ?? null }
   return { put: true, written: writeTo(root, t, plan), plan }
 }

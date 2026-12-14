@@ -7,6 +7,7 @@ import path from "node:path"
 import type { Finding } from "raea/check"
 import { flag, positional } from "./points.ts"
 import { type Ahead, checkSource, onlyFor, sourceAhead, sourced } from "./source.ts"
+import { say } from "../../../zoo/prompts.ts"
 
 /** a target the world source checks: a composition (EDIT.tsx) or a story (NAME.story.ts) */
 export const WORLD = /\.tsx$|\.story\.ts$/
@@ -70,7 +71,7 @@ export function notesOf(targets: string[], root: string, flags: string[], only: 
         if ("refused" in a) throw new Error(a.refused)
         const r = a.report as Said
         if (r.notes === false) {
-          if (asked) throw new Error(`--only ${only?.join(",")}: ${r.says ?? "no notes"}`)
+          if (asked) throw new Error(say("err.check.world.only_said", { only: String(only?.join(",")), says: String(r.says ?? "no notes") }))
           continue
         }
         n.findings.push(...sourced("notes", r.findings, root, t === "." ? null : t))
@@ -110,12 +111,12 @@ export function sceneOf(targets: string[], root: string, flags: string[], only: 
   const asked = (only?.some((o) => o.split(".")[0] === "scene") ?? false) || verdict
   const why = only?.length ? `--only ${only.join(",")}` : "a verdict (--real, --fine)"
   if (ids === null) {
-    if (verdict) throw new Error(`a verdict (--real, --fine) is on a scene.faults or scene.motion finding, and --only ${only?.join(",")} runs no scene rule`)
+    if (verdict) throw new Error(say("err.check.world.verdict_without_scene_rule", { only: String(only?.join(",")) }))
     return s
   }
   for (const t of targets.filter((t) => /\.tsx$/.test(t))) {
     const none = () => {
-      if (asked) throw new Error(`${t} has no 3D, so ${why} has nothing to check`)
+      if (asked) throw new Error(say("err.check.world.no_3d", { t, why }))
     }
     if (flat.includes(t)) {
       none()
@@ -130,7 +131,7 @@ export function sceneOf(targets: string[], root: string, flags: string[], only: 
     s.findings.push(...sourced("scene", a.report.findings as unknown[], root, t))
     s.files.push(t)
   }
-  if (asked && !s.files.length) throw new Error(`${why} asks for the scene source, which runs on a composition (EDIT.tsx): name one`)
+  if (asked && !s.files.length) throw new Error(say("err.check.world.only_needs_composition", { why }))
   return s
 }
 

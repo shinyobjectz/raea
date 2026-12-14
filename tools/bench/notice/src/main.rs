@@ -4,9 +4,7 @@
 //! viewer model and the motion model are fitted to every verdict kept, each is measured on faults of known size planted
 //! in a scene or a clip, and clips with no composition are checked and given verdicts.
 //!
-//!   notice faults EDIT.tsx [--composition ID] [--frames N] [--seed N] [--json]
-//!   notice clip CLIP.json|FOLDER... [--real KEY]... [--fine KEY]... [--fine-from N] [--fine-upto N] [--real-from N] [--real-upto N] [--by NAME] [--seed N] [--json]
-//!   notice train [FOLDER]
+//!   notice faults | notice clip | notice train   (their flags: zoo/prompts/bench.md's notice.usage)
 //!
 //! A clip is the skeleton's `joints` (and its `surface`, for the palm), `fps`, and `frames` of `{ root, turns }` (with
 //! `thing` for what the hand holds). It exits 1 when faults stand, 2 when it can't run.
@@ -21,7 +19,7 @@ use serde_json::{Value, json};
 
 type R<T> = Result<T, String>;
 
-const USAGE: &str = "notice faults EDIT.tsx [--composition ID] [--frames N] [--seed N] [--json] | notice clip CLIP.json|FOLDER... [--real KEY]... [--fine KEY]... [--fine-from N] [--fine-upto N] [--real-from N] [--real-upto N] [--by NAME] [--seed N] [--json] | notice train [FOLDER]   (a composition's verdicts: raea check EDIT.tsx --only scene.faults|scene.motion --real KEY --fine KEY)";
+const USAGE: &str = raea_zoo_prompts::bench::notice::USAGE.text;
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();

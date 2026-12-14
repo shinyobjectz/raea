@@ -3,6 +3,7 @@
 // can't hold that picture itself, a webview's being its own, so the feed's host runs this beside it (host/stage/run.ts),
 // passes the page's stage.* calls here as the `stage` action, and streams this window's frames back to the page.
 import { ROOT, append, call, clear, create, emit, flush, on } from "@raea/ui/wire"
+import { say } from "../../../../zoo/prompts.ts"
 
 clear()
 const img = 1
@@ -10,7 +11,7 @@ create(img, "img", { "data-raea-stage": "", alt: "", style: { position: "absolut
 append(ROOT, img)
 flush()
 
-emit("actions", [{ name: "stage", about: "one of the engine's stage.* calls: {name, args}", args: {} }])
+emit("actions", [{ name: "stage", about: say("app.stage.call"), args: {} }])
 on<{ id: number; name: string; args?: { name?: string; args?: unknown } }>("action", ({ id, name, args }) => {
   if (name !== "stage" || !args?.name?.startsWith("stage.")) return emit("actionDone", { id, error: `no action ${name}` })
   call(args.name, args.args ?? {}).then(

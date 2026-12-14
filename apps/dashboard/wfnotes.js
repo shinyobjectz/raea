@@ -3,8 +3,11 @@
 // function or taste), the step it blames and the draft it made. A note's draft (its strategy and taste) is replayed on
 // saved briefs of the workflow, each run to its person stop and never delivered, and set beside the live runs of the
 // same briefs: raea check at the stop, the run audit, cost and time. Make live saves it as the workflow's next version
-// (and the client's rules), only once a replay reached its stop.
-// The API: GET /v1/notes?workflow=, POST /v1/notes/:id/route, …/replay {n}, …/live (raea cloud's notes.ts).
+// (and the client's rules), only once a replay reached its stop. A check's, a capability's or a function's draft row is
+// kept by raea cloud, open until a person or an agent writes it where it goes with its probe (GET /v1/notes/drafts) and
+// marks it promoted here, with what it became.
+// The API: GET /v1/notes?workflow=, POST /v1/notes/:id/route, …/replay {n}, …/live, …/promote {kind, i, as}
+// (raea cloud's notes.ts).
 import { esc, api, ago } from "/app.js"
 import { STATUS } from "/base.js"
 import { toast, ask, icon, copy } from "/ui.js"
@@ -35,8 +38,12 @@ function draftsHtml(n) {
     : `<div class="wfn-draft"><b>Strategy draft</b> <small>over version ${esc(d.strategy.over ?? "–")}, changes ${esc(d.strategy.parts.join(", ") || "nothing")}</small><p>${esc(d.strategy.say)}</p>
         <details><summary>Its words</summary>${Object.entries({ ...(d.strategy.method.text !== undefined ? { text: d.strategy.method.text } : {}), ...(d.strategy.method.strategy ?? {}) }).map(([k, v]) => `<h4>${esc(k)}</h4><pre>${esc(v ?? "(raea's)")}</pre>`).join("")}</details></div>`)
   if (d.taste) out.push(`<div class="wfn-draft"><b>Taste draft</b> <small>the client's rules</small><ul>${d.taste.rules.map((r) => `<li>${esc(r)}</li>`).join("")}</ul></div>`)
-  for (const f of d.function ?? []) out.push(`<div class="wfn-draft"><b>${esc(f.fn)}</b> <small>a row for its failures (tuned offline)</small> <button class="wfn-copy" data-copy="${esc(JSON.stringify(f.row))}">${icon("link", 12)}Copy the row</button></div>`)
-  for (const r of d.register ?? []) out.push(`<div class="wfn-draft"><b>${esc(OWNER[r.owner][0])}</b> <small>a register row</small><p>${esc(r.what)}</p><button class="wfn-copy" data-copy="${esc(r.row)}">${icon("link", 12)}Copy the row</button></div>`)
+  // a draft row: open (copy it, then mark it promoted with what it became) or promoted
+  const row = (kind, i, text, x) => x.promoted
+    ? `<span class="wfn-live">${icon("check", 13)}Promoted as ${esc(x.promoted.as)} · ${esc(ago(x.promoted.at))}</span>`
+    : `<button class="wfn-copy" data-copy="${esc(text)}">${icon("link", 12)}Copy the row</button><button class="wfn-copy" data-act="promote" data-id="${esc(n.id)}" data-kind="${kind}" data-i="${i}">Promoted…</button>`
+  ;(d.function ?? []).forEach((f, i) => out.push(`<div class="wfn-draft"><b>${esc(f.fn)}</b> <small>a row for its failures (tuned offline)</small> ${row("function", i, JSON.stringify(f.row), f)}</div>`))
+  ;(d.register ?? []).forEach((r, i) => out.push(`<div class="wfn-draft"><b>${esc(OWNER[r.owner][0])}</b> <small>a register row, open until it's written with its probe</small><p>${esc(r.what)}</p>${row("register", i, r.row, r)}</div>`))
   return out.join("")
 }
 
@@ -78,7 +85,7 @@ export async function workflowNotes(el, workflow) {
     try { notes = (await api(`/v1/notes?workflow=${encodeURIComponent(workflow)}&limit=20`)).data ?? [] } catch (e) { el.innerHTML = `<p class="wfn-quiet">Couldn't read its notes: ${esc(e.message)}</p>`; return }
     el.innerHTML = notes.length ? notes.map(noteHtml).join("") : `<p class="wfn-quiet">A note on one of its runs (a change asked at a stop, a comment on the review page) is kept here, routed to what should change.</p>`
     el.querySelectorAll("[data-copy]").forEach((x) => x.addEventListener("click", () => copy(x.dataset.copy, "Row copied")))
-    el.querySelectorAll("[data-act]").forEach((x) => x.addEventListener("click", () => act(x.dataset.act, x.dataset.id, x)))
+    el.querySelectorAll("[data-act]").forEach((x) => x.addEventListener("click", () => (x.dataset.act === "promote" ? promote(x) : act(x.dataset.act, x.dataset.id, x))))
   }
   const act = async (what, id, btn) => {
     if (what === "replay" && !(await ask({ title: "Replay its draft?", body: "Two of this workflow's saved briefs run again with the draft, each to its person stop. No one is told and nothing is delivered. Each costs what a run costs.", ok: "Replay" }))) return
@@ -90,6 +97,17 @@ export async function workflowNotes(el, workflow) {
       else if (what === "live") await api(`/v1/notes/${at}/live`, { method: "POST", body: "{}" })
       else await api(`/v1/notes/${at}/route`, { method: "POST", body: "{}" })
       toast(what === "replay" ? "Replaying on saved briefs" : what === "live" ? "It's live" : "Routed")
+    } catch (e) { toast(`Couldn't: ${e.message}`) }
+    await draw()
+  }
+  // a draft row written where it goes (a register row with its probe, a failures row), marked with what it became
+  const promote = async (btn) => {
+    const register = btn.dataset.kind === "register"
+    const as = await ask({ title: "Promoted as?", body: register ? "The row's id in docs/system/broken.tsv, once it's there with its probe." : "Where the row went: the function's failures.jsonl, its commit or its pull request.", input: "line", placeholder: register ? "B140" : "zoo/fns/…/failures.jsonl", ok: "Mark promoted" })
+    if (!as) return
+    try {
+      await api(`/v1/notes/${encodeURIComponent(btn.dataset.id)}/promote`, { method: "POST", body: JSON.stringify({ kind: btn.dataset.kind, i: Number(btn.dataset.i), as }) })
+      toast("Marked promoted")
     } catch (e) { toast(`Couldn't: ${e.message}`) }
     await draw()
   }

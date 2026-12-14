@@ -114,7 +114,10 @@ export const API = {
   },
   notes: {
     "GET /v1/notes": list(),
+    "POST /v1/notes": json(),
+    "GET /v1/notes/drafts": list(),
     "GET /v1/notes/:note": get(),
+    "POST /v1/notes/:note/promote": json(),
     "POST /v1/notes/:note/route": json(),
     "POST /v1/notes/:note/replay": json(),
     "POST /v1/notes/:note/live": json(),

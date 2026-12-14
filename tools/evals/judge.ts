@@ -16,6 +16,10 @@
 //     (a pack the judge has answered in ANSWERS.jsonl already is skipped, so a stopped run resumes)
 //   bun tools/evals/judge.ts pair PACK_A PACK_B --by JUDGE [--out ANSWERS.jsonl]
 //   bun tools/evals/judge.ts agree EXPECTED.json|PICKS.jsonl ANSWERS.jsonl
+//   bun tools/evals/judge.ts post ANSWERS.jsonl --project ID --workspace WS --key @FILE [--run RESPONSE] [--api URL]
+//     (each pack's answers kept on the project's run in raea cloud, shown beside the notes on it, read-only there: the
+//      pack's video named as the run's piece; --key @FILE reads a staff or workspace key from a file, or from
+//      <(security find-generic-password -s raea-cloud-prod-staff-key -w))
 //   (every judging verb also takes --agy CMD: the command that runs Antigravity, default `antigravity`; its Google
 //    sign-in lives on the boxes, so a wrapper runs it there in a scratch home, never in a live thread)
 //
@@ -268,10 +272,20 @@ export function agreePicks(picks: { a: string; b: string; pick: string }[], rows
 
 const lines = (f: string): J[] => readFileSync(f, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
 
+/** Rubric answers as raea cloud keeps a run's scores: a row per piece (the pack's video) and judge, its newest answer. */
+export function scoreRows(rows: J[]): J[] {
+  const newest = new Map<string, J>();
+  for (const r of rows.filter((x) => x.kind === "rubric" && x.out)) newest.set(`${name(r.pack)}|${r.by}`, r);
+  return [...newest.values()].map((r) => {
+    const { worst, ...items } = r.out;
+    return { piece: (JSON.parse(readFileSync(path.join(r.pack, "pack.json"), "utf8")) as Pack).video, by: r.by, model: r.model ?? null, version: r.version ?? null, items, worst: worst ?? null };
+  });
+}
+
 if (import.meta.main) {
   const [cmd, ...rest] = process.argv.slice(2);
   const flag = (k: string, d = "") => (rest.includes(k) ? rest[rest.indexOf(k) + 1] : d);
-  const valued = new Set(["-o", "--brief", "--refs", "--every", "--by", "--out", "--jobs", "--agy"]);
+  const valued = new Set(["-o", "--brief", "--refs", "--every", "--by", "--out", "--jobs", "--agy", "--project", "--run", "--workspace", "--key", "--api"]);
   const free = rest.filter((x, i) => !x.startsWith("-") && !valued.has(rest[i - 1]));
   const textArg = (k: string, d: string) => { const v = flag(k, d); return v.startsWith("@") ? readFileSync(v.slice(1), "utf8").trim() : v; };
   const record = (row: J) => { const out = flag("--out"); if (out) appendFileSync(out, JSON.stringify(row) + "\n"); };
@@ -310,8 +324,17 @@ if (import.meta.main) {
     const rows = lines(free[1]).filter((r) => r.kind === "rubric" && r.out) as Parameters<typeof agree>[1];
     for (const [by, t] of Object.entries(agree(JSON.parse(readFileSync(free[0], "utf8")), rows)))
       console.log(`${by}: ${t.agreed} of ${t.of} items as expected; flagged ${t.flaggedNo} of the ${t.ofNo} the notes flag${t.misses.length ? `; missed: ${t.misses.join("; ")}` : ""}`);
+  } else if (cmd === "post") {
+    const project = flag("--project"), run = flag("--run"), key = textArg("--key", "");
+    if (!project || !key || !flag("--workspace")) throw new Error("judge.ts post ANSWERS.jsonl --project ID --workspace WS --key @FILE");
+    const res = await fetch(`${flag("--api", "https://api.raea.cloud")}/v1/projects/${encodeURIComponent(project)}/scores${run ? `?run=${encodeURIComponent(run)}` : ""}`, {
+      method: "POST", headers: { authorization: `Bearer ${key}`, "x-raea-workspace": flag("--workspace"), "content-type": "application/json" }, body: JSON.stringify({ rows: scoreRows(lines(free[0])) }),
+    });
+    const j = (await res.json()) as J;
+    if (!res.ok) throw new Error(`raea cloud: ${res.status} ${j.error?.message ?? ""}`);
+    console.log(`post: ${j.rows.length} scores kept on ${project}'s run ${j.run}`);
   } else {
-    console.error("judge.ts prep VIDEO -o PACK | rubric PACK... --by JUDGE | pair A B --by JUDGE | agree EXPECTED.json|PICKS.jsonl ANSWERS.jsonl");
+    console.error("judge.ts prep VIDEO -o PACK | rubric PACK... --by JUDGE | pair A B --by JUDGE | agree EXPECTED.json|PICKS.jsonl ANSWERS.jsonl | post ANSWERS.jsonl --project ID --workspace WS --key @FILE");
     process.exit(2);
   }
 }

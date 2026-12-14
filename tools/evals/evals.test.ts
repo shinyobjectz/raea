@@ -2,7 +2,10 @@
 // version, and the loop's numbers from a run record. No model is asked here.
 import { expect, test } from "bun:test";
 import { storyExtractFn } from "../../zoo/fns.ts";
-import { agree, agreePicks, deadAir, ITEMS, RUBRIC, transcriptText } from "./judge.ts";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { agree, agreePicks, deadAir, ITEMS, RUBRIC, scoreRows, transcriptText } from "./judge.ts";
 import { loop, type Entry } from "./loop.ts";
 import { withSystem } from "./score.ts";
 
@@ -67,4 +70,18 @@ test("the loop's numbers: first-render pass, loops to green, carried and fixed f
   expect(l.carried).toEqual([{ of: "edit.tsx", id: "c#2", source: "captions" }]);
   expect(l.fixed).toBe(1);
   expect(l.blamed).toEqual({ "source sound": 1, "step cut": 1 });
+});
+
+test("rubric answers posted as a run's scores: a row per piece and judge, its newest answer, the piece named by its video", () => {
+  const dir = mkdtempSync(path.join(tmpdir(), "evals-")), pack = path.join(dir, "st--cut");
+  mkdirSync(pack);
+  writeFileSync(path.join(pack, "pack.json"), JSON.stringify({ video: "cut_9x16.mp4" }));
+  const out = (dead: string) => ({ hook: { answer: "yes", reason: "r" }, dead_air: { answer: dead, reason: "raea check" }, worst: "cut it" });
+  const rows = scoreRows([
+    { kind: "rubric", pack, by: "codex", model: "m", version: "v1", out: out("yes") },
+    { kind: "rubric", pack: `${pack}/`, by: "codex", model: "m", version: "v2", out: out("no") },
+    { kind: "rubric", pack, by: "claude", error: "over its budget" },
+    { kind: "pair", a: pack, b: pack, by: "codex", better: "a" },
+  ]);
+  expect(rows).toEqual([{ piece: "cut_9x16.mp4", by: "codex", model: "m", version: "v2", items: { hook: { answer: "yes", reason: "r" }, dead_air: { answer: "no", reason: "raea check" } }, worst: "cut it" }]);
 });

@@ -60,6 +60,15 @@ function compareHtml(n) {
   return `<table class="wfn-cmp"><thead><tr><th>Saved brief</th><th>Live</th><th>Draft (replay)</th></tr></thead><tbody>${rows}${n.totals ? `<tr class="wfn-tot"><th>All</th>${totalCell(n.totals.live)}${totalCell(n.totals.draft)}</tr>` : ""}</tbody></table>`
 }
 
+// an offline eval's scores of the run's pieces (posted from raea's tools/evals), read-only: each piece, the answer of
+// each model the eval asked to each rubric item (dead_air is raea check's), and the one change it would make
+const ANSWER = { yes: "wfn-yes", no: "wfn-no", "n/a": "wfn-na" }
+function scoresHtml(n) {
+  if (!n.scores?.length) return ""
+  const rows = n.scores.map((s) => `<tr><th>${esc(s.piece)}<small>${esc(s.by)}</small></th><td>${Object.entries(s.items).map(([k, x]) => `<span class="wfn-score ${ANSWER[x.answer] ?? ""}" title="${esc(x.reason)}">${esc(k)} ${esc(x.answer)}</span>`).join("")}${s.worst ? `<small>${esc(s.worst)}</small>` : ""}</td></tr>`).join("")
+  return `<details class="wfn-scores"><summary>The eval's scores of its pieces</summary><table class="wfn-cmp"><tbody>${rows}</tbody></table></details>`
+}
+
 function noteHtml(n) {
   const d = n.drafts
   const canDraft = !!(d && ((d.strategy && !("error" in d.strategy)) || d.taste))
@@ -73,7 +82,7 @@ function noteHtml(n) {
     <header><q>${esc(n.text.length > 400 ? `${n.text.slice(0, 398)}…` : n.text)}</q>
       <small>${esc(n.by)} · ${esc(WHERE[n.source] ?? n.source)}${n.step ? ` “${esc(n.step)}”` : ""} · <a href="#/projects/${esc(n.project)}">its project</a> · ${esc(ago(n.at))}</small></header>
     ${n.route ? `<ol class="wfn-pieces">${n.route.items.map(pieceHtml).join("") || `<li class="wfn-quiet">Nothing to change in it.</li>`}</ol>` : `<p class="wfn-quiet">Not routed yet. <button class="wfn-copy" data-act="route" data-id="${esc(n.id)}">Route it</button></p>`}
-    ${draftsHtml(n)}${compareHtml(n)}
+    ${draftsHtml(n)}${compareHtml(n)}${scoresHtml(n)}
     ${acts ? `<div class="wfn-acts">${acts}</div>` : ""}</article>`
 }
 
@@ -148,6 +157,10 @@ function css() {
 .wfn-rv { font-size: 12px; }
 .wfn-acts { display: flex; gap: 8px; justify-content: flex-end; align-items: center; }
 .wfn-live { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; color: var(--ok); }
+.wfn-scores summary { font-size: 12.5px; color: var(--ink-2); cursor: pointer; }
+.wfn-cmp th small { display: block; color: var(--ink-3); font-weight: 400; }
+.wfn-score { display: inline-block; margin: 0 4px 4px 0; padding: 1px 7px; border-radius: 999px; font-size: 11.5px; background: var(--col); }
+.wfn-yes { color: var(--ok); } .wfn-no { color: var(--bad); font-weight: 600; } .wfn-na { color: var(--ink-3); }
 `
   document.head.appendChild(s)
 }

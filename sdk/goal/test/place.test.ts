@@ -71,7 +71,7 @@ test("a video's scene reading is kept beside it and read again only when the vid
   const d = mkdtempSync(path.join(tmpdir(), "raea-scene-kept-"))
   const cut = path.join(d, "a_b_c_v1_9x16.mp4")
   writeFileSync(cut, "not a real video")
-  const kept = { rate: RATE, side: 540, faces: [null], scenes: [{ w: 540, h: 960, grid: { cols: 1, rows: 1, people: ["0"] }, things: [], faces: [] }] }
+  const kept = { rate: RATE, side: 540, pick: "up", faces: [null], scenes: [{ w: 540, h: 960, grid: { cols: 1, rows: 1, people: ["0"] }, things: [], faces: [] }] }
   writeFileSync(path.join(d, `a_b_c_v1_9x16.${SCENE_EXT}`), JSON.stringify(kept))
   let asked = 0
   useSender(async () => (asked++, { status: 500, ok: false, text: "" }))

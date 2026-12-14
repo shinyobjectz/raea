@@ -100,10 +100,10 @@ test("a phrase drawn in 3D, in no manifest text, is read off the frames", async 
   deliver(d, S1, "a quiet morning with coffee")
   expect(of(await run(d), "say", S1)).toHaveLength(1)
   const frame = (texts: unknown[]) => ({ w: 540, h: 304, things: [], faces: [], texts })
-  put(d, S1.replace(/\.mp4$/, ".scene.json"), JSON.stringify({ rate: 2, side: 540, faces: [null, null], scenes: [frame([]), frame([[120, 140, 200, 50, "ACME", 0.97]])] }))
+  put(d, S1.replace(/\.mp4$/, ".scene.json"), JSON.stringify({ rate: 2, side: 540, pick: "up", faces: [null, null], scenes: [frame([]), frame([[120, 140, 200, 50, "ACME", 0.97]])] }))
   expect(of(await run(d), "say", S1)).toEqual([])
   // read, but not the phrase: still missing
-  put(d, S1.replace(/\.mp4$/, ".scene.json"), JSON.stringify({ rate: 2, side: 540, faces: [null], scenes: [frame([[120, 140, 200, 50, "ACNE MUGS", 0.5]])] }))
+  put(d, S1.replace(/\.mp4$/, ".scene.json"), JSON.stringify({ rate: 2, side: 540, pick: "up", faces: [null], scenes: [frame([[120, 140, 200, 50, "ACNE MUGS", 0.5]])] }))
   expect(of(await run(d), "say", S1)).toHaveLength(1)
 })
 

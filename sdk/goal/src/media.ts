@@ -191,6 +191,11 @@ export const takeWords = async (file: string): Promise<Word[]> => settled(await 
 
 /** frames read a second for the scene, and the width they're read at (places are in shares of the picture) */
 export const RATE = 2
+/** which frame stands for each 1/RATE s: the one showing at that second (ffmpeg's fps filter, round=up), as a look's
+ *  stills are drawn there (a 30 fps cut's frames 0, 15, 30...). Its default, round=near, took the frame a quarter second
+ *  on (7, 22, 37...) and still called it 0.0 s, 0.5 s...: on 12-13 the render's check found text over a person in a
+ *  cut's export that the look, reading its every 15th frame, had passed (B093) */
+const PICK = "up"
 const SIDE = 540
 /** the scene reader's stills: SIDE on the short side */
 const SCALE = `scale='if(gt(iw,ih),-2,${SIDE})':'if(gt(iw,ih),${SIDE},-2)'`
@@ -215,7 +220,7 @@ export function decode(file: string, stills: boolean): { dir: string | null; bla
   if (had && had.at === at && (had.dir || !stills)) return had
   const dir = stills ? mkdtempSync(path.join(os.tmpdir(), "raea-scene-")) : null
   const black = BLACK
-  const out = dir ? ["-filter_complex", `[0:v]split[a][b];[a]${black},nullsink;[b]fps=${RATE},${SCALE}[s]`, "-map", "[s]", "-q:v", "4", path.join(dir, "f%05d.jpg")] : ["-vf", black, "-an", "-f", "null", "-"]
+  const out = dir ? ["-filter_complex", `[0:v]split[a][b];[a]${black},nullsink;[b]fps=${RATE}:round=${PICK},${SCALE}[s]`, "-map", "[s]", "-q:v", "4", path.join(dir, "f%05d.jpg")] : ["-vf", black, "-an", "-f", "null", "-"]
   const args = ["-nostdin", "-hide_banner", "-nostats", "-y", "-i", file, ...out]
   // the system's ffmpeg first, as floor.ts read blackdetect's lines from it; raea's own when there's none
   let r = spawnSync("ffmpeg", args, { encoding: "utf8", maxBuffer: 1 << 26 })
@@ -246,8 +251,8 @@ export async function scene(file: string, at?: number[]): Promise<{ rate: number
   if (whole) {
     const kept = freshBeside(file, SCENE_EXT)
     try {
-      const k = kept ? (JSON.parse(readFileSync(kept, "utf8")) as { rate: number; side: number; faces: Faces[]; scenes: Scene[] }) : null
-      if (k && k.rate === RATE && k.side === SIDE && Array.isArray(k.scenes) && k.scenes.length) return { rate: k.rate, faces: k.faces, scenes: k.scenes }
+      const k = kept ? (JSON.parse(readFileSync(kept, "utf8")) as { rate: number; side: number; pick?: string; faces: Faces[]; scenes: Scene[] }) : null
+      if (k && k.rate === RATE && k.side === SIDE && k.pick === PICK && Array.isArray(k.scenes) && k.scenes.length) return { rate: k.rate, faces: k.faces, scenes: k.scenes }
     } catch {}
   }
   if (!farm()) throw new Unmet(`no scene reader on this machine for ${path.basename(file)} (people, faces and things are read by raea cloud's farm: set RAEA_CLOUD_GPU_URL)`)
@@ -277,7 +282,7 @@ export async function scene(file: string, at?: number[]): Promise<{ rate: number
     }
     if (whole && scenes.length) {
       try {
-        writeFileSync(`${stem(file)}.${SCENE_EXT}`, `${JSON.stringify({ rate: RATE, side: SIDE, faces, scenes })}\n`)
+        writeFileSync(`${stem(file)}.${SCENE_EXT}`, `${JSON.stringify({ rate: RATE, side: SIDE, pick: PICK, faces, scenes })}\n`)
       } catch {}
     }
     return { rate: at?.length ? 0 : RATE, faces, scenes }

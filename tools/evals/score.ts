@@ -1,6 +1,7 @@
 // One function at one prompt over eval rows, offline: each row's input asked of the function (with a candidate prompt
 // in its own's place, GEPA's: tools/evals/optimize.py), each answer scored by the function's own metric, with feedback
-// a reflection model reads. Never a gate, never in a run. Each call's cost goes to antsy spend.
+// a reflection model reads. Never a gate, never in a run. Each call's cost goes to antsy spend as the eval layer's
+// (spend.ts).
 //
 //   bun tools/evals/score.ts FN [--rows ROWS.jsonl] [--split S] [--system CANDIDATE.txt] [--out SCORES.jsonl] [--cap 2] [--jobs 8]
 //
@@ -10,13 +11,13 @@
 // score is 0-1: story.extract's eventsF1 (sdk/story/eval/extract.ts, whose expect is the gold story), else 1 when the
 // answer holds the row's expect (apps/app/host/evals/fns.ts misses) and 0 when it doesn't. Out, one line a row:
 // {id, score, feedback, out, version, usd}, then a last line {done, mean, usd}.
-import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { appendFileSync, readFileSync } from "node:fs";
 import { misses, rows as evalRows } from "../../apps/app/host/evals/fns.ts";
 import { feedbackOne, scoreOne } from "../../sdk/story/eval/extract.ts";
 import { ALL } from "../../zoo/fns.ts";
 import { call, FnError, type Fn } from "../../zoo/providers/fns.ts";
+import { logSpend } from "./spend.ts";
 
 type J = Record<string, any>;
 export type Row = { id: string; split?: string; input: J; expect: unknown; attach?: J[] };
@@ -62,7 +63,7 @@ export async function score(fnId: string, rows: Row[], o: { system?: string; cap
       if (o.out) appendFileSync(o.out, JSON.stringify(s) + "\n");
     }
   }));
-  if (spent > 0) execFileSync("antsy", ["spend", spent.toFixed(4), `evals score ${fn.version} (${fn.model}), ${done.length} rows`]);
+  logSpend(spent, `evals score ${fn.version} (${fn.model}), ${done.length} rows`);
   if (capped) throw new Error(`score: STOPPED at the $${cap} cap with ${rows.length - done.length} of ${rows.length} rows not asked`);
   return { version: fn.version, scored: done, mean: done.reduce((a, s) => a + s.score, 0) / Math.max(1, done.length), usd: spent };
 }

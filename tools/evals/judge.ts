@@ -15,6 +15,11 @@
 // (one cut, item by item of the rubric) and cut.pair (two cuts of one brief, asked in both orders: a flip is "same").
 // The rubric's one copy is cut.judge's answer fields (their descriptions). Each answer row says its version.
 //
+// Each question names its purpose, the call's title ("evals cut.pair"): raea cloud keeps a subscription judge's answer
+// as a run's model use tagged with it, and an OpenRouter judge's cost goes to antsy spend as the layer's. Before each
+// batch (a rubric or a pair) the layer's month is read (spend.ts: raea cloud's evals share plus that hosted spend, so
+// --key is needed) and a batch at or over the month's cap doesn't start.
+//
 //   bun tools/evals/judge.ts prep VIDEO -o PACK [--brief TEXT|@FILE] [--refs TEXT|@FILE] [--every 1.5]
 //   bun tools/evals/judge.ts rubric PACK... --by codex|antigravity|claude|openrouter [--out ANSWERS.jsonl] [--jobs N]
 //     (a pack the judge has answered in ANSWERS.jsonl already is skipped, so a stopped run resumes)
@@ -24,8 +29,8 @@
 //     (each pack's answers kept on the project's run in raea cloud, shown beside the notes on it, read-only there: the
 //      pack's video named as the run's piece; --key @FILE reads a staff or workspace key from a file, or from
 //      <(security find-generic-password -s raea-cloud-prod-staff-key -w))
-//   (a subscription judge also takes --key @FILE, a workspace's key or raea's staff key, as post reads it, and asks
-//    --workspace WS's sign-ins, default `default`, at --api URL)
+//   (rubric and pair also take --key @FILE, a workspace's key or raea's staff key, as post reads it: the month's spend
+//    is read with it, and a subscription judge asks --workspace WS's sign-ins, default `default`, at --api URL)
 //
 // A pack is a folder: pack.json (the brief, references, word timings, loudness, shot changes) and its contact sheets (a
 // frame every --every seconds, 12 to a sheet, each cell's time in pack.json), read from the cut with raea (media still,
@@ -39,7 +44,8 @@ import { levels } from "../../sdk/check/src/media.ts";
 import { hookAndGaps, type HookFinding } from "../../sdk/check/src/packs/hook.ts";
 import { cutJudgeFn, cutPairFn, type CutJudgeOut, type CutPairOut } from "../../zoo/fns.ts";
 import { raea } from "../../zoo/ids.ts";
-import { call, textSender, type Called, type Fn } from "../../zoo/providers/fns.ts";
+import { call, FnError, textSender, type Called, type Fn } from "../../zoo/providers/fns.ts";
+import { logSpend, spentText, underCap } from "./spend.ts";
 
 type J = Record<string, any>;
 export type Word = { text: string; start: number; end: number };
@@ -144,15 +150,15 @@ export const cloud = { api: "https://api.raea.cloud", workspace: "default", key:
 
 /** A `send` for a subscription judge: the workspace's own sign-in of `provider`, asked on `model` (and `effort`, its
  *  thought level) by raea cloud as its agent on one of the workspace's boxes, the request's sheets sent with the
- *  question in order, and the conversation asked as fns.ts's textSender asks it. raea cloud answers NDJSON: a line now
- *  and then while the agent works, then {text} or {error}. */
-const cloudSender = (provider: "openai" | "google" | "claude", model: string, effort?: string) => async (body: J) => {
+ *  question in order, and the conversation asked as fns.ts's textSender asks it; raea cloud keeps the answer's use
+ *  tagged `purpose`. raea cloud answers NDJSON: a line now and then while the agent works, then {text} or {error}. */
+const cloudSender = (provider: "openai" | "google" | "claude", model: string, effort?: string) => async (body: J, purpose: string) => {
   const images = (body.messages as J[]).flatMap((m) => (Array.isArray(m.content) ? m.content : [])).filter((p) => p.type === "image_url").map((p) => String(p.image_url.url));
   return textSender(async (system, question) => {
     const res = await fetch(`${cloud.api}/v1/settings/models/ask`, {
       method: "POST", signal: AbortSignal.timeout((BUDGET_S + 60) * 1000),
       headers: { authorization: `Bearer ${cloud.key}`, "x-raea-workspace": cloud.workspace, "content-type": "application/json" },
-      body: JSON.stringify({ provider, model, ...(effort ? { effort } : {}), system, question, images, timeout_s: BUDGET_S }),
+      body: JSON.stringify({ provider, model, ...(effort ? { effort } : {}), system, question, images, timeout_s: BUDGET_S, purpose }),
     });
     // (a refusal is one JSON error, before any line: no sign-in of that provider, no box, no --key)
     const said = res.ok ? (await res.text()).trim().split("\n").filter(Boolean).map((l) => JSON.parse(l) as J) : [{ error: `${res.status} ${((await res.json().catch(() => ({}))) as J).error?.message ?? ""}` }];
@@ -162,7 +168,7 @@ const cloudSender = (provider: "openai" | "google" | "claude", model: string, ef
   })(body);
 };
 
-export const JUDGES: Record<string, { model: string; send?: (body: J) => Promise<J> }> = {
+export const JUDGES: Record<string, { model: string; send?: (body: J, purpose: string) => Promise<J> }> = {
   codex: { model: raea.evals.openai_codex, send: cloudSender("openai", raea.evals.openai_codex, "xhigh") },
   antigravity: { model: raea.evals.gemini_antigravity, send: cloudSender("google", raea.evals.gemini_antigravity) },
   claude: { model: raea.evals.anthropic_claude, send: cloudSender("claude", raea.evals.anthropic_claude) },
@@ -175,8 +181,8 @@ function judgeOf(by: string) {
   return j;
 }
 const ask = <O>(fn: Fn<J, O>, input: J, attach: J[], by: string): Promise<Called<O>> => {
-  const j = judgeOf(by);
-  return call(fn, input, { model: j.model, attach, title: `evals judge ${fn.id}`, ...(j.send ? { send: j.send } : {}) });
+  const j = judgeOf(by), title = `evals ${fn.id}`;
+  return call(fn, input, { model: j.model, attach, title, ...(j.send ? { send: (b: J) => j.send!(b, title) } : {}) });
 };
 
 /** One cut held to the rubric: by one judge, and its dead_air by raea check. */
@@ -266,21 +272,31 @@ if (import.meta.main) {
     const answered = new Set(out && existsSync(out) ? lines(out).filter((r) => r.kind === "rubric" && r.by === by && r.out).map((r) => name(r.pack)) : []);
     const todo = free.filter((d) => !answered.has(name(d)));
     judgeOf(by);
+    console.log(spentText(await underCap(cloud)));
+    let usd = 0, asked = 0;
     await Promise.all(Array.from({ length: Number(flag("--jobs", "1")) }, async () => {
       for (let dir = todo.shift(); dir; dir = todo.shift()) {
         const t0 = Date.now();
+        asked++;
         try {
           const c = await rubric(dir, by);
+          usd += c.usd;
           record({ kind: "rubric", pack: dir, by, model: c.model, version: c.version, out: c.out, usd: c.usd, secs: (Date.now() - t0) / 1000 });
           console.log(`${by} ${name(dir)}: ${ITEMS.map((k) => `${k} ${(c.out as J)[k].answer}`).join(", ")}`);
         } catch (e) {
+          if (e instanceof FnError) usd += e.usd;
           record({ kind: "rubric", pack: dir, by, error: (e as Error).message, secs: (Date.now() - t0) / 1000 });
           console.log(`${by} ${name(dir)}: FAILED ${(e as Error).message}`);
         }
       }
     }));
+    logSpend(usd, `evals ${cutJudgeFn.id} (${JUDGES[by].model}), ${asked} packs`);
   } else if (cmd === "pair") {
-    const by = flag("--by"), r = await pair(free[0], free[1], by);
+    const by = flag("--by");
+    judgeOf(by);
+    console.log(spentText(await underCap(cloud)));
+    const r = await pair(free[0], free[1], by);
+    logSpend(r.ab.usd + r.ba.usd, `evals ${cutPairFn.id} (${r.ab.model}), 1 pair`);
     record({ kind: "pair", a: free[0], b: free[1], by, model: r.ab.model, version: r.ab.version, rubric: cutJudgeFn.version, better: r.better, flip: r.flip, ab: r.ab.out, ba: r.ba.out });
     console.log(`${by}: ${r.better}${r.flip ? " (the two orders disagreed)" : ""}`);
   } else if (cmd === "agree" && free[0]?.endsWith(".jsonl")) {

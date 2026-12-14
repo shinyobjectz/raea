@@ -8,6 +8,7 @@ import path from "node:path";
 import { agree, agreePicks, cloud, deadAir, ITEMS, JUDGES, RUBRIC, scoreRows, transcriptText } from "./judge.ts";
 import { loop, type Entry } from "./loop.ts";
 import { withSystem } from "./score.ts";
+import { MONTH_CAP_USD, underCap } from "./spend.ts";
 
 const w = (text: string, start: number, end: number) => ({ text, start, end });
 
@@ -95,19 +96,45 @@ test("a subscription judge asks the workspace's own sign-in through raea cloud: 
     return new Response('{"box":"raea-7","agent":"antigravity-acp"}\n{"waiting":20}\n{"text":"{\\"better\\": \\"a\\"}"}\n');
   }) as typeof fetch;
   try {
-    const j = await JUDGES.antigravity.send!(body);
+    const j = await JUDGES.antigravity.send!(body, "evals cut.pair");
     expect(j.choices[0].message.content).toBe('{"better": "a"}');
     expect(asked[0].url).toBe("https://api.raea.cloud/v1/settings/models/ask");
     expect((asked[0].init.headers as Record<string, string>)["x-raea-workspace"]).toBe("default");
     const sent = JSON.parse(String(asked[0].init.body));
     expect([sent.provider, sent.model, sent.system, sent.question.trim()]).toEqual(["google", JUDGES.antigravity.model, "You compare.", "Which?"]);
     expect(sent.images).toEqual(["data:image/jpeg;base64,AAAA", "data:image/jpeg;base64,BBBB"]);
+    expect(sent.purpose).toBe("evals cut.pair");
     globalThis.fetch = (async () => new Response(`{"box":"raea-7","agent":"codex-acp"}\n{"error":"codex-acp doesn't offer the model x"}\n`)) as unknown as typeof fetch;
-    await expect(JUDGES.codex.send!(body)).rejects.toThrow(/raea-7.*doesn't offer the model x/);
+    await expect(JUDGES.codex.send!(body, "evals cut.pair")).rejects.toThrow(/raea-7.*doesn't offer the model x/);
     globalThis.fetch = (async () => Response.json({ error: { message: "this workspace has no Codex sign-in that works" } }, { status: 400 })) as unknown as typeof fetch;
-    await expect(JUDGES.codex.send!(body)).rejects.toThrow(/default's openai sign-in, no box\): 400 this workspace has no Codex/);
+    await expect(JUDGES.codex.send!(body, "evals cut.pair")).rejects.toThrow(/default's openai sign-in, no box\): 400 this workspace has no Codex/);
   } finally {
     globalThis.fetch = real;
     cloud.key = "";
+  }
+});
+
+test("a batch starts under the month's cap: raea cloud's evals share plus the hosted spend, never the API price", async () => {
+  const real = globalThis.fetch, asked: { url: string; init: RequestInit }[] = [], days: number[] = [];
+  const month = (usd: number | null) => ({ month: { month: "2026-12", starts: "2026-12-01T00:00:00.000Z", evals: { object: "model_cost", usd, api_usd: 400, calls: 9, by_purpose: [] } } });
+  let view: object = month(100);
+  globalThis.fetch = (async (url: string, init: RequestInit) => { asked.push({ url, init }); return Response.json(view); }) as typeof fetch;
+  const hosted = (d: number) => (days.push(d), 15.5);
+  const now = Date.parse("2026-12-11T12:00:00Z"), c = { api: "https://api.raea.cloud", workspace: "default", key: "k" };
+  try {
+    const s = await underCap(c, hosted, now);
+    expect([s.usd, s.cloud_usd, s.hosted_usd, s.api_usd, s.calls]).toEqual([115.5, 100, 15.5, 400, 9]);
+    expect(asked[0].url).toBe("https://api.raea.cloud/v1/settings/models");
+    expect((asked[0].init.headers as Record<string, string>)["x-raea-workspace"]).toBe("default");
+    expect(days).toEqual([10.5]);
+    view = month(MONTH_CAP_USD - 15.5);
+    await expect(underCap(c, hosted, now)).rejects.toThrow(/\$120\.00 of the \$120 cap .*No batch starts/);
+    view = month(null);
+    expect((await underCap(c, hosted, now)).usd).toBe(15.5);
+    await expect(underCap({ ...c, key: "" }, hosted, now)).rejects.toThrow(/--key/);
+    globalThis.fetch = (async () => Response.json({ error: { message: "no such key" } }, { status: 401 })) as unknown as typeof fetch;
+    await expect(underCap(c, hosted, now)).rejects.toThrow(/can't be read: 401 no such key/);
+  } finally {
+    globalThis.fetch = real;
   }
 });

@@ -68,9 +68,10 @@ pub fn list(cam: &EntityRef) -> String {
     let mut on: Vec<(u8, usize, String)> = BUILT_INS.iter().enumerate().filter(|(_, (has, ..))| has(cam)).map(|(i, (_, n, s))| (*s, i, n.to_string())).collect();
     if let Some(ps) = cam.get::<FramePasses>() {
         // after the built-ins of their slot (after-tonemap's after the tone curve), in the order written
-        // a preset's own (raea's ambient occlusion) by name, the project's numbered
+        // a preset's own (raea's ambient occlusion) by name, the project's by theirs in brackets (its slot and place,
+        // after_main_1, where it has none)
         let preset = cam.get::<raea_sys_framepass::PresetPasses>().map_or(0, |p| p.0.len());
-        on.extend(ps.0.iter().enumerate().map(|(i, p)| (slot(p.at), 100 + i, if i < preset { p.name.clone() } else { format!("[frame pass {}]", i + 1 - preset) })));
+        on.extend(ps.0.iter().enumerate().map(|(i, p)| (slot(p.at), 100 + i, if i < preset { p.name.clone() } else { format!("[{}]", p.name) })));
     }
     on.sort();
     on.into_iter().map(|(.., n)| n).collect::<Vec<_>>().join(" > ")

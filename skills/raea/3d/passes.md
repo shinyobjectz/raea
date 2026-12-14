@@ -7,8 +7,12 @@ own pass. Write it in TSL first; use WGSL when TSL can't say it. raea prints eac
 order they run:
 
 ```
-raea: camera 12v1 passes: depth prepass > normal prepass > main > [frame pass 1] > bloom > tonemap > smaa
+raea: camera 12v1 passes: depth prepass > normal prepass > main > [crease] > bloom > tonemap > smaa
 ```
+
+Your own passes show in brackets by their names (`tslPass(node, { name: "crease" })`, `<FramePass name>`), or one with
+no name by its slot and place, `[after_main_1]`. A `<FramePass>` can be written anywhere in the scene: it goes on the
+scene's camera (each 3D camera of order 0, not one drawing into an image), so inside `<Camera3d>` or beside it is the same.
 
 ## Keep, drop or replace a built-in
 
@@ -31,19 +35,19 @@ from nothing, see "Change a built-in" below.
 
 `tslPass` (from `raea/r3f`) compiles a TSL node graph for the pixel's colour with three's own builder and hands it to
 `<FramePass>`. The graph reads `uv()` (0 to 1 from the top left), TSL's maths, its `uniform`s, and the frame through
-three nodes:
+four nodes:
 
 | node | what it reads |
 |---|---|
 | `frame(uv)` | the frame as drawn so far: linear HDR in `after-main` and `before-tonemap`, display colour after |
-| `sceneDepth(uv)` | metres from the camera to the surface there (1e30 where nothing was drawn); turns the depth prepass on |
+| `sceneDepth(uv)` | the surface's depth there in metres along the camera's view direction, not the straight-line distance (1e30 where nothing was drawn); turns the depth prepass on |
 | `sceneNormal(uv)` | the surface's world-space normal there; turns the normal prepass on |
 | `scenePosition(uv)` | the surface's world-space position there, from the depth and the camera; turns the depth prepass on |
 
 `raea/r3f` needs the project's three and React Three Fiber: `raea add three@0.185.0 @react-three/fiber@9.8.2` (3d/r3f.md).
 A term that reads neighbours (an edge, a crease, a blur) needs the size of a pixel in `uv()`: pass it as a uniform,
 `const px = uniform(vec2(1 / 1920, 1 / 1080))`, set from the composition's size, and read `frame(uv().add(px.mul(vec2(1, 0))))`.
-Turning a prepass on can move pixels your pass leaves alone by 1/255 (measured, cause not traced), so compare with and without at that tolerance, not for identical bytes.
+Turning a prepass on can move pixels your pass leaves alone by 1/255 (measured, cause not traced), so compare with and without at that tolerance, not for identical bytes. On a traced camera (`<Camera3d traced>`) two renders of one scene differ by more than that (a fresh agent measured up to 13/255): render it twice without your pass, and read your pass's difference against that noise.
 
 ```tsx
 import { FramePass } from "raea/post_process";
@@ -125,6 +129,7 @@ raea fills them with its shaders. Edit them there and they draw in the preset's 
 scored 1.687 mean, 4.351 worst against Bevy SSAO's 1.698 and 4.383, in 0.17 ms a frame against SSAO's 0.22.
 
 ```tsx
+// creaseTerm: a node of your own whose .x is 0 where open and 1 in a crease, from sceneDepth and sceneNormal
 const openness = Fn(() => vec4(float(1).sub(creaseTerm.x.mul(0.75)), 0, 0, 1))();
 <FramePass at="before-main" {...tslPass(openness, { name: "crease_ao", out: { name: "ambient_occlusion" } })} />
 ```
@@ -257,8 +262,9 @@ read, once; such a copy is tied to this raea's version of the shader. To change 
 
 ## Measuring a pass
 
-`RAEA_BEVY_PASSES=1` times every pass by name into the run's trace: the built-ins by theirs and each of yours as
-`raea/pass/NAME`. The realistic preset's passes are frame passes (`raea/pass/ssao`, `raea/pass/bloom_down_0`, ...). The
+`RAEA_STATS=bevy_passes` (or `RAEA_BEVY_PASSES=1`) times every pass by name and prints a `raea stats` table at the run's end,
+slowest first, kept as `stats.json` in its trace folder (the table's last line says where): the built-ins by their
+names and each of yours as `raea/pass/NAME`. A one-frame still times it too. The realistic preset's passes are frame passes (`raea/pass/ssao`, `raea/pass/bloom_down_0`, ...). The
 traced preset's are timed one by one too: its cache's `raea/cache/raea/pass/cache_upkeep`, `cache_rays` and
 `cache_update`, then its screen's `raea/gi/raea/pass/gi_probes`, `gi_filter` and `gi_screen`. Name a pass with `<FramePass name="crease">` or
 `tslPass(node, { name: "crease" })`; one with no name is timed by its slot and place (`raea/pass/after_main_1`). `raea light check SCENES.json -o DIR` prints the same per path in its report

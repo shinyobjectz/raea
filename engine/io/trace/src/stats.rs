@@ -137,12 +137,14 @@ pub fn table(v: &Value) -> String {
     out
 }
 
-/// At a run's end, when it chose any channel: the table on stderr and `stats.json` in its trace folder.
+/// At a run's end, when it chose any channel or timed or counted anything (a channel turned on by its own variable,
+/// RAEA_BEVY_PASSES=1, isn't in `chosen`): the table on stderr and `stats.json` in its trace folder.
 pub(crate) fn finish(dir: Option<&Path>) {
-    if chosen().is_empty() {
+    let v = stats();
+    let empty = |k: &str| v[k].as_object().is_none_or(|m| m.is_empty());
+    if chosen().is_empty() && empty("passes") && empty("counters") {
         return;
     }
-    let v = stats();
     eprint!("{}", table(&v));
     if let Some(d) = dir {
         let _ = std::fs::write(d.join("stats.json"), format!("{v:#}"));

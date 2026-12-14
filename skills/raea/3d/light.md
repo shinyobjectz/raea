@@ -28,8 +28,8 @@ preset does a project can copy, drop or replace with a pass of its own (3d/passe
 - **Your own**: any of these plus a pass you write, or a pass in place of one. A lighting term, fog, a grade or a
   stylised shade is a `tslPass` in TSL or a `<FramePass>` in WGSL, placed after the main pass, before tone mapping or
   after it, reading the frame, depth and normals. Every pass, yours and raea's, is listed per camera at the start of a
-  render (`raea: camera ... passes: depth prepass > normal prepass > gi > main > [frame pass 1] > bloom > tonemap`)
-  and timed by name with RAEA_BEVY_PASSES=1 (GPU time on NVIDIA; the Mac times only each pass's CPU encoding,
+  render (`raea: camera ... passes: depth prepass > normal prepass > gi > main > [crease] > bloom > tonemap`)
+  and timed by name with RAEA_STATS=bevy_passes, a table at the run's end (GPU time on NVIDIA; the Mac times only each pass's CPU encoding,
   because Metal can't take timestamps inside a pass). See 3d/passes.md.
 - The converged still to compare against is `<Pathtracer samples={N} />` on the camera: N paths a pixel, averaged. It
   lights with the sun, the sky, emissive surfaces and fog volumes, on hardware rays or raea's software rays. Use it for

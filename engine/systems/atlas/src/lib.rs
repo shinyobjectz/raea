@@ -1,6 +1,6 @@
 //! The second UV set raea's bakes share (integrations/character/specs/wear.feature WR1, docs/bake.feature BK1): planar charts packed into
 //! one atlas over a glTF's static meshes, and each texel's point on the surface. raea/wear's cause maps
-//! (raea-character-wear's weathering) and the light bake's lightmaps (raea-sys-lightbake) both lie over it, so a model
+//! (raea-runtime-wear's weathering) and the light bake's lightmaps (raea-sys-lightbake) both lie over it, so a model
 //! has one TEXCOORD_1.
 //!
 //!   glb.rs     a .glb read as its JSON and bytes, its accessors as floats or indices, written back with only what's used
@@ -103,7 +103,7 @@ pub struct Texel {
 }
 
 /// The atlas alone, with no causes traced (docs/bake.feature BK1): the model again with its TEXCOORD_1, the atlas's
-/// size and density, and every texel's point. Given a wear bake's request it is that bake's atlas (raea-character-wear's weathering's
+/// size and density, and every texel's point. Given a wear bake's request it is that bake's atlas (raea-runtime-wear's weathering's
 /// test says so, byte for byte), so a light bake laid over it and the cause maps read one second UV set.
 #[derive(Debug, PartialEq)]
 pub struct Layout {

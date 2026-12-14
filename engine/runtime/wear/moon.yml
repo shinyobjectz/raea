@@ -1,4 +1,4 @@
-id: "raea-character-wear"
+id: "raea-runtime-wear"
 language: "rust"
 layer: "library"
 tags: [runtime, brick, public]

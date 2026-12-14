@@ -1,9 +1,9 @@
 //! The measures integrations/character/specs/hands.feature names, on the stand-in body.
 
 use glam::{Quat, Vec3};
-use raea_character_body::rig::Posed;
-use raea_character_body::*;
-use raea_character_body::grab::*;
+use raea_sys_body::rig::Posed;
+use raea_sys_body::*;
+use raea_sys_body::grab::*;
 
 /// a seeded random in [0, 1) (mulberry32, as sdk/body's tests use)
 fn rng(mut seed: u32) -> impl FnMut() -> f32 {

@@ -256,7 +256,7 @@ fn each_texel_carries_its_class_and_the_gutters_a_real_one() {
 }
 
 /// A bake of a real file, run by hand: RAEA_WEAR_SRC (a .glb), RAEA_WEAR_REQ (a request .json), RAEA_WEAR_STORE.
-///   cargo test --release -p raea-character-wear -- --ignored bake_a_file --nocapture
+///   cargo test --release -p raea-runtime-wear -- --ignored bake_a_file --nocapture
 #[test]
 #[ignore]
 fn bake_a_file() {

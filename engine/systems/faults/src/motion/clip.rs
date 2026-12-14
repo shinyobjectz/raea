@@ -4,9 +4,9 @@
 //! (`frames[i].thing: { at, turn }`, what `character.take` answers), in the frame the body is posed in.
 
 use glam::Quat;
-use raea_character_body::json::{quat, solid, vec3};
-use raea_character_body::rig::{Pose, Posed, Skeleton};
-use raea_character_body::shape::Thing;
+use raea_sys_body::json::{quat, solid, vec3};
+use raea_sys_body::rig::{Pose, Posed, Skeleton};
+use raea_sys_body::shape::Thing;
 use serde_json::Value;
 
 use crate::motion::Held;

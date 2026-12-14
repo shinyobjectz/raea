@@ -2,8 +2,8 @@
 //! throw's wind-up, and keeping the arms, the knees and the thing out of the scene's solids.
 
 use glam::{Quat, Vec3};
-use raea_character_body::*;
-use raea_character_body::grab::*;
+use raea_sys_body::*;
+use raea_sys_body::grab::*;
 
 fn palm_off(s: &Skeleton, f: &Frame, hold: &Hold) -> f32 {
     let (w, rest) = (s.fk(&f.pose), hand_rest(s, hold.side).unwrap());

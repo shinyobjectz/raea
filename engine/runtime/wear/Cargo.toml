@@ -1,5 +1,5 @@
 [package]
-name = "raea-character-wear"
+name = "raea-runtime-wear"
 version.workspace = true
 edition = "2024"
 license = "FSL-1.1-ALv2"
@@ -8,13 +8,13 @@ description = "raea/wear's cause maps baked from a glTF's geometry (rain, run-of
 
 [dependencies]
 # its usage, a key of the prompt registry (zoo/prompts/cli.md)
-raea-zoo-prompts = { path = "../../../../zoo/prompts/rs" }
+raea-zoo-prompts = { path = "../../../zoo/prompts/rs" }
 # the native-call registry
-raea-runtime-native = { path = "../../../../engine/runtime/native", default-features = false, features = ["shell"] }
+raea-runtime-native = { path = "../native", default-features = false, features = ["shell"] }
 # the composition's asset store, where a bake is kept
-raea-io-assets = { path = "../../../../engine/io/assets" }
+raea-io-assets = { path = "../../io/assets" }
 # a bake's time counted as made on first use, not as settling
-raea-sys-bake = { path = "../../../../engine/systems/bake" }
+raea-sys-bake = { path = "../../systems/bake" }
 serde_json = "1"
 # the bake itself (weathering/: integrations/character/specs/wear.feature WR1-WR3, WR9): triangle BVH and ray casts
 # (Apache-2.0; in the tree already through rapier3d)
@@ -23,7 +23,7 @@ rayon = "1"
 sha2 = "0.10"
 image = { version = "0.25", default-features = false, features = ["png"] }
 # smoothstep (damage)
-raea-core-ease = { path = "../../../../engine/core/ease" }
+raea-core-ease = { path = "../../core/ease" }
 # the atlas the cause maps lie over (and the light bake's, docs/bake.feature BK1), and the .glb it reads
-raea-sys-atlas = { path = "../../../../engine/systems/atlas" }
+raea-sys-atlas = { path = "../../systems/atlas" }
 

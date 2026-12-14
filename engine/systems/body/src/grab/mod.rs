@@ -1,5 +1,5 @@
 //! Procedural arms and hands (integrations/character/specs/hands.feature): a body reaches for a thing, takes it with one hand or two, carries
-//! it, and puts it down or throws it, with no capture of that action. Plain maths on glam and raea-character-body (the
+//! it, and puts it down or throws it, with no capture of that action. Plain maths on glam and raea-sys-body (the
 //! rig, IK, limits), no engine: `perform` is a function of time, so a render and live play ask it the same question
 //! and get the same frame.
 //!

@@ -9,9 +9,9 @@
 //! - through: a grip held so the thumb passes through it.
 
 use glam::{Quat, Vec3};
-use raea_character_body::limits::angles_of;
-use raea_character_body::rig::{FINGERS, Side, Skeleton, hand_rest};
-use raea_character_body::shape::{Solid, Thing};
+use raea_sys_body::limits::angles_of;
+use raea_sys_body::rig::{FINGERS, Side, Skeleton, hand_rest};
+use raea_sys_body::shape::{Solid, Thing};
 
 use crate::motion::{Clip, tip};
 
@@ -130,7 +130,7 @@ pub fn plant(c: &Clip, kind: &str, rng: &mut Rng) -> Option<(Clip, Planted)> {
                 p.turns[calf] = bend(skel, calf, -deg);
             }
             // its size: how far past the knee's range that is (on a SOMA body the range ends near -17°, not -8°)
-            let past = raea_character_body::limits::violations(skel, &poses[t + 2], 0.0).iter().find(|v| v.0 == calf).map_or(0.0, |v| v.1);
+            let past = raea_sys_body::limits::violations(skel, &poses[t + 2], 0.0).iter().find(|v| v.0 == calf).map_or(0.0, |v| v.1);
             Planted { check: "limit", joint: skel.joints[calf].name.clone(), frame: t + 2, size: past, says: format!("{} bent {deg:.0}° backwards ({past:.0}° past its range) over frames {t}-{}", skel.joints[calf].name, t + 4) }
         }
         "finger" => {

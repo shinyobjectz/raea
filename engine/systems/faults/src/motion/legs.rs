@@ -1,7 +1,7 @@
 //! The body's joints held to their range, jolts, and the legs while a foot stands: a knee that buckles and a foot that
 //! skates. A foot stands on a frame its ball or its ankle is within REACH of the lowest that joint goes in the clip
 //! (the ground, as the clip itself has it: no scene needed) and slower along the ground than STILL. The lines:
-//! - limit: raea-character-body's anatomical ranges, past by more than SLACK degrees; a roll about a joint's own bone that
+//! - limit: raea-sys-body's anatomical ranges, past by more than SLACK degrees; a roll about a joint's own bone that
 //!   its child takes back (a solve rolling a shin and undoing it at the foot) is moved to the child first: it moves
 //!   nothing in the world, so it's no limit (settled);
 //! - jolt: a joint's turn changing by more than JOLT degrees a frame² (at 30 fps), and more than JOLT_OVER times its
@@ -17,9 +17,9 @@
 //!   gliding: its ball within HUG of the ground for GLIDE frames or more and carried SLIDE over them, however fast.
 
 use glam::Vec3;
-use raea_character_body::arm::twist_about;
-use raea_character_body::limits::{angles_of, over, violations};
-use raea_character_body::rig::{Pose, Posed, Side, Skeleton};
+use raea_sys_body::arm::twist_about;
+use raea_sys_body::limits::{angles_of, over, violations};
+use raea_sys_body::rig::{Pose, Posed, Side, Skeleton};
 
 use crate::motion::{Fault, Hit};
 

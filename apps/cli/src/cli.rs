@@ -296,8 +296,8 @@ pub fn run(args: &[String]) -> R<String> {
         // `physics bake|goo|part ...`: the bakes <Physics> and <Goo> make (engine/systems/bake, registered in motion/physics.rs)
         Some("physics") => return motion::physics::cli(args),
         Some("bake") => return raea_app_lightbake::cli(args), // `bake light`: bounce light baked on raea's ray tracer, held to Cycles (apps/lightbake)
-        // `wear bake REQUEST.json [-o OUT.json]`: raea/wear's cause maps of a .glb (raea-character-wear, registered in thread.rs)
-        Some("wear") => return raea_character_wear::cli(args, motion::media_path),
+        // `wear bake REQUEST.json [-o OUT.json]`: raea/wear's cause maps of a .glb (raea-runtime-wear, registered in thread.rs)
+        Some("wear") => return raea_runtime_wear::cli(args, motion::media_path),
         Some("voice") => return raea_sys_speech::voice::cli(args), // `voice [hear FILE.wav | say "WORDS" -o OUT.wav]`: speech in and out on this computer, as JSON lines for raea.app's Ideate (raea-sys-speech's voice)
         // `song FILE [-o OUT.song.json] [--plot OUT.png]`: the song's energy map for pacing (apps/tools/src/song.rs)
         Some("song") => return tools::song::song(args),

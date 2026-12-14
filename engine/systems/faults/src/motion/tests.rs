@@ -1,6 +1,6 @@
 use glam::{Quat, Vec3};
-use raea_character_body::rig::{Pose, Side, Skeleton, hand_rest, mannequin};
-use raea_character_body::shape::{Solid, Thing};
+use raea_sys_body::rig::{Pose, Side, Skeleton, hand_rest, mannequin};
+use raea_sys_body::shape::{Solid, Thing};
 
 use crate::motion::{Clip, Fault, check, clip_of};
 

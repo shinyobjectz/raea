@@ -16,7 +16,7 @@ raea-zoo-prompts = { path = "../../../zoo/prompts/rs" }
 raea-core-ease = { path = "../../core/ease" }
 raea-runtime-plugins = { path = "../plugins" }
 # raea/wear's bake as the native call wear.bake, registered with these (integrations/character/specs/wear.feature WR4)
-raea-character-wear = { path = "../../../integrations/character/crates/wear" }
+raea-runtime-wear = { path = "../wear" }
 raea-runtime-native = { path = "../native", default-features = false, features = ["shell"] }
 raea-io-trace = { path = "../../io/trace" }
 raea-core-shape = { path = "../../core/shape" }
@@ -28,7 +28,7 @@ raea-core-wire = { path = "../../core/wire" }
 raea-io-media = { path = "../../io/media", default-features = false, features = ["soft-audio", "apple"] }
 raea-io-net = { path = "../../io/net" }
 raea-sys-mix = { path = "../../systems/mix" }
-raea-character-body = { path = "../../../integrations/character/crates/body" }
+raea-sys-body = { path = "../../systems/body" }
 # the page's faces (fonts), and the canvas's replay, its text shaping and its read-back (canvas)
 raea-sys-page = { path = "../../systems/page" }
 raea-zoo = { path = "../../../zoo", optional = true }

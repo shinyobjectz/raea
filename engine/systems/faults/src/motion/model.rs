@@ -35,7 +35,7 @@ fn scale(check: &str) -> f32 {
 /// A joint's family: its name without its side, its segment number and a finger's "Hand" (RightHandPinky3 -> pinky,
 /// LeftShin -> shin, Spine2 -> spine).
 fn family(joint: &str) -> String {
-    let role = raea_character_body::role_of(joint);
+    let role = raea_sys_body::role_of(joint);
     let role = role.strip_prefix("Hand").filter(|f| !f.is_empty()).unwrap_or(role);
     role.trim_end_matches(|c: char| c.is_ascii_digit()).to_lowercase()
 }

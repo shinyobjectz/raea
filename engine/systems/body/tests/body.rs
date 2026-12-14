@@ -1,8 +1,8 @@
 //! The body's own measures (integrations/character/specs/hands.feature): joint limits and the hand prior, on the stand-in body.
 
 use glam::{Quat, Vec3};
-use raea_character_body::prior::{coefficients, oddness, shape};
-use raea_character_body::*;
+use raea_sys_body::prior::{coefficients, oddness, shape};
+use raea_sys_body::*;
 
 #[test]
 fn limits_read_and_hold_a_joint() {
@@ -110,7 +110,7 @@ fn the_stand_in_is_on_somas_joints_and_an_old_rig_is_refused() {
 
 #[test]
 fn a_soma_body_takes_a_motions_turns_and_spreads_twist_along_its_limbs() {
-    use raea_character_body::rig::Joint;
+    use raea_sys_body::rig::Joint;
     // one arm of a SOMA body: a chest, an upper arm and forearm along +x, each with four twist joints, and a hand
     let j = |name: &str, parent: Option<usize>, x: f32| Joint { name: name.into(), parent, head: Vec3::new(x, 1.4, 0.0), tail: Vec3::new(x + 0.05, 1.4, 0.0) };
     let mut joints = vec![j("Chest", None, 0.0), j("LeftArm", Some(0), 0.2), j("LeftForeArm", Some(1), 0.5), j("LeftHand", Some(2), 0.75)];

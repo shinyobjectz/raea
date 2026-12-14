@@ -1,5 +1,5 @@
 [package]
-name = "raea-character-body"
+name = "raea-sys-body"
 version.workspace = true
 edition = "2024"
 license = "FSL-1.1-ALv2"

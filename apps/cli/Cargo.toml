@@ -33,7 +33,7 @@ raea-io-workspace = { path = "../../engine/io/workspace" }
 # raea-runtime-react's defaults
 raea-runtime-react = { path = "../../engine/runtime/react", default-features = false, features = ["h264", "av1", "scripts", "modules", "network", "ml"] }
 # `raea make wear bake`: raea/wear's bake from a shell (integrations/character/specs/wear.feature WR4)
-raea-character-wear = { path = "../../integrations/character/crates/wear" }
+raea-runtime-wear = { path = "../../engine/runtime/wear" }
 # the sound of its renders and plays: <Seedling> samples and speech (raea-runtime-sound's features)
 raea-runtime-sound = { path = "../../engine/runtime/sound", features = ["seedling", "ml"] }
 raea-runtime-export = { path = "../../engine/runtime/export" }

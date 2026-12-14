@@ -22,6 +22,7 @@ tasks:
     description: "docs/system/: each register row's probe (a fixed defect back fails) and the special-case census against the change's base commit"
     command: "tools/check --gate system -- bash tools/system.sh check"
     inputs: ["**/*"]
+    deps: ["sdk-test-packages"]
     outputs: ["target/check/system.json"]
   system-tests:
     description: "the census against a change's base commit (a drop, a rise, a Census-Raise line) and the retired lists (sorted), each on a tiny repo"

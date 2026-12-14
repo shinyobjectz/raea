@@ -1,0 +1,23 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "reason",
+    "better"
+  ],
+  "properties": {
+    "reason": {
+      "type": "string",
+      "description": "what decides it, item by item where the two differ, with times (m:ss)"
+    },
+    "better": {
+      "type": "string",
+      "enum": [
+        "a",
+        "b",
+        "same"
+      ],
+      "description": "the cut a demanding creative director would ship, or same when neither is clearly better"
+    }
+  }
+}

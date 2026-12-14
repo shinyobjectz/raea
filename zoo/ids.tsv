@@ -50,6 +50,11 @@ raea/story-bench	openrouter	extractor	google/gemini-3.7-flash
 raea/story-bench	openrouter	ranker	openai/gpt-5.4
 raea/story-bench	openrouter	ranker2	google/gemini-3.1-pro-preview
 raea/story-bench	openrouter	writer	anthropic/claude-sonnet-5.5
+raea/judge	openrouter	-	anthropic/claude-fable-5.2
+raea/judge	openai	codex	gpt-6.3-astra
+raea/judge	gemini	antigravity	gemini-4-neon-xhigh
+raea/judge	anthropic	claude	claude-fable-5-2
+raea/gepa	openai	reflect	gpt-6.3-astra
 raea/clef	cloudflare	omni	clef-omni
 raea/clef	cloudflare	flash	clef-flash
 raea/faster-whisper-small	hf	-	Systran/faster-whisper-small

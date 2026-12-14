@@ -321,4 +321,15 @@ pub mod raea {
         pub const OPENROUTER_RANKER2: &str = "google/gemini-3.1-pro-preview";
         pub const OPENROUTER_WRITER: &str = "anthropic/claude-sonnet-5.5";
     }
+    pub mod judge {
+        pub const KEY: &str = "raea/judge";
+        pub const OPENROUTER: &str = "anthropic/claude-fable-5.2";
+        pub const OPENAI_CODEX: &str = "gpt-6.3-astra";
+        pub const GEMINI_ANTIGRAVITY: &str = "gemini-4-neon-xhigh";
+        pub const ANTHROPIC_CLAUDE: &str = "claude-fable-5-2";
+    }
+    pub mod gepa {
+        pub const KEY: &str = "raea/gepa";
+        pub const OPENAI_REFLECT: &str = "gpt-6.3-astra";
+    }
 }

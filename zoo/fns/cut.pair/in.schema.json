@@ -1,0 +1,42 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "rubric",
+    "brief",
+    "references",
+    "a",
+    "b"
+  ],
+  "properties": {
+    "rubric": {
+      "type": "string",
+      "description": "the rubric: one line per item, `- item: what a yes means` (tools/evals/judge.ts writes it from cut.judge's answer fields, the rubric's one copy)"
+    },
+    "brief": {
+      "type": "string",
+      "description": "what was asked: the brief's goals, rules and deliverable, as text"
+    },
+    "references": {
+      "type": "string",
+      "description": "the client's references and rules (what good looks like for them), as text, or \"(none)\""
+    },
+    "a": {
+      "type": "string",
+      "description": "cut A: its contact sheets (files attached first, in order), what is said and its sound, as text"
+    },
+    "b": {
+      "type": "string",
+      "description": "cut B: its contact sheets (files attached after A's), what is said and its sound, as text"
+    }
+  },
+  "examples": [
+    {
+      "rubric": "- hook: The first two seconds stop a scroller.\n- ship: A demanding creative director would ship it as it is.",
+      "brief": "A 20 s 9:16 ad for a made-up puzzle game, Tilefall: show the chain combo, end on the store badge.",
+      "references": "(none)",
+      "a": "sheet 1, file sheet-1.jpg: 0:00.8, 0:02.2\nnobody speaks\n-14.1 LUFS",
+      "b": "sheet 2, file sheet-2.jpg: 0:00.8, 0:02.2\nnobody speaks\n-15.0 LUFS"
+    }
+  ]
+}

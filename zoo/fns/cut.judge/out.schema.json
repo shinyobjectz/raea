@@ -1,0 +1,205 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "hook",
+    "rebuilt",
+    "dead_air",
+    "cut_points",
+    "overlays",
+    "captions",
+    "sound",
+    "ship",
+    "worst"
+  ],
+  "properties": {
+    "hook": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reason",
+        "answer"
+      ],
+      "properties": {
+        "reason": {
+          "type": "string",
+          "description": "what in the frames, transcript or sound shows it, with times (m:ss), in one or two sentences"
+        },
+        "answer": {
+          "type": "string",
+          "enum": [
+            "yes",
+            "no",
+            "n/a"
+          ]
+        }
+      },
+      "description": "The first two seconds stop a scroller: a moment, a question or a picture that pulls them in, not a slow start or a logo."
+    },
+    "rebuilt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reason",
+        "answer"
+      ],
+      "properties": {
+        "reason": {
+          "type": "string",
+          "description": "what in the frames, transcript or sound shows it, with times (m:ss), in one or two sentences"
+        },
+        "answer": {
+          "type": "string",
+          "enum": [
+            "yes",
+            "no",
+            "n/a"
+          ]
+        }
+      },
+      "description": "A game or app ad shows the game rebuilt from its own assets and environments (its scenes re-staged, re-animated or re-rendered), not screenshots, store images or screen captures with overlays laid over them. n/a when the piece isn't about a game or app."
+    },
+    "dead_air": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reason",
+        "answer"
+      ],
+      "properties": {
+        "reason": {
+          "type": "string",
+          "description": "what in the frames, transcript or sound shows it, with times (m:ss), in one or two sentences"
+        },
+        "answer": {
+          "type": "string",
+          "enum": [
+            "yes",
+            "no",
+            "n/a"
+          ]
+        }
+      },
+      "description": "No dead air: every pause between spoken phrases longer than about 0.3 s is cut out (air-gap cuts), unless it is held on purpose for a reaction or a beat. n/a when nobody speaks."
+    },
+    "cut_points": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reason",
+        "answer"
+      ],
+      "properties": {
+        "reason": {
+          "type": "string",
+          "description": "what in the frames, transcript or sound shows it, with times (m:ss), in one or two sentences"
+        },
+        "answer": {
+          "type": "string",
+          "enum": [
+            "yes",
+            "no",
+            "n/a"
+          ]
+        }
+      },
+      "description": "Quality cuts: each cut lands on a clean point (the end of a thought, an action, a beat), the strongest moments are kept and the weak ones dropped, and the pace is tight; not a rough assembly of whole takes."
+    },
+    "overlays": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reason",
+        "answer"
+      ],
+      "properties": {
+        "reason": {
+          "type": "string",
+          "description": "what in the frames, transcript or sound shows it, with times (m:ss), in one or two sentences"
+        },
+        "answer": {
+          "type": "string",
+          "enum": [
+            "yes",
+            "no",
+            "n/a"
+          ]
+        }
+      },
+      "description": "Overlays (titles, graphics, lower thirds, the end card) are designed for this piece and brand: purposeful, legible, well placed and well animated, not generic text boxes or a vanilla template."
+    },
+    "captions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reason",
+        "answer"
+      ],
+      "properties": {
+        "reason": {
+          "type": "string",
+          "description": "what in the frames, transcript or sound shows it, with times (m:ss), in one or two sentences"
+        },
+        "answer": {
+          "type": "string",
+          "enum": [
+            "yes",
+            "no",
+            "n/a"
+          ]
+        }
+      },
+      "description": "Captions are there wherever someone speaks, match the words, are timed to them and are styled to read well on a phone. n/a when nobody speaks."
+    },
+    "sound": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reason",
+        "answer"
+      ],
+      "properties": {
+        "reason": {
+          "type": "string",
+          "description": "what in the frames, transcript or sound shows it, with times (m:ss), in one or two sentences"
+        },
+        "answer": {
+          "type": "string",
+          "enum": [
+            "yes",
+            "no",
+            "n/a"
+          ]
+        }
+      },
+      "description": "Sound is designed: music fits the piece and sits under speech, effects support what's seen, nothing starts, stops or clips abruptly."
+    },
+    "ship": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reason",
+        "answer"
+      ],
+      "properties": {
+        "reason": {
+          "type": "string",
+          "description": "what in the frames, transcript or sound shows it, with times (m:ss), in one or two sentences"
+        },
+        "answer": {
+          "type": "string",
+          "enum": [
+            "yes",
+            "no",
+            "n/a"
+          ]
+        }
+      },
+      "description": "A demanding creative director would ship it as it is: it goes above and beyond what was asked, not just past a checklist."
+    },
+    "worst": {
+      "type": "string",
+      "description": "the one change that would most improve the piece, in a sentence"
+    }
+  }
+}

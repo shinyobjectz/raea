@@ -103,4 +103,6 @@ export const raea = {
   bge_small_en: { key: "raea/bge-small-en" },
   faster_whisper_small: { key: "raea/faster-whisper-small", hf: "Systran/faster-whisper-small" },
   story_bench: { key: "raea/story-bench", openrouter_extractor: "google/gemini-3.7-flash", openrouter_ranker: "openai/gpt-5.4", openrouter_ranker2: "google/gemini-3.1-pro-preview", openrouter_writer: "anthropic/claude-sonnet-5.5" },
+  judge: { key: "raea/judge", openrouter: "anthropic/claude-fable-5.2", openai_codex: "gpt-6.3-astra", gemini_antigravity: "gemini-4-neon-xhigh", anthropic_claude: "claude-fable-5-2" },
+  gepa: { key: "raea/gepa", openai_reflect: "gpt-6.3-astra" },
 } as const;

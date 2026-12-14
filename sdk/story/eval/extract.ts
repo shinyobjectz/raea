@@ -115,6 +115,29 @@ export function scoreOne(goldAnswer: string, pred: J | null): Record<string, num
   return { valid, holds, beats: g.tellings.main.length === (pred.tellings?.main?.length ?? 0) ? 1 : 0, eventsF1: f1(tp, pe.length - tp, ge.length - tp), arc: gs.length ? gs.filter((x: number, k: number) => ps[k] === x).length / gs.length : 0 };
 }
 
+/** What a reader of one answer needs to improve it (GEPA's reflection reads it, tools/evals/score.ts): why it doesn't
+ *  read back, what checkStory finds, a beat count that's off, and the script's events it missed or made up. */
+export function feedbackOne(goldAnswer: string, pred: J | null): string[] {
+  if (!pred) return ["the answer isn't a JSON object"];
+  const out: string[] = [];
+  const { story, errors } = fromData(pred);
+  out.push(...errors.slice(0, 6).map((e) => `doesn't read back: ${e.at || "the story"} ${e.says}`));
+  if (story && !errors.length) {
+    try { out.push(...checkStory(story as AnyStory, "main").filter((f) => f.level === "error").slice(0, 6).map((f) => `checkStory: ${f.about}: ${f.says}`)); } catch (e) { out.push(`checkStory threw: ${(e as Error).message}`); }
+  }
+  const g = JSON.parse(goldAnswer), gb = g.tellings.main.length, pb = pred.tellings?.main?.length ?? 0;
+  if (gb !== pb) out.push(`${pb} beats where the script has ${gb}`);
+  const pe = Object.values(pred.world ?? {}).map((e: any) => words(e?.does)), used = new Set<number>();
+  for (const e of Object.values(g.world) as J[]) {
+    let best = -1, bj = 0.25;
+    pe.forEach((p, k) => { const j = jac(words(e.does), p); if (!used.has(k) && j >= bj) { bj = j; best = k; } });
+    if (best >= 0) used.add(best); else out.push(`missed the event: ${e.does}`);
+  }
+  const extra = Object.values(pred.world ?? {}).filter((_, k) => !used.has(k)).map((e: any) => e?.does);
+  if (extra.length) out.push(`events the script doesn't show as written: ${extra.slice(0, 5).join("; ")}`);
+  return out;
+}
+
 function score() {
   const byKey = new Map(read(join(DIR, `${SPLIT}.jsonl`)).map((r) => [keyOf(r), r]));
   const results: J = {};

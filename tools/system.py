@@ -260,15 +260,16 @@ def census_check(rev=None):
 def prose_cmd(rev):
     """the prose census of this tree, rule by rule, against the base: a rule's count may only fall (prose takes no
     Census-Raise line), so one at 0 at the base fails any match, and so does any match in a file prompts/strict.txt
-    names"""
+    names; a file prompts/outside.txt names isn't counted, on either side"""
     base = census_base(rev)
     if not base:
         print(f"system: no base to measure the prose census against ({rev or 'origin/main'} isn't here: git fetch origin)",
               file=sys.stderr)
         return 1
     now, was, strict, files = {}, {}, [], hand_written()
-    prose(files, strict, now, strict_files(ROOT / "prompts/strict.txt", files, strict), marks=False)
-    prose(hand_written(base), where=was)
+    out = strict_files(ROOT / "prompts/outside.txt", files, strict)  # what no model reads, or code that can't import the registry
+    prose({f: b for f, b in files.items() if f not in out}, strict, now, strict_files(ROOT / "prompts/strict.txt", files, strict), marks=False)
+    prose({f: b for f, b in hand_written(base).items() if f not in out}, where=was)
     for at in strict:
         print(f"system: {at}", file=sys.stderr)
     bad = int(bool(strict)) | prose_rose(now, was, base)

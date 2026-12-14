@@ -9,7 +9,7 @@ import { say } from "../../../zoo/prompts";
 
 type Ask = (op: string, args: Record<string, unknown>) => any;
 
-export const BUG_USAGE = `${say("cli.bug.usage")}\n${say("cli.bug.detail")}\n`;
+export const BUG_USAGE = `${say("cli.bug.usage")}\n${say("cli.bug.detail", { text: say("cli.bug.text") })}\n`;
 
 /** What an agent wrote, safe to send: a path (/Users/..., ~/...) as <path>, an email as <email>, a key or token as
  *  <secret>. The server (apps/site/api src/bugs.ts scrubAgent) does the same again. */

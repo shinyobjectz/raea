@@ -52,7 +52,8 @@ export type Vars = {
   "cli.make.motion.about": Record<never, never>;
   "cli.bug.usage": Record<never, never>;
   "cli.bug.about": Record<never, never>;
-  "cli.bug.detail": Record<never, never>;
+  "cli.bug.text": Record<never, never>;
+  "cli.bug.detail": { text: string };
   "cli.fix.usage": Record<never, never>;
   "cli.fix.about": Record<never, never>;
   "cli.voice.usage": Record<never, never>;
@@ -494,6 +495,18 @@ export type Vars = {
   "err.deck.deck_has_slides_list": Record<never, never>;
   "err.deck.http_address_file_your": { what: string };
   "err.deck.runs_past_characters_say": { what: string; max: string };
+  "err.dev_build.site_also_board_simple": { to: string };
+  "err.dev_desktop_live.no_turn_heard": Record<never, never>;
+  "err.dev_desktop_live.hearing_socket_failed": Record<never, never>;
+  "err.dev_desktop_live.speaking_timed_out": Record<never, never>;
+  "err.dev_desktop_live.speaking_socket_failed": Record<never, never>;
+  "err.dev_desktop_live.persons_own_ai_was": Record<never, never>;
+  "err.dev_migrate.library_another_clients": { lib_name: string };
+  "err.dev_migrate.error": { method: string; path: string; status: string; text: string };
+  "err.dev_parts.gltf_transform": { args: string; id: string; part: string; stderr: string };
+  "err.dev_tutorial_music.raea_gen_wrote_no": { id: string; dir: string };
+  "err.dev_tutorial_music.no_prompt_prompts": { id: string };
+  "err.dev_tutorial_voice.no_backing_track_make": { id: string; bed: string };
   "err.directory.couldnt_read_exit": { name: string; exit: string };
   "err.directory.has_no_shell_read": { name: string };
   "err.files.raea_cloud_needs_cloud": Record<never, never>;
@@ -658,6 +671,298 @@ export type Vars = {
   "err.raea_account.code_expired_before_was": Record<never, never>;
   "err.raea_account.start_post_v1_raea": Record<never, never>;
   "err.raea_account.raea_cloud_keep_sign": Record<never, never>;
+  "err.raea_api_account.teams_owner_removed": Record<never, never>;
+  "err.raea_api_account.only_teams_admin_removes": Record<never, never>;
+  "err.raea_api_account.invite_was_taken_back": Record<never, never>;
+  "err.raea_api_account.only_teams_admin_takes": Record<never, never>;
+  "err.raea_api_account.team_already": { who: string };
+  "err.raea_api_account.hasnt_signed_raea_yet": { who: string; ask: string };
+  "err.raea_api_account.github_username_email_invite": Record<never, never>;
+  "err.raea_api_account.only_teams_admin_invites": Record<never, never>;
+  "err.raea_api_account.youre_team": Record<never, never>;
+  "err.raea_api_account.thats_session_youre_using": Record<never, never>;
+  "err.raea_api_account.computer_needs_name": Record<never, never>;
+  "err.raea_api_account.no_computer_yours_id": Record<never, never>;
+  "err.raea_api_account.no_older_sign_yours": Record<never, never>;
+  "err.raea_api_account.nothing_merged_into_computer": Record<never, never>;
+  "err.raea_api_account.computer_merged_into_itself": Record<never, never>;
+  "err.raea_api_account.ids_computers_merge_into": Record<never, never>;
+  "err.raea_api_account.machine_computers_id_sha": Record<never, never>;
+  "err.raea_api_account.ask_sign_in_first": Record<never, never>;
+  "err.raea_api_agent_keys.agent_key_make_list": Record<never, never>;
+  "err.raea_api_agent_keys.keys_once_revoke_one": { max_keys: string };
+  "err.raea_api_agent_keys.error": { max_days: string };
+  "err.raea_api_agent_keys.list_your_projects_names": Record<never, never>;
+  "err.raea_api_agent_keys.list_your_libraries_ids": Record<never, never>;
+  "err.raea_api_agent_keys.any": { scopes: string };
+  "err.raea_api_agent_keys.name_so_you_know": Record<never, never>;
+  "err.raea_api_agent_keys.needs_key_has": { scope: string; d: string };
+  "err.raea_api_agent_keys.key_limited_some_libraries": Record<never, never>;
+  "err.raea_api_agent_keys.agent_key_reaches_cloud": Record<never, never>;
+  "err.raea_api_auth.githubs_sign_expired_sign": Record<never, never>;
+  "err.raea_api_auth.sign_was_cancelled_github": Record<never, never>;
+  "err.raea_api_auth.code_expired_ask_new": Record<never, never>;
+  "err.raea_api_auth.raea_open_new_accounts": Record<never, never>;
+  "err.raea_api_auth.github_2": { path: string; status: string };
+  "err.raea_api_auth.github": { status: string };
+  "err.raea_api_auth.no_github_client_id": Record<never, never>;
+  "err.raea_api_blobs.these_bytes_arent_file": Record<never, never>;
+  "err.raea_api_blobs.part_upload_most_bytes": { get: string };
+  "err.raea_api_blobs.upload_was_asked_bytes": { get: string; length: string };
+  "err.raea_api_blobs.request_carry_bytes_use": { body_max: string };
+  "err.raea_api_blobs.send_content_length": Record<never, never>;
+  "err.raea_api_blobs.url_another_method": Record<never, never>;
+  "err.raea_api_blobs.no_uploadid_r2": Record<never, never>;
+  "err.raea_api_blobs.r2": { method: string; status: string; text: string };
+  "err.raea_api_blobs.worker_has_neither_r2": Record<never, never>;
+  "err.raea_api_bugs.status_new_seen_fixed": Record<never, never>;
+  "err.raea_api_bugs.thats_lot_reports_today": Record<never, never>;
+  "err.raea_api_bugs.say_what_went_wrong": Record<never, never>;
+  "err.raea_api_bugs.raea_has_had_all": Record<never, never>;
+  "err.raea_api_bugs.machine_has_sent_reports": Record<never, never>;
+  "err.raea_api_bugs.report_needs_title_whats": { text: string };
+  "err.raea_api_bugs.post_report_title_text": Record<never, never>;
+  "err.raea_api_checks.up_images_scope": Record<never, never>;
+  "err.raea_api_checks.clip_most_mb": { media_max_mb: string };
+  "err.raea_api_checks.media_base64": Record<never, never>;
+  "err.raea_api_checks.checks_are_paused_until": Record<never, never>;
+  "err.raea_api_checks.packs": { packs: string };
+  "err.raea_api_clef.images_videos_sounds_look": Record<never, never>;
+  "err.raea_api_clef.error": { most: string; what: string };
+  "err.raea_api_clef.criteria": { id: string };
+  "err.raea_api_clef.scores_criteria_are_levels": { id: string };
+  "err.raea_api_clef.yes_no_questions_criteria": { id: string };
+  "err.raea_api_clef.instructions_say_what_answer": { id: string };
+  "err.raea_api_clef.type_noul_choice_score": { id: string };
+  "err.raea_api_clef.questions_id_letters_digits": { id: string };
+  "err.raea_api_clef.questions": Record<never, never>;
+  "err.raea_api_clef.state_questions_images_videos": Record<never, never>;
+  "err.raea_api_clef.raea_api_cut_videos": Record<never, never>;
+  "err.raea_api_clef.cutter_answered": { status: string };
+  "err.raea_api_clef.windows_clip_over_mb": { media_max_mb: string };
+  "err.raea_api_clef.window_came_back_empty": Record<never, never>;
+  "err.raea_api_clef.video_here_post_v1": Record<never, never>;
+  "err.raea_api_clef.video_asked_about_reference": { cut_input_max: string };
+  "err.raea_api_clef.sha256_size_videos_sha": Record<never, never>;
+  "err.raea_api_clef.sound_true_false": Record<never, never>;
+  "err.raea_api_clef.window_more_than_most": { window_max_s: string };
+  "err.raea_api_clef.seconds_more": { what: string };
+  "err.raea_api_clef.source_sha256_sound_videos": Record<never, never>;
+  "err.raea_api_clef.source_images_videos_sounds": Record<never, never>;
+  "err.raea_api_cloud.raea_cloud_nodes_are": Record<never, never>;
+  "err.raea_api_collaborators.agent_key_leave_projects": Record<never, never>;
+  "err.raea_api_collaborators.agent_key_list_projects": Record<never, never>;
+  "err.raea_api_collaborators.agent_key_answer_project": Record<never, never>;
+  "err.raea_api_collaborators.thats_you_you_own": Record<never, never>;
+  "err.raea_api_connect.apple.id_tokens_nonce_match": Record<never, never>;
+  "err.raea_api_connect.apple.id_tokens_issuer": { iss: string };
+  "err.raea_api_connect.apple.id_token_raea": Record<never, never>;
+  "err.raea_api_connect.apple.no_apple_services_id": Record<never, never>;
+  "err.raea_api_connect.atproto.authorization_server_says": { issuer: string; as: string };
+  "err.raea_api_connect.atproto.pds_names_no_authorization": Record<never, never>;
+  "err.raea_api_connect.atproto.has_no_pds": { did: string };
+  "err.raea_api_connect.atproto.bluesky_handle_like_name": Record<never, never>;
+  "err.raea_api_connect.atproto.no_bsky_client_key": Record<never, never>;
+  "err.raea_api_connect.bluesky.token": { sub: string; did: string };
+  "err.raea_api_connect.bluesky.answer_came": { get: string; issuer: string };
+  "err.raea_api_connect.bluesky.your_bluesky_handle_like": Record<never, never>;
+  "err.raea_api_connect.crypt.token_key_must_bytes": Record<never, never>;
+  "err.raea_api_connect.crypt.no_token_key_worker": Record<never, never>;
+  "err.raea_api_connect.google.google_sent_no_id": Record<never, never>;
+  "err.raea_api_connect.google.google_account_has_no": Record<never, never>;
+  "err.raea_api_connect.google.youtube_channels": { status: string };
+  "err.raea_api_connect.google.no_google_client_id": Record<never, never>;
+  "err.raea_api_connect.oauth.no_code_came_back": Record<never, never>;
+  "err.raea_api_connect.oauth.sign_was_cancelled": { title: string; get: string };
+  "err.raea_api_connect.oauth.sign_was_started_another": Record<never, never>;
+  "err.raea_api_connect.oauth.login_has_nothing_raea": { title: string };
+  "err.raea_api_connect.oauth.accounts_email_verified": { title: string };
+  "err.raea_api_connect.oauth.sent_no_id_token": { title: string };
+  "err.raea_api_connect.oauth.connection_needs_reconnecting": { title: string; broken: string };
+  "err.raea_api_connect.oauth.sign_didnt_start_here": Record<never, never>;
+  "err.raea_api_connect.pick.drive_connection_was_removed": Record<never, never>;
+  "err.raea_api_connect.pick.pick_was_opened_another_2": Record<never, never>;
+  "err.raea_api_connect.pick.pick_was_opened_another": Record<never, never>;
+  "err.raea_api_connect.pick.drives_picker_set_up": Record<never, never>;
+  "err.raea_api_connect.pick.pick_open_any_more": Record<never, never>;
+  "err.raea_api_connect.providers.raea_connect_connects": { id: string; providers: string };
+  "err.raea_api_connect.providers.error": { what: string; status: string; text: string };
+  "err.raea_api_connect.providers.no_client_id_client": { name: string };
+  "err.raea_api_connect.providers.unavailable": { title: string };
+  "err.raea_api_connect.routes.has_nothing_read_before": { title: string };
+  "err.raea_api_connect.routes.posts_dont_go_channel": { title: string };
+  "err.raea_api_connect.routes.raea_keeps_connections_tokens": Record<never, never>;
+  "err.raea_api_connect.routes.way_sign_connection": { title: string };
+  "err.raea_api_connect.routes.drive": { status: string };
+  "err.raea_api_connect.routes.drive_has_no_such": Record<never, never>;
+  "err.raea_api_connect.routes.youtube_upload": { status: string; text: string };
+  "err.raea_api_connect.routes.private_unlisted_public": Record<never, never>;
+  "err.raea_api_connect.routes.videos_size_bytes": Record<never, never>;
+  "err.raea_api_connect.routes.connection": { provider: string; kind: string };
+  "err.raea_api_desktop.sign_was_used_sign": Record<never, never>;
+  "err.raea_api_desktop.sign_was_started_another": Record<never, never>;
+  "err.raea_api_desktop.sign_was_used_took": Record<never, never>;
+  "err.raea_api_desktop.code_verifier_are_required": Record<never, never>;
+  "err.raea_api_desktop.state_must_url_safe": Record<never, never>;
+  "err.raea_api_desktop.challenge_must_base64url_sha": Record<never, never>;
+  "err.raea_api_desktop.redirect_must_computers_own": Record<never, never>;
+  "err.raea_api_films.theres_no_media": { film: string };
+  "err.raea_api_films.post_get_link": Record<never, never>;
+  "err.raea_api_intel.content_intelligence_reach_platform": Record<never, never>;
+  "err.raea_api_intel.platform_didnt_take_query": Record<never, never>;
+  "err.raea_api_intel.platform_keeps_one_behind": Record<never, never>;
+  "err.raea_api_intel.page_video_there_public": Record<never, never>;
+  "err.raea_api_intel.content_intelligence_switched_yet": Record<never, never>;
+  "err.raea_api_intel.query_most_characters": Record<never, never>;
+  "err.raea_api_intel.offered": { k: string };
+  "err.raea_api_intel.sources": { sources: string };
+  "err.raea_api_lfs.devices_account_own_project": Record<never, never>;
+  "err.raea_api_lfs.locked_another_device_unlock": { login: string };
+  "err.raea_api_lfs.already_locked": { login: string };
+  "err.raea_api_lfs.locked_path_most_characters": { lock_path_max: string };
+  "err.raea_api_lfs.batch_most_objects_git": { batch_max: string };
+  "err.raea_api_lfs.objects_list_oid_size": Record<never, never>;
+  "err.raea_api_lfs.operation_upload_download": Record<never, never>;
+  "err.raea_api_library.drive.drive_answered_file": { status: string };
+  "err.raea_api_library.drive.drive_sources_google_drive": Record<never, never>;
+  "err.raea_api_library.fast.indexs_cloud_copy_written": Record<never, never>;
+  "err.raea_api_library.fast.most_rows_call": { max_rows: string };
+  "err.raea_api_library.fast.index_holds_rows": { fast_model: string };
+  "err.raea_api_library.fast.vector_f16_numbers_base64": { dims: string };
+  "err.raea_api_library.jobs.only_computer_youve_signed": Record<never, never>;
+  "err.raea_api_library.jobs.jobs_token_own_file": Record<never, never>;
+  "err.raea_api_library.routes.files_index_was_replaced": Record<never, never>;
+  "err.raea_api_library.routes.file_must_library_first": Record<never, never>;
+  "err.raea_api_library.routes.index": { model: string };
+  "err.raea_api_library.routes.files_index_fragment_most": { fragment_max: string };
+  "err.raea_api_library.routes.upload_fragment_storage_first": Record<never, never>;
+  "err.raea_api_library.routes.fragment_blobs_sha256": Record<never, never>;
+  "err.raea_api_library.routes.drive_file_ids": Record<never, never>;
+  "err.raea_api_library.routes.source_google_drive": Record<never, never>;
+  "err.raea_api_library.routes.taken": { to: string };
+  "err.raea_api_library.routes.path_most_characters": { path_max: string };
+  "err.raea_api_library.routes.each_rename_needs": Record<never, never>;
+  "err.raea_api_library.routes.upload_key_first": { path: string };
+  "err.raea_api_library.routes.each_file_needs_path": { detail: string };
+  "err.raea_api_library.routes.files_call": Record<never, never>;
+  "err.raea_api_library.routes.folders_drives_files_are": Record<never, never>;
+  "err.raea_api_library.routes.drive_sources_files_come": Record<never, never>;
+  "err.raea_api_library.routes.agent_key_changes_cloud": Record<never, never>;
+  "err.raea_api_library.routes.google_drive_connection_yours": Record<never, never>;
+  "err.raea_api_library.routes.volumes_uuid": Record<never, never>;
+  "err.raea_api_library.routes.absolute_path": Record<never, never>;
+  "err.raea_api_library.routes.agent_key_adds_cloud": Record<never, never>;
+  "err.raea_api_library.routes.folder_volume_cloud_drive": Record<never, never>;
+  "err.raea_api_library.search.vector_words": Record<never, never>;
+  "err.raea_api_limits.too_many_requests_address": Record<never, never>;
+  "err.raea_api_link.code_was_already_answered": Record<never, never>;
+  "err.raea_api_link.code_has_expired_was": Record<never, never>;
+  "err.raea_api_link.code_was_used_ask": Record<never, never>;
+  "err.raea_api_link.linking_was_turned_down": Record<never, never>;
+  "err.raea_api_link.code_was_used_exist": Record<never, never>;
+  "err.raea_api_link.no_free_link_code": Record<never, never>;
+  "err.raea_api_mail.invites.invite_was_sent_last": Record<never, never>;
+  "err.raea_api_mail.invites.invite_was_answered_taken": Record<never, never>;
+  "err.raea_api_mail.invites.only_teams_admin_changes": Record<never, never>;
+  "err.raea_api_mail.invites.invite_was_taken_back": Record<never, never>;
+  "err.raea_api_mail.invites.person_accepts_invite_agent": Record<never, never>;
+  "err.raea_api_mail.invites.sign_accept_invite": Record<never, never>;
+  "err.raea_api_mail.invites.look_like_email_address": Record<never, never>;
+  "err.raea_api_mail.list.raea_send_mail_your": Record<never, never>;
+  "err.raea_api_mail.list.agent_key_change_persons": Record<never, never>;
+  "err.raea_api_mail.list.tick_box_say_you": Record<never, never>;
+  "err.raea_api_mail.list.only_raeas_own_pages": Record<never, never>;
+  "err.raea_api_mail.review_send.we_couldnt_send_email": Record<never, never>;
+  "err.raea_api_mail.review_send.note_added_once_your": Record<never, never>;
+  "err.raea_api_mail.review_send.send_up_addresses_time": { a_send: string };
+  "err.raea_api_mail.review_send.look_like_email_address": { bad: string };
+  "err.raea_api_mail.review_send.addresses_send_link": Record<never, never>;
+  "err.raea_api_mail.review_send.link_was_stopped_has": Record<never, never>;
+  "err.raea_api_mail.routes.no_resend_webhook_secret": Record<never, never>;
+  "err.raea_api_mail.send.email_set_up_server_2": Record<never, never>;
+  "err.raea_api_mail.send.email_set_up_server": Record<never, never>;
+  "err.raea_api_mail.signin.code_right_left": { left: string; tries: string };
+  "err.raea_api_mail.signin.too_many_wrong_codes": Record<never, never>;
+  "err.raea_api_mail.signin.code_six_digits": Record<never, never>;
+  "err.raea_api_mail.signin.only_raeas_own_pages": Record<never, never>;
+  "err.raea_api_mail.signin.code_has_expired_was": Record<never, never>;
+  "err.raea_api_nodes.only_host_get_media": Record<never, never>;
+  "err.raea_api_nodes.upload_file_storage_first": Record<never, never>;
+  "err.raea_api_nodes.media_path_sha256": Record<never, never>;
+  "err.raea_api_nodes.only_nodes_own_device": Record<never, never>;
+  "err.raea_api_nodes.link_websocket": Record<never, never>;
+  "err.raea_api_nodes.only_device_registered_node": Record<never, never>;
+  "err.raea_api_nodes.name_kind_desktop_server": Record<never, never>;
+  "err.raea_api_nodes.kept_copy_missing_storage": Record<never, never>;
+  "err.raea_api_nodes.no_such_node_account": Record<never, never>;
+  "err.raea_api_onboarding.say_what_youll_make": Record<never, never>;
+  "err.raea_api_onboarding.answers_are_kept_small": Record<never, never>;
+  "err.raea_api_onboarding.install_random_id_hex": Record<never, never>;
+  "err.raea_api_pool.checks_sourcing_run_raea": Record<never, never>;
+  "err.raea_api_publish.linkedin.linkedin_part_no_etag": Record<never, never>;
+  "err.raea_api_publish.linkedin.linkedin_post_no_x": Record<never, never>;
+  "err.raea_api_publish.meta.threads_insights_granted": Record<never, never>;
+  "err.raea_api_publish.network.stored_video_ended_bytes": { short: string };
+  "err.raea_api_publish.routes.only_failed_destination_retried": Record<never, never>;
+  "err.raea_api_publish.routes.ids_one_fifty_post": Record<never, never>;
+  "err.raea_api_publish.routes.takes_characters": { title: string; caption: string };
+  "err.raea_api_publish.routes.pick_time_future": Record<never, never>;
+  "err.raea_api_publish.routes.post_has_already_started": Record<never, never>;
+  "err.raea_api_publish.routes.post_was_canceled": Record<never, never>;
+  "err.raea_api_publish.routes.needs": { title: string; label: string };
+  "err.raea_api_publish.routes.takes_videos_up_mb": { title: string; mb: string };
+  "err.raea_api_publish.routes.raea_publish_yet": { title: string };
+  "err.raea_api_publish.routes.no_connection": { connection: string };
+  "err.raea_api_publish.routes.each_target_names_connection": Record<never, never>;
+  "err.raea_api_publish.routes.least_one_destination": Record<never, never>;
+  "err.raea_api_publish.routes.video_your_storage_keep": Record<never, never>;
+  "err.raea_api_publish.routes.media_videos_sha256_your": Record<never, never>;
+  "err.raea_api_publish.youtube.youtube_upload_no_session": Record<never, never>;
+  "err.raea_api_relay.node_connected": Record<never, never>;
+  "err.raea_api_repos.seconds": { ttl_max_s: string };
+  "err.raea_api_repos.read_write": Record<never, never>;
+  "err.raea_api_repos.projects_name_letters_digits": Record<never, never>;
+  "err.raea_api_repos.key_limited": { d: string };
+  "err.raea_api_repos.agent_key_reaches_own": Record<never, never>;
+  "err.raea_api_repos.raeas_git_hosting_set": Record<never, never>;
+  "err.raea_api_review.link_has_versions": { latest: string };
+  "err.raea_api_review.owner_hasnt_allowed_downloads": Record<never, never>;
+  "err.raea_api_review.owner_removed_file_their": Record<never, never>;
+  "err.raea_api_review.link_has_password": Record<never, never>;
+  "err.raea_api_review.links_password": Record<never, never>;
+  "err.raea_api_review.link_exist_was_stopped": Record<never, never>;
+  "err.raea_api_review.comment_link": Record<never, never>;
+  "err.raea_api_review.files_sha_lowercase_hex": Record<never, never>;
+  "err.raea_api_review.link_holds_versions_share": { versions_max: string };
+  "err.raea_api_review.file_your_cloud_storage": Record<never, never>;
+  "err.raea_api_review.number": { what: string; upto: string };
+  "err.raea_api_review.link_plays_video_still": { types: string };
+  "err.raea_api_review.link_lasts_days": { max_days: string };
+  "err.raea_api_review.required": { what: string };
+  "err.raea_api_review.review_links_arent_set": Record<never, never>;
+  "err.raea_api_review_sets.link_yours_was_stopped": Record<never, never>;
+  "err.raea_api_review_sets.link_several_items_holds": { set_max: string };
+  "err.raea_api_runners.runners_take_eval_own": Record<never, never>;
+  "err.raea_api_runners.kind": { kinds: string };
+  "err.raea_api_runners.lease_lapsed_another_runner": Record<never, never>;
+  "err.raea_api_storage.store_manifest_first": Record<never, never>;
+  "err.raea_api_storage.files_bytes_whole_numbers": Record<never, never>;
+  "err.raea_api_storage.computers_backups_are_owners": Record<never, never>;
+  "err.raea_api_storage.ask_upload_first": Record<never, never>;
+  "err.raea_api_storage.file_over_bytes_needs": { bytes: string };
+  "err.raea_api_storage.asked_bytes_uploaded": { size: string; size_2: string };
+  "err.raea_api_storage.r2_has_no_object": Record<never, never>;
+  "err.raea_api_storage.upload_was_asked_over": Record<never, never>;
+  "err.raea_api_trash.only_person_empties_trash": Record<never, never>;
+  "err.raea_api_trash.still_used_take_out": { said: string; more: string };
+  "err.raea_api_usage.iso_time": Record<never, never>;
+  "err.raea_api_usage.events_name_data": Record<never, never>;
+  "err.raea_api_voice.model_answered": { status: string };
+  "err.raea_api_voice.openrouter_chat_completions_body": Record<never, never>;
+  "err.raea_api_voice.seconds_how_much_more": Record<never, never>;
+  "err.raea_api_voice.voice_service_answered": { status: string };
+  "err.raea_api_voice.no_cartesia_api_key": Record<never, never>;
+  "err.raea_api_web.return_must_page_raea": Record<never, never>;
   "err.references.reference_link_http_https": Record<never, never>;
   "err.references.no_reference": { id: string };
   "err.references.workspace_all_work_clients": Record<never, never>;
@@ -2232,7 +2537,8 @@ export const PROMPTS: { readonly [K in Key]: { readonly version: string; readonl
   "cli.make.motion.about": {"version": "cli.make.motion.about@a8d83fd6e6ac", "text": "body motion made on this machine by Kimodo (NVIDIA): a SOMA clip from a line of words and, with --keys, Kimodo constraints (full-body keyframes, hand or foot targets, a root path, in Kimodo's own constraints format), as the clip sdk/raea/tools/library.ts kimodo reads. On a Mac it runs on MLX (Apple silicon's GPU): the first use fetches the motion model (1.1 GB) into raea's models folder, and the first new line its text encoder (8.8 GB: Llama 3 8B in 8 bits with LLM2Vec's adapters). On Linux and Windows it runs upstream Kimodo on PyTorch, set up once by raea setup motion: on an NVIDIA GPU with CUDA (the text encoder, 16 GB in bf16, on the CPU unless the card has 18 GB or more), else on the CPU alone; reading a new line on the CPU takes about 18 GB of memory. A line's words are read once and kept. --seeds N makes N takes (seeds SEED to SEED+N-1) and keeps the one with the fewest faults: a foot sliding while planted, the shoulders shrugging, the hips sinking, a hand or forearm into the torso or head (a skeletal check; each take's score is printed and the kept one's written into the clip). Licences: Kimodo's weights NVIDIA's Open Model License, Meta Llama 3 the Meta Llama 3 Community License, LLM2Vec's adapters MIT, Kimodo's code Apache-2.0"},
   "cli.bug.usage": {"version": "cli.bug.usage@151a96e98cff", "text": "raea bug TITLE... --text TEXT [--command CMD] [--error TEXT] [--agent NAME] [--dry-run]"},
   "cli.bug.about": {"version": "cli.bug.about@207ef0dfd111", "text": "a bug in raea itself, not in your own composition, sent to raea's server with raea's version and the OS, no account needed: words only, paths, emails and keys taken out before it goes; five a day from a machine, the same bug again counted on the first report; --dry-run prints what would go and sends nothing"},
-  "cli.bug.detail": {"version": "cli.bug.detail@f82c253b3d05", "text": "  TITLE: what's wrong, in a line. TEXT: what you did, what you expected, what happened. CMD: the raea command that\n  went wrong. --error: what it printed. A bug in raea itself (a command that fails or hangs, a wrong result, help that says one thing while raea does\n  another), not in your own composition. Words only; paths, emails and keys are taken out before it's sent. Five a day\n  from one machine; the same bug again is counted on the first report."},
+  "cli.bug.text": {"version": "cli.bug.text@a04c975069de", "text": "what you did, what you expected, what happened"},
+  "cli.bug.detail": {"version": "cli.bug.detail@3a7161354556", "text": "  TITLE: what's wrong, in a line. TEXT: {{text}}. CMD: the raea command that\n  went wrong. --error: what it printed. A bug in raea itself (a command that fails or hangs, a wrong result, help that says one thing while raea does\n  another), not in your own composition. Words only; paths, emails and keys are taken out before it's sent. Five a day\n  from one machine; the same bug again is counted on the first report."},
   "cli.fix.usage": {"version": "cli.fix.usage@503c16208857", "text": "raea fix SYMPTOM... [--domain DOMAIN] [--limit N] [--sources] [--notice]"},
   "cli.fix.about": {"version": "cli.fix.about@473fe4c286f9", "text": "a problem looked up before you guess: what you see or the error text, \"quoted\" for an exact phrase; raea's own fixes first, then community skills' and docs'"},
   "cli.voice.usage": {"version": "cli.voice.usage@ab830ca75f1c", "text": "raea voice [--voice NAME] [--duplex] [--over] [--pause MS] [--from IN.wav] [--to OUT.wav] [--room GAIN] [--fast] | raea voice hear FILE.wav | raea voice say \"WORDS\" -o OUT.wav [--voice NAME]"},
@@ -2674,6 +2980,18 @@ export const PROMPTS: { readonly [K in Key]: { readonly version: string; readonl
   "err.deck.deck_has_slides_list": {"version": "err.deck.deck_has_slides_list@3e917ab53604", "text": "a deck has slides: a list of 1 to 40"},
   "err.deck.http_address_file_your": {"version": "err.deck.http_address_file_your@be238aa46af4", "text": "{{what}} is an http(s) address (a file from your computer or the library)"},
   "err.deck.runs_past_characters_say": {"version": "err.deck.runs_past_characters_say@869fc9b0d741", "text": "{{what}} runs past {{max}} characters: say it shorter"},
+  "err.dev_build.site_also_board_simple": {"version": "err.dev_build.site_also_board_simple@0938fb4d1c6c", "text": "site/{{to}} is also in board-simple/shared: keep one copy, there"},
+  "err.dev_desktop_live.no_turn_heard": {"version": "err.dev_desktop_live.no_turn_heard@aaadb3b52930", "text": "no turn heard"},
+  "err.dev_desktop_live.hearing_socket_failed": {"version": "err.dev_desktop_live.hearing_socket_failed@e64c8cf09ea7", "text": "the hearing socket failed"},
+  "err.dev_desktop_live.speaking_timed_out": {"version": "err.dev_desktop_live.speaking_timed_out@5eb8aa958e9e", "text": "speaking timed out"},
+  "err.dev_desktop_live.speaking_socket_failed": {"version": "err.dev_desktop_live.speaking_socket_failed@74ac2dc0b33c", "text": "the speaking socket failed"},
+  "err.dev_desktop_live.persons_own_ai_was": {"version": "err.dev_desktop_live.persons_own_ai_was@8b23b2dab28d", "text": "the person's own AI was asked"},
+  "err.dev_migrate.library_another_clients": {"version": "err.dev_migrate.library_another_clients@2bba8e13aef8", "text": "the library {{lib_name}} is another client's"},
+  "err.dev_migrate.error": {"version": "err.dev_migrate.error@fd2a83751a28", "text": "{{method}} {{path}}: {{status}} {{text}}"},
+  "err.dev_parts.gltf_transform": {"version": "err.dev_parts.gltf_transform@9b4a3fdb9b3e", "text": "gltf-transform {{args}} {{id}}/{{part}}: {{stderr}}"},
+  "err.dev_tutorial_music.raea_gen_wrote_no": {"version": "err.dev_tutorial_music.raea_gen_wrote_no@b5bdd844ba92", "text": "{{id}}: raea gen wrote no audio into {{dir}}"},
+  "err.dev_tutorial_music.no_prompt_prompts": {"version": "err.dev_tutorial_music.no_prompt_prompts@4042067c2fa2", "text": "{{id}}: no prompt in PROMPTS"},
+  "err.dev_tutorial_voice.no_backing_track_make": {"version": "err.dev_tutorial_voice.no_backing_track_make@82ad1992cdc2", "text": "{{id}}: no backing track at {{bed}}: make one with scripts/tutorial-music.ts {{id}} (or RAEA_TUTORIAL_BEDS=<folder>; RAEA_TUTORIAL_NO_BED=1 for the voice alone)"},
   "err.directory.couldnt_read_exit": {"version": "err.directory.couldnt_read_exit@75be62933917", "text": "{{name}} couldn't be read (exit {{exit}})"},
   "err.directory.has_no_shell_read": {"version": "err.directory.has_no_shell_read@6eb97eece0cd", "text": "{{name}} has no shell to read"},
   "err.files.raea_cloud_needs_cloud": {"version": "err.files.raea_cloud_needs_cloud@f2609ba172a3", "text": "raea-cloud needs CLOUD_FILE_SECRET to sign file links"},
@@ -2838,6 +3156,298 @@ export const PROMPTS: { readonly [K in Key]: { readonly version: string; readonl
   "err.raea_account.code_expired_before_was": {"version": "err.raea_account.code_expired_before_was@4f5e4f4c0b71", "text": "The code expired before it was entered. Start again for a new one."},
   "err.raea_account.start_post_v1_raea": {"version": "err.raea_account.start_post_v1_raea@ac05ed21ca92", "text": "start with POST /v1/raea-account/code"},
   "err.raea_account.raea_cloud_keep_sign": {"version": "err.raea_account.raea_cloud_keep_sign@a3d26ad8ef63", "text": "raea cloud can't keep a sign-in here (no CLOUD_SEAL_KEY)"},
+  "err.raea_api_account.teams_owner_removed": {"version": "err.raea_api_account.teams_owner_removed@84526e4b7f73", "text": "the team's owner can't be removed"},
+  "err.raea_api_account.only_teams_admin_removes": {"version": "err.raea_api_account.only_teams_admin_removes@39756a5bf531", "text": "only a team's admin removes people"},
+  "err.raea_api_account.invite_was_taken_back": {"version": "err.raea_api_account.invite_was_taken_back@b9d847dc9c5b", "text": "that invite was taken back, or it was answered already"},
+  "err.raea_api_account.only_teams_admin_takes": {"version": "err.raea_api_account.only_teams_admin_takes@a41e07d841e1", "text": "only a team's admin takes invites back"},
+  "err.raea_api_account.team_already": {"version": "err.raea_api_account.team_already@6eebeab21c28", "text": "{{who}} is in this team already"},
+  "err.raea_api_account.hasnt_signed_raea_yet": {"version": "err.raea_api_account.hasnt_signed_raea_yet@4605f96e239c", "text": "{{who}} hasn't signed in to raea yet. Invite them by email, or {{ask}}."},
+  "err.raea_api_account.github_username_email_invite": {"version": "err.raea_api_account.github_username_email_invite@3bc20621759d", "text": "a GitHub username or an email to invite"},
+  "err.raea_api_account.only_teams_admin_invites": {"version": "err.raea_api_account.only_teams_admin_invites@7c43684a7ba0", "text": "only a team's admin invites people"},
+  "err.raea_api_account.youre_team": {"version": "err.raea_api_account.youre_team@2e39a038daec", "text": "you're not in that team"},
+  "err.raea_api_account.thats_session_youre_using": {"version": "err.raea_api_account.thats_session_youre_using@b1bb77377e32", "text": "that's the session you're using; sign out instead"},
+  "err.raea_api_account.computer_needs_name": {"version": "err.raea_api_account.computer_needs_name@aa3590f0f00f", "text": "a computer needs a name"},
+  "err.raea_api_account.no_computer_yours_id": {"version": "err.raea_api_account.no_computer_yours_id@f77e4981e6ed", "text": "no computer of yours by that id"},
+  "err.raea_api_account.no_older_sign_yours": {"version": "err.raea_api_account.no_older_sign_yours@46f2b4220fa4", "text": "no older sign-in of yours by those ids"},
+  "err.raea_api_account.nothing_merged_into_computer": {"version": "err.raea_api_account.nothing_merged_into_computer@622e0a81d745", "text": "nothing merged into this computer by those ids"},
+  "err.raea_api_account.computer_merged_into_itself": {"version": "err.raea_api_account.computer_merged_into_itself@b55573be6a66", "text": "this computer can't be merged into itself"},
+  "err.raea_api_account.ids_computers_merge_into": {"version": "err.raea_api_account.ids_computers_merge_into@cd97d8703c3c", "text": "ids: the computers to merge into this one"},
+  "err.raea_api_account.machine_computers_id_sha": {"version": "err.raea_api_account.machine_computers_id_sha@bb59777555e2", "text": "machine is the computer's id, a SHA-256 in hex"},
+  "err.raea_api_account.ask_sign_in_first": {"version": "err.raea_api_account.ask_sign_in_first@62c62f941995", "text": "ask them to sign in at raea.io first"},
+  "err.raea_api_agent_keys.agent_key_make_list": {"version": "err.raea_api_agent_keys.agent_key_make_list@c709d6b6d21a", "text": "an agent key can't make, list or revoke keys"},
+  "err.raea_api_agent_keys.keys_once_revoke_one": {"version": "err.raea_api_agent_keys.keys_once_revoke_one@f5a564087b10", "text": "{{max_keys}} keys at once: revoke one first"},
+  "err.raea_api_agent_keys.error": {"version": "err.raea_api_agent_keys.error@ca0416c80d0e", "text": "1 to {{max_days}}"},
+  "err.raea_api_agent_keys.list_your_projects_names": {"version": "err.raea_api_agent_keys.list_your_projects_names@13a834cd979f", "text": "a list of your projects' names, or none for all of them"},
+  "err.raea_api_agent_keys.list_your_libraries_ids": {"version": "err.raea_api_agent_keys.list_your_libraries_ids@beb1c479a5f7", "text": "a list of your libraries' ids, or none for all of them"},
+  "err.raea_api_agent_keys.any": {"version": "err.raea_api_agent_keys.any@355b4743ac83", "text": "any of {{scopes}}"},
+  "err.raea_api_agent_keys.name_so_you_know": {"version": "err.raea_api_agent_keys.name_so_you_know@170f82967c42", "text": "a name, so you know which agent it is"},
+  "err.raea_api_agent_keys.needs_key_has": {"version": "err.raea_api_agent_keys.needs_key_has@748abe78f7ad", "text": "this needs {{scope}}; the key has {{d}}"},
+  "err.raea_api_agent_keys.key_limited_some_libraries": {"version": "err.raea_api_agent_keys.key_limited_some_libraries@f5cd4b692b3e", "text": "this key is limited to some libraries; this needs a key for all of them"},
+  "err.raea_api_agent_keys.agent_key_reaches_cloud": {"version": "err.raea_api_agent_keys.agent_key_reaches_cloud@2e5185a1d411", "text": "an agent key reaches cloud storage and its search, with share review links and collaborators, and with repos its projects' Git and media, and with ask the check model; nothing else"},
+  "err.raea_api_auth.githubs_sign_expired_sign": {"version": "err.raea_api_auth.githubs_sign_expired_sign@1cf5c5e5ba1c", "text": "GitHub's sign-in expired; sign in again"},
+  "err.raea_api_auth.sign_was_cancelled_github": {"version": "err.raea_api_auth.sign_was_cancelled_github@5a15c698dd8b", "text": "sign-in was cancelled on GitHub"},
+  "err.raea_api_auth.code_expired_ask_new": {"version": "err.raea_api_auth.code_expired_ask_new@2688636dab10", "text": "the code expired; ask for a new one"},
+  "err.raea_api_auth.raea_open_new_accounts": {"version": "err.raea_api_auth.raea_open_new_accounts@b9e36fe859d8", "text": "raea isn't open for new accounts yet."},
+  "err.raea_api_auth.github_2": {"version": "err.raea_api_auth.github_2@991d08b5b9fb", "text": "github {{path}}: {{status}}"},
+  "err.raea_api_auth.github": {"version": "err.raea_api_auth.github@e863bf1cb580", "text": "github: {{status}}"},
+  "err.raea_api_auth.no_github_client_id": {"version": "err.raea_api_auth.no_github_client_id@4a20745212b3", "text": "no GITHUB_CLIENT_ID on the Worker"},
+  "err.raea_api_blobs.these_bytes_arent_file": {"version": "err.raea_api_blobs.these_bytes_arent_file@136385301a12", "text": "these bytes aren't the file this upload was asked for (their SHA-256 differs)"},
+  "err.raea_api_blobs.part_upload_most_bytes": {"version": "err.raea_api_blobs.part_upload_most_bytes@a2a70c3a3fb8", "text": "a part of this upload is at most {{get}} bytes"},
+  "err.raea_api_blobs.upload_was_asked_bytes": {"version": "err.raea_api_blobs.upload_was_asked_bytes@9db1bb2ec91d", "text": "this upload was asked for as {{get}} bytes, not {{length}}"},
+  "err.raea_api_blobs.request_carry_bytes_use": {"version": "err.raea_api_blobs.request_carry_bytes_use@f199d6caa6ee", "text": "a request can carry {{body_max}} bytes; use parts"},
+  "err.raea_api_blobs.send_content_length": {"version": "err.raea_api_blobs.send_content_length@64eedfb33964", "text": "send Content-Length"},
+  "err.raea_api_blobs.url_another_method": {"version": "err.raea_api_blobs.url_another_method@3465b5aee9bc", "text": "this URL is for another method"},
+  "err.raea_api_blobs.no_uploadid_r2": {"version": "err.raea_api_blobs.no_uploadid_r2@f0ec76b41d27", "text": "no UploadId from R2"},
+  "err.raea_api_blobs.r2": {"version": "err.raea_api_blobs.r2@9c3257b3cb84", "text": "r2 {{method}} {{status}}: {{text}}"},
+  "err.raea_api_blobs.worker_has_neither_r2": {"version": "err.raea_api_blobs.worker_has_neither_r2@c612d2dd8cdb", "text": "the Worker has neither an R2 token nor the SYNC binding and BLOB_URL_KEY"},
+  "err.raea_api_bugs.status_new_seen_fixed": {"version": "err.raea_api_bugs.status_new_seen_fixed@7149a772f25c", "text": "status: new, seen or fixed"},
+  "err.raea_api_bugs.thats_lot_reports_today": {"version": "err.raea_api_bugs.thats_lot_reports_today@b7716a352f4f", "text": "That's a lot of reports today. Email hello@raea.io and we'll pick it up."},
+  "err.raea_api_bugs.say_what_went_wrong": {"version": "err.raea_api_bugs.say_what_went_wrong@fe15be86b51f", "text": "Say what went wrong."},
+  "err.raea_api_bugs.raea_has_had_all": {"version": "err.raea_api_bugs.raea_has_had_all@5357a68d1bc3", "text": "raea has had all the agent reports it takes today; please try tomorrow, or github.com/shinyobjectz/raea/issues."},
+  "err.raea_api_bugs.machine_has_sent_reports": {"version": "err.raea_api_bugs.machine_has_sent_reports@222d18d7c935", "text": "This machine has sent 5 reports today; the rest can wait for tomorrow, or go to github.com/shinyobjectz/raea/issues."},
+  "err.raea_api_bugs.report_needs_title_whats": {"version": "err.raea_api_bugs.report_needs_title_whats@f80e5a97380a", "text": "A report needs a title (what's wrong, in a line) and text ({{text}})."},
+  "err.raea_api_bugs.post_report_title_text": {"version": "err.raea_api_bugs.post_report_title_text@2fd695125c92", "text": "POST a report: {title, text, raea, os, agent, command, error}"},
+  "err.raea_api_checks.up_images_scope": {"version": "err.raea_api_checks.up_images_scope@f7d9953a7e27", "text": "up to 4 images a scope"},
+  "err.raea_api_checks.clip_most_mb": {"version": "err.raea_api_checks.clip_most_mb@755512140b50", "text": "a clip is at most {{media_max_mb}} MB"},
+  "err.raea_api_checks.media_base64": {"version": "err.raea_api_checks.media_base64@d020e77be0ff", "text": "media is base64"},
+  "err.raea_api_checks.checks_are_paused_until": {"version": "err.raea_api_checks.checks_are_paused_until@46140cbcdc06", "text": "checks are paused until 00:00 UTC"},
+  "err.raea_api_checks.packs": {"version": "err.raea_api_checks.packs@62c2dc33e109", "text": "packs: {{packs}}"},
+  "err.raea_api_clef.images_videos_sounds_look": {"version": "err.raea_api_clef.images_videos_sounds_look@15d1dc15c2bb", "text": "images, videos or sounds to look at or listen to"},
+  "err.raea_api_clef.error": {"version": "err.raea_api_clef.error@25fda5808e64", "text": "1 to {{most}} {{what}}"},
+  "err.raea_api_clef.criteria": {"version": "err.raea_api_clef.criteria@48b3ed5a5a31", "text": "{{id}}: 2 to 16 criteria"},
+  "err.raea_api_clef.scores_criteria_are_levels": {"version": "err.raea_api_clef.scores_criteria_are_levels@e17f0ce56b57", "text": "{{id}}: a score's criteria are 2 to 10 levels, a list of words"},
+  "err.raea_api_clef.yes_no_questions_criteria": {"version": "err.raea_api_clef.yes_no_questions_criteria@77810a861861", "text": "{{id}}: a yes or no question's criteria say what true and false mean"},
+  "err.raea_api_clef.instructions_say_what_answer": {"version": "err.raea_api_clef.instructions_say_what_answer@28818c34b551", "text": "{{id}}: instructions say what to answer"},
+  "err.raea_api_clef.type_noul_choice_score": {"version": "err.raea_api_clef.type_noul_choice_score@f8bd0155858c", "text": "{{id}}: type is noul, choice or score"},
+  "err.raea_api_clef.questions_id_letters_digits": {"version": "err.raea_api_clef.questions_id_letters_digits@9a45582b6e51", "text": "a question's id is letters, digits, _ . or -: {{id}}"},
+  "err.raea_api_clef.questions": {"version": "err.raea_api_clef.questions@c4ed86e052b8", "text": "1 to 64 questions"},
+  "err.raea_api_clef.state_questions_images_videos": {"version": "err.raea_api_clef.state_questions_images_videos@718ec0ccfb3b", "text": "{state?, questions, images? | videos? | audio?}"},
+  "err.raea_api_clef.raea_api_cut_videos": {"version": "err.raea_api_clef.raea_api_cut_videos@cb72571f5d3f", "text": "this raea-api doesn't cut videos (no Media Transformations binding): send the clips instead"},
+  "err.raea_api_clef.cutter_answered": {"version": "err.raea_api_clef.cutter_answered@321aecd5d960", "text": "the cutter answered {{status}}"},
+  "err.raea_api_clef.windows_clip_over_mb": {"version": "err.raea_api_clef.windows_clip_over_mb@b8b28fce7661", "text": "the window's clip is over {{media_max_mb}} MB: send its clips instead"},
+  "err.raea_api_clef.window_came_back_empty": {"version": "err.raea_api_clef.window_came_back_empty@295ffe9dc931", "text": "the window came back empty"},
+  "err.raea_api_clef.video_here_post_v1": {"version": "err.raea_api_clef.video_here_post_v1@d67d2a4f04c0", "text": "that video isn't here: POST /v1/clef/media first"},
+  "err.raea_api_clef.video_asked_about_reference": {"version": "err.raea_api_clef.video_asked_about_reference@84f4356a575d", "text": "a video asked about by reference is at most {{cut_input_max}} bytes: send its clips instead"},
+  "err.raea_api_clef.sha256_size_videos_sha": {"version": "err.raea_api_clef.sha256_size_videos_sha@9d36500d52a2", "text": "{sha256, size}: the video's SHA-256 (lowercase hex) and its bytes"},
+  "err.raea_api_clef.sound_true_false": {"version": "err.raea_api_clef.sound_true_false@c2c04850955a", "text": "sound is true or false"},
+  "err.raea_api_clef.window_more_than_most": {"version": "err.raea_api_clef.window_more_than_most@146297671aa3", "text": "a window is more than 0 and at most {{window_max_s}} s"},
+  "err.raea_api_clef.seconds_more": {"version": "err.raea_api_clef.seconds_more@d9652769b1db", "text": "{{what}} is seconds, 0 or more"},
+  "err.raea_api_clef.source_sha256_sound_videos": {"version": "err.raea_api_clef.source_sha256_sound_videos@41a339677fd8", "text": "source is {sha256, from?, to?, sound?}: a video's SHA-256 (lowercase hex) and seconds"},
+  "err.raea_api_clef.source_images_videos_sounds": {"version": "err.raea_api_clef.source_images_videos_sounds@7f4b341f7f00", "text": "a source, or images, videos and sounds: not both"},
+  "err.raea_api_cloud.raea_cloud_nodes_are": {"version": "err.raea_api_cloud.raea_cloud_nodes_are@0b25c71ab67f", "text": "raea cloud nodes are retired: agents run on your own linked machines"},
+  "err.raea_api_collaborators.agent_key_leave_projects": {"version": "err.raea_api_collaborators.agent_key_leave_projects@61423a72cab2", "text": "an agent key doesn't leave projects for the person"},
+  "err.raea_api_collaborators.agent_key_list_projects": {"version": "err.raea_api_collaborators.agent_key_list_projects@6acfb6b80cdf", "text": "an agent key doesn't list the projects shared with the person"},
+  "err.raea_api_collaborators.agent_key_answer_project": {"version": "err.raea_api_collaborators.agent_key_answer_project@ef536c427f9c", "text": "an agent key doesn't answer project invites"},
+  "err.raea_api_collaborators.thats_you_you_own": {"version": "err.raea_api_collaborators.thats_you_you_own@428f6e33c0c1", "text": "that's you: you own this project"},
+  "err.raea_api_connect.apple.id_tokens_nonce_match": {"version": "err.raea_api_connect.apple.id_tokens_nonce_match@01b10d7f542d", "text": "the ID token's nonce doesn't match this sign-in"},
+  "err.raea_api_connect.apple.id_tokens_issuer": {"version": "err.raea_api_connect.apple.id_tokens_issuer@7f346321cab6", "text": "the ID token's issuer is {{iss}}"},
+  "err.raea_api_connect.apple.id_token_raea": {"version": "err.raea_api_connect.apple.id_token_raea@a190f9dd1fa7", "text": "the ID token isn't for raea"},
+  "err.raea_api_connect.apple.no_apple_services_id": {"version": "err.raea_api_connect.apple.no_apple_services_id@e9223a9ab0bf", "text": "no APPLE_SERVICES_ID, APPLE_TEAM_ID, APPLE_KEY_ID or APPLE_PRIVATE_KEY on the Worker"},
+  "err.raea_api_connect.atproto.authorization_server_says": {"version": "err.raea_api_connect.atproto.authorization_server_says@0a98817d9758", "text": "the authorization server says it's {{issuer}}, not {{as}}"},
+  "err.raea_api_connect.atproto.pds_names_no_authorization": {"version": "err.raea_api_connect.atproto.pds_names_no_authorization@ff8764586be1", "text": "the PDS names no authorization server"},
+  "err.raea_api_connect.atproto.has_no_pds": {"version": "err.raea_api_connect.atproto.has_no_pds@4292bfa498fe", "text": "{{did}} has no PDS"},
+  "err.raea_api_connect.atproto.bluesky_handle_like_name": {"version": "err.raea_api_connect.atproto.bluesky_handle_like_name@4448f00c2920", "text": "a Bluesky handle, like name.bsky.social"},
+  "err.raea_api_connect.atproto.no_bsky_client_key": {"version": "err.raea_api_connect.atproto.no_bsky_client_key@d106c69755fd", "text": "no BSKY_CLIENT_KEY on the Worker"},
+  "err.raea_api_connect.bluesky.token": {"version": "err.raea_api_connect.bluesky.token@028e1a6f8022", "text": "the token is for {{sub}}, not {{did}}"},
+  "err.raea_api_connect.bluesky.answer_came": {"version": "err.raea_api_connect.bluesky.answer_came@52e2fa243021", "text": "the answer came from {{get}}, not {{issuer}}"},
+  "err.raea_api_connect.bluesky.your_bluesky_handle_like": {"version": "err.raea_api_connect.bluesky.your_bluesky_handle_like@6adc05000c59", "text": "your Bluesky handle, like name.bsky.social"},
+  "err.raea_api_connect.crypt.token_key_must_bytes": {"version": "err.raea_api_connect.crypt.token_key_must_bytes@db13afb52d33", "text": "TOKEN_KEY must be 32 bytes, base64"},
+  "err.raea_api_connect.crypt.no_token_key_worker": {"version": "err.raea_api_connect.crypt.no_token_key_worker@d6af61245694", "text": "no TOKEN_KEY on the Worker"},
+  "err.raea_api_connect.google.google_sent_no_id": {"version": "err.raea_api_connect.google.google_sent_no_id@d0365619caac", "text": "Google sent no ID token for Drive"},
+  "err.raea_api_connect.google.google_account_has_no": {"version": "err.raea_api_connect.google.google_account_has_no@e46edd4e4fd4", "text": "that Google account has no YouTube channel; make one on YouTube, then connect again"},
+  "err.raea_api_connect.google.youtube_channels": {"version": "err.raea_api_connect.google.youtube_channels@fe5341f2236b", "text": "youtube channels: {{status}}"},
+  "err.raea_api_connect.google.no_google_client_id": {"version": "err.raea_api_connect.google.no_google_client_id@056d8666befe", "text": "no GOOGLE_CLIENT_ID or GOOGLE_CLIENT_SECRET on the Worker"},
+  "err.raea_api_connect.oauth.no_code_came_back": {"version": "err.raea_api_connect.oauth.no_code_came_back@326bbcf1070c", "text": "no code came back"},
+  "err.raea_api_connect.oauth.sign_was_cancelled": {"version": "err.raea_api_connect.oauth.sign_was_cancelled@b2b6ebb12188", "text": "{{title}} sign-in was cancelled ({{get}})"},
+  "err.raea_api_connect.oauth.sign_was_started_another": {"version": "err.raea_api_connect.oauth.sign_was_started_another@42f08ff3424b", "text": "this sign-in was started in another browser; start it again here"},
+  "err.raea_api_connect.oauth.login_has_nothing_raea": {"version": "err.raea_api_connect.oauth.login_has_nothing_raea@ebb1eec56992", "text": "that {{title}} login has nothing raea can publish to"},
+  "err.raea_api_connect.oauth.accounts_email_verified": {"version": "err.raea_api_connect.oauth.accounts_email_verified@0e877f8a8093", "text": "that {{title}} account's email isn't verified"},
+  "err.raea_api_connect.oauth.sent_no_id_token": {"version": "err.raea_api_connect.oauth.sent_no_id_token@fa880b88c8a4", "text": "{{title}} sent no ID token"},
+  "err.raea_api_connect.oauth.connection_needs_reconnecting": {"version": "err.raea_api_connect.oauth.connection_needs_reconnecting@b9d3856c0302", "text": "this {{title}} connection needs reconnecting: {{broken}}"},
+  "err.raea_api_connect.oauth.sign_didnt_start_here": {"version": "err.raea_api_connect.oauth.sign_didnt_start_here@3c1b08f87094", "text": "this sign-in didn't start here, or took too long; try again"},
+  "err.raea_api_connect.pick.drive_connection_was_removed": {"version": "err.raea_api_connect.pick.drive_connection_was_removed@f240fa6b50f8", "text": "that Drive connection was removed"},
+  "err.raea_api_connect.pick.pick_was_opened_another_2": {"version": "err.raea_api_connect.pick.pick_was_opened_another_2@076458c287ff", "text": "this pick was opened in another browser; start it again from raea"},
+  "err.raea_api_connect.pick.pick_was_opened_another": {"version": "err.raea_api_connect.pick.pick_was_opened_another@de0e1fe256eb", "text": "this pick was opened in another browser"},
+  "err.raea_api_connect.pick.drives_picker_set_up": {"version": "err.raea_api_connect.pick.drives_picker_set_up@f3be28d306b1", "text": "Drive's picker isn't set up on this server"},
+  "err.raea_api_connect.pick.pick_open_any_more": {"version": "err.raea_api_connect.pick.pick_open_any_more@2f788be519a9", "text": "this pick isn't open any more; start it again from raea"},
+  "err.raea_api_connect.providers.raea_connect_connects": {"version": "err.raea_api_connect.providers.raea_connect_connects@b1c795c66f68", "text": "raea doesn't connect to {{id}}; it connects to {{providers}}"},
+  "err.raea_api_connect.providers.error": {"version": "err.raea_api_connect.providers.error@cb228dfc4a61", "text": "{{what}}: {{status}} {{text}}"},
+  "err.raea_api_connect.providers.no_client_id_client": {"version": "err.raea_api_connect.providers.no_client_id_client@3fa5dd05cba3", "text": "no {{name}}_CLIENT_ID or {{name}}_CLIENT_SECRET on the Worker"},
+  "err.raea_api_connect.providers.unavailable": {"version": "err.raea_api_connect.providers.unavailable@a5cbadc34dbf", "text": "{{title}}_unavailable"},
+  "err.raea_api_connect.routes.has_nothing_read_before": {"version": "err.raea_api_connect.routes.has_nothing_read_before@cbb32b4d9707", "text": "{{title}} has nothing to read before posting"},
+  "err.raea_api_connect.routes.posts_dont_go_channel": {"version": "err.raea_api_connect.routes.posts_dont_go_channel@c3a182338aa8", "text": "{{title}} posts don't go to a channel"},
+  "err.raea_api_connect.routes.raea_keeps_connections_tokens": {"version": "err.raea_api_connect.routes.raea_keeps_connections_tokens@c2be10f8ea15", "text": "raea keeps this connection's tokens to itself"},
+  "err.raea_api_connect.routes.way_sign_connection": {"version": "err.raea_api_connect.routes.way_sign_connection@e2a27c1364fe", "text": "{{title}} is a way to sign in, not a connection"},
+  "err.raea_api_connect.routes.drive": {"version": "err.raea_api_connect.routes.drive@1edc959ed1b1", "text": "drive: {{status}}"},
+  "err.raea_api_connect.routes.drive_has_no_such": {"version": "err.raea_api_connect.routes.drive_has_no_such@c43b2546b290", "text": "Drive has no such file that raea may read: pick it in the Drive picker first"},
+  "err.raea_api_connect.routes.youtube_upload": {"version": "err.raea_api_connect.routes.youtube_upload@3b7b6a67e52f", "text": "youtube upload: {{status}} {{text}}"},
+  "err.raea_api_connect.routes.private_unlisted_public": {"version": "err.raea_api_connect.routes.private_unlisted_public@514d3247a723", "text": "private, unlisted or public"},
+  "err.raea_api_connect.routes.videos_size_bytes": {"version": "err.raea_api_connect.routes.videos_size_bytes@1231492c7506", "text": "the video's size in bytes"},
+  "err.raea_api_connect.routes.connection": {"version": "err.raea_api_connect.routes.connection@fda1e7d77fe1", "text": "that connection is {{provider}}, not {{kind}}"},
+  "err.raea_api_desktop.sign_was_used_sign": {"version": "err.raea_api_desktop.sign_was_used_sign@93cc4cd5a329", "text": "this sign-in was used; sign in again"},
+  "err.raea_api_desktop.sign_was_started_another": {"version": "err.raea_api_desktop.sign_was_started_another@9b3a6b8a4432", "text": "this sign-in was started by another app"},
+  "err.raea_api_desktop.sign_was_used_took": {"version": "err.raea_api_desktop.sign_was_used_took@32dcba62c66d", "text": "this sign-in was used or took too long; sign in again"},
+  "err.raea_api_desktop.code_verifier_are_required": {"version": "err.raea_api_desktop.code_verifier_are_required@1d59d579d9c1", "text": "code and verifier are required"},
+  "err.raea_api_desktop.state_must_url_safe": {"version": "err.raea_api_desktop.state_must_url_safe@61206f1dbbac", "text": "state must be 16 to 128 URL-safe characters"},
+  "err.raea_api_desktop.challenge_must_base64url_sha": {"version": "err.raea_api_desktop.challenge_must_base64url_sha@ab665283c3e9", "text": "challenge must be the base64url SHA-256 of the app's verifier"},
+  "err.raea_api_desktop.redirect_must_computers_own": {"version": "err.raea_api_desktop.redirect_must_computers_own@fd961745f73b", "text": "redirect must be this computer's own address (http://127.0.0.1:PORT/…)"},
+  "err.raea_api_films.theres_no_media": {"version": "err.raea_api_films.theres_no_media@aeeae0d7877d", "text": "there's no media for {{film}}"},
+  "err.raea_api_films.post_get_link": {"version": "err.raea_api_films.post_get_link@252ba807ff22", "text": "POST to get a link"},
+  "err.raea_api_intel.content_intelligence_reach_platform": {"version": "err.raea_api_intel.content_intelligence_reach_platform@783047bd2819", "text": "content intelligence can't reach the platform right now: try again soon"},
+  "err.raea_api_intel.platform_didnt_take_query": {"version": "err.raea_api_intel.platform_didnt_take_query@916b3a4c7d9b", "text": "the platform didn't take that query: check the link or the words"},
+  "err.raea_api_intel.platform_keeps_one_behind": {"version": "err.raea_api_intel.platform_keeps_one_behind@288e43c2b1b7", "text": "the platform keeps that one behind a sign-in or an age check"},
+  "err.raea_api_intel.page_video_there_public": {"version": "err.raea_api_intel.page_video_there_public@8396a7fb7006", "text": "that page or video isn't there, or isn't public"},
+  "err.raea_api_intel.content_intelligence_switched_yet": {"version": "err.raea_api_intel.content_intelligence_switched_yet@f9af277f8ccd", "text": "content intelligence isn't switched on yet"},
+  "err.raea_api_intel.query_most_characters": {"version": "err.raea_api_intel.query_most_characters@83d41e381c2a", "text": "a query is at most 2,000 characters"},
+  "err.raea_api_intel.offered": {"version": "err.raea_api_intel.offered@b2ef401264f7", "text": "{{k}} isn't offered"},
+  "err.raea_api_intel.sources": {"version": "err.raea_api_intel.sources@5a8132495665", "text": "sources: {{sources}}"},
+  "err.raea_api_lfs.devices_account_own_project": {"version": "err.raea_api_lfs.devices_account_own_project@9b8993c85ffa", "text": "this device's account doesn't own that project and isn't one of its collaborators"},
+  "err.raea_api_lfs.locked_another_device_unlock": {"version": "err.raea_api_lfs.locked_another_device_unlock@1921a545392a", "text": "locked by {{login}} on another device; unlock with force"},
+  "err.raea_api_lfs.already_locked": {"version": "err.raea_api_lfs.already_locked@1f2a557b2498", "text": "already locked by {{login}}"},
+  "err.raea_api_lfs.locked_path_most_characters": {"version": "err.raea_api_lfs.locked_path_most_characters@095407135661", "text": "a locked path is at most {{lock_path_max}} characters"},
+  "err.raea_api_lfs.batch_most_objects_git": {"version": "err.raea_api_lfs.batch_most_objects_git@adbef233903d", "text": "a batch is at most {{batch_max}} objects (git-lfs sends 100)"},
+  "err.raea_api_lfs.objects_list_oid_size": {"version": "err.raea_api_lfs.objects_list_oid_size@eebea3b5fd4a", "text": "objects is a list of {oid, size}"},
+  "err.raea_api_lfs.operation_upload_download": {"version": "err.raea_api_lfs.operation_upload_download@68f8799e437f", "text": "operation is upload or download"},
+  "err.raea_api_library.drive.drive_answered_file": {"version": "err.raea_api_library.drive.drive_answered_file@29344dbdfb33", "text": "Drive answered {{status}} for the file"},
+  "err.raea_api_library.drive.drive_sources_google_drive": {"version": "err.raea_api_library.drive.drive_sources_google_drive@7c8b6fb62627", "text": "this drive source's Google Drive connection is gone; connect Drive again"},
+  "err.raea_api_library.fast.indexs_cloud_copy_written": {"version": "err.raea_api_library.fast.indexs_cloud_copy_written@610932b2c918", "text": "the Index's cloud copy is written and searched by the account's own computers"},
+  "err.raea_api_library.fast.most_rows_call": {"version": "err.raea_api_library.fast.most_rows_call@0f08d6413c07", "text": "at most {{max_rows}} rows a call"},
+  "err.raea_api_library.fast.index_holds_rows": {"version": "err.raea_api_library.fast.index_holds_rows@f1e09d2092ba", "text": "this index holds {{fast_model}} rows"},
+  "err.raea_api_library.fast.vector_f16_numbers_base64": {"version": "err.raea_api_library.fast.vector_f16_numbers_base64@fd79decf274f", "text": "a vector is {{dims}} f16 numbers, base64"},
+  "err.raea_api_library.jobs.only_computer_youve_signed": {"version": "err.raea_api_library.jobs.only_computer_youve_signed@0a6c310582a7", "text": "Only a computer you've signed in to raea runs index jobs"},
+  "err.raea_api_library.jobs.jobs_token_own_file": {"version": "err.raea_api_library.jobs.jobs_token_own_file@462ab33bf0f3", "text": "a job's token is for its own file"},
+  "err.raea_api_library.routes.files_index_was_replaced": {"version": "err.raea_api_library.routes.files_index_was_replaced@598374b451ad", "text": "this file's index was replaced within the last day; it can be replaced once a day"},
+  "err.raea_api_library.routes.file_must_library_first": {"version": "err.raea_api_library.routes.file_must_library_first@86d8194d11b8", "text": "the file must be in a library first"},
+  "err.raea_api_library.routes.index": {"version": "err.raea_api_library.routes.index@f055a641e772", "text": "this index is {{model}}"},
+  "err.raea_api_library.routes.files_index_fragment_most": {"version": "err.raea_api_library.routes.files_index_fragment_most@5a5dc4af0e16", "text": "a file's index fragment is at most {{fragment_max}} bytes"},
+  "err.raea_api_library.routes.upload_fragment_storage_first": {"version": "err.raea_api_library.routes.upload_fragment_storage_first@4fd7b019e78d", "text": "upload the fragment to storage first"},
+  "err.raea_api_library.routes.fragment_blobs_sha256": {"version": "err.raea_api_library.routes.fragment_blobs_sha256@dbe88687022e", "text": "the fragment blob's sha256"},
+  "err.raea_api_library.routes.drive_file_ids": {"version": "err.raea_api_library.routes.drive_file_ids@9d00292b01ee", "text": "1 to 500 Drive file ids"},
+  "err.raea_api_library.routes.source_google_drive": {"version": "err.raea_api_library.routes.source_google_drive@eb88e5dd2722", "text": "this source isn't a Google Drive"},
+  "err.raea_api_library.routes.taken": {"version": "err.raea_api_library.routes.taken@fa97bdb64ad0", "text": "{{to}} is taken"},
+  "err.raea_api_library.routes.path_most_characters": {"version": "err.raea_api_library.routes.path_most_characters@db553e0318da", "text": "a path is at most {{path_max}} characters"},
+  "err.raea_api_library.routes.each_rename_needs": {"version": "err.raea_api_library.routes.each_rename_needs@6a724d6044d0", "text": "each rename needs from and to"},
+  "err.raea_api_library.routes.upload_key_first": {"version": "err.raea_api_library.routes.upload_key_first@47d7c359b680", "text": "{{path}}: upload it with this key first"},
+  "err.raea_api_library.routes.each_file_needs_path": {"version": "err.raea_api_library.routes.each_file_needs_path@21d94cf51dda", "text": "each file needs path, sha256, size, mtime and kind (video, image, audio): {{detail}}"},
+  "err.raea_api_library.routes.files_call": {"version": "err.raea_api_library.routes.files_call@adbdea70436a", "text": "2000 files a call"},
+  "err.raea_api_library.routes.folders_drives_files_are": {"version": "err.raea_api_library.routes.folders_drives_files_are@ed58cba770d8", "text": "a folder's or a drive's files are renamed where they are"},
+  "err.raea_api_library.routes.drive_sources_files_come": {"version": "err.raea_api_library.routes.drive_sources_files_come@cb7b2b639f63", "text": "a drive source's files come from Drive: POST /v1/libraries/sources/:sid/drive"},
+  "err.raea_api_library.routes.agent_key_changes_cloud": {"version": "err.raea_api_library.routes.agent_key_changes_cloud@7af445b057bc", "text": "an agent key changes cloud sources' files only"},
+  "err.raea_api_library.routes.google_drive_connection_yours": {"version": "err.raea_api_library.routes.google_drive_connection_yours@e45563f2381e", "text": "a Google Drive connection of yours"},
+  "err.raea_api_library.routes.volumes_uuid": {"version": "err.raea_api_library.routes.volumes_uuid@908bca86bee9", "text": "the volume's UUID"},
+  "err.raea_api_library.routes.absolute_path": {"version": "err.raea_api_library.routes.absolute_path@9cf070dec5e9", "text": "an absolute path"},
+  "err.raea_api_library.routes.agent_key_adds_cloud": {"version": "err.raea_api_library.routes.agent_key_adds_cloud@ba2170bebf54", "text": "an agent key adds cloud sources only"},
+  "err.raea_api_library.routes.folder_volume_cloud_drive": {"version": "err.raea_api_library.routes.folder_volume_cloud_drive@f380e3dfe613", "text": "folder, volume, cloud or drive"},
+  "err.raea_api_library.search.vector_words": {"version": "err.raea_api_library.search.vector_words@e23d2a6511b0", "text": "vector or words"},
+  "err.raea_api_limits.too_many_requests_address": {"version": "err.raea_api_limits.too_many_requests_address@5fbaa6d32d80", "text": "Too many requests from this address. Try again in a minute."},
+  "err.raea_api_link.code_was_already_answered": {"version": "err.raea_api_link.code_was_already_answered@5be7140a9e98", "text": "This code was already answered."},
+  "err.raea_api_link.code_has_expired_was": {"version": "err.raea_api_link.code_has_expired_was@498fadc6c72a", "text": "That code has expired or was already used. Get a new one in the raea app."},
+  "err.raea_api_link.code_was_used_ask": {"version": "err.raea_api_link.code_was_used_ask@313ea870035f", "text": "this code was used; ask for a new one"},
+  "err.raea_api_link.linking_was_turned_down": {"version": "err.raea_api_link.linking_was_turned_down@8fd78556303a", "text": "linking was turned down on the web page"},
+  "err.raea_api_link.code_was_used_exist": {"version": "err.raea_api_link.code_was_used_exist@1531762438f2", "text": "this code was used or doesn't exist; ask for a new one"},
+  "err.raea_api_link.no_free_link_code": {"version": "err.raea_api_link.no_free_link_code@c96174ac4f4d", "text": "no free link code; try again"},
+  "err.raea_api_mail.invites.invite_was_sent_last": {"version": "err.raea_api_mail.invites.invite_was_sent_last@a1e42856a376", "text": "That invite was sent in the last day. Send it again tomorrow."},
+  "err.raea_api_mail.invites.invite_was_answered_taken": {"version": "err.raea_api_mail.invites.invite_was_answered_taken@bdd455e162b8", "text": "that invite was answered, taken back or has expired"},
+  "err.raea_api_mail.invites.only_teams_admin_changes": {"version": "err.raea_api_mail.invites.only_teams_admin_changes@8461a98480f1", "text": "only a team's admin changes its invites"},
+  "err.raea_api_mail.invites.invite_was_taken_back": {"version": "err.raea_api_mail.invites.invite_was_taken_back@f8b6958a79bb", "text": "This invite was taken back, answered already, or has expired."},
+  "err.raea_api_mail.invites.person_accepts_invite_agent": {"version": "err.raea_api_mail.invites.person_accepts_invite_agent@d7a2bef4f5bd", "text": "a person accepts an invite, not an agent key"},
+  "err.raea_api_mail.invites.sign_accept_invite": {"version": "err.raea_api_mail.invites.sign_accept_invite@0886676f24f6", "text": "Sign in to accept the invite."},
+  "err.raea_api_mail.invites.look_like_email_address": {"version": "err.raea_api_mail.invites.look_like_email_address@e8e328afcb35", "text": "That doesn't look like an email address."},
+  "err.raea_api_mail.list.raea_send_mail_your": {"version": "err.raea_api_mail.list.raea_send_mail_your@828b29a172f8", "text": "raea can't send mail to your account's address. Add one you can read first."},
+  "err.raea_api_mail.list.agent_key_change_persons": {"version": "err.raea_api_mail.list.agent_key_change_persons@2be35e45df41", "text": "an agent key doesn't change the person's email"},
+  "err.raea_api_mail.list.tick_box_say_you": {"version": "err.raea_api_mail.list.tick_box_say_you@bc25cc3fe1c3", "text": "Tick the box to say you want raea news."},
+  "err.raea_api_mail.list.only_raeas_own_pages": {"version": "err.raea_api_mail.list.only_raeas_own_pages@057bcba240df", "text": "only raea's own pages sign up for raea news"},
+  "err.raea_api_mail.review_send.we_couldnt_send_email": {"version": "err.raea_api_mail.review_send.we_couldnt_send_email@5c5751d1a388", "text": "We couldn't send the email. Try again in a minute."},
+  "err.raea_api_mail.review_send.note_added_once_your": {"version": "err.raea_api_mail.review_send.note_added_once_your@5f60c70ca5a6", "text": "A note can be added once your account is a week old. Send the link without one."},
+  "err.raea_api_mail.review_send.send_up_addresses_time": {"version": "err.raea_api_mail.review_send.send_up_addresses_time@1d4516232d6f", "text": "Send to up to {{a_send}} addresses at a time."},
+  "err.raea_api_mail.review_send.look_like_email_address": {"version": "err.raea_api_mail.review_send.look_like_email_address@51ff77a7102b", "text": "{{bad}} doesn't look like an email address"},
+  "err.raea_api_mail.review_send.addresses_send_link": {"version": "err.raea_api_mail.review_send.addresses_send_link@0ba08c67279c", "text": "to: the addresses to send the link to"},
+  "err.raea_api_mail.review_send.link_was_stopped_has": {"version": "err.raea_api_mail.review_send.link_was_stopped_has@b624a22c7af6", "text": "this link was stopped or has expired: share it again"},
+  "err.raea_api_mail.routes.no_resend_webhook_secret": {"version": "err.raea_api_mail.routes.no_resend_webhook_secret@473ceca5e562", "text": "no RESEND_WEBHOOK_SECRET on the Worker"},
+  "err.raea_api_mail.send.email_set_up_server_2": {"version": "err.raea_api_mail.send.email_set_up_server_2@66fbc32a3c0c", "text": "email isn't set up on this server"},
+  "err.raea_api_mail.send.email_set_up_server": {"version": "err.raea_api_mail.send.email_set_up_server@1a47b79bbb43", "text": "email isn't set up on this server (no TOKEN_KEY)"},
+  "err.raea_api_mail.signin.code_right_left": {"version": "err.raea_api_mail.signin.code_right_left@282144b0cbd7", "text": "That code isn't right. {{left}} {{tries}} left."},
+  "err.raea_api_mail.signin.too_many_wrong_codes": {"version": "err.raea_api_mail.signin.too_many_wrong_codes@f3e7c10bf386", "text": "Too many wrong codes. Ask for a new one."},
+  "err.raea_api_mail.signin.code_six_digits": {"version": "err.raea_api_mail.signin.code_six_digits@0204cbd0b608", "text": "The code is six digits."},
+  "err.raea_api_mail.signin.only_raeas_own_pages": {"version": "err.raea_api_mail.signin.only_raeas_own_pages@bbb5b9476aab", "text": "only raea's own pages sign in by email"},
+  "err.raea_api_mail.signin.code_has_expired_was": {"version": "err.raea_api_mail.signin.code_has_expired_was@53d50311b2de", "text": "That code has expired or was already used. Ask for a new one."},
+  "err.raea_api_nodes.only_host_get_media": {"version": "err.raea_api_nodes.only_host_get_media@5b8d3872dc2f", "text": "only /host/* and GET /media/* reach a node"},
+  "err.raea_api_nodes.upload_file_storage_first": {"version": "err.raea_api_nodes.upload_file_storage_first@b4e07869337c", "text": "upload the file to storage first"},
+  "err.raea_api_nodes.media_path_sha256": {"version": "err.raea_api_nodes.media_path_sha256@d5bbe9abf1ba", "text": "a media path and a sha256"},
+  "err.raea_api_nodes.only_nodes_own_device": {"version": "err.raea_api_nodes.only_nodes_own_device@39ef5152bbda", "text": "only the node's own device says what its media is"},
+  "err.raea_api_nodes.link_websocket": {"version": "err.raea_api_nodes.link_websocket@3c6cc0b4209b", "text": "the link is a WebSocket"},
+  "err.raea_api_nodes.only_device_registered_node": {"version": "err.raea_api_nodes.only_device_registered_node@43e4a4b5c0c1", "text": "only the device that registered a node holds its link"},
+  "err.raea_api_nodes.name_kind_desktop_server": {"version": "err.raea_api_nodes.name_kind_desktop_server@ad4c37ed90ee", "text": "a name and a kind (desktop or server)"},
+  "err.raea_api_nodes.kept_copy_missing_storage": {"version": "err.raea_api_nodes.kept_copy_missing_storage@4e60b3be34b6", "text": "the kept copy is missing from storage"},
+  "err.raea_api_nodes.no_such_node_account": {"version": "err.raea_api_nodes.no_such_node_account@6527da864652", "text": "no such node on this account"},
+  "err.raea_api_onboarding.say_what_youll_make": {"version": "err.raea_api_onboarding.say_what_youll_make@c3d48c75f2af", "text": "Say what you'll make and pick your AI to finish."},
+  "err.raea_api_onboarding.answers_are_kept_small": {"version": "err.raea_api_onboarding.answers_are_kept_small@4e37cdfae3db", "text": "answers are kept small"},
+  "err.raea_api_onboarding.install_random_id_hex": {"version": "err.raea_api_onboarding.install_random_id_hex@dd799374c91a", "text": "install: a random id (hex or uuid)"},
+  "err.raea_api_pool.checks_sourcing_run_raea": {"version": "err.raea_api_pool.checks_sourcing_run_raea@41c881096653", "text": "checks and sourcing run by raea come with Pro and Studio: upgrade in Settings -> Plan"},
+  "err.raea_api_publish.linkedin.linkedin_part_no_etag": {"version": "err.raea_api_publish.linkedin.linkedin_part_no_etag@c47c6d02af67", "text": "linkedin part: no ETag"},
+  "err.raea_api_publish.linkedin.linkedin_post_no_x": {"version": "err.raea_api_publish.linkedin.linkedin_post_no_x@539666743210", "text": "linkedin post: no x-restli-id"},
+  "err.raea_api_publish.meta.threads_insights_granted": {"version": "err.raea_api_publish.meta.threads_insights_granted@c088a2ef6f66", "text": "threads insights: not granted"},
+  "err.raea_api_publish.network.stored_video_ended_bytes": {"version": "err.raea_api_publish.network.stored_video_ended_bytes@bbd2f372ae22", "text": "the stored video ended {{short}} bytes short of a part"},
+  "err.raea_api_publish.routes.only_failed_destination_retried": {"version": "err.raea_api_publish.routes.only_failed_destination_retried@b8ec89362308", "text": "only a failed destination can be retried"},
+  "err.raea_api_publish.routes.ids_one_fifty_post": {"version": "err.raea_api_publish.routes.ids_one_fifty_post@aa4f929c241a", "text": "ids: one to fifty post ids"},
+  "err.raea_api_publish.routes.takes_characters": {"version": "err.raea_api_publish.routes.takes_characters@510b088bf3ee", "text": "{{title}} takes {{caption}} characters"},
+  "err.raea_api_publish.routes.pick_time_future": {"version": "err.raea_api_publish.routes.pick_time_future@abf4f5d06b5c", "text": "pick a time in the future"},
+  "err.raea_api_publish.routes.post_has_already_started": {"version": "err.raea_api_publish.routes.post_has_already_started@84bfcf8b6549", "text": "this post has already started going out"},
+  "err.raea_api_publish.routes.post_was_canceled": {"version": "err.raea_api_publish.routes.post_was_canceled@c996603d939d", "text": "this post was canceled"},
+  "err.raea_api_publish.routes.needs": {"version": "err.raea_api_publish.routes.needs@c7c47e648213", "text": "{{title}} needs {{label}}"},
+  "err.raea_api_publish.routes.takes_videos_up_mb": {"version": "err.raea_api_publish.routes.takes_videos_up_mb@a614ed2b0b87", "text": "{{title}} takes videos up to {{mb}} MB"},
+  "err.raea_api_publish.routes.raea_publish_yet": {"version": "err.raea_api_publish.routes.raea_publish_yet@902f941ef638", "text": "raea doesn't publish to {{title}} yet"},
+  "err.raea_api_publish.routes.no_connection": {"version": "err.raea_api_publish.routes.no_connection@52be33c339c8", "text": "no connection {{connection}}"},
+  "err.raea_api_publish.routes.each_target_names_connection": {"version": "err.raea_api_publish.routes.each_target_names_connection@02051c31338c", "text": "each target names a connection"},
+  "err.raea_api_publish.routes.least_one_destination": {"version": "err.raea_api_publish.routes.least_one_destination@608d6cce9116", "text": "at least one destination"},
+  "err.raea_api_publish.routes.video_your_storage_keep": {"version": "err.raea_api_publish.routes.video_your_storage_keep@0e387463b019", "text": "that video isn't in your storage; keep it first"},
+  "err.raea_api_publish.routes.media_videos_sha256_your": {"version": "err.raea_api_publish.routes.media_videos_sha256_your@79fdb472a6f7", "text": "media: the video's sha256 in your storage"},
+  "err.raea_api_publish.youtube.youtube_upload_no_session": {"version": "err.raea_api_publish.youtube.youtube_upload_no_session@72d4e90354a1", "text": "youtube upload: no session URL"},
+  "err.raea_api_relay.node_connected": {"version": "err.raea_api_relay.node_connected@43658de336b2", "text": "the node isn't connected"},
+  "err.raea_api_repos.seconds": {"version": "err.raea_api_repos.seconds@c2ae806d08a5", "text": "60 to {{ttl_max_s}} seconds"},
+  "err.raea_api_repos.read_write": {"version": "err.raea_api_repos.read_write@1ea8606d8ba7", "text": "read or write"},
+  "err.raea_api_repos.projects_name_letters_digits": {"version": "err.raea_api_repos.projects_name_letters_digits@4279af791f0f", "text": "a project's name: letters, digits, . _ and -, up to 100"},
+  "err.raea_api_repos.key_limited": {"version": "err.raea_api_repos.key_limited@189ff33f91a6", "text": "this key is limited to {{d}}"},
+  "err.raea_api_repos.agent_key_reaches_own": {"version": "err.raea_api_repos.agent_key_reaches_own@98783928e8a2", "text": "an agent key reaches its own account's projects only"},
+  "err.raea_api_repos.raeas_git_hosting_set": {"version": "err.raea_api_repos.raeas_git_hosting_set@8a6e8b7661f2", "text": "raea's Git hosting isn't set up on this server"},
+  "err.raea_api_review.link_has_versions": {"version": "err.raea_api_review.link_has_versions@09fb9adbcf44", "text": "this link has versions 1 to {{latest}}"},
+  "err.raea_api_review.owner_hasnt_allowed_downloads": {"version": "err.raea_api_review.owner_hasnt_allowed_downloads@2b5f40642cae", "text": "The owner hasn't allowed downloads on this link."},
+  "err.raea_api_review.owner_removed_file_their": {"version": "err.raea_api_review.owner_removed_file_their@7c1a36b1c746", "text": "The owner removed this file from their storage."},
+  "err.raea_api_review.link_has_password": {"version": "err.raea_api_review.link_has_password@d539f8f86aad", "text": "This link has a password."},
+  "err.raea_api_review.links_password": {"version": "err.raea_api_review.links_password@4805c66268ef", "text": "That isn't this link's password."},
+  "err.raea_api_review.link_exist_was_stopped": {"version": "err.raea_api_review.link_exist_was_stopped@aeeccc31a63b", "text": "This link doesn't exist, or it was stopped or has expired."},
+  "err.raea_api_review.comment_link": {"version": "err.raea_api_review.comment_link@103a62cc8fc4", "text": "that comment isn't on this link"},
+  "err.raea_api_review.files_sha_lowercase_hex": {"version": "err.raea_api_review.files_sha_lowercase_hex@5529f97c8b6a", "text": "the file's SHA-256, 64 lowercase hex"},
+  "err.raea_api_review.link_holds_versions_share": {"version": "err.raea_api_review.link_holds_versions_share@aa76e5a6d9bc", "text": "a link holds {{versions_max}} versions: share the item again as a new link"},
+  "err.raea_api_review.file_your_cloud_storage": {"version": "err.raea_api_review.file_your_cloud_storage@125a9fb5792c", "text": "that file isn't in your cloud storage yet: upload it first (POST /v1/storage/uploads)"},
+  "err.raea_api_review.number": {"version": "err.raea_api_review.number@482adc96f079", "text": "{{what}} is a number from 0{{upto}}"},
+  "err.raea_api_review.link_plays_video_still": {"version": "err.raea_api_review.link_plays_video_still@81d6a0cbe406", "text": "a link plays a video, a still or a sound: one of {{types}}"},
+  "err.raea_api_review.link_lasts_days": {"version": "err.raea_api_review.link_lasts_days@0b954153467c", "text": "a link lasts 1 to {{max_days}} days"},
+  "err.raea_api_review.required": {"version": "err.raea_api_review.required@643eaf5cb4f2", "text": "{{what}} is required"},
+  "err.raea_api_review.review_links_arent_set": {"version": "err.raea_api_review.review_links_arent_set@5855b79be40e", "text": "review links aren't set up on this server (no TOKEN_KEY)"},
+  "err.raea_api_review_sets.link_yours_was_stopped": {"version": "err.raea_api_review_sets.link_yours_was_stopped@178606cf865e", "text": "a link in it isn't yours, or was stopped or has expired"},
+  "err.raea_api_review_sets.link_several_items_holds": {"version": "err.raea_api_review_sets.link_several_items_holds@3d28bc99d507", "text": "a link of several items holds 2 to {{set_max}} of your review links, by id"},
+  "err.raea_api_runners.runners_take_eval_own": {"version": "err.raea_api_runners.runners_take_eval_own@3023da49824f", "text": "runners take eval or own footage only; creators' footage stays on their device"},
+  "err.raea_api_runners.kind": {"version": "err.raea_api_runners.kind@e74ab179ce7c", "text": "kind: {{kinds}}"},
+  "err.raea_api_runners.lease_lapsed_another_runner": {"version": "err.raea_api_runners.lease_lapsed_another_runner@74e8df7c3720", "text": "the lease lapsed or another runner has it"},
+  "err.raea_api_storage.store_manifest_first": {"version": "err.raea_api_storage.store_manifest_first@89d1ec5d0d80", "text": "store the manifest first"},
+  "err.raea_api_storage.files_bytes_whole_numbers": {"version": "err.raea_api_storage.files_bytes_whole_numbers@e7644285ccbd", "text": "files and bytes, whole numbers"},
+  "err.raea_api_storage.computers_backups_are_owners": {"version": "err.raea_api_storage.computers_backups_are_owners@9e1e00acec02", "text": "a computer's backups are its owner's, signed in on a device"},
+  "err.raea_api_storage.ask_upload_first": {"version": "err.raea_api_storage.ask_upload_first@e6c556938a7c", "text": "ask for the upload first"},
+  "err.raea_api_storage.file_over_bytes_needs": {"version": "err.raea_api_storage.file_over_bytes_needs@c0acbc617b68", "text": "a file over {{bytes}} bytes needs parts larger than a request can carry"},
+  "err.raea_api_storage.asked_bytes_uploaded": {"version": "err.raea_api_storage.asked_bytes_uploaded@4b0201c92e37", "text": "asked for {{size}} bytes, uploaded {{size_2}}"},
+  "err.raea_api_storage.r2_has_no_object": {"version": "err.raea_api_storage.r2_has_no_object@8486f16cfd82", "text": "R2 has no object yet"},
+  "err.raea_api_storage.upload_was_asked_over": {"version": "err.raea_api_storage.upload_was_asked_over@94ab3a8f205c", "text": "this upload was asked for over a week ago: ask for it again"},
+  "err.raea_api_trash.only_person_empties_trash": {"version": "err.raea_api_trash.only_person_empties_trash@2943c52f54fc", "text": "only a person empties the trash"},
+  "err.raea_api_trash.still_used_take_out": {"version": "err.raea_api_trash.still_used_take_out@73192934b89c", "text": "still used ({{said}}{{more}}): take it out of there first"},
+  "err.raea_api_usage.iso_time": {"version": "err.raea_api_usage.iso_time@d237a6040378", "text": "as_of: an ISO time"},
+  "err.raea_api_usage.events_name_data": {"version": "err.raea_api_usage.events_name_data@bb8ea30a51a8", "text": "events: [{name, at?, data?}]"},
+  "err.raea_api_voice.model_answered": {"version": "err.raea_api_voice.model_answered@aefd0dcf47d6", "text": "the model answered {{status}}"},
+  "err.raea_api_voice.openrouter_chat_completions_body": {"version": "err.raea_api_voice.openrouter_chat_completions_body@f5448c155d8c", "text": "an OpenRouter chat completion's body"},
+  "err.raea_api_voice.seconds_how_much_more": {"version": "err.raea_api_voice.seconds_how_much_more@de891078dcfd", "text": "{seconds}: how much more of the microphone was heard (or {spoken_chars}: what was spoken)"},
+  "err.raea_api_voice.voice_service_answered": {"version": "err.raea_api_voice.voice_service_answered@46779884ed1b", "text": "the voice service answered {{status}}"},
+  "err.raea_api_voice.no_cartesia_api_key": {"version": "err.raea_api_voice.no_cartesia_api_key@6c7e98a7340a", "text": "no CARTESIA_API_KEY on the Worker"},
+  "err.raea_api_web.return_must_page_raea": {"version": "err.raea_api_web.return_must_page_raea@8b3174f2439c", "text": "return must be a page of the raea web app"},
   "err.references.reference_link_http_https": {"version": "err.references.reference_link_http_https@99de3ef26a9d", "text": "a reference is a link (http or https) or an upload"},
   "err.references.no_reference": {"version": "err.references.no_reference@c83815f29dfa", "text": "no reference {{id}}"},
   "err.references.workspace_all_work_clients": {"version": "err.references.workspace_all_work_clients@585e3f4594ae", "text": "on is \"workspace\" (all work) or a client's id (that client's work)"},
@@ -4365,7 +4975,7 @@ export const PROMPTS: { readonly [K in Key]: { readonly version: string; readonl
 };
 
 /** a hash over every key's version: the registry's words, in one name a run can record */
-export const BUNDLE = "2a8f51b447b8";
+export const BUNDLE = "3ff4b7a6a5ea";
 
 /** KEY's text with each {{var}} filled from VARS */
 export function say<K extends Key>(key: K, ...vars: keyof Vars[K] extends never ? [] : [Vars[K]]): Prompt {

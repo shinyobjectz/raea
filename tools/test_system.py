@@ -148,6 +148,8 @@ case("prose (another repo): a fall passes", r.returncode == 0 and "prose 0 (1 at
 r = other(d, {"b.ts": thrown, "prompts/strict.txt": "b.ts\n"}, "b.ts is done")
 case("prose (another repo): a match in a file its prompts/strict.txt names fails", r.returncode == 1
      and "b.ts:1: ts-error-new is strict (prompts/strict.txt names its file)" in r.stderr, r.stdout + r.stderr)
+r = other(d, {"b.ts": thrown * 2, "prompts/strict.txt": "# none\n", "prompts/outside.txt": "# a page's own words\nb.ts\n"}, "b.ts is a page's")
+case("prose (another repo): a file its prompts/outside.txt names isn't counted", r.returncode == 0 and "ts-error-new" not in r.stdout, r.stdout + r.stderr)
 
 commit(d := repo(BASE), "nothing yet")
 code, out = check(d, W)

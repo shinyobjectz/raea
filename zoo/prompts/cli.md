@@ -78,8 +78,11 @@ raea bug TITLE... --text TEXT [--command CMD] [--error TEXT] [--agent NAME] [--d
 ## bug.about
 a bug in raea itself, not in your own composition, sent to raea's server with raea's version and the OS, no account needed: words only, paths, emails and keys taken out before it goes; five a day from a machine, the same bug again counted on the first report; --dry-run prints what would go and sends nothing
 
+## bug.text
+what you did, what you expected, what happened
+
 ## bug.detail
-  TITLE: what's wrong, in a line. TEXT: what you did, what you expected, what happened. CMD: the raea command that
+  TITLE: what's wrong, in a line. TEXT: {{text}}. CMD: the raea command that
   went wrong. --error: what it printed. A bug in raea itself (a command that fails or hangs, a wrong result, help that says one thing while raea does
   another), not in your own composition. Words only; paths, emails and keys are taken out before it's sent. Five a day
   from one machine; the same bug again is counted on the first report.

@@ -152,7 +152,8 @@ def rs(keys, bundle):
         return o
     for ns in spaces:
         at(top, ns.split("."))[""] = [f'include!("keys/{ns}.rs");']
-    tree = lambda node, pad: [l for m, sub in node.items() if m for l in [f"{pad}pub mod {rid(m)} {{", *(f"{pad}    {i}" for i in sub.get("", [])), *tree(sub, pad + "    "), f"{pad}}}"]]
+    tree = lambda node, pad: [l for m, sub in node.items() if m for l in ([f"{pad}pub mod {rid(m)} {{ {' '.join(sub[''])} }}"] if list(sub) == [""] else
+                                                                           [f"{pad}pub mod {rid(m)} {{", *(f"{pad}    {i}" for i in sub.get("", [])), *tree(sub, pad + "    "), f"{pad}}}"])]
     out = {f"keys/{ns}.rs": "\n".join([f"// {HEAD}", f"// zoo/prompts/{ns}.md's keys, the module {ns.replace('.', '::')} of keys.rs.", *emit(node, "", [])]) + "\n" for ns, node in spaces.items()}
     out["keys.rs"] = "\n".join([f"// {HEAD}", "// Each key of zoo/prompts/ as a const (its version and text) and a fn of its vars (lib.rs says how), a file a namespace.", "",
                                 "use crate::Key;", "", f"pub const BUNDLE: &str = {json.dumps(bundle)};", *tree(top, ""), "pub const ALL: &[&Key] = &[" + ", ".join(
@@ -274,6 +275,8 @@ def check(zoo, own=None, top=None, label="zoo/prompts", repo=None):
             owner.setdefault(s, k["key"])
     bad += [f"{a} and {b} both say \"{s}...\": keep it in one key" for (a, b), s in pairs.items() if own is None or a in mine or b in mine]
     copied = {s: k for s, k in owner.items() if k in mine}
+    listed = root / label / "outside.txt"  # another root's files no model reads, or that can't import its registry
+    outside = tuple(l for l in listed.read_text().splitlines() if l and not l.startswith("#")) if own is not None and listed.is_file() else ()
     for f, text in code_files(root):
         line = lambda at: text.count("\n", 0, at) + 1
         found = []
@@ -290,7 +293,7 @@ def check(zoo, own=None, top=None, label="zoo/prompts", repo=None):
             used[key] = used.get(key, 0) + (key in mine)
             if names is not None and sorted(names) != sorted(keys[key]["vars"]):
                 bad.append(f"{f}:{line(at)}: {key} takes {keys[key]['vars'] or 'no vars'}, given {names or 'none'}")
-        if copied and not f.startswith(label + "/"):
+        if copied and not f.startswith((label + "/", *outside)):
             w = words(text)
             for i in range(len(w) - SHINGLE + 1):
                 s = " ".join(w[i:i + SHINGLE])

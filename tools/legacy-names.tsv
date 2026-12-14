@@ -56,6 +56,7 @@ RAEA_CLOUD_(FRAMES|SOUND)	RAEA_CLOUD_CHECK
 RAEA_FINGERPRINTS\b	nothing: raea fingerprint, the taste heads over the index's rows, was deleted 12-13 (docs/check.feature); a person's notes are raea check's notes source
 RAEA_FINGERPRINT_HERE\b	nothing: raea fingerprint, the taste heads over the index's rows, was deleted 12-13 (docs/check.feature); a person's notes are raea check's notes source
 RAEA_FLOOR_MEASURING\b	nothing: the farm runs check-source floor, and nothing read the flag
+RAEA_FOG_SOLARI\w*|vfog_solari\w*|froxel_solari\b|SolariFog\b	RAEA_FOG_TRACED_*, <VolumetricFog traced>, froxel_traced.wesl, TracedFog (the fog's traced light was named for Bevy's Solari)
 RAEA_JSC_[A-Z_]*	nothing: V8 has no such knob (RAEA_JS_HEAP_S and RAEA_INSPECT log its heap)
 RAEA_JUDGE_(URL|TOKEN)\b	nothing: the box's critic went with raea fingerprint read, 12-13
 RAEA_LIGHT=solari\b	RAEA_GI=1 (the traced preset) or RAEA_LIGHT=pathtracer (the reference)

@@ -1,15 +1,15 @@
-//! The traced scene's lights in the froxel grid (docs/raytracing.feature RT19, froxel_solari.wesl), on a traced camera
-//! (raea GI's traced preset: raea_sys_rt::gi::Traced; it was Bevy's Solari until renderer plan R9). Traced, the grid's
-//! light pass sees only Bevy's lights, so a lamp Solari lights a room with (an emissive mesh) and the sky through a
-//! skylight lit no air: photo 5's hall needed a point light beside each lamp for its glow. For a view with
-//! SolariLighting and Solari's scene bound, a compute pass after the light pass writes what Solari's emissive meshes
-//! and the sky scatter at each cell (resampled from Solari's light list, a shadow ray each through its scene, averaged
-//! over the cell's last frames) into a texture of the atlas's layout, and the integrate pass adds it to the atlas's
-//! light. A second pass blurs that light over each cell's neighbours before the medium scatters it.
-//! RAEA_FOG_SOLARI=0 leaves it all out (the A/B); RAEA_FOG_SOLARI_CANDIDATES (8) lights drawn a cell,
-//! RAEA_FOG_SOLARI_SKY (1) sky rays a cell, RAEA_FOG_SOLARI_FRAMES (16) frames its history averages,
-//! RAEA_FOG_SOLARI_PARTS (lamps,sky) which of them light it, RAEA_FOG_SOLARI_FILTER=0 no blur,
-//! RAEA_FOG_SOLARI_GUIDE what each cell's sky guide is made of (3: 1 its own last, 2 half a neighbour's; 0 no guide,
+//! The traced scene's lights in the froxel grid (docs/raytracing.feature RT19, froxel_traced.wesl), on a traced camera
+//! (raea GI's traced preset: raea_sys_rt::gi::Traced). Traced, the grid's light pass sees only Bevy's lights, so a lamp
+//! that lights a room as an emissive mesh, and the sky through a skylight, lit no air: photo 5's hall needed a point
+//! light beside each lamp for its glow. For a traced view with the traced scene bound, a compute pass after the light
+//! pass writes what the scene's emissive meshes and the sky scatter at each cell (resampled from the scene's light
+//! list, a shadow ray each through it, averaged over the cell's last frames) into a texture of the atlas's layout, and
+//! the integrate pass adds it to the atlas's light. A second pass blurs that light over each cell's neighbours before
+//! the medium scatters it.
+//! RAEA_FOG_TRACED=0 leaves it all out (the A/B); RAEA_FOG_TRACED_CANDIDATES (8) lights drawn a cell,
+//! RAEA_FOG_TRACED_SKY (1) sky rays a cell, RAEA_FOG_TRACED_FRAMES (16) frames its history averages,
+//! RAEA_FOG_TRACED_PARTS (lamps,sky) which of them light it, RAEA_FOG_TRACED_FILTER=0 no blur,
+//! RAEA_FOG_TRACED_GUIDE what each cell's sky guide is made of (3: 1 its own last, 2 half a neighbour's; 0 no guide,
 //! the sky's rays drawn from the phase alone).
 
 use super::*;
@@ -17,9 +17,9 @@ use bevy::render::render_resource::binding_types::texture_storage_2d;
 use bevy::render::view::{ViewUniform, ViewUniformOffset, ViewUniforms};
 use raea_sys_rt::scene::RaytracingSceneBindings;
 
-/// What the pass reads besides the grid (froxel_solari.wesl's `SolariFog`).
+/// What the pass reads besides the grid (froxel_traced.wesl's `TracedFog`).
 #[derive(ShaderType, Clone, Copy, Default)]
-pub struct SolariFogParams {
+pub struct TracedFogParams {
     /// the last frame's view (unjittered) and its grid's slab, for the history
     pub prev_clip_from_world: Mat4,
     pub prev_slab: Vec4,
@@ -30,20 +30,20 @@ pub struct SolariFogParams {
     pub more: UVec4,
 }
 
-/// A view's Solari light for the grid: textures of the atlas's size, this frame's light and the last's (its history,
+/// A traced view's light for the grid: textures of the atlas's size, this frame's light and the last's (its history,
 /// the two swapped each frame), what the integrate pass adds, and the sky's guides, this frame's and the last's.
 #[derive(Component)]
-pub struct SolariFog {
+pub struct TracedFog {
     textures: [(Texture, TextureView); 2],
     filtered: (Texture, TextureView),
     guides: [(Texture, TextureView); 2],
     size: UVec2,
     frame: u32,
     prev: (Mat4, Vec4),
-    buffer: UniformBuffer<SolariFogParams>,
+    buffer: UniformBuffer<TracedFogParams>,
 }
 
-impl SolariFog {
+impl TracedFog {
     fn now(&self) -> &TextureView {
         &self.textures[(self.frame & 1) as usize].1
     }
@@ -55,26 +55,26 @@ impl SolariFog {
     }
 }
 
-/// The pass's pipeline and the integrate pass's that adds its light, made once Solari's scene layout exists.
+/// The pass's pipeline and the integrate pass's that adds its light, made once the traced scene's layout exists.
 #[derive(Resource)]
-pub struct SolariFogPipelines {
+pub struct TracedFogPipelines {
     layout: BindGroupLayoutDescriptor,
     integrate_layout: BindGroupLayoutDescriptor,
-    solari: CachedComputePipelineId,
+    traced: CachedComputePipelineId,
     filter: CachedComputePipelineId,
     integrate: CachedComputePipelineId,
 }
 
-fn make_pipelines(cache: &PipelineCache, assets: &AssetServer, scene: &RaytracingSceneBindings) -> SolariFogPipelines {
+fn make_pipelines(cache: &PipelineCache, assets: &AssetServer, scene: &RaytracingSceneBindings) -> TracedFogPipelines {
     let layout = BindGroupLayoutDescriptor::new(
-        "froxel_solari_layout",
+        "froxel_traced_layout",
         &BindGroupLayoutEntries::sequential(
             ShaderStages::COMPUTE,
             (
                 uniform_buffer::<Params>(false),
                 storage_buffer_read_only::<GpuVolume>(false),
                 uniform_buffer::<ViewUniform>(true),
-                uniform_buffer::<SolariFogParams>(false),
+                uniform_buffer::<TracedFogParams>(false),
                 texture_2d(TextureSampleType::Float { filterable: false }),
                 texture_storage_2d(TextureFormat::Rgba16Float, StorageTextureAccess::WriteOnly),
                 texture_2d(TextureSampleType::Float { filterable: false }),
@@ -83,7 +83,7 @@ fn make_pipelines(cache: &PipelineCache, assets: &AssetServer, scene: &Raytracin
         ),
     );
     let integrate_layout = BindGroupLayoutDescriptor::new(
-        "froxel_integrate_solari_layout",
+        "froxel_integrate_traced_layout",
         &BindGroupLayoutEntries::with_indices(
             ShaderStages::COMPUTE,
             (
@@ -94,8 +94,8 @@ fn make_pipelines(cache: &PipelineCache, assets: &AssetServer, scene: &Raytracin
             ),
         ),
     );
-    let shader: Handle<Shader> = assets.load("embedded://raea_sys_fog/froxel_solari.wesl");
-    let [solari, filter] = ["solari", "filter_light"].map(|entry| {
+    let shader: Handle<Shader> = assets.load("embedded://raea_sys_fog/froxel_traced.wesl");
+    let [traced, filter] = ["traced", "filter_light"].map(|entry| {
         cache.queue_compute_pipeline(ComputePipelineDescriptor {
             label: Some(format!("froxel_{entry}").into()),
             layout: vec![scene.bind_group_layout.clone(), layout.clone()],
@@ -105,19 +105,19 @@ fn make_pipelines(cache: &PipelineCache, assets: &AssetServer, scene: &Raytracin
         })
     });
     let integrate = cache.queue_compute_pipeline(ComputePipelineDescriptor {
-        label: Some("froxel_integrate_solari".into()),
+        label: Some("froxel_integrate_traced".into()),
         layout: vec![integrate_layout.clone()],
         shader: assets.load("embedded://raea_sys_fog/froxel_grid.wesl"),
-        shader_defs: vec!["SOLARI".into()],
+        shader_defs: vec!["TRACED".into()],
         entry_point: Some("integrate".into()),
         ..default()
     });
-    SolariFogPipelines { layout, integrate_layout, solari, filter, integrate }
+    TracedFogPipelines { layout, integrate_layout, traced, filter, integrate }
 }
 
 fn texture(device: &RenderDevice, size: UVec2, i: usize) -> (Texture, TextureView) {
     let t = device.create_texture(&TextureDescriptor {
-        label: Some(["froxel_solari_a", "froxel_solari_b", "froxel_solari_filtered", "froxel_solari_guide_a", "froxel_solari_guide_b"][i]),
+        label: Some(["froxel_traced_a", "froxel_traced_b", "froxel_traced_filtered", "froxel_traced_guide_a", "froxel_traced_guide_b"][i]),
         size: Extent3d { width: size.x, height: size.y, depth_or_array_layers: 1 },
         mip_level_count: 1,
         sample_count: 1,
@@ -130,7 +130,7 @@ fn texture(device: &RenderDevice, size: UVec2, i: usize) -> (Texture, TextureVie
     (t, v)
 }
 
-/// Each Solari view's textures and parameters for this frame (the pipelines first, once Solari's scene exists).
+/// Each traced view's textures and parameters for this frame (the pipelines first, once the traced scene exists).
 #[allow(clippy::type_complexity)]
 pub fn prepare(
     mut commands: Commands,
@@ -138,12 +138,12 @@ pub fn prepare(
     queue: Res<RenderQueue>,
     cache: Res<PipelineCache>,
     assets: Res<AssetServer>,
-    pipelines: Option<Res<SolariFogPipelines>>,
+    pipelines: Option<Res<TracedFogPipelines>>,
     scene: Option<Res<RaytracingSceneBindings>>,
-    mut views: Query<(Entity, &ViewGrid, &ExtractedView, Option<&mut SolariFog>, &super::FroxelFog), With<raea_sys_rt::gi::Traced>>,
+    mut views: Query<(Entity, &ViewGrid, &ExtractedView, Option<&mut TracedFog>, &super::FroxelFog), With<raea_sys_rt::gi::Traced>>,
 ) {
-    // <VolumetricFog solari>, RAEA_FOG_SOLARI_* over it (tuning.rs); a view with it off integrates as without Solari
-    if views.iter().all(|v| !v.4.tune.solari.on) {
+    // <VolumetricFog traced>, RAEA_FOG_TRACED_* over it (tuning.rs); a view with it off integrates as untraced
+    if views.iter().all(|v| !v.4.tune.traced.on) {
         return;
     }
     let Some(scene) = scene else { return };
@@ -152,10 +152,10 @@ pub fn prepare(
         return;
     }
     for (e, grid, view, fog, tuned) in &mut views {
-        let t = tuned.tune.solari;
+        let t = tuned.tune.traced;
         if !t.on {
             if fog.is_some() {
-                commands.entity(e).remove::<SolariFog>();
+                commands.entity(e).remove::<TracedFog>();
             }
             continue;
         }
@@ -168,7 +168,7 @@ pub fn prepare(
         let mut fresh = None;
         let fog = match fog {
             Some(f) if f.size == size => f.into_inner(),
-            _ => fresh.insert(SolariFog {
+            _ => fresh.insert(TracedFog {
                 textures: [texture(&device, size, 0), texture(&device, size, 1)],
                 filtered: texture(&device, size, 2),
                 guides: [texture(&device, size, 3), texture(&device, size, 4)],
@@ -185,7 +185,7 @@ pub fn prepare(
             // the first frame writes texture 1, so the next reads it as its history
             fog.frame = 1;
         }
-        *fog.buffer.get_mut() = SolariFogParams { prev_clip_from_world: fog.prev.0, prev_slab: fog.prev.1, frame: UVec4::new(fog.frame, reset as u32, candidates, frames), more: UVec4::new(parts, sky, filter, guide) };
+        *fog.buffer.get_mut() = TracedFogParams { prev_clip_from_world: fog.prev.0, prev_slab: fog.prev.1, frame: UVec4::new(fog.frame, reset as u32, candidates, frames), more: UVec4::new(parts, sky, filter, guide) };
         fog.buffer.write_buffer(&device, &queue);
         fog.prev = now;
         if let Some(f) = fresh {
@@ -194,16 +194,16 @@ pub fn prepare(
     }
 }
 
-/// After the light pass: Solari's light into the view's texture, and the integrate pass's pipeline and bind group that
-/// add it, or None (no Solari here, or not ready) to integrate as before.
+/// After the light pass: the traced scene's light into the view's texture, and the integrate pass's pipeline and bind group that
+/// add it, or None (not traced here, or not ready) to integrate as before.
 #[allow(clippy::too_many_arguments)]
 pub fn draw<'a>(
     ctx: &mut RenderContext,
     cache: &'a PipelineCache,
-    pipelines: Option<&SolariFogPipelines>,
+    pipelines: Option<&TracedFogPipelines>,
     scene: Option<&RaytracingSceneBindings>,
     view_uniforms: &ViewUniforms,
-    fog: Option<&SolariFog>,
+    fog: Option<&TracedFog>,
     offset: Option<&ViewUniformOffset>,
     params: BindingResource,
     volumes: BindingResource,
@@ -213,7 +213,7 @@ pub fn draw<'a>(
     let (p, fog, offset) = (pipelines?, fog?, offset?);
     let (Some(scene_group), Some(pass), Some(filter), Some(integrate), Some(view)) = (
         scene.and_then(|s| s.bind_group.as_ref()),
-        cache.get_compute_pipeline(p.solari),
+        cache.get_compute_pipeline(p.traced),
         cache.get_compute_pipeline(p.filter),
         cache.get_compute_pipeline(p.integrate),
         view_uniforms.uniforms.binding(),
@@ -226,7 +226,7 @@ pub fn draw<'a>(
     // the light found this frame into its history, then the history blurred and scattered
     // (the filter binds the guides too, the layout being shared, and leaves them be)
     let (sky_was, sky_now) = fog.guides();
-    let steps = [("froxel_solari", pass, fog.was(), fog.now()), ("froxel_solari_filter", filter, fog.now(), &fog.filtered.1)];
+    let steps = [("froxel_traced", pass, fog.was(), fog.now()), ("froxel_traced_filter", filter, fog.now(), &fog.filtered.1)];
     for (label, pipeline, input, output) in steps {
         let entries = (params.clone(), volumes.clone(), view.clone(), fog_params.clone(), input, output, sky_was, sky_now);
         let group = device.create_bind_group(label, &layout, &BindGroupEntries::sequential(entries));
@@ -237,7 +237,7 @@ pub fn draw<'a>(
         c.dispatch_workgroups(fog.size.x.div_ceil(8), fog.size.y.div_ceil(8), 1);
     }
     let group = device.create_bind_group(
-        "froxel_integrate_solari",
+        "froxel_integrate_traced",
         &cache.get_bind_group_layout(&p.integrate_layout),
         &BindGroupEntries::with_indices(((0, params), (1, atlas), (2, grid), (6, &fog.filtered.1))),
     );

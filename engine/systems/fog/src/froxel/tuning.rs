@@ -1,5 +1,5 @@
 //! What a fog camera tunes beyond its look (docs/nobuild.feature NB1a): <VolumetricFog>'s shadow, heroExact,
-//! epipolar, tricubic and solari props, read from the camera row's `vfog_*` columns. The RAEA_FOG_* variables that
+//! epipolar, tricubic and traced props, read from the camera row's `vfog_*` columns. The RAEA_FOG_* variables that
 //! tuned them before are only overrides now: each wins over its prop on every camera, and raea says so once. The
 //! settings each camera draws with go into the run's trace (`fog_settings`), so a render says what it drew with.
 use std::collections::BTreeMap;
@@ -22,7 +22,7 @@ pub struct Tuning {
     /// the hero passes read the grid's transmittance tricubic, as the apply pass reads its light (`tricubic`, false)
     pub tricubic: bool,
     pub epi: Epipolar,
-    pub solari: SolariFog,
+    pub traced: TracedFog,
 }
 
 /// The hero lights' epipolar samples (`epipolar`): lines `line_gap` pixels apart round each light's rectangle, samples
@@ -38,11 +38,11 @@ pub struct Epipolar {
     pub depth: f32,
 }
 
-/// The fog's light from Solari's scene under <SolariLighting> (`solari`): on, light candidates a cell, frames its
+/// The fog's light from the traced scene on a traced camera (`traced`): on, light candidates a cell, frames its
 /// history averages, sky rays a cell, what lights it (the emissive meshes, the sky), the history's filter, and what
 /// the sky's guide is made of (1 the cell's own last, 2 half a neighbour's, 3 both; 0 none).
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct SolariFog {
+pub struct TracedFog {
     pub on: bool,
     pub candidates: u32,
     pub frames: u32,
@@ -60,7 +60,7 @@ impl Default for Tuning {
             hero_exact: false,
             tricubic: false,
             epi: Epipolar { line_gap: 8.0, spacing: 6.0, every: super::views::EPI_EVERY, rel: 0.2, abs: 2.0 / 255.0, depth: 0.02 },
-            solari: SolariFog { on: true, candidates: 8, frames: 16, sky_rays: 1, lamps: true, sky: true, filter: true, guide: 3 },
+            traced: TracedFog { on: true, candidates: 8, frames: 16, sky_rays: 1, lamps: true, sky: true, filter: true, guide: 3 },
         }
     }
 }
@@ -106,15 +106,15 @@ pub fn tuning(vals: &Vals) -> Tuning {
             abs: num(vals, "vfog_epi_abs", d.epi.abs),
             depth: num(vals, "vfog_epi_depth", d.epi.depth),
         },
-        solari: SolariFog {
-            on: on("vfog_solari", d.solari.on),
-            candidates: whole("vfog_solari_candidates", d.solari.candidates).max(1),
-            frames: whole("vfog_solari_frames", d.solari.frames).max(1),
-            sky_rays: whole("vfog_solari_sky_rays", d.solari.sky_rays).max(1),
-            lamps: on("vfog_solari_lamps", d.solari.lamps),
-            sky: on("vfog_solari_sky", d.solari.sky),
-            filter: on("vfog_solari_filter", d.solari.filter),
-            guide: whole("vfog_solari_guide", d.solari.guide) & 3,
+        traced: TracedFog {
+            on: on("vfog_traced", d.traced.on),
+            candidates: whole("vfog_traced_candidates", d.traced.candidates).max(1),
+            frames: whole("vfog_traced_frames", d.traced.frames).max(1),
+            sky_rays: whole("vfog_traced_sky_rays", d.traced.sky_rays).max(1),
+            lamps: on("vfog_traced_lamps", d.traced.lamps),
+            sky: on("vfog_traced_sky", d.traced.sky),
+            filter: on("vfog_traced_filter", d.traced.filter),
+            guide: whole("vfog_traced_guide", d.traced.guide) & 3,
         },
     };
     // the variables, as they read before they were props
@@ -140,20 +140,20 @@ pub fn tuning(vals: &Vals) -> Tuning {
             _ => {}
         }
     }
-    if let Some(v) = std::env::var("RAEA_FOG_SOLARI").ok() {
-        t.solari.on = v != "0";
+    if let Some(v) = std::env::var("RAEA_FOG_TRACED").ok() {
+        t.traced.on = v != "0";
     }
-    t.solari.candidates = count("RAEA_FOG_SOLARI_CANDIDATES").unwrap_or(t.solari.candidates);
-    t.solari.frames = count("RAEA_FOG_SOLARI_FRAMES").unwrap_or(t.solari.frames);
-    t.solari.sky_rays = count("RAEA_FOG_SOLARI_SKY").unwrap_or(t.solari.sky_rays);
-    if let Some(p) = std::env::var("RAEA_FOG_SOLARI_PARTS").ok() {
-        (t.solari.lamps, t.solari.sky) = (p.contains("lamps"), p.contains("sky"));
+    t.traced.candidates = count("RAEA_FOG_TRACED_CANDIDATES").unwrap_or(t.traced.candidates);
+    t.traced.frames = count("RAEA_FOG_TRACED_FRAMES").unwrap_or(t.traced.frames);
+    t.traced.sky_rays = count("RAEA_FOG_TRACED_SKY").unwrap_or(t.traced.sky_rays);
+    if let Some(p) = std::env::var("RAEA_FOG_TRACED_PARTS").ok() {
+        (t.traced.lamps, t.traced.sky) = (p.contains("lamps"), p.contains("sky"));
     }
-    if let Some(v) = std::env::var("RAEA_FOG_SOLARI_FILTER").ok() {
-        t.solari.filter = v != "0";
+    if let Some(v) = std::env::var("RAEA_FOG_TRACED_FILTER").ok() {
+        t.traced.filter = v != "0";
     }
-    if let Some(g) = std::env::var("RAEA_FOG_SOLARI_GUIDE").ok().and_then(|v| v.parse::<u32>().ok()) {
-        t.solari.guide = g & 3;
+    if let Some(g) = std::env::var("RAEA_FOG_TRACED_GUIDE").ok().and_then(|v| v.parse::<u32>().ok()) {
+        t.traced.guide = g & 3;
     }
     t
 }
@@ -179,13 +179,13 @@ const VARS: &[(&str, &str)] = &[
         ("RAEA_FOG_HERO_EXACT", "heroExact"),
         ("RAEA_FOG_EPI", "epipolar"),
         ("RAEA_FOG_TRICUBIC_T", "tricubic"),
-        ("RAEA_FOG_SOLARI", "solari"),
-        ("RAEA_FOG_SOLARI_CANDIDATES", "solari.candidates"),
-        ("RAEA_FOG_SOLARI_FRAMES", "solari.frames"),
-        ("RAEA_FOG_SOLARI_SKY", "solari.skyRays"),
-        ("RAEA_FOG_SOLARI_PARTS", "solari.lamps and solari.sky"),
-        ("RAEA_FOG_SOLARI_FILTER", "solari.filter"),
-        ("RAEA_FOG_SOLARI_GUIDE", "solari.guide"),
+        ("RAEA_FOG_TRACED", "traced"),
+        ("RAEA_FOG_TRACED_CANDIDATES", "traced.candidates"),
+        ("RAEA_FOG_TRACED_FRAMES", "traced.frames"),
+        ("RAEA_FOG_TRACED_SKY", "traced.skyRays"),
+        ("RAEA_FOG_TRACED_PARTS", "traced.lamps and traced.sky"),
+        ("RAEA_FOG_TRACED_FILTER", "traced.filter"),
+        ("RAEA_FOG_TRACED_GUIDE", "traced.guide"),
 ];
 
 /// A camera's fog as it draws, into the run's trace (`fog_settings`) each time it's put on: the mode, and for the grid
@@ -194,12 +194,12 @@ pub fn record(camera: Entity, mode: &str, fog: Option<&FroxelFog>) {
     let env = raea_io_trace::overrides("VolumetricFog", VARS);
     let mut j = serde_json::json!({ "camera": camera.to_bits(), "mode": mode, "env": env.iter().map(|(n, v, _)| format!("{n}={v}")).collect::<Vec<_>>() });
     if let Some(f) = fog {
-        let (t, e, s) = (&f.tune, &f.tune.epi, &f.tune.solari);
+        let (t, e, s) = (&f.tune, &f.tune.epi, &f.tune.traced);
         j["grid"] = serde_json::json!({
             "slices": f.slices, "tile": f.tile, "samples": f.samples, "hero": f.hero,
             "shadow": format!("{:?}", t.shadow).to_lowercase(), "hero_exact": t.hero_exact, "tricubic": t.tricubic,
             "epipolar": [e.line_gap, e.spacing, e.every as f32, e.rel, e.abs, e.depth],
-            "solari": { "on": s.on, "candidates": s.candidates, "frames": s.frames, "sky_rays": s.sky_rays, "lamps": s.lamps, "sky": s.sky, "filter": s.filter, "guide": s.guide },
+            "traced": { "on": s.on, "candidates": s.candidates, "frames": s.frames, "sky_rays": s.sky_rays, "lamps": s.lamps, "sky": s.sky, "filter": s.filter, "guide": s.guide },
         });
     }
     raea_io_trace::event("fog_settings", j);

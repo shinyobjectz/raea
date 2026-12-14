@@ -58,7 +58,7 @@ export interface VolumetricFogProps {
    * settings: light candidates a cell (8), frames its history averages (16), sky rays a cell (1), what lights it
    * (`lamps`, the emissive meshes, and `sky`, both on), the history's filter (on), and what the sky's guide is made
    * of (`guide` 3: 1 the cell's own last, 2 half a neighbour's, 3 both, 0 none) */
-  solari?: boolean | { candidates?: number; frames?: number; skyRays?: number; lamps?: boolean; sky?: boolean; filter?: boolean; guide?: 0 | 1 | 2 | 3 };
+  traced?: boolean | { candidates?: number; frames?: number; skyRays?: number; lamps?: boolean; sky?: boolean; filter?: boolean; guide?: 0 | 1 | 2 | 3 };
 }
 
 /** Volumetric fog on the camera: light in the air, drawn inside every <FogVolume>, with shafts from the lights marked
@@ -76,12 +76,12 @@ export function VolumetricFog(props: VolumetricFogProps) {
   if (props.samples !== undefined && !(Number.isInteger(props.samples) && props.samples >= 1 && props.samples <= 8)) throw new RangeError(`VolumetricFog: samples must be a whole number from 1 to 8, got ${props.samples}`);
   if (props.shadow !== undefined && !["absorb", "delta", "full", "off", "bevy"].includes(props.shadow)) throw new RangeError(`VolumetricFog: shadow must be "absorb", "delta", "full", "off" or "bevy", got ${JSON.stringify(props.shadow)}`);
   for (const [k, v] of Object.entries(props.epipolar ?? {})) if (!(typeof v === "number" && v > 0)) throw new RangeError(`VolumetricFog: epipolar.${k} must be a number over 0, got ${v}`);
-  if (typeof props.solari === "object") {
+  if (typeof props.traced === "object") {
     for (const k of ["candidates", "frames", "skyRays"] as const) {
-      const v = props.solari[k];
-      if (v !== undefined && !(Number.isInteger(v) && v >= 1)) throw new RangeError(`VolumetricFog: solari.${k} must be a whole number from 1, got ${v}`);
+      const v = props.traced[k];
+      if (v !== undefined && !(Number.isInteger(v) && v >= 1)) throw new RangeError(`VolumetricFog: traced.${k} must be a whole number from 1, got ${v}`);
     }
-    if (props.solari.guide !== undefined && ![0, 1, 2, 3].includes(props.solari.guide)) throw new RangeError(`VolumetricFog: solari.guide must be 0, 1, 2 or 3, got ${props.solari.guide}`);
+    if (props.traced.guide !== undefined && ![0, 1, 2, 3].includes(props.traced.guide)) throw new RangeError(`VolumetricFog: traced.guide must be 0, 1, 2 or 3, got ${props.traced.guide}`);
   }
   return node3d("VolumetricFog", colours("VolumetricFog", props as Record<string, unknown>, ["ambientColor"]));
 }

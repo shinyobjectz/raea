@@ -25,9 +25,9 @@ struct Params {
 } @else {
 @group(0) @binding(5) var depth_texture: texture_depth_2d;
 }
-// the light Solari's lights scatter at each cell (froxel_solari.wesl), added to the light pass's
-@if(SOLARI)
-@group(0) @binding(6) var solari_light: texture_2d<f32>;
+// the light the traced scene's lights scatter at each cell (froxel_traced.wesl), added to the light pass's
+@if(TRACED)
+@group(0) @binding(6) var traced_light: texture_2d<f32>;
 
 // the far side of slice s (the last's is the grid's far depth)
 fn boundary(s: f32) -> f32 {
@@ -56,8 +56,8 @@ fn integrate(@builtin(global_invocation_id) id: vec3<u32>) {
         front = back;
         let at = vec2(id.x + (s % g.w) * g.x, id.y + (s / g.w) * g.y);
         var cell = textureLoad(atlas, at, 0);
-        @if(SOLARI)
-        cell = vec4(cell.rgb + textureLoad(solari_light, at, 0).rgb, cell.a);
+        @if(TRACED)
+        cell = vec4(cell.rgb + textureLoad(traced_light, at, 0).rgb, cell.a);
         let sigma_t = cell.a;
         let through = exp(-sigma_t * len);
         // Hillaire's step: the light scattered along the cell, dimmed by what of the cell lies in front of it

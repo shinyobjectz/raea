@@ -277,17 +277,17 @@ fn volfog(v: &Map<String, Value>, row: &mut BTreeMap<String, V>) {
             }
         }
     }
-    match v.get("solari") {
+    match v.get("traced") {
         Some(Value::Bool(b)) => {
-            row.insert("vfog_solari".into(), V::N(*b as u8 as f64));
+            row.insert("vfog_traced".into(), V::N(*b as u8 as f64));
         }
         Some(Value::Object(o)) => {
-            for (prop, col) in [("candidates", "vfog_solari_candidates"), ("frames", "vfog_solari_frames"), ("skyRays", "vfog_solari_sky_rays"), ("guide", "vfog_solari_guide")] {
+            for (prop, col) in [("candidates", "vfog_traced_candidates"), ("frames", "vfog_traced_frames"), ("skyRays", "vfog_traced_sky_rays"), ("guide", "vfog_traced_guide")] {
                 if let Some(x) = num(o, prop) {
                     row.insert(col.into(), V::N(x));
                 }
             }
-            for (prop, col) in [("lamps", "vfog_solari_lamps"), ("sky", "vfog_solari_sky"), ("filter", "vfog_solari_filter")] {
+            for (prop, col) in [("lamps", "vfog_traced_lamps"), ("sky", "vfog_traced_sky"), ("filter", "vfog_traced_filter")] {
                 if let Some(b) = flag(o, prop) {
                     row.insert(col.into(), b);
                 }

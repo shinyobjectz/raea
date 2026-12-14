@@ -1,10 +1,10 @@
-// The froxel grid's light from Solari (docs/raytracing.feature RT19, froxel/solari.rs): at each cell of the atlas, the
-// light Solari's own lights scatter toward the eye, found as Solari finds a surface's: its emissive meshes (CANDIDATES
-// drawn, one kept by its share of the cell's light, resampled importance sampling, and one shadow ray to it through
-// Solari's scene), and the sky through whatever opens onto it (SKY rays in directions drawn from the medium's phase,
+// The froxel grid's light from the traced scene (docs/raytracing.feature RT19, froxel/traced.rs): at each cell of the
+// atlas, the light the scene's own lights scatter toward the eye, found as the traced preset's cache finds a lamp's
+// (gi.wesl lamp_ray): its emissive meshes (CANDIDATES drawn, one kept by its share of the cell's light, resampled
+// importance sampling, and one shadow ray to it through the traced scene), and the sky through whatever opens onto it (SKY rays in directions drawn from the medium's phase,
 // so the phase cancels). Bevy's lights (the sun's shafts through its shadow maps, the point and spot lights) stay the
-// light pass's; Solari's directional lights are left out here, as they'd count the sun twice.
-// `solari`: each frame's estimate of the light arriving (phase-weighted, before the medium's scattering) goes into the
+// light pass's; the scene's directional lights are left out here, as they'd count the sun twice.
+// `traced`: each frame's estimate of the light arriving (phase-weighted, before the medium's scattering) goes into the
 // cell's history, found where the cell's centre was in the last frame's view, an average of its last `frames` frames.
 // The sky through a small opening (photo 5's skylight) is found by few of the rays drawn from the phase, so each cell
 // keeps a guide: a running sum of the directions that reached the sky from it, each weighted by the light it brought
@@ -37,8 +37,8 @@ struct Params {
     heroes: vec4<u32>,
 }
 
-// froxel/solari.rs SolariFogParams
-struct SolariFog {
+// froxel/traced.rs TracedFogParams
+struct TracedFog {
     // the last frame's view (unjittered) and its grid's slab, for the history
     prev_clip_from_world: mat4x4<f32>,
     prev_slab: vec4<f32>,
@@ -52,10 +52,10 @@ struct SolariFog {
 @group(1) @binding(0) var<uniform> params: Params;
 @group(1) @binding(1) var<storage, read> volumes: array<Volume>;
 @group(1) @binding(2) var<uniform> view: View;
-@group(1) @binding(3) var<uniform> fog: SolariFog;
-// solari: the last frame's history; filter: this frame's
+@group(1) @binding(3) var<uniform> fog: TracedFog;
+// traced: the last frame's history; filter: this frame's
 @group(1) @binding(4) var history: texture_2d<f32>;
-// solari: this frame's history; filter: what the integrate pass adds
+// traced: this frame's history; filter: what the integrate pass adds
 @group(1) @binding(5) var out: texture_storage_2d<rgba16float, write>;
 // the sky's guides, the last frame's and this one's: the sum of the directions that reached the sky (xyz) and of their
 // weights (w), each weighted by its light over its pdf, fading (the filter binds them and leaves them be)
@@ -236,7 +236,7 @@ fn sky_guided(P: vec3<f32>, C: vec3<f32>, V: vec3<f32>, g: f32, rays: u32, t: ve
 }
 
 @compute @workgroup_size(8, 8, 1)
-fn solari(@builtin(global_invocation_id) id: vec3<u32>) {
+fn traced(@builtin(global_invocation_id) id: vec3<u32>) {
     let size = textureDimensions(out);
     if (id.x >= size.x || id.y >= size.y) {
         return;

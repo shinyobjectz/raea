@@ -7,7 +7,7 @@
 // volumes the segment crosses (a volume's shape only thins it); a collision scatters the path, a null one passes.
 // A shadow ray's transmittance is ratio tracked against the same majorant. Both are unbiased.
 //
-// This imports raea_sys_fog's shader library, which raea always installs beside Solari.
+// This imports raea_sys_fog's shader library, which raea always installs beside the tracer.
 
 import bevy_pbr::render::utils::rand_f;
 import raea_sys_rt::scene::bindings::RAY_T_MAX;

@@ -21,8 +21,8 @@ const VARIANTS: Record<string, VolumetricFogProps> = {
   grid: { tile: 8, slices: 96 },
   nohero: { hero: false },
   march: { mode: "march" },
-  solari: { solari: { candidates: 1, frames: 1, skyRays: 2, sky: false, filter: false, guide: 1 } },
-  solarioff: { solari: false },
+  traced: { traced: { candidates: 1, frames: 1, skyRays: 2, sky: false, filter: false, guide: 1 } },
+  tracedoff: { traced: false },
 };
 
 function Room({ fog, traced }: { fog: VolumetricFogProps; traced: boolean }) {
@@ -47,7 +47,7 @@ function Room({ fog, traced }: { fog: VolumetricFogProps; traced: boolean }) {
 registerRoot(() => (
   <>
     {Object.entries(VARIANTS).map(([id, fog]) => (
-      <Composition key={id} id={id} component={() => <Room fog={fog} traced={id === "tracedbase" || id.startsWith("solari")} />} width={480} height={270} fps={30} durationInFrames={24} />
+      <Composition key={id} id={id} component={() => <Room fog={fog} traced={id === "tracedbase" || id.startsWith("traced")} />} width={480} height={270} fps={30} durationInFrames={24} />
     ))}
   </>
 ));

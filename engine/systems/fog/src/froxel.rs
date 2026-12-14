@@ -60,7 +60,7 @@ mod views;
 pub use views::*;
 mod pipelines;
 pub use pipelines::*;
-mod solari;
+mod traced;
 pub mod tuning;
 
 /// The camera's fog as a grid: the ambient light the fog scatters (linear, times its intensity), and the grid's
@@ -92,7 +92,7 @@ pub fn install(app: &mut App) {
     bevy::asset::embedded_asset!(app, "froxel_grid.wesl");
     bevy::asset::embedded_asset!(app, "froxel_hero.wesl");
     bevy::asset::embedded_asset!(app, "froxel_minmax.wgsl");
-    bevy::asset::embedded_asset!(app, "froxel_solari.wesl");
+    bevy::asset::embedded_asset!(app, "froxel_traced.wesl");
     app.add_plugins(ExtractComponentPlugin::<FroxelFog>::default());
     let Some(render_app) = app.get_sub_app_mut(RenderApp) else { return };
     render_app
@@ -101,7 +101,7 @@ pub fn install(app: &mut App) {
         .add_systems(RenderStartup, init_pipelines.after(bevy::pbr::MeshPipelineSystems))
         .add_systems(ExtractSchedule, (extract_volumes, super::fire::extract_grid_fires))
         // the volumes' and fires' buffers written before the views and textures read them, not after by the run
-        .add_systems(Render, ((prepare_pipelines, (prepare_volumes, prepare_fires).before(prepare_views).before(RenderSystems::PrepareResources), prepare_views).in_set(RenderSystems::Prepare), (prepare_textures, solari::prepare).in_set(RenderSystems::PrepareResources)))
+        .add_systems(Render, ((prepare_pipelines, (prepare_volumes, prepare_fires).before(prepare_views).before(RenderSystems::PrepareResources), prepare_views).in_set(RenderSystems::Prepare), (prepare_textures, traced::prepare).in_set(RenderSystems::PrepareResources)))
         .add_systems(Core3d, draw.after(bevy::core_pipeline::core_3d::main_opaque_pass_3d).before(bevy::core_pipeline::core_3d::main_transparent_pass_3d));
 }
 
@@ -250,7 +250,7 @@ fn draw(
         &MeshViewBindGroup,
         &Msaa,
         Option<&ViewShadowBindings>,
-        Option<&solari::SolariFog>,
+        Option<&traced::TracedFog>,
         Option<&bevy::render::view::ViewUniformOffset>,
         &FroxelFog,
     )>,
@@ -258,7 +258,7 @@ fn draw(
     pipelines: Option<Res<Pipelines>>,
     volumes: Res<Volumes>,
     fires: Res<GridFires>,
-    (solari_pipelines, scene, view_uniforms): (Option<Res<solari::SolariFogPipelines>>, Option<Res<raea_sys_rt::scene::RaytracingSceneBindings>>, Res<bevy::render::view::ViewUniforms>),
+    (traced_pipelines, scene, view_uniforms): (Option<Res<traced::TracedFogPipelines>>, Option<Res<raea_sys_rt::scene::RaytracingSceneBindings>>, Res<bevy::render::view::ViewUniforms>),
     mut ctx: RenderContext,
 ) {
     // its time in the run's pass timings (RAEA_BEVY_PASSES, the light check's passes_ms: renderer step 2)
@@ -266,7 +266,7 @@ fn draw(
     let span = rec.as_deref().map(|r| r.time_span(ctx.command_encoder(), "raea/fog_froxel"));
     (|| {
         let Some(p) = pipelines else { return };
-        let (target, depth, ids, grid, tex, view_group, msaa, shadows, solari_fog, view_offset, fog) = view.into_inner();
+        let (target, depth, ids, grid, tex, view_group, msaa, shadows, traced_fog, view_offset, fog) = view.into_inner();
         if volumes.list.is_empty() {
             return;
         }
@@ -304,16 +304,16 @@ fn draw(
             }
         }
 
-        // 1b. under Solari, what its emissive meshes and the sky scatter at each cell (froxel/solari.rs), which the
+        // 1b. on a traced camera, what the traced scene's emissive meshes and the sky scatter at each cell (froxel/traced.rs), which the
         // integrate pass then adds to the atlas's light
-        let with_solari = if skip.contains("solari") {
+        let with_traced = if skip.contains("traced") {
             None
         } else {
-            solari::draw(&mut ctx, &cache, solari_pipelines.as_deref(), scene.as_deref(), &view_uniforms, solari_fog, view_offset, params.clone(), vols.clone(), &tex.atlas.default_view, &tex.grid)
+            traced::draw(&mut ctx, &cache, traced_pipelines.as_deref(), scene.as_deref(), &view_uniforms, traced_fog, view_offset, params.clone(), vols.clone(), &tex.atlas.default_view, &tex.grid)
         };
 
         // 2. each column front to back
-        let (integrate, group) = with_solari.unwrap_or_else(|| {
+        let (integrate, group) = with_traced.unwrap_or_else(|| {
             (integrate, device.create_bind_group("froxel_integrate", &cache.get_bind_group_layout(&p.integrate_layout), &BindGroupEntries::sequential((params.clone(), &tex.atlas.default_view, &tex.grid))))
         });
         {

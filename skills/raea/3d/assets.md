@@ -45,6 +45,12 @@ camera, bounds and clips.
   sliding in), so a cut is the game staged and directed, not a recording of it.
 - Several scenes in one shot: a level and the characters on it are separate `<Model>`s placed by the level's
   `points`.
+- Stage the game being played, never a diorama of it: in every shot something of the game happens, as the game
+  does it. Its characters play their clips (`animation`, the names in `scenes/ID.json`'s `animations`) and move
+  (`position`, or `nodes` by name); its effect scenes (role `effect`) burst where something lands. Words that say
+  something happened ("BOSS CRUSHED", "LEVEL UP") come with it happening under them: the boss's defeat clip and a
+  burst, timed to the words. A camera moving over scenes that stand still isn't staging: `raea check`'s rebuilt
+  pack holds a cut to both.
 
 ```tsx
 // a 2D level filmed with the game's camera, its hero walking in from the left
@@ -65,6 +71,8 @@ so the first frame and every frame after show the whole model, in renders and in
 - `src="models/chair.glb"` without `staticFile`, or a web URL: use `staticFile`.
 - A model 100 times too big or sunk into the floor: set `scale` and `position` from a still.
 - Guessing a clip's name: read the render's error, which lists them.
+- A game's scenes standing still under a moving camera, or a claim on screen with nothing of the game doing it: the
+  kit has the clips and effects for it.
 - An ImagePlane facing away from the camera: it faces +z by default; rotate it with `rotation={[0, angle, 0]}`.
 
 ## Example: a model playing its clip beside a poster

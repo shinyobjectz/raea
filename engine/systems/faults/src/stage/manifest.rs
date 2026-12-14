@@ -1,8 +1,9 @@
 //! The render manifest and the stage checks: each frame's page read from it (what SG11 and SG14 hold the parts to),
 //! and what the checks write into it of the parts (what SG9 names and samples).
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
+use glam::Mat4;
 use raea_core_scene::{Item, base_ident, spawn_sig};
 use serde_json::{Value, json};
 
@@ -12,6 +13,8 @@ use crate::stage::{Page, Words};
 const STILLS: usize = 16;
 /// More than this many parts mounting or unmounting between two frames is a remount
 const REMOUNT: usize = 20;
+/// A model's world transform changing by more than this (any entry of its matrix) from one frame to the next is a move
+const MOVED: f32 = 1e-4;
 
 /// What each frame (`nums`) of the manifest's frames draws in its page: its words (what they say, their ink's box,
 /// whether they may sit on a part), its videos' boxes and its pictures', the nearly invisible left out, and a CSS
@@ -63,11 +66,27 @@ pub struct Mounts {
     stills: Vec<Value>,
     before: Option<Counted>,
     remounts: Vec<i64>,
+    models: BTreeMap<String, Shown>,
+    last: Option<i64>,
+}
+
+/// A model as a render shows it (by what it draws, its `src`): the frames it's on, whether it moved in the world (its
+/// own transform, the camera's left out), the clips it played (`animation`), and the runs of frames where it did
+/// either. The rebuilt pack (raea sdk/check) holds a game's ad to its scenes staged, not stood still under a moving
+/// camera (B140: a decomposed round's cuts moved only the camera over its characters)
+#[derive(Default)]
+struct Shown {
+    first: i64,
+    last: i64,
+    moved: bool,
+    clips: BTreeSet<String>,
+    worlds: Vec<Mat4>,
+    active: Vec<[i64; 2]>,
 }
 
 impl Mounts {
     pub fn new(w: u32, h: u32) -> Mounts {
-        Mounts { w, h, n: 0, stills: Vec::new(), before: None, remounts: Vec::new() }
+        Mounts { w, h, n: 0, stills: Vec::new(), before: None, remounts: Vec::new(), models: BTreeMap::new(), last: None }
     }
 
     /// The next frame (its number, `frame`) and its parts.
@@ -82,12 +101,41 @@ impl Mounts {
             self.remounts.push(frame);
         }
         self.before = Some(now);
+        self.shown(frame, its);
         self.n += 1;
+    }
+
+    /// Each model on this frame against itself on the frame before (the same src, in the same order).
+    fn shown(&mut self, frame: i64, its: &[Item]) {
+        let mut now: BTreeMap<&str, Vec<&Item>> = BTreeMap::new();
+        its.iter().filter(|it| it.kind == "model").for_each(|it| now.entry(base_ident(it)).or_default().push(it));
+        let before = self.last;
+        for (src, all) in now {
+            let s = self.models.entry(src.to_string()).or_insert_with(|| Shown { first: frame, ..Default::default() });
+            let worlds: Vec<Mat4> = all.iter().map(|it| it.world).collect();
+            let shown_before = before.is_some_and(|b| s.last == b) && s.worlds.len() == worlds.len();
+            let moved = shown_before && worlds.iter().zip(&s.worlds).any(|(a, b)| !a.abs_diff_eq(*b, MOVED));
+            let clips: Vec<String> = all.iter().filter_map(|it| it.props.get("animation")).map(|c| c.as_str().map_or_else(|| c.to_string(), str::to_string)).collect();
+            s.moved |= moved;
+            s.clips.extend(clips.iter().cloned());
+            if moved || !clips.is_empty() {
+                match s.active.last_mut() {
+                    Some(r) if before == Some(r[1]) => r[1] = frame,
+                    _ => s.active.push([frame, frame]),
+                }
+            }
+            (s.last, s.worlds) = (frame, worlds);
+        }
+        self.last = Some(frame);
     }
 
     /// What the manifest says: stills' parts on screen, a longer render's remounts.
     pub fn value(self) -> Value {
-        if self.n <= STILLS { json!({"parts": self.stills}) } else { json!({"remounts": self.remounts}) }
+        let mut v = if self.n <= STILLS { json!({"parts": self.stills}) } else { json!({"remounts": self.remounts}) };
+        if !self.models.is_empty() {
+            v["models"] = self.models.into_iter().map(|(src, s)| json!({"src": src, "first": s.first, "last": s.last, "moved": s.moved, "clips": s.clips, "active": s.active})).collect();
+        }
+        v
     }
 }
 
@@ -110,7 +158,36 @@ fn changed(a: &Counted, b: &Counted) -> usize {
 
 #[cfg(test)]
 mod tests {
+    use std::sync::Arc;
+
+    use glam::{Mat4, Vec3};
+    use raea_core_scene::Item;
     use serde_json::json;
+
+    fn model(src: &str, at: f32, animation: Option<&str>) -> Item {
+        let mut props = serde_json::Map::new();
+        props.insert("src".into(), json!(src));
+        animation.into_iter().for_each(|a| _ = props.insert("animation".into(), json!(a)));
+        Item { kind: "model", props: Arc::new(props), shape: None, at: None, material: None, world: Mat4::from_translation(Vec3::new(at, 0.0, 0.0)) }
+    }
+
+    #[test]
+    fn the_manifest_says_which_models_moved_or_played_a_clip_and_when() {
+        let mut m = super::Mounts::new(1080, 1920);
+        // a level stood still for 4 frames, a hero walking in on frames 1-2 and standing on 3, a coin spinning from frame 2
+        for f in 0..4 {
+            let mut its = vec![model("media/level.glb", 0.0, None), model("media/hero.glb", f.min(2) as f32, None)];
+            if f >= 2 {
+                its.push(model("media/coin.glb", 5.0, Some("Spin")));
+            }
+            m.push(f, &its);
+        }
+        let v = m.value();
+        let by = |src: &str| v["models"].as_array().unwrap().iter().find(|x| x["src"] == src).unwrap().clone();
+        assert_eq!(by("media/level.glb"), json!({"src": "media/level.glb", "first": 0, "last": 3, "moved": false, "clips": [], "active": []}));
+        assert_eq!((by("media/hero.glb")["moved"].clone(), by("media/hero.glb")["active"].clone()), (json!(true), json!([[1, 2]])));
+        assert_eq!((by("media/coin.glb")["clips"].clone(), by("media/coin.glb")["active"].clone(), by("media/coin.glb")["first"].clone()), (json!(["Spin"]), json!([[2, 3]]), json!(2)));
+    }
 
     #[test]
     fn a_frames_page_is_its_words_videos_and_pictures() {

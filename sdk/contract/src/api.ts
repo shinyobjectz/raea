@@ -112,6 +112,13 @@ export const API = {
   revise: {
     "POST /v1/triggers/:trigger/revise": json(),
   },
+  notes: {
+    "GET /v1/notes": list(),
+    "GET /v1/notes/:note": get(),
+    "POST /v1/notes/:note/route": json(),
+    "POST /v1/notes/:note/replay": json(),
+    "POST /v1/notes/:note/live": json(),
+  },
   projects: {
     "GET /v1/projects": list(),
     "POST /v1/projects/clear": json(),

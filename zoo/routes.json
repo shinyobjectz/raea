@@ -75,6 +75,22 @@
       "cloud"
     ]
   },
+  "notes": {
+    "keys": [
+      "raea/claude-sonnet-5.5",
+      "raea/glm-5.3-flash"
+    ],
+    "calls": [
+      "/v1/notes",
+      "/v1/projects/:id/note"
+    ],
+    "targets": [
+      "cloud",
+      "linux",
+      "mac",
+      "windows"
+    ]
+  },
   "revise": {
     "keys": [
       "raea/glm-5.3-flash",

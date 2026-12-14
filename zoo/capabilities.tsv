@@ -21,3 +21,4 @@ index	raea/cloud-small+raea/embeddinggemma-2	/v1/libraries/index	a library's fil
 check	raea/clef	/v1/steps/try	a step's checks on what it made: yes-or-no questions on its pictures and clips
 swipe	raea/bge-small-en	/v1/swipe+/v1/internal/swipe	a swipe graph: an account's posts grouped by meaning
 agent	raea/minimax-m3+raea/minimax-m3.1-flash	/v1/responses	an agent's turn in raea cloud: its model, and the tools it is given (generation among them: image, video, speech, sound)
+notes	raea/claude-sonnet-5.5+raea/glm-5.3-flash	/v1/notes+/v1/projects/:id/note	a person's note on a run routed to its one owner (zoo fn note.route), with the strategy draft it asks for written by zoo fn workflow.revise; a decision or a review comment is routed the same way, inside its own call

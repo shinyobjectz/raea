@@ -9,6 +9,7 @@
 story.extract	raea/story-bench	extractor	schema	{"temperature":1,"max_tokens":30000}	sdk/story: eval/extract.ts scores it on the labelled rows
 note.classify	raea/app	-	schema	{"max_tokens":300}	apps/app: host/notes.ts classify, a person's note read as the craft move it asks for
 note.answer	raea/claude-sonnet-5.5	-	schema	{"max_tokens":4000}	apps/app: host/notes.ts answer, the item's agent answering a note through its controls
+note.route	raea/claude-sonnet-5.5	-	schema	{"max_tokens":3000}	raea cloud (raea-platform harness/notes.ts, at its raea.pin): a person's note on a run, split into pieces, each routed to its one owner (capability, check, strategy, function or taste) with the step it blames and the change it asks for
 taste.propose	raea/claude-sonnet-5.5	-	schema	{"max_tokens":3000}	apps/app: host/taste.ts record, whether the newest correction repeats one and the standing rule it proposes
 piece.revise	raea/claude-sonnet-5.5	-	json	{"max_tokens":32000}	apps/app: host/make.ts revise, a composition revised from its critique (write.ts renders each answer and sends back what fails)
 game.revise	raea/claude-sonnet-5.5	-	json	{"max_tokens":32000}	apps/app: host/revise-play.ts, a game revised from its play critique's P1s (write.ts plays each answer and sends back what fails)

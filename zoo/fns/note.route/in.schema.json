@@ -1,0 +1,54 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "note",
+    "place",
+    "workflow",
+    "run",
+    "client",
+    "parts",
+    "functions"
+  ],
+  "properties": {
+    "note": {
+      "type": "string",
+      "description": "the person's note, word for word"
+    },
+    "place": {
+      "type": "string",
+      "description": "where and how it was said: the stop it was said at, a decision (approved or changes), a comment on the review page, a note while it worked"
+    },
+    "workflow": {
+      "type": "string",
+      "description": "the workflow's steps, a line each (n. agent|person: name: what it makes), or \"(no workflow)\""
+    },
+    "run": {
+      "type": "string",
+      "description": "what the run made and what raea check found at its stop (errors and warnings by id), a few lines"
+    },
+    "client": {
+      "type": "string",
+      "description": "\"a client's work\" or \"raea's own work (no client)\""
+    },
+    "parts": {
+      "type": "string",
+      "description": "the strategy parts a change may go in, a line each (name: what it says)"
+    },
+    "functions": {
+      "type": "string",
+      "description": "the one-shot functions' ids, comma-separated"
+    }
+  },
+  "examples": [
+    {
+      "note": "No air-gap cuts, it's a rough cut. Terrible overlays.",
+      "place": "a change request at the stop \"Client sign-off\"",
+      "workflow": "1. agent: Plans and cuts it: brief.ts, then the finished 9:16 cuts\n2. person: Client sign-off",
+      "run": "Made 6 cuts of street interviews. raea check at the stop: 0 errors, 30 warnings (caption.safe x12, sound.level x18).",
+      "client": "a client's work",
+      "parts": "text: the way of working every project is told\nbox: its computer and tools on a box\nwork: how it works\neditor: how to edit video",
+      "functions": "narrate.steps, footage.suggest, library.tag, media.watch"
+    }
+  ]
+}

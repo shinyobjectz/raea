@@ -1,0 +1,58 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "items"
+  ],
+  "properties": {
+    "items": {
+      "type": "array",
+      "description": "one per separate piece of the note, none for praise alone",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "quote",
+          "owner",
+          "target",
+          "step",
+          "change",
+          "why"
+        ],
+        "properties": {
+          "quote": {
+            "type": "string",
+            "description": "the note's own words for this piece"
+          },
+          "owner": {
+            "type": "string",
+            "enum": [
+              "capability",
+              "check",
+              "strategy",
+              "function",
+              "taste"
+            ],
+            "description": "the one owner whose change fixes it"
+          },
+          "target": {
+            "type": "string",
+            "description": "capability or check: what, in a few words; strategy: a part's name; function: its id; taste: \"rules\" or \"references\""
+          },
+          "step": {
+            "type": "string",
+            "description": "the workflow step whose work it blames, by name, or empty"
+          },
+          "change": {
+            "type": "string",
+            "description": "what should change in that owner, one or two sentences"
+          },
+          "why": {
+            "type": "string",
+            "description": "why this owner and not another, one sentence"
+          }
+        }
+      }
+    }
+  }
+}

@@ -62,6 +62,7 @@ Every crate and package has a `moon.yml` whose tags say, in one order, its engin
 A `project` is a deployable, a `base` is a thin entry point (CLI verbs, a host shell), a `brick` is one concept behind
 one interface (`contract` and `vendor` narrow one), and only a base reaches a `transport`. New logic goes in a brick;
 a base only wires bricks together. `.moon/workspace.yml` holds the rules, and `tools/layers.sh` refuses an edge that breaks one.
+moon's own `layer:` follows the role: a project is an `application` or a `tool`, every other role a `library` (`tools/layers.sh` checks it).
 The root project (`repo`, the development project) holds the repo's gates as tasks (`.moon/tasks/check.yml`), which
 `tools/check` runs: an exception to a gate is a row in `broken.tsv`, not a line in an allow file.
 
@@ -70,7 +71,7 @@ Each top folder holds one kind of thing. `tools/layers.sh` fails a project whose
 
 | Folder | Holds | Never |
 |---|---|---|
-| `apps/` | the programs people run (projects) and their entry points (bases: CLI verbs, host shells); a brick only as a part of the one project folder it sits in, used by nothing outside it | a brick another folder uses |
+| `apps/` | the programs people run (projects) and their entry points (bases: CLI verbs, host shells); a brick only as a part of the one project folder it sits in, used by nothing outside it (the dashboard's `ai/` and `deck/`: slices of the one app, as Feature-Sliced Design keeps a feature, not packages) | a brick another folder uses |
 | `engine/` | the Rust engine's bricks by layer (`core`, `io`, `gpu`, `systems`, `runtime`; the layer is the folder's), and builds that are only the engine (its web and shape wasm, the page host) | a base; TypeScript packages |
 | `sdk/` | the TypeScript packages (`@raea/*`), their bases (`sdk/shell`, `sdk/web`), the cloud's deploy (`sdk/cloud`) | Rust crates |
 | `integrations/` | `<name>/`: one outside tool or engine's whole connection (Rust, TypeScript, skill, spec), one copy each | a second copy of an integration anywhere |

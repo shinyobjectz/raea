@@ -179,16 +179,19 @@ export function connectCodex(h) {
   })
 }
 
-/** Settings › Models' Subscription…: what a sign-in's subscription is: one of its vendor's (the zoo's), or a price of its own */
+/** Settings › Models' Subscription…: what a sign-in's subscription is: one of its vendor's (the zoo's), a price of its
+ *  own, or (once one is set) back to what its sign-in says it's on */
 export async function chooseSubscription(m, h) {
   // a subscription connected in other workspaces too has one tier: set here, it's set there
   const shared = m.sharing?.known && m.sharing.workspaces?.length
+  const d = m.subscription?.detected
   const v = await choose({ title: "Its subscription", body: `Its month's price is split over the runs on it, by what each would cost at API prices${shared ? `. It's ${sharingWords(m)}: what you set here is set there too` : ""}`, options: [
-    ...(m.subscriptions ?? []).map((s) => ({ value: s.id, label: s.name, hint: `${usd(s.usd_month)} a month` })),
+    ...(m.subscriptions ?? []).map((s) => ({ value: s.id, label: s.name, hint: `${usd(s.usd_month)} a month${d?.id === s.id ? ", as its sign-in says" : ""}` })),
     { value: "own", label: "Another price", hint: "Dollars a month" },
+    ...(m.subscription?.source === "set" ? [{ value: "sign-in", label: "As its sign-in says", hint: d?.name ? d.name : "Its plan couldn't be read: assumed until it can" }] : []),
   ] })
   if (!v) return
-  let body = { subscription: v, usd_month: null }
+  let body = { subscription: v === "sign-in" ? null : v, usd_month: null }
   if (v === "own") {
     const f = await form({ title: "Its price", fields: [{ key: "usd", label: "Dollars a month", type: "line", required: true, placeholder: "200" }], ok: "Save" })
     const n = parseFloat(f?.usd ?? "")

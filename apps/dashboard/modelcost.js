@@ -7,7 +7,8 @@
 // An agent that reported no tokens is said to have.
 //   costFacts(block)          the project page's fact rows (review.js about), "" for none
 //   monthRows(month, row)     Settings' rows for the month, each made by the page's row()
-//   subscriptionWords(m)      a sign-in's subscription and whom it's shared with, for its row in Settings
+//   subscriptionWords(m)      a sign-in's subscription, where it comes from (set, detected from the sign-in, or
+//                             assumed and why) and whom it's shared with, for its row in Settings
 import { esc } from "/base.js"
 
 export const usd = (n) => (n == null ? "" : n > 0 && n < 0.01 ? "under $0.01" : n < 100 ? `$${n.toFixed(2)}` : `$${Math.round(n)}`)
@@ -32,12 +33,22 @@ export function sharingWords(m) {
   return `one price with ${parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}` : parts[0]}`
 }
 
-/** a sign-in's subscription: "Claude Ultra, $200 a month (assumed)" and whom it's shared with, or an API key's "API
- *  key: billed by the token" */
+/** where a sign-in's subscription comes from (harness/subscription-tier.ts reads it from the sign-in): " (detected from
+ *  its ChatGPT sign-in's id_token (plan "plus"))"; set here, with what its sign-in says when that's another; or assumed,
+ *  and why nothing could be read */
+export function sourceWords(s) {
+  const d = s?.detected
+  if (s?.source === "detected") return ` (detected from ${d.by})`
+  if (s?.source === "set") return d?.id && d.id !== s.id ? ` (set here; its sign-in says ${d.name}, from ${d.by})` : ""
+  if (s?.assumed) return d?.by ? ` (assumed: ${d.by}; set it)` : " (assumed: set it)"
+  return ""
+}
+/** a sign-in's subscription: "Claude Ultra, $200 a month (assumed: …; set it)" and whom it's shared with, or an API
+ *  key's "API key: billed by the token" */
 export function subscriptionWords(m) {
   const s = m?.subscription
   if (m?.how === "api_key") return "API key: billed by the token"
-  return [s ? `${s.name}, ${usd(s.usd_month)} a month${s.assumed ? " (assumed: set it)" : ""}` : "", sharingWords(m)].filter(Boolean).join(" · ")
+  return [s ? `${s.name}, ${usd(s.usd_month)} a month${sourceWords(s)}` : "", sharingWords(m)].filter(Boolean).join(" · ")
 }
 /** where a subscription's month is shared: " across 2 workspaces" */
 const across = (p) => (!p ? "" : p.workspaces > 1 ? ` across ${p.workspaces} workspaces` : " across its sign-ins here")

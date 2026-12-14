@@ -48,3 +48,15 @@ test("one subscription in several workspaces: its part of the one price, across 
   expect(sharingWords({ sharing: { known: true, workspaces: [] } })).toBe("")
   expect(subscriptionWords({ how: "subscription", subscription: { name: "Claude Pro", usd_month: 20, assumed: false }, sharing: { known: false, why: "Anthropic didn't say which account it is (it answered 403)" } })).toBe("Claude Pro, $20.00 a month · counted on its own: Anthropic didn't say which account it is (it answered 403)")
 })
+
+test("where a subscription comes from: read from the sign-in, set here (and what the sign-in says when that's another), or assumed and why", () => {
+  const at = 1_765_000_000_000
+  const read = { id: "ai-ultra-5x", name: "Google AI Ultra 5x", by: "Google's answer for the account (g1-ultra-lite-tier: Google AI Ultra)", at }
+  expect(subscriptionWords({ how: "subscription", subscription: { id: "ai-ultra-5x", name: "Google AI Ultra 5x", usd_month: 99.99, assumed: false, source: "detected", detected: read } })).toBe("Google AI Ultra 5x, $99.99 a month (detected from Google's answer for the account (g1-ultra-lite-tier: Google AI Ultra))")
+  expect(subscriptionWords({ how: "subscription", subscription: { id: "ai-ultra-20x", name: "Google AI Ultra 20x", usd_month: 199.99, assumed: false, source: "set", detected: read } })).toBe("Google AI Ultra 20x, $200 a month (set here; its sign-in says Google AI Ultra 5x, from Google's answer for the account (g1-ultra-lite-tier: Google AI Ultra))")
+  expect(subscriptionWords({ how: "subscription", subscription: { id: "ai-ultra-5x", name: "Google AI Ultra 5x", usd_month: 99.99, assumed: false, source: "set", detected: read } })).toBe("Google AI Ultra 5x, $99.99 a month")
+  const why = "Anthropic won't show this token its plan (the profile answered 403: a setup-token can only run models)"
+  expect(subscriptionWords({ how: "subscription", subscription: { id: "ultra", name: "Claude Ultra", usd_month: 200, assumed: true, source: "assumed", detected: { id: null, name: null, by: why, at } } })).toBe(`Claude Ultra, $200 a month (assumed: ${why}; set it)`)
+  // an API from before detection: assumed, no why
+  expect(subscriptionWords({ how: "subscription", subscription: { id: "ultra", name: "Claude Ultra", usd_month: 200, assumed: true } })).toBe("Claude Ultra, $200 a month (assumed: set it)")
+})

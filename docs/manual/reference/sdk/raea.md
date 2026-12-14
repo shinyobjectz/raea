@@ -92,12 +92,14 @@ Captions of everything said in the edit, in the brand's caption style, in a safe
 
 ### `Clip`
 
-A take's clip, playing from its frame 0: the video filling the frame (style overrides it), and its words given to
-what's inside, so a <Captions> there needs nothing passed. It draws nothing else.
+A take's clip, playing from its frame 0: the video filling the frame (style overrides it), its parts joined with a
+12 ms fade and every other part after a jump punched in, and its words given to what's inside, so a <Captions>
+there needs nothing passed. It draws nothing else.
 
 | Prop | Type | What it does |
 | --- | --- | --- |
 | `of` (required) | `Take` | the clip, from take() |
+| `punch` | `number` | how far each part after a jump is punched in (1.08): the take's skip reads as a cut, not a glitch; 1 for none |
 | `children` | `ReactNode` | what goes over it (its <Captions>, titles): their useWords and <Captions> read the clip's words |
 
 Also takes the props of [`MediaProps`](video.md#mediaprops); [`VideoProps`](video.md#videoprops) (`framing`, `punchIn`, `matte`).
@@ -1944,7 +1946,8 @@ a clip of a take, ready to play: its edges in the composition's frames (as <Vide
 | `src` (required) | `string` | the take's file |
 | `startFrom` (required) | `number` | the take's frame the clip starts on |
 | `endAt` (required) | `number` | the take's frame it stops before |
-| `frames` (required) | `number` | how long it plays: endAt - startFrom. A Sequence holding it is this long |
+| `frames` (required) | `number` | how long it plays: its parts' frames, end to end. A Sequence holding it is this long |
+| `parts` (required) | `Part[]` | what plays, in order: the take's spans left once its pauses, fillers and repeats are cut (one part when none is) |
 | `words` (required) | `TimelineWord[]` | the words heard in it, in its own frames (0 is its first frame) |
 | `seconds` (required) | `[number, number]` | its edges in the take's seconds, as the check reads them |
 | `rough` (required) | `boolean` | true when the take had no places and its edges were set off its words alone (raea check then backs them) |
@@ -1955,6 +1958,7 @@ a clip of a take, ready to play: its edges in the composition's frames (as <Vide
 | --- | --- | --- |
 | `fps` | `number` | the composition's frame rate (30) |
 | `reach` | `number` | how far an edge may move to reach a clean place (s): past it, the line is no longer the one meant (0.8) |
+| `tight` | `number \| false` | the longest pause left inside the clip (s), 0.25 by default, the pace of an edited social cut; the lead-in before its first word and the tail after its last are trimmed to a breath, and fillers and repeated starts come out. false plays it as it was said |
 
 ### `TakeSource`
 

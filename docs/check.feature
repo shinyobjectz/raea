@@ -34,10 +34,11 @@ Feature: one check (12-04, Shane: "fix how every agent checks its work ... remov
 
   Scenario: CK2 only real faults, one line a rule
     Given a cut
-    Then it is held to: a word clipped or missing (words, sound), a face cut by the frame edge (frames), text over a face,
+    Then it is held to: a word clipped or missing, or a line cut off while its speaker runs on (words, sound), a face cut by the frame edge (frames), text over a face,
       a sign or the app's buttons (place, floor), captions over talking (captions), the brief's must-say, never-say and
-      CTA (say, never, cta), its size, length and name (shape, sizes, naming), the brief's count and open items, and what
-      the render itself found (render)
+      CTA (say, never, cta), its size, length and name (shape, sizes, naming), the brief's count and open items, dead air
+      in the hook or between words and a hard audio jump at a join (hook, airgaps), and what the render itself found
+      (render)
     And a 3D scene, kit or shot is held to its deliverables and what its render found: clipping, a part out of place or
       under its detail, light that jumps
     And each rule says at most one line a file: its first finding and how many more like it

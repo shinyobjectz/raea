@@ -15,7 +15,7 @@
 //       top-left in pixels and in shares of the frame, and what each covers.
 import path from "node:path"
 import { check, found } from "raea/check"
-import { footageIn, type FileFacts } from "../facts.ts"
+import { footageIn, type FileFacts, type Manifest } from "../facts.ts"
 import { RATE } from "../media.ts"
 import { quote } from "../text.ts"
 import { FACE_SURE } from "./frames.ts"
@@ -189,7 +189,46 @@ export function places(ks: Cost[], w: number, h: number, size: [number, number],
   return picked
 }
 
-export type Finding = { level: "error" | "warn"; kind: "text-over"; at: number | null; until?: number; says: string }
+export type Finding = { level: "error" | "warn"; kind: "text-over" | "text-on-text"; at: number | null; until?: number; says: string }
+
+/** two of the edit's texts whose ink overlaps by this share of the smaller one are drawn over each other */
+const ON_TEXT = 0.15
+
+/** the edit's own texts drawn over each other on a frame (sampled `rate` a second), from the manifest's ink: a caption
+ *  over a hook, a card over a caption (12-14, Shane on a street round's "terrible overlays": a hook card and the
+ *  captions stacked on one another). One finding a pair, an error: neither can be read */
+export function textOnText(manifest: Manifest | null, rate: number): Finding[] {
+  const fps = Number(manifest?.fps) || 30
+  const pairs = new Map<string, { at: number; until: number; a: string; b: string }>()
+  for (const fr of manifest?.frames ?? []) {
+    const t0 = Number(fr.frame ?? 0) / fps
+    if (Math.abs(Math.round(t0 * rate) / rate - t0) > 0.5 / fps) continue
+    // data-allow-overlap marks words meant to sit on something (a label on a part, a word on its own card)
+    const ts: { text: string; ink: number[] }[] = []
+    for (const t of fr.text ?? []) {
+      const text = String(t.text ?? "").trim()
+      const ink = t.ink ?? t.box ?? []
+      if (text && (t.opacity ?? 1) > 0.3 && !t.allowOverlap && ink.length >= 4 && ink[2] > 0 && ink[3] > 0) ts.push({ text, ink })
+    }
+    for (let i = 0; i < ts.length; i++)
+      for (let j = i + 1; j < ts.length; j++) {
+        const [a, b] = [ts[i].ink, ts[j].ink]
+        const w = Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0])
+        const h = Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1])
+        if (w <= 0 || h <= 0 || (w * h) / Math.min(a[2] * a[3], b[2] * b[3]) < ON_TEXT) continue
+        const [x, y] = [ts[i].text, ts[j].text].sort()
+        const was = pairs.get(`${x}|${y}`)
+        if (was) was.until = t0
+        else pairs.set(`${x}|${y}`, { at: t0, until: t0, a: x, b: y })
+      }
+  }
+  return [...pairs.values()]
+    .map(({ at, until, a, b }): Finding => {
+      const when = until - at >= 0.5 ? `from ${at.toFixed(1)} s to ${until.toFixed(1)} s` : `at ${at.toFixed(1)} s`
+      return { level: "error", kind: "text-on-text", at, until, says: `“${quote(a, 40)}” and “${quote(b, 40)}” are drawn over each other ${when}: neither can be read. Give each its own place, or show one after the other` }
+    })
+    .sort((p, q) => (p.at ?? 0) - (q.at ?? 0))
+}
 
 const px = (v: number, dim: number) => Math.round(v * dim)
 
@@ -312,10 +351,10 @@ export function placeReport(file: string, scenes: Scene[], size: [number, number
 }
 
 export default check<FileFacts>(
-  { id: "place", text: "no text over a face, hands or what the shot is about where a clear place of its size exists", over: "file", at: ["render", "publish", "done"], needs: ["scene"] },
+  { id: "place", text: "no text over a face, hands or what the shot is about where a clear place of its size exists, and none over another", over: "file", at: ["render", "publish", "done"], needs: ["scene"] },
   async (f) => {
     if (!f.made || f.kind !== "video" || !f.manifest?.frames?.length || !footageIn(f.manifest)) return
     const { scenes } = await f.scene()
-    for (const x of textOver(f.manifest, scenes, RATE)) found({ level: x.level, says: x.says, seconds: x.at === null ? undefined : x.until === undefined ? x.at : [x.at, x.until] })
+    for (const x of [...textOnText(f.manifest, RATE), ...textOver(f.manifest, scenes, RATE)]) found({ level: x.level, says: x.says, seconds: x.at === null ? undefined : x.until === undefined || x.until === x.at ? x.at : [x.at, x.until] })
   },
 )

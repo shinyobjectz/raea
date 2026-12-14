@@ -43,3 +43,23 @@ test("Captions inside a Clip show the take's words as the clip plays them, with 
 test("Captions with no words anywhere are refused, saying where to put them", () => {
   expect(() => at(41, false)).toThrow(/Captions has no words: place it inside a <Clip>/)
 })
+
+test("a tight Clip plays each part in turn, joined with a short fade and the part after a jump punched in", () => {
+  const t = take("I", 3.5, 8.0)
+  expect(t.parts.length).toBe(2)
+  const draw = (frame: number) =>
+    renderToStaticMarkup(
+      <Clock frame={frame} fps={30} width={1080} height={1920} durationInFrames={400}>
+        <Sequence from={0} durationInFrames={t.frames}>
+          <Clip of={t} />
+        </Sequence>
+      </Clock>,
+    )
+  const first = draw(2)
+  expect(first).toContain(`data-start-from="${t.parts[0].startFrom}"`)
+  expect(first).not.toContain("scale(")
+  const second = draw(t.parts[1].at + 2)
+  expect(second).toContain(`data-start-from="${t.parts[1].startFrom}"`)
+  expect(second).toContain("scale(1.08)")
+  expect(second).toMatch(/data-fade-in="0.012"/)
+})

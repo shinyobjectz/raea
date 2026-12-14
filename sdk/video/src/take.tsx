@@ -16,11 +16,19 @@
 //
 // 12-07 to 12-08: Cut.tsx did this for the box (raea #421) and went with the templates (#467); rounds after it averaged
 // 40-80 faults at their first look, most of them a typed second inside a word.
-import type { ReactNode } from "react";
+//
+// A clip is tight (12-14, Shane on a street-interview round: "no quality or air gap cuts, it's just a rough cut"): its
+// silent lead-in and tail are trimmed to a breath, every pause inside it longer than `tight` (0.25 s) is cut down to
+// that beat, and a filler ("um", "uh") or a repeated start ("this is this is") comes out, each cut only where the take's
+// places say it's clean. What's left plays as the clip's `parts`: <Clip> joins them with a few milliseconds of fade so
+// no join clicks, and punches in on each jump so the picture's skip reads as a cut. `tight: false` keeps a clip as it
+// was said, for a pause that is the beat.
+import type { CSSProperties, ReactNode } from "react";
 import { useLocalTime, type TimelineWord } from "@raea/app/clock";
 import type { GapWord } from "./airgaps";
 import { findPhrase } from "./phrase";
 import { Video, type VideoProps } from "./media";
+import { Sequence } from "./timeline";
 import { ClipWordsContext } from "./words";
 
 /** where a clip of a take may start (`in`) and end (`out`), [first, last] in the take's seconds (raea check -o) */
@@ -51,8 +59,10 @@ export interface Take {
   startFrom: number;
   /** the take's frame it stops before */
   endAt: number;
-  /** how long it plays: endAt - startFrom. A Sequence holding it is this long */
+  /** how long it plays: its parts' frames, end to end. A Sequence holding it is this long */
   frames: number;
+  /** what plays, in order: the take's spans left once its pauses, fillers and repeats are cut (one part when none is) */
+  parts: Part[];
   /** the words heard in it, in its own frames (0 is its first frame) */
   words: TimelineWord[];
   /** its edges in the take's seconds, as the check reads them */
@@ -66,6 +76,116 @@ export interface TakeOptions {
   fps?: number;
   /** how far an edge may move to reach a clean place (s): past it, the line is no longer the one meant (0.8) */
   reach?: number;
+  /** the longest pause left inside the clip (s), 0.25 by default, the pace of an edited social cut; the lead-in before
+   *  its first word and the tail after its last are trimmed to a breath, and fillers and repeated starts come out.
+   *  false plays it as it was said */
+  tight?: number | false;
+}
+
+/** what a tight clip keeps before its first word and after its last (s): a breath, so a join of two lines is ~0.2 s */
+const LEAD = 0.08;
+const TAIL = 0.14;
+/** the shortest cut a tight clip makes (s): less is a skip no one hears */
+const LEAST_CUT = 0.1;
+/** words a tight clip takes out, standing alone between pauses */
+const FILLERS = new Set(["um", "uh", "uhm", "umm", "uhh", "er", "erm", "ah", "hmm", "mm"]);
+const bare = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}']+/gu, "");
+
+/** the words a tight clip takes out, by index: fillers, and the first copy of a run said twice ("this is this is") */
+export function dropped(ws: { text: string }[]): Set<number> {
+  const out = new Set<number>();
+  const b = ws.map((w) => bare(w.text));
+  b.forEach((t, i) => {
+    if (FILLERS.has(t)) out.add(i);
+  });
+  for (let i = 0; i < b.length; i++)
+    for (let k = 3; k >= 1; k--) {
+      if (i + 2 * k > b.length) continue;
+      let same = true;
+      for (let j = 0; j < k && same; j++) same = !!b[i + j] && b[i + j] === b[i + k + j];
+      // a one-word repeat is a stutter ("I I think"), but "very very" or "no no" can be meant: only short words
+      if (same && (k > 1 || b[i].length <= 2)) {
+        for (let j = 0; j < k; j++) out.add(i + j);
+        i += k - 1;
+        break;
+      }
+    }
+  return out;
+}
+
+/** the frame in `ranges` inside [lo, hi] (s) nearest `at` (s), or null */
+function within(at: number, ranges: number[][], lo: number, hi: number, fps: number): number | null {
+  const clipped = ranges.map(([a, b]) => [Math.max(a, lo), Math.min(b, hi)]).filter(([a, b]) => b >= a);
+  return place(Math.min(Math.max(at, lo), hi), clipped, fps, Infinity);
+}
+
+/** a clip's parts: [s, e) (frames) less its silent lead and tail, its long pauses, fillers and repeats, each cut on a
+ *  clean place (places.out where a part ends, places.in where one starts) */
+function tightParts(
+  ws: { text: string; start: number; end: number }[],
+  s: number,
+  e: number,
+  places: Places,
+  fps: number,
+  gap: number,
+): [number, number][] {
+  const inside = ws.filter((w) => ((w.start + w.end) / 2) * fps >= s && ((w.start + w.end) / 2) * fps < e).sort((x, y) => x.start - y.start);
+  if (!inside.length) return [[s, e]];
+  const drop = dropped(inside);
+  const kept = inside.map((w, i) => ({ ...w, i })).filter((w) => !drop.has(w.i));
+  if (!kept.length) return [[s, e]];
+  const least = Math.round(LEAST_CUT * fps);
+  // the lead-in: from the clip's start (or the last word taken out before the first kept) to just before the first kept
+  const first = kept[0];
+  const lastOutBefore = inside.slice(0, first.i).reduce((t, w) => Math.max(t, w.end), s / fps);
+  let a = s;
+  if (first.start - lastOutBefore > LEAD || first.i > 0) {
+    const f = within(first.start - LEAD, places.in, lastOutBefore, first.start, fps);
+    if (f !== null && f > s) a = f;
+  }
+  const last = kept[kept.length - 1];
+  const firstOutAfter = inside.slice(last.i + 1).reduce((t, w) => Math.min(t, w.start), e / fps);
+  let b = e;
+  if (firstOutAfter - last.end > TAIL || last.i < inside.length - 1) {
+    const f = within(last.end + TAIL, places.out, last.end, firstOutAfter, fps);
+    if (f !== null && f < e) b = f;
+  }
+  const cuts: [number, number][] = [];
+  for (let k = 1; k < kept.length; k++) {
+    const p = kept[k - 1];
+    const n = kept[k];
+    const between = inside.slice(p.i + 1, n.i);
+    if (!between.length && n.start - p.end <= gap + 0.005) continue;
+    // where the part before may end: after p, before anything taken out; where the next may start: after what's taken
+    // out, before n
+    const outHi = between.length ? between[0].start : n.start;
+    const inLo = between.length ? Math.max(...between.map((w) => w.end)) : p.end;
+    const o = within(p.end + gap / 2, places.out, p.end, outHi, fps);
+    if (o === null) continue;
+    const i = within(n.start - gap / 2, places.in, Math.max(inLo, o / fps), n.start, fps);
+    if (i === null || i - o < least) continue;
+    cuts.push([o, i]);
+  }
+  const parts: [number, number][] = [];
+  let at = a;
+  for (const [o, i] of cuts) {
+    if (o > at) parts.push([at, o]);
+    at = i;
+  }
+  if (b > at) parts.push([at, b]);
+  return parts.length ? parts : [[s, e]];
+}
+
+/** one span of the take a clip plays: the take's frames [startFrom, endAt), from the clip's frame `at` */
+export interface Part {
+  /** the take's frame it starts on */
+  startFrom: number;
+  /** the take's frame it stops before */
+  endAt: number;
+  /** how long it plays: endAt - startFrom */
+  frames: number;
+  /** the clip's frame it starts on */
+  at: number;
 }
 
 /** an edge, in the take's seconds or as a phrase said in it */
@@ -153,7 +273,7 @@ function nearest(at: number, ranges: number[][]): string {
  *  `raea check TAKE... -o points.json` wrote, keyed by take name, for the takes whose own `points` aren't given. */
 export function takes(table: Record<string, TakeSource>, points: Record<string, Places> = {}) {
   return function take(name: string, from: Edge, to: Edge, options: TakeOptions = {}): Take {
-    const { fps = 30, reach = 0.8 } = options;
+    const { fps = 30, reach = 0.8, tight = 0.25 } = options;
     const src = table[name] ?? table[name.replace(/\.[^.]+$/, "")];
     if (!src) {
       const names = Object.keys(table);
@@ -195,29 +315,65 @@ export function takes(table: Record<string, TakeSource>, points: Record<string, 
     // time by a frame or two: two people talking, or a transcriber's loose end)
     // a word a transcriber stretched over the silence after it ("test." timed 21.1-25.5 s, said in half a second) is
     // taken as its first second, as the check reads such a word by its sound
-    const words = ws
-      .map((w) => ({ ...w, end: Math.min(w.end, w.start + WORD_MAX) }))
-      .filter((w) => ((w.start + w.end) / 2) * fps >= s && ((w.start + w.end) / 2) * fps < e)
-      .map((w) => ({ text: w.text, from: Math.max(0, Math.round(w.start * fps) - s), to: Math.min(e - s, Math.round(w.end * fps) - s) }));
-    return { name, src: src.src, startFrom: s, endAt: e, frames: e - s, words, seconds: [s / fps, e / fps], rough };
+    const whole: [number, number][] = [[s, e]];
+    const spans = tight === false ? whole : tightParts(ws.map((w) => ({ ...w, end: Math.min(w.end, w.start + WORD_MAX) })), s, e, places, fps, tight);
+    const parts: Part[] = [];
+    let length = 0;
+    for (const [x, y] of spans) {
+      parts.push({ startFrom: x, endAt: y, frames: y - x, at: length });
+      length += y - x;
+    }
+    // each word in the part its middle plays in, on the clip's own frames
+    const words: TimelineWord[] = [];
+    for (const w of ws.map((w) => ({ ...w, end: Math.min(w.end, w.start + WORD_MAX) }))) {
+      const mid = ((w.start + w.end) / 2) * fps;
+      const p = parts.find((p) => mid >= p.startFrom && mid < p.endAt);
+      if (!p) continue;
+      words.push({ text: w.text, from: p.at + Math.max(0, Math.round(w.start * fps) - p.startFrom), to: p.at + Math.min(p.frames, Math.round(w.end * fps) - p.startFrom) });
+    }
+    const first = parts[0].startFrom;
+    const last = parts[parts.length - 1].endAt;
+    return { name, src: src.src, startFrom: first, endAt: last, frames: length, parts, words, seconds: [first / fps, last / fps], rough };
   };
 }
 
 export interface ClipProps extends Omit<VideoProps, "src" | "startFrom" | "endAt" | "trimBefore" | "trimAfter"> {
   /** the clip, from take() */
   of: Take;
+  /** how far each part after a jump is punched in (1.08): the take's skip reads as a cut, not a glitch; 1 for none */
+  punch?: number;
   /** what goes over it (its <Captions>, titles): their useWords and <Captions> read the clip's words */
   children?: ReactNode;
 }
 
-/** A take's clip, playing from its frame 0: the video filling the frame (style overrides it), and its words given to
- *  what's inside, so a <Captions> there needs nothing passed. It draws nothing else. */
-export function Clip({ of, children, style, ...video }: ClipProps) {
+/** the fade at each join of a clip's parts (s): long enough that a join never clicks, too short to hear as a fade */
+const JOIN_FADE = 0.012;
+
+/** A take's clip, playing from its frame 0: the video filling the frame (style overrides it), its parts joined with a
+ *  12 ms fade and every other part after a jump punched in, and its words given to what's inside, so a <Captions>
+ *  there needs nothing passed. It draws nothing else. */
+export function Clip({ of, children, style, punch = 1.08, fadeIn, fadeOut, ...video }: ClipProps) {
   const { origin } = useLocalTime("Clip");
   const words = of.words.map((w) => ({ text: w.text, from: w.from + origin, to: w.to + origin }));
+  const parts = of.parts?.length ? of.parts : [{ startFrom: of.startFrom, endAt: of.endAt, frames: of.frames, at: 0 }];
+  const last = parts.length - 1;
+  const look = (i: number): CSSProperties => {
+    const base: CSSProperties = { position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", ...style };
+    if (i % 2 === 0 || punch === 1) return base;
+    const scale = `scale(${punch})`;
+    return { ...base, transform: base.transform ? `${base.transform} ${scale}` : scale, transformOrigin: base.transformOrigin ?? "50% 38%" };
+  };
   return (
     <ClipWordsContext.Provider value={words}>
-      <Video src={of.src} startFrom={of.startFrom} endAt={of.endAt} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", ...style }} {...video} />
+      {parts.length === 1 ? (
+        <Video src={of.src} startFrom={parts[0].startFrom} endAt={parts[0].endAt} fadeIn={fadeIn} fadeOut={fadeOut} style={look(0)} {...video} />
+      ) : (
+        parts.map((p, i) => (
+          <Sequence key={i} from={p.at} durationInFrames={p.frames} layout="none" name={`${of.name} part ${i + 1}`}>
+            <Video src={of.src} startFrom={p.startFrom} endAt={p.endAt} fadeIn={i === 0 ? fadeIn : JOIN_FADE} fadeOut={i === last ? fadeOut : JOIN_FADE} style={look(i)} {...video} />
+          </Sequence>
+        ))
+      )}
       {children}
     </ClipWordsContext.Provider>
   );

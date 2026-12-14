@@ -14,7 +14,7 @@ import type { Project } from "./project.ts"
 /** a sound clip in a render's manifest: its comp frames, its source and the source second at `from` */
 export type Clip = { key?: string; from: number; to: number; src: string; at: number; gainDb?: number; bus?: string; fadeIn?: number; fadeOut?: number }
 /** a text on a frame, in render pixels: its layout box and its ink */
-export type ManifestText = { text: string; box?: number[]; ink?: number[]; opacity?: number; size?: number }
+export type ManifestText = { text: string; box?: number[]; ink?: number[]; opacity?: number; size?: number; allowOverlap?: boolean }
 /** `raea render --manifest`: the frames with their texts, and the sound's clips */
 export type Manifest = { width?: number; height?: number; fps?: number; length?: number; frames?: { frame: number; text?: ManifestText[]; videos?: unknown[] }[]; keys?: string[]; sounds?: { fps?: number; clips?: Clip[] }; findings?: unknown[] }
 

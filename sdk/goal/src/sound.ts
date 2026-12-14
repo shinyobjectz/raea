@@ -32,7 +32,7 @@ const SFX_UNDER = 10
 const MUSIC_LOST = 26
 const MUSIC_FIGHTS = 10
 
-export type Finding = { level: "error" | "warn"; kind: "edit-in-word" | "edit-on-sound" | "level" | "effect-unheard" | "music" | "manifest"; at: number | null; says: string; fix?: string }
+export type Finding = { level: "error" | "warn"; kind: "edit-in-word" | "edit-on-sound" | "mid-line" | "level" | "effect-unheard" | "music" | "manifest"; at: number | null; says: string; fix?: string }
 
 const MUSIC = /music|bed|score/i
 const SFX = /sfx|fx|effect|foley|sting/i
@@ -181,6 +181,34 @@ export function joined(clips: Clip[], fps: number): Clip[] {
     else out.push({ ...c })
   }
   return out
+}
+
+/** a clip's last word followed this soon (s) by its speaker's next is a line still going */
+const RUN_ON = 0.15
+/** a word that ends a sentence, its closing quote or bracket allowed */
+const ENDS = /[.?!…]["”’')\]]*$/
+const FILLERS = new Set(["um", "uh", "uhm", "umm", "uhh", "er", "erm", "ah", "hmm", "mm"])
+
+/** A voice clip that ends while its speaker runs straight on (12-14, Shane on a street round: "just a rough cut"; its
+ *  cut ended on "it's a hassle, so this is" with "great" said 0.1 s later): the clip's last word ends no sentence and
+ *  the take's next word (not a filler) starts within RUN_ON s of it. A cut that comes back to the same take within a few
+ *  seconds tightened the line (a pause or a filler cut out), so it's no finding; nor is a take whose transcript has no
+ *  sentence ends to read */
+export function midLine(c: Clip, fps: number, words: Word[], next: Clip | undefined): Finding | null {
+  if (!words.some((w) => ENDS.test(w.text.trim()))) return null
+  const end = c.at + (c.to - c.from) / fps
+  const inside = words.filter((w) => (w.start + w.end) / 2 >= c.at && (w.start + w.end) / 2 < end)
+  const last = inside[inside.length - 1]
+  if (!last || ENDS.test(last.text.trim())) return null
+  const after = words.find((w) => w.start >= last.end - 0.001 && (w.start + w.end) / 2 >= end && !FILLERS.has(w.text.toLowerCase().replace(/[^a-z]/g, "")))
+  if (!after || after.start - last.end > RUN_ON) return null
+  if (next && next.src === c.src && next.at >= end - 0.05 && next.at - end < 4) return null
+  return {
+    level: "error",
+    kind: "mid-line",
+    at: c.to / fps,
+    says: `a line is cut off at ${secs(c.to / fps)}: "${last.text.trim()}" ends no sentence, and ${path.basename(c.src)} runs straight on with "${after.text.trim()}" ${(after.start - last.end).toFixed(2)} s later. End the clip where the line ends (its last word as take()'s \`to\`), or a line earlier`,
+  }
 }
 
 /** a voice clip's in and out: inside a word, or on sound */

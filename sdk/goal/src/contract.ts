@@ -30,7 +30,7 @@ export const PACKS = {
   captions: "every caption on screen says exactly what's heard there: nothing added or changed, no words dropped from a captioned line",
   voice: "the dialogue on top of the mix (10 dB over what's under it) and every line as loud as the others, measured on the export",
   hook: "the hook opens on words and picture together: no dead air before the first word",
-  airgaps: "no air between words: gaps tightened in the hook's first 3 s, no long pause after (tighten() cuts between words only)",
+  airgaps: "no dead air between words: tight in the hook's first 3 s, no quiet pause over 0.7 s after it, no hard audio jump at a join",
   reading: "every block of text that isn't a caption is up long enough to read (half a second, then 3 words a second), or is plainly texture",
   sound: "edit points in the pauses, every line within 6 dB of the others, every effect heard",
   frames: "no face cut by the frame or a split screen's seam, no text too small to read",
@@ -56,12 +56,14 @@ export type PackName = keyof typeof PACKS
  *  each run once on a deliverable after its render (12-04, Shane: "fix how every agent checks its work"; round 26's
  *  checks gave 183 findings on 10 cuts, about 10 of them real faults, and the agents spent their 20 minutes on the
  *  rest). The others stay a brief's to switch on (`packs: { voice: true }`),
- *  never an agent's loop: voice, reading, hook, airgaps, quotes. Nothing asks a model to judge the work. The montage
- *  pack is gone (12-06): a cut's beats are the agent's own plan, and a plan graded against itself catches no fault. */
+ *  never an agent's loop: voice, reading, quotes. Nothing asks a model to judge the work. The montage pack is gone
+ *  (12-06): a cut's beats are the agent's own plan, and a plan graded against itself catches no fault. The hook and
+ *  airgaps packs hold every cut since 12-14 (Shane: a round of street-interview cuts passed with seconds of dead air
+ *  left in, "just a rough cut"): take() makes a clip tight on its own, so what they find is a real pause left in. */
 export const DEFAULTS: Record<GoalKind | "floor", PackName[]> = {
   // a word clipped or missing, a face cut by the frame, text over a face, a sign or the app's buttons, captions over
   // talking, the brief's must-say, never-say and CTA, the size, length and name, and what the render itself found
-  cut: ["words", "sound", "frames", "place", "captions", "floor", "render", "say", "never", "cta", "shape", "naming", "sizes", "count", "open"],
+  cut: ["words", "sound", "hook", "airgaps", "frames", "place", "captions", "floor", "render", "say", "never", "cta", "shape", "naming", "sizes", "count", "open"],
   rules: ["deliverables", "render"],
   // a 3D scene, kit or shot: what its render found (clipping, a part out of place or under its detail, light that
   // jumps or boils: the render's own end checks, in its manifest)

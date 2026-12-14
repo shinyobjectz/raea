@@ -4,7 +4,8 @@
 // words, putting in audio that is too low to hear but whisper picks up ... i dont really hear any sound effects").
 //
 //   edit points: each voice clip's in and out against its take's words and level every 10 ms. A clip that starts or ends
-//     inside a word, or on sound (a word's tail, its first consonant), is an error, with the nearest gap to move it to.
+//     inside a word, or on sound (a word's tail, its first consonant), is an error, with the nearest gap to move it to;
+//     so is one that ends mid-line, its speaker running straight on (sound.ts midLine).
 //   levels: each voice clip's speech level (its take's, plus its gainDb) against the cut's other lines: 6 dB or more
 //     apart is an error (a line too quiet to hear that a transcriber still hears), 4 dB a warning; the gainDb that
 //     evens it is said.
@@ -13,7 +14,7 @@
 import path from "node:path"
 import { check, found } from "raea/check"
 import type { FileFacts } from "../facts.ts"
-import { balance, busOf, editPoints, type Finding, type Heard, joined, lineLevel, NEAR, secs, WORD_MAX } from "../sound.ts"
+import { balance, busOf, editPoints, type Finding, type Heard, joined, lineLevel, midLine, NEAR, secs, WORD_MAX } from "../sound.ts"
 import { pct } from "../../../video/src/heard.ts"
 import { withUse } from "./clean.ts"
 
@@ -33,7 +34,9 @@ export async function soundOf(f: FileFacts): Promise<{ findings: Finding[]; voic
     out.push({ level: "error", kind: "manifest", at: null, says: `its render manifest holds ${frames} of the cut's ${length} frames, so its edit can't be checked: render the cut again` })
   const heard: Heard[] = []
   let voice = 0
-  for (const c of joined(m.sounds?.clips ?? [], fps)) {
+  const clips = joined(m.sounds?.clips ?? [], fps)
+  const voices = clips.filter((c) => busOf(c) === "voice")
+  for (const c of clips) {
     const kind = busOf(c)
     const file = f.take(c.src)
     if (!file) {
@@ -51,6 +54,8 @@ export async function soundOf(f: FileFacts): Promise<{ findings: Finding[]; voic
       const l = f.levels(c.at - NEAR - 0.1, c.at + dur + NEAR + 0.1, file)
       // a cut word's finding ends in the span to use for its clip (clean.ts)
       out.push(...withUse(editPoints(c, fps, words, l), c, fps, words, (a, b) => f.levels(a, b, file), editPoints))
+      const cut = midLine(c, fps, words, voices[voices.indexOf(c) + 1])
+      if (cut) out.push(cut)
       // a line is a clip a word is said in: one with none, or only a transcriber's broken timing (a "word" 90 s long,
       // 12-05 run 12), is a pause or a reaction, never "a line 51 dB under the others"
       const said = words.filter((w) => w.end - w.start <= WORD_MAX && w.end > c.at && w.start < c.at + dur)

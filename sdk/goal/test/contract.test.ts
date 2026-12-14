@@ -9,8 +9,8 @@ import { project } from "./project.ts"
 
 test("a cut holds only the rules that catch real faults (docs/check.feature CK2)", () => {
   const on = packsOf(cut({ cut: { brief: "b.txt" } }))
-  for (const p of ["words", "sound", "frames", "place", "captions", "floor", "render", "say", "never", "cta", "shape", "naming", "sizes", "count", "open"] as const) expect(on).toContain(p)
-  for (const p of ["voice", "reading", "hook", "airgaps", "quotes"] as const) expect(on).not.toContain(p)
+  for (const p of ["words", "sound", "hook", "airgaps", "frames", "place", "captions", "floor", "render", "say", "never", "cta", "shape", "naming", "sizes", "count", "open"] as const) expect(on).toContain(p)
+  for (const p of ["voice", "reading", "quotes"] as const) expect(on).not.toContain(p)
   expect(packsOf(cut({ cut: { brief: "b.txt" }, packs: { voice: true, place: false } }))).toContain("voice")
   // a pack raea took out is skipped, never a crash (12-06: montage)
   expect(packsOf(cut({ cut: { brief: "b.txt" }, packs: { montage: true } })) as string[]).not.toContain("montage")

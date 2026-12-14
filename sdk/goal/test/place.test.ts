@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { RATE, scene, SCENE_EXT, useSender } from "../src/media.ts"
-import { placeReport, textOver } from "../src/packs/place.ts"
+import { placeReport, textOnText, textOver } from "../src/packs/place.ts"
 
 test("the place pack's model", async () => {
   // Text placement (server/place.ts) on three frames of street interviews, read by the farm's scene models
@@ -100,4 +100,18 @@ test("a face the reader doubts doesn't make a caption over a coat an error (12-0
   const sure = textOver(manifest, [sceneWith(0.95)], 2)
   assert.ok(!doubted.some((f) => f.level === "error"), JSON.stringify(doubted))
   assert.ok(sure.some((f) => f.level === "error" && f.says.includes("a face")), JSON.stringify(sure))
+})
+
+test("the edit's own texts drawn over each other are an error, one a pair; lines of a block that touch are not", () => {
+  const frame = (n: number, text: { text: string; ink: number[]; allowOverlap?: boolean }[]) => ({ frame: n, text })
+  const hook = { text: "Asking strangers what they really think", ink: [90, 1180, 840, 150] }
+  const cap = { text: "interview you,", ink: [260, 1300, 520, 70] }
+  const line1 = { text: "Care that's", ink: [100, 600, 700, 80] }
+  const line2 = { text: "always there.", ink: [100, 682, 650, 80] }
+  const m = { fps: 30, width: 1080, height: 1920, frames: [0, 6, 12, 18, 24, 30, 36].map((n) => frame(n, [hook, cap, line1, line2])) }
+  const f = textOnText(m, 5)
+  assert.equal(f.length, 1)
+  assert.equal(f[0].level, "error")
+  assert.match(f[0].says, /“Asking strangers .*” and “interview you,” are drawn over each other from 0\.0 s to 1\.2 s/)
+  assert.deepEqual(textOnText({ ...m, frames: m.frames.map((fr) => ({ ...fr, text: [{ ...hook, allowOverlap: true }, cap] })) }, 5), [])
 })

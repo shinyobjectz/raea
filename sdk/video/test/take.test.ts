@@ -3,14 +3,15 @@
 // T.points.json` found for it on a box (12-09).
 import { expect, test } from "bun:test"
 import fx from "./fixtures/take-interview.json"
-import { place, roughPlaces, takes } from "../src/take"
+import { dropped, place, roughPlaces, takes } from "../src/take"
 
 const T = "Interview2"
 const take = takes({ [T]: { src: "footage/Interview2.mp4", words: fx.words } }, { [T]: fx.points })
 
 test("typed seconds inside a word move to the nearest frame the check passes", () => {
-  // 8.0 s is inside "knows" (7.88-8.16): the nearest clean end is 7.867 s (frame 236), before it
-  const c = take(T, 3.5, 8.0)
+  // 8.0 s is inside "knows" (7.88-8.16): the nearest clean end is 7.867 s (frame 236), before it (tight: false keeps
+  // the clip as said, so its edges are the typed seconds' own)
+  const c = take(T, 3.5, 8.0, { tight: false })
   expect(c.startFrom).toBe(105)
   expect(c.endAt).toBe(236)
   expect(c.frames).toBe(c.endAt - c.startFrom)
@@ -92,4 +93,36 @@ test("a word stretched over the silence after it is captioned for its first seco
   const c = t("X", 0.2, 2.0)
   expect(c.words.map((w) => w.text)).toEqual(["the", "test."])
   expect(c.words[1].to).toBe(Math.round(1.8 * 30) - c.startFrom)
+})
+
+test("a tight clip trims its silent lead-in and cuts a long pause to a beat, each on a clean place", () => {
+  // 3.5 s is 1.24 s of air before "Right." (4.74 s); "Right." ends 5.07 s and "We're" starts 5.8 s: 0.73 s of air
+  const c = take(T, 3.5, 8.0)
+  expect(c.parts.map((p) => [p.startFrom, p.endAt])).toEqual([[140, 156], [170, 236]])
+  expect(c.frames).toBe(16 + 66)
+  expect(c.startFrom).toBe(140)
+  // every edge on a place the check passes
+  for (const p of c.parts) {
+    expect(fx.points.in.some(([a, b]) => p.startFrom / 30 >= a - 1 / 60 && p.startFrom / 30 <= b + 1 / 60)).toBe(true)
+    expect(fx.points.out.some(([a, b]) => p.endAt / 30 >= a - 1 / 60 && p.endAt / 30 <= b + 1 / 60)).toBe(true)
+  }
+  // the words follow the parts: no gap between two of them over the beat (0.25 s) and a frame
+  for (let i = 1; i < c.words.length; i++) expect(c.words[i].from - c.words[i - 1].to).toBeLessThanOrEqual(Math.ceil(0.25 * 30) + 1)
+  expect(c.words.map((w) => w.text).join(" ")).toBe("Right. We're asking how fast these two friends")
+})
+
+test("tight: false plays the clip as it was said, in one part", () => {
+  const c = take(T, 3.5, 8.0, { tight: false })
+  expect(c.parts).toEqual([{ startFrom: 105, endAt: 236, frames: 131, at: 0 }])
+})
+
+test("fillers and a repeated start come out where the places are clean", () => {
+  const words = ["so", "this", "is", "this", "is", "Max.", "Um,", "she's", "great"].map((t, i) => ({ text: t, start: i * 0.5 + 0.2, end: i * 0.5 + 0.5 }))
+  expect([...dropped(words)].sort()).toEqual([1, 2, 6])
+  // "very very" can be meant: a one-word repeat comes out only when it's a short word (a stutter: "I I")
+  expect([...dropped([{ text: "very" }, { text: "very" }, { text: "good" }])]).toEqual([])
+  expect([...dropped([{ text: "I" }, { text: "I" }, { text: "think" }])]).toEqual([0])
+  const c = takes({ G: { src: "g.mp4", words } })("G", 0, 4.9)
+  expect(c.words.map((w) => w.text).join(" ")).toBe("so this is Max. she's great")
+  expect(c.parts.length).toBe(3)
 })

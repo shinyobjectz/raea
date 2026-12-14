@@ -2,7 +2,7 @@ import { test } from "bun:test"
 import assert from "node:assert/strict"
 import type { Clip } from "../src/facts.ts"
 import type { Levels } from "../src/media.ts"
-import { balance, busOf, editPoints, joined, lineLevel, nearestGap, seams, soundOf, type Heard } from "../src/packs/sound.ts"
+import { balance, busOf, editPoints, joined, lineLevel, midLine, nearestGap, seams, soundOf, type Heard } from "../src/packs/sound.ts"
 
 test("the sound pack's measures", async () => {
   // the sound pack's measures, on made-up takes
@@ -214,4 +214,27 @@ test("a line whose words a transcriber timed in the pause beside it is measured 
   // a short word in a long quiet clip keeps its word's level
   const word = { start: 0, db: Array.from({ length: 400 }, (_, i) => (i >= 100 && i < 130 ? -12 : -60)) }
   assert.equal(lineLevel(word, 0, 4, [{ text: "yes", start: 1.0, end: 1.3 }]), -12)
+})
+
+test("a clip that ends mid-line, its speaker running straight on, is an error; one the cut comes back to is a tightened line", () => {
+  // 12-13: "It's a hassle, so this is" then the host's ask, with "great." said 0.1 s after "is"
+  const words = [
+    { text: "It's", start: 10.0, end: 10.2 },
+    { text: "a", start: 10.2, end: 10.3 },
+    { text: "hassle,", start: 10.3, end: 10.8 },
+    { text: "so", start: 10.9, end: 11.0 },
+    { text: "this", start: 11.0, end: 11.2 },
+    { text: "is", start: 11.2, end: 11.35 },
+    { text: "great.", start: 11.45, end: 11.9 },
+  ]
+  const clip = { from: 300, to: 342, src: "footage/Interview2.mp4", at: 10.0 }
+  const cta = { from: 342, to: 450, src: "footage/Hostline7.mp4", at: 3.5 }
+  const f = midLine(clip, 30, words, cta)
+  assert.equal(f?.level, "error")
+  assert.match(f?.says ?? "", /"is" ends no sentence, and Interview2.mp4 runs straight on with "great\." 0\.10 s later/)
+  // ending on "great." is a whole line; a cut that comes back to the take a beat later tightened it
+  assert.equal(midLine({ ...clip, to: 360 }, 30, words, cta), null)
+  assert.equal(midLine(clip, 30, words, { from: 342, to: 400, src: "footage/Interview2.mp4", at: 11.45 }), null)
+  // a transcript with no sentence ends can't say where a line ends
+  assert.equal(midLine(clip, 30, words.map((w) => ({ ...w, text: w.text.replace(".", "") })), cta), null)
 })

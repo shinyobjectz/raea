@@ -320,10 +320,10 @@ Flags: `--at` (1), `--composition` (1), `--frame` (1), `-o` (1).
 Access: HEADLESS. Arguments besides flags: 0.
 
 ```
-raea init [--layout feature]   (a project's files where they're missing: edit.tsx, cuts.ts, components/, AGENTS.md; --layout feature lays a new project out by feature, as a Bevy project is: space.json, package.json, src/main.tsx and a file a feature)
+raea init [--layout feature] [--code] [--farm]   (a project's files where they're missing: edit.tsx, cuts.ts, components/, AGENTS.md; AGENTS.md says how a footage edit is made and rendered here; --code: a piece made from code, with nothing to cut; --farm: rendered by raea cloud's render tool on the GPU farm; --layout feature lays a new project out by feature, as a Bevy project is: space.json, package.json, src/main.tsx and a file a feature)
 ```
 
-Flags: `--layout` (1).
+Flags: `--code`, `--farm`, `--layout` (1).
 
 ## raea cut
 

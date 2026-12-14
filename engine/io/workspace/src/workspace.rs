@@ -189,8 +189,6 @@ pub(crate) fn commit(repo: &Path, paths: &[&str], what: &str) -> R<()> {
     git(repo, &["commit", "-q", "-m", &format!("raea: {what}"), "--"]).map(|_| ())
 }
 
-const AGENTS_PROJECT: &str = "# Agents\n\nRun `raea context .` here before any work: the taste, this project's brief.ts and script.ts, its look and the guides\nits modes need, in the order to read them. Specs are TypeScript (`export default brief({...})` from \"raea/brief\").\n\nWhere files go (docs/layout.feature):\n\n- compositions/: what renders, a registerRoot <Composition> or a default export; versions are NAME-v2.tsx\n- components/: what compositions import; every prop is a component whose props animate it\n- assets/: media in (footage, stills, audio, models, fonts) and the brand kit in assets/brand/\n- artifacts/: the small React apps posted to the feed\n- out/: renders\n\nThe workspace's shared/ holds the same five folders for every project: import them as\n`@shared/components/desk`, never by a relative path out of this folder.\n";
-
 /// The kinds of file a project, and the workspace's shared/, keep a folder each for (docs/layout.feature).
 pub const KINDS: [&str; 4] = ["compositions", "components", "assets", "artifacts"];
 
@@ -414,7 +412,8 @@ pub(crate) fn new_project_in(ws: &Path, name: &str, storage: Option<&str>) -> R<
     };
     std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     write_new(&dir.join("brief.ts"), &format!("import {{ brief }} from \"raea/brief\";\n\nexport default brief({{\n  title: {name:?},\n}});\n"))?;
-    write_new(&dir.join("AGENTS.md"), AGENTS_PROJECT)?;
+    // what an agent working in it reads first (zoo/prompts/init.md)
+    write_new(&dir.join("AGENTS.md"), &format!("{}\n", &*raea_prompts::init::agents_md::workspace()))?;
     write_new(&dir.join("tsconfig.json"), TSCONFIG_PROJECT)?;
     // the project's layout (docs/layout.feature LY1): a folder for each kind of file, and its renders
     for d in KINDS.iter().chain(["out"].iter()) {

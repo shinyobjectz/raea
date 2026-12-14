@@ -9,6 +9,8 @@
 //   BRAND.md               the same for the agent to read
 // Nothing is invented: a role no brand colour fills legibly is left null, for the agent to decide.
 
+import { say } from "../../../zoo/prompts";
+
 /** What the site gave: the brand, its styleguide (null when the site couldn't be read), the logos as saved, and what a
  *  plain fetch couldn't see (scrape.ts's `thin`) */
 export type BrandInput = { brand: any; styleguide: any; logos: { file: string; type?: string; mode?: string; width?: number; height?: number }[]; thin?: string[] };
@@ -209,11 +211,7 @@ export function brandKit(input: BrandInput, date = new Date().toISOString().slic
   const role = (k: keyof typeof kit.palette, note: string) => `- ${k}: ${kit.palette[k] ?? "none (decide it yourself)"}${note}`;
   const md = [
     `# ${name}${domain ? ` (${domain})` : ""}`, "",
-    ...(thin.length ? [
-      "## The fetch was thin: check this kit in a browser", "",
-      `raea read ${domain}'s HTML and CSS without running its scripts, and: ${thin.join("; ")}.`,
-      "Before styling anything from this kit, open the site in your browser tool (a fetch or browser tool, devtools, a browser MCP), read the live page's computed styles (body background and colour, the h1 and body fonts and sizes, the main button's colours and radius), screenshot the hero, and correct brand/brand.json and brand/brand.css. Mark each value you set by hand in brand.json's `source.by_hand` (e.g. `{\"palette.accent\": \"computed style of the hero button\"}`).", "",
-    ] : []),
+    ...(thin.length ? [say("init.brand_md.thin", { domain, thin: thin.join("; ") }), ""] : []),
     kit.slogan ? `"${kit.slogan}"\n` : "",
     kit.description ? `${kit.description}\n` : "",
     "Files: brand/brand.json (colours by role, fonts, logos: import it as a module), brand/styleguide.json (every token from the site), brand/brand.css (the --brand-* variables the brand classes read), logos in media/brand/.", "",
@@ -242,7 +240,7 @@ export function brandKit(input: BrandInput, date = new Date().toISOString().slic
     files["brand/brand.css"] = css;
   }
   const said = [
-    ...(thin.length ? [`WARNING: the fetch was thin (${thin.join("; ")}). Don't trust this kit as is: read the live site in your browser tool and fix brand/brand.json and brand/brand.css (BRAND.md says how).`] : []),
+    ...(thin.length ? [say("init.brand_md.thin_said", { thin: thin.join("; ") })] : []),
     `${name}${domain && domain !== name ? ` (${domain})` : ""}${kit.slogan ? `: "${kit.slogan}"` : ""}`,
     `wrote BRAND.md, brand/brand.json${sg ? ", brand/styleguide.json, brand/brand.css" : " (nothing read from the site's CSS: no colours, fonts or scale)"}`,
     `roles: ${Object.entries(kit.palette).map(([k, v]) => `${k} ${v ?? "none"}`).join(", ")}`,

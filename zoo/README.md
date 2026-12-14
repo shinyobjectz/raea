@@ -63,7 +63,7 @@ const { out, version } = await storyExtract({ script });   // version: "story.ex
 Text a model reads that ships inside code (a tool's description, help or an error an agent reads, check wording, a
 guard line) is a key of the prompt registry, never a literal in code. `prompts/<ns>.md` holds a namespace: its first
 line names the code that owns its texts and who reads them (`owner: apps/app; reader: the person's agent`), then one
-`## key` section per text, `{{name}}` where a value goes; the key is `ns.key`. `gen.py` (with `gen_prompts.py`) writes
+`## key` section per text, `{{name}}` where a value goes; the key is `ns.key` (a `## ` line that isn't a key's name, `## The fetch was thin`, is the text's own heading). `gen.py` (with `gen_prompts.py`) writes
 `prompts.ts` (`say("guard.data", { what })`, a branded `Prompt`, its key and vars checked by tsc), `prompts/rs/src/keys.rs` (with a file a namespace in `keys/`)
 for `raea-prompts`, a core crate with no dependencies (`raea_prompts::guard::data(what)`), and `python/zoo_prompts.py`
 (`say("guard.data", what=...)`), with copies of `prompts.ts` where `zoo/` doesn't ship: `sdk/cloud/server/prompts.gen.ts`

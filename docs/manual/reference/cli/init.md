@@ -20,7 +20,7 @@ For a project inside a workspace, with its brief and folders, use [`raea project
 ## Usage
 
 ```sh
-raea init [--layout feature]   (a project's files where they're missing: edit.tsx, cuts.ts, components/, AGENTS.md; --layout feature lays a new project out by feature, as a Bevy project is: space.json, package.json, src/main.tsx and a file a feature)
+raea init [--layout feature] [--code] [--farm]   (a project's files where they're missing: edit.tsx, cuts.ts, components/, AGENTS.md; AGENTS.md says how a footage edit is made and rendered here; --code: a piece made from code, with nothing to cut; --farm: rendered by raea cloud's render tool on the GPU farm; --layout feature lays a new project out by feature, as a Bevy project is: space.json, package.json, src/main.tsx and a file a feature)
 ```
 
 Headless: it needs nothing running and opens no window. Takes no arguments besides its flags.
@@ -29,6 +29,8 @@ Headless: it needs nothing running and opens no window. Takes no arguments besid
 
 | Flag | Takes | What it does |
 | --- | --- | --- |
+| `--code` | – | Write the `AGENTS.md` for a piece made from code (motion graphics, a 3D scene or a game) with no footage to cut. |
+| `--farm` | – | Write an `AGENTS.md` whose render line is raea cloud's render tool on the GPU farm (a raea cloud box), not raea on this machine. |
 | `--layout` | `feature` | Lay a new project out by feature, as a Bevy project is: `space.json`, `package.json`, `src/main.tsx` and a file a feature. `feature` is the one layout. |
 
 <!-- generated:end -->

@@ -5,6 +5,7 @@
 // is one `raea`, and its help is the native one. Every command prints what a person would read; files hold the rest.
 import { REGISTRY, TEMPLATE } from "./registry.gen";
 import { FEATURE_DIRS, featureLayout } from "./layout";
+import { PROMPTS, say } from "../../../zoo/prompts";
 
 /** The host's answer to an op (src/native.ts answers shape, cut, frame and brand). Throws when there's no host. */
 export type Host = (op: string, args: Record<string, unknown>) => any;
@@ -100,45 +101,17 @@ export const punchIn = (i: number) => {
 `;
 }
 
-const NOTES = `# This project
+/** The AGENTS.md `raea init` writes (zoo/prompts/init.md): a footage edit's, or with --code a piece made from code with
+ *  nothing to cut; its render line the local raea's, or with --farm raea cloud's render tool on the GPU farm. */
+export function notes(o: { code?: boolean; farm?: boolean } = {}): string {
+  const checked = say("init.agents_md.checked");
+  const render = o.farm ? say("init.agents_md.render_farm", { checked }) : say("init.agents_md.render_local", { checked });
+  const brand = say("init.agents_md.brand");
+  return (o.code ? say("init.agents_md.code", { brand, render }) : say("init.agents_md.footage", { brand, render })) + "\n";
+}
 
-A video edit as a React + TypeScript project, rendered by raea.
-
-- edit.tsx: the composition. Change anything: layout, timing, which component plays when.
-- cuts.ts: the clips (\`raea cut\` writes it, with cuts.json and words.json beside it; re-run it rather than editing
-  by hand, or captions and checks lose their timing). It times each clip by its sound: a breath at each join, long
-  pauses, fillers and false starts out, each clip's gainDb evening the voices, a jump cut marked for punchIn(i). components/: components you added (\`raea make component add\`), yours to change.
-- brand/brand.css: the brand's tokens (\`raea brand DOMAIN\` reads them from its site), loaded with the project's
-  Tailwind: \`<style>{css}</style>\`, css from "./styles.gen". Its colours and faces are the palette, as classes
-  (text-brand-accent, bg-brand-surface, text-brand-on-accent, text-brand-ink, brand-1/2/3, font-brand,
-  font-brand-body) or --brand-* variables; never a colour from outside it. Size, weight, layout and motion are yours,
-  chosen against the brand's own best work.
-- \`raea render edit.tsx -o final.mp4 --manifest render.json\` renders, then checks the export once as it ends
-  (\`raea check\`: real faults only, each ERROR with its fix, kept as final.check.json; nothing runs it again). Fix the
-  ERRORs; a warning is a note for the person. \`raea render edit.tsx --at 105 -o review/stills/\` gives frame 105 to
-  look at. \`raea guide\` has the craft (\`raea guide motion\` for writing the TSX); \`raea help\` lists the rest.
-
-## raea (everything there is; import from "raea")
-
-Time: useCurrentFrame() (frames, from 0 inside the nearest Sequence), useVideoConfig() {width, height, fps,
-durationInFrames}, interpolate(frame, [in...], [out...], {extrapolateLeft, extrapolateRight: "clamp", easing}),
-spring({frame, fps, config}), Easing.bezier(a, b, c, d) / Easing.inOut(...).
-Layout: <AbsoluteFill>, <Sequence from durationInFrames>, <Series><Series.Sequence durationInFrames>, <Loop>, <Freeze>.
-Media: <Video src startFrom endAt volume playbackRate muted punchIn style>; a take cropped to another shape is placed on its
-people: footage/faces.json, when the project has it, says where each face is in each take ({"TAKE": {w, h,
-t: [seconds], s: [[[cx, eyeY, faceW, faceH, score], ...] at each t]}, shares of the frame}), else measure it on
-the take, never a guess. <Audio src startFrom endAt volume={n | (f) => n} gainDb fadeIn fadeOut>,
-<Img src>. Media files import as modules: import take from
-"./media/x.mov". Sound: decide what each scene is heard as first (silence, its own sound, effects, music), and make
-it as \`raea guide sound\` says; narration is <Speech text start> from raea/speech. <Mix lufs ceiling> masters the sound.
-Words: useWords() -> [{text, from, to}] (frames, the cuts' words), word("phrase") -> the frame it's said,
-findPhrase(words, "phrase", {occurrence, edge: "start" | "end"}).
-Placement: <Captions said?> (said: each cut's own words) captions in the brand's style; titles go in <Region
-name="top" | "bottom" | "center" | "auto" | "full">. Both keep clear of faces and the app's buttons: never type a
-text's top or left.
-Composition: registerRoot(() => <Composition id component width height fps durationInFrames />).
-Not there: React hooks come from "react" (useMemo, useState), not from raea.
-`;
+/** An AGENTS.md raea init wrote, any version of it: it opens as one of its notes does (up to the first comma). */
+const ours = (text: string) => [PROMPTS["init.agents_md.footage"], PROMPTS["init.agents_md.code"]].some((k) => text.startsWith(k.text.slice(0, k.text.indexOf(","))));
 
 /** The workspace a folder is in: the nearest folder at or above it holding .raea/workspace, through the shell's fs. */
 async function workspaceAbove(c: Ctx, from: string): Promise<string | undefined> {
@@ -193,7 +166,7 @@ export function raeaHandler(host?: Host, engine?: Engine) {
           };
           const shape = ask("shape", {}) as { width: number; height: number; fps: number };
           // by feature, as a Bevy project is (S5a): opt-in until it's the default
-          if (args.includes("--layout") && args[args.indexOf("--layout") + 1] !== "feature") return out("", 2, "raea init [--layout feature]\n");
+          if (args.includes("--layout") && args[args.indexOf("--layout") + 1] !== "feature") return out("", 2, "raea init [--layout feature] [--code] [--farm]\n");
           if (args.includes("--layout")) {
             for (const d of FEATURE_DIRS) await c.fs.mkdir(p(d), { recursive: true });
             const name = c.cwd.replace(/[\\/]$/, "").split(/[\\/]/).pop() || "project";
@@ -204,16 +177,16 @@ export function raeaHandler(host?: Host, engine?: Engine) {
           await put("edit.tsx", TEMPLATE["edit.tsx"]);
           await put("cuts.ts", cutsModule([], shape));
           await put("styles.gen.ts", `export const css = "";\n`);
-          // AGENTS.md is raea's own notes: an older generated copy (it opens with this header) is brought up to date, a
+          // AGENTS.md is raea's own notes: a copy it wrote before (it opens as they do) is brought up to date, a
           // person's own file is left alone
-          const notes = p("AGENTS.md");
-          if (await c.fs.exists(notes)) {
-            const was = await c.fs.readFile(notes, "utf8");
-            if (was !== NOTES && was.startsWith("# This project\n\nA video edit as a React + TypeScript project")) {
-              await c.fs.writeFile(notes, NOTES);
+          const agents = p("AGENTS.md"), now = notes({ code: args.includes("--code"), farm: args.includes("--farm") });
+          if (await c.fs.exists(agents)) {
+            const was = await c.fs.readFile(agents, "utf8");
+            if (was !== now && ours(was)) {
+              await c.fs.writeFile(agents, now);
               made.push("AGENTS.md (updated)");
             }
-          } else await put("AGENTS.md", NOTES);
+          } else await put("AGENTS.md", now);
           return out(made.length ? `made ${made.join(", ")}\n` : "nothing to make: the project's files are here\n");
         }
         // `raea make component` copies raea's sets and components into the project's components/ (docs/layout.feature

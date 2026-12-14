@@ -2,7 +2,8 @@
 """The prompt registry, for zoo/gen.py (zoo/README.md, "Prompts"). Text a model reads that ships inside code is a
 `## key` section of zoo/prompts/<ns>.md, its key `ns.key`; the file's first line names the code that owns its texts
 and who reads them (`owner: apps/app; reader: the person's agent`), and a section holds only its text, with {{name}}
-where a value goes. Written from them:
+where a value goes. A `## ` line that isn't a key's name (words, capitals: `## The fetch was thin`) is the text's own
+Markdown heading. Written from them:
 
     zoo/prompts.ts                    say(key, vars): the key's text filled, a branded Prompt; tsc checks key and vars
     zoo/prompts/rs/src/keys{.rs,/}   raea-prompts: each key a const (version, text) and a fn of its vars, a file a namespace
@@ -47,7 +48,7 @@ def read(zoo):
             bad.append(f"prompts/{f.name}: the first line is `owner: <the code that owns these>; reader: <who reads them>`")
         if not all(NAME.fullmatch(p) for p in f.stem.split(".")):
             bad.append(f"prompts/{f.name}: a namespace is lower-case words joined by dots")
-        parts = re.split(r"^## (.*)\n", rest, flags=re.M)
+        parts = re.split(r"^## ([a-z0-9_.]+)[ \t]*\n", rest, flags=re.M)
         if parts[0].strip():
             bad.append(f"prompts/{f.name}: text before the first `## key` belongs to no key")
         for name, body in zip(parts[1::2], parts[2::2]):

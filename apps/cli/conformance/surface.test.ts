@@ -7,6 +7,7 @@ import { spawnSync } from "child_process";
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
 import { dirname, join } from "path";
+import { PROMPTS } from "../../../zoo/prompts";
 
 const here = join(import.meta.dir, "..");
 const raea = join(here, "../../../engine");
@@ -40,6 +41,8 @@ const stale = !missing && committed !== undefined && statSync(binPath).mtimeMs <
 if (!missing && committed === undefined) console.warn(`surface: no git history in ${checkout}; not checking that ${binPath} is current`);
 if (missing) console.warn(`surface: SKIPPING the help tests: no raea binary (${built}, PATH); build raea-cli or set RAEA_BIN`);
 const cli = readFileSync(join(here, "src/index.ts"), "utf8");
+// the notes raea writes into a project for its agent (zoo/prompts/init.md), every variant
+const notes = Object.entries(PROMPTS).filter(([k]) => k.startsWith("init.")).map(([, v]) => v.text).join("\n");
 
 /** the native raea's help: the one list of commands */
 const help = missing || stale ? "" : (spawnSync(bin, ["help"], { encoding: "utf8" }).stdout ?? "");
@@ -80,10 +83,10 @@ describe("raea's surface", () => {
   });
 
   test.skipIf(missing || stale)("every `raea <command>` in the agent's context exists", () => {
-    const sources = [...files(join(raea, "skills")), ...(existsSync(join(raea, "sdk/skills")) ? files(join(raea, "sdk/skills")) : []), "AGENTS.md (cli NOTES)"];
+    const sources = [...files(join(raea, "skills")), ...(existsSync(join(raea, "sdk/skills")) ? files(join(raea, "sdk/skills")) : []), "AGENTS.md (zoo/prompts/init.md)"];
     const bad: string[] = [];
     for (const src of sources) {
-      const text = src.startsWith("AGENTS.md") ? /const NOTES = `([\s\S]*?)`;/.exec(cli)![1] : readFileSync(src, "utf8");
+      const text = src.startsWith("AGENTS.md") ? notes : readFileSync(src, "utf8");
       for (const m of text.matchAll(/`raea ([a-z][\w-]*)/g)) if (!listed.has(m[1])) bad.push(`${src.replace(raea + "/", "")}: raea ${m[1]}`);
       // render's --at takes frame numbers (cut's and frame's take seconds)
       for (const m of text.matchAll(/raea render [^\n`]*?--at ([^\s`\\]+)/g)) if (!/^(\d+|[A-Z]+)(,(\d+|[A-Z]+))*$/.test(m[1])) bad.push(`${src.replace(raea + "/", "")}: raea render --at ${m[1]} (frame numbers)`);
@@ -109,12 +112,12 @@ describe("raea's surface", () => {
     const sources = [
       ...files(join(raea, "skills")), ...(existsSync(join(raea, "sdk/skills")) ? files(join(raea, "sdk/skills")) : []),
       ...readdirSync(host).filter((f) => f.endsWith(".ts") && !f.endsWith(".test.ts")).map((f) => join(host, f)),
-      "AGENTS.md (cli NOTES)",
+      "AGENTS.md (zoo/prompts/init.md)",
       "raea help",
     ];
     const bad: string[] = [];
     for (const src of sources) {
-      const text = src.startsWith("AGENTS.md") ? /const NOTES = `([\s\S]*?)`;/.exec(cli)![1] : src.startsWith("raea help") ? help : readFileSync(src, "utf8");
+      const text = src.startsWith("AGENTS.md") ? notes : src.startsWith("raea help") ? help : readFileSync(src, "utf8");
       const named = [...text.matchAll(/raea guide ([a-z0-9][\w/-]*)/g), ...text.matchAll(/\["guide", "([\w/-]+)"/g)].map((m) => m[1]);
       for (const n of named) if (!/[A-Z]/.test(n) && !found(n)) bad.push(`${src.replace(raea + "/", "")}: ${n}`);
     }
@@ -244,7 +247,7 @@ ${Array.from({ length: 40 }, (_, i) => `.u${i} { margin: ${i}px; }`).join("\n")}
       expect(code).not.toBe(0);
       expect(out + err).toContain("open the site in your browser tool");
       const md = readFileSync(join(dir, "BRAND.md"), "utf8");
-      expect(md).toContain("## The fetch was thin: check this kit in a browser");
+      expect(md).toContain(PROMPTS["init.brand_md.thin"].text.split("\n")[0]);
       expect(md).toContain("characters of text without JavaScript");
       expect(JSON.parse(readFileSync(join(dir, "brand/brand.json"), "utf8")).source.thin.length).toBeGreaterThan(0);
     } finally {

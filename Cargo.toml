@@ -1,5 +1,6 @@
 # raea's one Cargo workspace: every crate below builds against one Cargo.lock into one target/ (`cargo build
-# --workspace --release`). Excluded: the sandbox's tools (wasm builds with their own size profile). Patches and profiles live here because cargo reads them only at the root.
+# --workspace --release`). Excluded: the sandbox's tools (wasm builds with their own size profile), and unity-rs, vendored
+# for raea-decompose (upstream's code and tests, never raea's to test). Patches and profiles live here because cargo reads them only at the root.
 [workspace]
 resolver = "2"
 members = [
@@ -111,12 +112,14 @@ members = [
     "integrations/layers/crates/export",
     "apps/play",
     "integrations/playable/crates/playable",
+    "integrations/decompose/crates/decompose",
     "tools/sdk-props",
     "tools/skillcheck",
 ]
 exclude = [
     "engine/runtime/sandbox/rtools",
     "engine/runtime/sandbox/wsx",
+    "integrations/decompose/vendor/unity-rs/crates/unity-rs-core",
 ]
 
 # raea's version, once: every crate takes it (version.workspace = true), `raea --version` prints it from a checkout as

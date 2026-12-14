@@ -41,5 +41,9 @@
 # Down to 262, 12-12, measured when the baked preset landed (copies folded on main since the last line).
 # Down to 261, 12-13: the Bevy UI and Feathers authoring surface is cut from the SDK.
 # Down to 253/49, 12-13: fingerprint deleted (its crates, the app's host code and the box's critic).
-exact=253
-near=49
+# Raised once more, 12-13, when raea-decompose moved in from its own repository (integrations/decompose, B091): 253/49 ->
+# 272/54. Its new groups are byte readers and one-line closures of its Godot, Unity and Unreal readers, matching each
+# other or other crates by shape (godot rsrc.rs Cursor's u16/u32/u64/f32/f64, pck.rs u32le/u64le, texture.rs's three
+# format arms): folding them is the reader's own clean-up, owed with its next change
+exact=272
+near=54

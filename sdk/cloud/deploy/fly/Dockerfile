@@ -6,6 +6,17 @@
 # deploy/fly/box.sh builds it from sdk/cloud:
 #
 #   fly deploy --build-only --push -c deploy/fly/image.toml --build-arg RAEA_VERSION=0.1.17-rc3 ...
+
+# The game kit tools (integrations/decompose): raea-decompose built from raea's source at DECOMPOSE_REV, the last commit
+# that changed integrations/decompose (box.sh finds it), so an image whose commit didn't change them reuses this stage
+FROM rust:1.99.1-bookworm AS decompose
+ARG RAEA_REPO=shinyobjectz/raea
+ARG DECOMPOSE_REV
+RUN : "${DECOMPOSE_REV:?--build-arg DECOMPOSE_REV (deploy/fly/box.sh image sets it)}" \
+    && git init -q /src && cd /src && git fetch -q --depth 1 "https://github.com/$RAEA_REPO" "$DECOMPOSE_REV" \
+    && git -c filter.lfs.smudge= -c filter.lfs.process= -c filter.lfs.required=false checkout -q FETCH_HEAD \
+    && cargo build --release --locked -p raea-decompose && ./target/release/raea-decompose --help 2>&1 | grep -q usage
+
 FROM ubuntu:26.04
 ENV DEBIAN_FRONTEND=noninteractive
 
@@ -48,6 +59,18 @@ RUN set -e; cd /tmp/raea-build; f=$(ls raea-*-linux-x86_64.tar.gz 2> /dev/null |
       u=https://github.com/$RAEA_REPO/releases/download/v$RAEA_VERSION; curl -fsSL -o $f "$u/$f" && curl -fsSL -o $f.sha256 "$u/$f.sha256"; fi; \
     sha256sum -c --quiet $f.sha256 && mkdir -p /opt/raea && tar -xzf $f -C /opt/raea --strip-components=1 \
     && cd / && rm -rf /tmp/raea-build && /opt/raea/bin/raea --version
+
+# raea-game-kit and raea-game-fetch: a mobile game's Android build fetched and taken apart into a kit (3D models, art,
+# sounds, data tables) an ad is built from (12-13: a decomposed-ads run found none and built from store screenshots,
+# B091). apkeep downloads the build, pinned to its release's binary by sha256
+ARG APKEEP=1.1.0
+ARG APKEEP_SHA256=badd7ad9fa7d2f32abe01eaf33b7ff086361a95bbc000a33bf44b630d4bf2140
+RUN curl -fsSL -o /usr/local/bin/apkeep "https://github.com/EFForg/apkeep/releases/download/$APKEEP/apkeep-x86_64-unknown-linux-gnu" \
+    && echo "$APKEEP_SHA256  /usr/local/bin/apkeep" | sha256sum -c --quiet && chmod 755 /usr/local/bin/apkeep
+COPY --from=decompose /src/target/release/raea-decompose /usr/local/bin/raea-decompose
+COPY --from=decompose --chmod=755 /src/integrations/decompose/tools/game-kit.sh /usr/local/bin/raea-game-kit
+COPY --from=decompose --chmod=755 /src/integrations/decompose/tools/game-fetch.sh /usr/local/bin/raea-game-fetch
+RUN raea-game-kit --help > /dev/null && apkeep --version && { raea-decompose export 2>&1 | grep -q usage; }
 
 WORKDIR /opt/raea-cloud
 COPY package.json package-lock.json ./

@@ -15,6 +15,10 @@ HyperFrames: https://github.com/heygen-com/hyperframes
 
 muxide: vendor/muxide, MIT OR Apache-2.0 (its LICENSE-MIT and LICENSE-APACHE).
 
+unity-rs 0.6.1: integrations/decompose/vendor/unity-rs, MIT (its LICENSE: Copyright (c) 2016 Radu, 2016-2022 Perfare,
+  2021-2025 aelurum), with raea's patches (its VENDOR.md), and the texture2ddecoder code it carries (MIT, its
+  LICENSE-MIT and COPYRIGHT).
+
 raea cloud's dashboard (apps/dashboard) includes, each under the MIT License unless said:
   in its AI kit (apps/dashboard/ai/src/components, whose NOTICE.md carries the licence and says whose each folder is):
   shadcn/ui's components (ui/, Copyright (c) 2023 shadcn), ReUI's free components (reui/, Copyright (c) 2025

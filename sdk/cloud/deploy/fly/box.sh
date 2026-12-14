@@ -96,11 +96,16 @@ image)
     gh run download -R "$REPO" "$run" -n raea-linux -D "$src/build" >&2
   fi
   f=$(cd "$src/build" && ls raea-*-linux-x86_64.tar.gz) && version=${f#raea-} && version=${version%-linux-x86_64.tar.gz}
+  # the game kit tools (integrations/decompose) at the last commit that changed them, so an image whose commit didn't
+  # reuses their built layer
+  decompose=$(gh api "repos/$REPO/commits?path=integrations/decompose&sha=$commit&per_page=1" -q '.[0].sha')
+  [ -n "$decompose" ] || { echo "fly box: no commit of integrations/decompose at or before $commit on GitHub"; exit 2; }
   has_app "$IMAGE_APP" || fly apps create "$IMAGE_APP" --org "$ORG" > /dev/null
   # (|| true: on a clean tree the test fails, and set -e ended the script there with nothing said)
   label=v$version-${commit:0:10}$([ "$dirty" = true ] && echo "-dirty-$(date +%s)" || true)
   (cd "$src" && fly deploy --build-only --push -a "$IMAGE_APP" -c deploy/fly/image.toml --dockerfile deploy/fly/Dockerfile \
-    --image-label "$label" --build-arg RAEA_VERSION="$version" --build-arg COMMIT="$commit" --build-arg DIRTY="$dirty" .) >&2
+    --image-label "$label" --build-arg RAEA_VERSION="$version" --build-arg COMMIT="$commit" --build-arg DIRTY="$dirty" \
+    --build-arg DECOMPOSE_REV="$decompose" .) >&2
   rm -f "${src:?}"/build/raea-*
   echo "registry.fly.io/$IMAGE_APP:$label" | tee "$CONF/fly-image"
   ;;

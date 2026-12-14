@@ -1,0 +1,83 @@
+diff --git a/AssetStudioUtility/TypeDefinitionConverter.cs b/AssetStudioUtility/TypeDefinitionConverter.cs
+index 333a3dc..6974c22 100644
+--- a/AssetStudioUtility/TypeDefinitionConverter.cs
++++ b/AssetStudioUtility/TypeDefinitionConverter.cs
+@@ -22,6 +22,17 @@ namespace AssetStudio
+             Indent = indent;
+         }
+ 
++        // A field of a generic serializable type (SerializableDictionary<string, Skin>): its own fields are written
++        // in terms of its type parameters, so the instance's arguments have to be known while they are laid out.
++        public TypeDefinitionConverter(TypeReference instance, SerializedTypeHelper helper, int indent)
++            : this(instance.Resolve(), helper, indent)
++        {
++            if (instance is GenericInstanceType generic)
++            {
++                TypeResolver.Add(generic);
++            }
++        }
++
+         public List<TypeTreeNode> ConvertToTypeTreeNodes()
+         {
+             var nodes = new List<TypeTreeNode>();
+@@ -30,6 +41,18 @@ namespace AssetStudio
+             var lastBaseType = TypeDef.BaseType;
+             while (!UnitySerializationLogic.IsNonSerialized(lastBaseType))
+             {
++                // a base written in this type's parameters (Dict<K, V> : DictBase<K, V>) is registered closed, with
++                // the arguments already known, so fields declared on the base resolve
++                if (lastBaseType is GenericInstanceType)
++                {
++                    try
++                    {
++                        lastBaseType = TypeResolver.Resolve(lastBaseType);
++                    }
++                    catch (Exception)
++                    {
++                    }
++                }
+                 var genericInstanceType = lastBaseType as GenericInstanceType;
+                 if (genericInstanceType != null)
+                 {
+@@ -96,9 +119,28 @@ namespace AssetStudio
+         private IEnumerable<FieldDefinition> FilteredFields()
+         {
+             return TypeDef.Fields.Where(WillUnitySerialize).Where(f =>
+-                UnitySerializationLogic.IsSupportedCollection(f.FieldType) ||
+-                !f.FieldType.IsGenericInstance ||
+-                UnitySerializationLogic.ShouldImplementIDeserializable(f.FieldType.Resolve()));
++            {
++                // the closed type (List<Skin>, ResourceLink<GameObject>), not its open definition: Unity 2020.1+
++                // serializes fields of generic [Serializable] types, and an open definition reads as not serialized
++                var t = ClosedOrOpen(f.FieldType);
++                return UnitySerializationLogic.IsSupportedCollection(t) ||
++                    !t.IsGenericInstance ||
++                    UnitySerializationLogic.ShouldImplementIDeserializable(t);
++            });
++        }
++
++        // A parameter the resolver cannot bind (declared further up the hierarchy) leaves the field out by the old
++        // rule rather than failing the whole class.
++        private TypeReference ClosedOrOpen(TypeReference fieldType)
++        {
++            try
++            {
++                return TypeResolver.Resolve(fieldType);
++            }
++            catch (Exception)
++            {
++                return fieldType.Resolve();
++            }
+         }
+ 
+         private FieldReference ResolveGenericFieldReference(FieldReference fieldRef)
+@@ -281,8 +323,7 @@ namespace AssetStudio
+             else
+             {
+                 nodes.Add(new TypeTreeNode(typeRef.Name, name, indent, align));
+-                var typeDef = typeRef.Resolve();
+-                var typeDefinitionConverter = new TypeDefinitionConverter(typeDef, Helper, indent + 1);
++                var typeDefinitionConverter = new TypeDefinitionConverter(typeRef, Helper, indent + 1);
+                 nodes.AddRange(typeDefinitionConverter.ConvertToTypeTreeNodes());
+             }
+ 

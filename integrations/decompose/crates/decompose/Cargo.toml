@@ -1,0 +1,30 @@
+[package]
+name = "raea-decompose"
+version.workspace = true
+edition = "2024"
+license = "FSL-1.1-ALv2"
+publish = false
+description = "A shipped Unity, Godot or Unreal game -> a raea kit (kit.json, glb models, data tables), with no editor: integrations/decompose/specs/decompose.feature"
+
+[[bin]]
+name = "raea-decompose"
+path = "src/main.rs"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+png = "0.17"
+# Godot's packs and textures
+flate2 = "1"
+ruzstd = "0.8"
+image-webp = "0.2"
+texture2ddecoder = { version = "0.1.2", default-features = false, features = ["alloc"] }
+# Unity: unity-rs 0.6.1, vendored with raea's patches (vendor/unity-rs/VENDOR.md)
+crc32fast = "1"
+unity-rs-core = { path = "../../vendor/unity-rs/crates/unity-rs-core" }
+# Android packages (.apk, .xapk, .apkm)
+zip = { version = "8.6.0", default-features = false, features = ["deflate-flate2"] }
+
+[dev-dependencies]
+# the glb read back by an independent reader
+gltf = { version = "1", features = ["KHR_materials_unlit", "extras", "names"] }

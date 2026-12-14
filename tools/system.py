@@ -10,9 +10,10 @@
                                    gate, this file and zoo/prompts/ copied from raea.pin): raea's sink rules, each
                                    rule's count here and at the base; a rule that rose, or a match in a file its
                                    prompts/strict.txt names, fails (exit 1)
-  tools/system.sh drift            what runs against main, as each service says its commit: the farm and the boxes
-                                   (raea's main), the platform's API, dashboard and site (their raea.pin against
-                                   raea's main, their own commit against the platform's main), the raea app installed
+  tools/system.sh drift            what runs against main, as each service says its commit: the boxes and the farms,
+                                   each by build (raea's main; a box's build with no farm, a farm no box runs), the
+                                   platform's API, dashboard and site (their raea.pin against raea's main, their own
+                                   commit against the platform's main), the raea app installed
                                    here (against the latest release). Findings print as tools/check prints them;
                                    exit 1 when a service lacks a commit merged over a day ago or names none
   tools/system.sh list [open|fixed|unprobed]   the register's rows, briefly
@@ -337,15 +338,18 @@ def drift():
         say("error" if hours >= LATE else "note", f"{name} runs {sha[:10]}, {n} commits behind raea main ({main[:10]}): "
             f"the oldest it lacks ({first[1]}) merged {hours} h ago")
 
-    env = dict(os.environ)
-    farm_env = pathlib.Path.home() / ".config/raea-cloud/farm.env"
-    if farm_env.exists():
-        env.update(l.split("=", 1) for l in farm_env.read_text().split() if "=" in l)
-    if env.get("RAEA_CLOUD_GPU_URL") and env.get("RAEA_CLOUD_GPU_TOKEN"):
-        h = ask(env["RAEA_CLOUD_GPU_URL"].rstrip("/") + "/v1/health", env["RAEA_CLOUD_GPU_TOKEN"])
-        raea("farm", h.get("commit")) if h else say("error", "farm: /v1/health did not answer")
+    # the farms by build: deploy/roll.sh deploys raea-farm-SHORT for each main build, and a box reaches its own build's
+    # (sdk/cloud server/farm-door.ts farmOf); raea-farm is the one images from before per-build farms name. Modal's list,
+    # oldest first, with modal signed in to raea's workspace (CI: MODAL_TOKEN_ID; here, the raea profile)
+    env = {**os.environ, **({} if os.environ.get("MODAL_TOKEN_ID") else {"MODAL_PROFILE": os.environ.get("MODAL_PROFILE", "raea")})}
+    listed = subprocess.run(["modal", "app", "list", "--json"], cwd=ROOT, capture_output=True, text=True, env=env) if shutil.which("modal") else None
+    farms = None
+    if listed and listed.returncode == 0:
+        from datetime import datetime
+        farms = [a["description"] for a in sorted(json.loads(listed.stdout), key=lambda a: datetime.fromisoformat(a["created_at"]))
+                 if a.get("state") == "deployed" and re.fullmatch(r"raea-farm(-[0-9a-f]{10})?", a["description"])]
     else:
-        say("note", "farm not read: RAEA_CLOUD_GPU_URL and RAEA_CLOUD_GPU_TOKEN aren't set (~/.config/raea-cloud/farm.env)")
+        say("note", "farms not read: no `modal` signed in to raea's workspace")
 
     apps = json.loads(out("fly", "apps", "list", "--org", "raea", "--json") or "null") if shutil.which("fly") else None
     if apps is None:
@@ -354,9 +358,29 @@ def drift():
     for app in sorted(a["Name"] for a in apps or [] if a["Name"].startswith("raea-box-") and a["Name"] != "raea-box-image"):
         for m in json.loads(out("fly", "machines", "list", "-a", app, "--json") or "[]"):
             tag = (m.get("image_ref") or {}).get("tag", "?")
-            by.setdefault(tag, []).append(f"{app.removeprefix('raea-box-')}({m.get('state', '?')})")
-    for tag, boxes in sorted(by.items()):
-        raea(f"boxes {' '.join(boxes)}", tag.rsplit("-", 1)[-1])
+            by.setdefault(tag.rsplit("-", 1)[-1], []).append(f"{app.removeprefix('raea-box-')}({m.get('state', '?')})")
+    for build, boxes in sorted(by.items()):
+        raea(f"boxes {' '.join(boxes)}", build)
+        if farms is not None and f"raea-farm-{build}" not in farms:
+            say("note" if "raea-farm" in farms else "error", f"boxes {' '.join(boxes)} run {build}, which has no farm of its "
+                "own (raea-farm-" + build + "): " + ("they render on raea-farm, as an image from before per-build farms "
+                "does, until a roll moves them" if "raea-farm" in farms else "their renders fail until deploy/roll.sh deploys it"))
+    mine = [f for f in farms or [] if f != "raea-farm"]
+    for f in farms or []:
+        users = by.get(f.removeprefix("raea-farm-"), []) if f in mine else []
+        if f == "raea-farm":
+            if all(f"raea-farm-{b}" in farms for b in by):
+                say("warn", "farm raea-farm: every box reaches its own build's farm, so none uses it; the next roll stops it")
+            else:
+                print("ok    farm raea-farm (images from before per-build farms)")
+        elif f == mine[-1]:
+            raea(f"farm {f} (the newest; boxes {' '.join(users) or 'none'})", f.removeprefix("raea-farm-"))
+        elif users:
+            print(f"ok    farm {f} (boxes {' '.join(users)})")
+        elif f not in mine[-2:]:
+            say("warn", f"farm {f}: no box runs its build; the next roll stops it")
+        else:
+            print(f"ok    farm {f} (no box; kept as one of the newest two)")
 
     for name, url in MODAL.items():
         h = ask(url)

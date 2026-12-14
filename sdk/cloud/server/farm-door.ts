@@ -14,6 +14,9 @@
 //
 // Only what a run asks of a farm goes through (FARM_ROUTES): a GPU worker that is a whole raea cloud server has a shell
 // and a files route behind the same token, and the pass opens neither.
+//
+// The farm is the one of this box's own build (farmOf): deploy/roll.sh deploys one a main build, so a box left on its
+// build while the fleet moves keeps rendering on a farm that runs its raea.
 import { randomBytes, timingSafeEqual } from "node:crypto"
 import { request as http, type IncomingMessage, type ServerResponse } from "node:http"
 import { request as https } from "node:https"
@@ -23,6 +26,14 @@ export const DOOR = "/host/farm"
 /** what a run asks of the farm (deploy/modal/farm.py's routes): its health, a job and its files, the media cache, and
  *  what it hears, sees and measures */
 const FARM_ROUTES = /^\/v1\/(health|words|scene|floor\/[A-Za-z0-9_-]+|jobs(\/[0-9a-f-]{36}(\/(out|media))?)?|blobs\/(have|[0-9a-f]{64}))$/
+
+/** The farm of a box's build: the Modal app raea-farm-BUILD (its commit's first 10), as deploy/roll.sh names it, at
+ *  the address RAEA_CLOUD_GPU_URL gives for any of the workspace's farms (raea-farm's, or one build's) with that app's
+ *  name in it. Any other worker (a GPU server of its own, a test's), or a box whose build isn't known, as named. */
+export function farmOf(url: string | undefined, commit?: unknown): string | undefined {
+  const build = typeof commit === "string" && /^[0-9a-f]{10,40}$/.test(commit) ? commit.slice(0, 10) : ""
+  return url && build ? url.replace(/--raea-farm(-[0-9a-f]{10})?-/, `--raea-farm-${build}-`) : url
+}
 
 /** whether the door sends this call on */
 export const farmRoute = (path: string): boolean => FARM_ROUTES.test(path)
@@ -38,12 +49,14 @@ export interface Door {
   handle(req: IncomingMessage, res: ServerResponse, url: URL): void
 }
 
-/** this box's door to the farm at `farm` (its address and token, the server's own environment), on this server's port */
-export function farmDoor(farm: { url?: string; token?: string }, port: number, pass = randomBytes(24).toString("hex")): Door {
-  const base = farm.url?.replace(/\/+$/, "")
+/** this box's door to the farm at `farm` (its address and token, the server's own environment, and the box's build:
+ *  farmOf), on this server's port */
+export function farmDoor(farm: { url?: string; token?: string; build?: unknown }, port: number, pass = randomBytes(24).toString("hex")): Door {
+  const url = farmOf(farm.url, farm.build)
+  const base = url?.replace(/\/+$/, "")
   const refuse = (res: ServerResponse, status: number, error: string) => res.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify({ error }))
   return {
-    farm: farm.url,
+    farm: url,
     env: base ? { RAEA_CLOUD_GPU_URL: `http://127.0.0.1:${port}${DOOR}`, RAEA_CLOUD_GPU_TOKEN: pass } : {},
     handle(req, res, url) {
       const given = Buffer.from(/^Bearer (.+)$/.exec(String(req.headers.authorization ?? ""))?.[1] ?? "")

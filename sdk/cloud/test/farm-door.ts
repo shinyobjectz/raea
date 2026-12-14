@@ -5,7 +5,7 @@ import assert from "node:assert/strict"
 import { createServer, type IncomingMessage } from "node:http"
 import type { AddressInfo } from "node:net"
 import { readFileSync } from "node:fs"
-import { DOOR, farmDoor, farmRoute } from "../server/farm-door.ts"
+import { DOOR, farmDoor, farmOf, farmRoute } from "../server/farm-door.ts"
 
 const FARM_TOKEN = "the-farms-own-token-0123456789"
 const seen: { method: string; url: string; auth: string; body: Buffer }[] = []
@@ -83,11 +83,23 @@ try {
   assert.match(((await d.json()) as { error: string }).error, /didn't answer/)
   door = live
 
+  // the farm of the box's own build (deploy/roll.sh deploys one a main build), from the address of any of the workspace's
+  // farms; another worker, or a box whose build isn't known, as named
+  const sha = "34922c79ab0123456789abcdef0123456789abcd"
+  assert.equal(farmOf("https://raea--raea-farm-api.us-east.modal.run", sha), "https://raea--raea-farm-34922c79ab-api.us-east.modal.run")
+  assert.equal(farmOf("https://raea--raea-farm-0123456789-api.us-east.modal.run/", sha), "https://raea--raea-farm-34922c79ab-api.us-east.modal.run/")
+  assert.equal(farmOf("https://raea--raea-farm-api.us-east.modal.run", undefined), "https://raea--raea-farm-api.us-east.modal.run")
+  assert.equal(farmOf("https://raea--raea-farm-api.us-east.modal.run", "unknown"), "https://raea--raea-farm-api.us-east.modal.run")
+  assert.equal(farmOf("http://raea-cloud-gpu:8080", sha), "http://raea-cloud-gpu:8080")
+  assert.equal(farmOf(undefined, sha), undefined)
+  assert.equal(farmDoor({ url: "https://raea--raea-farm-api.us-east.modal.run", token: FARM_TOKEN, build: sha }, port).farm, "https://raea--raea-farm-34922c79ab-api.us-east.modal.run")
+  assert.match(readFileSync(new URL("../server/main.ts", import.meta.url), "utf8"), /farmDoor\(\{[^\n]*build: buildOf\(\)\?\.commit \}/)
+
   // the server gives what it starts the door, and no child of it the farm's token
   const main = readFileSync(new URL("../server/main.ts", import.meta.url), "utf8")
   assert.match(main, /k === "RAEA_CLOUD_GPU_TOKEN"[^\n]*delete env\[k\]/)
   assert.match(main, /return \{ \.\.\.env, \.\.\.door\.env \}/)
-  console.log("ok a run reaches the farm through its box's door: the farm's token stays with the server, and the door opens only what a run asks of a farm")
+  console.log("ok a run reaches its build's farm through its box's door: the farm's token stays with the server, and the door opens only what a run asks of a farm")
 } finally {
   farm.close()
   box.close()

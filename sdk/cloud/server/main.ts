@@ -76,8 +76,8 @@ if (TOKEN.length < 16) {
 const PORT = Number(process.env.PORT ?? 8080)
 const RAEA = process.env.RAEA_BIN ?? "raea"
 
-/** the farm as what this server starts reaches it (farm-door.ts): the farm's token stays here */
-const door = farmDoor({ url: process.env.RAEA_CLOUD_GPU_URL, token: process.env.RAEA_CLOUD_GPU_TOKEN }, PORT)
+/** the farm as what this server starts reaches it (farm-door.ts): its own build's, and the farm's token stays here */
+const door = farmDoor({ url: process.env.RAEA_CLOUD_GPU_URL, token: process.env.RAEA_CLOUD_GPU_TOKEN, build: buildOf()?.commit }, PORT)
 
 /** The environment raea and the agents run with: the container's, less this server's own secrets, and the farm named
  *  by this server's door to it. */

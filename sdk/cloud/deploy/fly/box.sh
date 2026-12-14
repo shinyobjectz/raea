@@ -20,7 +20,7 @@
 #   deploy/fly/box.sh sh NAME [CMD]     a shell on the box (as root), or CMD there
 #
 # up and key restart a box's Machine, cutting off what works on it: a busy box (busy.sh) is refused with exit 3, unless
-# RAEA_BOX_BUSY_OK=1 says a person has looked. Every box onto a new raea is deploy/roll.sh's, with the farm.
+# RAEA_BOX_BUSY_OK=1 says a person has looked. Every box onto a new raea is deploy/roll.sh's, after that build's farm.
 # The org is raea's, written once in ~/.config/raea-cloud/fly.env (RAEA_FLY_ORG=raea), never another business's. Each
 # box's settings are kept on this Mac too, in ~/.config/raea-cloud/boxes/NAME.env (mode 600), and go to the box as Fly
 # secrets; the farm's come from ~/.config/raea-cloud/farm.env.

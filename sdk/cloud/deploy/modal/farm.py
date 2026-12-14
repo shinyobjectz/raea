@@ -1,8 +1,11 @@
 # raea cloud's render farm on Modal: server/jobs.ts's protocol, so a CPU box's
 # `raea render` (RAEA_CLOUD_GPU_URL, server/offload.ts) and the TypeScript client use it unchanged, with one render
-# split across many GPUs at once. From sdk/cloud:
+# split across many GPUs at once. deploy/roll.sh deploys one a main build, as the app raea-farm-SHORT (RAEA_FARM_APP;
+# a box reaches its own build's: server/farm-door.ts farmOf); every one shares the volumes and dicts below, so the media
+# cache and the kept runs (keyed by content, and a kept run by its raea too: farm_keys.base) carry across builds. By hand,
+# from sdk/cloud:
 #
-#   MODAL_PROFILE=raea modal deploy deploy/modal/farm.py
+#   MODAL_PROFILE=raea RAEA_FARM_APP=raea-farm-NAME modal deploy deploy/modal/farm.py
 #
 #   POST /v1/jobs?args=JSON[&gpus=N][&gpu=KIND][&max_usd=X][&nv=1|0]   body: the project as a tar. {id}
 #   GET  /v1/jobs/ID?from=N                                    {log, next, exit?}, held up to 20 s for more

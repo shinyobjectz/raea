@@ -1,16 +1,18 @@
 #!/bin/bash
-# Move raea cloud onto one commit of main: the farm and every box (docs/system/map.md, "Services and what builds
-# them"). A box hands its renders only to a farm on its own raea (server/offload.ts otherRaea), and a main build's
-# version names its commit, so the two move together or renders stop. A box moves only while it's idle (fly/busy.sh
-# says what that is), and nothing moves while any box is working at the start. Each box's home is on its volume, so a
-# box stopped for its new image loses nothing. New boxes copy a healthy box's image (raea-platform's fleet.ts).
+# Move raea cloud onto one commit of main (docs/system/map.md, "Services and what builds them"). The farm is deployed
+# per build, as the Modal app raea-farm-SHORT (the commit's first 10), and a box reaches the farm of its own build
+# (server/farm-door.ts farmOf), so a box and its farm always run one raea and nothing waits for the fleet: the build's
+# farm goes up first, then each box that is idle at its turn moves (fly/busy.sh says what that is), and one that is
+# working stays on its build, rendering on its build's farm, until a later run finds it idle. A farm no box runs is
+# stopped, but the newest FARMS_KEPT (2). Each box's home is on its volume, so a box stopped for its new image loses
+# nothing. New boxes copy a healthy box's image (raea-platform's fleet.ts), and so reach a farm that is kept.
 #
-#   ROLL_DRY=1 deploy/roll.sh   what it would move, or which boxes are working, moving nothing
-#   deploy/roll.sh [COMMIT]     COMMIT (default: main's newest commit with a main build) onto the farm and every box;
-#                               exits 0 having moved everything, or with nothing to move, 3 when a box is working and
-#                               4 when one did not answer (it says which, and whether the rest moved; the next run
-#                               goes on). From sdk/cloud, with fly
-#                               and modal signed in to raea's org and workspace (CI: FLY_API_TOKEN, MODAL_TOKEN_ID/SECRET)
+#   ROLL_DRY=1 deploy/roll.sh   what it would deploy, move and stop, doing none of it
+#   deploy/roll.sh [COMMIT]     COMMIT (default: main's newest commit with a main build): its farm, then every box that
+#                               is idle; exits 0 having moved every box, 3 when one was working and stays on its build
+#                               (the next run moves it), 4 when one did not answer (it says which; the rest moved). From
+#                               sdk/cloud, with fly and modal signed in to raea's org and workspace (CI: FLY_API_TOKEN,
+#                               MODAL_TOKEN_ID/SECRET)
 set -euo pipefail
 # the tools it drives, refused up front (12-10: the first run had no `fly` and failed parsing empty JSON)
 for t in fly modal gh python3; do command -v "$t" >/dev/null || { echo "roll: $t isn't on PATH" >&2; exit 2; }; done
@@ -27,20 +29,25 @@ fi
 commit=${1:-$(gh run list -R "$REPO" -w main.yml --branch main --status success --limit 1 --json headSha -q '.[0].headSha')}
 [ -n "$commit" ] || { say "no main build yet (.github/workflows/main.yml)"; exit 2; }
 short=${commit:0:10}
+farm=raea-farm-$short
 
 # the boxes, each with its Machine's state and image (raea-box-image only holds images)
-boxes=$(fly apps list --org raea --json | python3 -c 'import json, sys
-print(*(a["Name"] for a in json.load(sys.stdin) if a["Name"].startswith("raea-box-") and a["Name"] != "raea-box-image"))')
-list=""
-for app in $boxes; do
-  list+=$(fly machines list -a "$app" --json | python3 -c 'import json, sys
+boxes() {
+  local app
+  for app in $(fly apps list --org raea --json | python3 -c 'import json, sys
+print(*(a["Name"] for a in json.load(sys.stdin) if a["Name"].startswith("raea-box-") and a["Name"] != "raea-box-image"))'); do
+    fly machines list -a "$app" --json | python3 -c 'import json, sys
 for m in json.load(sys.stdin):
-    print(sys.argv[1], m["id"], m.get("state", "?"), (m.get("image_ref") or {}).get("tag", "?"))' "$app")$'\n'
-done
+    print(sys.argv[1], m["id"], m.get("state", "?"), (m.get("image_ref") or {}).get("tag", "?"))' "$app"
+  done
+}
+list=$(boxes)
 behind=$(echo "$list" | awk -v c="$short" 'NF && $4 !~ ("-" c "$")')
-[ -n "$behind" ] || { say "every box is on $short already (the farm moves with them)"; exit 0; }
-# Each box that would move is asked (fly/busy.sh) now, again once the image is built (either time one is working:
-# nothing moves) and as its own turn comes: the first answer alone was 16 minutes old at the last box's restart (B067).
+# the farms deployed, oldest first: raea-farm-SHORT, and raea-farm, which images from before per-build farms name
+up=$(modal app list --json | python3 -c 'import json, re, sys, datetime
+fs = [a for a in json.load(sys.stdin) if a.get("state") == "deployed" and re.fullmatch(r"raea-farm(-[0-9a-f]{10})?", a["description"])]
+print(*(a["description"] for a in sorted(fs, key=lambda a: datetime.datetime.fromisoformat(a["created_at"]))), sep="\n")')
+grep -qx "$farm" <<< "$up" && deployed=1 || deployed=""
 . deploy/fly/busy.sh
 # ask BOXES [ASKS]: $busy, the ones working and why, and $silent, the ones that did not answer in ASKS asks (4), half a
 # minute apart: a Machine a request has just started answers on a later one (12-13: box 19, and nothing moved, B072)
@@ -48,6 +55,7 @@ ask() {
   local app why n
   busy="" silent=""
   while read -r app _; do
+    [ -n "$app" ] || continue
     for n in $(seq 1 "${2:-${ROLL_ASKS:-4}}"); do
       [ "$n" = 1 ] || sleep "${ROLL_ASK_WAIT:-30}"
       # a probe that fails says so through box_verdict's $box_silent, never by ending this script under set -e
@@ -57,55 +65,91 @@ ask() {
     if [ "$why" = "$box_silent" ]; then silent+="$app "; elif [ -n "$why" ]; then busy+="$app ($why) "; fi
   done <<< "$1"
 }
-# A box that does not answer holds nobody: the farm and the others move, it is asked again at its turn, and one silent
-# to the end is left and ends the run as a finding in tools/check's shape, exit 4 (roll.yml fails on it, and drift.yml's
-# issue names a box left behind). unreached BOXES WHAT-MOVED
+# A box that does not answer holds nobody: it is left on its build, asked again at the next run, and ends this one as a
+# finding in tools/check's shape, exit 4 (roll.yml fails on it). unreached BOXES WHAT-MOVED
 unreached() {
   python3 -c 'import sys; sys.path.insert(0, "../../tools"); from check import finding
-f = finding("roll", "error", "no answer over fly ssh from %s(%s): left on its image, where the farm refuses its renders, "
-            "until a run reaches it (fly machine restart, once nothing runs on it)" % tuple(sys.argv[1:]))
+f = finding("roll", "error", "no answer over fly ssh from %s(%s): left on its build, until a run reaches it (fly machine "
+            "restart, once nothing runs on it)" % tuple(sys.argv[1:]))
 print(f["severity"].upper().ljust(5), f["id"], "- ", f["what"])' "$1" "$2" >&2
   exit 4
 }
-# before WHEN: nothing moves while a box works, or when no box that would move answers
-before() {
-  ask "$behind"
-  [ -z "$busy" ] || { say "not moving anything: working $1: $busy"; exit 3; }
-  [ "$(wc -w <<< "$silent")" -lt "$(wc -l <<< "$behind")" ] || unreached "$silent" "no other box is behind, so nothing moved"
+# the farms no box runs, but the newest FARMS_KEPT, given the box list on stdin: raea-farm (from before per-build
+# farms) while a box runs a build that has no farm of its own
+unused() {
+  python3 -c 'import sys
+up, kept = sys.argv[1].split(), int(sys.argv[2])
+builds = {"raea-farm-" + l.split()[3].rsplit("-", 1)[-1] for l in sys.stdin if len(l.split()) == 4}
+mine = [f for f in dict.fromkeys(up) if f != "raea-farm"]
+keep = builds | set(mine[max(0, len(mine) - kept):]) | ({"raea-farm"} if builds - set(mine) else set())
+print(*(f for f in dict.fromkeys(up) if f not in keep))' "$1" "${FARMS_KEPT:-2}"
 }
-before now
-[ -z "${ROLL_DRY:-}" ] || { say "would move the farm and these boxes onto $short (no answer yet from: ${silent:-none}):"; echo "$behind" >&2; exit 0; }
-run=$(gh run list -R "$REPO" -w main.yml --commit "$commit" --status success --limit 1 --json databaseId -q '.[0].databaseId')
-[ -n "$run" ] || { say "no main build of $commit"; exit 2; }
-# the commit's build and the box image (minutes, nothing moved yet), then the farm, then the boxes: a failure stops there
-build=$(mktemp -d)
-gh run download -R "$REPO" "$run" -n raea-linux -D "$build"
-tgz=$(ls "$build"/raea-*-linux-x86_64.tar.gz)
-say "box image of $short"
-image=$(RAEA_CLOUD_REF=$commit RAEA_BUILD=$tgz bash deploy/fly/box.sh image)
-before "since the image's build began"
-say "farm onto $short"
-# 3D drawn on the GPUs (farm_plan.THREE_D_ON_GPU): every main build has the NVIDIA depth fix (engine/gpu/device's
-# features_for, #387), so the switch is on; left unset, the roll put every 3D job back on software rendering
-RAEA_BUILD=$tgz RAEA_COMMIT=$commit RAEA_FARM_3D_GPU=1 modal deploy deploy/modal/farm.py
-# a box that began working since, or answers nothing, is passed over and asked again each minute, ROLL_TRIES times (10)
-# in all. One still working then keeps its image, and the farm refuses its renders (server/offload.ts otherRaea) until
-# a later run moves it: the farm holds one build, and a render refused by name costs a run less than its socket cut.
-left=$behind
-for try in $(seq 1 "${ROLL_TRIES:-10}"); do
+
+if [ -n "${ROLL_DRY:-}" ]; then
+  ask "$behind"
+  say "farm $farm: $([ -n "$deployed" ] && echo up || echo 'would deploy'); boxes behind, each moved if idle at its turn (working now: ${busy:-none}; no answer: ${silent:-none}):"$'\n'"$behind"
+  say "farms no box runs as the boxes are now, which it would stop: $(unused "$up"$'\n'"$farm" <<< "$list")"
+  exit 0
+fi
+
+# the commit's main build: the farm's raea and the box image's
+tgz=""
+build() {
+  [ -z "$tgz" ] || return 0
+  local run dir
+  run=$(gh run list -R "$REPO" -w main.yml --commit "$commit" --status success --limit 1 --json databaseId -q '.[0].databaseId')
+  [ -n "$run" ] || { say "no main build of $commit"; exit 2; }
+  dir=$(mktemp -d)
+  gh run download -R "$REPO" "$run" -n raea-linux -D "$dir"
+  tgz=$(ls "$dir"/raea-*-linux-x86_64.tar.gz)
+}
+# The farm first: a box moved onto the build reaches it at its next start. Its address is the one a box makes of its own
+# build's (farm-door.ts farmOf), and it answers before any box moves
+if [ -z "$deployed" ]; then
+  build
+  say "farm $farm"
+  # 3D drawn on the GPUs (farm_plan.THREE_D_ON_GPU): every main build has the NVIDIA depth fix (engine/gpu/device's
+  # features_for, #387), so the switch is on; left unset, the roll put every 3D job back on software rendering
+  out=$(RAEA_FARM_APP=$farm RAEA_BUILD=$tgz RAEA_COMMIT=$commit RAEA_FARM_3D_GPU=1 modal deploy deploy/modal/farm.py 2>&1) || { echo "$out" | tail -30 >&2; exit 1; }
+  url=$(grep -oE "https://[a-z0-9-]+--$farm-api(\.[a-z0-9-]+)*\.modal\.run" <<< "$out" | head -1)
+  [ -n "$url" ] || { echo "$out" | tail -30 >&2; say "$farm deployed at no address a box makes of its build (https://WORKSPACE--$farm-api...modal.run): no box moves"; exit 1; }
+  curl -fsS -m 300 --retry 3 --retry-all-errors "$url/healthz" > /dev/null || { say "$farm doesn't answer at $url: no box moves"; exit 1; }
+  say "$farm answers at $url"
+  up+=$'\n'"$farm"
+fi
+
+# the box image: one a box already runs on this build, else built from it (minutes) once a box is idle to take it
+image=""
+was=$(echo "$list" | awk -v c="$short" 'NF && $4 ~ ("-" c "$") {print $4; exit}')
+[ -z "$was" ] || image=registry.fly.io/raea-box-image:$was
+# each box behind is asked at its turn, just before its restart: one working, or that doesn't answer, is passed over and
+# asked again each minute, ROLL_TRIES times (3) in all, and then left on its build for the next run
+left=$behind working="" quiet=""
+for try in $(seq 1 "${ROLL_TRIES:-3}"); do
+  [ -n "$left" ] || break
   [ "$try" = 1 ] || { say "asked again in a minute: working: ${working:-none}; no answer: ${quiet:-none}"; sleep 60; }
   wait="" working="" quiet=""
   while read -r app id _ _; do
     [ -n "$app" ] || continue
     ask "$app" 1
+    if [ -z "$busy$silent$image" ]; then
+      build && say "box image of $short"
+      image=$(RAEA_CLOUD_REF=$commit RAEA_BUILD=$tgz bash deploy/fly/box.sh image)
+      ask "$app" 1 # the image took minutes: asked again before its restart
+    fi
     if [ -n "$busy$silent" ]; then wait+="$app $id"$'\n' working+=$busy quiet+=$silent; continue; fi
     say "$app onto $image (stopped; Fly starts it at its next request)"
     fly machine update "$id" -a "$app" --image "$image" --skip-start --yes > /dev/null < /dev/null
   done <<< "$left"
   left=$wait
-  [ -n "$left" ] || break
 done
-[ -z "$working" ] || say "the farm is on $short; still working, and left on their image: $working"
+
+# the farms no box runs now, but the newest FARMS_KEPT, stopped (a box is never moved back, so none returns to one)
+for f in $(boxes | unused "$up"); do
+  say "farm $f: no box runs its build, stopped"
+  modal app stop -y "$f" > /dev/null
+done
+[ -z "$working" ] || say "the farm $farm is up; still working, and left on their build and its farm: $working"
 [ -z "$quiet" ] || unreached "$quiet" "the farm and the others are on $short"
 [ -z "$working" ] || exit 3
 say "the farm and every box are on $short"

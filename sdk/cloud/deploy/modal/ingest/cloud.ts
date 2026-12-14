@@ -8,9 +8,9 @@
 import { execFile } from "node:child_process"
 import { readFileSync } from "node:fs"
 import path from "node:path"
-import { sha256 } from "../../apps/app/host/library/api.ts"
-import { asDocument, asQuery, f16, MODEL, texts } from "../../apps/app/host/library/embed.ts"
-import { type Fragment, indexFile, type Kind } from "../../apps/app/host/library/index-file.ts"
+import { sha256 } from "../../../../../apps/app/host/library/api.ts"
+import { asDocument, asQuery, f16, MODEL, texts } from "../../../../../apps/app/host/library/embed.ts"
+import { type Fragment, indexFile, type Kind } from "../../../../../apps/app/host/library/index-file.ts"
 
 export { MODEL }
 export type CloudKind = Kind | "doc"

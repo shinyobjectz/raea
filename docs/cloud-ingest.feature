@@ -73,7 +73,7 @@ Feature: raea cloud: a synced folder is pictured, understood, embedded and organ
       And only an Enterprise workspace is indexed in the cloud (raea cloud is Enterprise only, Shane 11-24); the raea
         app's Pro and Team plans embed on their own computers and keep their index in turbopuffer through raea-api,
         Free on the Mac
-      (built 11-24: index-run.ts, tools/library-index cloud.ts, cloud-cli.ts, cloud-server.ts)
+      (built 11-24: index-run.ts, sdk/cloud/deploy/modal/ingest/ cloud.ts, cloud-cli.ts, cloud-server.ts)
     Scenario: IG9. Search finds a file by what's in it
       (built 11-24: search.ts deep, turbopuffer's nearest segments, a hit's at {t0, t1})
       When the person searches "girl laughing on a street corner, vertical"

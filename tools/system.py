@@ -2,8 +2,8 @@
 """The system register's checks (docs/system/map.md). Run from any repo that has a docs/system/ folder:
 
   tools/system.sh check            every probe in docs/system/broken.tsv: a fixed row whose probe fails is a regression
-                                   (exit 1); an open row whose probe passes must be marked fixed (exit 1); also the
-                                   census against the change's base commit (docs/system/map.md, "The census")
+                                   (exit 1); an open row whose probe passes must be marked fixed, an id two rows hold
+                                   renumbered (exit 1 each); also the census against the change's base commit (map.md)
   tools/system.sh census [--base REV]   the special-case counts by kind (agent-ergonomics' census) and the
                                    hand-written lines, here and at the base, and what each rose or fell by
   tools/system.sh drift            what runs against main, as each service says its commit: the farm and the boxes
@@ -21,10 +21,11 @@ SYS = ROOT / "docs" / "system"
 BROKEN, SCOPES = SYS / "broken.tsv", SYS / "census.scopes"
 
 
-def rows():
+def rows():  # past the # lines of the file's head (how to take an id)
     lines = BROKEN.read_text().splitlines()
-    head = lines[0].split("\t")
-    for n, line in enumerate(lines[1:], 2):
+    first = next(n for n, line in enumerate(lines) if not line.startswith("#"))
+    head = lines[first].split("\t")
+    for n, line in enumerate(lines[first + 1:], first + 2):
         if line.strip():
             r = dict(zip(head, line.split("\t")))
             r["line"] = n
@@ -40,8 +41,11 @@ def probe(cmd):
 
 
 def check(base=None):
-    bad, counts = 0, {"open": 0, "fixed": 0, "unprobed": 0}
+    bad, counts, seen = 0, {"open": 0, "fixed": 0, "unprobed": 0}, {}
     for r in rows():
+        if seen.setdefault(r["id"], r["line"]) != r["line"]:  # two lanes took it, and a rebase kept both
+            bad = print(f"system: {r['id']} is the id of two rows (docs/system/broken.tsv:{seen[r['id']]} and :{r['line']}): "
+                        "the lane that merges second renumbers its row, and what cites it (the file's head)", file=sys.stderr) or 1
         status, cmd = r["status"], r["probe"]
         if cmd == "-":
             counts["unprobed"] += 1

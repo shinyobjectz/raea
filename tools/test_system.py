@@ -110,6 +110,10 @@ commit(d := repo(BASE), "nothing yet")
 code, out = check(d, W)
 case("what isn't committed yet is counted", code == 1 and "env-read rose by 1" in out, out)
 
+d = repo({"docs/system/broken.tsv": "# how to take an id\nid\tfix\tstatus\twhat\tevidence\tprobe\nB1\t-\topen\tone\t-\tfalse\nB1\t-\tfixed\ttwo\t-\ttrue\n"})
+code, out = check(d, None, "two lanes took B1")
+case("register: past the head's # lines, an id two rows hold fails, naming both", code == 1 and "broken.tsv:3 and :4" in out and "1 open and probed, 1 fixed" in out, out)
+
 rows = {"docs/system/retired.tsv": "gone-b\tsay b\ngone-a\tsay a\n",
         "docs/system/retired.skip.tsv": "docs/system/retired.skip.tsv\tits lists\ndocs/system/retired.tsv\tits lists\nx.md\twhy\n",
         "x.md": "gone-a\n", "y.md": "fine\n"}

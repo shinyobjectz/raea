@@ -157,7 +157,7 @@ export function windowsOf(text: string, size = WINDOW, max = MAX_WINDOWS): strin
 }
 
 /** a file's fragment and the posters it names (id to base64 WebP), as raea's GPU makes them for Enterprise
- *  (tools/library-index cloud.ts): index-file.ts for video, pictures and sound, a document's text in windows */
+ *  (sdk/cloud/deploy/modal/ingest/cloud.ts): index-file.ts for video, pictures and sound, a document's text in windows */
 export async function fragmentOf(file: string, name: string, kind: JobKind): Promise<Made> {
   const sha = await sha256(file)
   if (kind === "doc") {

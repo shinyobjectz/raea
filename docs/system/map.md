@@ -15,8 +15,8 @@ Memory notes, prompts and other docs point here instead of restating it. `tools/
 
 ## When something goes wrong (the procedure)
 
-1. Add a row to the owning repo's `docs/system/broken.tsv`, with a probe that fails now. The probe is a shell command run
-   from the repo's root; it exits 0 once the defect is gone.
+1. Add a row to the owning repo's `docs/system/broken.tsv` (its id as the file's head says), with a probe that fails
+   now. The probe is a shell command run from the repo's root; it exits 0 once the defect is gone.
 2. Fix it where `facts.tsv` and this map say it is owned: never by adding a sentence to a prompt, a guide or a memory
    note.
 3. When the probe passes, mark the row `fixed`. From then on, CI fails if the probe fires again.
@@ -103,7 +103,7 @@ raea-platform builds against one raea commit, the one its `raea.pin` names, and 
 | raea's Linux build of each main commit | raea `.github/workflows/main.yml` (`tools/release.sh`, `RAEA_MAIN_BUILD=1`) | CI, every push to main | done: kept 90 days as the run's `raea-linux` artifact, never published |
 | raea's macOS (Apple Silicon) build of each main commit | raea `.github/workflows/main-macos.yml` (`tools/release.sh`, `RAEA_MAIN_BUILD=1`; not in `main.yml`, so `roll.yml` never waits on it) | CI, every push to main and by hand | done: kept 90 days as the run's `raea-macos` artifact, unsigned, never published |
 | farm `raea-farm` (Modal) and boxes `raea-box-N` (Fly) | raea `sdk/cloud/deploy/roll.sh` (`modal/farm.py`, `fly/box.sh image`) | CI `roll.yml` after each main build and hourly | done: both from one main build, together, a box only while it is idle (`deploy/fly/busy.sh`), nothing while one is working at the start, a box that does not answer left behind as a failed run's finding; no overlays; health says the commit |
-| ingest, proxy (Modal) | raea `sdk/cloud/deploy/modal/{ingest,proxy}.py`; ingest is the one cloud indexer (raea cloud's index jobs and raea-api's library jobs), its image `tools/library-index` bundled by `cloud-build.sh` from a clean main commit | by hand | CI from main |
+| ingest, proxy (Modal) | raea `sdk/cloud/deploy/modal/{ingest,proxy}.py`; ingest is the one cloud indexer (raea cloud's index jobs and raea-api's library jobs), its image and server beside it in `ingest/`, bundled by `ingest/cloud-build.sh` from a clean main commit | by hand | CI from main |
 | raea-cloud (API), its dashboard and site | raea-platform `apps/site/cloud/deploy.sh`; the dashboard's source is raea `apps/dashboard` (`build.ts`), built at `raea.pin` | by hand, only main's head, from a clean tree, with raea at `raea.pin`; each says `commit` and `pin` (`/v1/health`, `/version.json`); `raea.pin` moved by the pull request raea's `pin.yml` opens after each green main build, merged once the platform's gate (its `gate.yml`) passes | CI from main on a `raea.pin` bump, after the platform gate |
 | raea-api, admin, hits Workers | raea-platform `apps/site/*` | `wrangler deploy` by hand | CI from main, after the platform gate |
 | raea.io (Pages) | raea-platform `apps/site` | by hand | CI from main |

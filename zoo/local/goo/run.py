@@ -1067,32 +1067,5 @@ def write_glb(path, mesh):
     path.write_bytes(b"glTF" + struct.pack("<II", 2, 12 + len(body)) + body)
 
 
-def read_rseq(path):
-    """(header, [(pos, nrm, rgba, idx), ...]) — for tests and for looking"""
-    import zstandard
-
-    b = Path(path).read_bytes()
-    assert b[:4] == b"RSEQ", "not an rseq"
-    ver, hl = struct.unpack_from("<II", b, 4)
-    assert ver == 1
-    hd = json.loads(b[12 : 12 + hl])
-    out = []
-    dz = zstandard.ZstdDecompressor()
-    for off, ln in hd["index"]:
-        raw = dz.decompress(b[off : off + ln])
-        nv, nt = struct.unpack_from("<II", raw, 0)
-        lo = np.frombuffer(raw, "<f4", 3, 8)
-        hi = np.frombuffer(raw, "<f4", 3, 20)
-        o = 32
-        q = np.frombuffer(raw, "<u2", nv * 3, o).reshape(-1, 3); o += nv * 6
-        nq = np.frombuffer(raw, "<i2", nv * 3, o).reshape(-1, 3); o += nv * 6
-        c = np.frombuffer(raw, np.uint8, nv * 4, o).reshape(-1, 4); o += nv * 4
-        idx = np.frombuffer(raw, "<u4", nt * 3, o).reshape(-1, 3); o += nt * 12
-        assert o == len(raw), f"blob size {len(raw)} != {o}"
-        pos = lo + (hi - lo) * q / 65535.0
-        out.append((pos, nq / 32767.0, c, idx))
-    return hd, out
-
-
 if __name__ == "__main__":
     main()

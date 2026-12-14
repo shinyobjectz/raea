@@ -4,11 +4,11 @@
 #
 #   MODAL_PROFILE=raea modal deploy deploy/modal/ingest.py
 #
-#   indexer (its own URL, raea--raea-ingest-indexer…): raea's library indexer (tools/library-index cloud-server.ts, the
+#   indexer (its own URL, raea--raea-ingest-indexer…): raea's library indexer (ingest/cloud-server.ts, the
 #   desktop's indexFile in the cloud indexer's image: EmbeddingGemma 2 for pictures, shots, sound and words, TransNetV2
 #   cuts, what's said by Whisper large-v3 on Groq): POST /v1/index {url, name, kind} -> {fragment, posters}; POST
 #   /v1/embed {texts} -> query vectors. raea cloud writes the fragments to turbopuffer in raea-api's layout (IG8).
-#   Before deploying, bundle it from a clean commit of main: tools/library-index/cloud-build.sh
+#   Before deploying, bundle it from a clean commit of main: sdk/cloud/deploy/modal/ingest/cloud-build.sh
 #
 #   POST /v1/library-jobs {api, job}   raea-api's library jobs (LB6, its LIBRARY_INDEXER): the desktop's own runner
 #                                      (apps/app host/library/job.ts) on the job's file, which fetches it, hands its
@@ -30,7 +30,7 @@ import tempfile
 import modal
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-LIB = os.path.abspath(os.path.join(HERE, "..", "..", "..", "..", "tools", "library-index"))
+LIB = os.path.join(HERE, "ingest")
 
 # the commit this deploy is of (stamp.py), which /healthz says
 if modal.is_local():
@@ -40,7 +40,7 @@ if modal.is_local():
     # the indexer's bundles are of that commit too (cloud-build.sh stamps build/commit): never what an older build left
     _built = open(os.path.join(LIB, "build", "commit")).read().strip() if os.path.exists(os.path.join(LIB, "build", "commit")) else "nothing"
     if _built != COMMIT.removesuffix("+dirty"):
-        raise SystemExit(f"raea-ingest: tools/library-index/build is of {_built[:10]}, not {COMMIT[:10]}: run tools/library-index/cloud-build.sh")
+        raise SystemExit(f"raea-ingest: ingest/build is of {_built[:10]}, not {COMMIT[:10]}: run sdk/cloud/deploy/modal/ingest/cloud-build.sh")
 else:
     COMMIT = os.environ.get("RAEA_COMMIT", "")
 app = modal.App("raea-ingest", image=modal.Image.debian_slim(python_version="3.12").apt_install("ffmpeg").pip_install("fastapi[standard]").env({"RAEA_COMMIT": COMMIT}))
@@ -166,7 +166,7 @@ def api():
 # RAEA_INDEX_GPU= (empty) at deploy for the CPU at q8
 GPU = os.environ.get("RAEA_INDEX_GPU", "L4") or None
 
-# the cloud indexer's own image (tools/library-index/Dockerfile: Node, ffmpeg, EmbeddingGemma 2's weights baked in, what's
+# the cloud indexer's own image (ingest/Dockerfile: Node, ffmpeg, EmbeddingGemma 2's weights baked in, what's
 # said by Groq) on CUDA 13 with cuDNN 9 (onnxruntime-node 1.30's CUDA provider links CUDA 13, though its package says cuda12), its fp16 weights for the GPU beside the q8
 # ones, pdftotext for documents and the raea cloud server. EmbeddingGemma 2 (pictures, shots, sound, words) runs on
 # the GPU; TransNetV2's cuts and ffmpeg on the CPU beside it
@@ -188,7 +188,7 @@ indexer_image = indexer_image_for(GPU)
 server_image = indexer_image_for(None)
 
 
-# one file indexed as a job (tools/library-index cloud-cli.ts), for a file of any length: raea cloud submits it through
+# one file indexed as a job (ingest/cloud-cli.ts), for a file of any length: raea cloud submits it through
 # the API's POST /v1/index-jobs and collects it with GET /v1/index-jobs/ID on its next alarm (index-run.ts)
 # 2 cores and 8 GiB reserved (4 and 16 until 11-29): a 52 s clip measured 1.9 cores busy and 4.9 GB across its
 # processes, and from 11-17 to 11-29 the app's CPU and memory cost more than its GPU. A job that takes more is billed

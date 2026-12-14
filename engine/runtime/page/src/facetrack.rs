@@ -1,8 +1,8 @@
 //! A take's face track, for <Video framing="face"> (motion.feature, "How a Video fills its box"): where the largest
-//! face is through the take, read from the faces the index found in it (footage/faces.json: raea cloud's prep runs
-//! sdk/cloud/image/faces.py, YuNet at each of the take's keyframes, about one a second). That file is the one record
-//! of a take's faces on every platform, the farm's Linux included: the render finds no faces of its own
-//! (docs/system/map.md, a fact is made at the index).
+//! face is through the take, read from the faces the index found in it (faces.json, written by `raea index faces`:
+//! YuNet on a frame a second, engine/systems/index faces.rs; a raea cloud box runs it on a project's footage). That
+//! file is the one record of a take's faces on every platform, the farm's Linux included: the render finds no faces
+//! of its own (docs/system/map.md, a fact is made at the index).
 
 use serde_json::Value;
 use std::cell::RefCell;
@@ -92,7 +92,7 @@ fn read(take: &Path, edit: &Path) -> Result<Track, String> {
         return Ok(t);
     }
     Err(format!(
-        "framing=\"face\" frames {} on the faces the index found in it (footage/faces.json, which raea cloud's prep writes beside the takes), and no faces.json beside it or in a footage/ above it or the composition names {name}: the index found no face in it, or never read it. Give the Video objectPosition instead",
+        "framing=\"face\" frames {} on the faces the index found in it (faces.json, which `raea index faces TAKE` writes beside it), and no faces.json beside it or in a footage/ above it or the composition names {name}: the index found no face in it, or never read it. Give the Video objectPosition instead",
         take.display()
     ))
 }

@@ -1,27 +1,26 @@
-//! Faces found without Apple Vision: YuNet (OpenCV Zoo, MIT, Shiqi Yu) on RTen, its ONNX model fetched once into
-//! ~/.cache/raea/yunet. The same shape as Vision's faces (box 0..1 from the top left, a confidence), so
-//! `faces --backend yunet` can stand in for Vision wherever it matches it on our measurements.
+//! Faces found without Apple Vision: YuNet (OpenCV Zoo, MIT, Shiqi Yu) on RTen, the zoo's raea/yunet, fetched once.
+//! raea's one YuNet runner: `faces --backend yunet` (boxes as Vision draws them) and the index's faces (`detect`).
 
-use rten_tensor::prelude::*;
+use raea_zoo::ml::models::{Spec, ensure};
+use raea_zoo::raea::yunet;
 use rten_tensor::NdTensor;
+use rten_tensor::prelude::*;
 use std::path::PathBuf;
 
-const MODEL: (&str, &str) = (
-    "face_detection_yunet_2023mar.onnx",
-    "https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx",
-);
+const FILE: &str = "face_detection_yunet_2023mar.onnx";
+const MODEL: Spec = Spec { name: "yunet", files: &[(yunet::HF, FILE, FILE)] };
 /// the network's square input; pictures are scaled to fit and padded
 const SIDE: usize = 640;
 
 fn model() -> Result<PathBuf, String> {
-    let dir = raea_io_home::user_home().unwrap_or_default().join(".cache/raea/yunet");
-    let p = dir.join(MODEL.0);
-    if !p.exists() {
-        std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-        raea_io_home::offline("a text or face model download")?;
-        raea_io_net::http::get(MODEL.1, Some(&p), 0).map_err(|e| format!("couldn't fetch {e}"))?;
-    }
-    Ok(p)
+    Ok(ensure(&MODEL, &mut |_, _| {}).map_err(|e| format!("YuNet: {e:#}"))?.join(FILE))
+}
+
+/// One face: its box (0..1 from the top left), how far down its eyes are (between its two eye landmarks), its score
+pub struct Face {
+    pub b: [f64; 4],
+    pub eyes: f64,
+    pub score: f32,
 }
 
 pub struct Detector {
@@ -43,6 +42,11 @@ impl Detector {
     /// Every face in an RGB8 picture scoring `min` or more: (box 0..1 from the top left, confidence), biggest first.
     /// Boxes are drawn as Vision draws them (`vision_box`), so thresholds set on Vision's faces carry over.
     pub fn faces(&self, rgb: &[u8], w: u32, h: u32, min: f32) -> Result<Vec<([f64; 4], f32)>, String> {
+        Ok(self.detect(rgb, 3, w, h, min)?.into_iter().map(|f| (vision_box(f.b), f.score)).collect())
+    }
+
+    /// Every face in an RGB8 (`ch` 3) or RGBA8 (`ch` 4) picture scoring `min` or more, YuNet's own box, biggest first
+    pub fn detect(&self, px: &[u8], ch: usize, w: u32, h: u32, min: f32) -> Result<Vec<Face>, String> {
         let (w, h) = (w as usize, h as usize);
         let scale = SIDE as f64 / w.max(h) as f64;
         let (sw, sh) = (((w as f64 * scale).round() as usize).max(1), ((h as f64 * scale).round() as usize).max(1));
@@ -52,25 +56,25 @@ impl Detector {
             let sy = ((y as f64 / scale) as usize).min(h - 1);
             for x in 0..sw {
                 let sx = ((x as f64 / scale) as usize).min(w - 1);
-                let i = (sy * w + sx) * 3;
-                input[[0, 0, y, x]] = rgb[i + 2] as f32;
-                input[[0, 1, y, x]] = rgb[i + 1] as f32;
-                input[[0, 2, y, x]] = rgb[i] as f32;
+                let i = (sy * w + sx) * ch;
+                input[[0, 0, y, x]] = px[i + 2] as f32;
+                input[[0, 1, y, x]] = px[i + 1] as f32;
+                input[[0, 2, y, x]] = px[i] as f32;
             }
         }
         let strides = [8usize, 16, 32];
         let mut ids = Vec::new();
         for s in strides {
-            for k in ["cls", "obj", "bbox"] {
+            for k in ["cls", "obj", "bbox", "kps"] {
                 ids.push(self.output(&format!("{k}_{s}"))?);
             }
         }
         let inp = *self.model.input_ids().first().ok_or("yunet: no input")?;
         let mut outs = self.model.run(vec![(inp, input.view().into())], &ids, None).map_err(|e| e.to_string())?.into_iter();
-        let mut found: Vec<([f64; 4], f32)> = Vec::new();
+        let mut found: Vec<Face> = Vec::new();
         for s in strides {
             let mut next = || -> Result<NdTensor<f32, 3>, String> { outs.next().ok_or("yunet: missing output")?.try_into().map_err(|e: rten::TryFromValueError| e.to_string()) };
-            let (cls, obj, bbox) = (next()?, next()?, next()?);
+            let (cls, obj, bbox, kps) = (next()?, next()?, next()?, next()?);
             let cols = SIDE / s;
             for i in 0..cls.size(1) {
                 let score = (cls[[0, i, 0]].clamp(0.0, 1.0) * obj[[0, i, 0]].clamp(0.0, 1.0)).sqrt();
@@ -81,24 +85,26 @@ impl Detector {
                 let s = s as f64;
                 let (cx, cy) = ((c + bbox[[0, i, 0]] as f64) * s, (r + bbox[[0, i, 1]] as f64) * s);
                 let (bw, bh) = ((bbox[[0, i, 2]] as f64).exp() * s, (bbox[[0, i, 3]] as f64).exp() * s);
+                // the right eye's landmark's y and the left's, from their cell, as FaceDetectorYN decodes them
+                let eyes = (r + (kps[[0, i, 1]] + kps[[0, i, 3]]) as f64 / 2.0) * s;
                 // back to the picture, 0..1
                 let (x0, y0) = ((cx - bw / 2.0) / scale, (cy - bh / 2.0) / scale);
                 let b = [x0 / w as f64, y0 / h as f64, bw / scale / w as f64, bh / scale / h as f64];
                 let x = b[0].clamp(0.0, 1.0);
                 let y = b[1].clamp(0.0, 1.0);
-                found.push(([x, y, (b[0] + b[2]).min(1.0) - x, (b[1] + b[3]).min(1.0) - y], score));
+                found.push(Face { b: [x, y, (b[0] + b[2]).min(1.0) - x, (b[1] + b[3]).min(1.0) - y], eyes: eyes / scale / h as f64, score });
             }
         }
         // the best of each overlapping group (IoU 0.3, as FaceDetectorYN's default NMS)
-        found.sort_by(|a, b| b.1.total_cmp(&a.1));
-        let mut kept: Vec<([f64; 4], f32)> = Vec::new();
+        found.sort_by(|a, b| b.score.total_cmp(&a.score));
+        let mut kept: Vec<Face> = Vec::new();
         for f in found {
-            if kept.iter().all(|k| iou(&k.0, &f.0) < 0.3) {
+            if kept.iter().all(|k| iou(&k.b, &f.b) < 0.3) {
                 kept.push(f);
             }
         }
-        kept.sort_by(|a, b| (b.0[2] * b.0[3]).total_cmp(&(a.0[2] * a.0[3])));
-        Ok(kept.into_iter().map(|(b, c)| (vision_box(b), c)).collect())
+        kept.sort_by(|a, b| (b.b[2] * b.b[3]).total_cmp(&(a.b[2] * a.b[3])));
+        Ok(kept)
     }
 }
 

@@ -21,8 +21,10 @@ serde_json = "1"
 raea-zoo = { path = "../../../zoo", features = ["ml"] }
 # the models folder and the index home, as raea names them
 raea-io-home = { path = "../../io/home" }
-# frames from the media plane (VideoToolbox on Apple)
+# frames from the media plane (VideoToolbox on Apple, ffmpeg elsewhere)
 raea-io-media = { path = "../../io/media", default-features = false, features = ["apple"] }
+# a take's faces (faces.rs): YuNet, raea's one runner of it
+raea-sys-vision = { path = "../vision", features = ["face-portable"] }
 ort = { version = "=2.0.0-rc.13", features = ["half"] }
 tokenizers = { version = "0.23", default-features = false, features = ["onig"] }
 # a picture decoded and squashed for the encoders; a thumbnail written off a Mac

@@ -106,6 +106,10 @@ pub mod raea {
         pub const KEY: &str = "raea/siglip2-224";
         pub const HF: &str = "onnx-community/siglip2-base-patch16-224-ONNX";
     }
+    pub mod yunet {
+        pub const KEY: &str = "raea/yunet";
+        pub const HF: &str = "opencv/face_detection_yunet";
+    }
     pub mod clap {
         pub const KEY: &str = "raea/clap";
         pub const HF: &str = "Xenova/clap-htsat-unfused";

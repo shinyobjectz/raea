@@ -82,10 +82,6 @@ ARG AGENTS="antigravity-acp claude-acp codex-acp kimi-code"
 RUN node server/agents.ts install $AGENTS
 COPY src src
 COPY image image
-# OpenCV's YuNet face detector (232 KB, MIT), for image/faces.py: prep writes where each take's faces are
-# (footage/faces.json), a fact the agent frames by (12-05: agents guessed each 9:16 crop and cut the speaker off)
-RUN curl -fsSL -o /opt/yunet.onnx https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx \
-    && python3 -c "import cv2; cv2.FaceDetectorYN.create('/opt/yunet.onnx', '', (640, 360))" && chmod +x image/faces.py
 COPY deploy/git deploy/git
 COPY deploy/fly/start.sh image/fly-start.sh
 # readable by raea whatever modes the files had where the image was built (12-03: a checkout made with umask 077 gave

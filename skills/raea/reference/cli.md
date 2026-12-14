@@ -461,10 +461,10 @@ Flags: `--inbox` (1), `--json`, `--said` (1).
 Access: HEADLESS. Arguments besides flags: any number.
 
 ```
-raea index add FOLDER|photos:... [--json] | raea index search WORDS... [--k N] [--source ID|FOLDER] [--json] | raea index status [--json] | raea index remove ID|FOLDER | raea index serve   [--home DIR]   (every picture and video on a folder, a drive or Apple Photos (photos:) made searchable by words, fast: add lists it and embeds each picture's small copy with SigLIP 2, a counter as it goes, JSON lines with --json; search gives the best for the words and says how many pictures and videos still wait to be embedded ({hits, waiting} with --json); status lists the sources and what each holds; remove takes one out; serve keeps the index open for the raea app, one JSON ask a line on stdin; the index lives in ~/.raea/library/fast, or --home / RAEA_INDEX_HOME)
+raea index add FOLDER|photos:... [--json] | raea index search WORDS... [--k N] [--source ID|FOLDER] [--json] | raea index status [--json] | raea index remove ID|FOLDER | raea index faces TAKE|FOLDER... [-o FILE] | raea index serve   [--home DIR]   (every picture and video on a folder, a drive or Apple Photos (photos:) made searchable by words, fast: add lists it and embeds each picture's small copy with SigLIP 2, a counter as it goes, JSON lines with --json; search gives the best for the words and says how many pictures and videos still wait to be embedded ({hits, waiting} with --json); status lists the sources and what each holds; remove takes one out; faces finds where each take's faces are, a frame a second, into faces.json beside the takes (or FILE), which raea cut, raea frame and <Video framing="face"> read; serve keeps the index open for the raea app, one JSON ask a line on stdin; the index lives in ~/.raea/library/fast, or --home / RAEA_INDEX_HOME)
 ```
 
-Flags: `--home` (1), `--json`, `--k` (1), `--source` (1).
+Flags: `--home` (1), `--json`, `--k` (1), `--source` (1), `-o` (1).
 
 ## raea play
 

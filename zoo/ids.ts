@@ -47,6 +47,7 @@ export const raea = {
   silero_vad: { key: "raea/silero-vad" },
   yamnet: { key: "raea/yamnet" },
   siglip2_224: { key: "raea/siglip2-224", hf: "onnx-community/siglip2-base-patch16-224-ONNX" },
+  yunet: { key: "raea/yunet", hf: "opencv/face_detection_yunet" },
   clap: { key: "raea/clap", hf: "Xenova/clap-htsat-unfused" },
   embeddinggemma_2: { key: "raea/embeddinggemma-2", hf: "onnx-community/embeddinggemma-2-ONNX" },
   parakeet: { key: "raea/parakeet", hf: "istupakov/parakeet-tdt-0.6b-v3-onnx" },

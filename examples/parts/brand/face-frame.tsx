@@ -1,5 +1,5 @@
 // raea make component add face-frame: a talking take cropped around the face for the edit's shape. The engine frames it
-// on the faces the index found in the take (framing="face": footage/faces.json, which raea cloud's prep writes beside
+// on the faces the index found in the take (framing="face": faces.json, which `raea index faces footage` writes beside
 // the takes; a take it doesn't name refuses the render) and keeps the eyes 38% down the frame as the speaker moves; punchIn tightens it (1.15 is a usual punch-in for emphasis). An objectPosition or
 // transform of your own on the Video turns the framing off, so this part sets neither.
 import { Video } from "raea";

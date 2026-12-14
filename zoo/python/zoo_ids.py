@@ -43,6 +43,7 @@ IDS = {
     "raea/silero-vad": {},
     "raea/yamnet": {},
     "raea/siglip2-224": {"hf": "onnx-community/siglip2-base-patch16-224-ONNX"},
+    "raea/yunet": {"hf": "opencv/face_detection_yunet"},
     "raea/clap": {"hf": "Xenova/clap-htsat-unfused"},
     "raea/embeddinggemma-2": {"hf": "onnx-community/embeddinggemma-2-ONNX"},
     "raea/parakeet": {"hf": "istupakov/parakeet-tdt-0.6b-v3-onnx"},

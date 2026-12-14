@@ -92,8 +92,11 @@ jobs:
       - name: check
         # the one list of repo-wide checks, the same one agents run: docs/system/'s register and census, the zoo, names,
         # layers, sizes, dependencies, tasks, types, SDK coverage and the check's own tests
+        # GH_TOKEN: the register's probes that ask GitHub's API (B130) ask as this run, not as the runner's shared address,
+        # whose unauthenticated 60 an hour ran out and failed every pull request that touched docs/system
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
+          GH_TOKEN: ${{ github.token }}
         run: if [ -n "$BASE" ]; then tools/check --base "$BASE"; else tools/check --all; fi
       - name: a failed test gate's own output
         # tools/check prints each failed test's name; why it failed is in the gate's log

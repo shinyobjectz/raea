@@ -22,11 +22,12 @@ struct Flags {
     json: bool,
     k: usize,
     source: Option<String>,
+    out: Option<PathBuf>,
     rest: Vec<String>,
 }
 
 fn flags(args: &[String]) -> Result<(Flags, PathBuf)> {
-    let mut f = Flags { json: false, k: 10, source: None, rest: vec![] };
+    let mut f = Flags { json: false, k: 10, source: None, out: None, rest: vec![] };
     let mut home = Store::default_dir();
     let mut it = args.iter();
     while let Some(a) = it.next() {
@@ -36,6 +37,7 @@ fn flags(args: &[String]) -> Result<(Flags, PathBuf)> {
             "--k" => f.k = value("--k")?.parse().map_err(|_| anyhow!("--k takes a number"))?,
             "--source" => f.source = Some(value("--source")?),
             "--home" => home = PathBuf::from(value("--home")?),
+            "-o" => f.out = Some(PathBuf::from(value("-o")?)),
             _ => f.rest.push(a.clone()),
         }
     }
@@ -49,6 +51,7 @@ fn run(args: &[String]) -> Result<()> {
         "serve" => crate::serve::serve(&home),
         "add" => add(&f, &home),
         "search" => find(&f, &home),
+        "faces" => crate::faces::cli(&f.rest, f.out, &home),
         "status" => status(&f, &home),
         "remove" => {
             let which = f.rest.first().ok_or_else(|| anyhow!("remove takes a source id or the folder"))?;

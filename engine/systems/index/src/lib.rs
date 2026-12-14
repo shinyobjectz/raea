@@ -1,7 +1,8 @@
 //! Index (docs/index.feature): every picture and video a person has, searchable in minutes, and the one place raea's
 //! encoders run and keep what they read. The fast pass: sources are listed (walk.rs), each picture's small copy
 //! decoded and embedded by SigLIP 2 base p16-224 (fast.rs) while the next ones decode, its row appended as its batch
-//! finishes (store.rs), and rows searched by words through SigLIP 2's text tower (search.rs). Libraries' deep pass
+//! finishes (store.rs), and rows searched by words through SigLIP 2's text tower (search.rs). A take's faces are read
+//! here too (faces.rs), for framing it. Libraries' deep pass
 //! (EmbeddingGemma 2 per shot, sound and words) runs in the app's host (apps/app/host/library).
 
 #[cfg(target_vendor = "apple")]
@@ -11,6 +12,7 @@ pub mod cli;
 pub mod cloud;
 pub mod encode;
 pub mod export;
+pub mod faces;
 pub mod fast;
 #[cfg(target_vendor = "apple")]
 pub mod frames;

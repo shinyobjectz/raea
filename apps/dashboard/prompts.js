@@ -340,10 +340,11 @@ export const PROMPTS = {
   "tool.page_host.action": {"version": "tool.page_host.action@5c7499451f39", "text": "Runs one of the page's actions as a click there would: {name, args?}. Returns what it returned."},
   "tool.page_host.brp": {"version": "tool.page_host.brp@b0286efe1d55", "text": "Any Bevy Remote Protocol method on the running app, by name: Bevy's own (world.query, world.get_components, world.insert_components, world.mutate_components, world.get_resources, world.write_message, world.trigger_event, registry.schema, schedule.list, schedule.graph, ...), the host's ({{prefix}}.*) and any plugin's. A +watch method answers with its first result. See brp_methods."},
   "tool.page_host.brp_methods": {"version": "tool.page_host.brp_methods@77c60145be37", "text": "The Bevy Remote Protocol methods this app answers (rpc.discover): [name]."},
+  "words.verbatim": {"version": "words.verbatim@fb0c170c3c1a", "text": "Um, so, uh, I- I think, like, this is, this is it. Uh, yeah."},
 };
 
 /** a hash over every key's version: the registry's words, in one name a run can record */
-export const BUNDLE = "98c00a0b6bf4";
+export const BUNDLE = "322ea2453bbc";
 
 /** KEY's text with each {{var}} filled from VARS */
 export function say(key, ...vars) {

@@ -45,7 +45,7 @@ import modal.experimental
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CLOUD = os.path.dirname(os.path.dirname(HERE))
-# the zoo's Groq client (zoo/providers/groq) and its typed keys (zoo/python/zoo_ids.py), found here at a deploy and
+# the zoo's Groq client (zoo/providers/groq), its typed keys and its prompts (zoo/python), found here at a deploy and
 # carried into the image with the farm's own modules (SOURCES)
 ZOO = os.path.join(os.path.dirname(os.path.dirname(CLOUD)), "zoo")
 sys.path += [d for d in (os.path.join(ZOO, "providers", "groq"), os.path.join(ZOO, "python")) if os.path.isdir(d) and d not in sys.path]
@@ -218,7 +218,7 @@ def take_build():
 
 # the farm's own modules: copied in before the build's step when there is one, since that step imports this module and
 # its reserved() reads farm_plan; else added last, without a copy (and so no build step after them)
-SOURCES = ("farm_gate", "farm_plan", "farm_media", "prices", "farm_scene", "farm_keys", "farm_proxy", "farm_words", "groq_words", "zoo_ids")
+SOURCES = ("farm_gate", "farm_plan", "farm_media", "prices", "farm_scene", "farm_keys", "farm_proxy", "farm_words", "groq_words", "zoo_ids", "zoo_prompts")
 if FARM_BUILD:
     image = image.add_local_python_source(*SOURCES, copy=True).run_function(take_build, volumes={ROOT: modal.Volume.from_name("raea-farm", version=2)})
 else:

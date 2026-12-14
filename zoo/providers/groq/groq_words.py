@@ -13,6 +13,7 @@ import urllib.error
 import urllib.request
 
 import zoo_ids
+import zoo_prompts
 
 KEY = zoo_ids.ENV["groq"]
 URL = "https://api.groq.com/openai/v1/audio/transcriptions"
@@ -25,7 +26,10 @@ def key():
 
 def ask(key, mp3, language=None):
     """one request: a piece of MP3 (16 kHz mono, at most 24 MB) heard with word and segment times"""
-    fields = [("model", MODEL), ("response_format", "verbose_json"), ("timestamp_granularities[]", "word"), ("timestamp_granularities[]", "segment")]
+    # the text before the sound says how it's written down: with none, Whisper writes what was meant and leaves out the
+    # "uh" and a start said twice, so take() can't cut them (12-14, a street round kept "this is this is Gigi" and "uh,
+    # sounds great"; Whisper large-v3-turbo heard "This is Gigi." and "Sounds great!" with none, every word with this)
+    fields = [("model", MODEL), ("response_format", "verbose_json"), ("timestamp_granularities[]", "word"), ("timestamp_granularities[]", "segment"), ("prompt", zoo_prompts.say("words.verbatim"))]
     if language:
         fields.append(("language", language))
     b = "raea" + os.urandom(12).hex()

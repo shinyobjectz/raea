@@ -48,7 +48,7 @@ use std::sync::{
 };
 
 use raea_sys_framepass::{targets::INDIRECT_LIGHT, FramePasses};
-use raea_sys_rt::gi::WorldCache;
+use raea_sys_rt::gi::{RayGroup, ScenePass, WorldCache};
 
 /// A camera whose pixels take raea GI's light (RAEA_GI=1). Brings the prepasses it reads.
 #[derive(Component, Clone, Copy, Default, ExtractComponent)]
@@ -60,7 +60,17 @@ pub struct GiScreen;
 const FORMAT: TextureFormat = TextureFormat::Rgba16Float;
 
 pub fn install(app: &mut App) {
-    if !raea_sys_rt::gi::on() {
+    let lit = raea_sys_rt::gi::on();
+    if app.world().contains_resource::<ScenePass>() {
+        if let Some(render) = app.get_sub_app_mut(RenderApp) {
+            if !lit {
+                render.add_systems(RenderStartup, no_cache);
+            }
+            render.add_systems(Render, scene.in_set(RenderSystems::PrepareBindGroups)
+                .in_set(raea_sys_framepass::BindScene).after(raea_sys_rt::gi::CacheUpdate));
+        }
+    }
+    if !lit {
         return;
     }
     bevy::shader::load_shader_library!(app, "frame.wesl");
@@ -72,7 +82,6 @@ pub fn install(app: &mut App) {
         .init_resource::<Kept>()
         .add_systems(RenderStartup, (init, clock))
         .add_systems(Render, textures.in_set(RenderSystems::PrepareResources).after(raea_sys_framepass::targets::prepare_targets))
-        .add_systems(Render, scene.in_set(RenderSystems::PrepareBindGroups).after(raea_sys_rt::gi::CacheUpdate))
         .add_systems(Core3d, draw.after(Core3dSystems::Prepass).before(Core3dSystems::MainPass));
 }
 
@@ -158,22 +167,35 @@ fn probes(device: &RenderDevice, tiles: UVec2) -> Probes {
 /// when last frame's probes are there to take from), and last frame's clip_from_world
 const PARAMS_BYTES: u64 = 112;
 
-/// Each view's screen, at its target's size, its probes and the lighting's binding to the screen. None until the world
-/// cache has run (its first frame), so the main pass draws Bevy's own light until then.
-#[allow(clippy::too_many_arguments)]
-/// This frame's traced scene and radiance cache for a project's frame passes that trace it (`<FramePass scene>`): the
-/// groups raea's own passes trace with, gi.wesl's rays at 0 and the cache at 1.
-fn scene(world: Option<Res<WorldCache>>, device: Res<RenderDevice>, mut commands: Commands) {
-    match world {
-        Some(w) => commands.insert_resource(raea_sys_framepass::SceneGroups {
-            layouts: [raea_sys_rt::gi::layout(raea_sys_rt::bvh::soft(&device)), raea_sys_rt::cache::layout()],
-            groups: [w.rays.clone(), w.group.clone()],
+/// FramePass owns group 2. Without the traced preset, leave group 1 empty so no cache buffers are needed.
+#[derive(Resource)]
+struct NoCache(BindGroupLayoutDescriptor, BindGroup);
+
+fn no_cache(mut commands: Commands, cache: Res<PipelineCache>, device: Res<RenderDevice>) {
+    let layout = BindGroupLayoutDescriptor::new("raea_no_cache", &[]);
+    let group = device.create_bind_group("raea_no_cache", &cache.get_bind_group_layout(&layout), &[]);
+    commands.insert_resource(NoCache(layout, group));
+}
+
+fn scene(rays: Option<Res<RayGroup>>, world: Option<Res<WorldCache>>, empty: Option<Res<NoCache>>, device: Res<RenderDevice>, mut commands: Commands) {
+    let cache = match (world, empty) {
+        (Some(w), _) => Some((raea_sys_rt::cache::layout(), w.group.clone())),
+        (_, Some(e)) => Some((e.0.clone(), e.1.clone())),
+        _ => None,
+    };
+    match (rays, cache) {
+        (Some(r), Some((layout, group))) => commands.insert_resource(raea_sys_framepass::SceneGroups {
+            layouts: [raea_sys_rt::gi::layout(raea_sys_rt::bvh::soft(&device)), layout],
+            groups: [r.0.clone(), group],
             defs: raea_sys_rt::bvh::defs(&device),
         }),
-        None => commands.remove_resource::<raea_sys_framepass::SceneGroups>(),
+        _ => commands.remove_resource::<raea_sys_framepass::SceneGroups>(),
     }
 }
 
+/// Each view's screen, at its target's size, its probes and the lighting's binding to the screen. None until the world
+/// cache has run (its first frame), so the main pass draws Bevy's own light until then.
+#[allow(clippy::too_many_arguments)]
 fn textures(
     mut commands: Commands,
     mut cache: ResMut<TextureCache>,

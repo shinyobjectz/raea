@@ -29,9 +29,14 @@ pub mod steady;
 // the realistic raster preset (renderer plan R1: RAEA_LIGHT=raster-real)
 pub mod realistic;
 
-/// The traced preset asked for by the program (a camera row with `traced`, `<Camera3d traced>`): raea GI turned on for
-/// the run before raea's plugins install (raea_sys_rt::gi::ask), and put on the cameras that asked (camera.rs's group)
-pub fn ask_traced(prog: &raea_core_program::ir::Program) {
+/// Before plugin installation, request scene bindings for a project pass and GI for cameras that ask for it.
+pub fn ask_traced(app: &mut App, prog: &raea_core_program::ir::Program) {
+    if prog.spawns.iter().any(|(kind, rows)| kind == "frame_pass" && rows.iter().any(|row| {
+        let Some(V::S(source)) = row.get("shader") else { return false };
+        serde_json::from_str(source).ok().is_some_and(|spec| raea_sys_framepass::uses_scene(&spec) == Ok(true))
+    })) {
+        app.insert_resource(raea_sys_rt::gi::ScenePass);
+    }
     if !forced_off() && prog.spawns.iter().any(|(kind, rows)| kind == "camera" && rows.iter().any(|r| r.contains_key("traced"))) {
         raea_sys_rt::gi::ask();
     }
@@ -77,6 +82,22 @@ fn needs_single(world: &World, e: Entity) -> bool {
 #[cfg(test)]
 mod single {
     use super::*;
+
+    #[test]
+    fn a_scene_pass_requests_rays_without_a_traced_camera() {
+        let asks = |kind: &str, shader: &str| {
+            let row = BTreeMap::from([("shader".into(), V::S(shader.into()))]);
+            let mut prog = raea_core_program::ir::Program::default();
+            prog.spawns.push((kind.into(), vec![BTreeMap::new(), row]));
+            let mut app = App::new();
+            ask_traced(&mut app, &prog);
+            app.world().contains_resource::<raea_sys_rt::gi::ScenePass>()
+        };
+        assert!(asks("frame_pass", r#"{"scene":true}"#));
+        assert!(!asks("frame_pass", r#"{"scene":false}"#));
+        assert!(!asks("frame_pass", r#"{"uniforms":{"scene":true}}"#));
+        assert!(!asks("mesh", r#"{"scene":true}"#));
+    }
 
     #[test]
     fn a_camera_with_ssao_keeps_msaa_off() {

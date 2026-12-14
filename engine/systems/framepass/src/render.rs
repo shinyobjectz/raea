@@ -27,10 +27,8 @@ impl Pipelines {
     }
 }
 
-/// raea's traced scene for passes that trace it (`Pass::scene`), set each frame by the system that traces it (raea-sys-gi,
-/// from raea-sys-rt's world cache): the layouts and groups bound at 0 and 1 (gi.wesl's rays and the radiance cache) and
-/// the shader defs its modules are compiled with (SOFT_RT where there are no hardware rays). None where nothing traces
-/// the scene this frame: such a pass is then left out, said once.
+/// A scene pass binds the current ray scene at 0 and the optional radiance cache at 1.
+/// SOFT_RT selects software traversal when the device lacks hardware ray queries.
 #[derive(Resource, Clone)]
 pub struct SceneGroups {
     pub layouts: [BindGroupLayoutDescriptor; 2],
@@ -173,7 +171,7 @@ pub(crate) fn draw<const AT: u8>(view: Views<'_, '_>, p: Option<Res<Pipelines>>,
                 (true, Some(s)) => &s.groups,
                 (true, None) => {
                     static SAID: std::sync::Once = std::sync::Once::new();
-                    SAID.call_once(|| warn!("FramePass {}: traces the scene, which nothing traces this frame (a <Camera3d traced> does): left out", pass.name));
+                    SAID.call_once(|| warn!("FramePass {}: waiting for scene geometry and ray bindings", pass.name));
                     continue;
                 }
             };

@@ -74,20 +74,36 @@ pub fn take_warm(world: &mut World) -> usize {
     }
 }
 
+/// A project frame pass needs the ray scene, even when no camera asks for GI.
+#[derive(Resource)]
+pub struct ScenePass;
+
+/// This frame's geometry and environment at group zero, shared by project passes and the GI update.
+#[derive(Resource)]
+pub struct RayGroup(pub BindGroup);
+
 pub fn install(app: &mut App) {
-    if !on() {
+    let lit = on();
+    if !lit && !app.world().contains_resource::<ScenePass>() {
         return;
     }
-    app.insert_resource(Warm(true));
+    if lit {
+        app.insert_resource(Warm(true));
+        bevy::asset::embedded_asset!(app, "compact.wesl");
+    }
     bevy::shader::load_shader_library!(app, "cache.wesl");
-    bevy::asset::embedded_asset!(app, "compact.wesl");
     // a library too: raea-sys-gi's screen probes trace with its functions (first_hit, irradiance_at, sky_radiance)
     bevy::shader::load_shader_library!(app, "gi.wesl");
     crate::install(app);
     app.add_plugins((ExtractResourcePlugin::<Light>::default(), bevy::render::extract_component::ExtractComponentPlugin::<Traced>::default()))
         .add_systems(PostUpdate, follow.after(bevy::transform::TransformSystems::Propagate));
     let Some(render) = app.get_sub_app_mut(RenderApp) else { return };
-    render.init_resource::<State>().add_systems(RenderStartup, init).add_systems(Render, update.in_set(RenderSystems::PrepareBindGroups).in_set(CacheUpdate));
+    render.add_systems(RenderStartup, init_rays)
+        .add_systems(Render, bind_rays.in_set(RenderSystems::PrepareBindGroups).in_set(CacheUpdate));
+    if lit {
+        render.init_resource::<State>().add_systems(RenderStartup, init.after(init_rays))
+            .add_systems(Render, update.in_set(RenderSystems::PrepareBindGroups).in_set(CacheUpdate).after(bind_rays));
+    }
 }
 
 /// What the cache is lit from this frame, and where the camera is (its cells are smallest there): none until an active
@@ -163,16 +179,19 @@ struct Params {
 }
 
 #[derive(Resource)]
-struct Pipeline {
+struct RayLayout {
     layout: BindGroupLayoutDescriptor,
-    /// the timed pass after the cache's (gi.wesl `mark`)
-    mark: CachedComputePipelineId,
     sampler: Sampler,
-    /// the world cache's group 1, and its passes
-    cache_layout: BindGroupLayoutDescriptor,
-    cache: crate::cache::Passes,
     /// binding 10's stand-in when the hardware traces
     no_meshes: Buffer,
+}
+
+#[derive(Resource)]
+struct Pipeline {
+    /// the timed pass after the cache's (gi.wesl `mark`)
+    mark: CachedComputePipelineId,
+    cache_layout: BindGroupLayoutDescriptor,
+    cache: crate::cache::Passes,
 }
 
 /// gi.wesl's group 0: its parameters, the TLAS (raea's own upper tree when `soft`, bvh.rs), the sky, the records, the
@@ -203,17 +222,21 @@ pub fn layout(soft: bool) -> BindGroupLayoutDescriptor {
     )
 }
 
-fn init(mut commands: Commands, assets: Res<AssetServer>, cache: Res<PipelineCache>, device: Res<RenderDevice>) {
+fn init_rays(mut commands: Commands, device: Res<RenderDevice>) {
     let layout = layout(crate::bvh::soft(&device));
+    let sampler = device.create_sampler(&SamplerDescriptor { label: Some("raea gi sky"), mag_filter: FilterMode::Linear, min_filter: FilterMode::Linear, ..default() });
+    let no_meshes = device.create_buffer(&BufferDescriptor { label: Some("raea gi no meshes"), size: 16, usage: BufferUsages::STORAGE, mapped_at_creation: false });
+    commands.insert_resource(RayLayout { layout, sampler, no_meshes });
+}
+
+fn init(mut commands: Commands, assets: Res<AssetServer>, cache: Res<PipelineCache>, device: Res<RenderDevice>, rays: Res<RayLayout>) {
     let defs = crate::bvh::defs(&device);
     let shader = assets.load("embedded://raea_sys_rt/gi.wesl");
     let cache_layout = crate::cache::layout();
-    let layouts = vec![layout.clone(), cache_layout.clone()];
+    let layouts = vec![rays.layout.clone(), cache_layout.clone()];
     let mark = crate::cache::pipeline(&cache, "raea_gi", &layouts, &shader, "mark", defs.clone());
     let passes = crate::cache::queue(&cache, &assets, &layouts, &defs);
-    let sampler = device.create_sampler(&SamplerDescriptor { label: Some("raea gi sky"), mag_filter: FilterMode::Linear, min_filter: FilterMode::Linear, ..default() });
-    let no_meshes = device.create_buffer(&BufferDescriptor { label: Some("raea gi no meshes"), size: 16, usage: BufferUsages::STORAGE, mapped_at_creation: false });
-    commands.insert_resource(Pipeline { layout, mark, sampler, cache_layout, cache: passes, no_meshes });
+    commands.insert_resource(Pipeline { mark, cache_layout, cache: passes });
 }
 
 /// The cache between frames: its buffers, the frame, its light, its timer.
@@ -255,7 +278,7 @@ pub struct WorldCache {
 }
 
 #[allow(clippy::too_many_arguments)]
-fn update(
+fn bind_rays(
     mut commands: Commands,
     grid: Option<Res<Light>>,
     scene: Option<Res<crate::Scene>>,
@@ -263,36 +286,21 @@ fn update(
     records: Option<Res<crate::Records>>,
     images: Res<RenderAssets<GpuImage>>,
     fallback: Res<FallbackImage>,
-    p: Option<Res<Pipeline>>,
+    p: Res<RayLayout>,
     cache: Res<PipelineCache>,
     device: Res<RenderDevice>,
     queue: Res<RenderQueue>,
-    mut state: ResMut<State>,
-    rec: Option<Res<DiagnosticsRecorder>>,
 ) {
-    let (Some(grid), Some(records), Some(p)) = (grid, records, p) else {
-        crate::debug_once("cache update skipped: no grid, records or pipeline yet");
-        return;
-    };
-    let state = &mut *state; // (fields borrowed apart below); the ray scene: raea's own (bvh.rs) where it traces its own, else the TLAS
+    commands.remove_resource::<RayGroup>();
+    let (Some(grid), Some(records)) = (grid, records) else { return };
     let rays = match (crate::bvh::soft(&device), bvh.as_deref(), scene.as_deref()) {
         (true, Some(b), _) => Some((b.top.as_entire_binding(), b.meshes.as_entire_binding())),
         (false, _, Some(s)) => Some((s.0.as_binding(), p.no_meshes.as_entire_binding())),
         _ => None,
     };
     let Some((rays, meshes)) = rays else {
-        crate::debug_once("cache update skipped: no ray scene yet");
         return;
     };
-    let Some(mark) = cache.get_compute_pipeline(p.mark) else {
-        crate::debug_once("cache update skipped: the marker pipeline not ready");
-        return;
-    };
-    let Some(passes) = p.cache.0.iter().map(|id| cache.get_compute_pipeline(*id)).collect::<Option<Vec<_>>>() else {
-        crate::debug_once("cache update skipped: a cache pass's pipeline not ready");
-        return;
-    };
-    let Ok(passes) = <[&ComputePipeline; crate::cache::PASSES]>::try_from(passes) else { return };
     let (sky, sky_diffuse) = match grid.sky {
         Some((s, d, _, _)) => match (images.get(s), images.get(d)) {
             (Some(s), Some(d)) => (&s.texture_view, &d.texture_view),
@@ -300,15 +308,6 @@ fn update(
         },
         None => (&fallback.cube.texture_view, &fallback.cube.texture_view),
     };
-    collect(state);
-    let k = key(&grid);
-    let fresh = state.key != Some(k);
-    if fresh {
-        crate::debug_once(&format!("cache fresh at update {}: {k:?}", state.frame));
-    }
-    crate::debug_once("cache update ran");
-    state.key = Some(k);
-    state.frame = state.frame.wrapping_add(1);
     let (turn, intensity) = grid.sky.map(|(_, _, i, q)| (Vec4::from(q), i)).unwrap_or((Vec4::W, 0.0));
     let params = Params {
         sun_dir: grid.sun,
@@ -321,6 +320,47 @@ fn update(
     lamps.write_buffer(&device, &queue);
     let mut uniform = UniformBuffer::from(params);
     uniform.write_buffer(&device, &queue);
+    let group = device.create_bind_group(
+        "raea_gi",
+        &cache.get_bind_group_layout(&p.layout),
+        &BindGroupEntries::with_indices(((0, uniform.binding().unwrap()), (1, rays), (2, sky), (3, sky_diffuse), (4, &p.sampler), (8, records.0.as_entire_binding()), (9, lamps.binding().unwrap()), (10, meshes))),
+    );
+    commands.insert_resource(RayGroup(group));
+}
+
+#[allow(clippy::too_many_arguments)]
+fn update(
+    mut commands: Commands,
+    grid: Option<Res<Light>>,
+    rays: Option<Res<RayGroup>>,
+    p: Res<Pipeline>,
+    cache: Res<PipelineCache>,
+    device: Res<RenderDevice>,
+    queue: Res<RenderQueue>,
+    mut state: ResMut<State>,
+    rec: Option<Res<DiagnosticsRecorder>>,
+) {
+    let (Some(grid), Some(rays)) = (grid, rays) else { return };
+    let group = &rays.0;
+    let state = &mut *state;
+    let Some(mark) = cache.get_compute_pipeline(p.mark) else {
+        crate::debug_once("cache update skipped: the marker pipeline not ready");
+        return;
+    };
+    let Some(passes) = p.cache.0.iter().map(|id| cache.get_compute_pipeline(*id)).collect::<Option<Vec<_>>>() else {
+        crate::debug_once("cache update skipped: a cache pass's pipeline not ready");
+        return;
+    };
+    let Ok(passes) = <[&ComputePipeline; crate::cache::PASSES]>::try_from(passes) else { return };
+    collect(state);
+    let k = key(&grid);
+    let fresh = state.key != Some(k);
+    if fresh {
+        crate::debug_once(&format!("cache fresh at update {}: {k:?}", state.frame));
+    }
+    crate::debug_once("cache update ran");
+    state.key = Some(k);
+    state.frame = state.frame.wrapping_add(1);
     let mut upkeep = UniformBuffer::from(crate::cache::Upkeep::new(grid.eye, state.frame, fresh));
     upkeep.write_buffer(&device, &queue);
     let cells = state.cache.get_or_insert_with(|| crate::cache::buffers(&device));
@@ -329,11 +369,6 @@ fn update(
     if state.timer.is_none() && device.features().contains(WgpuFeatures::TIMESTAMP_QUERY) {
         state.timer = Some(Timer::new(&device, &queue, "raea gi timer", 4, 48));
     }
-    let group = device.create_bind_group(
-        "raea_gi",
-        &cache.get_bind_group_layout(&p.layout),
-        &BindGroupEntries::with_indices(((0, uniform.binding().unwrap()), (1, rays), (2, sky), (3, sky_diffuse), (4, &p.sampler), (8, records.0.as_entire_binding()), (9, lamps.binding().unwrap()), (10, meshes))),
-    );
     commands.insert_resource(WorldCache { group: cache_group.clone(), rays: group.clone(), sun_dir: grid.sun.truncate(), sun_light: grid.sun_light });
     // a steady frame is timed when the last one's times are in
     let timed = !fresh && state.timer.as_ref().is_some_and(|t| t.pending.is_none());
@@ -342,12 +377,12 @@ fn update(
     let wave_group = crate::cache::bind_wave(&device, &cache.get_bind_group_layout(&crate::cache::wave_layout()), cells);
     // the cache in the run's pass timings (RAEA_STATS=bevy_passes), each pass its own: raea/cache/raea/pass/cache_*
     let span = rec.as_deref().map(|r| r.time_span(&mut enc, "raea/cache"));
-    crate::cache::run(&mut enc, &passes, [&group, &cache_group, &wave_group], cells, state.timer.as_ref().filter(|_| timed).map(|t| (&t.set, 0)), rec.as_deref());
+    crate::cache::run(&mut enc, &passes, [group, &cache_group, &wave_group], cells, state.timer.as_ref().filter(|_| timed).map(|t| (&t.set, 0)), rec.as_deref());
     // the timed marker after the cache's last pass (gi.wesl `mark`)
     {
         let writes = state.timer.as_ref().filter(|_| timed).map(|t| t.writes(2));
         let mut pass = enc.begin_compute_pass(&ComputePassDescriptor { label: Some("raea_gi"), timestamp_writes: writes });
-        pass.set_bind_group(0, &group, &[]);
+        pass.set_bind_group(0, group, &[]);
         pass.set_bind_group(1, &cache_group, &[]);
         pass.set_pipeline(mark);
         pass.dispatch_workgroups(1, 1, 1);

@@ -101,7 +101,7 @@ pub struct Pass {
     pub out: Option<Out>,
     /// the targets of earlier passes it reads, in the texture slots after its own images
     pub reads: Vec<String>,
-    /// it traces raea's scene and reads its radiance cache (`<FramePass scene>`): drawn with the scene's groups 0 and 1
+    /// it traces raea's scene, optionally with cached lighting (`<FramePass scene>`): drawn with the scene's groups 0 and 1
     /// (`SceneGroups`), its own bindings in group 2
     pub scene: bool,
 }
@@ -159,7 +159,7 @@ impl FramePasses {
 /// unless it has its own. Bindings: 0 the frame, 1 its sampler, 2 the uniforms (the camera's near plane, the
 /// Viewport's place in the texture, then the slots), 3 + 2i a texture and 4 + 2i its sampler, 11 the texture array and
 /// 12 its sampler, 13 the depth and 14 the normals with a prepass.
-/// With `scene`, the pass's own bindings are group 2's: groups 0 and 1 are raea's scene and its radiance cache
+/// With `scene`, the pass uses group 2. Group 0 is the ray scene, group 1 the optional radiance cache
 /// (raea_sys_rt::gi and raea_sys_rt::cache, whose functions its source imports).
 pub fn module(source: &str, uniforms: &[(String, &'static str)], textures: &[String], array: Option<&str>, prepass: bool, scene: bool) -> String {
     // the source's own imports go first, as WESL has them before any declaration (a pass importing raea_sys_rt::gi's
@@ -265,11 +265,7 @@ pub fn build(world: &mut World, v: &Value, mut image: impl FnMut(&mut World, &Va
         Some(Value::Object(p)) => p.values().any(|x| x.as_bool() == Some(true)),
         Some(p) => return Err(format!("a frame pass's prepass is {{depth, normal}} or true, got {p}")),
     };
-    let scene = match o.get("scene") {
-        None | Some(Value::Null) | Some(Value::Bool(false)) => false,
-        Some(Value::Bool(true)) => true,
-        Some(x) => return Err(format!("a frame pass's scene is true or false, got {x}")),
-    };
+    let scene = uses_scene(v)?;
     let (names, mut tnames) = ins.names();
     tnames.extend(reads.iter().map(|r| r.0.clone()));
     let shader = register(world, module(&ins.src, &names, &tnames, ins.array.as_ref().map(|a| a.0.as_str()), prepass, scene), &ins.defs, "raea frame pass", "raea_sys_framepass");
@@ -335,6 +331,19 @@ fn join(world: &mut World, cam: Entity) -> Result<(), String> {
     Ok(())
 }
 
+/// The same flag at program load (request a ray scene) and pass construction (bind it).
+pub fn uses_scene(spec: &Value) -> Result<bool, String> {
+    match spec.get("scene") {
+        None | Some(Value::Null) => Ok(false),
+        Some(Value::Bool(b)) => Ok(*b),
+        Some(x) => Err(format!("a frame pass's scene is true or false, got {x}")),
+    }
+}
+
+/// A producer of SceneGroups publishes this frame's bindings here, before pipeline selection.
+#[derive(SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
+pub struct BindScene;
+
 pub fn install(app: &mut App) {
     builtin::declare();
     app.add_plugins(ExtractComponentPlugin::<FramePasses>::default());
@@ -342,7 +351,7 @@ pub fn install(app: &mut App) {
     let Some(render_app) = app.get_sub_app_mut(RenderApp) else { return };
     render_app.add_systems(RenderStartup, init_pipelines);
     // queued before wait_pipelines (RenderSystems::Render), so a pass's first frame has its pipeline
-    render_app.add_systems(Render, queue.in_set(RenderSystems::Queue));
+    render_app.add_systems(Render, queue.in_set(RenderSystems::PrepareBindGroups).after(BindScene));
     render_app.add_systems(Render, prepare_targets.in_set(RenderSystems::PrepareResources));
     render_app.add_systems(Core3d, (draw::<BEFORE_TONEMAP>.before(tonemapping), draw::<AFTER_TONEMAP>.after(tonemapping)).in_set(Core3dSystems::PostProcess));
     render_app.add_systems(Core3d, draw::<AFTER_MAIN>.after(Core3dSystems::MainPass).before(Core3dSystems::EarlyPostProcess));

@@ -114,6 +114,23 @@ half the bytes, no alpha). In WGSL, a pass reads a target among its `textures` a
 `tex_term` / `samp_term`. A pass reads only what an earlier pass wrote, slot by slot and then in the order written; raea
 refuses a read of a target nothing writes first.
 
+For example, sample a mask in WGSL. The texture key `wet` chooses the names in the second shader. Its
+`pass` points to the first pass's `out.name`. To inspect the mask directly, omit the second pass and remove
+`out` from the first.
+
+```tsx
+<FramePass name="disk" out={{ name: "mask" }} wgsl={`
+fn shade(in: FullscreenVertexOutput) -> vec4<f32> {
+  let a = 1.0 - smoothstep(0.18, 0.2, length(in.uv - 0.5));
+  return vec4(a, a, a, 1.0);
+}`} />
+<FramePass name="print" textures={{ wet: { pass: "mask" } }} wgsl={`
+fn shade(in: FullscreenVertexOutput) -> vec4<f32> {
+  let m = textureSample(tex_wet, samp_wet, in.uv).r;
+  return vec4(mix(frame(in.uv).rgb, vec3(0.8, 0.03, 0.01), m), 1.0);
+}`} />
+```
+
 ## Your own ambient occlusion
 
 A pass at `"before-main"` that writes the target `"ambient_occlusion"` is the main pass's ambient occlusion. Its `.x`
@@ -172,14 +189,29 @@ probes, which it replaces, cost 0.29 ms in the same room.
 
 ## Trace the scene yourself
 
-`<FramePass scene>` traces raea's scene and reads its radiance cache, as the traced preset's own passes do: hardware
-rays where the GPU has them, raea's own where it doesn't. Write it in WESL and import what it needs:
-`raea_sys_rt::gi`'s `first_hit(o, d)` (a `Hit`: `t` < 0 for a miss, `rec` the surface, read as `records[h.rec]` with
-`albedo` and `emission`), `hit_light(o, d, h, LIFE, &seed)` (the light that surface sends back along the ray: the light
-the cache has learned there, its own, and the sun off its gloss), `normal_of(o, d, h)`, `irradiance_at(at, n, LIFE,
-&seed)` (the light the cache has learned arriving at a surface), `sky_radiance(d)` and `cosine(n, &seed)`, and `raea_sys_rt::cache`'s `hash` and `LIFE`. The scene is
-traced while a camera is traced (`<Camera3d traced>`); with none the pass is left out, and raea says so once. A
-project's own GI, four rays a pixel, in place of the preset's screen probes:
+`<FramePass scene>` gives a WESL pass ray queries on any camera, using hardware rays where available and raea's
+own traversal elsewhere. A plain camera builds the ray scene without warming or updating a lighting cache.
+Use `first_hit(origin, direction)` with a unit direction. A negative `t` means a miss. Only index `records[h.rec]`
+on a hit. Here is a material view with a light chosen in the project. Place the mesh around the origin.
+
+```tsx
+<Camera3d passes={[]} />
+<FramePass scene at="after-tonemap" name="surface" wesl={`
+import raea_sys_rt::gi::{first_hit, records, normal_of};
+fn shade(in: FullscreenVertexOutput) -> vec4<f32> {
+  let o = vec3(0.0, 0.0, 3.0);
+  let d = normalize(vec3(in.uv.x - 0.5, 0.5 - in.uv.y, -1.0));
+  let h = first_hit(o, d);
+  if (h.t < 0.0) { return vec4(0.02, 0.01, 0.04, 1.0); }
+  let n = normal_of(o, d, h);
+  let lit = max(dot(n, normalize(vec3(-1.0, 2.0, 1.0))), 0.0);
+  return vec4(records[h.rec].albedo.rgb * (0.1 + lit), 1.0);
+}`} />
+```
+
+Add `<Camera3d traced>` if the pass also needs the cache. Then `hit_light(o, d, h, LIFE, &seed)` includes the
+light learned at the hit, its emission and sunlight off its gloss. `irradiance_at(at, n, LIFE, &seed)` reads
+the learned light arriving at a surface. This example replaces the preset's screen probes with four rays per pixel:
 
 ```tsx
 const OWN_GI = `

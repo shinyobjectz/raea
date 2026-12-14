@@ -63,8 +63,8 @@ impl Engine {
         // the registered plugins' changes (of the catalog's, those the project chose: nobuild NB4a), no WinitPlugin (no event loop, #182)
         { let chosen = plugins::choose(prog, dir); app.add_plugins(plugins::group_chosen(group, &chosen)).insert_resource(chosen); }
         raea_sys_post::realistic::add(&mut app);
-        // the traced preset: a <Camera3d traced> turns raea GI on before its plugins install
-        raea_sys_post::ask_traced(prog);
+        // A scene pass can request the ray scene independently of a traced camera.
+        raea_sys_post::ask_traced(&mut app, prog);
         #[cfg(feature = "raytracing")]
         if raea_runtime_render_raytrace::wanted(prog) {
             raea_runtime_render_raytrace::add(&mut app);

@@ -21,6 +21,8 @@
 
 pub mod damage;
 mod flow;
+#[cfg(test)]
+mod fronts;
 mod maps;
 mod rays;
 pub mod runoff;

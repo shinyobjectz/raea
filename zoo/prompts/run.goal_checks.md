@@ -1,0 +1,79 @@
+owner: raea cloud (raea-platform apps/site/cloud/src/harness/goal-checks.ts, which maps raea check's report at a stop or a delivery to the step's checks, at its raea.pin); reader: a project's agent sent back from a stop or a delivery, the person at the stop, and the project's log
+
+## step
+Brief rules
+
+## step.kept
+Brief rules kept
+
+## rules
+The brief written as rules in brief.ts (its goal)
+
+## all
+Every rule in brief.ts passes (raea check)
+
+## clean_words
+No clip cuts a word (raea check TAKE IN-OUT says CLEAN)
+
+## kept
+No rule in brief.ts lowered since the last stop without a person accepting it
+
+## kept.lowered
+brief.ts changed since the last stop: {{lowered}}. Approve to accept it, or send it back
+
+## kept.sizes
+sizes: {{sizes}} taken out
+
+## everything
+Makes everything the brief asks for
+
+## everything.short
+{{have}} of the brief's {{asks}}: only a person can make it fewer, and brief.ts answers that itself{{answered}}. Approve to accept {{have}}, or send edits to hold to {{asks}}
+
+## report
+raea check {{result}}: {{errors}}{{by_check}}, {{warnings}}, {{checks}} checks over {{files}} files
+
+## goals.one
+a {{kind}} goal
+
+## goals.workflow
+a workflow of {{n}}: {{names}}
+
+## no_check_verb
+this box's raea has no `raea check`: update it (box.sh latest)
+
+## not_run
+raea check couldn't run in the folder{{raea}}
+
+## no_goal
+no goal in brief.ts: write the brief as rules (`goal: cut({...})`, `goal: playable({...})` or `goal: rules({...})` from raea/brief, each rule quoting the brief) before going on
+
+## unquoted
+rules that don't quote the brief: {{rules}}
+
+## cut_words
+{{clips}} a word: before the stop, make each with {{take}} (take() is footage/takes.ts's, and the finding's points can go straight in{{points}}), and render just those cuts again
+
+## at_stop
+{{goals}}, {{checks}} checks; {{left}}
+
+## at_stop.left
+{{n}} still to pass before delivery
+
+## at_stop.all_passing
+all passing
+
+## at_stop.failed
+raea check failed; {{line}}
+
+## passed
+raea check: passed, {{checks}} checks over {{files}} files{{waiting}}
+
+## passed.waiting
+{{n}} waiting: {{checks}}
+
+## failed
+raea check: failed
+
+## broke
+{{check}} broke: {{says}}

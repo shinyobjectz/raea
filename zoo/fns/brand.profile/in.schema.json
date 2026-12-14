@@ -1,0 +1,18 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "evidence"
+  ],
+  "properties": {
+    "evidence": {
+      "type": "string",
+      "description": "what research gathered on one brand, as raea cloud writes it (intel/profile.ts prompt): its name, what it says about itself, up to 4 of its site's pages, up to 60 posts and ads (each [platform:id], its platform, how it did against the account's usual, its caption) and up to 80 most-liked comments (each [id], its likes, its text)"
+    }
+  },
+  "examples": [
+    {
+      "evidence": "Brand: Halvard Coffee\n\nWhat it says about itself: Small-batch coffee roasted in Duluth and shipped the week it is roasted. Slogan: \"Roasted this week\". Industry: Food & Beverage.\n\nWebsite:\n## Halvard Coffee\nSmall-batch coffee, roasted Mondays in Duluth. Subscriptions ship every other week. Single origins from Huila, Sidama and Cerrado. Free shipping over $40.\n\nPosts and ads:\n[tiktok:101] tiktok · 3.1× their usual engagement · POV: you open a bag that was roasted four days ago #coffee #pourover\n[tiktok:102] tiktok · About their usual · New Sidama is in. Bright, a little jammy. Link in bio.\n[tiktok:103] tiktok · 2.6× their usual engagement · POV: the roaster lets you pick the drop time #coffee #roasting\n[tiktok:104] tiktok · 0.4× their usual engagement · Holiday gift boxes are live! Shop now 🎁\n[instagram:201] instagram · 2.2× their usual engagement · Monday roast, start to finish, in 30 seconds. Which one are you brewing?\n[instagram:202] instagram · About their usual · Cerrado is back. Chocolate, nuts, no surprises. Which one are you brewing?\n[meta_ads:301] meta_ads ad · outlasted 80% of their ads (60 days) · Coffee roasted this week, at your door Friday. Try a bag.\n\nMost-liked comments:\n[tiktok:c1] (412 likes) how long does it stay fresh after opening??\n[tiktok:c2] (230 likes) the drop time thing is so satisfying\n[tiktok:c3] (88 likes) shipping to Canada?\n[instagram:c4] (40 likes) Sidama for life"
+    }
+  ]
+}

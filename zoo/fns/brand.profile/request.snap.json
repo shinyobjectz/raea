@@ -1,0 +1,20 @@
+{
+ "max_tokens": 4000,
+ "messages": [
+  {
+   "content": "You study a brand for a creative studio's video agents. You get what research gathered: the brand's own description, its website's pages, its recent social posts and ads (each with an id, its caption and how it did against the account's usual), and its most-liked comments (each with an id).\nAnswer with ONE JSON object and nothing else:\n{\"summary\": \"two sentences: who they are and what they sell\",\n \"audience\": \"who they talk to, from the evidence\",\n \"voice\": \"how they sound in captions and copy: 3 to 5 traits, with a short quoted example\",\n \"products\": [\"up to 8 products or lines\"],\n \"claims\": [\"up to 6 claims they make about themselves\"],\n \"rules\": [\"up to 6 do or don't lines for making content for them, each from the evidence\"],\n \"working\": [{\"pattern\": \"a creative pattern in their best posts\", \"posts\": [\"post ids\"]}],\n \"captions\": [{\"name\": \"short name\", \"kind\": \"hook|cta|signoff|hashtags|format|emoji\", \"pattern\": \"the reusable shape with [slots]\", \"posts\": [\"post ids that use it\"]}],\n \"themes\": [{\"name\": \"what commenters say\", \"kind\": \"question|objection|praise|request|joke|other\", \"comments\": [\"comment ids\"]}]}\nRules: use only ids you were given. A pattern or caption component needs at least two posts. Base \"working\" on the posts marked above the usual. Say less rather than guess; plain words, no marketing language.",
+   "role": "system"
+  },
+  {
+   "content": "Brand: Halvard Coffee\n\nWhat it says about itself: Small-batch coffee roasted in Duluth and shipped the week it is roasted. Slogan: \"Roasted this week\". Industry: Food & Beverage.\n\nWebsite:\n## Halvard Coffee\nSmall-batch coffee, roasted Mondays in Duluth. Subscriptions ship every other week. Single origins from Huila, Sidama and Cerrado. Free shipping over $40.\n\nPosts and ads:\n[tiktok:101] tiktok · 3.1× their usual engagement · POV: you open a bag that was roasted four days ago #coffee #pourover\n[tiktok:102] tiktok · About their usual · New Sidama is in. Bright, a little jammy. Link in bio.\n[tiktok:103] tiktok · 2.6× their usual engagement · POV: the roaster lets you pick the drop time #coffee #roasting\n[tiktok:104] tiktok · 0.4× their usual engagement · Holiday gift boxes are live! Shop now 🎁\n[instagram:201] instagram · 2.2× their usual engagement · Monday roast, start to finish, in 30 seconds. Which one are you brewing?\n[instagram:202] instagram · About their usual · Cerrado is back. Chocolate, nuts, no surprises. Which one are you brewing?\n[meta_ads:301] meta_ads ad · outlasted 80% of their ads (60 days) · Coffee roasted this week, at your door Friday. Try a bag.\n\nMost-liked comments:\n[tiktok:c1] (412 likes) how long does it stay fresh after opening??\n[tiktok:c2] (230 likes) the drop time thing is so satisfying\n[tiktok:c3] (88 likes) shipping to Canada?\n[instagram:c4] (40 likes) Sidama for life",
+   "role": "user"
+  }
+ ],
+ "model": "anthropic/claude-sonnet-5.5",
+ "response_format": {
+  "type": "json_object"
+ },
+ "usage": {
+  "include": true
+ }
+}

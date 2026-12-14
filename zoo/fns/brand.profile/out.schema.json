@@ -1,0 +1,121 @@
+{
+  "type": "object",
+  "required": [
+    "summary",
+    "audience",
+    "voice",
+    "products",
+    "claims",
+    "rules",
+    "working",
+    "captions",
+    "themes"
+  ],
+  "properties": {
+    "summary": {
+      "type": "string",
+      "description": "two sentences: who they are and what they sell"
+    },
+    "audience": {
+      "type": "string",
+      "description": "who they talk to, from the evidence"
+    },
+    "voice": {
+      "type": "string",
+      "description": "how they sound in captions and copy: 3 to 5 traits, with a short quoted example"
+    },
+    "products": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "up to 8 products or lines"
+    },
+    "claims": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "up to 6 claims they make about themselves"
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "up to 6 do or don't lines for making content for them, each from the evidence"
+    },
+    "working": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "pattern": {
+            "type": "string",
+            "description": "the pattern"
+          },
+          "posts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "the ids of the posts that show it"
+          }
+        }
+      },
+      "description": "creative patterns in their best posts, each on two posts or more"
+    },
+    "captions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "a short name"
+          },
+          "kind": {
+            "type": "string",
+            "description": "hook, cta, signoff, hashtags, format or emoji"
+          },
+          "pattern": {
+            "type": "string",
+            "description": "the reusable shape, with [slots]"
+          },
+          "posts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "the ids of the posts that use it"
+          }
+        }
+      },
+      "description": "caption components they reuse, each on two posts or more"
+    },
+    "themes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "what they say"
+          },
+          "kind": {
+            "type": "string",
+            "description": "question, objection, praise, request, joke or other"
+          },
+          "comments": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "the ids of the comments that say it"
+          }
+        }
+      },
+      "description": "what commenters say"
+    }
+  }
+}

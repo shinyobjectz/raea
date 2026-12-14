@@ -17,3 +17,6 @@ a connection id from connections
 
 ## connection_request.not_reached
 this agent's integration reaches {{providers}} only
+
+## refused
+raea-api answered {{status}}

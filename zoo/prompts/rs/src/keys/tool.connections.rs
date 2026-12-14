@@ -3,6 +3,7 @@
 use crate::{Key, Prompt};
 pub const CONNECTIONS: Key = Key { key: "tool.connections.connections", version: "tool.connections.connections@2e9eef809eef", text: "The accounts the person connected on raea.io (YouTube, Google Drive, Slack, LinkedIn, Facebook, Instagram, Threads, TikTok, X), each with its id and the API hosts connection_request reaches for it." }; pub fn connections() -> Prompt { CONNECTIONS.fill(&[]) }
 pub const CONNECTION_REQUEST: Key = Key { key: "tool.connections.connection_request", version: "tool.connections.connection_request@8404d40722d8", text: "Call a connected account's own API as that account (the YouTube Data API, Drive, Slack's Web API, LinkedIn's, Meta's Graph API, TikTok's, X's): an https URL on one of its hosts (see connections), the method, and a JSON body. raea makes the call with the account's token. Big uploads (a video) go from the computer: ask for an upload URL here, then PUT the bytes with curl there." }; pub fn connection_request() -> Prompt { CONNECTION_REQUEST.fill(&[]) }
+pub const REFUSED: Key = Key { key: "tool.connections.refused", version: "tool.connections.refused@ef17770a88bf", text: "raea-api answered {{status}}" }; pub fn refused(status: &str) -> Prompt { REFUSED.fill(&[("status", status)]) }
 pub mod connections {
     use crate::{Key, Prompt};
     pub const NO_HOSTS: Key = Key { key: "tool.connections.connections.no_hosts", version: "tool.connections.connections.no_hosts@c6d648350a4b", text: "can't be called from here" }; pub fn no_hosts() -> Prompt { NO_HOSTS.fill(&[]) }

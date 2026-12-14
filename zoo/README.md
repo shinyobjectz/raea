@@ -49,14 +49,8 @@ array holding each expected element somewhere). The raea app's functions (`note.
 row's `attach` goes with it); in the app they ask with the person's own OpenRouter key (`call`'s `key`), and without one
 the feature is off and says so. Eval rows use made-up companies only, never a client's data or names.
 
-Offline, a function is tuned and its work scored in `tools/evals` (never in a run, never a gate in `raea check`):
-`score.ts` asks a function over eval rows, optionally with a candidate `[system]` text in its own's place (versioned
-`<version>+<hash of the text>`), and scores each answer by the function's own metric with feedback; `optimize.py` is
-GEPA over those scores, its reflection model the zoo key `raea/gepa` and its task model the function's own row, adopting
-a candidate only when it beats the live prompt on held-out rows beyond noise; `judge.ts` holds the judges, the zoo key
-`raea/judge` (one id per judge's CLI), which answer `cut.judge` (a finished cut, item by item of the rubric, the rubric's
-one copy being that function's answer fields) and `cut.pair` (two cuts, asked in both orders), and measures their
-agreement with a person's notes and blind picks; `loop.ts` reads the loop's numbers from run records.
+Offline, a function's prompt is tuned and its work scored by the eval layer, `tools/evals` (never in a run, never a gate in
+`raea check`); its README says how, and its models are the zoo key `raea/evals`.
 
 ```ts
 import { storyExtract } from "../../../zoo/fns.ts";

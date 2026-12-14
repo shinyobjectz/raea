@@ -34,7 +34,7 @@ tasks:
     inputs: ["**/*"]
     outputs: ["target/check/zoo.json"]
   zoo-tests:
-    description: "the typed prompt functions' snapshots and runtimes (zoo/fns), zoo/check.sh catching each kind of model, and their offline evals' arithmetic (tools/evals: judges' agreement, candidate versions, the loop's numbers)"
+    description: "the typed prompt functions' snapshots and runtimes (zoo/fns), zoo/check.sh catching each kind of model, and the eval layer's arithmetic (tools/evals: agreement with a person's notes and picks, candidate versions, the loop's numbers)"
     command: "tools/check --gate zoo-tests --tests -- sh -c 'cd zoo && bun test && cd ../tools/evals && bun test'"
     inputs: ["zoo/**/*", "tools/evals/**/*"]
     outputs: ["target/check/zoo-tests.json"]

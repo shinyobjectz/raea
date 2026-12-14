@@ -3,7 +3,7 @@
 // file is its one caller. The plan's three layers stand: rules are raea check, taste is a person's blind picks, and a
 // judge's answers count only as far as they agree with those picks and with the person's notes.
 //
-// One interface, every judge behind it: a judge is an id of the zoo key raea/judge (zoo/ids.tsv), asked through its
+// One interface, every judge behind it: a judge is an id of the zoo key raea/evals (zoo/ids.tsv), asked through its
 // own CLI on its subscription (codex, antigravity, claude) or OpenRouter. The questions are the zoo functions cut.judge
 // (one cut, item by item of the rubric) and cut.pair (two cuts of one brief, asked in both orders: a flip is "same").
 // The rubric's one copy is cut.judge's answer fields (their descriptions). Each answer row says its version.
@@ -114,7 +114,7 @@ export function prep(video: string, out: string, brief: string, references: stri
   return pack;
 }
 
-// --- the judges: each an id of raea/judge, asked through its own CLI with the function's prompt, schema and sheets
+// --- the judges: each an id of raea/evals, asked through its own CLI with the function's prompt, schema and sheets
 
 /** A child process with a budget: over it, it's stopped and the call fails (fail fast, never a hang). */
 function spawned(cmd: string, args: string[], stdin: string, cwd: string, budgetMs: number): Promise<string> {
@@ -154,34 +154,34 @@ const cliSender = (cli: Cli) => async (body: J) => {
 
 export const JUDGES: Record<string, { model: string; send?: (body: J) => Promise<J> }> = {
   codex: {
-    model: raea.judge.openai_codex,
+    model: raea.evals.openai_codex,
     send: cliSender(async ({ system, question, schema, files, dir }) => {
       const last = path.join(dir, "answer.txt");
-      await spawned("codex", ["exec", "-m", raea.judge.openai_codex, "-c", 'model_reasoning_effort="xhigh"', "--skip-git-repo-check", "--ephemeral", "-s", "read-only",
+      await spawned("codex", ["exec", "-m", raea.evals.openai_codex, "-c", 'model_reasoning_effort="xhigh"', "--skip-git-repo-check", "--ephemeral", "-s", "read-only",
         "-C", dir, ...files.flatMap((f) => ["-i", f]), "--output-schema", schema, "-o", last, "-"], `${system}\n\n${question}`, dir, BUDGET);
       return readFileSync(last, "utf8");
     }),
   },
   claude: {
-    model: raea.judge.anthropic_claude,
+    model: raea.evals.anthropic_claude,
     send: cliSender(async ({ system, question, schema, dir }) => {
-      const out = JSON.parse(await spawned("claude", ["-p", "--model", raea.judge.anthropic_claude, "--output-format", "json", "--tools", "Read", "--add-dir", dir,
+      const out = JSON.parse(await spawned("claude", ["-p", "--model", raea.evals.anthropic_claude, "--output-format", "json", "--tools", "Read", "--add-dir", dir,
         "--disable-slash-commands", "--system-prompt", system, "--json-schema", readFileSync(schema, "utf8")], question, dir, BUDGET));
       return out.structured_output ? JSON.stringify(out.structured_output) : String(out.result ?? "");
     }),
   },
   antigravity: {
-    model: raea.judge.gemini_antigravity,
+    model: raea.evals.gemini_antigravity,
     send: cliSender(async ({ system, question, schema, dir }) => {
       // its print mode takes the prompt as -p's value, not from stdin
-      const out = await spawned(agy, ["--model", raea.judge.gemini_antigravity, "--add-dir", dir, "--json-schema", schema,
+      const out = await spawned(agy, ["--model", raea.evals.gemini_antigravity, "--add-dir", dir, "--json-schema", schema,
         "--disable-slash-commands", "--output-format", "json", "-p", `${system}\n\n${question}`], "", dir, BUDGET);
       const j = JSON.parse(out.trim().split("\n").pop() ?? "{}");
       if (j.status !== "SUCCESS") throw new Error(`antigravity: ${j.status ?? "no status"}: ${String(j.response ?? out).slice(0, 300)}`);
       return j.structured_output ? JSON.stringify(j.structured_output) : String(j.response ?? "");
     }),
   },
-  openrouter: { model: raea.judge.openrouter },
+  openrouter: { model: raea.evals.openrouter },
 };
 
 function judgeOf(by: string) {

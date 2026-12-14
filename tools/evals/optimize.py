@@ -1,7 +1,7 @@
 """GEPA, the optimizer, over one zoo function's [system] prompt, offline (plan: "Prompt functions and evals"). Never in
 a run, never a gate. The task model is the function's own production model (its zoo/fns.tsv row): tools/evals/score.ts
 asks it and scores each answer by the function's metric, with feedback (Python never renders a prompt). The reflection
-model writes the candidate prompts: Codex CLI on its subscription, the zoo id raea/gepa (zoo/ids.tsv), at xhigh.
+model writes the candidate prompts: Codex CLI on its subscription, the zoo id raea/evals reflect (zoo/ids.tsv), at xhigh.
 
     uv run --with gepa==0.1.4 python tools/evals/optimize.py optimize FN --rows DIR --run-dir OUT [--train 60] [--val 30]
         [--calls 400] [--cap 15]
@@ -27,7 +27,7 @@ sys.path.insert(0, str(ROOT / "zoo" / "python"))
 from zoo_ids import IDS  # noqa: E402
 from zoo_fns import FNS  # noqa: E402
 
-REFLECT = IDS["raea/gepa"]["openai_reflect"]
+REFLECT = IDS["raea/evals"]["openai_reflect"]
 BUDGET_S = 20 * 60
 
 

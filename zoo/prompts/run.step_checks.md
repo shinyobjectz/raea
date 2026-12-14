@@ -49,6 +49,11 @@ raea checked what you made, and these didn't pass:
 {{checks}}
 They're advice, said once: fix in one pass the ones that hurt the cut (a word cut off, text over a face, a line the brief needs), re-render only the cuts you change, leave the rest and say in a line why
 
+## send_back.errors
+These raea check ERRORs in your cuts didn't pass:
+{{checks}}
+They are faults, not advice: fix them all in one pass and render just those cuts again. None is a person's to settle, and until they pass the stop calls the run failed (send-back {{try}}, repeated while the run has time)
+
 ## send_back.deliver
 , then answer with the deliverable.
 
@@ -67,6 +72,18 @@ still failing after {{tries}} tries, so it stops for you
 
 ## not_delivered
 Not delivered: {{cuts}}. The links here are drafts that still have these ERRORs: don't send them on as finished cuts.
+
+## not_ready
+Not ready for sign-off: the run failed at this stop, {{why}}, with {{cuts}}. The links are drafts that still have these ERRORs: send it back with a note, or give the workflow more time.
+
+## not_ready.no_time
+with no time left for another fix pass (it has {{run}} min, its workflow's method.minutes.run, and stopped {{ran}} min in; a pass and its publish take about {{pass}} min)
+
+## not_ready.tries
+still failing after {{tries}} send-backs
+
+## overlap_ask
+[TO CONFIRM] {{finding}}. Two voices overlap there with no clean place to cut, which only you can choose: keep it as it plays, or have that line taken out? Default if approved without answers: that line taken out
 
 ## check_failed
 Check failed: {{checks}}.

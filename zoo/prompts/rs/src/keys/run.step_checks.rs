@@ -15,6 +15,8 @@ pub const SENT_BACK: Key = Key { key: "run.step_checks.sent_back", version: "run
 pub const SEND_BACK: Key = Key { key: "run.step_checks.send_back", version: "run.step_checks.send_back@f76ea041c951", text: "raea checked what you made, and these didn't pass:\n{{checks}}\nThey're advice, said once: fix in one pass the ones that hurt the cut (a word cut off, text over a face, a line the brief needs), re-render only the cuts you change, leave the rest and say in a line why" }; pub fn send_back(checks: &str) -> Prompt { SEND_BACK.fill(&[("checks", checks)]) }
 pub const STOPS: Key = Key { key: "run.step_checks.stops", version: "run.step_checks.stops@482abebd3a12", text: "it stops for you" }; pub fn stops() -> Prompt { STOPS.fill(&[]) }
 pub const NOT_DELIVERED: Key = Key { key: "run.step_checks.not_delivered", version: "run.step_checks.not_delivered@3ca23b944132", text: "Not delivered: {{cuts}}. The links here are drafts that still have these ERRORs: don't send them on as finished cuts." }; pub fn not_delivered(cuts: &str) -> Prompt { NOT_DELIVERED.fill(&[("cuts", cuts)]) }
+pub const NOT_READY: Key = Key { key: "run.step_checks.not_ready", version: "run.step_checks.not_ready@e5141389bc47", text: "Not ready for sign-off: the run failed at this stop, {{why}}, with {{cuts}}. The links are drafts that still have these ERRORs: send it back with a note, or give the workflow more time." }; pub fn not_ready(why: &str, cuts: &str) -> Prompt { NOT_READY.fill(&[("why", why), ("cuts", cuts)]) }
+pub const OVERLAP_ASK: Key = Key { key: "run.step_checks.overlap_ask", version: "run.step_checks.overlap_ask@0c0ee5cc8313", text: "[TO CONFIRM] {{finding}}. Two voices overlap there with no clean place to cut, which only you can choose: keep it as it plays, or have that line taken out? Default if approved without answers: that line taken out" }; pub fn overlap_ask(finding: &str) -> Prompt { OVERLAP_ASK.fill(&[("finding", finding)]) }
 pub const CHECK_FAILED: Key = Key { key: "run.step_checks.check_failed", version: "run.step_checks.check_failed@30e6905d4d91", text: "Check failed: {{checks}}." }; pub fn check_failed(checks: &str) -> Prompt { CHECK_FAILED.fill(&[("checks", checks)]) }
 pub const BY_CUT: Key = Key { key: "run.step_checks.by_cut", version: "run.step_checks.by_cut@c4319baf80f2", text: "{{cuts}} with ERRORs: {{files}}" }; pub fn by_cut(cuts: &str, files: &str) -> Prompt { BY_CUT.fill(&[("cuts", cuts), ("files", files)]) }
 pub mod state {
@@ -25,6 +27,7 @@ pub mod state {
 }
 pub mod send_back {
     use crate::{Key, Prompt};
+    pub const ERRORS: Key = Key { key: "run.step_checks.send_back.errors", version: "run.step_checks.send_back.errors@8c372c0f8f0e", text: "These raea check ERRORs in your cuts didn't pass:\n{{checks}}\nThey are faults, not advice: fix them all in one pass and render just those cuts again. None is a person's to settle, and until they pass the stop calls the run failed (send-back {{try}}, repeated while the run has time)" }; pub fn errors(checks: &str, r#try: &str) -> Prompt { ERRORS.fill(&[("checks", checks), ("try", r#try)]) }
     pub const DELIVER: Key = Key { key: "run.step_checks.send_back.deliver", version: "run.step_checks.send_back.deliver@78556066d843", text: ", then answer with the deliverable." }; pub fn deliver() -> Prompt { DELIVER.fill(&[]) }
     pub const CHECKPOINT: Key = Key { key: "run.step_checks.send_back.checkpoint", version: "run.step_checks.send_back.checkpoint@a364994f2ca3", text: ", then call raea's checkpoint tool again." }; pub fn checkpoint() -> Prompt { CHECKPOINT.fill(&[]) }
     pub const THEIRS: Key = Key { key: "run.step_checks.send_back.theirs", version: "run.step_checks.send_back.theirs@ea35d2a10746", text: "These wait for a person, who sees them at the stop; leave them as they are:\n{{checks}}" }; pub fn theirs(checks: &str) -> Prompt { THEIRS.fill(&[("checks", checks)]) }
@@ -32,6 +35,11 @@ pub mod send_back {
 pub mod stops {
     use crate::{Key, Prompt};
     pub const AFTER: Key = Key { key: "run.step_checks.stops.after", version: "run.step_checks.stops.after@a32853c36bf6", text: "still failing after {{tries}} tries, so it stops for you" }; pub fn after(tries: &str) -> Prompt { AFTER.fill(&[("tries", tries)]) }
+}
+pub mod not_ready {
+    use crate::{Key, Prompt};
+    pub const NO_TIME: Key = Key { key: "run.step_checks.not_ready.no_time", version: "run.step_checks.not_ready.no_time@7078e3fe6a8b", text: "with no time left for another fix pass (it has {{run}} min, its workflow's method.minutes.run, and stopped {{ran}} min in; a pass and its publish take about {{pass}} min)" }; pub fn no_time(run: &str, ran: &str, pass: &str) -> Prompt { NO_TIME.fill(&[("run", run), ("ran", ran), ("pass", pass)]) }
+    pub const TRIES: Key = Key { key: "run.step_checks.not_ready.tries", version: "run.step_checks.not_ready.tries@b5d9f0d4534e", text: "still failing after {{tries}} send-backs" }; pub fn tries(tries: &str) -> Prompt { TRIES.fill(&[("tries", tries)]) }
 }
 pub mod by_cut {
     use crate::{Key, Prompt};

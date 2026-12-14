@@ -55,7 +55,13 @@ rules that don't quote the brief: {{rules}}
 Every cut passes raea check (no ERROR in out/cuts)
 
 ## cut_errors.send
-{{n}} raea check ERRORs in the cuts ({{by_check}}): each says its fix. Fix them before the stop and render just those cuts again; leave one only a person can settle, and say why in a line
+{{n}} raea check ERRORs in the cuts ({{by_check}}): each says its fix. Fix every one before the stop and render just those cuts again. Each is a fault in the edit (a fragment, a line cut short or opened on its tail, a cut inside a word, an air gap, a caption over a face, a filler), never a person's to settle: while one is left, this stop reports the run as failed. Where two voices overlap, take a line that plays whole; only an overlap raea check finds no clean place in ("two voices overlap") goes to the person, as a question the stop asks for you
+
+## forged
+No answer in brief.ts is written in a person's name that no person gave
+
+## forged.why
+brief.ts answers {{items}} in a person's name, and no person has answered a stop of this project yet: an agent never writes a person's answer. Take each answer and its `by` out, and ask it at the stop as a [TO CONFIRM] line with the default you'd take; once a person replies, write their words and who gave them
 
 ## cut_words
 {{clips}} a word or a line short: before the stop, make each with {{take}} (take() is footage/takes.ts's, and the finding's points can go straight in{{points}}), and render just those cuts again

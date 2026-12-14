@@ -1945,7 +1945,9 @@ export const PROMPTS = {
   "run.goal_checks.no_goal": {"version": "run.goal_checks.no_goal@77fd1897e0fc", "text": "no goal in brief.ts: write the brief as rules (`goal: cut({...})`, `goal: playable({...})` or `goal: rules({...})` from raea/brief, each rule quoting the brief) before going on"},
   "run.goal_checks.unquoted": {"version": "run.goal_checks.unquoted@b8f71dd123fb", "text": "rules that don't quote the brief: {{rules}}"},
   "run.goal_checks.cut_errors": {"version": "run.goal_checks.cut_errors@8070357e0e1a", "text": "Every cut passes raea check (no ERROR in out/cuts)"},
-  "run.goal_checks.cut_errors.send": {"version": "run.goal_checks.cut_errors.send@46756e2ee59f", "text": "{{n}} raea check ERRORs in the cuts ({{by_check}}): each says its fix. Fix them before the stop and render just those cuts again; leave one only a person can settle, and say why in a line"},
+  "run.goal_checks.cut_errors.send": {"version": "run.goal_checks.cut_errors.send@6e2b2f0da8b6", "text": "{{n}} raea check ERRORs in the cuts ({{by_check}}): each says its fix. Fix every one before the stop and render just those cuts again. Each is a fault in the edit (a fragment, a line cut short or opened on its tail, a cut inside a word, an air gap, a caption over a face, a filler), never a person's to settle: while one is left, this stop reports the run as failed. Where two voices overlap, take a line that plays whole; only an overlap raea check finds no clean place in (\"two voices overlap\") goes to the person, as a question the stop asks for you"},
+  "run.goal_checks.forged": {"version": "run.goal_checks.forged@22de26d21f70", "text": "No answer in brief.ts is written in a person's name that no person gave"},
+  "run.goal_checks.forged.why": {"version": "run.goal_checks.forged.why@e91c01ad7763", "text": "brief.ts answers {{items}} in a person's name, and no person has answered a stop of this project yet: an agent never writes a person's answer. Take each answer and its `by` out, and ask it at the stop as a [TO CONFIRM] line with the default you'd take; once a person replies, write their words and who gave them"},
   "run.goal_checks.cut_words": {"version": "run.goal_checks.cut_words@ae940aaa3e95", "text": "{{clips}} a word or a line short: before the stop, make each with {{take}} (take() is footage/takes.ts's, and the finding's points can go straight in{{points}}), and render just those cuts again"},
   "run.goal_checks.at_stop": {"version": "run.goal_checks.at_stop@dcec167b21db", "text": "{{goals}}, {{checks}} checks; {{left}}"},
   "run.goal_checks.at_stop.left": {"version": "run.goal_checks.at_stop.left@bc7be7e65a39", "text": "{{n}} still to pass before delivery"},
@@ -2007,12 +2009,17 @@ export const PROMPTS = {
   "run.step_checks.told_once": {"version": "run.step_checks.told_once@1263d4c05a88", "text": "told to the agent once, as advice"},
   "run.step_checks.sent_back": {"version": "run.step_checks.sent_back@c90c3e54d28d", "text": "sent back to fix"},
   "run.step_checks.send_back": {"version": "run.step_checks.send_back@f76ea041c951", "text": "raea checked what you made, and these didn't pass:\n{{checks}}\nThey're advice, said once: fix in one pass the ones that hurt the cut (a word cut off, text over a face, a line the brief needs), re-render only the cuts you change, leave the rest and say in a line why"},
+  "run.step_checks.send_back.errors": {"version": "run.step_checks.send_back.errors@8c372c0f8f0e", "text": "These raea check ERRORs in your cuts didn't pass:\n{{checks}}\nThey are faults, not advice: fix them all in one pass and render just those cuts again. None is a person's to settle, and until they pass the stop calls the run failed (send-back {{try}}, repeated while the run has time)"},
   "run.step_checks.send_back.deliver": {"version": "run.step_checks.send_back.deliver@78556066d843", "text": ", then answer with the deliverable."},
   "run.step_checks.send_back.checkpoint": {"version": "run.step_checks.send_back.checkpoint@a364994f2ca3", "text": ", then call raea's checkpoint tool again."},
   "run.step_checks.send_back.theirs": {"version": "run.step_checks.send_back.theirs@ea35d2a10746", "text": "These wait for a person, who sees them at the stop; leave them as they are:\n{{checks}}"},
   "run.step_checks.stops": {"version": "run.step_checks.stops@482abebd3a12", "text": "it stops for you"},
   "run.step_checks.stops.after": {"version": "run.step_checks.stops.after@a32853c36bf6", "text": "still failing after {{tries}} tries, so it stops for you"},
   "run.step_checks.not_delivered": {"version": "run.step_checks.not_delivered@3ca23b944132", "text": "Not delivered: {{cuts}}. The links here are drafts that still have these ERRORs: don't send them on as finished cuts."},
+  "run.step_checks.not_ready": {"version": "run.step_checks.not_ready@e5141389bc47", "text": "Not ready for sign-off: the run failed at this stop, {{why}}, with {{cuts}}. The links are drafts that still have these ERRORs: send it back with a note, or give the workflow more time."},
+  "run.step_checks.not_ready.no_time": {"version": "run.step_checks.not_ready.no_time@7078e3fe6a8b", "text": "with no time left for another fix pass (it has {{run}} min, its workflow's method.minutes.run, and stopped {{ran}} min in; a pass and its publish take about {{pass}} min)"},
+  "run.step_checks.not_ready.tries": {"version": "run.step_checks.not_ready.tries@b5d9f0d4534e", "text": "still failing after {{tries}} send-backs"},
+  "run.step_checks.overlap_ask": {"version": "run.step_checks.overlap_ask@0c0ee5cc8313", "text": "[TO CONFIRM] {{finding}}. Two voices overlap there with no clean place to cut, which only you can choose: keep it as it plays, or have that line taken out? Default if approved without answers: that line taken out"},
   "run.step_checks.check_failed": {"version": "run.step_checks.check_failed@30e6905d4d91", "text": "Check failed: {{checks}}."},
   "run.step_checks.by_cut": {"version": "run.step_checks.by_cut@c4319baf80f2", "text": "{{cuts}} with ERRORs: {{files}}"},
   "run.step_checks.by_cut.no_file": {"version": "run.step_checks.by_cut.no_file@eaf5215473a9", "text": "{{file}} has no file"},
@@ -2486,7 +2493,7 @@ export const PROMPTS = {
 };
 
 /** a hash over every key's version: the registry's words, in one name a run can record */
-export const BUNDLE = "3ff4b7a6a5ea";
+export const BUNDLE = "c4a218b8fac1";
 
 /** KEY's text with each {{var}} filled from VARS */
 export function say(key, ...vars) {

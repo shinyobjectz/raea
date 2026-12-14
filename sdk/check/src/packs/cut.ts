@@ -113,11 +113,11 @@ export const countPack = check<Job>({ id: "count", text: "as many cuts as the br
   // the agent may have written itself (the brief is gospel: only a person lowers its numbers)
   const answer = (c.open ?? []).find((o) => o.about === "count" && o.answer?.trim())
   if (answer) return found({ level: "note", says: `${have} of the brief's ${c.count.value} cuts, as answered: ${answer.answer}${answer.by ? ` (${answer.by})` : ""}` })
-  found({ says: `${have} cuts planned; the brief asks for ${c.count.value} ("${c.count.from}"): plan them, or add an \`open\` item about "count" and have a person answer it` })
+  found({ says: `${have} cuts planned; the brief asks for ${c.count.value} ("${c.count.from}"): plan them, or add an \`open\` item about "count" with no answer and ask it at the stop as a [TO CONFIRM] line: only a person's reply, in their words and with who gave it, answers it, never one you write for them` })
 })
 
 export const openPack = check<Job>({ id: "open", text: "every open item answered by a person", over: "job", at: ["publish", "done"] }, async (j) => {
-  for (const o of cutJob(j)?.open ?? []) if (!o.answer?.trim()) found({ says: `unanswered: ${o.question} (brief: "${o.from}"): ask at the review, then write the answer and who gave it`, about: o.about ? [o.about] : [] })
+  for (const o of cutJob(j)?.open ?? []) if (!o.answer?.trim()) found({ says: `unanswered: ${o.question} (brief: "${o.from}"): ask it at the stop as a [TO CONFIRM] line, and write its answer only from a person's reply, in their words and with who gave it, never one you write for them`, about: o.about ? [o.about] : [] })
 })
 
 export const shapePack = check<FileFacts>({ id: "shape", text: "each cut in its format and length", over: "file", at: ["render", "publish", "done"] }, async (f) => {

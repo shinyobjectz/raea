@@ -5,7 +5,7 @@
 
 use std::path::Path;
 
-use raea_app_layers::model::{FileKind, Layer, Layers};
+use raea_layers_export::model::{FileKind, Layer, Layers};
 use crate::draft::{Clip, Kind, Media, MediaKind, Place, Timeline, Track};
 
 use crate::plan;
@@ -51,7 +51,7 @@ pub fn timeline(l: &Layers, dir: &Path) -> (Timeline, Vec<String>) {
                         let (media, canvas) = (((m.width as f64).max(1.0), (m.height as f64).max(1.0)), (l.width as f64, l.height as f64));
                         let bx = c.r#box.unwrap_or([0.0, 0.0, canvas.0, canvas.1]);
                         let fit = c.fit.as_deref().unwrap_or("fill");
-                        let (picture, _) = raea_app_layers::plan::picture(&bx, &c.clip, fit, &c.position, media, canvas);
+                        let (picture, _) = raea_layers_export::plan::picture(&bx, &c.clip, fit, &c.position, media, canvas);
                         let place = plan::place(&picture, media, canvas, c.opacity);
                         let (keys, cut_changes) = plan::keys(c, fit, picture.kept, media, canvas);
                         if cut_changes {

@@ -1,9 +1,9 @@
 //! CC2a without a render: where a picture sits in CapCut's terms, and layers.json as CapCut's tracks (LA4b). The
-//! manifest's runs, sounds and spans are tested where they're read, in raea-app-layers.
+//! manifest's runs, sounds and spans are tested where they're read, in raea-layers-export.
 
 use std::path::Path;
 
-use raea_app_layers::model::{self, Clip as LClip, File, FileKind, Layer, Layers, Track as LTrack};
+use raea_layers_export::model::{self, Clip as LClip, File, FileKind, Layer, Layers, Track as LTrack};
 
 use crate::from_layers;
 use crate::plan::*;
@@ -11,7 +11,7 @@ use crate::plan::*;
 #[test]
 fn pictures_sit_as_their_fit_shows_them() {
     let at = |bx: [f64; 4], fit: &str, media: (f64, f64)| {
-        let (p, note) = raea_app_layers::plan::picture(&bx, &None, fit, &None, media, (1080.0, 1920.0));
+        let (p, note) = raea_layers_export::plan::picture(&bx, &None, fit, &None, media, (1080.0, 1920.0));
         (place(&p, media, (1080.0, 1920.0), 1.0), note)
     };
     // a landscape take covering a portrait canvas: scaled past the fitted width until it fills the height, uncut (the
@@ -85,10 +85,10 @@ fn layers_json_goes_bottom_first_with_footage_carrying_its_own_sound() {
 /// a move inside a card keeps the card's cut, and a cut that changes (the split close) is said
 #[test]
 fn keyed_footage_is_keyed_around_its_first_cut() {
-    use raea_app_layers::model::Key;
+    use raea_layers_export::model::Key;
     let canvas = (1080.0, 1920.0);
     let key = |frame: i64, bx: [f64; 4], clip: Option<[f64; 4]>| Key { frame, r#box: bx, clip, position: None, opacity: 1.0 };
-    let first = |c: &LClip| raea_app_layers::plan::picture(&c.r#box.unwrap(), &c.clip, "cover", &None, (1080.0, 1920.0), canvas).0.kept;
+    let first = |c: &LClip| raea_layers_export::plan::picture(&c.r#box.unwrap(), &c.clip, "cover", &None, (1080.0, 1920.0), canvas).0.kept;
     // a picture in picture sliding right 10 px a frame: its two ends
     let slide = LClip { r#box: Some([100.0, 500.0, 400.0, 400.0]), keys: (0..24).map(|f| key(f, [100.0 + 10.0 * f as f64, 500.0, 400.0, 400.0], None)).collect(), ..LClip::new("v".into(), 0, 0, 24, 0.0) };
     let (got, changes) = keys(&slide, "cover", first(&slide), (1080.0, 1920.0), canvas);

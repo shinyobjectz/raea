@@ -17,7 +17,7 @@ pub struct Server {
 /// blender by uv's uvx, forma (GPL-3.0-or-later, its own program) by npm's npx at the version raea is tested with.
 /// Windows starts npx through cmd, as npx there is a .cmd script.
 pub fn servers() -> Vec<Server> {
-    let forma = ["-y".to_string(), "-p".into(), format!("forma-3d@{}", raea_app_forma::VERSION), "forma-3d-mcp".into()];
+    let forma = ["-y".to_string(), "-p".into(), format!("forma-3d@{}", raea_forma::VERSION), "forma-3d-mcp".into()];
     let (cmd, args) = if cfg!(windows) { ("cmd", ["/c".to_string(), "npx".into()].into_iter().chain(forma).collect()) } else { ("npx", forma.to_vec()) };
     vec![Server { name: "blender", cmd: "uvx", args: vec!["mcp-for-blender".into()] }, Server { name: "forma", cmd, args }]
 }
@@ -144,7 +144,7 @@ mod tests {
         let kept: Value = serde_json::from_str(&std::fs::read_to_string(&j).unwrap()).unwrap();
         assert_eq!(kept["mcpServers"]["blender"]["command"], "mine");
         assert_eq!(kept["theme"], "dark");
-        let pinned = format!("forma-3d@{}", raea_app_forma::VERSION);
+        let pinned = format!("forma-3d@{}", raea_forma::VERSION);
         assert!(kept["mcpServers"]["forma"]["args"].as_array().unwrap().iter().any(|a| a == pinned.as_str()), "{kept}");
         let t = d.join("codex/config.toml");
         std::fs::create_dir_all(t.parent().unwrap()).unwrap();

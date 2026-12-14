@@ -1,6 +1,6 @@
 //! `raea export capcut EDIT.tsx` (integrations/capcut/specs/capcut.feature CC2, integrations/layers/specs/layers.feature LA4b): the composition as a CapCut draft
 //! ready in its timeline. And `raea render ... -o OUT.mov --alpha` (CC1), the transparent movie its overlays are, for
-//! any editor. The composition is exported in layers first (raea-app-layers: the reference render and its manifest,
+//! any editor. The composition is exported in layers first (raea-layers-export: the reference render and its manifest,
 //! the graphics, captions and what's under the footage, layers.json); layers.json is then written as CapCut's tracks
 //! (from_layers.rs) and draft/ writes the draft, with the reference render copied into its folder.
 
@@ -15,7 +15,7 @@ mod tests;
 
 use std::path::{Path, PathBuf};
 
-use raea_app_layers::many;
+use raea_layers_export::many;
 use draft::Kind;
 use raea_core_args::flag;
 
@@ -29,7 +29,7 @@ pub fn cli(args: &[String], render: impl Fn(&[String]) -> R<String>) -> Option<R
     match args.first().map(String::as_str) {
         Some("export") => Some(match args.get(1).map(String::as_str) {
             Some("capcut") => export(&args[2..]),
-            other => Err(format!("raea export takes where to export to{}: capcut, layers or xml\nusage: {USAGE}\n       {}\n       {}", other.map_or(String::new(), |o| format!(", not {o:?}")), raea_app_layers::USAGE, raea_app_layers::USAGE_XML)),
+            other => Err(format!("raea export takes where to export to{}: capcut, layers or xml\nusage: {USAGE}\n       {}\n       {}", other.map_or(String::new(), |o| format!(", not {o:?}")), raea_layers_export::USAGE, raea_layers_export::USAGE_XML)),
         }),
         Some("render") => movie(args, render),
         _ => None,
@@ -74,11 +74,11 @@ fn export(args: &[String]) -> R<String> {
     let work = dir.join("out/capcut").join(&name);
 
     // 1. the layers and layers.json (raea export layers), in out/capcut/NAME
-    let mut layer_args = vec![tsx.display().to_string(), "-o".into(), work.display().to_string(), "--name".into(), name.clone(), "--alpha-codec".into(), raea_app_layers::codec_ext(codec).into()];
+    let mut layer_args = vec![tsx.display().to_string(), "-o".into(), work.display().to_string(), "--name".into(), name.clone(), "--alpha-codec".into(), raea_layers_export::codec_ext(codec).into()];
     if let Some(c) = flag(args, "--composition") {
         layer_args.extend(["--composition".into(), c]);
     }
-    let (layers, _) = raea_app_layers::export(&layer_args)?;
+    let (layers, _) = raea_layers_export::export(&layer_args)?;
     let reference = work.join(&layers.reference);
 
     // 2. its tracks as CapCut's, and the draft
@@ -102,7 +102,7 @@ fn export(args: &[String]) -> R<String> {
         }
     };
     let count = |k: Kind, n: &str| tl.tracks.iter().filter(|t| t.kind == k && t.name.starts_with(n)).map(|t| t.clips.len()).sum::<usize>();
-    let bytes = |layer: &str| std::fs::metadata(work.join(format!("{layer}.{}.mov", raea_app_layers::codec_ext(codec)))).map_or(0.0, |m| m.len() as f64 / 1e6);
+    let bytes = |layer: &str| std::fs::metadata(work.join(format!("{layer}.{}.mov", raea_layers_export::codec_ext(codec)))).map_or(0.0, |m| m.len() as f64 / 1e6);
     let mut said = format!(
         "APPLIED  CapCut draft \"{name}\" at {}: {} tracks, {}, {} ({}, {:.1} MB){}{}, {}; {:.2} s at {} fps, {}x{}; {listed}; markers from {}\n         the layers, layers.json and the reference render (also in the draft's folder): {}",
         written.dir.display(),

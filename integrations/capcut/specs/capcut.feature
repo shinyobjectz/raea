@@ -85,7 +85,7 @@ Feature: A composition handed to CapCut, ready in its timeline, and transparent 
         its clip's transform), its scale across and up alike and its opacity, each key at microseconds from the
         segment's start, straight lines between ("Line"), as published accounts of the draft give them (capcut-cli's
         draft schema, pyJianYingDraft); every property is keyed while any is, CapCut setting the clip's own aside
-      And its keys are placed as CC2a places a frame (raea_app_layers::plan::picture), around the cut its first frame
+      And its keys are placed as CC2a places a frame (raea_layers_export::plan::picture), around the cut its first frame
         shows: CapCut's crop is its material's and holds, so a picture moving inside a card that cuts it keeps the cut
         and moves; a key a straight line between its neighbours gives to 0.15 px is left out
       And a clip whose cut changes over its run (a split screen's seam rising) is cut as its first frame shows it,

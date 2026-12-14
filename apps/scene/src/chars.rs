@@ -14,7 +14,7 @@ use std::path::{Path, PathBuf};
 
 use bevy::math::{Quat, Vec3};
 use raea_core_scene::Item;
-use raea_sys_body::rig::{FINGERS, Pose, Side, Skeleton};
+use raea_character_body::rig::{FINGERS, Pose, Side, Skeleton};
 use raea_sys_faults::motion::{Clip, Fault, Hit, grip, stretches};
 use serde_json::Value;
 

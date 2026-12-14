@@ -11,7 +11,7 @@ missing=$(git ls-files --cached --others --exclude-standard -- '*Cargo.toml' '*p
 # a crate's name says where it lives (docs/system/map.md, "Crate names"), its moon id the same; owed: not yet renamed (B126)
 python3 - $(git ls-files -- '*Cargo.toml' ':!vendor/*' ':!*/vendor/*' ':!Cargo.toml') <<'PY' || exit 1
 import re, sys
-owed, ships, bad = "raea-light raea-render raea-render-plugins raea-render-raytrace raea-app-capcut raea-sys-body raea-app-motion raea-runtime-wear raea-app-forma raea-app-layers raea-app-playable bevy-glsl raea-bevy-parity raea-dual-bench raea-lightbench raea-notice-bench raea-sdk-props raea-skillcheck raea-prompts".split(), open("tools/release.sh").read() + open("tools/release-web.sh").read(), []
+owed, ships, bad = "raea-light raea-render raea-render-plugins raea-render-raytrace raea-bevy-parity raea-dual-bench raea-lightbench raea-notice-bench raea-sdk-props raea-skillcheck raea-prompts".split(), open("tools/release.sh").read() + open("tools/release-web.sh").read(), []
 for f in sys.argv[1:]:
     d, t = f.rsplit("/", 1)[0], open(f).read(); top, *rest = d.split("/")
     top, *rest = rest if top == "engine" else [rest[0]] + [p for p in rest[2:] if p != rest[0]] if top == "integrations" else [top] + rest

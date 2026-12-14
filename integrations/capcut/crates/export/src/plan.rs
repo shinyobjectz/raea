@@ -1,9 +1,9 @@
-//! Where a picture sits in CapCut's terms (integrations/capcut/specs/capcut.feature CC2a). The manifest is read by raea-app-layers, the same
-//! for every editor, and so is where a picture is drawn and what of it is kept (raea_app_layers::plan::picture); this
+//! Where a picture sits in CapCut's terms (integrations/capcut/specs/capcut.feature CC2a). The manifest is read by raea-layers-export, the same
+//! for every editor, and so is where a picture is drawn and what of it is kept (raea_layers_export::plan::picture); this
 //! is CapCut's own.
 
-use raea_app_layers::model::Clip;
-use raea_app_layers::plan::{self, Picture};
+use raea_layers_export::model::Clip;
+use raea_layers_export::plan::{self, Picture};
 use crate::draft::Place;
 
 /// Where a picture of `mw` x `mh` drawn as `p` sits in CapCut's terms on a `w` x `h` canvas: the part of it kept as

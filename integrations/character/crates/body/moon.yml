@@ -1,4 +1,4 @@
-id: "raea-sys-body"
+id: "raea-character-body"
 language: "rust"
 layer: "library"
 tags: [systems, facility, brick, public]

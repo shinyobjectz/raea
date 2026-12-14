@@ -1,4 +1,4 @@
-id: "raea-app-playable"
+id: "raea-playable"
 language: "rust"
 layer: "library"
 tags: [apps, base, public]

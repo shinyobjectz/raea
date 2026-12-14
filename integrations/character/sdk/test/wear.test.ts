@@ -78,7 +78,7 @@ describe("the shader", () => {
 describe("crumbling (WR6)", () => {
   const rs = readFileSync(`${ROOT}integrations/character/crates/wear/src/weathering/damage.rs`, "utf8");
   const num = (name: string) => Number(rs.match(new RegExp(`const ${name}: f32 = ([0-9.]+);`))?.[1]);
-  test("the loss potential is raea-runtime-wear's weathering::damage's, so the debris it put down lies under the losses", () => {
+  test("the loss potential is raea-character-wear's weathering::damage's, so the debris it put down lies under the losses", () => {
     const list = rs.match(/pub const LOSS: \[f32; (\d+)\] = \[([^\]]*)\]/);
     expect(list).not.toBeNull();
     expect(list![2].split(",").map(Number)).toEqual([...LOSS]);

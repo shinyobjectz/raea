@@ -18,7 +18,7 @@ raea-io-net = { path = "../../engine/io/net" }
 # `raea hook`: the Stop gate's findings and the hash of what it last said (agent_hooks/make.rs, hook.rs)
 raea-core-facts = { path = "../../engine/core/facts" }
 # the forma version the `forma` MCP server is pinned to (agent_mcp.rs; forma itself is fetched by npx, never linked)
-raea-app-forma = { path = "../../integrations/forma/crates/forma" }
+raea-forma = { path = "../../integrations/forma/crates/forma" }
 serde_json = "1"
 # `raea neural`: a render's frames read and written as PNG (neural.rs)
 image = { version = "0.25", default-features = false, features = ["png"] }
@@ -26,4 +26,4 @@ image = { version = "0.25", default-features = false, features = ["png"] }
 raea-core-args = { path = "../../engine/core/args" }
 raea-runtime-export = { path = "../../engine/runtime/export" }
 # `raea make motion` and `raea setup motion` (integrations/character/crates/motion), still reached as tools::motion
-raea-app-motion = { path = "../../integrations/character/crates/motion" }
+raea-character-motion = { path = "../../integrations/character/crates/motion" }

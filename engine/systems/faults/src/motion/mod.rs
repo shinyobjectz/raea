@@ -1,8 +1,8 @@
 //! A clip's faults that only show in motion, which no still shows and a vision model reading stills misses (Shane,
 //! 2026-11-27: "its knees keep buckling when it walks", "a hand that grabbed a gun, its fingers are twisting up ...
-//! the thumb is clipping through the handle"). Every frame of the clip is posed (raea-sys-body's forward kinematics)
+//! the thumb is clipping through the handle"). Every frame of the clip is posed (raea-character-body's forward kinematics)
 //! and held to:
-//! - limit: a joint past its anatomical range (raea-sys-body's limits: a knee bent backwards, an elbow past straight);
+//! - limit: a joint past its anatomical range (raea-character-body's limits: a knee bent backwards, an elbow past straight);
 //! - finger: a finger joint twisted about its bone, bent sideways at a hinge, bent back past its range or folded past
 //!   it (fingers.rs: the limits table has no fingers);
 //! - buckle: a knee folding fast while its foot stands on the ground;
@@ -14,8 +14,8 @@
 //! much is set below from anatomy and measured gait, written down so a learned model (NT11) can replace it.
 
 use glam::Vec3;
-use raea_sys_body::rig::{Posed, Skeleton};
-use raea_sys_body::shape::Thing;
+use raea_character_body::rig::{Posed, Skeleton};
+use raea_character_body::shape::Thing;
 use serde_json::{Value, json};
 
 mod clip;

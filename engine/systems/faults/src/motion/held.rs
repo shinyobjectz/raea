@@ -1,9 +1,9 @@
 //! Fingers, the thumb and the palm inside what the hand holds: each finger bone a capsule of a finger's thickness,
-//! sampled along its length against the thing's signed distance (raea-sys-body's shape), on every frame it's held.
+//! sampled along its length against the thing's signed distance (raea-character-body's shape), on every frame it's held.
 //! A finger resting on a grip is a little into it at most (skin gives); deeper is a thumb through a pistol's handle.
 
 use glam::Vec3;
-use raea_sys_body::rig::{FINGERS, Posed, Side, Skeleton, hand_rest};
+use raea_character_body::rig::{FINGERS, Posed, Side, Skeleton, hand_rest};
 
 use crate::motion::{Held, Hit, tip};
 

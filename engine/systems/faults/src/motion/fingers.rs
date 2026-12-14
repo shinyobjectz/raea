@@ -1,12 +1,12 @@
-//! Fingers held to their range, which raea-sys-body's limits table leaves out. Each finger joint's turn from rest is
+//! Fingers held to their range, which raea-character-body's limits table leaves out. Each finger joint's turn from rest is
 //! read about three axes of its own bone at rest: its twist about the bone; its flex, about the axis that curls the
 //! bone toward the palm (bone x palm: a flex past zero the other way is the finger bent back); and its side bend,
-//! across that. The palm is raea-sys-body's hand_rest. Ranges in degrees, from hand anatomy (a knuckle bends back
+//! across that. The palm is raea-character-body's hand_rest. Ranges in degrees, from hand anatomy (a knuckle bends back
 //! about 30 and sideways about 30; the middle and end joints are hinges that hardly bend sideways or twist).
 
 use glam::{Quat, Vec3};
-use raea_sys_body::arm::twist_about;
-use raea_sys_body::rig::{FINGERS, Pose, Side, Skeleton, hand_rest};
+use raea_character_body::arm::twist_about;
+use raea_character_body::rig::{FINGERS, Pose, Side, Skeleton, hand_rest};
 
 use crate::motion::Hit;
 

@@ -136,7 +136,7 @@ Feature: Notice: a 3D scene's faults weighed as a viewer of the shot would see t
         | check   | what                                                                                  |
         | buckle  | a standing knee that gives (folds or snaps straight) 12° or more and back in 2 frames |
         | skate   | a standing foot drifting 8 cm from where it stood down, or gliding along the ground    |
-        | limit   | a joint 10° or more past raea-sys-body's anatomical range                             |
+        | limit   | a joint 10° or more past raea-character-body's anatomical range                             |
         | finger  | a finger joint bent back, sideways or twisted 8° or more past its range (fingers.rs)  |
         | jolt    | a joint's turn changing 25°/frame² or more (at 30 fps), the root's 80 mm/frame²       |
         | through | a finger, the thumb or the palm more than 4 mm inside what the hand holds             |

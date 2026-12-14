@@ -1,11 +1,11 @@
 //! The hands' audit: a set of takes run on a real body (a character's skeleton.json, with its skin samples) and
 //! measured on that skin, 60 frames a second. Nothing here decides; it prints what happened, worst first within a
 //! take, so a claim that a take is right can be checked against numbers taken from the body itself.
-//!   cargo run -p raea-sys-body --bin raea-hands-audit -- CHARACTER/skeleton.json
+//!   cargo run -p raea-character-body --bin raea-hands-audit -- CHARACTER/skeleton.json
 
 use glam::{Quat, Vec3};
-use raea_sys_body::*;
-use raea_sys_body::grab::*;
+use raea_character_body::*;
+use raea_character_body::grab::*;
 
 /// one take's worst numbers
 #[derive(Default)]

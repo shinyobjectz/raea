@@ -1,5 +1,5 @@
 [package]
-name = "raea-app-motion"
+name = "raea-character-motion"
 version.workspace = true
 edition = "2024"
 license = "FSL-1.1-ALv2"

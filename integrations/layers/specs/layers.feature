@@ -117,7 +117,7 @@ Feature: A render in layers: captions, graphics, footage and sound apart, for Ca
       Then every frame matches the reference render within the alpha codec's error (CC1a's numbers), checked at least
         at each clip's first, middle and last frame
       And this is a test of the method, not of every export: integrations/layers/crates/export composite.rs, run by hand on a machine with a
-        GPU (`cargo test -p raea-app-layers composite -- --ignored`, RAEA_BIN the raea), the fixtures in
+        GPU (`cargo test -p raea-layers-export composite -- --ignored`, RAEA_BIN the raea), the fixtures in
         integrations/layers/crates/export/fixtures with their footage (clip.mp4); RAEA_LAYERS_KEEP_FRAMES keeps
         each pass's frames for it
       And on 11-16 (this Mac, M-series, a source build): highlight 33.0-35.1 dB, lower-third 34.1-35.1, pip-card
@@ -156,7 +156,7 @@ Feature: A render in layers: captions, graphics, footage and sound apart, for Ca
 
     Scenario: LA4d. Every editor places a picture as raea drew it, from one reading of it
       Given footage of any shape (upright, horizontal, square) in a composition of any size (1080 x 1920, 4K)
-      Then where the picture is drawn and what of it is kept is worked out once (raea_app_layers::plan::picture), as
+      Then where the picture is drawn and what of it is kept is worked out once (raea_layers_export::plan::picture), as
         blitz-paint draws it: sized by its object-fit, placed by its object-position (render.json's `position` when
         it isn't centred, each axis as px plus a share of the free space), cut where its box or a box it's in cuts it
       And only cuts inside the frame are crops: an edge on or past the frame's cuts nothing, the frame cutting it
@@ -166,10 +166,10 @@ Feature: A render in layers: captions, graphics, footage and sound apart, for Ca
       And LA3a composites it back as the render on 11-17 at 35 dB and over, in a 1080 x 1920 and a 2160 x 3840
         composition alike (telluride-layers/positioning-test: a horizontal take covering the frame and panned inside
         it, a contained picture in picture sliding, a phone's take in a card cutting its sides, pushed in, and the split
-        close): `RAEA_LAYERS_PROJECT=EDIT.tsx RAEA_LAYERS_COMPOSITION=ID cargo test -p raea-app-layers composite -- --ignored`
+        close): `RAEA_LAYERS_PROJECT=EDIT.tsx RAEA_LAYERS_COMPOSITION=ID cargo test -p raea-layers-export composite -- --ignored`
 
     Scenario: LA4b. The CapCut export reads it
-      Then `raea export capcut` exports the composition in layers into out/capcut/NAME (raea-app-layers) and writes
+      Then `raea export capcut` exports the composition in layers into out/capcut/NAME (raea-layers-export) and writes
         layers.json as a CapCut draft (integrations/capcut/crates/export from_layers.rs): its tracks bottom first, the footage CapCut's main
         track, then "raea overlay" (the graphics), then "raea captions"; "raea under" below the footage when there is one
       And a footage clip's linked sound is the clip's own volume, as CapCut keeps a video's sound, which its Extract

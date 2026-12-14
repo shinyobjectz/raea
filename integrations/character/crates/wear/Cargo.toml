@@ -1,5 +1,5 @@
 [package]
-name = "raea-runtime-wear"
+name = "raea-character-wear"
 version.workspace = true
 edition = "2024"
 license = "FSL-1.1-ALv2"

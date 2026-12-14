@@ -1,5 +1,5 @@
 //! The draft's cover: the reference render's first frame as a small JPEG. (The files a draft uses are probed by the
-//! layers export, raea-app-layers.)
+//! layers export, raea-layers-export.)
 
 use std::path::Path;
 

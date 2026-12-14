@@ -2,7 +2,7 @@
 //! exported in layers by a built raea, its passes' frames kept; at each clip's first, middle and last frame the layers
 //! are composited bottom to top (under, footage as layers.json places it, graphics, captions) and compared with the
 //! reference render's frame. A test of the method, run by hand on a machine with a GPU:
-//!   cargo test -p raea-app-layers composite -- --ignored --nocapture   (RAEA_BIN: the raea, default target/release/raea;
+//!   cargo test -p raea-layers-export composite -- --ignored --nocapture   (RAEA_BIN: the raea, default target/release/raea;
 //!   RAEA_LAYERS_PROJECT=DIR/EDIT.tsx checks that composition, its media/ beside it, in place of the fixtures, and
 //!   RAEA_LAYERS_COMPOSITION=ID one of its compositions by id)
 

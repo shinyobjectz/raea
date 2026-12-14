@@ -33,7 +33,7 @@ raea-io-workspace = { path = "../../engine/io/workspace" }
 # raea-runtime-react's defaults
 raea-runtime-react = { path = "../../engine/runtime/react", default-features = false, features = ["h264", "av1", "scripts", "modules", "network", "ml"] }
 # `raea make wear bake`: raea/wear's bake from a shell (integrations/character/specs/wear.feature WR4)
-raea-runtime-wear = { path = "../../integrations/character/crates/wear" }
+raea-character-wear = { path = "../../integrations/character/crates/wear" }
 # the sound of its renders and plays: <Seedling> samples and speech (raea-runtime-sound's features)
 raea-runtime-sound = { path = "../../engine/runtime/sound", features = ["seedling", "ml"] }
 raea-runtime-export = { path = "../../engine/runtime/export" }
@@ -77,9 +77,9 @@ raea-runtime-media = { path = "../../engine/runtime/media" }
 # `raea app check` on the web target (headless)
 raea-app-targets = { path = "../targets" }
 # `raea playable`: a game as a playable ad for each network (integrations/playable/specs/playables.feature PA13)
-raea-app-playable = { path = "../../integrations/playable/crates/playable" }
-raea-app-capcut = { path = "../../integrations/capcut/crates/export" }
-raea-app-layers = { path = "../../integrations/layers/crates/export" }
+raea-playable = { path = "../../integrations/playable/crates/playable" }
+raea-capcut-export = { path = "../../integrations/capcut/crates/export" }
+raea-layers-export = { path = "../../integrations/layers/crates/export" }
 raea-app-play = { path = "../play", features = ["ml"] }
 raea-runtime-bevy-plugins = { path = "../../engine/runtime/bevy-plugins", optional = true }
 # raea-bevy-sdk's reflection of the plugin build's App: the type registry, a one-camera program, the animation type

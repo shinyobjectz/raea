@@ -22,7 +22,7 @@ pub mod interchange;
 /// `raea setup blender` and `raea blender run SCRIPT.py`: Blender found or downloaded, and run as its own program
 pub mod blender;
 /// `raea setup forma` and `raea forma`: forma (GPL-3.0-or-later) downloaded and run as its own program (integrations/forma)
-pub use raea_app_forma as forma;
+pub use raea_forma as forma;
 
 type R<T> = Result<T, String>;
 

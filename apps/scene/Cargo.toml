@@ -15,7 +15,7 @@ raea-runtime-export = { path = "../../engine/runtime/export" }
 # from verdicts), and each part's planned detail beside how large the frames show it (MK21, MK23)
 raea-sys-faults = { path = "../../engine/systems/faults" }
 raea-sys-measure = { path = "../../engine/systems/measure" }
-raea-sys-body = { path = "../../integrations/character/crates/body" }
+raea-character-body = { path = "../../integrations/character/crates/body" }
 # its results as Findings (docs/check.feature CK7)
 raea-core-facts = { path = "../../engine/core/facts" }
 # camera clearance (MK16): the parts, their models' triangles, and the camera's point in space

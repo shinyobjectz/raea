@@ -13524,17 +13524,16 @@ version = "0.2.0"
 dependencies = [
  "bevy",
  "dunce",
- "raea-app-capcut",
  "raea-app-direction",
  "raea-app-engines",
- "raea-app-layers",
  "raea-app-lightbake",
  "raea-app-make",
  "raea-app-play",
- "raea-app-playable",
  "raea-app-scene",
  "raea-app-targets",
  "raea-app-tools",
+ "raea-capcut-export",
+ "raea-character-wear",
  "raea-core-alloc",
  "raea-core-animate",
  "raea-core-args",
@@ -13546,7 +13545,9 @@ dependencies = [
  "raea-io-npm",
  "raea-io-trace",
  "raea-io-workspace",
+ "raea-layers-export",
  "raea-light",
+ "raea-playable",
  "raea-render",
  "raea-runtime-bevy-plugins",
  "raea-runtime-bundle",
@@ -13559,7 +13560,6 @@ dependencies = [
  "raea-runtime-react",
  "raea-runtime-sandbox-wsx",
  "raea-runtime-sound",
- "raea-runtime-wear",
  "raea-sys-fixes",
  "raea-sys-index",
  "raea-sys-measure",
@@ -13567,20 +13567,6 @@ dependencies = [
  "raea-sys-speech",
  "regex",
  "serde",
- "serde_json",
-]
-
-[[package]]
-name = "raea-app-capcut"
-version = "0.2.0"
-dependencies = [
- "dunce",
- "image",
- "raea-app-layers",
- "raea-core-args",
- "raea-core-ease",
- "raea-io-home",
- "raea-io-media",
  "serde_json",
 ]
 
@@ -13610,11 +13596,11 @@ name = "raea-app-engines"
 version = "0.2.0"
 dependencies = [
  "dunce",
- "raea-app-forma",
  "raea-core-args",
  "raea-core-ease",
  "raea-core-scene",
  "raea-core-shape",
+ "raea-forma",
  "raea-io-home",
  "raea-io-net",
  "raea-runtime-bundle",
@@ -13623,14 +13609,6 @@ dependencies = [
  "raea-runtime-scene",
  "serde_json",
  "zip",
-]
-
-[[package]]
-name = "raea-app-forma"
-version = "0.2.0"
-dependencies = [
- "raea-io-home",
- "raea-io-net",
 ]
 
 [[package]]
@@ -13645,19 +13623,6 @@ dependencies = [
  "raea-runtime-react",
  "serde_json",
  "winit",
-]
-
-[[package]]
-name = "raea-app-layers"
-version = "0.2.0"
-dependencies = [
- "dunce",
- "raea-core-args",
- "raea-core-ease",
- "raea-core-scene",
- "raea-io-media",
- "serde",
- "serde_json",
 ]
 
 [[package]]
@@ -13690,23 +13655,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "raea-app-motion"
-version = "0.2.0"
-dependencies = [
- "anyhow",
- "dunce",
- "glam 0.33.12",
- "mlx-rs",
- "raea-core-args",
- "raea-core-ease",
- "raea-io-home",
- "raea-sys-mlx",
- "raea-zoo",
- "serde_json",
- "tokenizers",
-]
-
-[[package]]
 name = "raea-app-play"
 version = "0.1.0"
 dependencies = [
@@ -13725,33 +13673,17 @@ dependencies = [
 ]
 
 [[package]]
-name = "raea-app-playable"
-version = "0.2.0"
-dependencies = [
- "base64 0.22.1",
- "dunce",
- "raea-core-args",
- "raea-core-fonts",
- "raea-io-assets",
- "raea-io-home",
- "raea-runtime-bundle",
- "regex",
- "serde_json",
- "zip",
-]
-
-[[package]]
 name = "raea-app-scene"
 version = "0.2.0"
 dependencies = [
  "bevy",
  "dunce",
+ "raea-character-body",
  "raea-core-args",
  "raea-core-facts",
  "raea-core-scene",
  "raea-runtime-bundle",
  "raea-runtime-export",
- "raea-sys-body",
  "raea-sys-faults",
  "raea-sys-measure",
  "serde_json",
@@ -13774,11 +13706,11 @@ version = "0.2.0"
 dependencies = [
  "dunce",
  "image",
- "raea-app-forma",
- "raea-app-motion",
+ "raea-character-motion",
  "raea-core-args",
  "raea-core-ease",
  "raea-core-facts",
+ "raea-forma",
  "raea-io-assets",
  "raea-io-gen",
  "raea-io-home",
@@ -13838,6 +13770,61 @@ dependencies = [
  "rolldown_utils",
  "serde_json",
  "tokio",
+]
+
+[[package]]
+name = "raea-capcut-export"
+version = "0.2.0"
+dependencies = [
+ "dunce",
+ "image",
+ "raea-core-args",
+ "raea-core-ease",
+ "raea-io-home",
+ "raea-io-media",
+ "raea-layers-export",
+ "serde_json",
+]
+
+[[package]]
+name = "raea-character-body"
+version = "0.2.0"
+dependencies = [
+ "glam 0.33.12",
+ "serde_json",
+]
+
+[[package]]
+name = "raea-character-motion"
+version = "0.2.0"
+dependencies = [
+ "anyhow",
+ "dunce",
+ "glam 0.33.12",
+ "mlx-rs",
+ "raea-core-args",
+ "raea-core-ease",
+ "raea-io-home",
+ "raea-sys-mlx",
+ "raea-zoo",
+ "serde_json",
+ "tokenizers",
+]
+
+[[package]]
+name = "raea-character-wear"
+version = "0.2.0"
+dependencies = [
+ "image",
+ "parry3d",
+ "raea-core-ease",
+ "raea-io-assets",
+ "raea-runtime-native",
+ "raea-sys-atlas",
+ "raea-sys-bake",
+ "rayon",
+ "serde_json",
+ "sha2 0.10.9",
 ]
 
 [[package]]
@@ -13942,6 +13929,14 @@ dependencies = [
  "bytemuck",
  "pollster",
  "wgpu",
+]
+
+[[package]]
+name = "raea-forma"
+version = "0.2.0"
+dependencies = [
+ "raea-io-home",
+ "raea-io-net",
 ]
 
 [[package]]
@@ -14116,6 +14111,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "raea-layers-export"
+version = "0.2.0"
+dependencies = [
+ "dunce",
+ "raea-core-args",
+ "raea-core-ease",
+ "raea-core-scene",
+ "raea-io-media",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "raea-light"
 version = "0.2.0"
 dependencies = [
@@ -14190,6 +14198,22 @@ dependencies = [
  "raea-io-media",
  "raea-sys-vision",
  "serde_json",
+]
+
+[[package]]
+name = "raea-playable"
+version = "0.2.0"
+dependencies = [
+ "base64 0.22.1",
+ "dunce",
+ "raea-core-args",
+ "raea-core-fonts",
+ "raea-io-assets",
+ "raea-io-home",
+ "raea-runtime-bundle",
+ "regex",
+ "serde_json",
+ "zip",
 ]
 
 [[package]]
@@ -14423,6 +14447,8 @@ dependencies = [
  "image",
  "manifold-rust",
  "parley",
+ "raea-character-body",
+ "raea-character-wear",
  "raea-core-args",
  "raea-core-ease",
  "raea-core-scene",
@@ -14435,9 +14461,7 @@ dependencies = [
  "raea-runtime-ecs",
  "raea-runtime-native",
  "raea-runtime-plugins",
- "raea-runtime-wear",
  "raea-sys-bake",
- "raea-sys-body",
  "raea-sys-mix",
  "raea-sys-page",
  "raea-sys-speech",
@@ -14740,22 +14764,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "raea-runtime-wear"
-version = "0.2.0"
-dependencies = [
- "image",
- "parry3d",
- "raea-core-ease",
- "raea-io-assets",
- "raea-runtime-native",
- "raea-sys-atlas",
- "raea-sys-bake",
- "rayon",
- "serde_json",
- "sha2 0.10.9",
-]
-
-[[package]]
 name = "raea-runtime-world"
 version = "0.2.0"
 dependencies = [
@@ -14832,14 +14840,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "raea-sys-body"
-version = "0.2.0"
-dependencies = [
- "glam 0.33.12",
- "serde_json",
-]
-
-[[package]]
 name = "raea-sys-compose"
 version = "0.2.0"
 dependencies = [
@@ -14897,13 +14897,13 @@ version = "0.2.0"
 dependencies = [
  "dunce",
  "glam 0.33.12",
+ "raea-character-body",
  "raea-core-ease",
  "raea-core-facts",
  "raea-core-scene",
  "raea-core-shape",
  "raea-io-home",
  "raea-io-trace",
- "raea-sys-body",
  "serde_json",
 ]
 

@@ -1,4 +1,4 @@
-id: "raea-app-forma"
+id: "raea-forma"
 language: "rust"
 layer: "library"
 tags: [apps, brick, public]

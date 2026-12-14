@@ -227,17 +227,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53"
 
 [[package]]
-name = "bevy-glsl"
-version = "0.1.0"
-dependencies = [
- "bevy_asset",
- "bevy_shader",
- "naga",
- "serde_json",
- "uuid",
-]
-
-[[package]]
 name = "bevy_android"
 version = "0.20.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1508,6 +1497,17 @@ name = "r-efi"
 version = "6.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f8dcc9c7d52a811697d2151c701e0d08956f92b0e24136cf4cf27b57a6a0d9bf"
+
+[[package]]
+name = "raea-playable-bevy-glsl"
+version = "0.1.0"
+dependencies = [
+ "bevy_asset",
+ "bevy_shader",
+ "naga",
+ "serde_json",
+ "uuid",
+]
 
 [[package]]
 name = "raw-window-handle"

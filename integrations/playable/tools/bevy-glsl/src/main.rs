@@ -211,7 +211,7 @@ fn dim(t: &TypeInner) -> Value {
 fn main() -> Result<(), String> {
     let args: Vec<String> = std::env::args().collect();
     let (Some(root), Some(out)) = (args.get(1), args.get(2)) else {
-        return Err("usage: bevy-glsl RAEA_ROOT OUT_DIR".into());
+        return Err("usage: raea-playable-bevy-glsl RAEA_ROOT OUT_DIR".into());
     };
     let root = PathBuf::from(root);
     let reg = std::env::var("CARGO_HOME").map(PathBuf::from).unwrap_or_else(|_| PathBuf::from(std::env::var("HOME").or_else(|_| std::env::var("USERPROFILE")).unwrap_or_default()).join(".cargo"));

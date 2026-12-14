@@ -1,5 +1,5 @@
 [package]
-name = "bevy-glsl"
+name = "raea-playable-bevy-glsl"
 version = "0.1.0"
 edition = "2024"
 license = "FSL-1.1-ALv2"

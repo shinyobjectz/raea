@@ -11,7 +11,7 @@ raea-core-ease = { path = "../../engine/core/ease" }
 # the command line's flags
 raea-core-args = { path = "../../engine/core/args" }
 # forma, a headless modeller (GPL-3.0-or-later), downloaded and run as its own program (integrations/forma)
-raea-app-forma = { path = "../../integrations/forma/crates/forma" }
+raea-forma = { path = "../../integrations/forma/crates/forma" }
 raea-io-home = { path = "../../engine/io/home" }
 # Blender's and Godot's downloads
 raea-io-net = { path = "../../engine/io/net" }

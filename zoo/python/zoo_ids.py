@@ -61,7 +61,6 @@ IDS = {
     "raea/garments-siglip2-256": {},
     "raea/nomic-embed": {},
     "raea/whisper-base": {"hf": "onnx-community/whisper-base"},
-    "raea/critic": {},
     "raea/qwen3-0.6b": {"hf": "Qwen/Qwen3-0.6B"},
     "raea/dinov2-small": {},
     "raea/depth-anything-v2-small": {},

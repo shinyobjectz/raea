@@ -137,7 +137,7 @@ export function shapeErrors(x: unknown, schema: Json, at = ""): DataError[] {
   return out;
 }
 
-/** JSON read as a story, with everything wrong in it. A story with errors is still returned, for a critic to read. */
+/** JSON read as a story, with everything wrong in it. A story with errors is still returned, for a reader to fix. */
 export function fromData(j: unknown): { story: AnyStory | null; errors: DataError[] } {
   const errors: DataError[] = [];
   const err = (at: string, says: string) => errors.push({ at, says });

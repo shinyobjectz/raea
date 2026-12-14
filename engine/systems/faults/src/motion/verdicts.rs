@@ -56,8 +56,8 @@ impl Verdicts {
         }
     }
 
-    /// Whether a verdict called this key real at this size or smaller: then it stands whatever the critic says (a
-    /// verdict on the finding itself outranks what the critic generalised from its neighbours).
+    /// Whether a verdict called this key real at this size or smaller: then it stands whatever the model says (a
+    /// verdict on the finding itself outranks what the model generalised from its neighbours).
     pub fn real_at(&self, f: &Fault) -> bool {
         self.keys.get(&key(f)).and_then(|e| e.1).is_some_and(|r| f.value >= r)
     }

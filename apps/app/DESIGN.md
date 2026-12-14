@@ -132,7 +132,7 @@ Solar linear icons at 16px (14px inside buttons), through unplugin-icons (`~icon
 
 Every detail view uses the same toolbar (`blocks/Toolbar.tsx`) and the same comment system (`blocks/Comments.tsx`).
 
-- **Notes and comments are two things, in two places.** A note directs the agent that made the work: it's written on the line under the work, goes to that agent, and is answered by the next version; the history button at the line's end lists each note and the version that answered it. A comment is the review, from people or review agents (the project's Critic posts a critique's findings as ranked comments): threaded in the rail, resolved there, and never sent to the agent unless someone presses "Send to Cutter", which makes it a note. The scrubber and the frame show comments' pins.
+- **Notes and comments are two things, in two places.** A note directs the agent that made the work: it's written on the line under the work, goes to that agent, and is answered by the next version; the history button at the line's end lists each note and the version that answered it. A comment is the review, from people or review agents (raea posts a critique's findings as ranked comments): threaded in the rail, resolved there, and never sent to the agent unless someone presses "Send to Cutter", which makes it a note. The scrubber and the frame show comments' pins.
 - Both pin to a time (watch, listen, play) or a place (look, and the paused frame on watch), optionally naming a picked part.
 - Shared ideas are built per type:
   - compare is a wipe or side-by-side on look and watch, and an A/B switch at the same moment on listen;

@@ -6,7 +6,7 @@
 //                                   field whose value is { assignee, loop } as party lines (assignee null: whoever starts it)
 //   pickParty(anchor, o)            one party picked under an element: its line, or null
 //   pickLoop(anchor, lines)         the loop picked: its lines, or null when it's left as it was
-//   partyName(line) / lineOf(a)     a line as people read it ("You", "Critic", "Claude Code (ana@…)"); an Assignee as a line
+//   partyName(line) / lineOf(a)     a line as people read it ("You", "Reviewer", "Claude Code (ana@…)"); an Assignee as a line
 // Everywhere a party is picked (a workflow's "Who signs off" and "In the loop", a step's "Who signs it off", a project's
 // "Signs off") it's this picker, so the lists and the words are the same.
 import { icon } from "/ui.js"

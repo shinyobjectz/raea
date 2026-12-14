@@ -592,8 +592,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     },
     [keep],
   )
-  /** raea itself in the project (raea docs/agents.feature A2b): the critique's findings are posted as raea, never by an
-   *  agent named Critic, and comments on the work are all it posts */
+  /** raea itself in the project (raea docs/agents.feature A2b): the critique's findings are posted as raea, never by a
+   *  review agent, and comments on the work are all it posts */
   const reviewer = useCallback((project: string) => {
     const agent = raeaAgent(channelWorkspace(project))
     if (!sessionIn(agent.id, project)) {

@@ -197,7 +197,7 @@ Feature: Story: a story as ECS data, read through many frameworks, checked from 
         | guides   | skills/raea/craft/story/router.md      | 50    | which page, which lens                      |
         | guides   | skills/raea/craft/story/write.md       | 90    | the three layers, into the project          |
         | guides   | skills/raea/craft/story/check.md       | 60    | each finding and its fix                    |
-        | guides   | skills/raea/craft/story/score.md       | 50    | lenses, the critic, a real shape            |
+        | guides   | skills/raea/craft/story/score.md       | 50    | lenses, the reader, a real shape            |
 
   Rule: ST10. Proven against plain prompts
 

@@ -58,7 +58,7 @@ export const S = {
     onRetry: () => {},
   } as ThreadProps,
   composer: { placeholder: "Ask for anything, or / for a goal, @ for something in the workspace…", files: true, commands: [{ id: "goal", name: "goal", desc: "Keep working until this is true" }], things: [{ id: "a", name: "Cutter", desc: "Agent" }, { id: "w", name: "Brief", desc: "Workflow" }, { id: "p", name: "Body shot try 2", desc: "Project" }] },
-  agents: [{ id: "general", name: "General agent", desc: "Anything in the workspace" }, { id: "cutter", name: "Cutter", desc: "Cuts footage to a brief" }, { id: "critic", name: "Critic", desc: "Reviews cuts against the brief" }],
+  agents: [{ id: "general", name: "General agent", desc: "Anything in the workspace" }, { id: "cutter", name: "Cutter", desc: "Cuts footage to a brief" }, { id: "reviewer", name: "Reviewer", desc: "Reviews cuts against the brief" }],
   sessions: { activeId: "b", sessions: [
     { id: "a", title: "Weekly recap, both sizes", updatedAt: now - 0.2 * H, status: "streaming" },
     { id: "b", title: "Explore our data", updatedAt: now - 2 * H, pinned: true },
@@ -81,7 +81,7 @@ export const S = {
   usage: { title: "Paid tools this month", used: 43.2, limit: 50, resetsAt: new Date(now + 9 * 24 * H).toISOString() },
   parties: [
     { actor: { id: "agent:ag-main", name: "Raea", kind: "agent" }, status: "working", task: "Recipe reels", since: now - 5 * H },
-    { actor: { id: "agent:ag-critic", name: "Critic", kind: "agent" }, detail: "Agent", status: "idle" },
+    { actor: { id: "agent:ag-reviewer", name: "Reviewer", kind: "agent" }, detail: "Agent", status: "idle" },
     { actor: { id: "email:ana@studio.test", name: "You", kind: "person" }, detail: "Admin" },
     { actor: { id: "email:ben@studio.test", name: "Ben Okafor", kind: "person" }, detail: "Member" },
     { actor: { id: "email:chloe@studio.test", name: "Chloe Park", kind: "person" }, detail: "Member" },

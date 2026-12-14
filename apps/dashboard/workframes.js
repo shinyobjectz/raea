@@ -20,7 +20,7 @@ const release = (v) => { v.removeAttribute("src"); v.load() }
  *  draw then is black (the first frames of every strip were) */
 const shown = (v) => (v.readyState >= 2 ? Promise.resolve() : new Promise((ok) => { const t = setTimeout(ok, 1500); v.addEventListener("loadeddata", () => { clearTimeout(t); ok() }, { once: true }) })).then(() => new Promise((ok) => { const t = setTimeout(ok, 160); v.requestVideoFrameCallback ? v.requestVideoFrameCallback(() => { clearTimeout(t); ok() }) : 0 }))
 
-// pulled as soon as a cut is shown, by three players at once (one at a time took 20-30 s for ten: 11-30, the critic)
+// pulled as soon as a cut is shown, by three players at once (one at a time took 20-30 s for ten: 11-30, the reviewer)
 const FRAMES = new Map() // src -> { times, pics, dur, aspect, state: "pulling" | "done" | "failed", subs: Set }
 export const stripFor = (src) => (src ? FRAMES.get(keyOf(src)) ?? null : null)
 export function pullFrames(src, n, w, onChange) {

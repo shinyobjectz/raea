@@ -2,10 +2,10 @@
 //! (raea_sys_faults::motion): knees that buckle while the foot stands, feet that skate, joints past their range, fingers
 //! twisted or bent back, jolts, and fingers through what the hand holds. What each run found is kept, and a fault the
 //! last run reported that's gone now was fixed, so it's kept as a real verdict at its size. Verdicts given by key
-//! (given.rs) are kept with the critic's examples; clips checked alone and the critic fitted are the notice bench's
+//! (given.rs) are kept with the motion model's examples; clips checked alone and the model fitted are the notice bench's
 //! (tools/bench/notice), which shares verdicts_path(), give() and standing() with it.
 
-use raea_sys_faults::motion::critic;
+use raea_sys_faults::motion::model as motion_model;
 
 use crate::given::{Given, Keep};
 use serde_json::{Value, json};
@@ -19,8 +19,8 @@ pub fn composition(tsx: &std::path::Path, shot: &str, dir: &std::path::Path, fra
     let (found, missing) = crate::chars::run(dir, frames, fps)?;
     let store = verdicts_path();
     let mut verdicts = raea_sys_faults::motion::verdicts::Verdicts::load(&store);
-    let (cpath, epath) = critic::paths(&store);
-    let model = critic::Critic::load(&cpath);
+    let (cpath, epath) = motion_model::paths(&store);
+    let model = motion_model::Model::load(&cpath);
     let mut examples = Vec::new();
     let lastp = raea_sys_faults::notice::labels::project_of(tsx).join("review").join("motion.last").join(format!("{shot}.json"));
     let last: Value = std::fs::read_to_string(&lastp).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or(Value::Null);
@@ -38,7 +38,7 @@ pub fn composition(tsx: &std::path::Path, shot: &str, dir: &std::path::Path, fra
                 verdicts.give_at(&k, v, true);
                 gives.push((k.clone(), v, true));
                 let (check, joint) = k.split_once(':').unwrap_or((&k, ""));
-                examples.push(critic::row_of(check, joint, v, n, true, "fixed"));
+                examples.push(motion_model::row_of(check, joint, v, n, true, "fixed"));
                 fixes += 1;
                 lines += &format!("  fixed    {k} at {v:.3}: gone since the last run, kept as real\n");
             }
@@ -53,7 +53,7 @@ pub fn composition(tsx: &std::path::Path, shot: &str, dir: &std::path::Path, fra
         text += &format!("{} ({}): {} frames, {} fault{}\n{lines}", c.who, c.skeleton.display(), c.frames, stand.len(), if stand.len() == 1 { "" } else { "s" });
         rows.push(json!({"character": c.who, "skeleton": c.skeleton, "frames": c.frames, "faults": stand.iter().map(|f| f.to_json()).collect::<Vec<_>>()}));
     }
-    text += &format!("{held} held back by verdicts and the critic ({} labels), {} verdicts given, {fixes} fixed since the last run (kept as real) in {}", model.labels, used.len(), store.display());
+    text += &format!("{held} held back by verdicts and the motion model ({} labels), {} verdicts given, {fixes} fixed since the last run (kept as real) in {}", model.labels, used.len(), store.display());
     let last = json!({"checks": raea_sys_faults::motion::CHECKS, "characters": lasts});
     keep.later(move || {
         if !gives.is_empty() {
@@ -63,7 +63,7 @@ pub fn composition(tsx: &std::path::Path, shot: &str, dir: &std::path::Path, fra
             std::fs::create_dir_all(store.parent().unwrap_or(std::path::Path::new("."))).map_err(|e| e.to_string())?;
             std::fs::write(&store, serde_json::to_string_pretty(&kept.to_json()).unwrap_or_default()).map_err(|e| format!("{}: {e}", store.display()))?;
         }
-        critic::append(&epath, &examples)?;
+        motion_model::append(&epath, &examples)?;
         if let Some(dir) = lastp.parent() {
             std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
         }
@@ -72,14 +72,14 @@ pub fn composition(tsx: &std::path::Path, shot: &str, dir: &std::path::Path, fra
     Ok((text, json!({"characters": rows, "faults": total, "held": held, "fixed": fixes}), used))
 }
 
-/// The verdicts `given` on `faults` (each within its sizes), put on `verdicts` and the critic's `examples`: each verdict
+/// The verdicts `given` on `faults` (each within its sizes), put on `verdicts` and the motion model's `examples`: each verdict
 /// given as its key, the finding's size and whether real, once for each finding it went to.
 pub fn give(faults: &[raea_sys_faults::motion::Fault], given: &Given, verdicts: &mut raea_sys_faults::motion::verdicts::Verdicts, examples: &mut Vec<Value>) -> Vec<(String, f32, bool)> {
     let mut used = Vec::new();
     for (k, real) in &given.keys {
         for f in faults.iter().filter(|f| raea_sys_faults::motion::verdicts::key(f) == *k && given.covers(*real, f.value)) {
             verdicts.give(f, *real);
-            examples.push(critic::row(f, *real, &given.by));
+            examples.push(motion_model::row(f, *real, &given.by));
             used.push((k.clone(), f.value, *real));
         }
     }
@@ -87,8 +87,8 @@ pub fn give(faults: &[raea_sys_faults::motion::Fault], given: &Given, verdicts: 
 }
 
 /// The faults that stand: each marked real, or not marked fine and scored a fault by the motion model.
-pub fn standing<'a>(faults: &'a [raea_sys_faults::motion::Fault], verdicts: &raea_sys_faults::motion::verdicts::Verdicts, model: &critic::Critic) -> Vec<&'a raea_sys_faults::motion::Fault> {
-    faults.iter().filter(|f| verdicts.real_at(f) || (verdicts.stands(f) && model.score(f) >= critic::SAY)).collect()
+pub fn standing<'a>(faults: &'a [raea_sys_faults::motion::Fault], verdicts: &raea_sys_faults::motion::verdicts::Verdicts, model: &motion_model::Model) -> Vec<&'a raea_sys_faults::motion::Fault> {
+    faults.iter().filter(|f| verdicts.real_at(f) || (verdicts.stands(f) && model.score(f) >= motion_model::SAY)).collect()
 }
 
 /// Where the motion verdicts are kept: beside the notice model (notice/motion.json), or RAEA_NOTICE_MOTION.

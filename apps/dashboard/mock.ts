@@ -20,10 +20,10 @@ const PEOPLE = [
 ]
 const AGENTS = [
   { id: "ag-main", name: "Raea", primary: true, job: "Makes the workspace's ads", look: null, stages: {} },
-  { id: "ag-critic", name: "Critic", primary: false, job: "Reviews cuts against the brief", look: null, stages: {} },
+  { id: "ag-reviewer", name: "Reviewer", primary: false, job: "Reviews cuts against the brief", look: null, stages: {} },
 ]
 const party = (email: string) => ({ via: "email", id: email, name: PEOPLE.find((p) => p.email === email)?.name ?? "" })
-const CRITIC = { via: "agent", id: "ag-critic", name: "Critic" }
+const REVIEWER = { via: "agent", id: "ag-reviewer", name: "Reviewer" }
 const form = (id: string, name: string, extra: J = {}) => ({
   id, object: "trigger", kind: "form", name, agent: "ag-main", paused: false, fired: 0, client: null, assignee: null, loop: [],
   input: [
@@ -35,7 +35,7 @@ const form = (id: string, name: string, extra: J = {}) => ({
     { id: "s1", kind: "agent", name: "Plans it", agent: null, makes: "A plan", checks: [], onFail: "retry" },
     { id: "s2", kind: "person", name: "Plan", stop: "plan", who: "assignee", decides: "approve", questions: [] },
     { id: "s3", kind: "agent", name: "Cuts it", agent: null, makes: "A rough cut", checks: [], onFail: "retry" },
-    { id: "s4", kind: "person", name: "Rough cut", stop: "first_cut", who: "agent:ag-critic", decides: "approve", questions: [] },
+    { id: "s4", kind: "person", name: "Rough cut", stop: "first_cut", who: "agent:ag-reviewer", decides: "approve", questions: [] },
     { id: "s5", kind: "person", name: "Spend", stop: "spend", who: "assignee", decides: "approve", questions: [] },
   ],
   reply: { via: "none" }, created_at: new Date(now - 30 * DAY).toISOString(), ...extra,
@@ -91,7 +91,7 @@ const PERSONAS: Record<string, () => Persona> = {
     made("p8", { title: "Pick a hook", state: "waiting", at: now - 0.5 * H, on: party("ana@studio.test"), choose: ["Cold open", "Price first", "Founder story"] }),
     made("p9", { title: "Thumbnail", state: "waiting", at: now - 0.7 * H, on: party("ana@studio.test"), pics: 1 }),
   ], {
-    triggers: [form("tr-ads", "Ads", { assignee: party("ben@studio.test"), loop: [CRITIC] }), form("tr-hooks", "Hooks")],
+    triggers: [form("tr-ads", "Ads", { assignee: party("ben@studio.test"), loop: [REVIEWER] }), form("tr-hooks", "Hooks")],
     clients: [{ id: "cl-kibblecrest", name: "Kibblecrest" }],
   }),
   // runs that keep failing
@@ -100,7 +100,7 @@ const PERSONAS: Record<string, () => Persona> = {
   history: () => persona("ana@studio.test", 3, Array.from({ length: 500 }, (_, i) => made(`p${i}`, { title: `Delivery ${i + 1}`, state: "delivered", at: now - i * 2 * H, rounds: i % 3 }))),
   // a workspace agent assigned a stop
   agent: () => persona("ana@studio.test", 2, [
-    made("p1", { title: "Rough cut for the Critic", state: "waiting", at: now - 1 * H, on: CRITIC }),
+    made("p1", { title: "Rough cut for the Reviewer", state: "waiting", at: now - 1 * H, on: REVIEWER }),
     made("p2", { title: "Plan for Ana", state: "waiting", at: now - 2 * H, on: party("ana@studio.test") }),
   ]),
 }

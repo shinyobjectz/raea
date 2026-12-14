@@ -1,7 +1,7 @@
 //! The notice bench (docs/notice.feature): what raea check's scene.faults and scene.motion rules learn from, fitted and
 //! measured by hand. The rules check every run, keep what was fixed and the verdicts given by key (`raea check EDIT.tsx
 //! --only scene.faults --real KEY`); here a shot's findings are all listed with their keys, likely faults or not, the
-//! viewer model and the motion critic are fitted to every verdict kept, each is measured on faults of known size planted
+//! viewer model and the motion model are fitted to every verdict kept, each is measured on faults of known size planted
 //! in a scene or a clip, and clips with no composition are checked and given verdicts.
 //!
 //!   notice faults EDIT.tsx [--composition ID] [--frames N] [--seed N] [--json]
@@ -16,7 +16,7 @@ mod seed;
 use raea_app_scene::{Shot, faults, given::Given, motion};
 use raea_core_args::flag;
 use raea_sys_faults::notice::{FAULT, Model, labels};
-use raea_sys_faults::motion::critic;
+use raea_sys_faults::motion::model as motion_model;
 use serde_json::{Value, json};
 
 type R<T> = Result<T, String>;
@@ -116,8 +116,8 @@ fn clips(args: &[String]) -> R<(String, usize)> {
     let given = Given::of(args)?;
     let store = motion::verdicts_path();
     let mut verdicts = raea_sys_faults::motion::verdicts::Verdicts::load(&store);
-    let (cpath, epath) = critic::paths(&store);
-    let model = critic::Critic::load(&cpath);
+    let (cpath, epath) = motion_model::paths(&store);
+    let model = motion_model::Model::load(&cpath);
     let (mut text, mut out, mut examples, mut faults, mut kept, mut held) = (String::new(), Vec::new(), Vec::new(), 0, 0usize, 0usize);
     for file in &files {
         let clip = clip_of(file)?;
@@ -137,11 +137,9 @@ fn clips(args: &[String]) -> R<(String, usize)> {
         out.push(json!({"clip": file, "frames": clip.poses.len(), "faults": found.iter().map(|f| f.to_json()).collect::<Vec<_>>()}));
     }
     if kept > 0 {
-        if let Some(dir) = store.parent() {
-            std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
-        }
+        std::fs::create_dir_all(store.parent().unwrap_or(std::path::Path::new("."))).map_err(|e| format!("{}: {e}", store.display()))?;
         std::fs::write(&store, serde_json::to_string_pretty(&verdicts.to_json()).unwrap_or_default()).map_err(|e| format!("{}: {e}", store.display()))?;
-        critic::append(&epath, &examples)?;
+        motion_model::append(&epath, &examples)?;
         text += &format!("{kept} verdict{} kept in {}\n", if kept == 1 { "" } else { "s" }, store.display());
     }
     if held > 0 {
@@ -191,7 +189,7 @@ fn plant(files: &[String], n: usize) -> R<String> {
 }
 
 /// `notice train [FOLDER]`: every project's verdicts under FOLDER (default: here) fitted, the viewer model kept in raea's
-/// models folder for every run after, and the motion critic fitted to every example kept.
+/// models folder for every run after, and the motion model fitted to every example kept.
 fn train(root: Option<&str>) -> R<(String, usize)> {
     let root = std::path::PathBuf::from(root.unwrap_or("."));
     let files = labels::files(&root, 4);
@@ -218,7 +216,7 @@ fn train(root: Option<&str>) -> R<(String, usize)> {
             files.len(),
             ex.len() - real,
             p.display(),
-            critic_fit()?
+            motion_fit()?
         ),
         0,
     ))
@@ -239,27 +237,20 @@ fn held_out<K: Ord>(rows: &[(K, Vec<f32>, Vec<String>, f32)]) -> (usize, usize) 
     (right, n)
 }
 
-/// The motion critic fitted to every example kept, held out by key, written beside the verdicts.
-fn critic_fit() -> R<String> {
-    let (cpath, epath) = critic::paths(&motion::verdicts_path());
-    let ex = critic::examples(&std::fs::read_to_string(&epath).unwrap_or_default());
+/// The motion model fitted to every example kept, held out by key, written beside the verdicts.
+fn motion_fit() -> R<String> {
+    let (cpath, epath) = motion_model::paths(&motion::verdicts_path());
+    let ex = motion_model::examples(&std::fs::read_to_string(&epath).unwrap_or_default());
     if ex.is_empty() {
-        return Ok(format!("motion critic: no examples yet ({})", epath.display()));
+        return Ok(format!("motion model: no examples yet ({})", epath.display()));
     }
-    let c = critic::Critic::fit(&ex);
-    let right = ex.iter().filter(|e| (c.score_x(&e.0, &e.1) >= critic::SAY) == (e.2 >= 0.5)).count();
-    let prior = ex.iter().filter(|e| (critic::Critic::prior().score_x(&e.0, &e.1) >= critic::SAY) == (e.2 >= 0.5)).count();
-    let mut keys: Vec<&String> = ex.iter().map(|e| &e.1[2]).collect();
-    keys.sort();
-    keys.dedup();
-    let held = keys
-        .iter()
-        .map(|k| {
-            let m = critic::Critic::fit(&ex.iter().filter(|e| &e.1[2] != *k).cloned().collect::<Vec<_>>());
-            ex.iter().filter(|e| &e.1[2] == *k && (m.score_x(&e.0, &e.1) >= critic::SAY) == (e.2 >= 0.5)).count()
-        })
-        .sum::<usize>();
+    let agrees = |m: &motion_model::Model, e: &(Vec<f32>, Vec<String>, f32)| (m.score_x(&e.0, &e.1) >= motion_model::SAY) == (e.2 >= 0.5);
+    let (c, first) = (motion_model::Model::fit(&ex), motion_model::Model::prior());
+    let (right, prior) = (ex.iter().filter(|e| agrees(&c, e)).count(), ex.iter().filter(|e| agrees(&first, e)).count());
+    let keys: std::collections::BTreeSet<&String> = ex.iter().map(|e| &e.1[2]).collect();
+    let held: usize = keys.iter().map(|k| (k, motion_model::Model::fit(&ex.iter().filter(|e| &e.1[2] != *k).cloned().collect::<Vec<_>>())))
+        .map(|(k, m)| ex.iter().filter(|e| &e.1[2] == *k && agrees(&m, e)).count()).sum();
     std::fs::write(&cpath, serde_json::to_string_pretty(&c.to_json()).unwrap_or_default()).map_err(|e| format!("{}: {e}", cpath.display()))?;
     let real = ex.iter().filter(|e| e.2 >= 0.5).count();
-    Ok(format!("motion critic: {} examples on {} keys ({real} real, {} fine): the prior agreed with {prior}, the fitted critic with {right}, and with {held} each fitted without its own key (held out); kept in {}", ex.len(), keys.len(), ex.len() - real, cpath.display()))
+    Ok(format!("motion model: {} examples on {} keys ({real} real, {} fine): the prior agreed with {prior}, the fitted model with {right}, and with {held} each fitted without its own key (held out); kept in {}", ex.len(), keys.len(), ex.len() - real, cpath.display()))
 }

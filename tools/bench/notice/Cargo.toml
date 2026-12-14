@@ -4,7 +4,7 @@ version.workspace = true
 edition = "2024"
 license = "FSL-1.1-ALv2"
 publish = false
-description = "The notice bench: the viewer model and the motion critic fitted to the verdicts raea check's scene.faults and scene.motion keep, each measured on faults of known size, and clips checked alone (docs/notice.feature)"
+description = "The notice bench: the viewer model and the motion model fitted to the verdicts raea check's scene.faults and scene.motion keep, each measured on faults of known size, and clips checked alone (docs/notice.feature)"
 
 [[bin]]
 name = "notice"

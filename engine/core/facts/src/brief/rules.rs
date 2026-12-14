@@ -1,7 +1,7 @@
 //! A goal's rules (docs/goal.feature): what must hold before the agent may stop, on any goal of brief.ts (11-26, Shane:
 //! "we essentially just need to make sure that it can't stop unless all the goals pass, or all the rules in the
 //! brief"). `/goal` in raea.app and an agent's own goal are this: the goal's `aim` in the person's words, then each
-//! thing that must hold, as a command that must pass, a file that must exist, or words a fresh critic must find true.
+//! thing that must hold, as a command that must pass, a file that must exist, or words for the person's review.
 //! raea/goal's rule packs (sdk/goal/src/packs/goal.ts) decide from them whether the agent may stop; the agent saying so
 //! never does.
 
@@ -14,7 +14,7 @@ use ts_rs::TS;
 #[ts(optional_fields)]
 #[ts(rename = "GoalRule")]
 pub struct Rule {
-    /// a short name: [a-z0-9_], how status, the critic and NOTES.md name it
+    /// a short name: [a-z0-9_], how status and NOTES.md name it
     pub id: String,
     /// a command that must exit 0, run in the brief's folder (`bun test`, `raea check edit.tsx`)
     pub run: Option<String>,

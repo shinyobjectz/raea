@@ -8,7 +8,7 @@ Feature: Agents in the raea app: chats run on a provider, agents are optional te
 
   What the app is today (apps/app, read 11-09):
     - Agents are workspace members (src/model/agents.ts). The fixtures ship eight (Boards, Grade, Score, Checker,
-      Director, Builder, Playtester, Cutter), and the page makes a Director and a Critic in every workspace the first
+      Director, Builder, Playtester, Cutter), and the page makes a Director and a review agent in every workspace the first
       time it needs them (builtIn). New chat starts a session with the workspace's Director (src/chat/NewChat.tsx); the
       feed's composer files a card for @director.
     - An item posted by an agent in raea carries its session (item.connection). A person's note goes to that session
@@ -69,7 +69,7 @@ Feature: Agents in the raea app: chats run on a provider, agents are optional te
   Rule: A2. raea ships no agent types
     # Status 11-12: the dev page's sample agents (Planner, Builder, Cutter, ...) are authors only too: they keep their
     # recorded sessions for the e2e suite, and no list offers them (raea-feed primary-agents, model/data.ts).
-    # Status 11-09: built (raea-feed 601d4ae). No Director or Critic is made; the planner and critique post as raea
+    # Status 11-09: built (raea-feed 601d4ae). No Director or review agent is made; the planner and critique post as raea
     # (raeaAgent, provider "raea"), tasks for it say @raea and an old brief's @director reads as raea. The built app's
     # sample world keeps its agents as `by` authors only (model/data.ts sampleAuthors); the dev page keeps them as
     # templates for the e2e suite. Status 12-13: the feed's planner itself (its shaping, storyboards, directions and
@@ -79,10 +79,10 @@ Feature: Agents in the raea app: chats run on a provider, agents are optional te
     Scenario: A2a. A new workspace has no agents
       Given a new install, or a workspace made in the app
       Then Settings → Agents and the sidebar's Agents list nothing until the person makes one, and no Director or
-        Critic is made behind their back
+        review agent is made behind their back
     Scenario: A2b. What the built-ins did still happens
       Then the feed's composer starts a chat on the default provider in its project (and files the card), and the
-        critique of a render is posted by raea itself, not by an agent named Critic
+        critique of a render is posted by raea itself, not by a review agent
     Scenario: A2c. Sample content keeps its authors as names
       Given a starter project's items, made by the fixtures' agents
       Then they show their author's name and colour as written in the item, with no agent behind it

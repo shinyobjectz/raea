@@ -321,7 +321,7 @@ after?: Array<string>,
  */
 aim?: string, 
 /**
- * what must hold before the agent may stop, beside the kind's packs: each checked in code or by a fresh critic
+ * what must hold before the agent may stop, beside the kind's packs: each checked in code, or a `says` rule left to the person's review
  */
 rules?: Array<GoalRule>, 
 /**
@@ -345,7 +345,7 @@ compositions?: Array<string>,
  */
 deliverables?: Array<string>, 
 /**
- * read by nothing: the critic rounds it capped are gone (docs/check.feature); kept so a brief that sets it parses
+ * read by nothing: the review rounds it capped are gone (docs/check.feature); kept so a brief that sets it parses
  */
 rounds?: number, 
 /**
@@ -600,7 +600,7 @@ video?: boolean, };
 export type PlayableOrientation = "both" | "portrait" | "landscape";
 export type GoalRule = { 
 /**
- * a short name: [a-z0-9_], how status, the critic and NOTES.md name it
+ * a short name: [a-z0-9_], how status and NOTES.md name it
  */
 id: string, 
 /**

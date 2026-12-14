@@ -252,7 +252,7 @@ type GoalRoute = "solid" | "rule" | "gen" | "library" | "picture"
 ### `GoalRule`
 
 ```ts
-type GoalRule = { /** * a short name: [a-z0-9_], how status, the critic and NOTES.md name it */ id: string, /** * a command that must exit 0, run in the brief's folder (`bun test`, `raea check edit.tsx`) */ run?: string, /** * the seconds `run` gets before it counts as failed (300 when left out) */ timeout?: num…
+type GoalRule = { /** * a short name: [a-z0-9_], how status and NOTES.md name it */ id: string, /** * a command that must exit 0, run in the brief's folder (`bun test`, `raea check edit.tsx`) */ run?: string, /** * the seconds `run` gets before it counts as failed (300 when left out) */ timeout?: number, /** * a…
 ```
 
 ### `Goals`

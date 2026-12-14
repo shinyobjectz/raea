@@ -1,4 +1,4 @@
-// The rule packs (MK29, ported from Rust's goal gate tests): run rules pass or say why, says rules need a fresh critic;
+// The rule packs (MK29, ported from Rust's goal gate tests): run rules pass or say why, says rules are checked by nothing;
 // any goal carries rules.
 import { expect, test } from "bun:test"
 import { goalCheck } from "../src/run.ts"

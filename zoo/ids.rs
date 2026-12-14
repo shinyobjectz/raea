@@ -172,9 +172,6 @@ pub mod raea {
         pub const KEY: &str = "raea/whisper-base";
         pub const HF: &str = "onnx-community/whisper-base";
     }
-    pub mod critic {
-        pub const KEY: &str = "raea/critic";
-    }
     pub mod qwen3_0_6b {
         pub const KEY: &str = "raea/qwen3-0.6b";
         pub const HF: &str = "Qwen/Qwen3-0.6B";

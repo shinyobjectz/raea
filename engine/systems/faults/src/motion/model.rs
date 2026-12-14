@@ -1,10 +1,9 @@
-//! The motion critic: a logistic model over a finding's size and length and the words of what it is (its check, its
-//! joint's family, its key), the chance a person would call it wrong. The checks find; the critic says which findings
+//! The motion model: a logistic model over a finding's size and length and the words of what it is (its check, its
+//! joint's family, its key), the chance a person would call it wrong. The checks find; the model says which findings
 //! matter. It learns only from real verdicts, never from planted faults (it would learn the rules back): a fix that
 //! took a finding away, or a look at the render (`--real`, `--fine`). Unlike a key's line (verdicts.rs), a word it
 //! learns carries to its neighbours: a pinky called fine bent back says something about the ring finger.
-//! Its examples are kept beside its model (raea's models folder, notice/motion.labels.jsonl); `raea check's scene.faults
-//! train` fits it.
+//! Its examples are kept beside it (raea's models folder, notice/motion.labels.jsonl); `notice train` fits it.
 
 use std::collections::BTreeMap;
 
@@ -66,9 +65,13 @@ pub fn row(f: &Fault, real: bool, by: &str) -> Value {
     row_of(f.check, &f.joint, f.value, f.to.saturating_sub(f.from) + 1, real, by)
 }
 
-/// The critic's model and its examples: beside the motion verdicts (`verdicts`, notice/motion.json).
+/// The model and its examples: beside the motion verdicts (`verdicts`, notice/motion.json).
 pub fn paths(verdicts: &std::path::Path) -> (std::path::PathBuf, std::path::PathBuf) {
-    (verdicts.with_file_name("motion-critic.json"), verdicts.with_file_name("motion.labels.jsonl"))
+    let (model, was) = (verdicts.with_file_name("motion.model.json"), verdicts.with_file_name("motion-critic.json"));
+    if !model.exists() && was.exists() && let Err(e) = std::fs::rename(&was, &model) {
+        eprintln!("motion model: {} keeps its first name ({e})", was.display());
+    }
+    (model, verdicts.with_file_name("motion.labels.jsonl"))
 }
 
 /// Rows appended to the examples file.
@@ -77,9 +80,7 @@ pub fn append(file: &std::path::Path, rows: &[Value]) -> Result<(), String> {
     if rows.is_empty() {
         return Ok(());
     }
-    if let Some(d) = file.parent() {
-        std::fs::create_dir_all(d).map_err(|e| e.to_string())?;
-    }
+    std::fs::create_dir_all(file.parent().unwrap_or(std::path::Path::new("."))).map_err(|e| e.to_string())?;
     let mut f = std::fs::OpenOptions::new().create(true).append(true).open(file).map_err(|e| format!("{}: {e}", file.display()))?;
     for r in rows {
         writeln!(f, "{r}").map_err(|e| e.to_string())?;
@@ -88,7 +89,7 @@ pub fn append(file: &std::path::Path, rows: &[Value]) -> Result<(), String> {
 }
 
 #[derive(Clone, Debug)]
-pub struct Critic {
+pub struct Model {
     pub w: [f32; N],
     pub tokens: BTreeMap<String, f32>,
     pub labels: usize,
@@ -96,9 +97,9 @@ pub struct Critic {
 
 use raea_core_ease::sigmoid;
 
-impl Critic {
-    pub fn prior() -> Critic {
-        Critic { w: PRIOR, tokens: BTreeMap::new(), labels: 0 }
+impl Model {
+    pub fn prior() -> Model {
+        Model { w: PRIOR, tokens: BTreeMap::new(), labels: 0 }
     }
 
     pub fn score_x(&self, x: &[f32], toks: &[String]) -> f32 {
@@ -114,8 +115,8 @@ impl Critic {
     /// Fitted to examples (features, words, 1 real / 0 fine): each weight held toward its prior, each word's toward
     /// nothing. Examples all one way teach only the words (they say what's wrong, not where the line is), and one
     /// already MARGIN sure its way stops teaching, as the notice model does (raea_sys_faults::notice model.rs).
-    pub fn fit(ex: &[(Vec<f32>, Vec<String>, f32)]) -> Critic {
-        let mut m = Critic::prior();
+    pub fn fit(ex: &[(Vec<f32>, Vec<String>, f32)]) -> Model {
+        let mut m = Model::prior();
         m.labels = ex.len();
         if ex.is_empty() {
             return m;
@@ -164,7 +165,7 @@ impl Critic {
                "labels": self.labels})
     }
 
-    pub fn of_json(v: &Value) -> Critic {
+    pub fn of_json(v: &Value) -> Model {
         let mut w = PRIOR;
         for (k, n) in NAMES.iter().enumerate() {
             if let Some(x) = v["weights"][n].as_f64() {
@@ -172,11 +173,11 @@ impl Critic {
             }
         }
         let tokens = v["tokens"].as_object().into_iter().flatten().filter_map(|(k, x)| Some((k.clone(), x.as_f64()? as f32))).collect();
-        Critic { w, tokens, labels: v["labels"].as_u64().unwrap_or(0) as usize }
+        Model { w, tokens, labels: v["labels"].as_u64().unwrap_or(0) as usize }
     }
 
-    pub fn load(path: &std::path::Path) -> Critic {
-        crate::motion::read_json(path).map_or_else(Critic::prior, |v| Critic::of_json(&v))
+    pub fn load(path: &std::path::Path) -> Model {
+        crate::motion::read_json(path).map_or_else(Model::prior, |v| Model::of_json(&v))
     }
 }
 
@@ -205,24 +206,32 @@ mod tests {
 
     #[test]
     fn untrained_it_says_what_the_checks_flag() {
-        assert!(Critic::prior().score(&f("finger", "RightHandPinky3", 15.0)) >= SAY);
+        assert!(Model::prior().score(&f("finger", "RightHandPinky3", 15.0)) >= SAY);
     }
 
     #[test]
     fn a_family_called_fine_carries_to_its_other_joint_and_not_to_other_checks() {
-        // the pinky's middle joint bent back a little is fine on both hands, a big bend real; the critic learns the
+        // the pinky's middle joint bent back a little is fine on both hands, a big bend real; the model learns the
         // family's word and the size together
         let mut ex = Vec::new();
         for (j, v, real) in [("RightHandPinky3", 12.0, false), ("LeftHandPinky3", 13.0, false), ("RightHandPinky3", 11.0, false), ("RightHandPinky3", 24.0, true), ("RightHandThumb3", 20.0, true)] {
             let (x, t) = features(&f("finger", j, v));
             ex.push((x, t, if real { 1.0 } else { 0.0 }));
         }
-        let c = Critic::fit(&ex);
+        let c = Model::fit(&ex);
         // the pinky's end joint was never weighed: its family word says a small bend is fine
         assert!(c.score(&f("finger", "RightHandPinky4", 12.0)) < SAY, "{}", c.score(&f("finger", "RightHandPinky4", 12.0)));
         assert!(c.score(&f("finger", "RightHandPinky3", 24.0)) >= SAY);
         // a buckle shares none of its words
         assert!(c.score(&f("buckle", "LeftShin", 15.0)) >= SAY);
+    }
+
+    #[test]
+    fn a_model_under_its_first_name_is_moved_once() {
+        let d = std::env::temp_dir().join(format!("motion-model-test-{}", std::process::id()));
+        std::fs::create_dir_all(&d).and_then(|_| std::fs::write(d.join("motion-critic.json"), Model::prior().to_json().to_string())).unwrap();
+        assert!(paths(&d.join("motion.json")).0.exists() && !d.join("motion-critic.json").exists());
+        std::fs::remove_dir_all(&d).unwrap();
     }
 
     #[test]

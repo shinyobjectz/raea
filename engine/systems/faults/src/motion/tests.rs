@@ -181,13 +181,13 @@ fn a_finding_gone_after_a_change_was_fixed() {
 }
 
 #[test]
-fn a_verdict_on_the_finding_outranks_the_critic() {
-    use crate::motion::critic::{Critic, SAY, features};
+fn a_verdict_on_the_finding_outranks_the_model() {
+    use crate::motion::model::{Model, SAY, features};
     use crate::motion::verdicts::Verdicts;
     let f = |v: f32| Fault { check: "finger", joint: "RightHandPinky3".into(), from: 0, to: 3, peak: 0, value: v, unit: "deg", says: String::new() };
-    // the critic taught that the pinky's small bends are fine, and over-learns it onto the big one
+    // the model taught that the pinky's small bends are fine, and over-learns it onto the big one
     let ex: Vec<_> = (0..12).map(|k| { let (x, t) = features(&f(10.0 + k as f32 * 0.4)); (x, t, 0.0) }).collect();
-    let c = Critic::fit(&ex);
+    let c = Model::fit(&ex);
     assert!(c.score(&f(24.0)) < SAY);
     let mut v = Verdicts::default();
     v.give(&f(24.0), true);

@@ -48,7 +48,7 @@ impl Given {
     }
 }
 
-/// What a run keeps beside the project (verdicts, labels, the critic's examples, each shot's findings for the next run
+/// What a run keeps beside the project (verdicts, labels, the motion model's examples, each shot's findings for the next run
 /// to set against), held until every verdict given has found its finding: then written in order, and when one key is
 /// refused, none is.
 #[derive(Default)]

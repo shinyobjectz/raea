@@ -45,7 +45,7 @@ pub struct Goal {
     pub after: Vec<String>,
     /// what the goal is, in the person's words
     pub aim: Option<String>,
-    /// what must hold before the agent may stop, beside the kind's packs: each checked in code or by a fresh critic
+    /// what must hold before the agent may stop, beside the kind's packs: each checked in code, or a `says` rule left to the person's review
     #[serde(default)]
     #[ts(as = "Option<Vec<crate::brief::rules::Rule>>", optional)]
     pub rules: Vec<crate::brief::rules::Rule>,
@@ -73,7 +73,7 @@ pub struct Goal {
     #[serde(default)]
     #[ts(as = "Option<Vec<String>>", optional)]
     pub deliverables: Vec<String>,
-    /// read by nothing: the critic rounds it capped are gone (docs/check.feature); kept so a brief that sets it parses
+    /// read by nothing: the review rounds it capped are gone (docs/check.feature); kept so a brief that sets it parses
     pub rounds: Option<u32>,
     /// a cut job's contract: the brief as rules (cut.rs)
     pub cut: Option<crate::brief::cut::Cut>,

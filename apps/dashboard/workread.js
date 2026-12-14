@@ -22,7 +22,7 @@
 
 // the words a project uses (its brief, its title), so a name written run together ("buttervsyogurt", "nycpetparents")
 // is read as the words it was made of ("Butter vs yogurt", "NYC pet parents"); learnWords(lexiconOf(p)) before reading
-// (11-30, the critic: "Cut names are run-together words, such as Buttervsyogurt and Nycpetparents")
+// (11-30, the reviewer: "Cut names are run-together words, such as Buttervsyogurt and Nycpetparents")
 const BASE_WORDS = "the an of and or vs to for your my our you we he she it is in on at by with no not off new old first last best more less how why what who when where this that one two day night year host hook line lines text response reaction demo product question organic sound bite stack mashup trend edible scent battle fake face gift wrong vote voted secret santa wish wishlist exchange butter yogurt pet parents dog cat vet bill roast price drop surprise story interview video clip cut final short long cold open end card call action testimonial review unboxing challenge tutorial before after split screen street hot take tip hack routine morning love hate real honest test taste blind pick winner caption captions title intro outro anxiety walkthrough browse search item phone app onboarding closeup mockup payoff voiceover wishlists confirmation add cute"
 const BASE = new Set(BASE_WORDS.split(" "))
 const LEX = new Set(BASE)
@@ -354,7 +354,7 @@ const srcOf = (path) => {
   return f ? { kind: "footage", ...f } : null
 }
 /** a verdict the agent wrote for a cut it watched, in its words without sizes and pixels; "" when what's left doesn't
- *  read as a sentence (a broken one is worse than none: 11-30, the critic) */
+ *  read as a sentence (a broken one is worse than none: 11-30, the reviewer) */
 export function cleanVerdict(s) {
   const t = String(s).replace(/\b\d{3,4}\s?x\s?\d{3,4}\b/gi, "").replace(/\(\s*[^)]*\d+\s*px[^)]*\)/gi, "").replace(/\([^)]*=[^)]*\)/g, "").replace(/\b\d+\s?px\b/gi, "").replace(/\s+/g, " ").trim()
   const after = /\bverified:\s*(.+)$/i.exec(t)?.[1] ?? t

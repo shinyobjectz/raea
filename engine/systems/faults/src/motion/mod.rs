@@ -11,7 +11,7 @@
 //! - through: a finger, the thumb or the palm inside the thing the hand holds (held.rs).
 //!
 //! Each is said once per stretch of frames it lasts, with the frame it's worst on and by how much. What counts as too
-//! much is set below from anatomy and measured gait, written down so a learned critic (NT11) can replace it.
+//! much is set below from anatomy and measured gait, written down so a learned model (NT11) can replace it.
 
 use glam::Vec3;
 use raea_sys_body::rig::{Posed, Skeleton};
@@ -23,7 +23,7 @@ mod clip;
 /// so a fix is only read between runs of the same checks (bump it with any change to what a check finds).
 pub const CHECKS: &str = "2026-11-27.3";
 
-pub mod critic;
+pub mod model;
 mod fingers;
 pub mod grip;
 mod held;

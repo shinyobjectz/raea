@@ -23,7 +23,7 @@ Feature: Notice: a 3D scene's faults weighed as a viewer of the shot would see t
   PAT3D and phi-Scene all measure collisions, penetration depth and floating distance from geometry, and use a
   vision-language model only for intent, on marked-up renders. VLMs remain weak at physical plausibility, and a CVPR
   2026 study (the Motion Turing Test) found multimodal LLMs inadequate at telling a fault in motion. For motion the
-  strongest result is a small learned critic: MotionCritic (ICLR 2025, a 3-layer DSTformer on SMPL joints) agrees with
+  strongest result is a small learned model: MotionCritic (ICLR 2025, a 3-layer DSTformer on SMPL joints) agrees with
   people's preferences 85% of the time where jerk, foot contact and penetration heuristics get 54-72%.
 
   The model this file sets:
@@ -34,7 +34,7 @@ Feature: Notice: a 3D scene's faults weighed as a viewer of the shot would see t
     3. A small model says how likely each is to read as a fault: logistic regression over 16 features (kind, seen,
        share of frames, log pixels, log millimetres, structural, soft, small) plus learned weights for the words of
        the parts' names keyed by kind ("air:map"), starting from a written prior (model.rs). It runs in microseconds;
-       Core ML isn't needed for it. A model that needs one (the motion critic, NT11) runs on MLX or Core ML.
+       Core ML isn't needed for it. A model that needs one (the motion model, NT11) runs on MLX or Core ML.
     4. It learns from verdicts kept beside each project: findings marked real or fine, and findings that went away
        because someone moved a part (labels.rs). `notice train` (tools/bench/notice) fits it to every project's verdicts.
 
@@ -191,16 +191,16 @@ Feature: Notice: a 3D scene's faults weighed as a viewer of the shot would see t
         --fine is what settles it. Asked of the hat's clip with no context it said meant (0.59), with it mistake (0.72):
         the context moves the answer, for better where the geometry is right
 
-    Scenario: NT11. A motion critic of our own (@done 2026-11-27, raea_sys_faults::motion critic.rs)
+    Scenario: NT11. A motion model of our own (@done 2026-11-27, raea_sys_faults::motion model.rs)
       Given every motion verdict as an example: a fix that took a finding away (`fixed`), a look at the render
         (`--real`/`--fine`, `--by claude`), never a planted fault (it would learn the rules back)
       When `notice train` (tools/bench/notice) fits it: a logistic model over a finding's size against its check's scale and the
         words of what it is (its check, its joint's family, its key), the frames it lasts held at its prior for now
       Then a motion finding is said when a verdict called its key real at its size, or the verdicts' lines let it
-        stand and the critic scores it 0.5 or more
+        stand and the model scores it 0.5 or more
       Measured (11-27): 50 examples on 22 keys, 37 real (29 from the ladder lab's fix, 9 rung thumbs and the knotted
         hand looked at) and 13 fine (the pinky's middle joint bent back 20-25°, both hands): the prior agreed with 37,
-        the fitted critic with 49, and with 50 fitted each time without the key asked about. What it learns carries:
+        the fitted model with 49, and with 50 fitted each time without the key asked about. What it learns carries:
         the pinky's family word holds back small bends on joints never weighed (tested). And it over-learns: the fine
         pinky bends pulled the 34° pinky in frame 1391's knotted hand under 0.5, so a verdict on the finding's own
         key at its size outranks it (tested); the frames weight had learned that long findings were fine only because
@@ -238,7 +238,7 @@ Feature: Notice: a 3D scene's faults weighed as a viewer of the shot would see t
     read cleanly (a wrist 14° past, knees 11-13°). The fp character's shins read 136-165° past their range, always
     as flex about 74° with a twist near 180°, alternating legs in step with its crouch walk, and each time its foot
     reads the opposite roll: a roll the solve puts on the shin and takes back at the foot. Rendered side and front,
-    its knees bend forward and nothing shows. Not recorded as verdicts: a line or a critic example on limit:calf at
+    its knees bend forward and nothing shows. Not recorded as verdicts: a line or a motion model example on limit:calf at
     that size would hide a knee broken backward on every other character. Fixed (legs.rs settled): a roll of 15° or
     more about a joint's own bone moves to its child when the two are then less past their ranges together; it moves
     no joint's place, and a roll nothing takes back stays (tested both ways). Only where the joint's other children
@@ -247,7 +247,7 @@ Feature: Notice: a 3D scene's faults weighed as a viewer of the shot would see t
     finding the change hid (44 shins and feet, 77 wrists) as a real fix. Those rows are removed, and a fix is now only
     read between runs of the same checks (faults::motion's CHECKS, kept in motion.last). Limit findings: takedown 34 ->
     14, sneak 21 -> 6, the crowd's 79 unchanged, every hand finding kept; run twice, 0 fixes either time. The crowd's
-    wrists 14° past (a 29° twist on 120 px walkers) are fine up to 15 (by claude): the critic's first fine examples
+    wrists 14° past (a 29° twist on 120 px walkers) are fine up to 15 (by claude): the model's first fine examples
     off the pinky, 107 on 24 keys, 106 right with each key held out; the takedown's 126-138° wrists still stand. What's left can't be weighed from these cameras:
     the takedown's knife wrist hidden behind the collar, the sentry's knees under his greatcoat as he falls.
 

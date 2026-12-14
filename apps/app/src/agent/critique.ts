@@ -112,9 +112,9 @@ export async function critiqueItem(d: CritiqueDeps, item: WatchItem | PlayItem, 
     d.updateItem(id, () => done)
     const open = out.findings.filter((c) => !c.pass)
     // the findings also go into the render's review, as the review agent's comments at their moments
-    const critic = d.reviewer?.(item.project)
-    if (critic) {
-      const by = { kind: "agent" as const, agent: critic.id }
+    const reviewer = d.reviewer?.(item.project)
+    if (reviewer) {
+      const by = { kind: "agent" as const, agent: reviewer.id }
       const comments: Comment[] = open.map((c, n) => ({
         id: `cm-${id}-${n}`,
         text: (c.fix ? `${c.name}. ${c.fix}` : c.name).replace(/^\p{Ll}/u, (x) => x.toUpperCase()),
@@ -123,8 +123,8 @@ export async function critiqueItem(d: CritiqueDeps, item: WatchItem | PlayItem, 
         ...(typeof c.at === "number" ? { pin: { kind: "time" as const, t: c.at } } : {}),
         ...(c.rank ? { rank: c.rank } : {}),
       }))
-      // a new critique of the same render replaces the critic's open comments; resolved ones and people's stay
-      d.updateItem(item.id, (i) => ({ ...i, comments: [...(i.comments ?? []).filter((x) => x.author.kind !== "agent" || x.author.agent !== critic.id || x.resolved), ...comments] }))
+      // a new critique of the same render replaces the reviewer's open comments; resolved ones and people's stay
+      d.updateItem(item.id, (i) => ({ ...i, comments: [...(i.comments ?? []).filter((x) => x.author.kind !== "agent" || x.author.agent !== reviewer.id || x.resolved), ...comments] }))
     }
     deliver(
       item.connection,

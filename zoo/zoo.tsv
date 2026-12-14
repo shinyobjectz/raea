@@ -100,7 +100,6 @@ raea/garments-siglip2-256	cloud+windows+linux	none	-	-	-	-	2026-12-11	the garmen
 raea/nomic-embed	cloud+desktop	found	-	nomic-embed-v1.5 text	volume raea-models:/raea/nomic-embed-v1.5 (--all)	unread here	unverified	use not traced
 raea/whisper-base	cloud	none	-	-	-	-	unverified	cloud words are Whisper large-v3 on Groq only (12-06, Shane): the indexer image has no transcriber of its own
 raea/whisper-base	desktop	found	transformers.js q8 CPU (apps/app host/library/words.ts, off a Mac)	onnx-community/whisper-base	~/.raea/models, fetched on first use	MIT	unverified	use not traced
-raea/critic	cloud+desktop	found	-	critic bank-v1.npz	~/.local/share/raea-models/critic	ours	unverified	use not traced
 raea/qwen3-0.6b	cloud+desktop	found	-	Qwen/Qwen3-0.6B	-	Apache-2.0	unverified	in code, use not traced
 raea/dinov2-small	cloud+desktop	found	-	onnx-community/dinov2-small	-	Apache-2.0	unverified	in code, use not traced
 raea/depth-anything-v2-small	cloud+desktop	found	-	onnx-community/depth-anything-v2-small	-	Apache-2.0	unverified	in code, use not traced

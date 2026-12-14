@@ -65,7 +65,6 @@ export const raea = {
   garments_siglip2_256: { key: "raea/garments-siglip2-256" },
   nomic_embed: { key: "raea/nomic-embed" },
   whisper_base: { key: "raea/whisper-base", hf: "onnx-community/whisper-base" },
-  critic: { key: "raea/critic" },
   qwen3_0_6b: { key: "raea/qwen3-0.6b", hf: "Qwen/Qwen3-0.6B" },
   dinov2_small: { key: "raea/dinov2-small" },
   depth_anything_v2_small: { key: "raea/depth-anything-v2-small" },

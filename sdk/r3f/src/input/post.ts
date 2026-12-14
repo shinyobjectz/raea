@@ -13,13 +13,7 @@ import type * as THREE from "three";
 import type { Part, Props } from "./material";
 import { framePass, type PPEffect } from "./effects";
 import { pipelineOf } from "./tsl-post";
-
-const warned = new Set<string>();
-function warnOnce(k: string, why: string) {
-  if (warned.has(k)) return;
-  warned.add(k);
-  console.warn(`raea/r3f: ${k} ${why}`);
-}
+import { warnOnce } from "./convert";
 
 /** an effect of pmndrs' postprocessing (duck-typed: its class's name, its blend mode) */
 interface Effect {

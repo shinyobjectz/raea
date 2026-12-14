@@ -6,21 +6,14 @@ import { toRaea, stopsOf } from "../units";
 import type { Part, Props } from "./material";
 import { srcOf } from "./texture";
 import { LEFT_OUT, ROOM } from "./pmrem";
+import { hex, warnOnce } from "./convert";
 
-const hex = (c: THREE.Color) => "#" + c.getHexString();
 const at = (o: THREE.Object3D) => o.getWorldPosition(new THREE.Vector3()).toArray() as [number, number, number];
 /** a point one unit along the object's -z: where a camera, a light and an area light face (three's lookAt turns their
  * -z to the target; a camera's getWorldDirection already gives -z, a light's +z, so the axis is read directly) */
 const ahead = (o: THREE.Object3D) => {
   const p = o.getWorldPosition(new THREE.Vector3());
   return p.add(new THREE.Vector3(0, 0, -1).applyQuaternion(o.getWorldQuaternion(new THREE.Quaternion()))).toArray() as [number, number, number];
-};
-
-const warned = new Set<string>();
-const warnOnce = (k: string, why: string) => {
-  if (warned.has(k)) return;
-  warned.add(k);
-  console.warn(`raea/r3f: ${k} ${why}`);
 };
 
 /** how far a three point light reaches (its `distance`, or where inverse-square falloff leaves under half a level of

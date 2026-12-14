@@ -8,6 +8,7 @@ import { Scene3d } from "../three/scene";
 import type { ModelPart } from "../three/things";
 import { backgroundUnder3d } from "../three/page";
 import { standInImages } from "../input/texture";
+import { hex } from "../input/convert";
 import { page, reconcile, type El } from "./dom";
 
 export interface Rec {
@@ -36,7 +37,6 @@ export interface Recording {
 
 export const r5 = (x: number) => Math.round(x * 1e5) / 1e5;
 const arr = (a: ArrayLike<number>) => Array.from(a, r5);
-const hex = (c: THREE.Color) => "#" + c.getHexString();
 
 /** the settings of a material that differ from a fresh one of its class, as JSON (textures by url) */
 export const MATERIAL_KEYS = [

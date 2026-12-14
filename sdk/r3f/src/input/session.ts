@@ -11,7 +11,8 @@ import { dispatchInput, EventCanvas, eventsBetween } from "./pointer";
 import { standInRenderer } from "./renderer";
 import { nextRandom, seedOf } from "./seed";
 
-export { standInRenderer, warnOnce } from "./renderer";
+export { standInRenderer } from "./renderer";
+export { warnOnce } from "./convert";
 
 extend(THREE as unknown as Parameters<typeof extend>[0]);
 

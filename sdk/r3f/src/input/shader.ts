@@ -12,8 +12,8 @@ import * as THREE from "three";
 import { onGpu } from "./targets";
 import { flipsY, srcOf } from "./texture";
 import type { Part, Props } from "./material";
+import { hex, warnOnce } from "./convert";
 
-const hex = (c: THREE.Color) => "#" + c.getHexString();
 const INCLUDE = /^[ \t]*#include +<([\w\d./]+)>/gm;
 
 /** a shader's #includes expanded from three's chunks, as three's WebGLProgram does */
@@ -165,13 +165,6 @@ function valueOf(v: unknown): number | boolean | number[] | undefined {
 export const WHITE = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR42mP4DwQACfsD/Wj6HMwAAAAASUVORK5CYII=";
 // a 1x1 opaque black PNG: what WebGL reads from a sampler with no texture bound
 export const BLACK = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQI12NgYGD4DwABBAEApOCsMQAAAABJRU5ErkJggg==";
-
-const warned = new Set<string>();
-function warnOnce(k: string, why: string) {
-  if (warned.has(k)) return;
-  warned.add(k);
-  console.warn(`raea/r3f: ${k} ${why}`);
-}
 
 /** A ShaderMaterial as a <ThreeShaderMaterial> part. `points`: it draws three.js Points (each a quad here, its size
  * from gl_PointSize). */

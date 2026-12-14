@@ -20,6 +20,7 @@ import { composerEffects, postParts } from "./post";
 import { classicOf } from "./tsl";
 import { dispatchesOf } from "./tsl-compute";
 import { nodeInstancedParts } from "./tsl-instances";
+import { hex, warnOnce } from "./convert";
 
 type V3 = [number, number, number];
 type Q = [number, number, number, number];
@@ -34,14 +35,6 @@ function place(o: THREE.Object3D): Props {
   return out;
 }
 
-const hex = (c: THREE.Color) => "#" + c.getHexString();
-
-const warned = new Set<string>();
-function warnOnce(k: string, why: string) {
-  if (warned.has(k)) return;
-  warned.add(k);
-  console.warn(`raea/r3f: ${k} ${why}`);
-}
 
 export interface Walk {
   camera: THREE.Camera;

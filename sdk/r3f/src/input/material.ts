@@ -9,6 +9,7 @@ import { placementOf, srcOf } from "./texture";
 import { classicOf, nodeMaterialOf, type NodeAt } from "./tsl";
 import { builtinPart, farPlane, isShader, shaderPart } from "./shader";
 import { drawsPatched, patchedPart } from "./patched";
+import { hex, warnOnce } from "./convert";
 
 export type Props = Record<string, unknown>;
 export interface Part {
@@ -25,7 +26,6 @@ export interface Part {
   copies?: { name: string; attribute: THREE.BufferAttribute }[];
 }
 
-const hex = (c: THREE.Color) => "#" + c.getHexString();
 /** three draws an opacity outside [0, 1] clamped (an easing that overshoots gives 1.03); raea's materials refuse it */
 const unit = (v: number) => Math.min(1, Math.max(0, v));
 const side = (s: THREE.Side) => (s === THREE.BackSide ? "back" : s === THREE.DoubleSide ? "double" : undefined);
@@ -109,14 +109,6 @@ export const roughnessOfShininess = (n: number) => Math.min(1, Math.sqrt(Math.sq
 function toonBands(m: THREE.MeshToonMaterial): number {
   const g = m.gradientMap?.image as { width?: number } | undefined;
   return Math.max(1, Math.min(8, g?.width ?? 2));
-}
-
-/** the materials named once a session (their look isn't Bevy's) */
-const warned = new Set<string>();
-function warnOnce(type: string, why: string) {
-  if (warned.has(type)) return;
-  warned.add(type);
-  console.warn(`raea/r3f: ${type} ${why}`);
 }
 
 /** a material as raea's: its component and props */

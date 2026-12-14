@@ -9,19 +9,13 @@
 import * as THREE from "three";
 import { TSL_POST } from "./kinds";
 import { chainPass } from "./tsl-pass";
+import { warnOnce } from "./convert";
 
 interface N {
   isNode?: boolean;
   value?: unknown;
   getChildren?: () => Iterable<N>;
   [k: string]: unknown;
-}
-
-const warned = new Set<string>();
-function warnOnce(k: string, why: string) {
-  if (warned.has(k)) return;
-  warned.add(k);
-  console.warn(`raea/r3f: ${k} ${why}`);
 }
 
 /** what a pipeline was last seen running a scene through: post.ts's effects, and the clock and size they're drawn at

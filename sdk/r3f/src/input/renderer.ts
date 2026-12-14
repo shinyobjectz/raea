@@ -6,13 +6,6 @@ import { renderInto } from "./targets";
 import { Dispatches } from "./tsl-compute";
 import { recordPipeline } from "./tsl-post";
 
-const warned = new Set<string>();
-export function warnOnce(k: string, why: string) {
-  if (warned.has(k)) return;
-  warned.add(k);
-  console.warn(`raea/r3f: ${k} ${why}`);
-}
-
 /** the renderer R3F configures and never draws with: what it sets on it (shadows, tone mapping) is read back */
 export function standInRenderer(): THREE.WebGLRenderer {
   const noop = () => {};

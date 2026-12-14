@@ -13,6 +13,7 @@
 import * as THREE from "three";
 import type { Part } from "./material";
 import { expandIncludes, shaderPart } from "./shader";
+import { warnOnce } from "./convert";
 
 type Lit = THREE.MeshStandardMaterial;
 type Program = THREE.WebGLProgramParametersWithUniforms & { shaderName: string; shaderType: string };
@@ -44,13 +45,6 @@ const WRITE = [
 const MAPS = ["map", "alphaMap", "emissiveMap", "roughnessMap", "metalnessMap", "normalMap", "bumpMap", "displacementMap"] as const;
 /** maps three only lights with, which Bevy's lighting doesn't take from a surface */
 const UNREAD = ["aoMap", "lightMap"] as const;
-
-const warned = new Set<string>();
-function warnOnce(k: string, why: string) {
-  if (warned.has(k)) return;
-  warned.add(k);
-  console.warn(`raea/r3f: ${k} ${why}`);
-}
 
 /** a patched fragment stage cut at three's lights, writing its surface instead */
 export function surfaceStage(fragment: string, what: string): string {

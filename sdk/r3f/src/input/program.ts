@@ -7,7 +7,8 @@
 // seeded, so frame f is the same played to or rendered alone (raea's first rule); going backwards runs the program
 // again from the start.
 import * as THREE from "three";
-import { standInRenderer, warnOnce } from "./renderer";
+import { standInRenderer } from "./renderer";
+import { warnOnce } from "./convert";
 import { nextRandom, seedOf } from "./seed";
 import { recordPipeline } from "./tsl-post";
 

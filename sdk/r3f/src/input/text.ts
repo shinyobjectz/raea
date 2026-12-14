@@ -9,6 +9,7 @@
 // unlit as troika's own MeshBasicMaterial. Outlines, strokes, curveRadius and colorRanges are left out, named once.
 import * as THREE from "three";
 import type { Part, Props } from "./material";
+import { hex, warnOnce } from "./convert";
 
 /** a troika Text, real or stood in */
 export interface TroikaText extends THREE.Mesh {
@@ -32,13 +33,6 @@ export interface TroikaText extends THREE.Mesh {
 }
 
 export const isTroikaText = (o: THREE.Object3D): o is TroikaText => (o as Partial<TroikaText>).isTroikaText === true && typeof (o as TroikaText).text === "string";
-
-const warned = new Set<string>();
-function warnOnce(k: string, why: string) {
-  if (warned.has(k)) return;
-  warned.add(k);
-  console.warn(`raea/r3f: ${k} ${why}`);
-}
 
 const families = new Map<string, string>();
 
@@ -91,7 +85,6 @@ function nameOf(b: Uint8Array): string | undefined {
 
 const weightOf = (w: number | string) => (typeof w === "number" ? w : w === "bold" ? 700 : /^\d+$/.test(w) ? Number(w) : 400);
 
-const hex = (c: THREE.Color) => `#${c.getHexString()}`;
 
 /** the Text as a RichText in its own place (the walk puts its transform on a group around it) */
 export function textParts(t: TroikaText, name: string): Part[] {

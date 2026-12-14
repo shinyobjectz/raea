@@ -5,7 +5,7 @@ and who reads them (`owner: apps/app; reader: the person's agent`), and a sectio
 where a value goes. Written from them:
 
     zoo/prompts.ts                    say(key, vars): the key's text filled, a branded Prompt; tsc checks key and vars
-    zoo/prompts/rs/src/keys.rs    raea-prompts: each key a const (version, text) and a fn of its vars
+    zoo/prompts/rs/src/keys{.rs,/}   raea-prompts: each key a const (version, text) and a fn of its vars, a file a namespace
     zoo/python/zoo_prompts.py         PROMPTS and say(key, **vars)
     sdk/cloud/server/prompts.gen.ts   prompts.ts again for the box server's image, apps/dashboard/prompts.js in JS (if there)
 
@@ -22,6 +22,7 @@ import json
 import re
 import subprocess
 import sys
+from functools import reduce
 from pathlib import Path
 
 from gen_fns import lit
@@ -101,33 +102,30 @@ def rid(name):
 
 
 def rs(keys, bundle):
-    o = [f"// {HEAD}", "// Each key of zoo/prompts/ as a const (its version and text) and a fn of its vars (lib.rs says how).", "",
-         "use crate::Key;", "", f"pub const BUNDLE: &str = {json.dumps(bundle)};"]
-    tree = {}
+    """keys.rs (BUNDLE, each namespace's module including its keys/<ns>.rs, ALL), and keys/<ns>.rs a key a line"""
+    spaces, top, at = {}, {}, lambda node, path: reduce(lambda n, m: n.setdefault(m, {}), path, node)
     for k in keys.values():
-        *mods, last = k["key"].split(".")
-        node = tree
-        for m in mods:
-            node = node.setdefault(m, {})
-        node.setdefault("", []).append((last, k))
+        *mods, last = k["key"][len(Path(k["file"]).stem) + 1:].split(".")
+        at(spaces.setdefault(Path(k["file"]).stem, {}), mods).setdefault("", []).append((last, k))
 
-    def emit(node, depth):
-        pad = "    " * depth
+    def emit(node, pad, o):
+        o += [f"{pad}use crate::{{Key, Prompt}};"] if node.get("") else []
         for last, k in node.get("", []):
-            args = ", ".join(f"{rid(v)}: &str" for v in k["vars"])
-            given = ", ".join(f"({json.dumps(v)}, {rid(v)})" for v in k["vars"])
-            o.extend([f"{pad}pub const {last.upper()}: Key = Key {{ key: {json.dumps(k['key'])}, version: {json.dumps(k['version'])}, "
-                      f"text: {lit(k['text'])} }};",
-                      f"{pad}/// {k['key']} ({k['file']})", f"{pad}pub fn {rid(last)}({args}) -> Prompt {{ {last.upper()}.fill(&[{given}]) }}"])
-        for m, sub in node.items():
-            if m:
-                o.extend([f"{pad}pub mod {rid(m)} {{"] + ([f"{pad}    use crate::{{Key, Prompt}};"] if sub.get("") else []))
-                emit(sub, depth + 1)
-                o.append(f"{pad}}}")
-    emit(tree, 0)
-    o.append("pub const ALL: &[&Key] = &[" + ", ".join("&" + "::".join(map(rid, k["key"].split(".")[:-1])) + "::" + k["key"].split(".")[-1].upper()
-                                                    for k in keys.values()) + "];")
-    return "\n".join(o) + "\n"
+            args, given = ", ".join(f"{rid(v)}: &str" for v in k["vars"]), ", ".join(f"({json.dumps(v)}, {rid(v)})" for v in k["vars"])
+            o.append(f"{pad}pub const {last.upper()}: Key = Key {{ key: {json.dumps(k['key'])}, version: {json.dumps(k['version'])}, text: {lit(k['text'])} }}; "
+                     f"pub fn {rid(last)}({args}) -> Prompt {{ {last.upper()}.fill(&[{given}]) }}")
+        for m, sub in ((m, sub) for m, sub in node.items() if m):
+            o.append(f"{pad}pub mod {rid(m)} {{")
+            emit(sub, pad + "    ", o).append(f"{pad}}}")
+        return o
+    for ns in spaces:
+        at(top, ns.split("."))[""] = [f'include!("keys/{ns}.rs");']
+    tree = lambda node, pad: [l for m, sub in node.items() if m for l in [f"{pad}pub mod {rid(m)} {{", *(f"{pad}    {i}" for i in sub.get("", [])), *tree(sub, pad + "    "), f"{pad}}}"]]
+    out = {f"keys/{ns}.rs": "\n".join([f"// {HEAD}", f"// zoo/prompts/{ns}.md's keys, the module {ns.replace('.', '::')} of keys.rs.", *emit(node, "", [])]) + "\n" for ns, node in spaces.items()}
+    out["keys.rs"] = "\n".join([f"// {HEAD}", "// Each key of zoo/prompts/ as a const (its version and text) and a fn of its vars (lib.rs says how), a file a namespace.", "",
+                                "use crate::Key;", "", f"pub const BUNDLE: &str = {json.dumps(bundle)};", *tree(top, ""), "pub const ALL: &[&Key] = &[" + ", ".join(
+                                    "&" + "::".join(map(rid, k["key"].split(".")[:-1])) + "::" + k["key"].split(".")[-1].upper() for k in keys.values()) + "];"]) + "\n"
+    return out
 
 
 def py(keys, bundle):
@@ -143,7 +141,7 @@ def py(keys, bundle):
 
 def files(zoo):
     keys, bundle = read(zoo)
-    return {zoo / "prompts.ts": ts(keys, bundle), zoo / "prompts/rs/src/keys.rs": rs(keys, bundle), zoo / "python" / "zoo_prompts.py": py(keys, bundle),
+    return {zoo / "prompts.ts": ts(keys, bundle), **{zoo / "prompts/rs/src" / f: t for f, t in rs(keys, bundle).items()}, zoo / "python" / "zoo_prompts.py": py(keys, bundle),
             **{p: ts(keys, bundle, p.suffix == ".ts") for p in (zoo.parent / "sdk/cloud/server/prompts.gen.ts", zoo.parent / "apps/dashboard/prompts.js") if p.parent.is_dir()}}
 
 

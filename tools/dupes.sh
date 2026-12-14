@@ -3,7 +3,7 @@
 # than tools/dupes.max allows. When it finds fewer, it says so: lower the numbers in the same commit, so they only
 # go down. Vendored crates, the raea app's window shell (apps/app/src-tauri: its own workspace too) and tests are left out: #[cfg(test)] modules and files named tests.rs (a
 # module's tests split into a file of their own, which cargo-dupes reads as code). So is engine/runtime/bevy-plugins/src/
-# declared.rs and zoo/prompts/rs/src/keys.rs, generated (tools/bevy-plugins.sh, zoo/gen.py): one closure or fn an entry, alike.
+# declared.rs and zoo/prompts/rs/src/keys{.rs,/}, generated (tools/bevy-plugins.sh, zoo/gen.py): one closure or fn an entry, alike.
 #   tools/dupes.sh            the check (tools/check)
 #   tools/dupes.sh report     every group, to find what to fold together
 # Needs cargo-dupes (cargo install cargo-dupes --locked).
@@ -12,7 +12,7 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 cd "$ROOT" || exit 2
 # tools/rask is its own repository (a submodule, empty in a fresh export), so it never counts; skills/ holds no Rust
 X=(--exclude vendor --exclude target --exclude apps/app/src-tauri --exclude-tests --exclude tests.rs --exclude engine/runtime/bevy-plugins/src/declared.rs \
-   --exclude zoo/prompts/rs/src/keys.rs --exclude tools/rask)
+   --exclude zoo/prompts/rs/src/keys.rs --exclude zoo/prompts/rs/src/keys --exclude tools/rask)
 command -v cargo-dupes >/dev/null || { echo "dupes: cargo-dupes isn't installed (cargo install cargo-dupes --locked)"; exit 1; }
 [ "${1:-}" = report ] && exec cargo dupes report "${X[@]}"
 

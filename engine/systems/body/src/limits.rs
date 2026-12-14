@@ -1,4 +1,4 @@
-//! Joint limits, as sdk/body has them (axes.ts, limits.ts): each joint's turn read as anatomical angles from the
+//! Joint limits: each joint's turn read as anatomical angles from the
 //! rig's rest pose (flex: its main bend; side: the bend across it; twist: about its bone), and the range of each,
 //! degrees, for SOMA's joints by role. Written for the left; the right is mirrored, so the same numbers mean the same
 //! motion on either side.

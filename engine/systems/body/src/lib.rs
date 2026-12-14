@@ -1,10 +1,10 @@
-//! The character's body in Rust (integrations/character/specs/hands.feature): what sdk/body is in TypeScript, for the engine. Plain maths on
+//! The character's body in Rust (integrations/character/specs/hands.feature), for the engine; integrations/character/sdk is it in TypeScript. Plain maths on
 //! glam, no engine.
 //!
 //! - `rig`: SOMA's skeleton, poses, forward kinematics, a hand's frame, and a stand-in body.
 //! - `arm`: two-bone IK with a pole, a reach that leans the trunk, the wrist's twist shared with the forearm, and
 //!   SOMA-X's twist joints.
-//! - `limits`: each joint's range as anatomical angles (sdk/body's), a turn brought inside it, a pose's violations.
+//! - `limits`: each joint's range as anatomical angles, a turn brought inside it, a pose's violations.
 //! - `fit`: a pose fitted to points seen (SOMA-X's analytical pose inversion), for a body posed from marks.
 //! - `shape`: a solid as a signed distance: ray casts, normals, clearance.
 //! - `json`: character.fit, character.hand, character.turns and character.twists, asked for as JSON.

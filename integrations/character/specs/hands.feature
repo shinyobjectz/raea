@@ -48,7 +48,7 @@ Feature: Procedural arms and hands: a character reaches for, takes, holds, carri
 
     @done
     Scenario: HG0. Where it lives
-      # One crate, raea-sys-body: the character's body in Rust (what sdk/body is in TypeScript), and its grab module,
+      # One crate, raea-sys-body: the character's body in Rust (integrations/character/sdk is it in TypeScript), and its grab module,
       # what the hands do with things.
       Then the plan:
         | crate         | file                | lines | job                                                              |
@@ -192,8 +192,8 @@ Feature: Procedural arms and hands: a character reaches for, takes, holds, carri
 
     @done
     Scenario: HG6b. The arms inside the rig's ranges, and the head and chest out of the scene's solids
-      # 11-14, built. limits.rs is sdk/body's axes.ts and limits.ts in Rust: each joint's turn read as flex, side
-      # and twist from the rest pose, the same ranges (13 roles, the right side mirrored), a turn brought inside
+      # 11-14, built. limits.rs: each joint's turn read as flex, side
+      # and twist from the rest pose, the ranges (13 roles, the right side mirrored), a turn brought inside
       # them, a pose's violations. Through a take every joint of both arms is inside its range and a frame that
       # had to hold one says so (`limited`). trunk.rs `roomy`: when the solved pose puts the head's top, the neck
       # or the chest within 9 cm of a solid in a take's `avoid`, the take is solved again with less bend and
@@ -276,7 +276,7 @@ Feature: Procedural arms and hands: a character reaches for, takes, holds, carri
       # table at any frame, and no corner of the box is over 5 mm into it on the way. The body bends for a
       # thing only when it is lower than 0.88 of an arm below the shoulders (0.7 squatted for a drawer handle
       # a hanging arm reaches). Not done: the body's own shape (an arm through the torso, a thing through
-      # the thighs), which sdk/body's shape.ts knows and the Rust does not.
+      # the thighs), which the Rust does not know yet.
       Then the limbs and the thing clear a table as the hands, head and chest do
 
     @done
@@ -290,7 +290,7 @@ Feature: Procedural arms and hands: a character reaches for, takes, holds, carri
       # moment the taker's take, on a body placed facing it, has its hand on. Seen on teal: walking up to the
       # table and moving the cup; a second teal taking the cup from the first one's hand. Not right: the feet
       # slide as the walk settles (the project's one walk capture doesn't stop), and the walk isn't chosen or
-      # steered (that is sdk/body's locomotion, which needs a library for the body).
+      # steered (that is integrations/character/sdk's matching, which needs a library for the body).
       Then a body can arrive where a take says to stand and take the thing, and give it to another body
 
     @done
@@ -400,7 +400,7 @@ Feature: Procedural arms and hands: a character reaches for, takes, holds, carri
     @needs:HG5
     Scenario: HG6. The whole body out of itself and the scene
       # HG6a, HG6b and HG6c keep the hands, head, chest, forearms, knees and the thing out of the scene's solids.
-      Then the arms and the held thing stay out of the body's own shape (sdk/body's shape.ts and shell.ts), by
+      Then the arms and the held thing stay out of the body's own shape, by
         the least move
       And one copy of the limits serves both the TypeScript and the Rust
 
@@ -408,7 +408,7 @@ Feature: Procedural arms and hands: a character reaches for, takes, holds, carri
     Scenario: HG7. The walk is chosen and steered
       # HG7a says where to stand and HG7b arrives there on one capture set down to fit.
       Given a thing out of reach, anywhere
-      Then sdk/body's locomotion (its chooser, matching and foot holds) brings the body to the take's standing
+      Then integrations/character/sdk's matching (its search, steering and foot holds) brings the body to the take's standing
         place from wherever it is, with a stop that doesn't slide, on any body that has a library
       And a low thing's bend is checked against the library's pick-low and lift clips, and takes its shape
         from them where they fit (the back straighter, the head up)

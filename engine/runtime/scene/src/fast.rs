@@ -188,9 +188,6 @@ impl LiveScene {
                     if it.props.contains_key("screenPower") {
                         put("screen_power", n(&it.props, "screenPower", 1.0));
                     }
-                    if let Some(f) = it.props.get("cloth").and_then(|c| c.get("frame")).and_then(Value::as_f64) {
-                        put("cloth_frame", f);
-                    }
                     place(&mut put);
                     "model"
                 }

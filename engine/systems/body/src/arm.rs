@@ -1,7 +1,7 @@
 //! Arm and leg IK. `two_bone` puts a limb's end joint (wrist, ankle) on a target: the middle joint bends about the hinge it
 //! already has, the limb swings the least that gets there, and `pole` chooses the swivel (where the elbow points).
 //! `reach` adds the trunk: when the arm alone falls short, the clavicle, chest and spine lean the shoulder toward the
-//! target, each by a capped share (sdk/body/src/reach.ts). Both report how far they missed and how far they turned
+//! target, each by a capped share. Both report how far they missed and how far they turned
 //! each joint, so a caller can tell a held contact from a pose that should never have been asked for
 //! (principle 2).
 
@@ -149,7 +149,7 @@ pub fn reach(skel: &Skeleton, p: &Pose, s: Side, target: Vec3, o: ArmOptions) ->
 }
 
 /// A wrist's twist shared with the forearm, where pronation happens, so the skin doesn't wring at the wrist. The hand
-/// ends where it was. `share` is how much of the twist the forearm takes (1: all of it, sdk/body's library fix).
+/// ends where it was. `share` is how much of the twist the forearm takes (1: all of it, as the motion library needs).
 /// The split is SOMA-X's swing-twist extractor (NVlabs/SOMA-X, Apache-2.0, `local_x_swing_twist`, half-angle form).
 pub fn forearm_twist(skel: &Skeleton, p: &Pose, s: Side, share: f32) -> Pose {
     let Some([_, fore, hand]) = skel.arm(s) else { return p.clone() };

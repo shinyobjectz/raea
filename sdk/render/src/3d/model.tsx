@@ -161,10 +161,6 @@ export interface ModelProps {
    * <Outline skip>, <Bloom skip>, <Grade skip>) leaves its pixels as drawn, and <Look passes> gives one its own paint;
    * a piece names at most three passes besides "scene"; keyed per frame */
   pass?: string;
-  /** a skinned model's own vertices replaced each frame by a baked cloth simulation: `src` a .rseq
-   * of the model's vertices in its bind pose, in the glTF's order (raea/body tools/cloth.ts --bind), `frame` the one
-   * drawn (keyed per frame). The skin poses them, so its materials, alpha, morphs and bones are kept. */
-  cloth?: { src: string; frame: number };
   /** fixed to another model's bone (`to`: that model's name; `bone`: the node's name in its glTF, "Head"): it follows
    * the bone's animated pose, and its position, rotation and scale are in the bone's space (a glTF's armature is
    * often scaled, so a hat may need scale 0.01) */
@@ -331,7 +327,6 @@ export function Model(props: ModelProps) {
   if (!Number.isFinite(time)) throw new RangeError(`Model: time must be a finite number of seconds, got ${time}`);
   if (props.look !== undefined && !["solid", "pixel", "site"].includes(props.look)) throw new TypeError(`Model: look must be "solid", "pixel" or "site", got ${JSON.stringify(props.look)}`);
   checkPass("Model", props.pass);
-  if (props.cloth !== undefined && !(typeof props.cloth?.src === "string" && /\.rseq$/.test(props.cloth.src) && Number.isFinite(props.cloth.frame))) throw new TypeError(`Model: cloth is { src: a .rseq file, frame: a number }, got ${JSON.stringify(props.cloth)}`);
   if (props.sampler !== undefined) samplerSpec("Model", props.sampler);
   if (props.pixelSize !== undefined && !(props.pixelSize >= 1)) throw new RangeError(`Model: pixelSize must be at least 1, got ${props.pixelSize}`);
   if (props.bones !== undefined && (typeof props.bones !== "object" || Object.values(props.bones).some((v) => typeof v !== "string"))) throw new TypeError(`Model: bones maps each joint's name to a model's name, got ${JSON.stringify(props.bones)}`);

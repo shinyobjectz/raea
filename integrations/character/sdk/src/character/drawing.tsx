@@ -128,8 +128,6 @@ export interface CharacterPart {
   joints?: string[];
   /** its morph targets' weights by name (a kit part carries the body's weight-*, age-* and, for hair, face-*) */
   morphs?: Record<string, number>;
-  /** its cloth: a baked simulation of its vertices in its bind pose and the frame drawn (<Model cloth>) */
-  cloth?: { src: string; frame: number };
   /** its "skin" material's settings over the Character's `skin` (its maps and the fine relief's scale are its own: a
    *  head's UVs aren't the body's), drawn when the Character's `skin` is on. A head part (one with eye joints) is drawn
    *  as skin then without it, with the Character's settings and maps beside its own glb */
@@ -231,7 +229,7 @@ export function Character(props: CharacterProps) {
         // (a head worn as a part is the skin most seen: drawn as the body's is, or its face was plain plastic, 11-17)
         const sk = props.skin && !ghost && (part.skin || head) ? { ...(typeof props.skin === "object" ? props.skin : {}), ...part.skin } : undefined;
         return (
-          <Model key={id} name={`${name}-${id}`} src={part.src} bones={part.joints ? Object.fromEntries(part.joints.filter((j) => j in bones).map((j) => [j, bones[j]])) : bones} scale={k} {...(glitch ? { glitch } : {})} {...pass} {...(pm && Object.keys(pm).length ? { morphs: pm } : {})} {...(part.cloth ? { cloth: part.cloth } : {})}>
+          <Model key={id} name={`${name}-${id}`} src={part.src} bones={part.joints ? Object.fromEntries(part.joints.filter((j) => j in bones).map((j) => [j, bones[j]])) : bones} scale={k} {...(glitch ? { glitch } : {})} {...pass} {...(pm && Object.keys(pm).length ? { morphs: pm } : {})}>
             {head && !ghost && cornea()}
             {sk && skinMaterial(sk, part.src.replace(/\/[^/]*$/, ""))}
             {part.children}

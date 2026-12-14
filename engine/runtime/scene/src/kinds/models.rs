@@ -128,7 +128,6 @@ pub fn models_rows(tracks: &[Track], names: &[String], p: &mut Program) {
             }
         }
         meshseq::glitch_columns(p, &mut row, &id, &its);
-        meshseq::cloth_columns(p, &mut row, &id, &its);
         placement(p, &mut row, &id, &its);
         visible(p, &mut row, &id, &track);
         instances_column(p, &mut row, &id, &its);

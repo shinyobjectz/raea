@@ -67,10 +67,12 @@ pub mod design_slide {
     pub mod element {
         use crate::{Key, Prompt};
         pub const TYPE: Key = Key { key: "ideate.deck.design_slide.element.type", version: "ideate.deck.design_slide.element.type@63ba9a465c17", text: "what it is" }; pub fn r#type() -> Prompt { TYPE.fill(&[]) }
+        pub const W: Key = Key { key: "ideate.deck.design_slide.element.w", version: "ideate.deck.design_slide.element.w@dec0f004eaa0", text: "width" }; pub fn w() -> Prompt { W.fill(&[]) }
         pub const H: Key = Key { key: "ideate.deck.design_slide.element.h", version: "ideate.deck.design_slide.element.h@f877f4cf597d", text: "height (a line: 0 for flat)" }; pub fn h() -> Prompt { H.fill(&[]) }
         pub const TEXT: Key = Key { key: "ideate.deck.design_slide.element.text", version: "ideate.deck.design_slide.element.text@13e3aa64d1b7", text: "text: the words, Markdown: lines, '- ' points, **bold**, *italic*" }; pub fn text() -> Prompt { TEXT.fill(&[]) }
         pub const FONT: Key = Key { key: "ideate.deck.design_slide.element.font", version: "ideate.deck.design_slide.element.font@906fc71ab28c", text: "text: head (the look's title face), body (its text face) or a typeface's name" }; pub fn font() -> Prompt { FONT.fill(&[]) }
         pub const SIZE: Key = Key { key: "ideate.deck.design_slide.element.size", version: "ideate.deck.design_slide.element.size@2af5e0e4f37e", text: "text: size in canvas px (a big title 120-200, a heading 64-96, text 36-48, a label 28)" }; pub fn size() -> Prompt { SIZE.fill(&[]) }
+        pub const WEIGHT: Key = Key { key: "ideate.deck.design_slide.element.weight", version: "ideate.deck.design_slide.element.weight@0726ed667bed", text: "text: 300-900" }; pub fn weight() -> Prompt { WEIGHT.fill(&[]) }
         pub const UPPER: Key = Key { key: "ideate.deck.design_slide.element.upper", version: "ideate.deck.design_slide.element.upper@7a73cb3f7626", text: "text: in capitals" }; pub fn upper() -> Prompt { UPPER.fill(&[]) }
         pub const TRACKING: Key = Key { key: "ideate.deck.design_slide.element.tracking", version: "ideate.deck.design_slide.element.tracking@bcbe315d80a9", text: "text: letter spacing in em (-0.04 for big titles, 0.1 for small capitals)" }; pub fn tracking() -> Prompt { TRACKING.fill(&[]) }
         pub const LEADING: Key = Key { key: "ideate.deck.design_slide.element.leading", version: "ideate.deck.design_slide.element.leading@f557bf55fe02", text: "text: line height, times the size" }; pub fn leading() -> Prompt { LEADING.fill(&[]) }

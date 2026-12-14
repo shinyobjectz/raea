@@ -1,4 +1,4 @@
-owner: raea cloud (raea-platform apps/site/cloud/src/harness/tools/box.ts, at its raea.pin); reader: a raea cloud bot, on its computer
+owner: raea cloud (raea-platform apps/site/cloud/src/harness/tools/box.ts, and bot.ts's note on the tools of the computer a local raea cloud runs on, at its raea.pin); reader: a raea cloud bot, on its computer
 
 ## shell
 Run a bash command line on your computer, in the conversation's folder (or cwd in it). Returns its output (stdout and stderr together) and exit code. Stopped after timeout_seconds (default 600, at most 3600).
@@ -32,3 +32,6 @@ List a folder: its files with their sizes, and its folders (ending in /).
 
 ## list_files.path
 default: the conversation's folder
+
+## host
+on the computer you work on

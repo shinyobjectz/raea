@@ -270,10 +270,12 @@ export type Vars = {
   "ideate.deck.design_slide.shade": Record<never, never>;
   "ideate.deck.design_slide.elements": Record<never, never>;
   "ideate.deck.design_slide.element.type": Record<never, never>;
+  "ideate.deck.design_slide.element.w": Record<never, never>;
   "ideate.deck.design_slide.element.h": Record<never, never>;
   "ideate.deck.design_slide.element.text": Record<never, never>;
   "ideate.deck.design_slide.element.font": Record<never, never>;
   "ideate.deck.design_slide.element.size": Record<never, never>;
+  "ideate.deck.design_slide.element.weight": Record<never, never>;
   "ideate.deck.design_slide.element.upper": Record<never, never>;
   "ideate.deck.design_slide.element.tracking": Record<never, never>;
   "ideate.deck.design_slide.element.leading": Record<never, never>;
@@ -1011,6 +1013,10 @@ export type Vars = {
   "tool.agui.state.stage": Record<never, never>;
   "tool.agui.forwarded.heard_seconds": Record<never, never>;
   "tool.agui.forwarded.workflow": Record<never, never>;
+  "tool.agui.interrupt.choices": Record<never, never>;
+  "tool.agui.interrupt.concepts": Record<never, never>;
+  "tool.agui.interrupt.concepts.picked": Record<never, never>;
+  "tool.agui.interrupt.show": Record<never, never>;
   "tool.box.shell": Record<never, never>;
   "tool.box.shell.command": Record<never, never>;
   "tool.box.shell.cwd": Record<never, never>;
@@ -1022,6 +1028,7 @@ export type Vars = {
   "tool.box.write_file.wrote": { path: string; bytes: string };
   "tool.box.list_files": Record<never, never>;
   "tool.box.list_files.path": Record<never, never>;
+  "tool.box.host": Record<never, never>;
   "tool.chat.cloud": { who: string; may: string; routes: string };
   "tool.chat.cloud.you": Record<never, never>;
   "tool.chat.cloud.admin": Record<never, never>;
@@ -1631,10 +1638,12 @@ export const PROMPTS: { readonly [K in Key]: { readonly version: string; readonl
   "ideate.deck.design_slide.shade": {"version": "ideate.deck.design_slide.shade@ffaddb68773c", "text": "with a picture: how dark a shade lies over it so words read, 0-0.9"},
   "ideate.deck.design_slide.elements": {"version": "ideate.deck.design_slide.elements@dfaed477965a", "text": "what's on it, drawn in order (later ones on top)"},
   "ideate.deck.design_slide.element.type": {"version": "ideate.deck.design_slide.element.type@63ba9a465c17", "text": "what it is"},
+  "ideate.deck.design_slide.element.w": {"version": "ideate.deck.design_slide.element.w@dec0f004eaa0", "text": "width"},
   "ideate.deck.design_slide.element.h": {"version": "ideate.deck.design_slide.element.h@f877f4cf597d", "text": "height (a line: 0 for flat)"},
   "ideate.deck.design_slide.element.text": {"version": "ideate.deck.design_slide.element.text@13e3aa64d1b7", "text": "text: the words, Markdown: lines, '- ' points, **bold**, *italic*"},
   "ideate.deck.design_slide.element.font": {"version": "ideate.deck.design_slide.element.font@906fc71ab28c", "text": "text: head (the look's title face), body (its text face) or a typeface's name"},
   "ideate.deck.design_slide.element.size": {"version": "ideate.deck.design_slide.element.size@2af5e0e4f37e", "text": "text: size in canvas px (a big title 120-200, a heading 64-96, text 36-48, a label 28)"},
+  "ideate.deck.design_slide.element.weight": {"version": "ideate.deck.design_slide.element.weight@0726ed667bed", "text": "text: 300-900"},
   "ideate.deck.design_slide.element.upper": {"version": "ideate.deck.design_slide.element.upper@7a73cb3f7626", "text": "text: in capitals"},
   "ideate.deck.design_slide.element.tracking": {"version": "ideate.deck.design_slide.element.tracking@bcbe315d80a9", "text": "text: letter spacing in em (-0.04 for big titles, 0.1 for small capitals)"},
   "ideate.deck.design_slide.element.leading": {"version": "ideate.deck.design_slide.element.leading@f557bf55fe02", "text": "text: line height, times the size"},
@@ -2372,6 +2381,10 @@ export const PROMPTS: { readonly [K in Key]: { readonly version: string; readonl
   "tool.agui.state.stage": {"version": "tool.agui.state.stage@6a6d3ae1b20f", "text": "{ views: [{ kind, title, sub }], on } (what the caller's stage shows, voice-views.ts)"},
   "tool.agui.forwarded.heard_seconds": {"version": "tool.agui.forwarded.heard_seconds@254123ff7906", "text": "seconds of speech heard so far, when the caller runs the voice"},
   "tool.agui.forwarded.workflow": {"version": "tool.agui.forwarded.workflow@518fec644e08", "text": "the workflow a new thread is for"},
+  "tool.agui.interrupt.choices": {"version": "tool.agui.interrupt.choices@a880a59db4d3", "text": "Pick one"},
+  "tool.agui.interrupt.concepts": {"version": "tool.agui.interrupt.concepts@8b473933b0bb", "text": "Which direction?"},
+  "tool.agui.interrupt.concepts.picked": {"version": "tool.agui.interrupt.concepts.picked@a2a6fcbc0b65", "text": "the picked concept's title"},
+  "tool.agui.interrupt.show": {"version": "tool.agui.interrupt.show@2baa9fccae34", "text": "Fill this in"},
   "tool.box.shell": {"version": "tool.box.shell@76282871cb57", "text": "Run a bash command line on your computer, in the conversation's folder (or cwd in it). Returns its output (stdout and stderr together) and exit code. Stopped after timeout_seconds (default 600, at most 3600)."},
   "tool.box.shell.command": {"version": "tool.box.shell.command@95b454970926", "text": "a bash command line"},
   "tool.box.shell.cwd": {"version": "tool.box.shell.cwd@accf8a7d37f2", "text": "a folder in the conversation's"},
@@ -2383,6 +2396,7 @@ export const PROMPTS: { readonly [K in Key]: { readonly version: string; readonl
   "tool.box.write_file.wrote": {"version": "tool.box.write_file.wrote@775899e0ea51", "text": "wrote {{path}} ({{bytes}} bytes)"},
   "tool.box.list_files": {"version": "tool.box.list_files@7a6496db5158", "text": "List a folder: its files with their sizes, and its folders (ending in /)."},
   "tool.box.list_files.path": {"version": "tool.box.list_files.path@b125dfd58359", "text": "default: the conversation's folder"},
+  "tool.box.host": {"version": "tool.box.host@b8121ae08fa1", "text": "on the computer you work on"},
   "tool.chat.cloud": {"version": "tool.chat.cloud@5534942d87a0", "text": "Call raea cloud's API for this workspace, as {{who}} ({{may}}). A change they aren't allowed answers 403: say so plainly instead of working around it.\n\n{{routes}}"},
   "tool.chat.cloud.you": {"version": "tool.chat.cloud.you@c7732ed53de2", "text": "the person you're talking to"},
   "tool.chat.cloud.admin": {"version": "tool.chat.cloud.admin@331edbe82759", "text": "a workspace admin: may change anything in the workspace"},
@@ -2727,7 +2741,7 @@ export const PROMPTS: { readonly [K in Key]: { readonly version: string; readonl
 };
 
 /** a hash over every key's version: the registry's words, in one name a run can record */
-export const BUNDLE = "d00aae7b128b";
+export const BUNDLE = "0ce9af7b9c81";
 
 /** KEY's text with each {{var}} filled from VARS */
 export function say<K extends Key>(key: K, ...vars: keyof Vars[K] extends never ? [] : [Vars[K]]): Prompt {

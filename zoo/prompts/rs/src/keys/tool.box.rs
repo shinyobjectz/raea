@@ -6,6 +6,7 @@ pub const RAEA: Key = Key { key: "tool.box.raea", version: "tool.box.raea@90933d
 pub const READ_FILE: Key = Key { key: "tool.box.read_file", version: "tool.box.read_file@8a14870a912c", text: "Read a text file. A big file comes back in part: give offset and length (characters) for the rest." }; pub fn read_file() -> Prompt { READ_FILE.fill(&[]) }
 pub const WRITE_FILE: Key = Key { key: "tool.box.write_file", version: "tool.box.write_file@b48b9d27083e", text: "Write a whole text file, making its folders. Replaces a file that's there." }; pub fn write_file() -> Prompt { WRITE_FILE.fill(&[]) }
 pub const LIST_FILES: Key = Key { key: "tool.box.list_files", version: "tool.box.list_files@7a6496db5158", text: "List a folder: its files with their sizes, and its folders (ending in /)." }; pub fn list_files() -> Prompt { LIST_FILES.fill(&[]) }
+pub const HOST: Key = Key { key: "tool.box.host", version: "tool.box.host@b8121ae08fa1", text: "on the computer you work on" }; pub fn host() -> Prompt { HOST.fill(&[]) }
 pub mod shell {
     use crate::{Key, Prompt};
     pub const COMMAND: Key = Key { key: "tool.box.shell.command", version: "tool.box.shell.command@95b454970926", text: "a bash command line" }; pub fn command() -> Prompt { COMMAND.fill(&[]) }

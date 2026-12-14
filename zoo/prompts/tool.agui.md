@@ -1,4 +1,4 @@
-owner: raea cloud (raea-platform apps/site/cloud/src/harness/agui.ts, at its raea.pin); reader: an outside agent or AG-UI client reading Ideate's capabilities (GET /v1/voicebox/agui)
+owner: raea cloud (raea-platform apps/site/cloud/src/harness/agui.ts, at its raea.pin); reader: an outside agent or AG-UI client reading Ideate's capabilities (GET /v1/voicebox/agui) and the interrupts a run raises
 
 ## identity
 An ideation session: a creative producer that shapes a project's brief, or a whole pitch deck, by talking it through, and shows what it means as it goes.
@@ -29,3 +29,15 @@ seconds of speech heard so far, when the caller runs the voice
 
 ## forwarded.workflow
 the workflow a new thread is for
+
+## interrupt.choices
+Pick one
+
+## interrupt.concepts
+Which direction?
+
+## interrupt.concepts.picked
+the picked concept's title
+
+## interrupt.show
+Fill this in

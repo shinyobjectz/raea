@@ -17,3 +17,13 @@ pub mod forwarded {
     pub const HEARD_SECONDS: Key = Key { key: "tool.agui.forwarded.heard_seconds", version: "tool.agui.forwarded.heard_seconds@254123ff7906", text: "seconds of speech heard so far, when the caller runs the voice" }; pub fn heard_seconds() -> Prompt { HEARD_SECONDS.fill(&[]) }
     pub const WORKFLOW: Key = Key { key: "tool.agui.forwarded.workflow", version: "tool.agui.forwarded.workflow@518fec644e08", text: "the workflow a new thread is for" }; pub fn workflow() -> Prompt { WORKFLOW.fill(&[]) }
 }
+pub mod interrupt {
+    use crate::{Key, Prompt};
+    pub const CHOICES: Key = Key { key: "tool.agui.interrupt.choices", version: "tool.agui.interrupt.choices@a880a59db4d3", text: "Pick one" }; pub fn choices() -> Prompt { CHOICES.fill(&[]) }
+    pub const CONCEPTS: Key = Key { key: "tool.agui.interrupt.concepts", version: "tool.agui.interrupt.concepts@8b473933b0bb", text: "Which direction?" }; pub fn concepts() -> Prompt { CONCEPTS.fill(&[]) }
+    pub const SHOW: Key = Key { key: "tool.agui.interrupt.show", version: "tool.agui.interrupt.show@2baa9fccae34", text: "Fill this in" }; pub fn show() -> Prompt { SHOW.fill(&[]) }
+    pub mod concepts {
+        use crate::{Key, Prompt};
+        pub const PICKED: Key = Key { key: "tool.agui.interrupt.concepts.picked", version: "tool.agui.interrupt.concepts.picked@a2a6fcbc0b65", text: "the picked concept's title" }; pub fn picked() -> Prompt { PICKED.fill(&[]) }
+    }
+}

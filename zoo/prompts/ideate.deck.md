@@ -75,6 +75,9 @@ what's on it, drawn in order (later ones on top)
 ## design_slide.element.type
 what it is
 
+## design_slide.element.w
+width
+
 ## design_slide.element.h
 height (a line: 0 for flat)
 
@@ -86,6 +89,9 @@ text: head (the look's title face), body (its text face) or a typeface's name
 
 ## design_slide.element.size
 text: size in canvas px (a big title 120-200, a heading 64-96, text 36-48, a label 28)
+
+## design_slide.element.weight
+text: 300-900
 
 ## design_slide.element.upper
 text: in capitals

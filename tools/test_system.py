@@ -105,10 +105,14 @@ case("on main the base is the last commit's parent", code == 0 and "allowed by" 
 d = repo(BASE)
 shutil.copytree(TOOLS.parent / "zoo/prompts/sinks", d / "zoo/prompts/sinks")
 commit(d, "the sink rules")
-system = 'const m = [{ role: "system", content: "You read a script and answer" }]\n'
-code, out = check(d, {"a.ts": BASE["a.ts"].replace("let p = 1\n", system)}, "a system prompt\n\nCensus-Raise: prose +1: it's short")
+usage = 'pub const USAGE: &str = "usage: raea x FILE";\n'
+code, out = check(d, {"c.rs": usage}, "a verb's usage\n\nCensus-Raise: prose +1: it's short")
 case("prose: inline text a model reads fails, and no Census-Raise line allows it", code == 1 and "prose rose by 1" in out
      and "takes no Census-Raise line" in out, out)
+system = 'const m = [{ role: "system", content: "You read a script and answer" }]\n'
+sinks = {f"zoo/prompts/sinks/{y.name}": y.read_text() for y in (TOOLS.parent / "zoo/prompts/sinks").glob("*.yml")}
+code, out = check(repo({**BASE, "a.ts": BASE["a.ts"].replace("let p = 1\n", system), **sinks}), {"b.ts": "let s = 1\n"}, "else")
+case("prose: a strict rule's match fails even when the base had it", code == 1 and "a.ts:3: ts-system-content is strict" in out, out)
 
 commit(d := repo(BASE), "nothing yet")
 code, out = check(d, W)

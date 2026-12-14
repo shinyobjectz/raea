@@ -76,7 +76,8 @@ KINDS = {
 }
 # prose: text a model reads, written inline where the prompt registry (zoo/prompts/) should name it: ast-grep's matches
 # of the sink rules in zoo/prompts/sinks/*.yml (this tree's rules, on both sides). It refuses a Census-Raise line: the
-# text goes into the registry instead
+# text goes into the registry instead. A rule whose count reached 0 is strict (`severity: error` in its yml): any match
+# of it in the work tree fails, not only a rise
 SINKS, PROSE = ROOT / "zoo" / "prompts" / "sinks", {".rs": ".rs", ".py": ".py", ".ts": ".tsx", ".tsx": ".tsx", ".js": ".tsx", ".mjs": ".tsx"}
 SKIP = re.compile(r"^tools/system\.py$|(^|/)(vendor|node_modules|target|dist|build|generated|third_party)/|\.min\.js$")
 # the code raea writes by hand: what .gitattributes marks linguist-generated (rewritten by a tool) or linguist-vendored
@@ -111,8 +112,9 @@ def hand_written(rev=None):
     return out
 
 
-def prose(files):
-    """{path: sink rule matches} for the files given ({path: bytes}); nothing where this tree has no sink rules"""
+def prose(files, strict=None):
+    """{path: sink rule matches} for the files given ({path: bytes}); nothing where this tree has no sink rules. Each
+    match of a strict rule is added to STRICT, when a list is given, as `path:line: rule`"""
     rules = sorted(SINKS.glob("*.yml"))
     if not rules:
         return {}
@@ -127,15 +129,18 @@ def prose(files):
         hits = {}
         for rule in rules:
             r = subprocess.run(["ast-grep", "scan", "-r", str(rule), "--json=stream", d], capture_output=True, text=True)
-            if r.returncode:
+            if r.returncode and not r.stdout.strip():  # a strict rule's match exits 1 too, with the match printed
                 sys.exit(f"system: ast-grep failed on {rule.relative_to(ROOT)}: {r.stderr.strip()[-400:]}")
             for line in r.stdout.splitlines():
-                f = names[pathlib.Path(json.loads(line)["file"]).name]
+                m = json.loads(line)
+                f = names[pathlib.Path(m["file"]).name]
                 hits[f] = hits.get(f, 0) + 1
+                if m["severity"] == "error" and strict is not None:
+                    strict.append(f"{f}:{m['range']['start']['line'] + 1}: {m['ruleId']}")
     return hits
 
 
-def census(rev=None):
+def census(rev=None, strict=None):
     """each kind's count, KIND or KIND@FOLDER for a folder docs/system/census.scopes counts on its own (an imported
     app: its counts never pay for the rest's, nor the rest's for its); a file counts in the longest scope it is under"""
     rules = [(kind, sufs, re.compile(pat)) for kind, rs in KINDS.items() for sufs, pat in rs]
@@ -143,7 +148,7 @@ def census(rev=None):
     scopes = sorted((l for l in SCOPES.read_text().splitlines() if l and not l.startswith("#")), key=len, reverse=True)
     out.update({f"{k}@{s}": 0 for s in scopes for k in list(out)})
     files = hand_written(rev)
-    sinks = prose(files)
+    sinks = prose(files, strict)
     for f, raw in files.items():
         at = next((f"@{s}" for s in scopes if f.startswith(s + "/")), "")
         out["prose" + at] += sinks.get(f, 0)
@@ -185,7 +190,11 @@ def census_check(rev=None):
         print(f"system: no base to measure the census against ({rev or 'origin/main'} isn't here: git fetch origin)",
               file=sys.stderr)
         return 1
-    now, was, allowed, bad = census(), census(base), raises(base), 0
+    strict = []
+    now, was, allowed = census(strict=strict), census(base), raises(base)
+    for at in strict:
+        print(f"system: {at} is strict (its count reached 0): name a key of the prompt registry instead", file=sys.stderr)
+    bad = int(bool(strict))
     for kind, n in now.items():
         rise = n - was.get(kind, 0)
         if rise <= 0:

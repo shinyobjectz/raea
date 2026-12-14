@@ -1,0 +1,30 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "brief",
+    "motion",
+    "bevy"
+  ],
+  "properties": {
+    "brief": {
+      "type": "string",
+      "description": "the piece to make: its length, size, frame rate and what is in it"
+    },
+    "motion": {
+      "type": "string",
+      "description": "`raea guide motion`, the compositions' overview"
+    },
+    "bevy": {
+      "type": "string",
+      "description": "`raea guide bevy`, the 3D overview (the other guides are behind the bench's craft tool)"
+    }
+  },
+  "examples": [
+    {
+      "brief": "A 2-second 1280x720 shot at 30 fps of a red cube turning on a grey floor under one light.",
+      "motion": "# raea\nA composition is a React component that is rendered once per frame.",
+      "bevy": "# 3D and games with Bevy\nYou write 3D the way you write the rest of a composition."
+    }
+  ]
+}

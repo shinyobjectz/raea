@@ -73,7 +73,8 @@ filled in before the function is hashed. A key's version is `key@hash` (sha256 o
 `check.sh --prompts` (the `prompts` gate) fails a key code names that doesn't exist or isn't given its vars, a key
 nothing uses, a run of 9 words in two keys or in a code file (a generated one is exempt), stale generated files, and a
 private name. Text still inline where a model reads it is counted as the census kind `prose` (`tools/system.py`, with
-the ast-grep rules in `prompts/sinks/*.yml`): it can only fall, and no Census-Raise line allows a rise.
+the ast-grep rules in `prompts/sinks/*.yml`): it can only fall, and no Census-Raise line allows a rise. A rule whose
+count reached 0 is strict (`severity: error`): any match of it fails.
 
 ## Targets
 

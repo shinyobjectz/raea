@@ -378,4 +378,21 @@ pub mod cut_pair {
     impl Input for In<'_> { const FN: &'static Fn = &FN; fn json(&self) -> serde_json::Value { serde_json::json!({ "rubric": self.rubric, "brief": self.brief, "references": self.references, "a": self.a, "b": self.b }) } }
 }
 
-pub const ALL: &[&Fn] = &[&story_extract::FN, &note_classify::FN, &note_answer::FN, &note_route::FN, &research_brief::FN, &taste_propose::FN, &piece_revise::FN, &game_revise::FN, &story_draft::FN, &story_revise::FN, &story_rank::FN, &narrate_steps::FN, &footage_suggest::FN, &workflow_revise::FN, &intake_fill::FN, &intake_needs::FN, &agent_review::FN, &library_tag::FN, &media_watch::FN, &swipe_read::FN, &cut_judge::FN, &cut_pair::FN];
+/// bench.bevy.write (sdk/raea/bench/bevy/eval/run.py: one composition from a 3D or game brief, the other craft guides read through the bench's craft tool (its evals are the bench's briefs; the bench renders each answer and holds it to the row))
+pub mod bench_bevy_write {
+    use super::*;
+    pub const FN: Fn = Fn { id: "bench.bevy.write", version: "bench.bevy.write@39477b4209ec", key: "raea/glm-5.3-flash", model: "z-ai/glm-5.3-flash", output: Output::Json,
+        params: "{\"max_tokens\":65536,\"temperature\":0.7}",
+        system: "You write one complete composition file (edit.tsx) for raea's TypeScript SDK raea, which renders React-style video compositions; its 3D is drawn by raea's engine with Bevy. Read the craft files you need with the craft tool before writing. No other files exist except the media files a brief names. There is no brand for these pieces: choose the colours yourself as hex strings.\n\nWhen you are done, answer with JSON only: {\"source\": \"the whole file\"}. The file imports from \"raea\" and \"raea/3d\", has a component, and ends with registerRoot(() => <Composition ... />).\n\n{{motion}}\n\n{{bevy}}",
+        user: "{{brief}}",
+        reask: "That answer has problems:\n{{errors}}\nFix every one and answer with the whole corrected JSON object only.",
+        in_schema: "{\"additionalProperties\":false,\"properties\":{\"bevy\":{\"description\":\"`raea guide bevy`, the 3D overview (the other guides are behind the bench's craft tool)\",\"type\":\"string\"},\"brief\":{\"description\":\"the piece to make: its length, size, frame rate and what is in it\",\"type\":\"string\"},\"motion\":{\"description\":\"`raea guide motion`, the compositions' overview\",\"type\":\"string\"}},\"required\":[\"brief\",\"motion\",\"bevy\"],\"type\":\"object\"}",
+        out_schema: "{\"additionalProperties\":false,\"properties\":{\"source\":{\"description\":\"the whole edit.tsx file\",\"type\":\"string\"}},\"required\":[\"source\"],\"type\":\"object\"}",
+        example: "{\"bevy\":\"# 3D and games with Bevy\\nYou write 3D the way you write the rest of a composition.\",\"brief\":\"A 2-second 1280x720 shot at 30 fps of a red cube turning on a grey floor under one light.\",\"motion\":\"# raea\\nA composition is a React component that is rendered once per frame.\"}",
+    };
+    /// bench.bevy.write's input (in.schema.json)
+    pub struct In<'a> { pub brief: &'a str, pub motion: &'a str, pub bevy: &'a str, }
+    impl Input for In<'_> { const FN: &'static Fn = &FN; fn json(&self) -> serde_json::Value { serde_json::json!({ "brief": self.brief, "motion": self.motion, "bevy": self.bevy }) } }
+}
+
+pub const ALL: &[&Fn] = &[&story_extract::FN, &note_classify::FN, &note_answer::FN, &note_route::FN, &research_brief::FN, &taste_propose::FN, &piece_revise::FN, &game_revise::FN, &story_draft::FN, &story_revise::FN, &story_rank::FN, &narrate_steps::FN, &footage_suggest::FN, &workflow_revise::FN, &intake_fill::FN, &intake_needs::FN, &agent_review::FN, &library_tag::FN, &media_watch::FN, &swipe_read::FN, &cut_judge::FN, &cut_pair::FN, &bench_bevy_write::FN];

@@ -5,6 +5,10 @@ export const PROMPTS = {
   "app.session.task": {"version": "app.session.task@20ad116f11d9", "text": "A task from {{project}}'s feed. Start on it now; post what you make to the feed with feed_post, and say in a line what you did."},
   "app.session.poster_gone": {"version": "app.session.poster_gone@0c399ca807dd", "text": "{{by}} posted this item from a session outside raea that is no longer open, so this round is yours."},
   "app.session.source": {"version": "app.session.source@42ac32a25073", "text": "Its source is {{source}}."},
+  "bench.bevy.craft": {"version": "bench.bevy.craft@6effb148e245", "text": "Read a craft file by name."},
+  "bench.bevy.no_craft": {"version": "bench.bevy.no_craft@4f58a231aefe", "text": "no craft file {{name}}; one of {{names}}"},
+  "bench.realtime.call": {"version": "bench.realtime.call@989a7911d3c8", "text": "a stage host call: {name, args}"},
+  "bench.realtime.calls": {"version": "bench.realtime.calls@5e3a252ae0df", "text": "several stage host calls sent at once: {calls: [{name, args}]}"},
   "chat.goal.start": {"version": "chat.goal.start@dca21a5cd6ad", "text": "{{mark}} The person set a goal for this chat: {{goal}}\n\nWork toward it now; when it takes more than one step, plan the steps in the project's plan first. Each time you stop, raea {{held}}"},
   "chat.goal.held_by_reply": {"version": "chat.goal.held_by_reply@978c7d9a94f9", "text": "asks you to check the goal, and keeps you going until you reply with a line that starts \"GOAL MET:\" and how you checked."},
   "chat.goal.held_by_check": {"version": "chat.goal.held_by_check@e5c23ac76d38", "text": "runs `raea check` in this folder and keeps you going until it passes: saying it's done doesn't end it. So before you start, write the goal as rules in the project's brief.ts for raea check to hold you to: `goal: rules({ aim: \"their words\", rules: [...] })` from \"raea/brief\", each rule a command that must pass (`run`) or a file you deliver (`file`). If brief.ts already has a goal this is about, add this one beside it (`goal` takes a list) or add what it lacks to that one."},
@@ -339,7 +343,7 @@ export const PROMPTS = {
 };
 
 /** a hash over every key's version: the registry's words, in one name a run can record */
-export const BUNDLE = "d7d25106080f";
+export const BUNDLE = "98c00a0b6bf4";
 
 /** KEY's text with each {{var}} filled from VARS */
 export function say(key, ...vars) {

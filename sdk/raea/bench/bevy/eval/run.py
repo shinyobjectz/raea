@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Does the Bevy skills library teach? GLM 5.3 Flash (OpenRouter) writes one composition per 3D or game brief, with a
-`craft` tool to read the guides: the motion guides and the bevy router (both in the system prompt) and the bevy topics
-behind the tool, each read through `raea guide NAME`, the one rule that finds a guide wherever the skill keeps it (the
-guides moved once and this read paths that were gone; docs/system/broken.tsv B044).
+"""Does the Bevy skills library teach? Zoo fn bench.bevy.write (GLM 5.3 Flash) writes one composition per row of its evals
+(a 3D or game brief, and what its source must use), with a `craft` tool to read the guides: motion and bevy are in the
+system prompt (the row's inputs), the bevy topics behind the tool, each read through `raea guide NAME`, the one rule
+that finds a guide wherever the skill keeps it (the guides moved once and this read paths that were gone; B044).
 Each first answer is rendered at its first, middle and last frame with raea. A first-try success renders all
-three frames, its middle frame isn't blank, and its source uses what the brief asks for (a regex per brief).
+three frames, its middle frame isn't blank, and its source holds to the row's expect.
 Tokens and cost come from OpenRouter's usage. Writes OUT/results.json and prints the table.
 The library's "before" arm (the motion files before it, at a commit of the private history before public raea) can't
 be read from this repository, so only the library as it is now is measured.
@@ -14,45 +14,25 @@ import concurrent.futures as cf, json, os, pathlib, re, subprocess, sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[5]
 sys.path[:0] = [str(ROOT / "zoo/python"), str(ROOT / "zoo/providers/openrouter")]
-import openrouter_chat, zoo_ids  # noqa: E402
+import openrouter_chat, zoo_fns, zoo_prompts  # noqa: E402
 
-MODEL = zoo_ids.IDS["raea/glm-5.3-flash"]["openrouter"]
+FN = zoo_fns.FNS["bench.bevy.write"]
+MODEL = FN["model"]
 PRICE_IN, PRICE_OUT = 0.048e-6, 0.20e-6  # $ per token (OpenRouter, 2026-10-18)
 BIN = ROOT / "target/release/raea"
 ARGS = sys.argv[1:]
 SAMPLES = int(ARGS[ARGS.index("--samples") + 1]) if "--samples" in ARGS else 3
 OUT = pathlib.Path(ARGS[ARGS.index("--out") + 1]) if "--out" in ARGS else pathlib.Path(os.environ.get("TMPDIR", "/tmp")) / "raea-bevy-eval"
 
-BRIEFS = [
-    ("product", "A 4-second product shot, 1080x1080 at 30 fps: a perfume bottle (model it from simple shapes) on a "
-     "turntable that turns slowly, lit by a soft spotlight from above that casts a shadow on the floor, while the "
-     "camera pushes in. The words \"Night Bloom\" sit over the top of the frame.",
-     [r"SpotLight", r"castShadow", r"PerspectiveCamera"]),
-    ("neon", "A 3-second 1280x720 loop at 30 fps: the word OPEN as glowing neon letters in 3D, the glow blooming, "
-     "drifting fog behind it, the letters flickering on two fixed frames.",
-     [r"<Bloom", r"emissive", r"Text3D|text3d", r"<Fog"]),
-    ("model", "A 2-second 1280x720 shot at 30 fps of the 3D model media/model.glb (it has an animation clip named "
-     "\"Spin\") playing its clip on a floor, with the picture media/poster.png standing beside it as a sign in the scene.",
-     [r"<Model[^>]*model\.glb", r"animation=", r"<ImagePlane|poster\.png"]),
-    ("game", "A 5-second 1280x720 scripted play-through at 30 fps of a 3D game: the player steers a ball left and right "
-     "along a lane to dodge blocks coming towards the camera; the blocks spawn in a seeded pattern; the score (blocks "
-     "passed) is shown at the top. The steering comes from a scripted input timeline in the file.",
-     [r"useGameState", r"<Mesh", r"Canvas3D"]),
-    ("finishes", "A 2-second 1280x720 shot at 30 fps of three spheres in a row: one of clear glass you can see through, "
-     "one in glossy lacquered car paint with a clear coat, and one whose colour shifts from teal to orange over the shot.",
-     [r"transparent|opacity", r"clearcoat", r"color=\{"]),
-    ("city", "A 4-second 1080x1080 shot at 30 fps: a small city of box buildings on a grid that rise out of the ground "
-     "one after another, the camera orbiting the city once, a sun casting shadows; a beacon sphere appears on the "
-     "tallest building after 2 seconds.",
-     [r"Sequence|>\s*\d+\s*&&|frame\s*>=?\s*\d+", r"Math\.(sin|cos)", r"DirectionalLight"]),
-]
 
-ROLE = ("You write one complete composition file (edit.tsx) for raea's TypeScript SDK raea, which renders "
-        "React-style video compositions; its 3D is drawn by raea's engine with Bevy. Read the craft files you need "
-        "with the craft tool before writing. When you are done, answer with the whole file in one ```tsx block: "
-        "imports from \"raea\" and \"raea/3d\", a component, and registerRoot(() => <Composition ... />). "
-        "No other files exist except the media files a brief names. There is no brand for these pieces: choose the "
-        "colours yourself as hex strings.")
+def rows():
+    """the function's eval rows, each input's {"$file": path} read from the repo (apps/app/host/evals/fns.ts rows)"""
+    read = lambda v: (ROOT / v["$file"]).read_text() if isinstance(v, dict) and "$file" in v else v
+    rs = [json.loads(l) for l in (ROOT / "zoo/fns/bench.bevy.write/evals.jsonl").read_text().splitlines() if l.strip()]
+    return [{**r, "input": {k: read(v) for k, v in r["input"].items()}} for r in rs]
+
+
+BRIEFS = rows()
 
 
 # the guides the craft tool offers, by the names `raea guide` takes (its list: raea guide)
@@ -61,27 +41,42 @@ GUIDES = ["motion", "compositions", "timing", "animating", "assets", "3d", "game
 
 
 def craft_files():
-    """name -> text for the craft tool, each from `raea guide NAME` in this checkout, and the system prompt's router
-    text (motion, then bevy). A guide raea can't find stops the run before any model is asked."""
+    """name -> text for the craft tool, each from `raea guide NAME` in this checkout. A guide raea can't find stops the
+    run before any model is asked."""
     files = {}
     for n in GUIDES:
         p = subprocess.run(["env", f"RAEA_HOME={ROOT}", str(BIN), "guide", n], capture_output=True, text=True)
         if p.returncode != 0 or not p.stdout.strip():
             raise SystemExit(f"run.py: raea guide {n} refused: {(p.stdout + p.stderr).strip()[:300]}")
         files[n] = p.stdout
-    return files, files["motion"] + "\n\n" + files["bevy"]
+    return files
+
+
+def fill(template, row):
+    return re.sub(r"\{\{([A-Za-z0-9_]+)\}\}", lambda m: row["input"][m[1]], template)
 
 
 def chat(messages, tools):
-    body = {"model": MODEL, "messages": messages, "tools": tools, "max_tokens": 65536, "temperature": 0.7}
+    """the function's request (zoo/gen_fns.py request: its model, fields and JSON answer), with the craft tool"""
+    body = {"model": MODEL, "messages": messages, "tools": tools, **FN["params"], "usage": {"include": True},
+            "response_format": {"type": "json_object"}}
     return openrouter_chat.chat(body, timeout=600, tries=4, backoff=5)
 
 
+def source_of(answer):
+    """the answer's source, read leniently as the zoo's runtimes read a JSON answer (a fence or words around it)"""
+    try:
+        got = json.loads(answer[answer.index("{"):answer.rindex("}") + 1])
+    except ValueError:
+        return None
+    return got.get("source") if isinstance(got, dict) and isinstance(got.get("source"), str) else None
+
+
 def write(cond, brief, k):
-    files, router = craft_files()
-    tools = [{"type": "function", "function": {"name": "craft", "description": "Read a craft file by name.",
+    files = craft_files()
+    tools = [{"type": "function", "function": {"name": "craft", "description": zoo_prompts.say("bench.bevy.craft"),
               "parameters": {"type": "object", "properties": {"name": {"type": "string", "enum": sorted(files)}}, "required": ["name"]}}}]
-    msgs = [{"role": "system", "content": ROLE + "\n\n" + router}, {"role": "user", "content": brief[1]}]
+    msgs = [{"role": "system", "content": fill(FN["system"], brief)}, {"role": "user", "content": fill(FN["user"], brief)}]
     usage = {"in": 0, "out": 0, "reads": []}
     for _ in range(16):
         r = chat(msgs, tools)
@@ -99,7 +94,7 @@ def write(cond, brief, k):
             except json.JSONDecodeError:
                 name = ""
             usage["reads"].append(name)
-            msgs.append({"role": "tool", "tool_call_id": c["id"], "content": files.get(name, f"no craft file {name!r}; one of {', '.join(sorted(files))}")})
+            msgs.append({"role": "tool", "tool_call_id": c["id"], "content": files.get(name) or zoo_prompts.say("bench.bevy.no_craft", name=repr(name), names=", ".join(sorted(files)))})
     return "", usage
 
 
@@ -119,19 +114,19 @@ def luma_range(png):
 
 
 def score_answer(cond, brief, k, answer):
-    d = OUT / f"{cond}-{brief[0]}-{k}"
+    d = OUT / f"{cond}-{brief['id']}-{k}"
     (d / "media").mkdir(parents=True, exist_ok=True)
     (d / "media/model.glb").write_bytes((ROOT / "sdk/raea/bench/bevy/model/media/spinner.glb").read_bytes())
     (d / "media/poster.png").write_bytes((ROOT / "sdk/raea/bench/bevy/planes/media/poster.png").read_bytes())
     (d / "answer.md").write_text(answer)
-    blocks = re.findall(r"```(?:tsx|ts|jsx|typescript)?\n(.*?)```", answer, re.S)
-    src = next((b for b in blocks if "registerRoot" in b), None)
-    res = {"cond": cond, "brief": brief[0], "sample": k, "code": src is not None}
-    if src is None:
-        res.update(ok=False, why="no file with registerRoot")
+    src = source_of(answer)
+    res = {"cond": cond, "brief": brief["id"], "sample": k, "code": src is not None and "registerRoot" in src}
+    if not res["code"]:
+        res.update(ok=False, why="no JSON source with registerRoot")
         return res
     (d / "edit.tsx").write_text(src)
-    res["features"] = [bool(re.search(p, src)) for p in brief[2]]
+    want = brief["expect"]["source"]["$re"]
+    res["features"] = bool(re.search(want, src))
     total = frames_of(src)
     for f in [0, total // 2, max(0, total - 1)]:
         p = subprocess.run(["nice", "-n", "15", str(BIN), "render", str(d / "edit.tsx"), "--frame", str(f), "-o", str(d / f"f{f}.png")], capture_output=True, text=True, timeout=300)
@@ -142,9 +137,9 @@ def score_answer(cond, brief, k, answer):
             return res
     res["renders"] = True
     res["blank"] = luma_range(d / f"f{total // 2}.png") < 8
-    res["ok"] = res["renders"] and not res["blank"] and all(res["features"])
+    res["ok"] = res["renders"] and not res["blank"] and res["features"]
     if not res["ok"]:
-        res["why"] = "blank middle frame" if res["blank"] else f"missing: {[p for p, h in zip(brief[2], res['features']) if not h]}"
+        res["why"] = "blank middle frame" if res["blank"] else f"the source misses /{want}/"
     return res
 
 
@@ -159,26 +154,26 @@ def main():
         for fu in cf.as_completed(futs):
             c, b, k = futs[fu]
             try:
-                answers[(c, b[0], k)] = fu.result()
+                answers[(c, b["id"], k)] = fu.result()
             except Exception as e:
-                answers[(c, b[0], k)] = ("", {"in": 0, "out": 0, "reads": [], "error": str(e)})
-            print(f"wrote {c} {b[0]} {k}", file=sys.stderr)
+                answers[(c, b["id"], k)] = ("", {"in": 0, "out": 0, "reads": [], "error": str(e)})
+            print(f"wrote {c} {b['id']} {k}", file=sys.stderr)
     results = []
     for c, b, k in jobs:  # renders one at a time (the GPU)
-        answer, usage = answers[(c, b[0], k)]
+        answer, usage = answers[(c, b["id"], k)]
         r = score_answer(c, b, k, answer)
         r.update(tokens_in=usage["in"], tokens_out=usage["out"], reads=usage["reads"], error=usage.get("error"))
         results.append(r)
-        print(f"{c:6} {b[0]:9} {k}  {'OK ' if r['ok'] else 'no '} {r.get('why', '')}", file=sys.stderr)
+        print(f"{c:6} {b['id']:9} {k}  {'OK ' if r['ok'] else 'no '} {r.get('why', '')}", file=sys.stderr)
     tin = sum(r["tokens_in"] for r in results)
     tout = sum(r["tokens_out"] for r in results)
     summary = {}
     for c in conds:
         rs = [r for r in results if r["cond"] == c]
         summary[c] = {"runs": len(rs), "first_try_ok": sum(r["ok"] for r in rs), "renders": sum(bool(r.get("renders")) for r in rs),
-                      "by_brief": {b[0]: sum(r["ok"] for r in rs if r["brief"] == b[0]) for b in BRIEFS},
+                      "by_brief": {b["id"]: sum(r["ok"] for r in rs if r["brief"] == b["id"]) for b in BRIEFS},
                       "avg_reads": round(sum(len(r["reads"]) for r in rs) / max(1, len(rs)), 1)}
-    out = {"model": MODEL, "samples": SAMPLES, "summary": summary, "tokens_in": tin, "tokens_out": tout,
+    out = {"fn": FN["version"], "model": MODEL, "samples": SAMPLES, "summary": summary, "tokens_in": tin, "tokens_out": tout,
            "cost_usd": round(tin * PRICE_IN + tout * PRICE_OUT, 4), "results": results}
     (OUT / "results.json").write_text(json.dumps(out, indent=1))
     print(json.dumps({k: v for k, v in out.items() if k != "results"}, indent=1))

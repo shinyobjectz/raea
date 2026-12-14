@@ -1,7 +1,8 @@
-# Model-facing text written inline in Python: a system message's text in a chat request
+# Model-facing text written inline in Python: a system message's text in a chat request. Strict (severity error), its
+# count having reached 0: any match fails (rust.yml says how the rules count)
 id: py-system-content
 language: python
-severity: info
+severity: error
 message: a system message's text, written inline
 rule:
   kind: pair

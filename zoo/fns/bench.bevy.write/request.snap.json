@@ -1,0 +1,21 @@
+{
+ "max_tokens": 65536,
+ "messages": [
+  {
+   "content": "You write one complete composition file (edit.tsx) for raea's TypeScript SDK raea, which renders React-style video compositions; its 3D is drawn by raea's engine with Bevy. Read the craft files you need with the craft tool before writing. No other files exist except the media files a brief names. There is no brand for these pieces: choose the colours yourself as hex strings.\n\nWhen you are done, answer with JSON only: {\"source\": \"the whole file\"}. The file imports from \"raea\" and \"raea/3d\", has a component, and ends with registerRoot(() => <Composition ... />).\n\n# raea\nA composition is a React component that is rendered once per frame.\n\n# 3D and games with Bevy\nYou write 3D the way you write the rest of a composition.",
+   "role": "system"
+  },
+  {
+   "content": "A 2-second 1280x720 shot at 30 fps of a red cube turning on a grey floor under one light.",
+   "role": "user"
+  }
+ ],
+ "model": "z-ai/glm-5.3-flash",
+ "response_format": {
+  "type": "json_object"
+ },
+ "temperature": 0.7,
+ "usage": {
+  "include": true
+ }
+}

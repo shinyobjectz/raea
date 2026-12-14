@@ -7,10 +7,11 @@
 import "@raea/ui/dom-globals";
 import { mount } from "@raea/ui/react";
 import { call, emit, on } from "@raea/ui/wire";
+import { say } from "../../../../zoo/prompts.ts";
 
 emit("actions", [
-  { name: "rt.call", about: "a stage host call: {name, args}", args: {} },
-  { name: "rt.calls", about: "several stage host calls sent at once: {calls: [{name, args}]}", args: {} },
+  { name: "rt.call", about: say("bench.realtime.call"), args: {} },
+  { name: "rt.calls", about: say("bench.realtime.calls"), args: {} },
 ]);
 type One = { name: string; args?: unknown };
 on<{ id: number; name: string; args?: One & { calls?: One[] } }>("action", ({ id, name, args }) => {

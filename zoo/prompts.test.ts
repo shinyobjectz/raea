@@ -35,7 +35,7 @@ test("each sink rule counts inline text a model reads, and not the same words el
   const hits = new Map<string, string[]>();
   for (const lang of ["rust", "ts", "py"]) {
     const r = spawnSync("ast-grep", ["scan", "-r", join(import.meta.dir, "prompts/sinks", `${lang}.yml`), "--json=stream", dir], { encoding: "utf8" });
-    expect(r.status).toBe(0);
+    expect(r.status === 0 || r.stdout.trim() !== "", r.stderr).toBe(true); // a strict rule's match exits 1, printed
     for (const line of r.stdout.split("\n").filter(Boolean)) {
       const m = JSON.parse(line) as { ruleId: string; file: string };
       hits.set(m.ruleId, [...(hits.get(m.ruleId) ?? []), m.file.split("/").at(-1)!]);

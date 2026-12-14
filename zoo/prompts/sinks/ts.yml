@@ -1,8 +1,9 @@
 # Model-facing text written inline in TypeScript and JavaScript (the prose census parses .ts, .tsx, .js and .mjs as
 # tsx): a tool's or a schema field's description, an MCP server's instructions, a system message
+# All three are strict (severity error), their counts having reached 0: any match fails (rust.yml says how they count)
 id: ts-schema-description
 language: tsx
-severity: info
+severity: error
 message: a tool's or a schema field's description, written inline
 rule:
   kind: pair
@@ -17,7 +18,7 @@ rule:
 ---
 id: ts-mcp-instructions
 language: tsx
-severity: info
+severity: error
 message: an MCP server's instructions, written inline
 rule:
   kind: pair
@@ -32,7 +33,7 @@ rule:
 ---
 id: ts-system-content
 language: tsx
-severity: info
+severity: error
 message: a system message's text, written inline
 rule:
   kind: pair

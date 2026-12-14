@@ -7,8 +7,8 @@ import { say } from "../../../../zoo/prompts.ts"
 import { request, type Fn } from "../../../../zoo/providers/fns.ts"
 
 const tools: Tool[] = [
-  { type: "function", function: { name: "write_section", description: "Write a section\n of the brief", parameters: { type: "object", properties: { heading: { type: "string" } } } } },
-  { type: "function", function: { name: "workspace", description: "Look in the workspace", parameters: { type: "object" } } },
+  { type: "function", function: { name: "write_section", description: "Write\nsections", parameters: { type: "object", properties: { heading: { type: "string" } } } } },
+  { type: "function", function: { name: "workspace", description: "Look around", parameters: { type: "object" } } },
 ]
 const system = "You are Ideate.\nThe brief so far:\n(empty)"
 const user = (content: string): Msg => ({ role: "user", content })
@@ -20,7 +20,7 @@ describe("what the agent is sent", () => {
     expect(p.fresh).toBe(true)
     expect(p.text).toContain('<call name="NAME">')
     expect(p.text).toContain("- write_section {")
-    expect(p.text).toContain("Write a section of the brief")
+    expect(p.text).toContain("Write sections")
     expect(p.text.indexOf("You are Ideate.")).toBeGreaterThan(p.text.indexOf("- workspace"))
     expect(p.text.endsWith("The person says: a launch film for the Ridge 2")).toBe(true)
     expect(p.next).toEqual({ users: ["a launch film for the Ridge 2"], tail: 1, system, tools: "write_section,workspace" })

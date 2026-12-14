@@ -1,8 +1,9 @@
 # Model-facing text written inline in Rust (zoo/README.md, "Prompts"): the prose census (tools/system.py) counts these
-# matches at the change's base and at the change, and a rise fails. Move the text into zoo/prompts/ instead.
+# matches at the change's base and at the change, and a rise fails. Move the text into zoo/prompts/ instead. A rule at
+# severity error is strict, its count having reached 0: any match of it fails.
 id: rust-json-description
 language: rust
-severity: info
+severity: error
 message: a description or instructions a model reads, written inline in json!
 rule:
   kind: string_literal
@@ -19,7 +20,7 @@ rule:
 ---
 id: rust-mcp-instructions
 language: rust
-severity: info
+severity: error
 message: an MCP server's instructions written inline
 rule:
   kind: string_literal

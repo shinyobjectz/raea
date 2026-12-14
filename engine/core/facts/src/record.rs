@@ -43,6 +43,10 @@ pub struct Entry {
     pub findings: Vec<Finding>,
     #[serde(default)]
     pub despite: Vec<Despite>,
+    /// the workflow step it came from, a layer of docs/system/map.md ("cut", "check"), as whoever ran it names it in
+    /// RAEA_STEP (raea cloud's harness does); None when nothing named one
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub step: Option<String>,
 }
 
 /// The nearest folder at or above `from` that holds `marker` (.raea/workspace, .raea/project). Plain on Windows
@@ -110,7 +114,8 @@ pub fn kind(by: &str, out: Option<&Path>) -> String {
 /// and the file's name: the entry, or None where no record is kept (home()), and for a run inside another (RAEA_RECORD=off: a review's
 /// tiles, a check's own render), which leaves the entry to that one.
 pub fn keep(by: &str, file: &Path, out: Option<&Path>, findings: &[Finding], despite: Vec<Despite>, stamp: &str) -> Option<Entry> {
-    if std::env::var("RAEA_RECORD").is_ok_and(|v| v == "off") {
+    let var = |k: &str| std::env::var(k).unwrap_or_default();
+    if var("RAEA_RECORD") == "off" {
         return None;
     }
     // made absolute first: a bare name's parent is "", which names no folder
@@ -121,7 +126,7 @@ pub fn keep(by: &str, file: &Path, out: Option<&Path>, findings: &[Finding], des
     let of = rel(&project, file);
     let base = format!("{stamp}-{}", file.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default());
     let id = (1..100).map(|n| if n == 1 { base.clone() } else { format!("{base}-{n}") }).find(|id| !dir.join(format!("{id}.json")).exists())?;
-    let entry = Entry { id: id.clone(), at, by: by.into(), commit: commit(&project, &of), of, out: out.map(|o| rel(&project, o)), kind: kind(by, out), findings: findings.to_vec(), despite };
+    let entry = Entry { id: id.clone(), at, by: by.into(), commit: commit(&project, &of), of, out: out.map(|o| rel(&project, o)), kind: kind(by, out), findings: findings.to_vec(), despite, step: Some(var("RAEA_STEP").trim().chars().take(60).collect::<String>()).filter(|v| !v.is_empty()) };
     std::fs::write(dir.join(format!("{id}.json")), serde_json::to_vec_pretty(&entry).ok()?).ok()?;
     // the oldest past KEEP go (the names sort by time)
     let mut names: Vec<PathBuf> = std::fs::read_dir(&dir).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "json")).collect();
@@ -232,7 +237,7 @@ mod tests {
     }
 
     fn entry(id: &str, fs: Vec<Finding>) -> Entry {
-        Entry { id: id.into(), at: 0, by: "raea check".into(), of: "edit.tsx".into(), out: None, kind: "check".into(), commit: None, findings: fs, despite: vec![] }
+        Entry { id: id.into(), at: 0, by: "raea check".into(), of: "edit.tsx".into(), out: None, kind: "check".into(), commit: None, findings: fs, despite: vec![], step: None }
     }
 
     #[test]
@@ -254,5 +259,9 @@ mod tests {
         let es = [entry("a", vec![crate_]), entry("b", vec![boxed])];
         let c = compare(&es.iter().collect::<Vec<_>>(), None).unwrap();
         assert_eq!((c.changes.fixed.len(), c.changes.new.len(), c.changes.renamed[0].0.r#where.about[0].name.as_str()), (0, 0, "crate"));
+        // the step it came from is kept when one was named, and left out of the file when none was
+        let named = Entry { step: Some("cut".into()), ..entry("d", vec![]) };
+        let back: Entry = serde_json::from_slice(&serde_json::to_vec(&named).unwrap()).unwrap();
+        assert_eq!((back.step.as_deref(), serde_json::to_value(entry("e", vec![])).unwrap().get("step")), (Some("cut"), None));
     }
 }

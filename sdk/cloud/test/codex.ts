@@ -53,8 +53,11 @@ const auth = (account: string, refreshed: string, access: string) => JSON.string
   assert.throws(() => unpackCredential("agy1:e30=", env.CODEX_HOME), /isn't a ChatGPT sign-in/)
 
   // an API key's socket: the key goes to the agent, its folder is ready for the sign-in codex-acp writes
-  const k = socketEnv({ "x-raea-agent-env": JSON.stringify({ OPENAI_API_KEY: "sk-proj-" + "a".repeat(40) }), "x-raea-agent-home": "c2" }, box)!
+  const k = socketEnv({ "x-raea-agent-env": JSON.stringify({ OPENAI_API_KEY: "sk-proj-" + "a".repeat(40), RAEA_STEP: "cut" }), "x-raea-agent-home": "c2" }, box)!
   assert.equal(k.OPENAI_API_KEY, "sk-proj-" + "a".repeat(40))
+  // the step its run is in goes with it (record.rs step), a step's name and nothing else, never in place of a key
+  assert.deepEqual([k.RAEA_STEP, socketEnv({ "x-raea-agent-env": JSON.stringify({ OPENAI_API_KEY: "sk-x", RAEA_STEP: "cut; rm -rf /" }), "x-raea-agent-home": "c2" }, box)!.RAEA_STEP], ["cut", undefined])
+  assert.throws(() => socketEnv({ "x-raea-agent-env": JSON.stringify({ RAEA_STEP: "cut" }), "x-raea-agent-home": "c2" }, box), /names none of/)
   assert.ok(!existsSync(path.join(k.CODEX_HOME, "auth.json")))
   rmSync(dir, { recursive: true, force: true })
   console.log("ok codex sign-in per run")

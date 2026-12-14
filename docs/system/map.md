@@ -52,6 +52,10 @@ A source file is read for its facts once, at the index. Every later layer reads 
 | check | arithmetic over manifest x facts; measures on the render only what exists only there | raea `sdk/check` (`raea check`; `raea/check` its author API), findings as JSON | manifest, facts, the render | ask a model's opinion; be parsed as English |
 | deliver | review links, approvals, exports | raea-platform; raea `integrations/layers/crates/export` | the render, the check | sign an export (Content Credentials are out until Adobe approves raea's signing) |
 
+Each render's and check's entry in a project's record (`.raea/record`, `engine/core/facts` record.rs) names the layer
+it came from as its `step` when whoever ran it says (RAEA_STEP): raea cloud's harness says `cut` for the agent's own
+renders and checks and `check` for the check at a stop, so a finding is blamed on its step (tools/evals `loop.ts`).
+
 What only a render has, and so stays a render measure: loudness and true peak of the mix, freezes, flashing,
 blotching, black frames, the keys pass.
 

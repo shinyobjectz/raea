@@ -68,9 +68,11 @@ export function socketEnv(headers: Record<string, string | string[] | undefined>
     const v = given[k]
     if (typeof v === "string" && v) env[k] = v
   }
+  // the workflow step its run is in (raea cloud's harness names it), kept on each record entry it writes (record.rs step)
+  if (typeof given.RAEA_STEP === "string" && /^[a-z][a-z -]{0,59}$/.test(given.RAEA_STEP)) env.RAEA_STEP = given.RAEA_STEP
   const google = typeof given[GOOGLE_CREDENTIAL] === "string" ? (given[GOOGLE_CREDENTIAL] as string) : ""
   const codex = typeof given[CODEX_CREDENTIAL] === "string" ? (given[CODEX_CREDENTIAL] as string) : ""
-  if (!Object.keys(env).length && !google && !codex) throw new Error(`x-raea-agent-env names none of ${[...AGENT_KEYS, GOOGLE_CREDENTIAL, CODEX_CREDENTIAL].join(", ")}`)
+  if (!Object.keys(env).some((k) => k !== "RAEA_STEP") && !google && !codex) throw new Error(`x-raea-agent-env names none of ${[...AGENT_KEYS, GOOGLE_CREDENTIAL, CODEX_CREDENTIAL].join(", ")}`)
   const name = String(headers["x-raea-agent-home"] ?? "")
   if (!/^[a-z0-9][a-z0-9_-]{0,62}$/.test(name)) throw new Error("x-raea-agent-home must be a short lowercase name")
   for (const [k, dir] of Object.entries(AGENT_HOMES)) {

@@ -4,25 +4,7 @@
 // frame. At frame 0 it is bright red: its emissive unexposed.
 // frame: 0
 // probe: 32 32 r>150
-import { AbsoluteFill, Composition, registerRoot } from "raea";
-import { Canvas3D } from "raea/3d";
-import { StandardMaterial } from "raea/pbr";
-import { Cuboid, Mesh3d } from "raea/mesh";
-import { Transform } from "raea/transform";
-import { Camera3d } from "raea/camera";
-import { track } from "raea";
+import { Composition, registerRoot } from "raea";
+import { Shot } from "./scenes/material-field";
 
-function Shot() {
-  return (
-    <AbsoluteFill style={{ background: "#000" }}>
-      <Canvas3D layered>
-        <Camera3d transform={Transform.fromXyz(0, 0, 5).lookingAt([0, 0, 0])} />
-        <Mesh3d transform={Transform.fromXyz(0, 0, 0)}>
-          <Cuboid half_size={[0.8, 0.8, 0.8]} />
-          <StandardMaterial base_color="#000000" emissive="#ff0000" animate={{ emissive_exposure_weight: track({ 0: 0, 20: 1 }) }} />
-        </Mesh3d>
-      </Canvas3D>
-    </AbsoluteFill>
-  );
-}
 registerRoot(() => <Composition id="main" component={Shot} durationInFrames={30} fps={30} width={64} height={64} />);

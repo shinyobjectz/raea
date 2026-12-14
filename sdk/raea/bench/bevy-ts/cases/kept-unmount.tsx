@@ -5,26 +5,7 @@
 // the wrapper's Children, which no change filter sees).
 // play: live-world.json 0.85
 // probe: 32 32 r<30 g<30
-import { AbsoluteFill, Composition, registerRoot, useCurrentFrame } from "raea";
-import { Canvas3D } from "raea/3d";
-import { StandardMaterial } from "raea/pbr";
-import { Cuboid, Mesh3d } from "raea/mesh";
-import { Transform } from "raea/transform";
-import { Camera3d } from "raea/camera";
+import { Composition, registerRoot } from "raea";
+import { Shot } from "./scenes/kept";
 
-function Blink() {
-  const f = useCurrentFrame();
-  return <div>{f >= 10 && f < 20 ? <Mesh3d transform={Transform.fromXyz(0, 0, 0)}><Cuboid half_size={[0.6, 0.6, 0.6]} /><StandardMaterial base_color="#ff0000" unlit /></Mesh3d> : null}</div>;
-}
-
-function Shot() {
-  return (
-    <AbsoluteFill style={{ background: "#000" }}>
-      <Canvas3D layered>
-        <Camera3d transform={Transform.fromXyz(0, 0, 5).lookingAt([0, 0, 0])} />
-        <Blink />
-      </Canvas3D>
-    </AbsoluteFill>
-  );
-}
 registerRoot(() => <Composition id="main" component={Shot} durationInFrames={30} fps={30} width={64} height={64} />);

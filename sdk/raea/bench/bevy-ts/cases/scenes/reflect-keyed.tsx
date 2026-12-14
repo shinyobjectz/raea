@@ -1,0 +1,29 @@
+// The scene of the cases reflect-keyed-live.tsx, reflect-keyed-still.tsx, each its own directive and probe: a bare
+// <Entity> whose MeshMaterial3d<StandardMaterial>, given as a <BevyComponent>, turns from red to green at frame 10.
+import { AbsoluteFill, useCurrentFrame } from "raea";
+import { BevyComponent, Canvas3D, Entity } from "raea/3d";
+import { Camera3d } from "raea/camera";
+import { Transform } from "raea/transform";
+
+const rgb = (r: number, g: number) => ({ Srgba: { red: r, green: g, blue: 0, alpha: 1 } });
+
+function Cube() {
+  const f = useCurrentFrame();
+  return (
+    <Entity name="cube">
+      <BevyComponent type="bevy_mesh::components::Mesh3d" value="shape:box(1.2, 1.2, 1.2)" />
+      <BevyComponent type="bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::pbr_material::StandardMaterial>" value={{ base_color: f < 10 ? rgb(1, 0) : rgb(0, 1), unlit: true }} />
+    </Entity>
+  );
+}
+
+export function Shot() {
+  return (
+    <AbsoluteFill style={{ background: "#000" }}>
+      <Canvas3D layered>
+        <Camera3d transform={Transform.fromXyz(0, 0, 5).lookingAt([0, 0, 0])} />
+        <Cube />
+      </Canvas3D>
+    </AbsoluteFill>
+  );
+}

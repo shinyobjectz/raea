@@ -6,8 +6,12 @@
 // The rubric's dead_air isn't a judge's: raea check's air-gap measure answers it (deadAir: the airgaps check's own
 // arithmetic, sdk/check packs/hook.ts, on the cut's words and levels, kept in the pack), so no model is asked it.
 //
-// One interface, every judge behind it: a judge is an id of the zoo key raea/evals (zoo/ids.tsv), asked through its
-// own CLI on its subscription (codex, antigravity, claude) or OpenRouter. The questions are the zoo functions cut.judge
+// One interface, every judge behind it: a judge is an id of the zoo key raea/evals (zoo/ids.tsv), asked on its
+// subscription (codex, antigravity, claude) or OpenRouter. A subscription judge is asked through raea cloud: the
+// sign-in a workspace connected once (Settings › Models), as that workspace's agent (Codex, Antigravity, Claude Code) on
+// whichever of its boxes is up, the path a run's agent takes (POST /v1/settings/models/ask), so no sign-in lives on a
+// box or this machine for it, and no eval depends on one box. While it answers, its box counts as busy as it does for a
+// run (an agent's socket open), and no longer. The questions are the zoo functions cut.judge
 // (one cut, item by item of the rubric) and cut.pair (two cuts of one brief, asked in both orders: a flip is "same").
 // The rubric's one copy is cut.judge's answer fields (their descriptions). Each answer row says its version.
 //
@@ -20,17 +24,16 @@
 //     (each pack's answers kept on the project's run in raea cloud, shown beside the notes on it, read-only there: the
 //      pack's video named as the run's piece; --key @FILE reads a staff or workspace key from a file, or from
 //      <(security find-generic-password -s raea-cloud-prod-staff-key -w))
-//   (every judging verb also takes --agy CMD: the command that runs Antigravity, default `antigravity`; its Google
-//    sign-in lives on the boxes, so a wrapper runs it there in a scratch home, never in a live thread)
+//   (a subscription judge also takes --key @FILE, a workspace's key or raea's staff key, as post reads it, and asks
+//    --workspace WS's sign-ins, default `default`, at --api URL)
 //
 // A pack is a folder: pack.json (the brief, references, word timings, loudness, shot changes) and its contact sheets (a
 // frame every --every seconds, 12 to a sheet, each cell's time in pack.json), read from the cut with raea (media still,
 // sheet, loudness, cuts; words: VIDEO.words.json, else `raea words`). EXPECTED.json is an eval's expected answers,
 // {pack: {item: "yes"|"no"}}, read from a person's notes on those cuts; PICKS.jsonl holds a person's blind picks,
 // {a: PACK, b: PACK, pick: "a"|"b"|"same"} a line.
-import { spawn, spawnSync } from "node:child_process";
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { spawnSync } from "node:child_process";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { levels } from "../../sdk/check/src/media.ts";
 import { hookAndGaps, type HookFinding } from "../../sdk/check/src/packs/hook.ts";
@@ -132,73 +135,37 @@ export function prep(video: string, out: string, brief: string, references: stri
   return pack;
 }
 
-// --- the judges: each an id of raea/evals, asked through its own CLI with the function's prompt, schema and sheets
+// --- the judges: each an id of raea/evals, asked with the function's prompt, schema and sheets
 
-/** A child process with a budget: over it, it's stopped and the call fails (fail fast, never a hang). */
-function spawned(cmd: string, args: string[], stdin: string, cwd: string, budgetMs: number): Promise<string> {
-  return new Promise((ok, fail) => {
-    const p = spawn(cmd, args, { cwd, stdio: ["pipe", "pipe", "pipe"], timeout: budgetMs, killSignal: "SIGKILL" });
-    let out = "", err = "";
-    p.stdout.on("data", (d) => (out += d));
-    p.stderr.on("data", (d) => (err += d));
-    p.on("error", fail);
-    p.on("close", (code, signal) =>
-      code === 0 ? ok(out) : fail(new Error(signal === "SIGKILL" ? `${cmd}: over its ${budgetMs / 1000} s budget` : `${cmd} exited ${code}: ${(err || out).trim().split("\n").slice(-3).join(" | ")}`)));
-    p.stdin.end(stdin);
-  });
-}
+/** what one answer may take: over it, raea cloud ends the agent and the call fails (fail fast, never a hang) */
+const BUDGET_S = 20 * 60;
+/** where a subscription judge is asked: raea cloud, a workspace's sign-ins, the key that may ask them */
+export const cloud = { api: "https://api.raea.cloud", workspace: "default", key: "" };
 
-const BUDGET = 20 * 60_000;
-/** The command that runs Antigravity (--agy). */
-let agy = "antigravity";
-
-type Cli = (o: { system: string; question: string; schema: string; files: string[]; dir: string }) => Promise<string>;
-/** A `send` for a judge's CLI: the request's sheets written as files (sheet-N.jpg, as the frames text names them) into
- *  a folder of their own, the answer's schema beside them, and the conversation asked as fns.ts's textSender asks it. */
-const cliSender = (cli: Cli) => async (body: J) => {
-  const dir = mkdtempSync(path.join(tmpdir(), "judge-"));
-  try {
-    const parts = (body.messages as J[]).flatMap((m) => (Array.isArray(m.content) ? m.content : []));
-    const files = parts.filter((p) => p.type === "image_url").map((p, i) => {
-      const f = path.join(dir, `sheet-${i + 1}.jpg`);
-      writeFileSync(f, Buffer.from(String(p.image_url.url).split(",")[1], "base64"));
-      return f;
+/** A `send` for a subscription judge: the workspace's own sign-in of `provider`, asked on `model` (and `effort`, its
+ *  thought level) by raea cloud as its agent on one of the workspace's boxes, the request's sheets sent with the
+ *  question in order, and the conversation asked as fns.ts's textSender asks it. raea cloud answers NDJSON: a line now
+ *  and then while the agent works, then {text} or {error}. */
+const cloudSender = (provider: "openai" | "google" | "claude", model: string, effort?: string) => async (body: J) => {
+  const images = (body.messages as J[]).flatMap((m) => (Array.isArray(m.content) ? m.content : [])).filter((p) => p.type === "image_url").map((p) => String(p.image_url.url));
+  return textSender(async (system, question) => {
+    const res = await fetch(`${cloud.api}/v1/settings/models/ask`, {
+      method: "POST", signal: AbortSignal.timeout((BUDGET_S + 60) * 1000),
+      headers: { authorization: `Bearer ${cloud.key}`, "x-raea-workspace": cloud.workspace, "content-type": "application/json" },
+      body: JSON.stringify({ provider, model, ...(effort ? { effort } : {}), system, question, images, timeout_s: BUDGET_S }),
     });
-    const schema = path.join(dir, "schema.json");
-    writeFileSync(schema, JSON.stringify(body.response_format?.json_schema?.schema ?? {}));
-    return await textSender((system, question) => cli({ system, question, schema, files, dir }))(body);
-  } finally { rmSync(dir, { recursive: true, force: true }); }
+    // (a refusal is one JSON error, before any line: no sign-in of that provider, no box, no --key)
+    const said = res.ok ? (await res.text()).trim().split("\n").filter(Boolean).map((l) => JSON.parse(l) as J) : [{ error: `${res.status} ${((await res.json().catch(() => ({}))) as J).error?.message ?? ""}` }];
+    const last = said.at(-1);
+    if (typeof last?.text !== "string") throw new Error(`raea cloud (${cloud.workspace}'s ${provider} sign-in, ${said[0]?.box ?? "no box"}): ${last?.error ?? "no answer"}`);
+    return last.text;
+  })(body);
 };
 
 export const JUDGES: Record<string, { model: string; send?: (body: J) => Promise<J> }> = {
-  codex: {
-    model: raea.evals.openai_codex,
-    send: cliSender(async ({ system, question, schema, files, dir }) => {
-      const last = path.join(dir, "answer.txt");
-      await spawned("codex", ["exec", "-m", raea.evals.openai_codex, "-c", 'model_reasoning_effort="xhigh"', "--skip-git-repo-check", "--ephemeral", "-s", "read-only",
-        "-C", dir, ...files.flatMap((f) => ["-i", f]), "--output-schema", schema, "-o", last, "-"], `${system}\n\n${question}`, dir, BUDGET);
-      return readFileSync(last, "utf8");
-    }),
-  },
-  claude: {
-    model: raea.evals.anthropic_claude,
-    send: cliSender(async ({ system, question, schema, dir }) => {
-      const out = JSON.parse(await spawned("claude", ["-p", "--model", raea.evals.anthropic_claude, "--output-format", "json", "--tools", "Read", "--add-dir", dir,
-        "--disable-slash-commands", "--system-prompt", system, "--json-schema", readFileSync(schema, "utf8")], question, dir, BUDGET));
-      return out.structured_output ? JSON.stringify(out.structured_output) : String(out.result ?? "");
-    }),
-  },
-  antigravity: {
-    model: raea.evals.gemini_antigravity,
-    send: cliSender(async ({ system, question, schema, dir }) => {
-      // its print mode takes the prompt as -p's value, not from stdin
-      const out = await spawned(agy, ["--model", raea.evals.gemini_antigravity, "--add-dir", dir, "--json-schema", schema,
-        "--disable-slash-commands", "--output-format", "json", "-p", `${system}\n\n${question}`], "", dir, BUDGET);
-      const j = JSON.parse(out.trim().split("\n").pop() ?? "{}");
-      if (j.status !== "SUCCESS") throw new Error(`antigravity: ${j.status ?? "no status"}: ${String(j.response ?? out).slice(0, 300)}`);
-      return j.structured_output ? JSON.stringify(j.structured_output) : String(j.response ?? "");
-    }),
-  },
+  codex: { model: raea.evals.openai_codex, send: cloudSender("openai", raea.evals.openai_codex, "xhigh") },
+  antigravity: { model: raea.evals.gemini_antigravity, send: cloudSender("google", raea.evals.gemini_antigravity) },
+  claude: { model: raea.evals.anthropic_claude, send: cloudSender("claude", raea.evals.anthropic_claude) },
   openrouter: { model: raea.evals.openrouter },
 };
 
@@ -285,11 +252,11 @@ export function scoreRows(rows: J[]): J[] {
 if (import.meta.main) {
   const [cmd, ...rest] = process.argv.slice(2);
   const flag = (k: string, d = "") => (rest.includes(k) ? rest[rest.indexOf(k) + 1] : d);
-  const valued = new Set(["-o", "--brief", "--refs", "--every", "--by", "--out", "--jobs", "--agy", "--project", "--run", "--workspace", "--key", "--api"]);
+  const valued = new Set(["-o", "--brief", "--refs", "--every", "--by", "--out", "--jobs", "--project", "--run", "--workspace", "--key", "--api"]);
   const free = rest.filter((x, i) => !x.startsWith("-") && !valued.has(rest[i - 1]));
   const textArg = (k: string, d: string) => { const v = flag(k, d); return v.startsWith("@") ? readFileSync(v.slice(1), "utf8").trim() : v; };
   const record = (row: J) => { const out = flag("--out"); if (out) appendFileSync(out, JSON.stringify(row) + "\n"); };
-  agy = flag("--agy", agy);
+  Object.assign(cloud, { api: flag("--api", cloud.api), workspace: flag("--workspace", cloud.workspace), key: textArg("--key", "") });
   if (cmd === "prep") {
     const p = prep(free[0], flag("-o"), textArg("--brief", "(none)"), textArg("--refs", "(none)"), Number(flag("--every", "1.5")));
     console.log(`prep: ${p.video}, ${p.seconds.toFixed(1)} s, ${p.sheets.length} sheets, ${p.words.length} words, ${p.airgaps?.length ?? 0} air gaps -> ${flag("-o")}`);
@@ -325,10 +292,10 @@ if (import.meta.main) {
     for (const [by, t] of Object.entries(agree(JSON.parse(readFileSync(free[0], "utf8")), rows)))
       console.log(`${by}: ${t.agreed} of ${t.of} items as expected; flagged ${t.flaggedNo} of the ${t.ofNo} the notes flag${t.misses.length ? `; missed: ${t.misses.join("; ")}` : ""}`);
   } else if (cmd === "post") {
-    const project = flag("--project"), run = flag("--run"), key = textArg("--key", "");
-    if (!project || !key || !flag("--workspace")) throw new Error("judge.ts post ANSWERS.jsonl --project ID --workspace WS --key @FILE");
-    const res = await fetch(`${flag("--api", "https://api.raea.cloud")}/v1/projects/${encodeURIComponent(project)}/scores${run ? `?run=${encodeURIComponent(run)}` : ""}`, {
-      method: "POST", headers: { authorization: `Bearer ${key}`, "x-raea-workspace": flag("--workspace"), "content-type": "application/json" }, body: JSON.stringify({ rows: scoreRows(lines(free[0])) }),
+    const project = flag("--project"), run = flag("--run");
+    if (!project || !cloud.key || !flag("--workspace")) throw new Error("judge.ts post ANSWERS.jsonl --project ID --workspace WS --key @FILE");
+    const res = await fetch(`${cloud.api}/v1/projects/${encodeURIComponent(project)}/scores${run ? `?run=${encodeURIComponent(run)}` : ""}`, {
+      method: "POST", headers: { authorization: `Bearer ${cloud.key}`, "x-raea-workspace": cloud.workspace, "content-type": "application/json" }, body: JSON.stringify({ rows: scoreRows(lines(free[0])) }),
     });
     const j = (await res.json()) as J;
     if (!res.ok) throw new Error(`raea cloud: ${res.status} ${j.error?.message ?? ""}`);

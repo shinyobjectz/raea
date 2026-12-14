@@ -5,7 +5,7 @@ import { storyExtractFn } from "../../zoo/fns.ts";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { agree, agreePicks, deadAir, ITEMS, RUBRIC, scoreRows, transcriptText } from "./judge.ts";
+import { agree, agreePicks, cloud, deadAir, ITEMS, JUDGES, RUBRIC, scoreRows, transcriptText } from "./judge.ts";
 import { loop, type Entry } from "./loop.ts";
 import { withSystem } from "./score.ts";
 
@@ -84,4 +84,30 @@ test("rubric answers posted as a run's scores: a row per piece and judge, its ne
     { kind: "pair", a: pack, b: pack, by: "codex", better: "a" },
   ]);
   expect(rows).toEqual([{ piece: "cut_9x16.mp4", by: "codex", model: "m", version: "v2", items: { hook: { answer: "yes", reason: "r" }, dead_air: { answer: "no", reason: "raea check" } }, worst: "cut it" }]);
+});
+
+test("a subscription judge asks the workspace's own sign-in through raea cloud: its provider and model, the sheets in order", async () => {
+  const body = { messages: [{ role: "system", content: "You compare." }, { role: "user", content: [{ type: "text", text: "Which?" }, { type: "image_url", image_url: { url: "data:image/jpeg;base64,AAAA" } }, { type: "image_url", image_url: { url: "data:image/jpeg;base64,BBBB" } }] }] };
+  const real = globalThis.fetch, asked: { url: string; init: RequestInit }[] = [];
+  Object.assign(cloud, { key: "k", workspace: "default" });
+  globalThis.fetch = (async (url: string, init: RequestInit) => {
+    asked.push({ url, init });
+    return new Response('{"box":"raea-7","agent":"antigravity-acp"}\n{"waiting":20}\n{"text":"{\\"better\\": \\"a\\"}"}\n');
+  }) as typeof fetch;
+  try {
+    const j = await JUDGES.antigravity.send!(body);
+    expect(j.choices[0].message.content).toBe('{"better": "a"}');
+    expect(asked[0].url).toBe("https://api.raea.cloud/v1/settings/models/ask");
+    expect((asked[0].init.headers as Record<string, string>)["x-raea-workspace"]).toBe("default");
+    const sent = JSON.parse(String(asked[0].init.body));
+    expect([sent.provider, sent.model, sent.system, sent.question.trim()]).toEqual(["google", JUDGES.antigravity.model, "You compare.", "Which?"]);
+    expect(sent.images).toEqual(["data:image/jpeg;base64,AAAA", "data:image/jpeg;base64,BBBB"]);
+    globalThis.fetch = (async () => new Response(`{"box":"raea-7","agent":"codex-acp"}\n{"error":"codex-acp doesn't offer the model x"}\n`)) as unknown as typeof fetch;
+    await expect(JUDGES.codex.send!(body)).rejects.toThrow(/raea-7.*doesn't offer the model x/);
+    globalThis.fetch = (async () => Response.json({ error: { message: "this workspace has no Codex sign-in that works" } }, { status: 400 })) as unknown as typeof fetch;
+    await expect(JUDGES.codex.send!(body)).rejects.toThrow(/default's openai sign-in, no box\): 400 this workspace has no Codex/);
+  } finally {
+    globalThis.fetch = real;
+    cloud.key = "";
+  }
 });

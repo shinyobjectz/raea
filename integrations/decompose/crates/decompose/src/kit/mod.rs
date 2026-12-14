@@ -6,8 +6,9 @@ pub mod classify;
 pub mod glb;
 pub mod entity;
 pub mod scene;
+pub mod stage;
 pub mod xform;
 
 pub use classify::classify;
-pub use entity::{Engine, Entity, Game, Kind, Kit, Out, Rows, Skipped, Table, file_safe};
+pub use entity::{Engine, Entity, Game, Kind, Kit, Out, Rows, SceneEntry, ScenePoint, Skipped, Table, file_safe};
 pub use scene::Scene;

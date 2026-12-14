@@ -4,8 +4,9 @@ A game's own models, art, sounds and data, read from the build a store ships (ne
 game), as a kit an ad or a scene is built from. The spec is `specs/decompose.feature`.
 
 - `crates/decompose` (`raea-decompose`): one crate, one binary. `kit` is the engine-neutral kit (entities classified
-  as characters, skins, effects, upgrades...; glb models; the game's data tables); `unity`, `godot` and `unreal` read
-  each engine's build into it; `unpack` finds the engine in an .apk, .xapk, .apkm, a .pck, a Paks folder or a Data
+  as characters, skins, effects, upgrades...; glb models; the game's scenes rebuilt as it draws them, `kit/stage.rs`;
+  the game's data tables); `unity`, `godot` and `unreal` read each engine's build into it (`unity/scene2d.rs` and
+  `godot/canvas.rs` read 2D scenes, sprites and UI); `unpack` finds the engine in an .apk, .xapk, .apkm, a .pck, a Paks folder or a Data
   folder.
 
       raea-decompose INPUT -o KIT_DIR [--name NAME] [--only TEXT] [--limit N] [--aes KEY] [--usmap FILE] [--mono-schema FILE]
@@ -25,5 +26,8 @@ The box image (`sdk/cloud/deploy/fly/Dockerfile`) builds raea-decompose from thi
 scripts and apkeep. GPL tools (AssetRipper, FModel) stay outside: nothing here links them.
 
 For an agent on a box: `raea-game-kit <package id or Play link>` makes `kits/NAME`; read its SUMMARY.md first, then
-kit.json for the entities and their kinds. A `.glb` in a kit may name a texture beside it: run it through convert.py
+kit.json for the entities and their kinds and the scenes by role. A scene is `scenes/ID.glb` (the game's hierarchy,
+clips, and each sprite a quad in the game's draw order) with `scenes/ID.json` (camera, bounds, marked points, every
+node by path with its place): stage it with `<Model src animation hide nodes>` under the game's camera, as
+skills/raea/games.md shows. A `.glb` in a kit may name a texture beside it: run it through convert.py
 where it sits before `raea check` (skills/raea/3d/sources.md).

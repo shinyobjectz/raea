@@ -13,6 +13,7 @@ import { playablePack } from "./playable.ts"
 import sizes, { allSizes } from "./sizes.ts"
 import sound from "./sound.ts"
 import reading from "./reading.ts"
+import { rebuiltPack } from "./rebuilt.ts"
 import render from "./render.ts"
 import { airgapsPack, hookPack } from "./hook.ts"
 import voice from "./voice.ts"
@@ -43,4 +44,5 @@ export const PACK_CHECKS: Record<PackName, Check[]> = {
   floor: [floorPack],
   playable: [playablePack],
   render: [render],
+  rebuilt: [rebuiltPack],
 }

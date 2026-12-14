@@ -6,7 +6,8 @@ use crate::godot::material::{self, Images};
 use crate::godot::packed;
 use crate::godot::rsrc::{Resource, Var};
 use crate::godot::xform::{self, M34};
-use crate::godot::{anim, mesh};
+use crate::godot::{anim, canvas, mesh};
+use crate::kit::stage;
 use crate::kit::scene::{Node, Scene, Skin};
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -22,6 +23,10 @@ pub struct FNode {
 impl FNode {
     pub fn get(&self, k: &str) -> Option<(&Var, &Rc<Resource>)> {
         self.props.iter().rev().find(|(n, _, _)| n == k).map(|(_, v, c)| (v, c))
+    }
+    /// A property read as one kind of value: `n.prop("z_index", Var::int)`, `n.prop("scale", Var::reals)`.
+    pub fn prop<'a, T>(&'a self, k: &str, read: impl Fn(&'a Var) -> Option<T>) -> Option<T> {
+        self.get(k).and_then(|(v, _)| read(v))
     }
 }
 
@@ -107,6 +112,9 @@ pub struct Built {
     pub skinned: bool,
     pub particles: bool,
     pub scripts: Vec<String>,
+    /// Sprite2D pictures staged (a 2D scene), and what they cover.
+    pub pictures: usize,
+    pub bounds2d: Option<Vec<f32>>,
 }
 
 struct Bones {
@@ -116,14 +124,18 @@ struct Bones {
 }
 
 pub fn build(loader: &Loader, name: &str, nodes: &[FNode]) -> Built {
-    let mut b = Built { scene: Scene { name: name.into(), ..Default::default() }, problems: vec![], triangles: 0, skinned: false, particles: false, scripts: vec![] };
+    let mut b = Built { scene: Scene { name: name.into(), ..Default::default() }, problems: vec![], triangles: 0, skinned: false, particles: false, scripts: vec![], pictures: 0, bounds2d: None };
     let mut images = Images::default();
     let sc = &mut b.scene;
     // one kit node per scene node, same index
     for n in nodes {
         let mut k = Node::named(&n.name);
-        let t = xform::node_trs(|key| n.get(key).map(|(v, _)| v.clone()));
-        (k.translation, k.rotation, k.scale) = (t.t, t.r, t.s);
+        if let Some(t) = canvas::trs(n) {
+            (k.translation, k.rotation, k.scale) = t;
+        } else {
+            let t = xform::node_trs(|key| n.get(key).map(|(v, _)| v.clone()));
+            (k.translation, k.rotation, k.scale) = (t.t, t.r, t.s);
+        }
         sc.nodes.push(k);
     }
     for (i, n) in nodes.iter().enumerate() {
@@ -320,7 +332,13 @@ pub fn build(loader: &Loader, name: &str, nodes: &[FNode]) -> Built {
     for (s, c) in sk {
         b.problems.push(format!("animation: {s} (x{c})"));
     }
+    // the 2D: each Sprite2D a picture, in the game's draw order
+    let pictures = canvas::pictures(loader, nodes, &mut images, &mut b.problems);
     b.problems.extend(images.problems.drain(..));
     sc.images = std::mem::take(&mut images.list);
+    if !pictures.is_empty() {
+        b.pictures = pictures.len();
+        b.bounds2d = Some(stage::place(sc, pictures));
+    }
     b
 }

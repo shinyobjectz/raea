@@ -5,6 +5,9 @@
 # .xapk, .apkm or a folder of split .apk files. The kit lands in kits/NAME (NAME defaults to the package's last part):
 #   kit.json, models/   the game's 3D entities as glb (raea-decompose: Unity, Godot; Unreal needs tools/ue-export, not
 #                       on a box)
+#   scenes/             the game's scenes rebuilt as it draws them: its levels, characters, props, effects and screens,
+#                       each a glb with its hierarchy and clips and a manifest (ID.json: camera, bounds, every node's
+#                       path and place, its marked points), listed in kit.json's scenes
 #   art/                its 2D art: Unity Sprites (class 213) of 8 KB and up, or a non-Unity build's own image files
 #   textures/           with --textures, Unity Texture2Ds of 64 KB and up (backgrounds, atlases)
 #   sfx/                its sounds as WAV: Unity AudioClips (class 83), or a non-Unity build's own audio files
@@ -41,7 +44,9 @@ else
 fi
 [ -n "$name" ] || name=$(printf '%s' "${base##*.}" | tr '[:upper:]' '[:lower:]' | tr -c 'a-z0-9\n_-' '-')
 kit="kits/$name"
-if [ -s "$kit/SUMMARY.md" ]; then echo "kit: $kit (made before)"; head -12 "$kit/SUMMARY.md"; exit 0; fi
+# a kit made before raea-decompose carried scenes (kit.json schema < 2) is remade
+current() { python3 -I -c 'import json,sys; sys.exit(0 if json.load(open(sys.argv[1])).get("schema", 0) >= 2 else 1)' "$1/kit.json" 2>/dev/null; }
+if [ -s "$kit/SUMMARY.md" ] && current "$kit"; then echo "kit: $kit (made before)"; head -12 "$kit/SUMMARY.md"; exit 0; fi
 # a fetched game, whole: the box's shared kit
 shared=0
 if [ ! -e "$game" ] && [ ${#only[@]} = 0 ] && [ ${#limit[@]} = 0 ] && [ $textures = 0 ]; then
@@ -49,7 +54,7 @@ if [ ! -e "$game" ] && [ ${#only[@]} = 0 ] && [ ${#limit[@]} = 0 ] && [ $texture
   mkdir -p "$CACHE/kits" kits
   exec 9> "$CACHE/kits/$name.lock"
   flock 9
-  if [ -s "$CACHE/kits/$name/SUMMARY.md" ]; then
+  if [ -s "$CACHE/kits/$name/SUMMARY.md" ] && current "$CACHE/kits/$name"; then
     ln -sfn "$CACHE/kits/$name" "$kit"
     echo "kit: $kit (made before on this box)"; head -12 "$kit/SUMMARY.md"; exit 0
   fi
@@ -134,13 +139,32 @@ kit, name, base, engine = sys.argv[1:]
 def files(d, ext):
     p = os.path.join(kit, d)
     return sorted(((os.path.getsize(os.path.join(p, f)), f) for f in os.listdir(p) if f.lower().endswith(ext)), reverse=True) if os.path.isdir(p) else []
-ents = []
-try: ents = json.load(open(os.path.join(kit, "kit.json"))).get("entities", [])
+ents, scenes = [], []
+try:
+    k = json.load(open(os.path.join(kit, "kit.json")))
+    ents, scenes = k.get("entities", []), k.get("scenes", [])
 except Exception: pass
 art, sfx, tex, models = files("art", ".png"), files("sfx", ".wav"), files("textures", ".png"), files("models", ".glb")
 print(f"# {name} kit\n\nFrom: {base}  \nEngine: {engine}\n")
 print(f"- 3D entities: {len(ents)} ({', '.join(f'{k} {n}' for k, n in collections.Counter(e.get('kind', '?') for e in ents).most_common())})" if ents else "- 3D entities: none")
 print(f"- models/: {len(models)} glb\n- art/: {len(art)} pictures\n- sfx/: {len(sfx)} sounds" + (f"\n- textures/: {len(tex)}" if tex else "") + ("\n- icon.png" if os.path.exists(os.path.join(kit, "icon.png")) else ""))
+if scenes:
+    print(f"- scenes/: {len(scenes)} ({', '.join(f'{k} {n}' for k, n in collections.Counter(x.get('role', '?') for x in scenes).most_common())}), rebuilt as the game draws them")
+    order = ["level", "scene", "character", "prop", "effect", "screen"]
+    print("\n## Scenes (scenes/: stage these, never a screenshot)\n")
+    for role in sorted({x.get("role", "?") for x in scenes}, key=lambda r: order.index(r) if r in order else 9):
+        got = [x for x in scenes if x.get("role") == role]
+        got.sort(key=lambda x: -x.get("pictures", 0))
+        print(f"### {role} ({len(got)})\n")
+        for x in got[:25]:
+            cam = x.get("camera") or {}
+            view = f"{x.get('view', '?')}{' UI in px' if 'ui' in x.get('tags', []) else ''}, {x.get('pictures', 0)} pictures"
+            if cam.get("screen"): view += f", a {cam['screen'][0]:.0f}x{cam['screen'][1]:.0f} screen"
+            elif cam: view += ", camera " + (f"ortho height {cam.get('height'):g}" if cam.get("orthographic") else f"fov {cam.get('fov'):g}")
+            clips = x.get("animations", [])
+            print(f"- {x.get('name')}: {x.get('model')} + {x.get('manifest')} ({view})" + (f"; clips: {', '.join(clips[:8])}{' …' if len(clips) > 8 else ''}" if clips else ""))
+        if len(got) > 25: print(f"- … and {len(got) - 25} more in kit.json")
+        print()
 if ents:
     print("\n## 3D entities by kind\n")
     by = collections.defaultdict(list)

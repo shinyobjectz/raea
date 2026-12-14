@@ -5,7 +5,8 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-pub const SCHEMA: u32 = 1;
+/// 2: kits carry the game's scenes (DC4).
+pub const SCHEMA: u32 = 2;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -91,6 +92,48 @@ impl Table {
     }
 }
 
+/// A place in a scene, by its node's path from the scene's root, at rest.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct ScenePoint {
+    pub path: String,
+    pub position: [f32; 3],
+}
+
+/// A scene of the game rebuilt (DC4): a level, a character or a screen as the game lays it out, one glb of its node
+/// hierarchy with its pictures or meshes in place and its clips, and a manifest (scenes/ID.json) of every node.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct SceneEntry {
+    pub id: String,
+    pub name: String,
+    /// "scene" (a whole scene file's world), "screen" (a screen of UI), "level", "character", "prop" or "effect"
+    pub role: String,
+    /// Kit-relative glb and manifest.
+    pub model: String,
+    pub manifest: String,
+    /// "2d" (pictures in a plane, seen down -Z) or "3d"
+    pub view: String,
+    /// What it draws, at rest, in its own units: min x, min y, max x, max y (2d), or min and max x, y, z (3d).
+    pub bounds: Vec<f32>,
+    /// The game's own camera for it, when the scene has one ({ position, orthographic, height, fov, background }), or
+    /// a screen's canvas size ({ screen: [w, h] }).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub camera: Option<serde_json::Value>,
+    /// Clip names inside `model`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub animations: Vec<String>,
+    /// How many pictures (or meshes) it draws.
+    pub pictures: usize,
+    /// Named places it marks (spawns, slots, lanes, targets): where characters go. The manifest has every node.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub points: Vec<ScenePoint>,
+    /// Text nodes left out (the game sets their words at run time): the manifest says where each is.
+    #[serde(default)]
+    pub texts: usize,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tags: Vec<String>,
+    pub source: String,
+}
+
 /// Something the reader saw and couldn't take, with the reason: a kit says what it is missing.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Skipped {
@@ -103,6 +146,9 @@ pub struct Kit {
     pub schema: u32,
     pub game: Game,
     pub entities: Vec<Entity>,
+    /// The game's scenes rebuilt: levels, characters and screens as it lays them out (DC4).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub scenes: Vec<SceneEntry>,
     #[serde(default)]
     pub tables: Vec<Table>,
     #[serde(default)]
@@ -111,7 +157,7 @@ pub struct Kit {
 
 impl Kit {
     pub fn new(game: Game) -> Kit {
-        Kit { schema: SCHEMA, game, entities: vec![], tables: vec![], skipped: vec![] }
+        Kit { schema: SCHEMA, game, entities: vec![], scenes: vec![], tables: vec![], skipped: vec![] }
     }
 
     pub fn skip(&mut self, source: impl Into<String>, reason: impl ToString) {
@@ -135,6 +181,7 @@ impl Kit {
     /// Writes kit.json (entities sorted by kind, then name).
     pub fn save(&mut self, dir: &Path) -> Result<(), String> {
         self.entities.sort_by(|a, b| (a.kind, &a.name).cmp(&(b.kind, &b.name)));
+        self.scenes.sort_by(|a, b| (&a.role, &a.name).cmp(&(&b.role, &b.name)));
         let text = serde_json::to_string_pretty(self).map_err(|e| e.to_string())?;
         std::fs::write(dir.join("kit.json"), text).map_err(|e| e.to_string())
     }

@@ -17,8 +17,9 @@ const RULES: &[(&str, Kind, &[&str])] = &[
                                       "multiplier", "gate", "card"]),
     ("pickup name", Kind::Pickup, &["coin", "gem", "pickup", "collectible", "chest", "reward", "loot", "crate"]),
     ("character name", Kind::Character, &["character", "player", "hero", "enemy", "mob", "npc", "boss", "unit",
-                                          "champion", "creature", "monster", "robot", "avatar"]),
-    ("environment name", Kind::Environment, &["level", "map", "terrain", "ground", "floor", "wall", "env_", "arena",
+                                          "champion", "creature", "monster", "robot", "avatar", "soldier", "troop", "warrior",
+                                          "zombie"]),
+    ("environment name", Kind::Environment, &["level", "stage", "map", "terrain", "ground", "floor", "wall", "env_", "arena",
                                               "building", "tree", "rock", "sky", "world", "island", "env"]),
     ("ui name", Kind::Ui, &["ui", "button", "icon", "panel", "popup", "hud", "menu", "badge", "frame"]),
 ];

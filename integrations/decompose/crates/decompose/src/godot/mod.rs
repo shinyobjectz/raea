@@ -4,6 +4,7 @@
 //! so a character comes with its scripts, effects and clips.
 
 pub mod anim;
+pub mod canvas;
 pub mod data;
 pub mod load;
 pub mod material;
@@ -16,7 +17,7 @@ pub mod scene;
 pub mod texture;
 pub mod xform;
 
-use crate::kit::{Engine, Entity, Game, Kit, Out, classify, file_safe, glb};
+use crate::kit::{Engine, Entity, Game, Kind, Kit, Out, SceneEntry, ScenePoint, classify, file_safe, glb, stage};
 use std::collections::HashMap;
 use std::path::Path;
 
@@ -78,6 +79,8 @@ pub fn decompose(input: &Path, game: &str, out: &Out, opts: &Options) -> Result<
         if built.scene.meshes.is_empty() {
             continue; // menus, levels of pure logic, UI
         }
+        let game_scene = file.starts_with(".godot/exported/");
+        let two_d = built.pictures > 0;
         let bytes = match glb::write(&built.scene) {
             Ok(b) => b,
             Err(e) => {
@@ -89,7 +92,16 @@ pub fn decompose(input: &Path, game: &str, out: &Out, opts: &Options) -> Result<
         let n = ids.entry(base.clone()).or_insert(0);
         *n += 1;
         let id = if *n == 1 { base } else { format!("{base}-{n}") };
-        let model = out.put(&format!("models/{id}.glb"), &bytes)?;
+        // a 2D scene is a scene, not a model; a 3D game scene is both
+        let model = out.put(&format!("{}/{id}.glb", if two_d { "scenes" } else { "models" }), &bytes)?;
+        if game_scene {
+            let folders = source.rsplit_once('/').map(|(d, _)| d.replace('/', " ")).unwrap_or_default();
+            kit.scenes.push(entry(&id, &stem, &folders, &model, &source, &nodes, &built, out)?);
+        }
+        if two_d {
+            written += 1;
+            continue;
+        }
         let mut tags = vec![format!("triangles:{}", built.triangles)];
         if built.skinned {
             tags.push("skinned".into());
@@ -125,4 +137,86 @@ pub fn decompose(input: &Path, game: &str, out: &Out, opts: &Options) -> Result<
         kit.skip(p, e);
     }
     Ok(kit)
+}
+
+/// A Godot game scene's entry and manifest (DC4): its camera, its marked places, what it draws and where every node
+/// stands.
+#[allow(clippy::too_many_arguments)]
+fn entry(id: &str, stem: &str, folders: &str, model: &str, source: &str, nodes: &[scene::FNode], built: &scene::Built, out: &Out) -> Result<SceneEntry, String> {
+    let sc = &built.scene;
+    let world = stage::world(sc);
+    let parent = stage::parents(sc);
+    let pos = |i: usize| stage::at(&world[i]);
+    let at = |i: usize| ScenePoint { path: stage::path(sc, &parent, i), position: pos(i) };
+    let f = |n: &scene::FNode, k: &str| n.get(k).and_then(|(v, _)| v.float());
+    let camera = nodes.iter().enumerate().find(|(_, n)| n.class == "Camera3D" || n.class == "Camera2D").map(|(i, n)| {
+        if n.class == "Camera2D" {
+            let zoom = n.get("zoom").and_then(|(v, _)| v.reals()).map(|r| r.to_vec()).unwrap_or(vec![1.0, 1.0]);
+            serde_json::json!({ "node": stage::path(sc, &parent, i), "position": pos(i), "orthographic": true, "zoom": zoom })
+        } else {
+            let ortho = n.get("projection").and_then(|(v, _)| v.int()) == Some(1);
+            serde_json::json!({ "node": stage::path(sc, &parent, i), "position": pos(i), "orthographic": ortho,
+                "height": if ortho { f(n, "size").unwrap_or(1.0) } else { 0.0 }, "fov": f(n, "fov").unwrap_or(75.0) })
+        }
+    });
+    let marked = |n: &scene::FNode| {
+        let w = n.name.to_lowercase();
+        n.class.starts_with("Marker") || n.class.starts_with("Position") || n.class == "Path3D" || n.class == "Path2D"
+            || ["spawn", "checkpoint", "start", "finish", "goal", "target", "waypoint"].iter().any(|k| w.contains(k))
+    };
+    let pick = |keep: &dyn Fn(&scene::FNode) -> bool| -> Vec<ScenePoint> { nodes.iter().enumerate().filter(|(_, n)| keep(n)).map(|(i, _)| at(i)).collect() };
+    let points = pick(&marked);
+    let texts = pick(&|n| n.class.starts_with("Label") || n.class == "RichTextLabel");
+    let effects = pick(&|n| n.class.contains("Particles"));
+    let bounds = match &built.bounds2d {
+        Some(b) => b.clone(),
+        None => {
+            let mut b = [f32::MAX, f32::MAX, f32::MAX, f32::MIN, f32::MIN, f32::MIN];
+            for (i, n) in sc.nodes.iter().enumerate() {
+                let Some(m) = n.mesh else { continue };
+                for p in &sc.meshes[m].positions {
+                    let w = stage::apply(&world[i], *p);
+                    for a in 0..3 {
+                        b[a] = b[a].min(w[a]);
+                        b[a + 3] = b[a + 3].max(w[a]);
+                    }
+                }
+            }
+            b.to_vec()
+        }
+    };
+    let node_list: Vec<serde_json::Value> = (0..nodes.len())
+        .map(|i| serde_json::json!({ "path": stage::path(sc, &parent, i), "class": nodes[i].class, "position": pos(i) }))
+        .collect();
+    let two_d = built.bounds2d.is_some();
+    let units = if two_d { "the scene's px (Godot's 2D, Y turned up)" } else { "metres" };
+    let manifest = format!("scenes/{id}.json");
+    out.put(&manifest, &stage::manifest(id, sc, &bounds, camera.as_ref(), &texts, &effects, &node_list, units))?;
+    let mut probe = Entity { name: stem.to_string(), source: format!("{folders} {stem}"), ..Default::default() };
+    classify(&mut probe);
+    let role = match probe.kind {
+        Some(Kind::Environment) => "level",
+        Some(Kind::Character) => "character",
+        Some(Kind::Effect) => "effect",
+        Some(Kind::Ui) => "screen",
+        _ if camera.is_some() => "scene",
+        _ if !sc.animations.is_empty() => "character",
+        _ => "prop",
+    };
+    Ok(SceneEntry {
+        id: id.to_string(),
+        name: if folders.is_empty() { stem.to_string() } else { format!("{stem} ({folders})") },
+        role: role.into(),
+        model: model.to_string(),
+        manifest,
+        view: if two_d { "2d" } else { "3d" }.into(),
+        bounds,
+        camera,
+        animations: sc.animations.iter().map(|a| a.name.clone()).collect(),
+        pictures: if two_d { built.pictures } else { sc.nodes.iter().filter(|n| n.mesh.is_some()).count() },
+        points: points.into_iter().take(40).collect(),
+        texts: texts.len(),
+        tags: vec![],
+        source: source.to_string(),
+    })
 }

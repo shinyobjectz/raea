@@ -258,7 +258,7 @@ fn mirror_x(v: &[f32; 3]) -> [f32; 3] {
     [-v[0], v[1], v[2]]
 }
 
-fn euler_xyz_degrees(e: [f32; 3]) -> [f32; 4] {
+pub(super) fn euler_xyz_degrees(e: [f32; 3]) -> [f32; 4] {
     let (x, y, z) = (e[0].to_radians() * 0.5, e[1].to_radians() * 0.5, e[2].to_radians() * 0.5);
     let (sx, cx, sy, cy, sz, cz) = (x.sin(), x.cos(), y.sin(), y.cos(), z.sin(), z.cos());
     // qz * qy * qx

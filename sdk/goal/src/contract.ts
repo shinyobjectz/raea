@@ -49,6 +49,7 @@ export const PACKS = {
   floor: "no clipped text, text in the app's buttons, low contrast, freeze, flash or loudness out of range",
   render: "nothing the render's own end checks found: a missing font, clipping, a part out of place or under its detail, light that jumps",
   playable: "each network's page under 5 MB, in the orientations asked for, exported since the game last changed",
+  rebuilt: "a piece made from a game's kit is the game rebuilt from its scenes: most of each cut's frames drawn by raea, not store screenshots or screen captures, and no stock overlays",
 } as const
 export type PackName = keyof typeof PACKS
 
@@ -63,7 +64,8 @@ export type PackName = keyof typeof PACKS
 export const DEFAULTS: Record<GoalKind | "floor", PackName[]> = {
   // a word clipped or missing, a face cut by the frame, text over a face, a sign or the app's buttons, captions over
   // talking, the brief's must-say, never-say and CTA, the size, length and name, and what the render itself found
-  cut: ["words", "sound", "hook", "airgaps", "frames", "place", "captions", "floor", "render", "say", "never", "cta", "shape", "naming", "sizes", "count", "open"],
+  // and, in a project holding a game's kit, the game rebuilt from its scenes rather than screenshots of it
+  cut: ["words", "sound", "hook", "airgaps", "frames", "place", "captions", "floor", "render", "say", "never", "cta", "shape", "naming", "sizes", "count", "open", "rebuilt"],
   rules: ["deliverables", "render"],
   // a 3D scene, kit or shot: what its render found (clipping, a part out of place or under its detail, light that
   // jumps or boils: the render's own end checks, in its manifest)

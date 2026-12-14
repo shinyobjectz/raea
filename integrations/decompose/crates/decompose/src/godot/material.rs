@@ -16,7 +16,7 @@ pub struct Images {
 }
 
 impl Images {
-    fn get(&mut self, loader: &Loader, ctx: &Rc<Resource>, v: &Var) -> Option<usize> {
+    pub fn get(&mut self, loader: &Loader, ctx: &Rc<Resource>, v: &Var) -> Option<usize> {
         if matches!(v, Var::Nil) {
             return None;
         }
@@ -38,7 +38,7 @@ impl Images {
     }
 }
 
-fn color(v: Option<&Var>) -> Option<[f32; 4]> {
+pub(crate) fn color(v: Option<&Var>) -> Option<[f32; 4]> {
     v.and_then(|v| v.reals()).filter(|r| r.len() == 4).map(|r| [r[0] as f32, r[1] as f32, r[2] as f32, r[3] as f32])
 }
 

@@ -8,6 +8,7 @@ mod convert;
 pub mod data;
 mod effects;
 mod export;
+mod scene2d;
 
 pub use export::export;
 
@@ -136,6 +137,7 @@ pub fn decompose(input: &Path, game: &str, out: &Out, opts: &Options) -> Result<
         kit.entities.push(e);
         written += 1;
     }
+    scene2d::export(&studio, &hierarchy, graph.as_ref(), out, &mut kit, opts.only.as_deref());
     let mut skips = vec![];
     kit.tables = data::tables(&studio, opts.schema.as_deref(), &mut skips);
     for (p, e) in skips {

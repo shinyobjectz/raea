@@ -32,6 +32,9 @@ not checked: {{checks}}
 ## left_as_notes
 left as notes: {{checks}}
 
+## no_time
+not fixed: the run had no time left for a fix pass (it has {{run}} min, its workflow's method.minutes.run, and stopped {{ran}} min in; a fix pass and its publish take about {{pass}} min), so these stand as they are: {{checks}}. Approve and the delivery run fixes them first, or give the workflow more time
+
 ## failed
 Checks failed at {{name}}: {{checks}}
 

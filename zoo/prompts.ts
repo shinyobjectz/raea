@@ -248,6 +248,7 @@ export type Vars = {
   "run.step_checks.passed": { name: string; checks: string };
   "run.step_checks.not_checked": { checks: string };
   "run.step_checks.left_as_notes": { checks: string };
+  "run.step_checks.no_time": { run: string; ran: string; pass: string; checks: string };
   "run.step_checks.failed": { name: string; checks: string };
   "run.step_checks.told_once": Record<never, never>;
   "run.step_checks.sent_back": Record<never, never>;
@@ -927,6 +928,7 @@ export const PROMPTS: { readonly [K in Key]: { readonly version: string; readonl
   "run.step_checks.passed": {"version": "run.step_checks.passed@bc475489d39f", "text": "Checks passed at {{name}}: {{checks}}"},
   "run.step_checks.not_checked": {"version": "run.step_checks.not_checked@b261cff53060", "text": "not checked: {{checks}}"},
   "run.step_checks.left_as_notes": {"version": "run.step_checks.left_as_notes@c83d48de715f", "text": "left as notes: {{checks}}"},
+  "run.step_checks.no_time": {"version": "run.step_checks.no_time@7ad74b58a63e", "text": "not fixed: the run had no time left for a fix pass (it has {{run}} min, its workflow's method.minutes.run, and stopped {{ran}} min in; a fix pass and its publish take about {{pass}} min), so these stand as they are: {{checks}}. Approve and the delivery run fixes them first, or give the workflow more time"},
   "run.step_checks.failed": {"version": "run.step_checks.failed@b1081db54091", "text": "Checks failed at {{name}}: {{checks}}"},
   "run.step_checks.told_once": {"version": "run.step_checks.told_once@1263d4c05a88", "text": "told to the agent once, as advice"},
   "run.step_checks.sent_back": {"version": "run.step_checks.sent_back@c90c3e54d28d", "text": "sent back to fix"},
@@ -1363,7 +1365,7 @@ export const PROMPTS: { readonly [K in Key]: { readonly version: string; readonl
 };
 
 /** a hash over every key's version: the registry's words, in one name a run can record */
-export const BUNDLE = "44ba7759f7cc";
+export const BUNDLE = "b2be8b9c720a";
 
 /** KEY's text with each {{var}} filled from VARS */
 export function say<K extends Key>(key: K, ...vars: keyof Vars[K] extends never ? [] : [Vars[K]]): Prompt {

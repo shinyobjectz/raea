@@ -50,6 +50,11 @@ array holding each expected element somewhere). The raea app's functions (`note.
 row's `attach` goes with it); in the app they ask with the person's own OpenRouter key (`call`'s `key`), and without one
 the feature is off and says so, except `research.brief`, which Ideate asks of the person's own AI (`call`'s `send`). Eval rows use made-up companies only, never a client's data or names.
 
+A function may keep the data its callers fill an input from beside it, one copy for every caller: `swipe.read/axes.json`
+holds the axes and labels a swipe graph starts with, by lens (`general`, `game ads`), which go into its `{{axes}}`. raea
+cloud reads it at its raea.pin, and `gen.py` writes it for the swipe-graph skill as `skills/swipe-graph/tools/axes.gen.mjs`
+(the plugin ships `skills/` alone).
+
 Offline, a function's prompt is tuned and its work scored by the eval layer, `tools/evals` (never in a run, never a gate in
 `raea check`); its README says how, and its models are the zoo key `raea/evals`.
 

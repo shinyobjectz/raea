@@ -6,6 +6,8 @@ export type Prompt = string & { readonly __prompt: "zoo/prompts" };
 
 /** each key's vars */
 export type Vars = {
+  "api.reference": { staff: string };
+  "api.staff": Record<never, never>;
   "app.session.task": { project: string };
   "app.session.poster_gone": { by: string };
   "app.session.source": { source: string };
@@ -131,6 +133,16 @@ export type Vars = {
   "init.brand_md.thin": { domain: string; thin: string };
   "init.brand_md.thin_said": { thin: string };
   "probe.ready": Record<never, never>;
+  "tool.agui.identity": Record<never, never>;
+  "tool.agui.state.brief": Record<never, never>;
+  "tool.agui.state.watching": Record<never, never>;
+  "tool.agui.state.thinking": Record<never, never>;
+  "tool.agui.state.making": Record<never, never>;
+  "tool.agui.state.slides": Record<never, never>;
+  "tool.agui.state.theme": Record<never, never>;
+  "tool.agui.state.stage": Record<never, never>;
+  "tool.agui.forwarded.heard_seconds": Record<never, never>;
+  "tool.agui.forwarded.workflow": Record<never, never>;
   "tool.box.shell": Record<never, never>;
   "tool.box.shell.command": Record<never, never>;
   "tool.box.shell.cwd": Record<never, never>;
@@ -142,6 +154,20 @@ export type Vars = {
   "tool.box.write_file.wrote": { path: string; bytes: string };
   "tool.box.list_files": Record<never, never>;
   "tool.box.list_files.path": Record<never, never>;
+  "tool.chat.cloud": { who: string; may: string; routes: string };
+  "tool.chat.cloud.you": Record<never, never>;
+  "tool.chat.cloud.admin": Record<never, never>;
+  "tool.chat.cloud.member": Record<never, never>;
+  "tool.chat.cloud.path": Record<never, never>;
+  "tool.chat.cloud.body": Record<never, never>;
+  "tool.chat.cloud.if_match": Record<never, never>;
+  "tool.chat.cloud.refused": Record<never, never>;
+  "tool.chat.watch_project": Record<never, never>;
+  "tool.chat.watch_project.id": Record<never, never>;
+  "tool.chat.watch_project.refused": Record<never, never>;
+  "tool.chat.watch_project.working": Record<never, never>;
+  "tool.chat.watch_project.waits": { id: string };
+  "tool.chat.watch_project.ended": { status: string };
   "tool.checkpoint.step": Record<never, never>;
   "tool.checkpoint.summary": Record<never, never>;
   "tool.checkpoint.links": Record<never, never>;
@@ -382,6 +408,74 @@ export type Vars = {
   "tool.page_host.action": Record<never, never>;
   "tool.page_host.brp": { prefix: string };
   "tool.page_host.brp_methods": Record<never, never>;
+  "tool.video.edit_file": Record<never, never>;
+  "tool.video.edit_file.missing": { path: string };
+  "tool.video.edit_file.twice": { path: string; n: string };
+  "tool.video.render": Record<never, never>;
+  "tool.video.render.edit": Record<never, never>;
+  "tool.video.render.out": Record<never, never>;
+  "tool.video.render.composition": Record<never, never>;
+  "tool.video.render.at": Record<never, never>;
+  "tool.video.render.compositions": Record<never, never>;
+  "tool.video.render.wait": Record<never, never>;
+  "tool.video.render.restarted": { ids: string; was: string; files: string; they_are: string };
+  "tool.video.render.behind": { ids: string; files: string; their: string; them: string; list: string; they_are: string };
+  "tool.video.render.unsized": { renames: string };
+  "tool.video.render.too_long": { id: string; why: string; renders: string };
+  "tool.video.render.draft": { copies: string };
+  "tool.video.render.checking": Record<never, never>;
+  "tool.video.render.no_check": Record<never, never>;
+  "tool.video.render.running": { ids: string; publish_first: string; list: string; late: string };
+  "tool.video.render.running.publish_first": Record<never, never>;
+  "tool.video.render.running.late": { min: string; those: string };
+  "tool.video.render.unstarted": { ids: string; list: string };
+  "tool.video.render.earlier": { ids: string; list: string };
+  "tool.video.render.same": { ids: string };
+  "tool.video.render.capped": { ids: string; renders: string; before: string };
+  "tool.video.render.capped.before": Record<never, never>;
+  "tool.video.render.done": { fault: string; cut: string; renders: string; warning: string };
+  "tool.video.take": Record<never, never>;
+  "tool.video.take.cut": { take: string };
+  "tool.video.render.fault": Record<never, never>;
+  "tool.video.render.warning": Record<never, never>;
+  "tool.video.render.batch": { done: string; n: string; seconds: string; how: string; capped: string };
+  "tool.video.render.batch.at_once": Record<never, never>;
+  "tool.video.render.batch.again": { n: string };
+  "tool.video.render.batch.waited": Record<never, never>;
+  "tool.video.render.batch.capped": { n: string };
+  "tool.video.render.checked": { fault: string; warning: string };
+  "tool.video.render.no_time": { left: string; pass: string; busy: string; publish: string };
+  "tool.video.render.look.same_files": { faulted: string };
+  "tool.video.render.look.length": { id: string; seconds: string; from: string; to: string };
+  "tool.video.render.look.more": { n: string };
+  "tool.video.render.look.faults": { seconds: string; n: string; faults: string; kinds: string; list: string };
+  "tool.video.render.look.one_kind": Record<never, never>;
+  "tool.video.render.look.by_kind": { kinds: string };
+  "tool.video.render.look.kind.cut": Record<never, never>;
+  "tool.video.render.look.kind.level": Record<never, never>;
+  "tool.video.render.look.kind.composition": Record<never, never>;
+  "tool.video.render.look.kind.gap": Record<never, never>;
+  "tool.video.render.look.kind.length": Record<never, never>;
+  "tool.video.render.look.kind.zone": Record<never, never>;
+  "tool.video.render.look.kind.contrast": Record<never, never>;
+  "tool.video.render.look.kind.over": Record<never, never>;
+  "tool.video.render.look.kind.captions": Record<never, never>;
+  "tool.video.render.look.kind.face": Record<never, never>;
+  "tool.video.render.look.kind.small": Record<never, never>;
+  "tool.video.render.look.kind.other": Record<never, never>;
+  "tool.video.render.look.captions": { words: string; seconds: string; n: string; texts: string };
+  "tool.video.render.import_hint": { ext: string; file: string };
+  "tool.video.look": Record<never, never>;
+  "tool.video.look.seconds": Record<never, never>;
+  "tool.video.look.failed": { path: string; out: string };
+  "tool.video.publish": Record<never, never>;
+  "tool.video.publish.errors": Record<never, never>;
+  "tool.video.publish.again": Record<never, never>;
+  "tool.video.publish.not_ready": { refusal: string; files: string };
+  "tool.video.publish.coming": { refusal: string; why: string };
+  "tool.video.publish.draft": Record<never, never>;
+  "tool.video.publish.original": Record<never, never>;
+  "tool.video.publish.render_it": Record<never, never>;
   "tool.workspace_mcp.instructions": { who: string };
   "tool.workspace_mcp.instructions.party": { email: string; party: string };
   "tool.workspace_mcp.instructions.keyed": Record<never, never>;
@@ -404,6 +498,8 @@ export type Vars = {
 export type Key = keyof Vars;
 
 export const PROMPTS: { readonly [K in Key]: { readonly version: string; readonly text: string } } = {
+  "api.reference": {"version": "api.reference@c3809445a170", "text": "raea cloud's API (JSON; lists answer {data: [...]}):{{staff}}\n- Workflows (how a project starts: a form, a webhook, a schedule, a tracker's list): GET /v1/triggers, GET|PATCH|DELETE /v1/triggers/:id, GET|POST /v1/agents/:agent/triggers (POST {kind, name, ...}), POST /v1/triggers/:id/fire {fields}\n- Scheduled work is a workflow of kind \"schedule\": POST /v1/agents/:agent/triggers {kind: \"schedule\", name, note (what each scheduled project is given: its whole brief), schedule: {at: \"<ISO 8601, UTC: the first run>\", repeat: \"+1d\" | \"+1w\" | \"+1m\" (omit for once)} }. PATCH it {paused: true} to hold it; there are no weekday-only repeats: say so and offer daily\n- Swipe graphs (other people's posts mapped by format and style, kept per client): GET /v1/swipe[?client=] (each with its stage: seeding, usable or proven, and its upkeep), GET /v1/swipe/:id (its health: each check, what it has and needs), DELETE /v1/swipe/:id. Making one is the swipe tools' work (pull each account's posts, then save the graph), not a route. A graph is kept up by its own upkeep, not a workflow: PUT /v1/swipe/:id/watch {every: \"day\" | \"week\" | \"off\", grow: 0-4} has its agent refresh it on that schedule and add up to grow accounts a run where its health says it's short; POST /v1/swipe/:id/watch/run runs it now. Link a graph as its page, https://app.raea.cloud/#/swipe/<id>: the Chat page opens that beside the chat\n- Agents and their bots: GET|POST /v1/agents, GET|PATCH|DELETE /v1/agents/:id, POST /v1/agents/:id/duplicate, POST /v1/agents/draft, GET|PUT /v1/agents/:id/plan (its plan's JSON; If-Match: its ETag); GET|POST /v1/agents/:id/bots, GET /v1/bots, GET|PATCH|DELETE /v1/bots/:id, /v1/bots/:id/budget, GET /v1/bots/:id/state|activity\n- Projects: GET /v1/projects[?agent=&status=], POST /v1/projects {agent, title, input, ...}, GET|PATCH|DELETE /v1/projects/:id, POST /v1/projects/:id/decide|stop|again, GET /v1/projects/:id/repo|review, POST /v1/projects/import (a finished project moved in)\n- References (work chosen as the bar, a client's or the workspace's): GET /v1/references?client=&q=&verdict=, POST /v1/references {url, note, client?, verdict?}, PATCH|DELETE /v1/references/:id. Rules (for all work or one client's): GET /v1/rules?on=workspace|cl-…, POST /v1/rules {on, text}, PATCH|DELETE /v1/rules/:id\n- Skills: GET|POST /v1/skills, GET|PATCH|DELETE /v1/skills/:id, GET|PUT /v1/skills/:id/SKILL.md, POST /v1/skills/import {url}\n- Library: GET /v1/libraries, GET /v1/library?library=&q=, GET /v1/folders?library=, GET|POST /v1/clients; libraries, library items, folders and clients each take POST, and GET|PATCH|DELETE /:id. Files: POST /v1/library/upload (multipart, up to 100 MB); bigger: POST /v1/library/uploads {filename, bytes}, then each part PUT /v1/library/uploads/:file?upload=&part=N, then POST /v1/library/uploads/:file/complete {upload, parts, client, library, folder}\n- Client research: GET /v1/research, GET /v1/research/:client\n- Market: GET /v1/market?q=&kind=\n- Search by meaning: GET /v1/search?q=&scope=projects|library|references|all\n- Inbox (what waits on people): GET /v1/inbox (?for=me: the homepage bands), POST /v1/inbox/clear|hide|seen\n- Integrations (connected apps) and tools: GET|POST /v1/integrations, GET|PATCH|DELETE /v1/integrations/:id, GET /v1/tools, GET /v1/composio/list?app= (and the rest of /v1/composio/...)\n- Settings and people (admins change them): GET|PATCH /v1/settings, /v1/settings/people (GET, POST invite, PATCH|DELETE /:id), /v1/settings/usage, /v1/settings/integrations; this month's spend: GET /v1/usage\n- Responses (the Primary agent): /v1/responses, /v1/budget; files: /v1/files\nRead before you change: GET the thing, then change only what was asked."},
+  "api.staff": {"version": "api.staff@f29f60c02a8b", "text": "- Workspaces (staff): GET|POST /v1/workspaces, PATCH|DELETE /v1/workspaces/:id ({name}, {plan}), POST /v1/workspaces/:id/key, GET|PUT|DELETE /v1/workspaces/:id/logo\n- Admin (staff): GET /v1/admin/overview; POST /v1/admin/clients {name, id?, plan, domain?, admins}, GET|PATCH /v1/admin/clients/:id, POST /v1/admin/clients/:id/people {email, role?}, DELETE /v1/admin/clients/:id/people/:id-or-email"},
   "app.session.task": {"version": "app.session.task@20ad116f11d9", "text": "A task from {{project}}'s feed. Start on it now; post what you make to the feed with feed_post, and say in a line what you did."},
   "app.session.poster_gone": {"version": "app.session.poster_gone@0c399ca807dd", "text": "{{by}} posted this item from a session outside raea that is no longer open, so this round is yours."},
   "app.session.source": {"version": "app.session.source@42ac32a25073", "text": "Its source is {{source}}."},
@@ -529,6 +625,16 @@ export const PROMPTS: { readonly [K in Key]: { readonly version: string; readonl
   "init.brand_md.thin": {"version": "init.brand_md.thin@5a276ffae2f8", "text": "## The fetch was thin: check this kit in a browser\n\nraea read {{domain}}'s HTML and CSS without running its scripts, and: {{thin}}.\nBefore styling anything from this kit, open the site in your browser tool (a fetch or browser tool, devtools, a browser MCP), read the live page's computed styles (body background and colour, the h1 and body fonts and sizes, the main button's colours and radius), screenshot the hero, and correct brand/brand.json and brand/brand.css. Mark each value you set by hand in brand.json's `source.by_hand` (e.g. `{\"palette.accent\": \"computed style of the hero button\"}`)."},
   "init.brand_md.thin_said": {"version": "init.brand_md.thin_said@d9cc804fa51a", "text": "WARNING: the fetch was thin ({{thin}}). Don't trust this kit as is: read the live site in your browser tool and fix brand/brand.json and brand/brand.css (BRAND.md says how)."},
   "probe.ready": {"version": "probe.ready@cf69a4555172", "text": "raea is checking that it can reach you. Reply with only the word: ready"},
+  "tool.agui.identity": {"version": "tool.agui.identity@00c6c7e62187", "text": "An ideation session: a creative producer that shapes a project's brief, or a whole pitch deck, by talking it through, and shows what it means as it goes."},
+  "tool.agui.state.brief": {"version": "tool.agui.state.brief@b6fddcf0e0cc", "text": "string (Markdown; the caller's)"},
+  "tool.agui.state.watching": {"version": "tool.agui.state.watching@d043cb282f16", "text": "object ({ id, title, site, url, at, playing }: a reference open on their screen) or null"},
+  "tool.agui.state.thinking": {"version": "tool.agui.state.thinking@97a50b9713c0", "text": "object ({ thoughts, links }: the agent's thinking map, voice-think.ts)"},
+  "tool.agui.state.making": {"version": "tool.agui.state.making@a29e857d724a", "text": "brief|deck|null (what the session makes; null: the agent decides from what they say)"},
+  "tool.agui.state.slides": {"version": "tool.agui.state.slides@37434e4ff79c", "text": "array of { id, kind, title, body, notes, ref? } (the pitch deck; the caller's)"},
+  "tool.agui.state.theme": {"version": "tool.agui.state.theme@771094ca6c46", "text": "string|null (the deck's look: a theme's name, or look~ and its colours, typefaces and logo)"},
+  "tool.agui.state.stage": {"version": "tool.agui.state.stage@6a6d3ae1b20f", "text": "{ views: [{ kind, title, sub }], on } (what the caller's stage shows, voice-views.ts)"},
+  "tool.agui.forwarded.heard_seconds": {"version": "tool.agui.forwarded.heard_seconds@254123ff7906", "text": "seconds of speech heard so far, when the caller runs the voice"},
+  "tool.agui.forwarded.workflow": {"version": "tool.agui.forwarded.workflow@518fec644e08", "text": "the workflow a new thread is for"},
   "tool.box.shell": {"version": "tool.box.shell@76282871cb57", "text": "Run a bash command line on your computer, in the conversation's folder (or cwd in it). Returns its output (stdout and stderr together) and exit code. Stopped after timeout_seconds (default 600, at most 3600)."},
   "tool.box.shell.command": {"version": "tool.box.shell.command@95b454970926", "text": "a bash command line"},
   "tool.box.shell.cwd": {"version": "tool.box.shell.cwd@accf8a7d37f2", "text": "a folder in the conversation's"},
@@ -540,6 +646,20 @@ export const PROMPTS: { readonly [K in Key]: { readonly version: string; readonl
   "tool.box.write_file.wrote": {"version": "tool.box.write_file.wrote@775899e0ea51", "text": "wrote {{path}} ({{bytes}} bytes)"},
   "tool.box.list_files": {"version": "tool.box.list_files@7a6496db5158", "text": "List a folder: its files with their sizes, and its folders (ending in /)."},
   "tool.box.list_files.path": {"version": "tool.box.list_files.path@b125dfd58359", "text": "default: the conversation's folder"},
+  "tool.chat.cloud": {"version": "tool.chat.cloud@5534942d87a0", "text": "Call raea cloud's API for this workspace, as {{who}} ({{may}}). A change they aren't allowed answers 403: say so plainly instead of working around it.\n\n{{routes}}"},
+  "tool.chat.cloud.you": {"version": "tool.chat.cloud.you@c7732ed53de2", "text": "the person you're talking to"},
+  "tool.chat.cloud.admin": {"version": "tool.chat.cloud.admin@331edbe82759", "text": "a workspace admin: may change anything in the workspace"},
+  "tool.chat.cloud.member": {"version": "tool.chat.cloud.member@d536540d32fa", "text": "a member: may read and run work, not change settings or people"},
+  "tool.chat.cloud.path": {"version": "tool.chat.cloud.path@b179f802c2ae", "text": "starting /v1/, with its query: /v1/triggers, /v1/search?q=summer"},
+  "tool.chat.cloud.body": {"version": "tool.chat.cloud.body@743df1908b96", "text": "the JSON body of a POST, PUT or PATCH (SKILL.md: a string)"},
+  "tool.chat.cloud.if_match": {"version": "tool.chat.cloud.if_match@d8d7fbd85ebb", "text": "an ETag a PUT needs (an agent's plan)"},
+  "tool.chat.cloud.refused": {"version": "tool.chat.cloud.refused@0f2f1f863948", "text": "only /v1/ routes of this workspace's own (not chats, workspaces or admin)"},
+  "tool.chat.watch_project": {"version": "tool.chat.watch_project@f3c5a9f63846", "text": "Wait for a project to need something: answers as soon as it stops working (it waits for a person at a stop, it's done, or it failed), or after a minute and a half if it's still working. Use it instead of sleeping and reading the project yourself. When it answers \"still working\", call it again straight away, without saying anything first: words with no tool call end your turn."},
+  "tool.chat.watch_project.id": {"version": "tool.chat.watch_project.id@0eb88c7f5697", "text": "the project's id, as /v1/projects lists it"},
+  "tool.chat.watch_project.refused": {"version": "tool.chat.watch_project.refused@b5e5892c3442", "text": "a project's id, like t-3abc"},
+  "tool.chat.watch_project.working": {"version": "tool.chat.watch_project.working@fe0fdeb6f093", "text": "still working: call watch_project again now, and say nothing until it stops"},
+  "tool.chat.watch_project.waits": {"version": "tool.chat.watch_project.waits@2060efa9f43f", "text": "it stopped and waits for a person: read the project (cloud GET /v1/projects/{{id}}) for what it asks, and decide it if you were asked to (POST /v1/projects/{{id}}/decide)"},
+  "tool.chat.watch_project.ended": {"version": "tool.chat.watch_project.ended@cff9686134a3", "text": "it ended: {{status}}"},
   "tool.checkpoint.step": {"version": "tool.checkpoint.step@2f43c655c2d0", "text": "the check's name, as the project gives it"},
   "tool.checkpoint.summary": {"version": "tool.checkpoint.summary@0751560ed438", "text": "what you did and what comes next, briefly"},
   "tool.checkpoint.links": {"version": "tool.checkpoint.links@daa1394fd32d", "text": "links to what they should look at: only this round, never the earlier ones (the review keeps those). For videos and stills, every ad of the round once, in its one size (sizes come after approval), each file named client_concept_variant_v#_size (raea check's naming pack holds it): the review reads the ads, their versions and sizes from the names. A playable: its preview page (NAME-preview.html, which the review plays) and each network's package, as raea playable named them. At most 40"},
@@ -780,6 +900,74 @@ export const PROMPTS: { readonly [K in Key]: { readonly version: string; readonl
   "tool.page_host.action": {"version": "tool.page_host.action@5c7499451f39", "text": "Runs one of the page's actions as a click there would: {name, args?}. Returns what it returned."},
   "tool.page_host.brp": {"version": "tool.page_host.brp@b0286efe1d55", "text": "Any Bevy Remote Protocol method on the running app, by name: Bevy's own (world.query, world.get_components, world.insert_components, world.mutate_components, world.get_resources, world.write_message, world.trigger_event, registry.schema, schedule.list, schedule.graph, ...), the host's ({{prefix}}.*) and any plugin's. A +watch method answers with its first result. See brp_methods."},
   "tool.page_host.brp_methods": {"version": "tool.page_host.brp_methods@77c60145be37", "text": "The Bevy Remote Protocol methods this app answers (rpc.discover): [name]."},
+  "tool.video.edit_file": {"version": "tool.video.edit_file@32c9e09dca6f", "text": "Replace an exact span of text in a file (in the conversation's folder). old_text must appear exactly once unless replace_all; include enough lines around the change to make it unique. Cheaper than write_file for any change to an existing file."},
+  "tool.video.edit_file.missing": {"version": "tool.video.edit_file.missing@1e137f076a8f", "text": "old_text isn't in {{path}}: read it again and copy the span exactly"},
+  "tool.video.edit_file.twice": {"version": "tool.video.edit_file.twice@72333051b5d0", "text": "old_text is in {{path}} {{n}} times: give more of the lines around it, or replace_all"},
+  "tool.video.render": {"version": "tool.video.render@7f5996dcf85c", "text": "Render a composition to a video, checked once as it ends (or every cut at once with compositions: [ids], waited for here): raea render with its manifest, then `raea check` on the export: real faults only (a word clipped, a face cut by the frame, text over a face or the app's buttons, captions over talking, a must-say, never-say or CTA missed, the wrong size or name), each ERROR with its fix. Publish and the stops read that check; nothing runs it again. Fix the ERRORs in the composition in one pass; a warning is a note for the person, so leave it. Use stills (at) to see particular frames before a full render. Cutting footage: before the first full render, test each take's clips, one call a take (`raea check footage/TAKE.mp4 IN-OUT IN-OUT ...`, about 10 s), and put in the USE span it prints for any clip it calls cut; a clipped word found here costs a minute's look and a turn before the farm."},
+  "tool.video.render.edit": {"version": "tool.video.render.edit@a843abd335e5", "text": "the composition file; default edit.tsx"},
+  "tool.video.render.out": {"version": "tool.video.render.out@443cf032a955", "text": "the export; default out/edit.mp4"},
+  "tool.video.render.composition": {"version": "tool.video.render.composition@7df858de76bb", "text": "a composition id, when the file has several: one cut. Two or more cuts go in one call with compositions (they render at once; calls of one cut each run one after another)"},
+  "tool.video.render.at": {"version": "tool.video.render.at@2b13481df786", "text": "render only these frames, as stills you are shown (no video, no check)"},
+  "tool.video.render.compositions": {"version": "tool.video.render.compositions@ddc74d1573fe", "text": "every cut's composition id, ending in its size as its file will (acme_hook_v1-9x16 for 1080x1920; an id without one is refused before anything starts): all rendered at once to out/cuts/ID.mp4, each with its check. Use it for the full renders of every cut. It answers within 4 minutes: any still rendering keep going, and you call it again with wait: true for them"},
+  "tool.video.render.wait": {"version": "tool.video.render.wait@3df6232536b9", "text": "with compositions: don't start them again, only wait for the ones already rendering (after an answer that said some still were). After an edit it is no way to render the edit: a cut whose files changed since its render is started again, and the answer says so"},
+  "tool.video.render.restarted": {"version": "tool.video.render.restarted@dce0a7f51469", "text": "Not only waited for: {{ids}} {{was}} last rendered before {{files}} changed, so {{they_are}} started again with the change (a wait that answered with the earlier render's check would have called an edit rendered and checked that never was)."},
+  "tool.video.render.behind": {"version": "tool.video.render.behind@0924e2728e87", "text": "Rendered from the files as they were: {{ids}} started before {{files}} changed, so {{their}} render and check here don't hold that change. To draw {{them}} with it, call render with compositions: {{list}} and no wait once {{they_are}} done."},
+  "tool.video.render.unsized": {"version": "tool.video.render.unsized@4a262c82130f", "text": "Nothing started: each composition id names its size, as its file will ({{renames}}). Rename the compositions in the edit, then call render again with every id."},
+  "tool.video.render.too_long": {"version": "tool.video.render.too_long@8a7c70418690", "text": "{{id}}: NOT RENDERED: {{why}}. It was stopped as the farm read its length, and it isn't one of its {{renders}} renders. Bring the edit inside the brief's length (drop or trim a clip: `raea cut` says each clip's length), then render it again."},
+  "tool.video.render.draft": {"version": "tool.video.render.draft@92c49f3fbb6d", "text": "a draft, not a final: it read the light copies of {{copies}}, whose full-size originals the render farm couldn't read (no link from the library and no file in footage/originals/; the render's NOTE says why). It isn't published or shown; render it again once they can be read."},
+  "tool.video.render.checking": {"version": "tool.video.render.checking@cdd26d0cd2dd", "text": "(its check is still running: publish it, and publish says what the check found)"},
+  "tool.video.render.no_check": {"version": "tool.video.render.no_check@63f547c7431f", "text": "(no check found for it)"},
+  "tool.video.render.running": {"version": "tool.video.render.running@d73ed9bad3ac", "text": "Still rendering (they keep going): {{ids}}. {{publish_first}} render with compositions: {{list}} and wait: true to wait for them; don't start them again.{{late}}"},
+  "tool.video.render.running.publish_first": {"version": "tool.video.render.running.publish_first@60425311dbbf", "text": "Publish the cuts above that rendered first (each takes seconds, and a wait holds every call after it), then call"},
+  "tool.video.render.running.late": {"version": "tool.video.render.running.late@43881cac04b1", "text": "This run has {{min}} min left, which publishing and the report need: publish every cut that's ready now; {{those}} may not be done in time."},
+  "tool.video.render.unstarted": {"version": "tool.video.render.unstarted@061f9ff98aaf", "text": "Never started: {{ids}}. Call render with compositions: {{list}} (no wait) to start them."},
+  "tool.video.render.earlier": {"version": "tool.video.render.earlier@14b356410b55", "text": "Not rendering this turn: {{ids}}. A wait only collects renders this turn started, and starts again a cut whose files changed since its render; these have no render this turn and no change since an earlier one. To render them, call render with compositions: {{list}} and no wait (one call: they render at once)."},
+  "tool.video.render.same": {"version": "tool.video.render.same@e2ad3489f1d2", "text": "Not drawn again: {{ids}} (their files are the same as at their last render this turn, so that render is the one above; change a file to render one again)."},
+  "tool.video.render.capped": {"version": "tool.video.render.capped@87f94088d5c1", "text": "Not rendered again: {{ids}} (a cut renders at most {{renders}} times a turn, its first render and one fix pass, unless its last render has an ERROR). Its last render stands{{before}}: publish it. After a stop is answered, its cuts can render again."},
+  "tool.video.render.capped.before": {"version": "tool.video.render.capped.before@9abe0ff11f7a", "text": ", made before the change"},
+  "tool.video.render.done": {"version": "tool.video.render.done@2337c338690b", "text": "Each cut above was checked once, as its render ended; publish reads that check and never runs it again. {{fault}} the ERRORs in one pass ({{cut}}; the finding's seconds can go straight in) and render just those cuts again (compositions: [those ids]); every cut renders at most {{renders}} times a turn, so that pass is this turn's last (a turn after a stop is answered, or after raea sends the work back, renders afresh). {{warning}} Every cut with no ERROR is ready to publish."},
+  "tool.video.take": {"version": "tool.video.take@eb20e8fed036", "text": "take(TAKE, from, to), which moves its edges to where no word is cut"},
+  "tool.video.take.cut": {"version": "tool.video.take.cut@3c5ff6b79fe0", "text": "a clip that cuts a word: make it with {{take}}"},
+  "tool.video.render.fault": {"version": "tool.video.render.fault@21b4fb7dc08b", "text": "An ERROR is a fault in the cut: fix"},
+  "tool.video.render.warning": {"version": "tool.video.render.warning@692e92f236bc", "text": "A warning is a note for the person: leave it."},
+  "tool.video.render.batch": {"version": "tool.video.render.batch@8a0cd77ac78b", "text": "{{done}} of {{n}} cut(s) rendered after {{seconds}} s{{how}}{{capped}}"},
+  "tool.video.render.batch.at_once": {"version": "tool.video.render.batch.at_once@a02071f911bd", "text": ", all started at once"},
+  "tool.video.render.batch.again": {"version": "tool.video.render.batch.again@e2091255d4c7", "text": "({{n}} started again, the rest waited for)"},
+  "tool.video.render.batch.waited": {"version": "tool.video.render.batch.waited@1838985aa852", "text": "of waiting"},
+  "tool.video.render.batch.capped": {"version": "tool.video.render.batch.capped@f8e32bd05680", "text": "({{n}} not rendered again)"},
+  "tool.video.render.checked": {"version": "tool.video.render.checked@270d359e151b", "text": "{{fault}} it in the composition and render again. {{warning}}"},
+  "tool.video.render.no_time": {"version": "tool.video.render.no_time@78ff0c912337", "text": "No time for another render pass: this run has {{left}} left, and a pass took {{pass}} (up to {{busy}} on a busy farm) plus {{publish}} to publish and report. Publish the cuts as they are now; each one's check ERRORs go to the person with it as notes."},
+  "tool.video.render.look.same_files": {"version": "tool.video.render.look.same_files@d46d87f11b8b", "text": "Nothing started: the cuts' files are just as they were when the look found faults in {{faulted}}, so no change since reached the edit (a sed whose pattern matched nothing, a generator not run again). Make the fix land in the edit and call render again. If you mean to keep what the look found, call render again with the files unchanged and it goes ahead."},
+  "tool.video.render.look.length": {"version": "tool.video.render.look.length@dd57d961e16f", "text": "{{id}}: {{seconds}} s long, and the brief gives it {{from}} to {{to}} s"},
+  "tool.video.render.look.more": {"version": "tool.video.render.look.more@be30eb8030f8", "text": "(and {{n}} more like it, to the same fix)"},
+  "tool.video.render.look.faults": {"version": "tool.video.render.look.faults@a64f4b8a52f9", "text": "Nothing started: two stills a second of each cut, drawn here in {{seconds}} s, shows {{n}} {{faults}} the render would send back after a farm pass of about 4 minutes. {{kinds}}:\n{{list}}\nFix each (a text out of the zone it names: smaller, wrapped, or placed with the components' own regions; a cut's length into the brief's range; a line's level as the finding says; a clip that cuts a word: `raea check TAKE IN-OUT ...` on each such clip, a take's clips in one call, and put in the USE span it prints, both edges clean, never an edge moved by hand to the boundary named, which can cut the next word), then call render again with every id. If a finding is wrong (the text is meant to be there), call render again with the files unchanged: it asks once whether that's meant, and the call after goes ahead."},
+  "tool.video.render.look.one_kind": {"version": "tool.video.render.look.one_kind@36b89a2d4d4f", "text": "Fix them all in one edit"},
+  "tool.video.render.look.by_kind": {"version": "tool.video.render.look.by_kind@9e9a1c877568", "text": "By kind: {{kinds}}. Fix every kind in one edit before calling render again (each look takes about as long as this one, and shows only what's left)"},
+  "tool.video.render.look.kind.cut": {"version": "tool.video.render.look.kind.cut@962ef7a1bcd4", "text": "a clip that cuts a word or lands on sound (each with the span to use; a clip made with take() from footage/takes.ts can't)"},
+  "tool.video.render.look.kind.level": {"version": "tool.video.render.look.kind.level@4fca3ffa4bf8", "text": "a line's level"},
+  "tool.video.render.look.kind.composition": {"version": "tool.video.render.look.kind.composition@da916829bda0", "text": "the composition or its files"},
+  "tool.video.render.look.kind.gap": {"version": "tool.video.render.look.kind.gap@037482a508f0", "text": "a gap between clips (a Sequence holding a take() clip is clip.frames long)"},
+  "tool.video.render.look.kind.length": {"version": "tool.video.render.look.kind.length@ad16e84e2575", "text": "a cut's length"},
+  "tool.video.render.look.kind.zone": {"version": "tool.video.render.look.kind.zone@8efb4054372b", "text": "text in the app's UI zone"},
+  "tool.video.render.look.kind.contrast": {"version": "tool.video.render.look.kind.contrast@36e00bbad5ca", "text": "text contrast"},
+  "tool.video.render.look.kind.over": {"version": "tool.video.render.look.kind.over@a3e071939c6f", "text": "text over a face or the shot"},
+  "tool.video.render.look.kind.captions": {"version": "tool.video.render.look.kind.captions@55af1e3241a4", "text": "no captions"},
+  "tool.video.render.look.kind.face": {"version": "tool.video.render.look.kind.face@e2257eeb1d16", "text": "a face cut by the frame"},
+  "tool.video.render.look.kind.small": {"version": "tool.video.render.look.kind.small@57b44b57a36a", "text": "text too small"},
+  "tool.video.render.look.kind.other": {"version": "tool.video.render.look.kind.other@d9298a10d1b0", "text": "other"},
+  "tool.video.render.look.captions": {"version": "tool.video.render.look.captions@7cc3945d13c1", "text": "{{words}} words are said over {{seconds}} s and its stills show {{n}} {{texts}} of them, and no caption track: put <Captions> inside each <Clip> (it shows the clip's own words, timed, with nothing passed; design it through its children), as the render's check asks"},
+  "tool.video.render.import_hint": {"version": "tool.video.render.import_hint@9da495ca3708", "text": "An .{{ext}} doesn't import as a module: give it as a path, `staticFile(\"{{file}}\")` (or \"./media/{{file}}\") where a src goes."},
+  "tool.video.look": {"version": "tool.video.look@d7d1d1d3dd8c", "text": "Look at a picture, or a video (its contact sheet, or stills at the given seconds): you are shown them. Use it on footage before you edit (what's in it, where the faces and text are) and on what you made."},
+  "tool.video.look.seconds": {"version": "tool.video.look.seconds@8acc8d6024e4", "text": "for a video: stills at these times instead of a sheet"},
+  "tool.video.look.failed": {"version": "tool.video.look.failed@6d0073477e60", "text": "couldn't make a picture of {{path}}:\n{{out}}"},
+  "tool.video.publish": {"version": "tool.video.publish@27496ab61c19", "text": "Publish a file from the conversation's folder (a render, a still) as a raea-cloud file: returns its id and a link that plays or downloads it. A video you made is published with what its check found (the check its render kept; nothing is checked again), and is never held back for it. Only full-size work goes out: a render made from footage's light copies is rendered again from the originals first (the render farm reads them by itself), and your own looks (review/) aren't published."},
+  "tool.video.publish.errors": {"version": "tool.video.publish.errors@2eb3c80b4238", "text": "its check's errors (fix them in one pass if the cut has a render left; otherwise they go to the person as notes):"},
+  "tool.video.publish.again": {"version": "tool.video.publish.again@5e7452548665", "text": "rendered again from the full-size footage first (it had been made from light copies)"},
+  "tool.video.publish.not_ready": {"version": "tool.video.publish.not_ready@6c7662bf203f", "text": "{{refusal}} The full-size footage it needs ({{files}}) isn't ready for the render farm yet (its link is being made, or footage/originals/STATUS says why); publish it again in a minute or two, and it's rendered again from it first."},
+  "tool.video.publish.coming": {"version": "tool.video.publish.coming@7eb141d24104", "text": "{{refusal}} Publish renders it again from the full-size footage, which isn't all here yet: {{why}}"},
+  "tool.video.publish.draft": {"version": "tool.video.publish.draft@845c3a1eae7f", "text": "Publish what you rendered into out/."},
+  "tool.video.publish.original": {"version": "tool.video.publish.original@1f81fe75f085", "text": "Publish a render that uses it: the render tool reads its full-size original by itself."},
+  "tool.video.publish.render_it": {"version": "tool.video.publish.render_it@5983bef94bf5", "text": "Render it with the render tool, which reads the full-size footage by itself (it waits for footage still coming), and publish that."},
   "tool.workspace_mcp.instructions": {"version": "tool.workspace_mcp.instructions@8d3c2ddce50c", "text": "You work in a raea cloud workspace as {{who}}. waiting lists what waits on you; decide answers it."},
   "tool.workspace_mcp.instructions.party": {"version": "tool.workspace_mcp.instructions.party@ffedab4389eb", "text": "{{email}}, as the party {{party}}"},
   "tool.workspace_mcp.instructions.keyed": {"version": "tool.workspace_mcp.instructions.keyed@b6c88b84934f", "text": "its key"},
@@ -801,7 +989,7 @@ export const PROMPTS: { readonly [K in Key]: { readonly version: string; readonl
 };
 
 /** a hash over every key's version: the registry's words, in one name a run can record */
-export const BUNDLE = "ebaffb2ba290";
+export const BUNDLE = "d8e58b8062f7";
 
 /** KEY's text with each {{var}} filled from VARS */
 export function say<K extends Key>(key: K, ...vars: keyof Vars[K] extends never ? [] : [Vars[K]]): Prompt {

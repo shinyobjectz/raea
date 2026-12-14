@@ -13,6 +13,8 @@ zoo/fns.ts linguist-generated=true
 zoo/prices.ts linguist-generated=true
 zoo/python/zoo_fns.py linguist-generated=true
 zoo/fns/*/request.snap.json linguist-generated=true
+# swipe.read's axes for the swipe-graph skill, written by zoo/gen.py from zoo/fns/swipe.read/axes.json
+skills/swipe-graph/tools/axes.gen.mjs linguist-generated=true
 # the prompt registry's keys, written by zoo/gen.py from zoo/prompts/
 zoo/prompts.ts linguist-generated=true
 zoo/python/zoo_prompts.py linguist-generated=true

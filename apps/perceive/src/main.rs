@@ -8,7 +8,6 @@
 //!   raea-perceive check-hair REFERENCE_DIR                      the hair matte through Core ML against MediaPipe's (IoU bar 0.997)
 //!   raea-perceive check-face REFERENCE_DIR                      the face models through Core ML against MediaPipe's (bar 0.6% of face width)
 //!   raea-perceive check-object REFERENCE_DIR                    EdgeTAM through Core ML against the official predictor (mean IoU 0.99, min 0.97)
-//!   raea-perceive denoise FILE -o OUT.f32                      DeepFilterNet3 (feature denoise): the sound denoised, 48 kHz
 //!   raea-perceive read-text VIDEO [--gherkin]                  J1: text read off every frame, tracked into rows (J4: as Gherkin)
 //!   raea-perceive stems FILE -o DIR                            HTDemucs: drums, bass, other, vocals (raw 44.1 kHz stereo)
 //!   raea-perceive vad FILE [--store DIR]                       Silero VAD v5: speech spans (kept as vad.json)
@@ -20,7 +19,7 @@
 //!   raea-perceive performance-video VIDEO [FPS]                 the creator's performance second by second, all in Rust
 //!   raea-perceive sound VIDEO                                   what's heard, in spans (YAMNet), as facts.json's sound
 //!   raea-perceive see-layout IMAGE...                          each picture's layout end to end in Rust (Vision through objc2), one JSON line each
-//!   raea-perceive read-lines IMAGE... [--backend apple|ocrs]   every text line read in each picture (text, confidence, box), one JSON line each
+//!   raea-perceive read-lines IMAGE...                          every text line read in each picture (text, confidence, box), one JSON line each
 //!   raea-perceive see-coach IMAGE...                           the framing coach end to end in Rust, one JSON line each
 //!   raea-perceive see-camera VIDEO                             each shot's camera end to end in Rust (shots from analyze)
 //!   raea-perceive cuts VIDEO                                   every frame's scene score and YDIF, and the visible cuts
@@ -248,7 +247,7 @@ fn main() {
                 Ok(())
             }
             Some("see-layout") => {
-                // --backend apple (Vision, the default on Apple) | portable (open models, the vision-portable feature)
+                // --backend apple (Vision, Apple only)
                 let v = vision_backend(flag("--backend"))?;
                 for path in args[1..].iter().filter(|a| !a.starts_with("--") && Some(a.as_str()) != flag("--backend").as_deref()) {
                     let Ok(img) = image::open(path) else { continue };
@@ -341,14 +340,11 @@ fn main() {
     }
 }
 
-/// The Vision behind see-layout and see-coach: apple (the default on Apple) or portable (open models
-/// in the host app's records which uses match Vision).
+/// The Vision behind see-layout and see-coach: apple, on Apple only.
 fn vision_backend(name: Option<String>) -> Result<Box<dyn raea_sys_vision::vision::Vision>, String> {
-    match name.as_deref().unwrap_or(if cfg!(target_vendor = "apple") { "apple" } else { "portable" }) {
+    match name.as_deref().unwrap_or("apple") {
         #[cfg(target_vendor = "apple")]
         "apple" => Ok(Box::new(raea_sys_vision::vision::AppleVision::default())),
-        #[cfg(feature = "vision-portable")]
-        "portable" => Ok(Box::new(raea_sys_vision::perceive::portable::PortableVision::new()?)),
         other => Err(format!("no vision backend {other} in this build")),
     }
 }

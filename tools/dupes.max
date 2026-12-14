@@ -49,5 +49,6 @@
 # Godot's packs, resources, meshes and textures and Unreal's buffers, one table of Godot's plain 8-bit formats for a
 # texture's PNG, WebP and raw data, Table::all and Kit::or_skip for each engine's tables and skips, and the one-line
 # closures named once (Resource::ext_path, unity's mirror_x, xform's row_col)
-exact=253
+# Down to 252, 12-14: raea-sys-vision's portable vision, OCR and denoise features deleted.
+exact=252
 near=49

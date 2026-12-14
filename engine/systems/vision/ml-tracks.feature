@@ -25,7 +25,6 @@ Feature: On-device models: which licences ship, and the tracks they write
     Scenario: Candidate models and their plan
       Given the surveyed models
         | Model              | Use                                                                 | Licence                                               | Size                                  | Port                                | Plan                                                       |
-        | DeepFilterNet3     | denoise any clip; clean audio before ASR                            | MIT/Apache-2.0                                        | 2 MB                                  | Core ML; Rust libDF                 | ship now                                                   |
         | Beat This! (small) | beats/downbeats: cut to the beat, GSAP cue points (a `beats` track) | MIT                                                   | ~10 MB                                | ONNX; pure-Rust crate               | ship now                                                   |
         | HTDemucs v4        | strip/duck music under voice, isolate vocals                        | MIT (MUSDB training data is research-licensed: note) | ~80 MB                                | MLX + Swift; Core ML (GPU)          | ship now on Mac, iPhone after a device benchmark           |
         | LaMa               | remove objects from stills; clean plates with EdgeTAM masks         | Apache-2.0                                            | 187 MB                                | Core ML (~2 s/image on iPhone 13 Pro) | ship now (stills, clean plates; per-frame video flickers) |
@@ -34,7 +33,7 @@ Feature: On-device models: which licences ship, and the tracks they write
         | TransNetV2         | cut/dissolve detection                                              | MIT                                                   | 31 MB                                 | ONNX (convert)                      | later (Perception detects shots). Converted 2026-10-14: ~/.local/share/raea-models/transnetv2, official TF weights -> PyTorch -> ONNX 31.2 MB (per-frame probability max diff 5.2e-7 vs TF over 1,074 real frames); ~12-22 ms/frame ONNX Runtime CPU on M4. Loses to ffmpeg on Buddy's renders: it misses jump cuts within a take (Cuts) |
         | Audio2Face-3D      | lip-sync the 3D avatar from TTS                                     | NVIDIA Open Model License                             | 158 MB                                | MLX                                 | later                                                      |
         | Magenta RT2 Small  | generated music beds                                                | CC-BY-4.0                                             | ~450 MB                               | MLX                                 | later, Mac first                                           |
-      Then the ship-now set is about 635 MB, or about 370 MB with only SigLIP2's image encoder on device
+      Then the ship-now set is about 633 MB, or about 368 MB with only SigLIP2's image encoder on device
 
     Scenario: Use Apple's APIs instead of a model
       Given a job one of Apple's APIs already does

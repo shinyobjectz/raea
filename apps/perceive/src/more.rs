@@ -1,26 +1,17 @@
 //! raea-perceive's commands from read-lines on: text and faces, the coach and camera from stills, cuts,
-//! denoise, stems, speech, beats, the song map, TransNet, flow, tracking, hands and the hair check.
+//! stems, speech, beats, the song map, TransNet, flow, tracking, hands and the hair check.
 
 use super::*;
 
 pub(crate) fn run(args: &[String], flag: &dyn Fn(&str) -> Option<String>) -> Result<(), String> {
     match args.first().map(String::as_str) {
-        // (with a backend: Vision on Apple, or the ocr-portable feature)
-        #[cfg(any(target_vendor = "apple", feature = "ocr-portable"))]
+        // (Vision, on Apple)
+        #[cfg(target_vendor = "apple")]
         Some("read-lines") => {
-            // --backend apple (Vision, the default on Apple) | ocrs (portable, the ocr-portable feature)
-            let backend = flag("--backend").unwrap_or_else(|| if cfg!(target_vendor = "apple") { "apple".into() } else { "ocrs".into() });
-            #[cfg(feature = "ocr-portable")]
-            let portable = if backend == "ocrs" { Some(raea_sys_vision::perceive::ocr_portable::Reader::new()?) } else { None };
-            for path in args[1..].iter().filter(|a| !a.starts_with("--") && *a != &backend) {
+            for path in args[1..].iter().filter(|a| !a.starts_with("--")) {
                 let Ok(img) = image::open(path) else { continue };
-                let lines = match backend.as_str() {
-                    #[cfg(feature = "ocr-portable")]
-                    "ocrs" => { let rgb = img.to_rgb8(); portable.as_ref().unwrap().lines(rgb.as_raw(), rgb.width(), rgb.height())? }
-                    #[cfg(target_vendor = "apple")]
-                    "apple" => { let img = img.to_rgba8(); raea_sys_vision::vision::text_lines(img.as_raw(), img.width() as usize, img.height() as usize)? }
-                    other => return Err(format!("read-text: no backend {other} in this build").into()),
-                };
+                let img = img.to_rgba8();
+                let lines = raea_sys_vision::vision::text_lines(img.as_raw(), img.width() as usize, img.height() as usize)?;
                 let lines: Vec<_> = lines.iter().map(|(t, c, b)| json!({"text": t, "confidence": c, "box": b})).collect();
                 println!("{}", json!({"file": path, "lines": lines}));
             }
@@ -90,23 +81,6 @@ pub(crate) fn run(args: &[String], flag: &dyn Fn(&str) -> Option<String>) -> Res
             let frames: Vec<Vec<u8>> = raw.chunks_exact(48 * 27 * 3).map(|c| c.to_vec()).collect();
             let (single, many) = raea_sys_vision::song::transnet::TransNet::load()?.predict(&frames)?;
             println!("{}", json!({"n": frames.len(), "single": single, "many": many}));
-            Ok(())
-        }
-        #[cfg(feature = "denoise")]
-        Some("denoise") => {
-            // DeepFilterNet3: a file's sound (or raw 48 kHz mono .f32) denoised, written as raw 48 kHz mono floats
-            let path = std::path::Path::new(args.get(1).ok_or("denoise FILE -o OUT.f32")?);
-            let out = flag("-o").ok_or("denoise FILE -o OUT.f32")?;
-            let backend = flag("--backend").unwrap_or_else(|| if cfg!(target_vendor = "apple") { "apple".into() } else { "ffmpeg".into() });
-            let x: Vec<f32> = if path.extension().is_some_and(|e| e == "f32") {
-                std::fs::read(path).map_err(|e| e.to_string())?.chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect()
-            } else {
-                raea_sys_vision::song::denoise::pcm48k(path, &backend)?
-            };
-            let t = std::time::Instant::now();
-            let y = raea_sys_vision::song::denoise::denoise(&x)?;
-            std::fs::write(&out, y.iter().flat_map(|v| v.to_le_bytes()).collect::<Vec<u8>>()).map_err(|e| e.to_string())?;
-            println!("{}", json!({"samples": y.len(), "rtf": t.elapsed().as_secs_f64() / (x.len() as f64 / 48_000.0)}));
             Ok(())
         }
         #[cfg(target_vendor = "apple")]

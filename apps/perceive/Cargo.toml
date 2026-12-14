@@ -7,10 +7,7 @@ publish = false
 description = "raea-perceive: perception from a shell (footage, frames, sound, the models' checks against their references)"
 
 [features]
-denoise = ["raea-sys-vision/denoise"]
-ocr-portable = ["raea-sys-vision/ocr-portable"]
 face-portable = ["raea-sys-vision/face-portable"]
-vision-portable = ["ocr-portable", "face-portable", "raea-sys-vision/vision-portable"]
 
 [dependencies]
 # the command line's flags

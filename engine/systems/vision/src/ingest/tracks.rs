@@ -184,10 +184,8 @@ pub fn camera(path: &Path, shots: &[(f64, f64)], backend: &str, v: &dyn Vision) 
 
 /// The sound steps of ingest, for any file with sound: `vad` (Silero's speech spans, and the
 /// level of the talking and of the floor between it), `beats` (Beat This! on the whole sound), `stems` (HTDemucs:
-/// each stem's level 20 times a second, and Beat This! on the music stem: drums, bass and other), and `denoise`
-/// (DeepFilterNet3, only on speech whose floor between words is above -40 dB and flat like noise: it reshapes a clean
-/// voice, and a music bed isn't noise; the denoised
-/// sound kept as 16 kHz mono floats for transcription). Each writes its json beside the picture's tracks.
+/// each stem's level 20 times a second, and Beat This! on the music stem: drums, bass and other). Each writes its json
+/// beside the picture's tracks.
 pub fn ingest_sound(path: &Path, dir: &Path, backend: &str, m: &mut Manifest) -> Result<(), String> {
     let x16 = crate::sound::pcm16k(path, backend);
     if x16.len() < 16_000 {
@@ -250,46 +248,6 @@ pub fn ingest_sound(path: &Path, dir: &Path, backend: &str, m: &mut Manifest) ->
             "music_beats": mb.into_iter().map(|x| round_to(x, 3)).collect::<Vec<_>>(), "music_downbeats": md.into_iter().map(|x| round_to(x, 3)).collect::<Vec<_>>()});
         std::fs::write(dir.join("stems.json"), j.to_string()).map_err(|e| e.to_string())?;
         m.steps.insert("stems".into(), t.elapsed().as_secs_f64());
-        save(m)?;
-    }
-    if !m.steps.contains_key("denoise") {
-        let t = std::time::Instant::now();
-        let vad: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(dir.join("vad.json")).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
-        let spans: Vec<(f64, f64)> = vad["spans"].as_array().map(|a| a.iter().filter_map(|s| Some((s[0].as_f64()?, s[1].as_f64()?))).collect()).unwrap_or_default();
-        // the floor between speech, and whether it's noise: the spectral flatness of its 512-sample frames (geometric
-        // over arithmetic mean of the power, averaged): broadband noise is flat (near 1), music and hum are tonal (a
-        // music bed under the voice isn't noise to take out; HTDemucs's vocals stem can't tell, it sends white noise to
-        // "other" and lets some music into the vocals)
-        let floor = vad["floor_db"].as_f64();
-        let between: Vec<usize> = (0..x16.len() / 512).filter(|i| { let t = (*i * 512 + 256) as f64 / 16_000.0; !spans.iter().any(|(a, b)| t >= *a && t < *b) }).collect();
-        let flat = |i: usize| -> Option<f64> {
-            let w = |k: usize| 0.5 - 0.5 * (2.0 * std::f64::consts::PI * k as f64 / 512.0).cos();
-            let mut re: Vec<f64> = (0..512).map(|k| x16[i * 512 + k] as f64 * w(k)).collect();
-            let mut im = vec![0.0; 512];
-            crate::song::beatthis::fft(&mut re, &mut im);
-            let p: Vec<f64> = (1..256).map(|k| re[k] * re[k] + im[k] * im[k] + 1e-20).collect();
-            let am = p.iter().sum::<f64>() / p.len() as f64;
-            (am > 1e-12).then(|| (p.iter().map(|v| v.ln()).sum::<f64>() / p.len() as f64).exp() / am)
-        };
-        let fl: Vec<f64> = between.iter().filter_map(|i| flat(*i)).collect();
-        let flatness = (!fl.is_empty()).then(|| round_to(fl.iter().sum::<f64>() / fl.len() as f64, 3));
-        let gate = !spans.is_empty() && floor.is_some_and(|f| f > -40.0) && flatness.is_some_and(|f| f > 0.3);
-        #[cfg(feature = "denoise")]
-        let ran = if gate {
-            let y = crate::song::denoise::denoise(&crate::song::denoise::pcm48k(path, backend)?)?;
-            let y16 = raea_io_media::soft_resample(&raea_io_media::Audio { rate: crate::song::denoise::SR, channels: vec![y] }, 16_000).channels.remove(0);
-            std::fs::write(dir.join("denoised.f32"), y16.iter().flat_map(|v| v.to_le_bytes()).collect::<Vec<u8>>()).map_err(|e| e.to_string())?;
-            true
-        } else {
-            false
-        };
-        #[cfg(not(feature = "denoise"))]
-        let ran = false;
-        let j = serde_json::json!({"floor_db": floor, "floor_flatness": flatness, "speech_spans": spans.len(),
-            "gate": "speech, a floor over -40 dB, flatness over 0.3", "needed": gate, "ran": ran,
-            "note": if gate && !ran { "built without the denoise feature" } else { "" }});
-        std::fs::write(dir.join("denoise.json"), j.to_string()).map_err(|e| e.to_string())?;
-        m.steps.insert("denoise".into(), t.elapsed().as_secs_f64());
         save(m)?;
     }
     Ok(())

@@ -1,26 +1,3 @@
-//! K on the GPU. A kernel is a few lines of a small K dialect; it runs once per element `i` of an output, every
-//! intermediate fused into one WGSL compute shader (no temporaries in memory between verbs). The same text runs on
-//! the CPU through an interpreter, and the two must agree bit for bit: everything is i32 with wrapping arithmetic,
-//! truncating division, and fixed loop orders, so there is nothing for a GPU to reorder.
-//!
-//! The dialect (K's right-to-left evaluation, no precedence: `a*b+c` is `a*(b+c)`):
-//!   name:expr          a binding (later lines see it); an output is a binding the caller names as one
-//!   + - * %            add, subtract, multiply, divide (truncating); `-x` at the start of an expression negates
-//!   !                  mod (truncating remainder)
-//!   & |                min, max (K's)
-//!   < > =              comparisons, 1 or 0
-//!   i                  the element's index
-//!   byte[b;k] word[b;k]          the k-th byte / u32 word of input buffer b
-//!   pop[x] xor[a;b] or[a;b] and[a;b] shl[a;n] shr[a;n]   bits (shr is arithmetic)
-//!   clamp[x;lo;hi] sel[c;a;b] pack[r;g;b;a]               clamp, choose, four bytes into a word
-//!   sum[k;n;expr]      +/ over k = 0..n-1 (K's over, in a fixed order)
-//!   low[k;n;expr]      &/ over k = 0..n-1: the least (i32 max over none)
-//! Lines starting with `/` are comments, as in K.
-
-mod native;
-
-pub use native::*;
-
 use std::collections::HashMap;
 
 #[derive(Debug, Clone)]

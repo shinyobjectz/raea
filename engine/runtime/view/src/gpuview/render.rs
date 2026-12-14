@@ -35,7 +35,7 @@ impl GpuView {
             ((w * h / 4 + w * h / 8 + 1) as usize, (w * h * 3 / 2) as usize)
         };
         if self.nv12.is_none() && !self.rgba {
-            let k = raea_core_k::parse(if self.ten_bit { P010BUF_K } else { NV12BUF_K })?;
+            let k = raea_sys_k::parse(if self.ten_bit { P010BUF_K } else { NV12BUF_K })?;
             let sc: HashMap<&str, i32> = [("w", w as i32), ("h", h as i32), ("T_w", w as i32)].into();
             let c = self.gpu.compile_tex(&k, &["F"], &["T"], &sc, &["px"])?;
             self.nv12 = Some((c, self.gpu.buffer(words * 4, None)));

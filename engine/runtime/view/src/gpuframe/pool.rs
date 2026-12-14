@@ -11,7 +11,7 @@ pub type PoolKey = (String, i64);
 #[extract_app(bevy::render::RenderApp)]
 pub struct GpuFrame {
     pub on: bool,
-    pub slots: Vec<(PoolKey, raea_core_k::Slot)>,
+    pub slots: Vec<(PoolKey, raea_sys_k::Slot)>,
     pub uploads: Vec<(PoolKey, std::sync::Arc<Vec<u8>>)>,
     pub evict: Vec<PoolKey>,
     pub overlay: Option<std::sync::Arc<Vec<u8>>>,
@@ -55,11 +55,11 @@ pub struct PoolGpu {
     pub nv12: Option<wgpu::ComputePipeline>,
 }
 
-pub const COMPOSITE_K: &str = include_str!("../../../../core/k/kernels/composite.k");
-pub const NV12BUF_K: &str = include_str!("../../../../core/k/kernels/nv12buf.k");
+pub const COMPOSITE_K: &str = include_str!("../../../../systems/k/kernels/composite.k");
+pub const NV12BUF_K: &str = include_str!("../../../../systems/k/kernels/nv12buf.k");
 
 pub fn compile_k(device: &wgpu::Device, src: &str, buffers: &[&str], w: u32, h: u32) -> wgpu::ComputePipeline {
-    let k = raea_core_k::parse(src).expect("kernel parses");
+    let k = raea_sys_k::parse(src).expect("kernel parses");
     let sc: std::collections::HashMap<&str, i32> = [("w", w as i32), ("h", h as i32), ("T_w", w as i32)].into();
     let wgsl = raea_sys_k::wgsl_tex(&k, buffers, &["T"], &sc, &["px"]).expect("kernel compiles");
     let module = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("k"), source: wgpu::ShaderSource::Wgsl(wgsl.into()) });
@@ -179,7 +179,7 @@ pub fn gpu_frame_pass(world: &mut World) {
             }
             _ => {
                 planes.push(pool.dummy.as_ref().unwrap());
-                words.extend(raea_core_k::Slot::off().words().iter().flat_map(|v| v.to_le_bytes()));
+                words.extend(raea_sys_k::Slot::off().words().iter().flat_map(|v| v.to_le_bytes()));
             }
         }
     }
@@ -332,7 +332,7 @@ pub fn clips_gpu(
         let zoom = (num(v, "zoom", 1.0) as f64).max(0.01);
         let (cx, cy, cw, ch) = cover(sw, sh, w, h, zoom, (num(v, "pan_x", 0.0) as f64, num(v, "pan_y", 0.0) as f64));
         let fx = |v: f64| (v * 65536.0).round() as i32;
-        let s = raea_core_k::Slot {
+        let s = raea_sys_k::Slot {
             on: 1,
             bx: x.round() as i32,
             by: y.round() as i32,
@@ -355,7 +355,7 @@ pub fn clips_gpu(
     }
     // clips with a mask (a solid in space and time) show its slice through this frame
     if masks.iter().any(Option::is_some) {
-        let mut sl: Vec<raea_core_k::Slot> = gf.slots.iter().map(|x| x.1).collect();
+        let mut sl: Vec<raea_sys_k::Slot> = gf.slots.iter().map(|x| x.1).collect();
         match crate::masks::slot_masks(&masks, &mut sl, f, fw as usize, fh as usize, edit.prog.frames) {
             Ok(m) => {
                 for (slot, s) in gf.slots.iter_mut().zip(sl) {

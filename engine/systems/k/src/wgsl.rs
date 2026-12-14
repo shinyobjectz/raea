@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use raea_core_k::{E, Kernel, Line};
+use crate::{E, Kernel, Line};
 
 struct Gen<'a> {
     buffers: &'a [&'a str],

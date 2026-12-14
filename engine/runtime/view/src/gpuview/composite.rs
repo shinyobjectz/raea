@@ -55,7 +55,7 @@ impl GpuView {
         let (fps, fw, fh) = (self.prog.fps, self.w as f64, self.h as f64);
         let mut clips: Vec<&Tup> = st.iter().filter(|t| t.kind == "clip").collect();
         clips.sort_by(|a, b| num(&a.vals, "z", 0.0).total_cmp(&num(&b.vals, "z", 0.0)).then(a.id.cmp(&b.id)));
-        let mut slots: Vec<(PoolKey, raea_core_k::Slot)> = Vec::new();
+        let mut slots: Vec<(PoolKey, raea_sys_k::Slot)> = Vec::new();
         let mut masks: Vec<Option<String>> = Vec::new();
         let mut slots_of: HashMap<String, usize> = HashMap::new();
         for c in clips {
@@ -124,7 +124,7 @@ impl GpuView {
             masks.push(crate::masks::mask_of(v));
             slots.push((
                 key,
-                raea_core_k::Slot {
+                raea_sys_k::Slot {
                     on: 1,
                     bx: x.round() as i32,
                     by: y.round() as i32,
@@ -147,7 +147,7 @@ impl GpuView {
 
         // one composite into the resident frame; clips with a mask (a solid in space and time) show its slice
         let t = Instant::now();
-        let mut sl: Vec<raea_core_k::Slot> = (0..4).map(|s| slots.get(s).map(|x| x.1).unwrap_or_else(raea_core_k::Slot::off)).collect();
+        let mut sl: Vec<raea_sys_k::Slot> = (0..4).map(|s| slots.get(s).map(|x| x.1).unwrap_or_else(raea_sys_k::Slot::off)).collect();
         let mask = crate::masks::slot_masks(&masks, &mut sl, f, self.w as usize, self.h as usize, self.prog.frames)?;
         let mask_buf = mask.map(|m| self.gpu.buffer(m.len() * 4, Some(bytemuck::cast_slice(&m))));
         let mbuf = mask_buf.as_ref().unwrap_or(&self.no_mask);

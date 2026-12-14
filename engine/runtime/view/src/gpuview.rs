@@ -80,9 +80,9 @@ pub struct GpuView {
     tick: u64,
 }
 
-const COMPOSITE_K: &str = include_str!("../../../core/k/kernels/composite.k");
-const NV12BUF_K: &str = include_str!("../../../core/k/kernels/nv12buf.k");
-const P010BUF_K: &str = include_str!("../../../core/k/kernels/p010buf.k");
+const COMPOSITE_K: &str = include_str!("../../../systems/k/kernels/composite.k");
+const NV12BUF_K: &str = include_str!("../../../systems/k/kernels/nv12buf.k");
+const P010BUF_K: &str = include_str!("../../../systems/k/kernels/p010buf.k");
 
 /// The overlay key of a fed page (no 2D state's digest is all ones in practice; a page's key is rotated).
 const FED: u64 = u64::MAX;
@@ -125,7 +125,7 @@ impl GpuView {
             wgpu::Extent3d { width: w, height: h + 1, depth_or_array_layers: 1 },
         );
         let bg_view = tex.create_view(&wgpu::TextureViewDescriptor { format: Some(wgpu::TextureFormat::Rgba8Unorm), ..Default::default() });
-        let k = raea_core_k::parse(COMPOSITE_K)?;
+        let k = raea_sys_k::parse(COMPOSITE_K)?;
         let sc: HashMap<&str, i32> = [("w", w as i32), ("h", h as i32), ("T_w", w as i32)].into();
         let comp = gpu.compile_tex(&k, &["P0", "P1", "P2", "P3", "O", "C", "M"], &["T"], &sc, &["px"])?;
         let no_mask = gpu.buffer((w * h * 4) as usize, Some(&vec![0u8; (w * h * 4) as usize]));

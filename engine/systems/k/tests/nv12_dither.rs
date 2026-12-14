@@ -3,7 +3,7 @@
 //! texture kernel (nv12.k) and the buffer kernel (nv12buf.k), run here through the K interpreter.
 use std::collections::HashMap;
 
-use raea_core_k::{Cpu, nv12_cpu, parse};
+use raea_sys_k::{Cpu, nv12_cpu, parse};
 
 const NV12_K: &str = include_str!("../kernels/nv12.k");
 const NV12BUF_K: &str = include_str!("../kernels/nv12buf.k");

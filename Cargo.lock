@@ -13861,10 +13861,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "raea-core-k"
-version = "0.2.0"
-
-[[package]]
 name = "raea-core-program"
 version = "0.2.0"
 
@@ -14719,7 +14715,6 @@ dependencies = [
  "bevy",
  "bytemuck",
  "image",
- "raea-core-k",
  "raea-core-program",
  "raea-core-shape",
  "raea-core-wire",
@@ -14965,7 +14960,6 @@ version = "0.2.0"
 dependencies = [
  "bytemuck",
  "pollster",
- "raea-core-k",
  "raea-gpu-device",
  "serde_json",
  "wgpu",

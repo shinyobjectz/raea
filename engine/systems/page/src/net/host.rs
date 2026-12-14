@@ -1,4 +1,4 @@
-//! raea's window on the feed (docs/app.feature AP5/AP6): with RAEA_PAGE_HOST (the feed's Node host, http://127.0.0.1:PORT),
+//! raea's window on the feed: with RAEA_PAGE_HOST (the feed's Node host, http://127.0.0.1:PORT),
 //! the page's /host/* is that host's, and so is a /media/* that isn't on disk (a render the host made after the page
 //! loaded); everything else is page_fetch's. What the page loads by itself (an <img>, a stylesheet's url(), a font)
 //! from its /host/* is the host's too (`load`).

@@ -1,4 +1,4 @@
-//! The page handed to a render's encoder on the GPU (docs/blitz-bevy.feature B1d): the page's picture, alone or laid
+//! The page handed to a render's encoder on the GPU: the page's picture, alone or laid
 //! over a 3D target, written into the packed RGBA8 buffer raea-render's fed render composites and encodes. Nothing comes
 //! back to the CPU here; the encoder's NV12 is the render's one copy.
 //!

@@ -1,4 +1,4 @@
-//! Kimodo on this Mac (integrations/character/specs/character.feature CH15c): SOMA body motion from a line of text and constraints, made by
+//! Kimodo on this Mac: SOMA body motion from a line of text and constraints, made by
 //! Kimodo-SOMA-RP-v1 (nv-tlabs/kimodo: code Apache-2.0; weights under NVIDIA's Open Model License, commercial use
 //! allowed) on raea's MLX facility, with its text encoder (LLM2Vec, McGill-NLP, MIT adapters, on Llama 3 8B Instruct
 //! in 8 bits: Meta's Llama 3 Community License) on MLX too. No GPU in the cloud and no Python.

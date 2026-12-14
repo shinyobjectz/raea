@@ -1,4 +1,4 @@
-//! What a composition's render knows, joined to each frame's world (docs/direction.feature DR2). Every render writes
+//! What a composition's render knows, joined to each frame's world. Every render writes
 //! its manifest beside its output (render.json: what each frame showed, as laid out); the world takes the newest of
 //! the composition's renders in its project's record, or one it's given, and adds what only that render holds: each
 //! text's contrast against its pixels, the frame's and each shot's light and movement, the mix's loudness, when each

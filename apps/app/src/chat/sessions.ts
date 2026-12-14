@@ -1,4 +1,4 @@
-// Sessions (docs/organize.md, 11-07): every agent session in a workspace, as the sidebar lists them. A project's
+// Sessions: every agent session in a workspace, as the sidebar lists them. A project's
 // sessions are its tasks, newest first, under its folder; the workspace's own chats (`ws-<workspace>`, no project) are
 // its Chats. A chat started on the New chat page is a session made here, on the provider or template picked (raea
 // docs/agents.feature A1), in the project picked or the workspace; its first message waits in `firstPrompts` until its

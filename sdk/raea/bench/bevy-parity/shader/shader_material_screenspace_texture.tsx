@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/shader/shader_material_screenspace_texture.rs in raea's TSX (docs/control.feature FC0a, FC2a):
+// Bevy v0.20.0 examples/shader/shader_material_screenspace_texture.rs in raea's TSX (docs/bevy-parity.md):
 // a 5 m plane of srgb(0.3, 0.5, 0.3), a default PointLight at (4, 8, 4), and a 1 m cube at (0, 0.5, 0) with the
 // example's own Material, assets/shaders/custom_material_screenspace_texture.wesl as written (it samples the
 // FlightHelmet's lens texture at the fragment's viewport uv, view.viewport from mesh_view_bindings); the camera starts

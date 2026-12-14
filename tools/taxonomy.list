@@ -51,12 +51,12 @@ raea ToneMapping     Bevy's Tonemapping with Exposure (Tonemapping is M5's name)
 raea Environment     Bevy's EnvironmentMapLight from a panorama, drawn as the sky with `background` (M5: EnvironmentMapLight)
 raea Decal           Bevy's ForwardDecal with its picture and the camera's depth prepass (M5: ForwardDecal)
 raea Look            the scene's one look (paint, toon, flat) as an ExtendedMaterial on every surface
-raea SurfaceShader   one WGSL/WESL surface for every material in the scene (docs/shaders.feature SH4)
+raea SurfaceShader   one WGSL/WESL surface for every material in the scene
 raea ShaderMesh      a mesh drawn by its own shader, uniforms set at load (Mesh3d with a raea Material)
 web ThreeShaderMaterial  three.js's ShaderMaterial (GLSL) or node material (WGSL) as it is, run by raea's engine (docs/r3f.feature R3F11)
-raea FramePass       a full-screen pass over the camera's frame (docs/shaders.feature)
-raea ShaderConstants a `const` in one of the engine's own shaders (raea's, Bevy's, Solari's) set as the scene loads: WGSL has no Bevy type for it (docs/nobuild.feature)
-raea Compute         a compute shader run once a frame before the cameras draw (docs/shaders.feature SH10)
+raea FramePass       a full-screen pass over the camera's frame
+raea ShaderConstants a `const` in one of the engine's own shaders (raea's, Bevy's, Solari's) set as the scene loads: WGSL has no Bevy type for it
+raea Compute         a compute shader run once a frame before the cameras draw
 raea ShaderExtension raea's MaterialExtension running a surface shader (ExtendedMaterial's extension)
 raea GridExtension   raea's MaterialExtension drawing a grid (ExtendedMaterial's extension)
 raea PaintExtension  raea's MaterialExtension for the paint look (ExtendedMaterial's extension)

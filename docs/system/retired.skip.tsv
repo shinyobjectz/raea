@@ -14,11 +14,9 @@ apps/app/src-tauri/Cargo.lock	the raea app's window shell: the system web view's
 apps/cli/src/goal.rs	the refusals themselves (gone(), regroup())
 apps/dashboard/emojidata.js	the emoji picker's data: each emoji's Unicode name and search words (judge, woman judge)
 apps/dashboard/test/workread.test.ts	the steps an older agent ran, as the dashboard's working view reads them back (its verdict was a raea goal seen call)
+apps/lightbake/src/compare.rs	the render session's area, not this lane's to edit: its citations of specs that are gone are B125's
 docs/decisions/one-js-engine.md	says which JS engines were removed
-docs/denoise.feature	says what was replaced
-docs/layout.feature	says what the regroup replaced
 docs/manual/whats-new/**	the changelogs
-docs/plan.feature	the plan spec's history of the move from Org to plan.ts
 docs/system/baseline.md	a dated record
 docs/system/broken.tsv	a dated record
 docs/system/glossary.tsv	names each retired name with the one to use
@@ -26,10 +24,21 @@ docs/system/retired.skip.tsv	this gate and its lists, which name every gone name
 docs/system/retired.tsv	this gate and its lists, which name every gone name
 engine/io/workspace/src/fixtures/brief-make-goal.ts	the same brief with its goal as an older raea wrote it (the old goal call and its field, which the fix renames too)
 engine/io/workspace/src/fixtures/brief-make.ts	the brief from before 11-29 that `raea doctor --fix` is tested on (its `make:` is what the fix renames)
+engine/runtime/render/raytrace/src/lib.rs	the render session's area, not this lane's to edit: its citations of specs that are gone are B125's
+engine/runtime/render/raytrace/src/solari.rs	the render session's area, not this lane's to edit: its citations of specs that are gone are B125's
+engine/systems/engine-shaders/src/consts.rs	the render session's area, not this lane's to edit: its citations of specs that are gone are B125's
+engine/systems/engine-shaders/src/lib.rs	the render session's area, not this lane's to edit: its citations of specs that are gone are B125's
+engine/systems/framepass/Cargo.toml	the render session's area, not this lane's to edit: its citations of specs that are gone are B125's
+engine/systems/framepass/src/lib.rs	the render session's area, not this lane's to edit: its citations of specs that are gone are B125's
+engine/systems/framepass/src/written.rs	the render session's area, not this lane's to edit: its citations of specs that are gone are B125's
+engine/systems/rt/src/lib.rs	the render session's area, not this lane's to edit: its citations of specs that are gone are B125's
+engine/systems/rt/src/pathtracer/settings.rs	the render session's area, not this lane's to edit: its citations of specs that are gone are B125's
+sdk/render/src/3d/framepass.tsx	the render session's area, not this lane's to edit: its citations of specs that are gone are B125's
 target/**	build output
 tools/dupes.max	a dated record
 tools/licenses/*	license texts, verbatim (the copies tools/licenses.sh writes into LICENSES/texts)
 tools/retired.sh	this gate and its lists, which name every gone name
+tools/test_system.py	this gate's tests, whose tiny repos hold the gone names and the specs they cite
 vendor/blitz-dom/src/document.rs	a vendored crate's fix notes (the render session's area): they cite the retired UI parity suite's case that showed each fix
 vendor/blitz-dom/src/layout/construct.rs	a vendored crate's fix notes (the render session's area): they cite the retired UI parity suite's case that showed each fix
 vendor/blitz-dom/src/mutator.rs	a vendored crate's fix notes (the render session's area): they cite the retired UI parity suite's case that showed each fix

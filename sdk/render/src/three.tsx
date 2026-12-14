@@ -1,4 +1,4 @@
-// The three.js-shaped forms raea/3d had before Bevy's names (docs/control.feature FC1e): <Mesh position rotation
+// The three.js-shaped forms raea/3d had before Bevy's names: <Mesh position rotation
 // scale>, the Mesh*Material set, Group, PerspectiveCamera, OrthographicCamera and the lights with a relative
 // `intensity`. Not public: sdk/r3f's <R3F> maps three.js's JSX onto them, bevy3d's Bevy-named components draw through
 // them, and the conformance tests compare against them. Compositions use Camera3d, Mesh3d, StandardMaterial, Entity

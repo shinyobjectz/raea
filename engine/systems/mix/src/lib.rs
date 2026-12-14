@@ -5,7 +5,7 @@
 //! sample for sample, once aligned by where the timeline started on the device's clock.
 //!
 //! Neural models never sit here: generated sound is rendered once, cached as PCM keyed by its inputs, and comes in as a
-//! plain source like any file (sdk/react/docs/audio-stack.md).
+//! plain source like any file.
 //!
 //! The mix before its master: every line of dialogue at one level (level.rs) and the room's tone at a join the mix drops
 //! into dead silence (joins.rs). Live play and the render level clips the same way; the render's master fills the

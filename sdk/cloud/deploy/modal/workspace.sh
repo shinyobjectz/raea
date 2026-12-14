@@ -1,5 +1,5 @@
 #!/bin/bash
-# raea's Modal apps in one workspace, made from nothing (docs/cloud-render.feature CR20). From sdk/cloud:
+# raea's Modal apps in one workspace, made from nothing. From sdk/cloud:
 #
 #   MODAL_PROFILE=raea deploy/modal/workspace.sh          secrets, volumes, weights and the apps, each one checked
 #   MODAL_PROFILE=raea deploy/modal/workspace.sh check    the apps' health only

@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/3d/bloom_3d.rs in raea's TSX (docs/control.feature FC0a): a 10 x 10 grid of spheres bouncing on
+// Bevy v0.20.0 examples/3d/bloom_3d.rs in raea's TSX (docs/bevy-parity.md): a 10 x 10 grid of spheres bouncing on
 // a sine, a quarter of them emissive in Bevy's units (blue 150, white 1000, red 50: LinearRgba, as Bevy writes them)
 // and the rest black, under Bloom::NATURAL with TonyMcMapface on black, and the example's settings text. Each sphere's
 // material is the example's: Rust's DefaultHasher (SipHash-1-3, keys 0) of its (x, z), plus 3, mod 6.

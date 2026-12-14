@@ -1,4 +1,4 @@
-//! What one .tsx or .ts file declares, read from its source without running it (docs/projects.feature PJ8): the
+//! What one .tsx or .ts file declares, read from its source without running it: the
 //! compositions its registerRoot registers, each <Composition>'s id, component, size, fps and length (a value written
 //! out, or the expression that computes it); its default export; and what it imports. A prop written as a top-level
 //! constant, or simple arithmetic on them (`const FPS = 30; … durationInFrames={15 * FPS}`), is read as its value.

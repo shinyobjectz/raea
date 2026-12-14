@@ -15,7 +15,7 @@ pub fn guide(name: Option<&str>) -> R<String> {
         v.sort();
         v
     };
-    // the craft system: the floor, read before every edit, and one guide per mode (docs/craft-system.md, D and G)
+    // the craft system: the floor, read before every edit, and one guide per mode
     let (modes, verbs, names, bevy) = (listed("craft/modes"), listed("craft/verbs"), listed("motion"), listed("3d"));
     let story: Vec<String> = listed("craft/story").iter().map(|n| format!("story/{n}")).collect();
     if names.is_empty() {
@@ -138,7 +138,7 @@ fn context_body(out: &mut String, dir: &Path, taste_dir: Option<PathBuf>, modes:
         }
         None => section("TASTE".into(), "(no taste yet: ~/.raea/taste/taste.ts holds the person's standing corrections)".into()),
     }
-    // the workspace's house rules, which every project in it follows (docs/projects.feature)
+    // the workspace's house rules, which every project in it follows
     if let Some((p, text)) = raea_app_workspace::up(&dir, ".raea/workspace").and_then(|ws| spec::taste_file(&ws, "taste")) {
         section(format!("WORKSPACE TASTE {}", p.display()), text);
     }
@@ -148,7 +148,7 @@ fn context_body(out: &mut String, dir: &Path, taste_dir: Option<PathBuf>, modes:
     {
         section(format!("PROJECT TASTE {}", p.display()), text);
     }
-    // the project's compositions and components as raea reads them (docs/projects.feature PJ8)
+    // the project's compositions and components as raea reads them
     for (name, text) in raea_app_workspace::context(dir) {
         section(name, text);
     }

@@ -1,4 +1,4 @@
-# A farm job's media by hash (docs/cloud-render.feature CR23): its inputs come from R2 by their Git LFS object ids,
+# A farm job's media by hash: its inputs come from R2 by their Git LFS object ids,
 # through URLs raea's LFS signed for the box that sent the job, into a cache on the farm's volume keyed by hash, so a
 # file is fetched once across every job and each is checked against its hash; the job's own media (a render, a
 # sound) goes to R2 the same way, PUT to URLs signed for it, and the box writes only pointer files. The farm never holds

@@ -1,4 +1,4 @@
-// Tier (i) playtesters (sdk/react/docs/playtest.md): bots with no model that step a game's pure fold headlessly. States are
+// Tier (i) playtesters: bots with no model that step a game's pure fold headlessly. States are
 // values, so any state a bot has seen can be restored and searched from; every run is an input timeline that
 // `raea render --input` replays as the same frames. Deterministic: a seeded RNG, no clocks.
 import type { Playtest } from "raea/games";

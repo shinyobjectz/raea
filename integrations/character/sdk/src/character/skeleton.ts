@@ -13,7 +13,7 @@ export function jointIndex(skel: Skeleton): Map<string, number> {
   let m = indexes.get(skel);
   if (!m) {
     m = new Map(skel.joints.map((j, i) => [j.name, i]));
-    if (m.has("pelvis") && m.has("thigh_l")) throw new Error(`character ${skel.name}: its joints are MakeHuman's game_engine rig's (pelvis, thigh_l), which raea no longer reads: people are on SOMA's skeleton (integrations/character/specs/character.feature CH1). Make the body again on SOMA (raea make clothes makes SOMA's body in raea's models folder, soma/body)`);
+    if (m.has("pelvis") && m.has("thigh_l")) throw new Error(`character ${skel.name}: its joints are MakeHuman's game_engine rig's (pelvis, thigh_l), which raea no longer reads: people are on SOMA's skeleton. Make the body again on SOMA (raea make clothes makes SOMA's body in raea's models folder, soma/body)`);
     // (CMU's and Mixamo's names share SOMA's words for other joints: their LeftLeg is the shin, SOMA's the thigh. A
     // body named so would be read wrong without a word, so it is refused)
     if (m.has("LeftUpLeg")) throw new Error(`character ${skel.name}: its joints are named as CMU's or Mixamo's (LeftUpLeg), which raea doesn't read; raea's bodies are SOMA's`);

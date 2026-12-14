@@ -1,7 +1,7 @@
 //! A Blitz custom widget, written as for Blitz alone (blitz-dom's Widget, anyrender's Scene; no Bevy, no raea): an
 //! `<x-swatch color="#rrggbb">` fills its box with its colour (magenta until it has one). The plugin catalog
 //! (sdk/raea/bench/bevy-plugins/package.json) declares it in raea.plugins
-//! (`"widgets": { "x-swatch": "raea_bench_swatch::Swatch::default()" }`), so raea's pages draw it (docs/sdk.feature S8b).
+//! (`"widgets": { "x-swatch": "raea_bench_swatch::Swatch::default()" }`), so raea's pages draw it.
 
 use anyrender::{PaintRef, PaintScene, RenderContext, Scene};
 use blitz_dom::Widget;

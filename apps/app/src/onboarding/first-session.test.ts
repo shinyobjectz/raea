@@ -2,7 +2,7 @@ import { expect, test } from "vitest"
 import type { Item } from "@/model/types"
 import { hint, loop, tasks } from "./first-session"
 
-// raea docs/onboarding.feature OB7: the loop's hints in order, each from state, and Getting started ticking itself.
+// The first session: the loop's hints in order, each from state, and Getting started ticking itself.
 
 const item = (id: string, o: Partial<Item> = {}) => ({ id, title: "Fernbrook sting", project: "p-1", status: "ready", about: [], when: `2026-11-04T10:0${id.length}:00Z`, notes: [], media: [], ...o }) as unknown as Item
 const none = { dismissed: [], opened: false }

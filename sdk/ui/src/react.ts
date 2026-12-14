@@ -43,7 +43,7 @@ function listenAll(id: number, props: Props) {
 }
 const inlineText = (type: string, props: Props) => type === "text" && (typeof props.children === "string" || typeof props.children === "number");
 
-// DOM mode (mount's `dom`, or createRoot): host instances are DOM-like elements (dom.ts, docs/ts-native.feature P18),
+// DOM mode (mount's `dom`, or createRoot): host instances are DOM-like elements (dom.ts),
 // what `ref.current` gets; the tree is mirrored as React commits, and events go through DOM capture and bubble paths
 // with React's handlers run from its root container. Off, instances are `{id, type, focus}` as before.
 let domMode = false;

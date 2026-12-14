@@ -1,4 +1,4 @@
-// react-dom (and react-dom/client) as @raea/ui provides them on Bevy (docs/ts-native.feature P10): createRoot,
+// react-dom (and react-dom/client) as @raea/ui provides them on Bevy: createRoot,
 // createPortal and flushSync over the React adapter's DOM mode (react.ts), the form hooks React DOM exports, and the
 // resource hints (no-ops: nothing loads stylesheets or scripts here). What React DOM has that isn't here: hydrateRoot
 // (no server rendering), findDOMNode and render (removed in React 19), and requestFormReset, which React's reconciler

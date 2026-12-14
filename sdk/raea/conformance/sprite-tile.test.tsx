@@ -1,4 +1,4 @@
-// docs/control.feature FC0a, 2d/sprite_tile: Bevy's SpriteImageMode::Tiled on a <Sprite> (tileX, tileY, tileStretch),
+// docs/bevy-parity.md, 2d/sprite_tile: Bevy's SpriteImageMode::Tiled on a <Sprite> (tileX, tileY, tileStretch),
 // the props reaching its row for raea-sys-sprite, and a stretch that can't tile refused.
 import { describe, expect, test } from "bun:test";
 import { Canvas3D, Sprite } from "raea/3d";

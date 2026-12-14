@@ -1,4 +1,4 @@
-// OpenRouter in Your AI (raea docs/onboarding.feature OB2): one sign-in in the browser hands this device an OpenRouter
+// OpenRouter in Your AI: one sign-in in the browser hands this device an OpenRouter
 // key by OpenRouter's PKCE flow (openrouter.ai/docs, OAuth PKCE): its auth page with a localhost callback, the code that
 // comes back swapped with the verifier at /api/v1/auth/keys. The key goes to the Keychain (keys.ts) as
 // OPENROUTER_API_KEY, which OpenCode reads (onboard-ai.ts PRESETS). Nothing to paste.

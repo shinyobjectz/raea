@@ -2,7 +2,7 @@
 title: "A tour of the app"
 summary: "What each part of the raea app's sidebar is for: the workspace, New chat, the Inbox, Publish, Plugins, projects with their Feed and Compositions, Chats and Settings."
 order: 3
-sources: ["apps/app/src/shell/Sidebar.tsx", "apps/app/src/shell/Channels.tsx", "docs/organize.md"]
+sources: ["apps/app/src/shell/Sidebar.tsx", "apps/app/src/shell/Channels.tsx"]
 tutorial: "tour"
 ---
 

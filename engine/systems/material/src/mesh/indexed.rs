@@ -1,4 +1,4 @@
-//! A <BufferMesh> given its indices and normals, as Bevy's Mesh holds one (docs/control.feature FC2d): its vertices as
+//! A <BufferMesh> given its indices and normals, as Bevy's Mesh holds one: its vertices as
 //! given, its index buffer kept (U32), not unrolled into flat triangles. A compute that writes a mesh's slabs (Bevy's
 //! shader_advanced/compute_mesh, <Compute buffers={{ NAME: { mesh, slab } }}>) writes exactly this layout: position,
 //! normal and uv_0 interleaved in Bevy's attribute order, and the indices. Its index count need not be a whole number

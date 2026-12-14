@@ -1,5 +1,5 @@
 //! Taking a thing: reach, grab, lift, carry, then put it down or throw it. The whole action is a function of time
-//! (docs/character.md, principle 9): any frame can be asked for, and a render and live play agree. The body's own
+//! (principle 9): any frame can be asked for, and a render and live play agree. The body's own
 //! motion comes in as `base` (a clip, a walk, a stand); this only moves what the hands need, and says how much.
 //!
 //! The stages are musthafa45/Ik-Object-Holding's (MIT): hands eased onto the hold points, the thing drawn to a carry

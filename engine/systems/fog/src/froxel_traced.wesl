@@ -1,4 +1,4 @@
-// The froxel grid's light from the traced scene (docs/raytracing.feature RT19, froxel/traced.rs): at each cell of the
+// The froxel grid's light from the traced scene (froxel/traced.rs): at each cell of the
 // atlas, the light the scene's own lights scatter toward the eye, found as the traced preset's cache finds a lamp's
 // (gi.wesl lamp_ray): its emissive meshes (CANDIDATES drawn, one kept by its share of the cell's light, resampled
 // importance sampling, and one shadow ray to it through the traced scene), and the sky through whatever opens onto it (SKY rays in directions drawn from the medium's phase,

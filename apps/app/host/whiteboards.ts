@@ -1,4 +1,4 @@
-// A whiteboard is a file in its project's repo (docs/whiteboards.feature WB2): whiteboards/NAME.excalidraw, Excalidraw's
+// A whiteboard is a file in its project's repo: whiteboards/NAME.excalidraw, Excalidraw's
 // own JSON, so it opens in excalidraw.com as it is. Its images aren't base64 inside the JSON: each is a media file
 // beside it (whiteboards/NAME.files/ID.png), which the repo's commit sends to LFS by type (repo.ts MEDIA), and the
 // scene's `files` name them by path. The page gets them back as data URLs, as Excalidraw wants them.

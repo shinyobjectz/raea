@@ -1,11 +1,11 @@
-// Your own Material (docs/control.feature FC2a): Bevy's Material, its shaders the author's files compiled as written.
+// Your own Material: Bevy's Material, its shaders the author's files compiled as written.
 import { ShaderExtension } from "./extensions";
 import { ExtendedMaterial, StandardMaterial, type AlphaMode } from "./materials";
 import { surfaceShader, type SurfaceShaderSpec } from "../3d";
 import type { StorageValue } from "../3d/materials";
 import type { MeshVertexAttribute } from "../3d/attribute";
 
-/** Your own Material (docs/control.feature FC2a): Bevy's `impl Material`, not an extension of StandardMaterial. Its
+/** Your own Material: Bevy's `impl Material`, not an extension of StandardMaterial. Its
  *  fragment_shader() (and vertex_shader(), when `vertex` names one) is the file compiled as written: its imports (a
  *  `super::NAME` one reads NAME.wesl beside it), its own @fragment and its own `@group(MATERIAL_BIND_GROUP)` bindings,
  *  up to 8 uniforms of any type (a struct's from { field: value }), 2 read-only storage buffers, a texture_2d and

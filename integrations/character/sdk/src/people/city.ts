@@ -1,4 +1,4 @@
-// A city's people at three levels of detail (integrations/character/specs/character.feature CH52): every person exists as data and a day;
+// A city's people at three levels of detail: every person exists as data and a day;
 // near the camera they are skinned characters performing their acts, further out agents moved along their trips with
 // no skinning, and beyond that only counts (how many are at each kind of place in each hour). A person moves between
 // levels by id, keeping their day.

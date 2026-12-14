@@ -1,4 +1,4 @@
-// Settings › Storage on this Mac (raea docs/platform.feature, "I choose where my files live"): the storage limit on this
+// Settings › Storage on this Mac: the storage limit on this
 // computer (past it, files safely in raea's cloud leave, the least used first, and come back when opened), whether
 // this computer keeps everything, freeing up space now, previews, each project's place, what's using the space, and
 // old files. What a project's compositions use always stays (host/storage/). Free keeps nothing in raea's cloud, so on

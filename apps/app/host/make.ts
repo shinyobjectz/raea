@@ -1,4 +1,4 @@
-// Making on the feed's host (docs/craft-system.md, phase 5): an agent's composition rendered with its manifest, and
+// Making on the feed's host: an agent's composition rendered with its manifest, and
 // revised from the latest critique by the polish guide. Each version is a new file beside the last
 // (NAME-v2.tsx, ...), and each render lands in the app's media folder (public/media/renders/<project id>/, paths.ts
 // rendersOf) so the feed can play it. Dark material that VideoToolbox would blotch goes out through PNG frames and x264 (dev host only: x264 is GPL

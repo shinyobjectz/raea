@@ -10,7 +10,7 @@ web
 
 ## Stack
 
-Vite + React 19 + TypeScript + Tailwind 4 + radix + Motion, pnpm, oxlint: the same stack as raea's site (apps/site). This app is a design prototype; raea feed runs on the Blitz page inside Bevy (raea docs/feed.feature).
+Vite + React 19 + TypeScript + Tailwind 4 + radix + Motion, pnpm, oxlint: the same stack as raea's site (apps/site). This app is a design prototype; raea feed runs on the Blitz page inside Bevy.
 
 ## Users
 
@@ -38,7 +38,7 @@ The feed is typed by how a person interacts with an output (watch, look, listen,
 
 ## Brand Commitments
 
-- Name: raea (lowercase); in public it is the raea app, and the site is about the engine, not the app. "raea feed" is the developers' name for it (repo raea-feed, raea docs/feed.feature). The old app's name is retired.
+- Name: raea (lowercase); in public it is the raea app, and the site is about the engine, not the app. "raea feed" is the developers' name for it (repo raea-feed). The old app's name is retired.
 - Real media only: raea renders and stills, stock footage. No generated images or video.
 
 ## Evidence on Hand

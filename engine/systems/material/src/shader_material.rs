@@ -1,4 +1,4 @@
-//! A material written in TypeScript (docs/bevy-ts.feature G20): `<ShaderMaterial>` in raea/3d, or a
+//! A material written in TypeScript: `<ShaderMaterial>` in raea/3d, or a
 //! MeshMaterial3d<ShaderMaterial> whose handle is given inline. One Rust type covers every such material, the way
 //! Bevy's own materials are typed: a fixed bind group (AsBindGroup) of 16 vec4 uniform slots and four optional
 //! textures, and a fragment shader chosen per material in `specialize` from its bind-group data (a uuid shader handle
@@ -48,7 +48,7 @@ pub struct ShaderMaterial {
     #[texture(7)]
     #[sampler(8)]
     tex3: Option<Handle<Image>>,
-    /// the one texture array (docs/shaders.feature SH9)
+    /// the one texture array
     #[texture(9, dimension = "2d_array")]
     #[sampler(10)]
     arr: Option<Handle<Image>>,
@@ -109,7 +109,7 @@ pub fn ident(s: &str) -> bool {
     c.next().is_some_and(|f| f.is_ascii_alphabetic() || f == '_') && c.all(|x| x.is_ascii_alphanumeric() || x == '_')
 }
 
-/// A spec's `defs`, {NAME: true | false | a whole number} (docs/shaders.feature SH8): each a WESL condition for
+/// A spec's `defs`, {NAME: true | false | a whole number}: each a WESL condition for
 /// `@if(NAME)` (a number is true), and a number also `constants::NAME`. They go on the module's Shader and in its
 /// hash, so each set of defs is its own pipeline.
 pub fn defs(o: &serde_json::Map<String, Value>, what: &str) -> Result<Vec<ShaderDefVal>, String> {

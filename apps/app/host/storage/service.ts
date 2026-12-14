@@ -1,4 +1,4 @@
-// Settings › Storage (raea docs/platform.feature, "I choose where my files live"): a picture of this computer and raea's
+// Settings › Storage: a picture of this computer and raea's
 // cloud, how much of this computer raea may use (the slider, or keep everything: the home copy), and per project, keep it
 // here, keep it in the cloud only, or follow the slider. Below the line, files raea's storage holds leave this computer
 // as their LFS pointers (lfs.ts), least used first (policy.ts), never one the project's code names (refs.ts), and

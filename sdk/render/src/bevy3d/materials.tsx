@@ -103,7 +103,7 @@ export interface StandardMaterialAnimate {
   perceptual_roughness?: TrackSpec<number>;
   /** a track of `metallic`, sampled each frame */
   metallic?: TrackSpec<number>;
-  // the rest of the fields that interpolate, each set on the part's own material frame by frame (docs/control.feature FC1c)
+  // the rest of the fields that interpolate, each set on the part's own material frame by frame
   /** a track of `emissive_exposure_weight`, sampled each frame */
   emissive_exposure_weight?: TrackSpec<number>;
   /** a track of `reflectance`, sampled each frame */
@@ -186,7 +186,7 @@ function animateOf(owner: string, a: object | undefined, names: Record<string, s
   return { animate, emissive };
 }
 
-// Bevy's further StandardMaterial fields as the old material's props (docs/shaders.feature SH7)
+// Bevy's further StandardMaterial fields as the old material's props
 function further(p: StandardMaterialProps): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   if (p.fog_enabled !== undefined) out.fog = p.fog_enabled;

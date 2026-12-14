@@ -5,7 +5,7 @@ import { FEED_TOOLS } from "../../src/acp/protocol.ts"
 import { bugReport } from "../bug.ts"
 import { storageTool } from "../storage/agent.ts"
 
-// The tools only this computer can answer, for the agents of its own raea cloud (docs/app-v3.md; the coverage pass of
+// The tools only this computer can answer, for the agents of its own raea cloud (the coverage pass of
 // 11-26): v3's chats run through the local Worker (run.ts) with raea cloud's tools, and the feed's own MCP server
 // (acp/feed-mcp.ts) reached no v3 chat. These are the feed tools the host answered page or no page (acp/hub.ts):
 // what raea keeps on this computer and the person's yes to moving old files (Settings › Storage shows the ask), a bug in

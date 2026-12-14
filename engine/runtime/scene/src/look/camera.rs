@@ -226,7 +226,7 @@ fn lit(all: &[Vec<Item>], p: &mut Program, row: &mut BTreeMap<String, V>, id: &s
     if all.iter().flatten().any(|i| i.kind == "grade" && num(&i.props, "aberration").is_some()) {
         column(p, row, id, "aberration", &ab);
     }
-    // post-processing: each frame's own (post.rs, docs/rerender.feature RR1)
+    // post-processing: each frame's own (post.rs)
     post(all, p, row, id);
     if all.iter().flatten().any(|i| i.kind == "dof") {
         // keyed: a frame without a <DepthOfField> draws sharp (an f-stop past any blur), not the shot's first one; its

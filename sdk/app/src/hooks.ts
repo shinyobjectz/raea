@@ -1,4 +1,4 @@
-// React's view of the World's state (docs/sdk.feature S2b, docs/blitz-bevy.feature B3 H4): any resource or component
+// React's view of the World's state: any resource or component
 // registered for reflection (sdk/react's shared.rs) is read with `useResource(Score)`, which re-renders when a system
 // changes it, and set with `setResource(Score, v)`; a component likewise by entity. A value's first reader asks the
 // World to watch it (`world.watch`), its last stops it. There is one copy of each value, the World's: a write goes to
@@ -159,7 +159,7 @@ const rowsOf = new WeakMap<object, unknown[]>();
 /** The World's entities with every component in `cs` and none in `without` (Bevy's Query, through BRP's
  *  world.query), re-rendering when any of their values change: `for (const [e, pos, vel] of useQuery([Pos, Vel]))`. */
 export function useQuery<const Cs extends readonly Component<unknown>[]>(cs: Cs, o?: { without?: Component<unknown>[]; with?: Component<unknown>[] }): Row<Cs>[];
-/** The same with /ecs's terms, as a typed world's `query` takes them (docs/sdk.feature S2d): `useQuery(entity,
+/** The same with /ecs's terms, as a typed world's `query` takes them: `useQuery(entity,
  *  write(Health), read(Position), has(Player), without(Dead))`. A `write` binding is the value to change: setting a
  *  field sends the whole value to the World (setComponent), which it shows once it comes back. */
 export function useQuery<const Ts extends readonly Term[]>(...terms: Ts): Bindings<Ts>[];
@@ -214,7 +214,7 @@ function writable(e: Entity, path: string, v: unknown): unknown {
 }
 
 /**
- * /ecs's typed queries on the host's World (render, live play, void; docs/sdk.feature S2d), a typed world's `query`
+ * /ecs's typed queries on the host's World (render, live play, void), a typed world's `query`
  * outside React's render. React's JS runs on its own thread, so a query never waits on the World: it answers from the
  * World's last frame.
  *
@@ -265,7 +265,7 @@ export function useTypedWorld(): HostWorld {
 
 const nothing = () => () => {};
 
-/** The entity of an element's twin (docs/blitz-bevy.feature B3 H1): every element on the page has one, which Bevy code
+/** The entity of an element's twin: every element on the page has one, which Bevy code
  *  queries like any entity (PageElement, ElementBox). `ref` is the element's React ref; undefined until it's
  *  committed and its twin made (the frame after). Use it with useComponent, setComponent or BRP calls. */
 export function useEntity(ref: { readonly current: { readonly nodeId?: number; readonly id: number | string } | null }): Entity | undefined {

@@ -145,7 +145,7 @@ const fold = (s: Game, i: { keys?: string[] }, f: number): Game => {
   return s.human ? { ...out, human: true } : out;
 };
 
-// ---- the playtest (sdk/react/docs/playtest.md): what a bot steps, sees and aims for -------------------------------------
+// ---- the playtest: what a bot steps, sees and aims for -------------------------------------
 // The level has no finish line of its own (it ends at a wall and lives wrap from 1 back to 3), so the goal here is the
 // playtest's reading of the level: reach its right end.
 const GOAL_X = LEVEL_W - PW - 1;
@@ -253,7 +253,7 @@ function Platformer() {
         >
           <div style={{ position: "absolute", left: g.vx < 0 ? 8 : 30, top: 18, width: 16, height: 16, borderRadius: 8, background: "#1b2440" }} />
         </div>
-        {/* debug overlays (a playtest's debug layer only, sdk/react/docs/playtest.md): what collides, and the state */}
+        {/* debug overlays (a playtest's debug layer only): what collides, and the state */}
         <Overlay name="hitboxes">
           {LEDGES.map((b, i) => (inView(b.x, b.w) ? <div key={"hb" + i} style={{ position: "absolute", left: b.x - camX, top: b.y, width: b.w, height: 4, background: "#00e5ff" }} /> : null))}
           {WALKERS.map((w, i) => {

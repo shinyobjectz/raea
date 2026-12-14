@@ -1,5 +1,5 @@
-# A Hugging Face repo's files into a Modal volume, fetched inside Modal so nothing goes through this machine
-# (docs/cloud-render.feature CR20). From raea's root:
+# A Hugging Face repo's files into a Modal volume, fetched inside Modal so nothing goes through this machine.
+# From raea's root:
 #   RAEA_WEIGHTS_VOLUME=raea-headgen-weights MODAL_PROFILE=raea modal run zoo/modal/weights.py --repo VAST-AI/TripoSG --dest TripoSG
 # It prints a line every 30 s while it fetches, so a watcher can tell it's alive.
 

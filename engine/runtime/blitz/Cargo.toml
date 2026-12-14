@@ -4,7 +4,7 @@ version.workspace = true
 edition = "2024"
 license = "FSL-1.1-ALv2"
 publish = false
-description = "HTML, CSS and React pages in Bevy (docs/blitz-bevy.feature): Blitz works out what a page looks like, Vello paints it on Bevy's own GPU device into a Bevy Image"
+description = "HTML, CSS and React pages in Bevy: Blitz works out what a page looks like, Vello paints it on Bevy's own GPU device into a Bevy Image"
 
 [dependencies]
 dunce = "1"
@@ -43,7 +43,7 @@ blitz-traits = "=0.3.0-beta.4"
 keyboard-types = "0.8"
 raea-io-trace = { path = "../../io/trace" }
 raea-io-net = { path = "../../io/net" }
-# calls: the net.* calls (docs/targets.feature T2a), and os: os.open, the clipboard, files and dialogs (T2d)
+# calls: the net.* calls, and os: os.open, the clipboard, files and dialogs (T2d)
 raea-io-host = { path = "../../io/host", features = ["os", "calls"] }
 # the world API: BRP's methods run in-process, watched reads (shared with every raea runtime)
 serde = { version = "1", features = ["derive"] }

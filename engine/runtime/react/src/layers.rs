@@ -1,4 +1,4 @@
-//! A page in the 3D world (docs/blitz-bevy.feature B3 H5, world and surface modes): [`PageLayer`] on an entity
+//! A page in the 3D world (world and surface modes): [`PageLayer`] on an entity
 //! draws a page's image on it, lit or unlit, and puts it in Bevy's picking (raea-page's PageView on a mesh: clicks,
 //! hover and keys reach the page through its UVs).
 //!

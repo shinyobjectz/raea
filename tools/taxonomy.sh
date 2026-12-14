@@ -1,6 +1,6 @@
 #!/bin/bash
 # Every name the SDK hands out is a Bevy name, a web name, a deprecated alias of a Bevy name, or raea's own on a
-# reasoned list (docs/sdk.feature M2, S2a).
+# reasoned list.
 #
 #   tools/taxonomy.sh            each PascalCase export of raea and its Bevy-named modules with its class
 #   tools/taxonomy.sh --check    exits 1 on a PascalCase export with no class, or a listed name that no longer needs

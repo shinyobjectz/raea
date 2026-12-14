@@ -1,7 +1,7 @@
 # integrations/character/tools/garments: garments from sewing patterns, and the data engine
 
 Garments for SOMA's body made the way clothes are made: flat pieces cut to a pattern, sewn, and draped by gravity
-on the body (integrations/character/specs/character.feature CH47a, CH48a). The patterns come from GarmentCode (ETH Zurich, `pygarment`,
+on the body. The patterns come from GarmentCode (ETH Zurich, `pygarment`,
 MIT): garments as programs of components (bodices, sleeves, collars, cuffs, waistbands, trousers, skirts) joined by
 seams and sized from body measurements. The cloth is our own position-based solver on the GPU (MLX).
 

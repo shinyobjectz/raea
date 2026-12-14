@@ -1,6 +1,6 @@
 """TokenSynth: one note of an instrument described in words, rendered locally as a 44.1 kHz float WAV, normalised to
 -1 dBFS peak. rdb's asset store runs it for make("tokensynth", timbre, seed, {midi, velocity, seconds, precision})
-and keeps the bytes under their hash (sdk/react/docs/audio-stack.md, "Generated sources"). TokenSynth reads notes that end
+and keeps the bytes under their hash. TokenSynth reads notes that end
 before 5.0 s; `seconds` is the note's held length, and the release rings on up to 1.5 s after it.
     run.py --timbre TEXT --midi N [--velocity 100] [--seconds 2] [--seed 1234] --wav OUT.wav [--weights DIR]
            [--precision fp32|fp16|bf16|int8|coreml] [--device cpu|cuda]

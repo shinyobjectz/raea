@@ -1,5 +1,5 @@
 #!/bin/bash
-# One sewn garment for SOMA (integrations/character/specs/character.feature CH45c): a design from words (the garment model) or from the plain
+# One sewn garment for SOMA: a design from words (the garment model) or from the plain
 # base, settings changed by path, cut to SOMA, draped on the GPU and baked to a skinned glb. `raea make clothes make` runs it.
 #   integrations/character/tools/garments/sew.sh OUT_DIR NAME "WORDS" [--plain] [--set PATH=VALUE]... [--colour #rrggbb] [--cloth wool|serge|cotton|felt] [--design FILE] [--panels '{"collar": "#rrggbb"}']
 # (--cloth: the cloth's weave, fuzz and sheen as maps in the cut's UVs, fabric.py; without it a plain colour. --design: a

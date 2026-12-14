@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/shader_advanced/custom_shader_instancing.rs in raea's TSX (docs/control.feature FC2d): one
+// Bevy v0.20.0 examples/shader_advanced/custom_shader_instancing.rs in raea's TSX: one
 // Cuboid of 0.5 m drawn 100 times in one draw by assets/shaders/instancing.wesl as written, in the camera's
 // Transparent3d phase: a <ShaderInstances> whose instance buffer holds each InstanceData (a position vec3 and scale
 // f32 read at location 3, a colour [f32; 4] at location 4: 32 bytes). Instance (x, y) for x and y in 0.1 to 1.0 is at

@@ -1,4 +1,4 @@
-// A box of a page with input of its own: several panels in one page (the phone's compact shell, docs/platform.feature),
+// A box of a page with input of its own: several panels in one page (the phone's compact shell),
 // each hearing the pointer as it would as a page of its own (apps/void/src/space_ui.rs gives each panel its own page).
 import { useContext, useMemo, type ReactNode } from "react";
 import { ClockContext, useClockTick, type FrameInput, type InputTimeline } from "@raea/app/clock";

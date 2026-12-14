@@ -78,7 +78,7 @@ use raea_sys_shader as shader_ext;
 use raea_sys_post::motion_blur;
 // Bevy plugins compiled in by a crate that registers them, driven by generic rows and stepped by the frame index
 use raea_runtime_plugins as plugins;
-/// raea's modules as Bevy plugins, gathered in RaeaPlugins (raea-render-plugins, docs/sdk.feature S6a)
+/// raea's modules as Bevy plugins, gathered in RaeaPlugins (raea-render-plugins)
 pub use raea_render_plugins as raea_plugins;
 
 pub struct Engine {
@@ -482,7 +482,7 @@ impl Engine {
     }
 
     /// The camera's view drawn into `b` ([x, y, w, h] in frame px) of the frame instead of the whole of it: a camera
-    /// inside a page element (docs/sdk.feature S3a), its own view at the box's aspect, the rest of the frame whatever
+    /// inside a page element, its own view at the box's aspect, the rest of the frame whatever
     /// the wider frustum sees (the page crops it). None: the whole frame, as always.
     pub fn set_view_box(&mut self, b: Option<[u32; 4]>) {
         let ss = self.ss;

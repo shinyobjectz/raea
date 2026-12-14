@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# DR6's proof (docs/direction.feature): a note's asks held by checks.
+# DR6's proof: a note's asks held by checks.
 #  1. The worked checks (sdk/check/examples/checks, copied to checks/ as a project copies them), each named by an ask in
 #     notes/1, run by `raea check FILE --only notes.nX.Y` (the notes source) on each cheat that must fail it, then on a
 #     piece that holds the ask: an ask's check must fail first, so the piece that passes it comes after a cheat.

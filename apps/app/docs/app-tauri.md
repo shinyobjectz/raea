@@ -3,8 +3,8 @@
 raea.app's window is the system's webview (WKWebView on a Mac, WebView2 on Windows, WebKitGTK on Linux), held by a
 small Tauri 2 shell (`src-tauri`). Until 0.1.10 the window was raea's own page runtime (raea-page-host's window, deleted 12-13:
 Blitz, raea's DOM and its JS engine), and most of the app's own crashes, leaks and Windows and Linux reports came from
-there. Nothing else about the app changes: the page is still raea cloud's dashboard with the desktop's own places
-(docs/app-v3.md), and the feed's host (Node, `host/node.ts`) still runs beside it and is this computer's own raea cloud.
+there. Nothing else about the app changes: the page is still raea cloud's dashboard with the desktop's own places, and the feed's
+host (Node, `host/node.ts`) still runs beside it and is this computer's own raea cloud.
 
 ## The pieces
 

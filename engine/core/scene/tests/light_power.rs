@@ -1,4 +1,4 @@
-//! A light's power in Bevy's units (docs/control.feature FC1f): a Bevy light's own field as written, else a 3d.tsx
+//! A light's power in Bevy's units: a Bevy light's own field as written, else a 3d.tsx
 //! light's relative intensity times the scale.
 
 use raea_core_scene::{AMBIENT, LUMENS, LUX, light_power};

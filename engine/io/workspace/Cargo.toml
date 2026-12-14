@@ -14,10 +14,10 @@ raea-io-home = { path = "../home" }
 # git, which a workspace is: the PATH's, else on Windows the app's or raea's own (raea_io_assets::git)
 raea-io-assets = { path = "../assets" }
 serde_json = "1"
-# a project's compositions and components read from their source (registry.rs, docs/projects.feature PJ8), with the
+# a project's compositions and components read from their source (registry.rs), with the
 # version apps/bundle parses TSX with
 oxc = { version = "=0.152.0", features = ["ast_visit"] }
-# the project's record of what renders and checks found, which raea goal next reads (docs/direction.feature DR3)
+# the project's record of what renders and checks found, which raea goal next reads (docs/check.feature CK7)
 raea-core-facts = { path = "../../core/facts" }
 # a new project's AGENTS.md, a key of the prompt registry (zoo/prompts/init.md)
 raea-prompts = { path = "../../../zoo/prompts/rs" }

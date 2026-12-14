@@ -1,4 +1,4 @@
-// gap: 2D (docs/sdk.feature, the unmapped: ColorMaterial, SpriteMeshMaterial, TextureAtlasLayout)
+// gap: 2D (the unmapped: ColorMaterial, SpriteMeshMaterial, TextureAtlasLayout)
 // 2D over the 3D: a white unlit box fills the middle of the 3D, and over it a <Sprite> of a two-cell sheet (left half
 // red, right half blue) showing cell 1 at (20, 32), 20 px wide, and a green <Shape2D> circle at (46, 32). The sprite is
 // blue over the box (its sheet cut by a TextureAtlasLayout, drawn with its SpriteMeshMaterial), the circle green (a

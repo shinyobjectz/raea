@@ -1,4 +1,4 @@
-// A worked check for a note that says "there are kitchen props on a desk" (docs/direction.feature DR6): no part of
+// A worked check for a note that says "there are kitchen props on a desk": no part of
 // one kind stands on a part of another, on any frame.
 //
 // Its values, the kinds as raea/check's `named` reads them: `what`, what mustn't stand there (a list: "kettle, mug,

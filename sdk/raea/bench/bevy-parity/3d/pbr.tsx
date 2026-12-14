@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/3d/pbr.rs in raea's TSX (docs/control.feature FC0a): 11 x 5 spheres of #ffd891, roughness
+// Bevy v0.20.0 examples/3d/pbr.rs in raea's TSX (docs/bevy-parity.md): 11 x 5 spheres of #ffd891, roughness
 // rising to the right and metal upwards, an unlit one below, a 1500 lx DirectionalLight from (50, 50, 50), Pisa's
 // prefiltered EnvironmentMapLight at 900 on an orthographic camera (ScalingMode::WindowSize at 0.01: 7.2 m tall), and
 // its two labels in Bevy's default font at 30 px (the "Loading" label is gone once the maps load), in Bevy's default

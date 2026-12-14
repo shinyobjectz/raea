@@ -1,4 +1,4 @@
-// Level of detail for the strip (docs/craft-system.md, L): at every zoom each block is wide enough to see and hit.
+// Level of detail for the strip: at every zoom each block is wide enough to see and hit.
 // Zoomed in, the words track shows words; as they narrow they merge into phrases (broken at pauses and sentence
 // ends), and phrases into longer runs, until each block is at least MIN px. Markers closer than a few px fold into one
 // that counts them. Spans are frames of the cut.

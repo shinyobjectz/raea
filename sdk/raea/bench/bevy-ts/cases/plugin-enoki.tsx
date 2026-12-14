@@ -1,5 +1,5 @@
 // gap: PL8
-// bevy_enoki through raea/plugins/enoki (docs/plugins.feature PL8): Sparks, raea's reflected spawner over enoki's
+// bevy_enoki through raea/plugins/enoki: Sparks, raea's reflected spawner over enoki's
 // ParticleSpawner and Particle2dEffect, on an entity 48 px down the frame's centre line in the 2D overlay (pixels
 // from the top left, +y up). With no spread every particle rises straight up at 60 px/s, so by frame 20 (0.67 s)
 // they make an orange column (linear 1, 0.6, 0.2: sRGB 255, 203, 124) from the spawner up to about 8 px from the top; the frame's sides stay black.

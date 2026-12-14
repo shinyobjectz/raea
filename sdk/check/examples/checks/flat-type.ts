@@ -1,4 +1,4 @@
-// A worked check for a note that says "2D text with occlusion" (docs/direction.feature DR6): the words are flat 2D
+// A worked check for a note that says "2D text with occlusion": the words are flat 2D
 // type (no depth, not a 3D part, on a layer whose medium is 2d-type) on every frame they're on, and the subject is in
 // front of them where they meet.
 //

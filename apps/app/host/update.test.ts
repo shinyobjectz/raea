@@ -84,7 +84,7 @@ describe("the update channel", () => {
 })
 
 describe("the release's feature loop", () => {
-  // the update card's silent video (docs/release.feature RL7): fetched once into the feed's media, an MP4 only
+  // the update card's silent video: fetched once into the feed's media, an MP4 only
   it("keeps the manifest's video in the feed's media as whats-new/<version>.mp4, once, and nothing that isn't an MP4", async () => {
     const { createServer } = await import("node:http")
     const { mkdtemp, readFile } = await import("node:fs/promises")

@@ -76,7 +76,7 @@ pub(crate) fn spawn_camera(world: &mut World, e: Entity, vals: &BTreeMap<String,
     raea_sys_frame::camera::into_image(world, e, vals) // a rendercam's: no tone curve, MSAA or dither (R3F23a)
 }
 
-/// A live scene's rows applied to a World (Engine::set_rows, or a plain App's: docs/sdk.feature S6a): each row's values
+/// A live scene's rows applied to a World (Engine::set_rows, or a plain App's): each row's values
 /// merged into its latest ones, a row not seen before spawned as a load spawns it, and the component and resource rows
 /// set through the registry. True when a glTF model was spawned, which the caller loads before the frame that shows it.
 pub fn apply_rows(world: &mut World, dir: &Path, rows: &[Tup]) -> Result<bool, String> {
@@ -259,7 +259,7 @@ pub(crate) fn spawn_3d(world: &mut World, e: Entity, t: &Tup, inserted: &[Tup], 
             }
         }
         "mesh" => {
-            // a shape as a value (docs/media.feature M2): its `shape` column, a CSG expression, built by Manifold
+            // a shape as a value: its `shape` column, a CSG expression, built by Manifold
             // once per expression (shape::cached), flat-shaded
             let expr = match vals.get("shape") { Some(V::S(s)) => s.clone(), _ => return Err(format!("mesh {}: needs shape, as box(1, 1, 1) or minus(rounded_box(2, 1, 0.2, 0.1), text3d(\"SALE\", 0.45, 0.3))", t.id)) };
             // a picture map needs UVs, which Manifold doesn't make (scene3d); a normal map tangents (mikktspace), as a grid's outline
@@ -359,7 +359,7 @@ pub(crate) fn spawn_3d(world: &mut World, e: Entity, t: &Tup, inserted: &[Tup], 
         // a screen's picture over a run of frames (raea's bevy_ui page): screen_page.rs
         "screenpage" => screen::screen_page::spawn(world, e, t, dir)?,
         "panel" => {
-            // DOM on a surface (docs/bevy.feature B4): a picture painted once (src: a PNG, such as the
+            // DOM on a surface: a picture painted once (src: a PNG, such as the
             // page a React DOM subtree painted) on a w x h quad in the scene. The GPU moves it, so its text is
             // never re-rasterised under a changing transform (no wobble); unlit, so it reads as painted.
             let src = match vals.get("src") { Some(V::S(s)) => s.clone(), _ => return Err(format!("panel {}: needs src (a picture)", t.id)) };

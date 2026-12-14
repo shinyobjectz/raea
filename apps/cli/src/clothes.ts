@@ -1,4 +1,4 @@
-// `raea make clothes`: clothes for SOMA's body (raea integrations/character/specs/character.feature CH45c). make sews a garment: a pattern from
+// `raea make clothes`: clothes for SOMA's body. make sews a garment: a pattern from
 // words (the garment model's first guess) or from the plain base, any setting changed by path, cut to SOMA, draped
 // and baked; cover makes one by procedure on the skin; wear puts garments on a body. The work is the host's (op
 // "clothes": apps/cli/src/wardrobe.ts and sewn.ts on the native raea); this file reads the words and says what

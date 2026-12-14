@@ -1,4 +1,4 @@
-// What the Mac app does that a page can't (raea docs/onboarding.feature OB-N): the clipboard, links in the browser,
+// What the Mac app does that a page can't: the clipboard, links in the browser,
 // notifications, the dock badge, raea:// links coming back. In raea's window these are the engine's host calls
 // (engine/page/host/src/native.rs); in a browser (app.raea.io, Chrome in tests) they're the browser's own, where it
 // has them. Every call resolves: a failure comes back as false or an empty answer, never a throw, so a copy button or a

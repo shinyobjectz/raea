@@ -237,13 +237,13 @@ usvg = { path = "vendor/usvg" }
 bevy_seedling = { path = "vendor/bevy_seedling" }
 # bevy_rich_text3d 0.8.0 whose glyph that grows the atlas is drawn whole (changes marked "raea:", docs/stage-guards.feature SG3)
 bevy_rich_text3d = { path = "vendor/bevy_rich_text3d" }
-# bevy_text 0.20.0 on parley 0.12, so one parley builds (changes marked "raea:", docs/bevy-upgrade.md)
+# bevy_text 0.20.0 on parley 0.12, so one parley builds (changes marked "raea:")
 bevy_text = { path = "vendor/bevy_text" }
-# bevy_ui 0.20.0 on Taffy 0.15, Blitz's, so one Taffy builds (changes marked "raea:", docs/bevy-upgrade.md)
+# bevy_ui 0.20.0 on Taffy 0.15, Blitz's, so one Taffy builds (changes marked "raea:")
 bevy_ui = { path = "vendor/bevy_ui" }
-# the sun's far shadow map (raea-sys-rt far.rs) bound in Bevy's mesh view group (docs/bevy-upgrade.md, docs/realism.feature LT21)
+# the sun's far shadow map (raea-sys-rt far.rs) bound in Bevy's mesh view group (docs/realism.feature LT21)
 bevy_pbr = { path = "vendor/bevy_pbr" }
-# bevy_ui_widgets 0.20.0 on parley 0.12, Blitz's (docs/blitz-bevy.feature B0a)
+# bevy_ui_widgets 0.20.0 on parley 0.12, Blitz's
 bevy_ui_widgets = { path = "vendor/bevy_ui_widgets" }
 # blitz-paint 0.3.0-beta.4 with angled gradients in tiles laid out around the tile, many-tile gradient layers drawn
 # as one repeating brush, text-shadow, text-overflow's ellipsis, inline boxes' opacity on their text, and box-shadow's blur as a standard deviation of half
@@ -251,28 +251,28 @@ bevy_ui_widgets = { path = "vendor/bevy_ui_widgets" }
 # marked "raea:", B4b). Back to upstream once Blitz draws these.
 blitz-paint = { path = "vendor/blitz-paint" }
 # blitz-dom 0.3.0-beta.4 with an inline flex or grid box's baseline when its line is only measured, auto table columns
-# sized by their content, table rows' rects, inline images' load events and SVG text's fonts (changes marked "raea:",
-# docs/blitz-bevy.feature B4b), and Blitz main's #1244 (hit tests skip dropped nodes) and #1246 (a replaced
-# element's natural height through aspect-ratio), and custom widgets without accessibility (S6d). Back to upstream
+# sized by their content, table rows' rects, inline images' load events and SVG text's fonts (changes marked "raea:"),
+# and Blitz main's #1244 (hit tests skip dropped nodes) and #1246 (a replaced
+# element's natural height through aspect-ratio), and custom widgets without accessibility. Back to upstream
 # once Blitz has these.
 blitz-dom = { path = "vendor/blitz-dom" }
 # parley_engine 0.12.0 with Blink's macOS ascent hack, in pixels at each size, for the faces raea-page marks (Times,
-# Helvetica, Courier; engine/systems/page/src/fonts/mod.rs; changes marked "raea:", docs/blitz-bevy.feature B4b). No upstream
+# Helvetica, Courier; engine/systems/page/src/fonts/mod.rs; changes marked "raea:"). No upstream
 # equivalent: it is Chrome's quirk, not a font's.
 parley_engine = { path = "vendor/parley_engine" }
 # parley 0.12.0 with a line that starts in its paragraph's own wrap mode, so an inline element's start padding (an
-# inline box) is no soft wrap opportunity in a `white-space: pre` or `nowrap` paragraph (changes marked "raea:",
-# docs/blitz-bevy.feature B4b). Back to upstream once parley has it.
+# inline box) is no soft wrap opportunity in a `white-space: pre` or `nowrap` paragraph (changes marked "raea:").
+# Back to upstream once parley has it.
 parley = { path = "vendor/parley" }
 # stylo 0.22.0 with line-clamp (-webkit-line-clamp, display: -webkit-box, -webkit-box-orient) and text-wrap-style
-# (with Chrome's `pretty`) for Servo too; Gecko-only upstream (changes marked "raea:", docs/blitz-bevy.feature B4b).
+# (with Chrome's `pretty`) for Servo too; Gecko-only upstream (changes marked "raea:").
 # Back to upstream once Servo's stylo has them.
 stylo = { path = "vendor/stylo" }
 # anyrender 0.14.0 with a blur's own y deviation and a filter primitive's linear-light flag, for SVG filters (changes
-# marked "raea:", docs/blitz-bevy.feature B4b). Back to upstream once anyrender's filter graph has both.
+# marked "raea:"). Back to upstream once anyrender's filter graph has both.
 anyrender = { path = "vendor/anyrender" }
 # anyrender_svg 0.15.0 with SVG masks, filter effects (on raea-page's GPU passes) and patterns, which it drew as error
-# boxes, and a drawing clipped to its viewport (changes marked "raea:", docs/blitz-bevy.feature B4b). Back to upstream
+# boxes, and a drawing clipped to its viewport (changes marked "raea:"). Back to upstream
 # once anyrender_svg draws these.
 anyrender_svg = { path = "vendor/anyrender_svg" }
 # vello_encoding 0.11.0 with its seven bump buffers' sizes set by the embedder (linebender/vello#1861's

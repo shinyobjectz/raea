@@ -4,7 +4,7 @@ import path from "node:path"
 import type * as acp from "@agentclientprotocol/sdk"
 import type { Spawn } from "./registry.ts"
 
-// A starter's first run, fenced by macOS (raea docs/onboarding.feature OB3, OB-8): the AI's process and everything it
+// A starter's first run, fenced by macOS: the AI's process and everything it
 // starts run under a sandbox profile that lets it write only in its project's folder, its own state and the system's
 // temporary folders, and never read the folders that hold keys. Since the operating system holds that line, what it
 // does on the first run goes ahead without asking (the plan: no asks on a first run); only what reaches outward

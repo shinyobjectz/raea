@@ -154,14 +154,14 @@ export interface ModelProps {
   src: string;
   /** the entity's name, for picking and the inspector */
   name?: string;
-  /** how its own glTF textures are read (docs/shaders.feature SH5): { filter: "nearest" } for hard pixels, whatever
+  /** how its own glTF textures are read: { filter: "nearest" } for hard pixels, whatever
    * the file says; a <MeshStandardMaterial> child's maps take their own `sampler` */
   sampler?: SamplerSpec;
   /** the composition pass it draws in ("scene" by default): a frame-wide effect told to skip a pass (<Look skip>,
    * <Outline skip>, <Bloom skip>, <Grade skip>) leaves its pixels as drawn, and <Look passes> gives one its own paint;
    * a piece names at most three passes besides "scene"; keyed per frame */
   pass?: string;
-  /** a skinned model's own vertices replaced each frame by a baked cloth simulation (docs/cloth.md K2): `src` a .rseq
+  /** a skinned model's own vertices replaced each frame by a baked cloth simulation: `src` a .rseq
    * of the model's vertices in its bind pose, in the glTF's order (raea/body tools/cloth.ts --bind), `frame` the one
    * drawn (keyed per frame). The skin poses them, so its materials, alpha, morphs and bones are kept. */
   cloth?: { src: string; frame: number };

@@ -46,7 +46,7 @@ pub fn install(app: &mut App) {
         let s = replace_once(bevy, "@fragment", ALPHA);
         replace_once(&s, "return vec4(vignette(in.uv, color), 1.0);", "return vec4(vignette(in.uv, color), raea_aberration_alpha(distorted_uv));")
     });
-    assert!(swapped, "raea: Bevy no longer embeds bevy_post_process/effect_stack/post_process.wesl (docs/bevy-upgrade.md)");
+    assert!(swapped, "raea: Bevy no longer embeds bevy_post_process/effect_stack/post_process.wesl");
 }
 
 

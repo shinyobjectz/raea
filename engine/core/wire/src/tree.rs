@@ -1,8 +1,8 @@
-//! What a renderer's page shares (docs/ts-native.feature P26, P27): a tree of elements the renderer describes each
+//! What a renderer's page shares: a tree of elements the renderer describes each
 //! frame (`Want`s), diffed against the last into the wire's ops (created, updated, removed, children put in order), so
 //! a frame depends only on its tree. raea's page describes its React tree (engine/runtime/page/src/lib.rs), raea-render's 2D
 //! rows describe themselves (engine/runtime/view/src/rows2d.rs); raea-page's Blitz page applies the ops to a Blitz document
-//! (engine/runtime/blitz/src/motion.rs). The bevy_ui page that drew them went with docs/blitz-bevy.feature B5d.
+//! (engine/runtime/blitz/src/motion.rs). The bevy_ui page that drew them is gone.
 
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;

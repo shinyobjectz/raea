@@ -1,4 +1,4 @@
-// A page element inside an entity (docs/sdk.feature S3a, one tree): lowercase JSX in a <Mesh3d> or an <Entity> is a
+// A page element inside an entity (one tree): lowercase JSX in a <Mesh3d> or an <Entity> is a
 // page layer in the world (B3 H5's world mode), drawn as a flat <Screen> at the entity; in a <Mesh3d>, layer="surface"
 // draws it on the mesh itself, over its UVs (H5's surface mode).
 //
@@ -14,7 +14,7 @@ import { Screen, screenContent, screenSpec } from "./screen";
 export const LAYER_PX_PER_M = 100;
 
 /** An entity's children with each page element among them (lowercase JSX: a div, an img) made a page layer in the
- * world (docs/sdk.feature S3a, B3 H5's world mode): a flat <Screen> at the entity, facing its +Z, drawn at the
+ * world (the page's world mode): a flat <Screen> at the entity, facing its +Z, drawn at the
  * element's own px width and height (its style's, as numbers) and LAYER_PX_PER_M px to the metre. */
 export function pageLayers(owner: string, id: string, children: ReactNode): ReactNode {
   return meshLayers(owner, id, children, false).children;

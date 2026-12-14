@@ -1,4 +1,4 @@
-//! A compute as written (docs/control.feature FC2d): a shader file compiled as it is, its `@group(0)` bindings its
+//! A compute as written: a shader file compiled as it is, its `@group(0)` bindings its
 //! own (storage textures and uniforms, as Bevy's compute_shader_game_of_life declares them, and storage buffers: slab.rs), the entry point and which
 //! image each storage texture binds given frame by frame (a <Compute file>'s `entry` and `bind`), as an example's
 //! render-graph node picks a pipeline and a bind group each frame.

@@ -55,7 +55,7 @@ function touchArgs(fs: RaeaFs, cwd: string, args: string[]) {
 }
 
 /** The engine's own command line (the native `raea`, in process: cli.raea), run in the shell's folder with project paths.
- * The shell's `raea` (@raea/cli) passes it every verb that isn't the project's own (docs/sdk.feature S1e). */
+ * The shell's `raea` (@raea/cli) passes it every verb that isn't the project's own. */
 export function engine(fs: RaeaFs) {
   return async (args: string[], ctx: unknown) => {
     const c = ctx as unknown as Ctx;

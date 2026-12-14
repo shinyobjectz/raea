@@ -35,14 +35,14 @@ export interface Farm {
   /** at most this many containers with no GPU at once, for a video with no 3D in it; 0 keeps the job on GPUs */
   cpus?: number
   /** false: every frame of a video drawn, none taken from the runs an earlier render of the piece left (kept by their
-   *  frames' keys, docs/cloud-render.feature CR30) */
+   *  frames' keys) */
   kept?: boolean
   card?: string
   maxUsd?: number
   /** NVIDIA's encoder and decoder (RAEA_NV) for every run: true on, false off; unset, only a piece with 3D in it (CR34).
    *  On forces the job onto GPUs */
   nv?: boolean
-  /** the job's media outputs stay on the farm for `media` to send to R2 (docs/cloud-render.feature CR23) */
+  /** the job's media outputs stay on the farm for `media` to send to R2 */
   media?: boolean
 }
 

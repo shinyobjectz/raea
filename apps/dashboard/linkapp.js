@@ -1,4 +1,4 @@
-// Signing raea.app in to raea cloud (docs/app-v3.md): the app opens this page in the browser, where the person is
+// Signing raea.app in to raea cloud: the app opens this page in the browser, where the person is
 // already signed in, as #/link?port=<its host's>&state=<a one-time value>. On a click, the API hands this page a
 // session of its own for the app (POST /auth/app/hand: the cookie, x-requested-with, this site's origin), and the page
 // posts it to the app's host on this machine (http://127.0.0.1:<port>/host/cloud-signin), which checks the state and

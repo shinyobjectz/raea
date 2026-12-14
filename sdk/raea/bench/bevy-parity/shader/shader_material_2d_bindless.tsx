@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/shader/shader_material_2d_bindless.rs in raea's TSX (docs/control.feature FC0a, FC2a): a
+// Bevy v0.20.0 examples/shader/shader_material_2d_bindless.rs in raea's TSX (docs/bevy-parity.md): a
 // Camera2d and four default Rectangles scaled to 128 x 32 px at (+-128, +-128), each with the example's own Material2d,
 // assets/shaders/custom_material_2d_bindless.wesl as written: its color uniform (red, yellow, green, blue) times
 // Bevy's dark or light logo, AlphaMode2d::Mask(0.5). raea's Material isn't bindless, so the shader's @if(BINDLESS) set

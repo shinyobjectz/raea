@@ -1,4 +1,4 @@
-//! How a texture is read, given from TypeScript (docs/shaders.feature SH5): `sampler: { filter, mipmap, wrap, anisotropy }`
+//! How a texture is read, given from TypeScript: `sampler: { filter, mipmap, wrap, anisotropy }`
 //! on a material's maps, a shader's textures and a Model's own glTF textures, each part optional, over the texture's
 //! default. Bevy keeps the sampler on the Image, so a map made here (maps.rs) is one image per sampler, while an image
 //! loaded from a file (a shader's texture by path, a glTF's) gets its sampler once it has loaded (sync_samplers); one

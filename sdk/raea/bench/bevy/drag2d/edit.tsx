@@ -1,4 +1,4 @@
-// Drag and drop on 2D parts (docs/sdk.feature S2c): the square is pressed and dragged onto the circle. The square turns
+// Drag and drop on 2D parts: the square is pressed and dragged onto the circle. The square turns
 // yellow while it is dragged (onDragStart to onDragEnd); the circle turns orange when the drag enters it (onDragEnter)
 // and green when the square is dropped on it (onDrop). drag2d/check.sh renders input.json's run and checks the colours.
 import { useState } from "react";

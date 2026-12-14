@@ -76,7 +76,7 @@ pub const LUX: f64 = 8000.0;
 pub const LUMENS: f64 = 9.0e5;
 /// An AmbientLight of intensity 1, in cd/m² (as before).
 pub const AMBIENT: f64 = 400.0;
-/// A light's power in Bevy's units (docs/control.feature FC1f): a Bevy light's own `lux` (directional), `lumens`
+/// A light's power in Bevy's units: a Bevy light's own `lux` (directional), `lumens`
 /// (point, spot, rect) or `nits` (ambient, cd/m²) as written; a 3d.tsx light's relative `intensity` times LUX, LUMENS
 /// or AMBIENT.
 pub fn light_power(kind: &str, p: &Map<String, Value>) -> f64 {
@@ -90,7 +90,7 @@ pub fn light_power(kind: &str, p: &Map<String, Value>) -> f64 {
 
 /// A three.js-style emissive of intensity 1 in Bevy's units: 1.0, as a StandardMaterial's emissive is drawn past the
 /// camera's exposure (its emissive_exposure_weight 0), so a 3d.tsx material's `emissiveIntensity` glows as three.js's
-/// does (docs/control.feature FC1f). Not 1.2 x 2^9.7 cd/m²: that is an exposed light's unit, and drew every glow white.
+/// does. Not 1.2 x 2^9.7 cd/m²: that is an exposed light's unit, and drew every glow white.
 pub const EMISSIVE: f64 = 1.0;
 /// A material's emissive power in Bevy's units: a Bevy StandardMaterial's `emissive_nits` as written (bevy3d
 /// materials.tsx), else a 3d.tsx material's relative `emissiveIntensity` (1 by default) times EMISSIVE.
@@ -103,7 +103,7 @@ pub const ENV: f64 = 1000.0;
 /// Bevy's default exposure (EV100): exposure 0; +1 is a stop brighter.
 pub const EV100: f64 = 9.7;
 
-/// StandardMaterial's other fields as a material's props give them (docs/shaders.feature SH7), for its row's `fields`
+/// StandardMaterial's other fields as a material's props give them, for its row's `fields`
 /// column: the props present, colours as hex (raea-sys-material's fields.rs reads them).
 pub fn fields_of(p: &Map<String, Value>) -> Option<String> {
     let mut o = Map::new();

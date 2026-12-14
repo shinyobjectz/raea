@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/3d/transparency_3d.rs in raea's TSX (docs/control.feature FC0a): a 6 m green plane; three ico-3
+// Bevy v0.20.0 examples/3d/transparency_3d.rs in raea's TSX (docs/bevy-parity.md): a 6 m green plane; three ico-3
 // spheres of radius 0.5 at z -1.5 (masked at 0.5, masked at 0.1 and unlit, and an opaque red one) and two 1 m cubes at
 // z 0 (blended, as Bevy's From<Color> makes a colour with alpha under 1, and alpha-to-coverage), every material's alpha
 // set to sin(elapsed) / 2 + 0.5 each update (fade_transparency), a shadow-casting PointLight at (4, 8, 4) and the camera at

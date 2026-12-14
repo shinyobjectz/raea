@@ -1,4 +1,4 @@
-//! An app's script (docs/targets.feature T0b, T1c): its TSX with React and @raea/ui from raea's home (the checkout's, or
+//! An app's script: its TSX with React and @raea/ui from raea's home (the checkout's, or
 //! a release's share/raea), mounted in DOM mode, bundled in process, for the page host's Blitz page.
 
 use std::path::Path;
@@ -38,7 +38,7 @@ fn ui(home: &Path) -> serde_json::Value {
 /// window)
 pub const WINDOW: &str = "null";
 
-/// What an app screen's module (`<Screen app="kit.tsx">`, docs/blitz-bevy.feature H12) is given: `{width, height}`, the
+/// What an app screen's module (`<Screen app="kit.tsx">`) is given: `{width, height}`, the
 /// screen's size (its document's, so one bundle serves a screen of any size)
 pub const SCREEN: &str = "{ width: innerWidth, height: innerHeight }";
 

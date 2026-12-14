@@ -1,4 +1,4 @@
-//! A material's emissive power in Bevy's units (docs/control.feature FC1f): a Bevy StandardMaterial's `emissive_nits`
+//! A material's emissive power in Bevy's units: a Bevy StandardMaterial's `emissive_nits`
 //! as written, else a 3d.tsx material's relative emissiveIntensity times EMISSIVE, so it glows as three.js's does.
 
 use raea_core_scene::{EMISSIVE, emissive_power};

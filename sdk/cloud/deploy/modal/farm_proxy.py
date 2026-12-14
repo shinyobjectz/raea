@@ -1,4 +1,4 @@
-# A job's clips read from copies no larger than they're drawn (docs/cloud-render.feature CR36): `raea render --keys`
+# A job's clips read from copies no larger than they're drawn: `raea render --keys`
 # says the largest each clip is drawn over the piece (its box as drawn, transforms and a framed take's punch-in
 # applied, in output px), and a clip much larger than that is read from a copy at that size, kept on the farm's volume
 # by the source's hash and the size, so it's made once across every job. The picture can't lose detail: no copy is

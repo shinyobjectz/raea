@@ -1,5 +1,5 @@
 //! raea's bundled faces (engine/core/fonts) in one parley font context, sans-serif mapped onto Inter as the Chrome oracle
-//! has it (docs/blitz-bevy.feature B0d). It's made once a process for each folder of faces, and every page's document
+//! has it. It's made once a process for each folder of faces, and every page's document
 //! and bevy_text's FontCx (`share_with_text`) are given clones of it: the faces are read, decoded and registered once.
 
 /// Google Fonts families a page names, fetched once into raea's cache

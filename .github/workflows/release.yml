@@ -1,4 +1,4 @@
-# A release, built here where anyone can read how (public #6; docs/public-first.feature PF5): for a v* tag, macOS on
+# A release, built here where anyone can read how (public #6): for a v* tag, macOS on
 # Apple Silicon, Linux on x86_64 and Windows on x86_64 are built from the tag on GitHub's runners, packed by
 # tools/release.sh, checked by tools/release-check.sh, attested (anyone can check a download with
 # `gh attestation verify raea-VERSION-macos-arm64.tar.gz -R shinyobjectz/raea`) and attached to the tag's release.

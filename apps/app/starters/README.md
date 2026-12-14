@@ -1,6 +1,6 @@
 # Starters
 
-A new person's first project (raea docs/onboarding.feature OB3, OB3a): one folder per use case, each with
+A new person's first project: one folder per use case, each with
 `starter.json` (what it makes, in the words the card shows, how long it takes, which About you answers pick it, what it
 needs) and `prompt.txt` (what the person's AI is asked, with {brand}, {colors} and {site} filled in from About you).
 Prompts name raea's guides and skills rather than carrying craft (feed-is-acp).

@@ -1,4 +1,4 @@
-// A raea cloud workspace on this Mac (docs/app-v3.md phase 3): raea cloud's own Worker (built for Node from
+// A raea cloud workspace on this Mac: raea cloud's own Worker (built for Node from
 // raea-platform by build.mjs) served by raea.app's host, so a local workspace has the same /v1 API, the same schema
 // and the same pages as a cloud one. What Cloudflare gave it is made here:
 //   Durable Objects (Account, Directory)   an object per name, its SQL on a SQLite file (node:sqlite), its alarm a timer

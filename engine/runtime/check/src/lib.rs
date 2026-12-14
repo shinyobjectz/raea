@@ -1,5 +1,5 @@
 //! raea check's Rust sources (source.rs, `raea check-source ID ...`), and the first of them, the floor: its measurable
-//! lines on an export (docs/craft-system.md, I; skills/raea/craft/floor.md). Each issue is ranked P0 (breaks the piece)
+//! lines on an export (skills/raea/craft/floor.md). Each issue is ranked P0 (breaks the piece)
 //! to P3 (polish), with where it is and what to do. Rules on the file alone: loudness and true peak, a steady sound that
 //! stops dead (a source run out, a cut with no fade), stretches where nothing changes, encoder blotching in dark areas.
 //! With the transcript (`--words`): a stretch with no voice louder than the voice, and a bed under the voice closer than
@@ -120,7 +120,7 @@ fn measured(args: &[String], taste: Vec<Taste>) -> R<(String, Vec<Issue>, Vec<St
     Ok((video, issues, passed, fps))
 }
 
-/// The issues as Findings (docs/direction.feature DR3: P0 and P1 errors, P2 a warn, P3 a note; a time is its frame at
+/// The issues as Findings (docs/check.feature CK7: P0 and P1 errors, P2 a warn, P3 a note; a time is its frame at
 /// `fps`), worst first then by time.
 fn findings_of(mut issues: Vec<Issue>, fps: f64) -> Vec<Finding> {
     issues.sort_by(|a, b| a.p.cmp(&b.p).then(a.at.unwrap_or(0.0).total_cmp(&b.at.unwrap_or(0.0))));

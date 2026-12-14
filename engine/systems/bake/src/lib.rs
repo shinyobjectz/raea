@@ -13,7 +13,7 @@
 //! same inputs to the same bits on every run on one machine, and the same world type can step a live game frame by
 //! frame (physics.tsx, "Games"). It's built without `enhanced-determinism` since Bevy 0.20 (engine/runtime/react/Cargo.toml says
 //! why), so a bake isn't promised the same bits across platforms, and bakes made before 0.20 differ from new ones
-//! (docs/bevy-upgrade.md, "Keeping the next bump small").
+//!.
 
 use std::path::{Path, PathBuf};
 

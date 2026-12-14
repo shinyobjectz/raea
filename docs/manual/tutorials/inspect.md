@@ -2,7 +2,7 @@
 title: "Inspect compositions and components"
 summary: "See what each piece is made of on a project's Compositions page, find what a component reaches, and pick any part of a picture by name."
 order: 5
-sources: ["apps/app/src/compositions", "apps/app/src/detail/blocks/Toolbar.tsx", "apps/app/src/detail/Rail.tsx", "docs/organize.md"]
+sources: ["apps/app/src/compositions", "apps/app/src/detail/blocks/Toolbar.tsx", "apps/app/src/detail/Rail.tsx"]
 tutorial: "inspect"
 ---
 

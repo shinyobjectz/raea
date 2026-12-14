@@ -2,7 +2,7 @@
 title: "How storage and search work"
 summary: "Every project is a plain Git repository with its media stored the Git LFS way, by hash, in raea's storage; libraries make that media searchable by what's in it, with vector search."
 order: 10
-sources: ["docs/platform.feature", "docs/libraries.feature", "docs/nodes.feature", "apps/site/api/src/storage.ts", "apps/site/api/src/library"]
+sources: ["apps/site/api/src/storage.ts", "apps/site/api/src/library"]
 tutorial: "storage-and-search"
 ---
 

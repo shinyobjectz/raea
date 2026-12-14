@@ -357,7 +357,7 @@ fn scale_by(n: &impl Fn(usize) -> Option<f32>) -> Vec3 {
     Vec3::new(n(11).unwrap_or(s), n(12).unwrap_or(s), n(13).unwrap_or(s))
 }
 
-/// A row's rotation: its quaternion (q_x q_y q_z q_w, what engine/runtime/scene writes: docs/control.feature FC1d), or
+/// A row's rotation: its quaternion (q_x q_y q_z q_w, what engine/runtime/scene writes), or
 /// rot_x rot_y rot_z (radians, YXZ) where a row was written that way
 fn rot_by(n: &impl Fn(usize) -> Option<f32>) -> Quat {
     let g = |i, d| n(i).unwrap_or(d);

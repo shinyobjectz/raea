@@ -1,5 +1,5 @@
 #!/bin/bash
-# The plugin catalog's third-party crates' licences (docs/release.feature RL2). The catalog (engine/runtime/bevy-plugins, every
+# The plugin catalog's third-party crates' licences. The catalog (engine/runtime/bevy-plugins, every
 # declared plugin on) pulls in crates a plain raea build doesn't; each of those ships in the public tree with its own
 # licence files, copied from its source into LICENSES/<crate>-<version>/, and is listed in NOTICE between the markers
 # below, with its version and licence expression. A crate that ships no licence file gets LICENSE.txt naming the
@@ -31,7 +31,7 @@ reach='(.resolve.nodes | map({key: .id, value: [.deps[]?.pkg]}) | from_entries) 
   | until(.todo == []; ([.todo[] as $id | $n[$id][] | select(. != $s)] | unique) as $next | ($next - .seen) as $new | {seen: (.seen + $new), todo: $new})
   | .seen[]'
 jq -r --arg root raea-bevy-plugins --arg skip - "$reach" "$tmp/all.json" | sort -u > "$tmp/catalog"
-# raea's own build as Windows and Linux make it: the macOS raea carries the catalog too (docs/nobuild.feature NB4a),
+# raea's own build as Windows and Linux make it: the macOS raea carries the catalog too,
 # and its crates keep their licence files here for it
 jq -r --arg root raea-cli --arg skip raea-bevy-plugins "$reach" "$tmp/base.json" | sort > "$tmp/raea"
 # third-party only (registry or git): raea's crates and vendor/ are path crates

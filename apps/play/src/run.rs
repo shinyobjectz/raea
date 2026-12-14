@@ -1,7 +1,7 @@
 use super::*;
 
 impl Run {
-    /// The game's window settings (raea/window), applied when they change (docs/bevy-ts.feature G19).
+    /// The game's window settings (raea/window), applied when they change.
     pub(crate) fn apply_window(&mut self) {
         let (version, set) = raea_runtime_plugins::window_settings();
         if version == self.window_version {

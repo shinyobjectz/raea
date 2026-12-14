@@ -1,4 +1,4 @@
-// A farm job's media by hash, both sides (docs/cloud-render.feature CR23): server/media.ts on a box's clone of a raea
+// A farm job's media by hash, both sides: server/media.ts on a box's clone of a raea
 // repo, deploy/modal/farm_media.py standing in for the farm in a folder of its own. raea-api's test/repos.sh runs it
 // against a local raea-api, its LFS on a stand-in R2:
 //   node test/media.ts CLONE      with RAEA_AGENT_KEY (or RAEA_TOKEN) signed in for the clone's project

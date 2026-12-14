@@ -1,4 +1,4 @@
-// The workspaces and projects on this computer (raea docs/projects.feature PJ7): every workspace repo under raea.root and its
+// The workspaces and projects on this computer: every workspace repo under raea.root and its
 // projects, as the host lists them (host/projects.ts listWorkspaces), merged into the page's world when it opens, so a
 // channel made in an earlier session, or by an agent with `raea project new`, is in the sidebar after a reload.
 import { DEFAULT_WORKSPACE } from "./workspace"

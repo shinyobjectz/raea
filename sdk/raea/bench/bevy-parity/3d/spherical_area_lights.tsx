@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/3d/spherical_area_lights.rs in raea's TSX (docs/control.feature FC0a): six blue point lights
+// Bevy v0.20.0 examples/3d/spherical_area_lights.rs in raea's TSX (docs/bevy-parity.md): six blue point lights
 // along X, each in an unlit sphere of its radius (0 to 0.33 m), over a shiny grey floor whose highlights grow with
 // the radius (a spherical area light: PointLight's radius); GlobalAmbientLight at 60.
 import { Composition, registerRoot } from "raea";

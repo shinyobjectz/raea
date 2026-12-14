@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/2d/sprite.rs in raea's TSX (docs/control.feature FC0a): a Camera2d and Bevy's bird
+// Bevy v0.20.0 examples/2d/sprite.rs in raea's TSX (docs/bevy-parity.md): a Camera2d and Bevy's bird
 // (branding/bevy_bird_dark.png) as a Sprite at its own size in the middle, on Bevy's default clear colour, in Bevy's
 // default 1280 x 720 window.
 import { AbsoluteFill, Composition, registerRoot, staticFile } from "raea";

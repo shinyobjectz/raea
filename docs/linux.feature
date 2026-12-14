@@ -17,7 +17,7 @@ Feature: The Linux engine, as fast as it can be in the cloud
 
   What that says:
   - On a graphics card the GPU is idle (a wait of 0.01-0.06 ms): a frame is all CPU. React on an interpreter (no JIT, until
-    raea moved to V8 on 12-10; the Mac's engine then ran the same frames at 1.0-1.7 ms, docs/rerender.feature RR0) and sync (the page synced and
+    raea moved to V8 on 12-10; the Mac's engine then ran the same frames at 1.0-1.7 ms) and sync (the page synced and
     drawn and the 3D prepared: RAEA_FRAME_LOG's sync, engine/runtime/export/src/fed.rs) are 83-85% of it, the rest more of the main
     thread's own work (RAEA_TIMES' fed is 98% of the frame on the A10G).
   - So the host's CPU sets the speed, not the card: the L4 loses to the A10G on the CPU side alone, with the same idle
@@ -143,9 +143,9 @@ Feature: The Linux engine, as fast as it can be in the cloud
 
   Rule: Encode and join without the CPU
 
-    @needs:LX0,RR3,RR8b
+    @needs:LX0
     Scenario: LX9. NVENC and a join that doesn't re-encode, measured in the cloud
-      # docs/rerender.feature owns the code (RR3's segments, RR8b's NVENC); this is their cloud gate.
+      # the render's segments and NVENC encoder are the render's code; this is their cloud gate.
       Then with four renders on one A10G the encoder is NVENC and the frames' CPU time drops by openh264's share
       And the chunked row's join takes at most 1 s (from 56.6 s), without ffmpeg in the image
 

@@ -1,5 +1,5 @@
 // Portions ported from HyperFrames (Apache-2.0, https://github.com/heygen-com/hyperframes); see NOTICE.
-// A composition's compile step (docs/ts-native.feature P27), on the parsed tree before anything is built, as engine/
+// A composition's compile step, on the parsed tree before anything is built, as engine/
 // html's compile.rs did it after the original compiler: sub-compositions (`data-composition-src`) inlined into their
 // host, recursively, their relative URLs rebased onto the project root, their styles scoped to the host and put in
 // <head>, their scripts at the end of <body> (a script of their own run with `document` and `gsap` scoped to their

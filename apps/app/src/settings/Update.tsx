@@ -4,7 +4,7 @@ import { Button } from "@/ui/primitives"
 import { host, Row, Status as Said } from "./ui"
 import type { UpdateStatus } from "../../host/wire.ts"
 
-// raea's version and its updates (docs/app.feature AP6; the host's host/update.ts): raea.app checks its release
+// raea's version and its updates (the host's host/update.ts): raea.app checks its release
 // channel on its own, downloads a newer version and checks its signature; Restart to update swaps it in. The Windows
 // and Linux apps find a newer build and offer it to download (it installs over this one). The same state shows as a
 // prompt over the window (shell/UpdatePrompt.tsx). Outside the app (the dev server, the web app) the row says it's a

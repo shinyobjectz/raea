@@ -1,4 +1,4 @@
-//! A Bevy 3D view's camera and scene from an element's props (docs/ts-native.feature P15): raea-page's Blitz page
+//! A Bevy 3D view's camera and scene from an element's props: raea-page's Blitz page
 //! makes `<view3d>` a box a camera renders into, and its `mesh3d` and `light3d` children the scene, with these.
 //!
 //! ```tsx

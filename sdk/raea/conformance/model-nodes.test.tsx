@@ -1,4 +1,4 @@
-// <Model nodes> (docs/control.feature FC0a: gltf/gltf_skinned_mesh): glTF nodes' local transforms by name, carried on
+// <Model nodes> (docs/bevy-parity.md: gltf/gltf_skinned_mesh): glTF nodes' local transforms by name, carried on
 // the model's row as given, and refused when a part isn't its numbers.
 import { expect, test } from "bun:test";
 import { Model } from "../src/3d";

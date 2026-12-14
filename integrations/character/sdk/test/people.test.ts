@@ -1,4 +1,4 @@
-// raea/people (src/people.ts, integrations/character/specs/character.feature CH50-CH53): people drawn from roles, their days, where they are
+// raea/people (src/people.ts): people drawn from roles, their days, where they are
 // at a minute, the levels of detail and how they meet an event.
 import { expect, test } from "bun:test";
 import { census, cityDay, dayOf, Grid, levelAt, passersBy, populate, react, rng, snapshot, streetMix, whereAt, type Walk, type Folk, type Place, type Role, type V3 } from "../src/people";

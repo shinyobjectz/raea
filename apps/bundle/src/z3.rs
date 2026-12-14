@@ -1,4 +1,4 @@
-//! Z3 (docs/zeroheap.feature, lightspeed R1/R2): a live bundle's TSX compiled so a frame that changes nothing in a JSX
+//! Z3 (lightspeed R1/R2): a live bundle's TSX compiled so a frame that changes nothing in a JSX
 //! element allocates nothing for it. The Rust port of what was react/js/lite/compile.ts (removed with bun), on oxc instead of Bun.Transpiler and
 //! acorn, for the in-process bundle (A3); what it writes is the same program, site for site.
 //!

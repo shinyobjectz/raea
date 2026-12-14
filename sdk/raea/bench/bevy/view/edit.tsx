@@ -1,4 +1,4 @@
-// A camera inside a page element (docs/sdk.feature S3a): no Canvas3D; the Camera3d sits in a 400 x 300 box, and its
+// A camera inside a page element: no Canvas3D; the Camera3d sits in a 400 x 300 box, and its
 // view is drawn there at the box's aspect (ref.tsx draws the same scene as a 400 x 300 frame of its own: the box
 // equals it). The page around the box is the page alone; a label after the box is over the view. Render equals its
 // baked play (check.sh).

@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/shader/gpu_component_array_buffer.rs in raea's TSX (docs/control.feature FC0a, FC2a): unit
+// Bevy v0.20.0 examples/shader/gpu_component_array_buffer.rs in raea's TSX (docs/bevy-parity.md): unit
 // cubes at a tenth of their size, each with the example's own Material, assets/shaders/gpu_component_array_buffer.wesl
 // as written: its colour read from a storage buffer of every cube's CustomMaterialData ({ color, pad }, in the struct
 // CustomMaterialDataArray's data_array) by the cube's MeshTag, times its texture (branding/icon.png or

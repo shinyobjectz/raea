@@ -5,7 +5,7 @@ import { markReady, readies, unready } from "./publish-ready.ts"
 import { osWords } from "../src/lib/machine.ts"
 import { milestone, track } from "./telemetry.ts"
 
-// Publishing (raea docs/publish.md): the Publish page's and Settings → Connections' side of raea-api, asked with this
+// Publishing: the Publish page's and Settings → Connections' side of raea-api, asked with this
 // machine's device token so the page never holds it. POST /host/publish {op, ...}:
 //   connections               -> {connections, providers}   the accounts connected, and every network raea knows
 //   connect {provider, handle?} -> {url}   open it in the browser to connect (Bluesky names its handle first)
@@ -120,7 +120,7 @@ export function publishing(token: Token) {
             })
             .finally(done)
           const posted = await call("POST", "/v1/posts", { media: sha, type: "video/mp4", item: b.item, caption: b.caption ?? "", at: b.at, targets: b.targets })
-          // usage statistics (docs/telemetry.feature TM4): how many places, scheduled or not; the milestone once
+          // usage statistics: how many places, scheduled or not; the milestone once
           track("publish", { targets: Array.isArray(b.targets) ? b.targets.length : 0, scheduled: !!b.at })
           milestone("first_publish")
           return posted

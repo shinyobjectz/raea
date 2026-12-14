@@ -1,4 +1,4 @@
-//! T2b and T2d (docs/targets.feature): the page host answers engine/io/host's recorded calls (calls/serve.rs) (a fetch, storage set and
+//! T2b and T2d: the page host answers engine/io/host's recorded calls (calls/serve.rs) (a fetch, storage set and
 //! get, a socket's open, send and close) and engine/io/host's os (os.open, the clipboard, files picked and saved, dialogs;
 //! headless, the answers queued) with the recorded answers.
 use std::time::{Duration, Instant};

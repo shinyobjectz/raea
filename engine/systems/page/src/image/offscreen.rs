@@ -1,4 +1,4 @@
-//! Offscreen roots for renderers (docs/ts-native.feature P26): a root drawn into an image of a fixed size, a frame at a
+//! Offscreen roots for renderers: a root drawn into an image of a fixed size, a frame at a
 //! time, and the frame read back as RGBA. A video renderer steps its own App: it applies the frame's ops, then asks for
 //! the frame here, so a frame drawn alone is the frame drawn in sequence (nothing in the UI reads the clock).
 //!

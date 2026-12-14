@@ -1,4 +1,4 @@
-// Tier (ii) spike (sdk/react/docs/playtest.md): clef-omni plays. The game's EDIT.playtest.ts declares the decision (the DSL's
+// Tier (ii) spike: clef-omni plays. The game's EDIT.playtest.ts declares the decision (the DSL's
 // decide(): a clef `choice` over named actions). Each decision, the engine renders the frame the run has reached (from
 // the input so far), clef reads it with the game's observation as its state paragraph and answers that question; the
 // most likely action is held for the decision's hold, stepped on the pure fold. No free-form JSON: the answer is a

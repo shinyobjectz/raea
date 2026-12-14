@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# RR3 (docs/rerender.feature): a video is made of shot segments, joined without encoding again. Three checks, each
-# writing OUT/<check>.json:
+# RR3: a video is made of shot segments, joined without encoding again. Three checks, each writing OUT/<check>.json:
 #   equal  film.tsx's "cut" (RR0's film, each shot a Sequence) rendered as segments and in one run (RAEA_SEGMENTS=0) at
 #          the same --quality: the segmented file's frames against the one run's, SSIM on every frame (>= 0.999) and
 #          VMAF over the film (>= 99); how many segments, and both render times

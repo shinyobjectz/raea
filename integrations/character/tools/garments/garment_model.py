@@ -1,4 +1,4 @@
-# The garment model's first form (integrations/character/specs/character.feature CH48c): words to a GarmentCode design, through SigLIP 2's
+# The garment model's first form: words to a GarmentCode design, through SigLIP 2's
 # shared space, trained with no captions. A small network learns each design's settings (garment_params.py) from
 # SigLIP 2 embeddings of its pictures on the mannequin; asked with words, it is given the words' text embedding instead.
 # The two kinds of embedding sit apart in SigLIP's space by a near-constant offset, so each is centred on its own kind's

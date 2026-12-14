@@ -1,4 +1,4 @@
-// The head held steady (docs/locomotion.md, U4): a walker's head stays nearly level in the world whatever the trunk
+// The head held steady: a walker's head stays nearly level in the world whatever the trunk
 // does under it, the vestibulo-collic reflex, pitch held within a few degrees in walking (Pozzo et al. 1990). Each frame
 // the head's tilt in the world (its roll about the way the hips face, its pitch about their side) follows a critically
 // damped second-order spring at `hz`; the head keeps `keep` of what the tilt does faster than that, and the spring's

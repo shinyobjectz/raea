@@ -1,4 +1,4 @@
-// Markup into nodes (docs/ts-native.feature P14a): innerHTML's setter and DOMParser, from the composition parser
+// Markup into nodes: innerHTML's setter and DOMParser, from the composition parser
 // (src/html/parse.ts: not the HTML5 tree builder, but the tags, attributes, entities and implied end tags a page or an
 // editor's content has). Tiptap parses its content with DOMParser; ProseMirror's clipboard reads pasted HTML through
 // innerHTML.

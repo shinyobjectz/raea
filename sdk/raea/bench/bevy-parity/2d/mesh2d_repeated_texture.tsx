@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/2d/mesh2d_repeated_texture.rs in raea's TSX (docs/control.feature FC0a): three 200 px
+// Bevy v0.20.0 examples/2d/mesh2d_repeated_texture.rs in raea's TSX (docs/bevy-parity.md): three 200 px
 // Rectangles with a ColorMaterial texture, each labelled by a Text2d 125 px above its centre. "Control" at x 0 has
 // panel-border-010.png on its default sampler. "Repeat On" at x -250 has panel-border-010-repeated.png loaded with
 // ImageSamplerDescriptor { address_mode_u/v: Repeat, ..default() } (whose filters are nearest) and a uv_transform of

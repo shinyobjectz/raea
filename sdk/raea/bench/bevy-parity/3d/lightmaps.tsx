@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/3d/lightmaps.rs in raea's TSX (docs/control.feature FC0a), its default arguments (forward,
+// Bevy v0.20.0 examples/3d/lightmaps.rs in raea's TSX (docs/bevy-parity.md), its default arguments (forward,
 // no bicubic): models/CornellBox/CornellBox.glb's scene with no ambient light, and the camera at (-278, 273, 800).
 // add_lightmaps_to_meshes gives each mesh by its GltfMeshName a Lightmap (large_box, small_box and cornell_box, each
 // its lightmaps/CornellBox-*.zstd.ktx2) and sets its material's lightmap_exposure to 250: the box material those two

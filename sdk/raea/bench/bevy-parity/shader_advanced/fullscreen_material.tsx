@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/shader_advanced/fullscreen_material.rs in raea's TSX (docs/control.feature FC2d): a
+// Bevy v0.20.0 examples/shader_advanced/fullscreen_material.rs in raea's TSX: a
 // FullscreenMaterial, assets/shaders/fullscreen_effect.wesl as written in a <FramePass file> (a chromatic aberration):
 // its screen_texture the frame as drawn so far, its texture_sampler Bevy's SamplerDescriptor::default(), its uniform
 // `settings` { intensity }. The pass runs in Core3d's PostProcess before tonemapping (FullscreenMaterial's default

@@ -1,4 +1,4 @@
-// The eyes' look target (src/character/eyes.ts, integrations/character/specs/character.feature CH20c): the eye joints turned to a point within
+// The eyes' look target (src/character/eyes.ts): the eye joints turned to a point within
 // an eye's range, on top of the head's turn, and the lids riding the eyes down.
 import { expect, test } from "bun:test";
 import { EYE_RANGE, eyesTo, lidsFor, pose, qaxis, qrot, type Pose, type Skeleton } from "../src/character/all";

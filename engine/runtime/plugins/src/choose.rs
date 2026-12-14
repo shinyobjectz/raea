@@ -1,4 +1,4 @@
-//! Which of the plugin catalog's plugins an Engine adds (docs/nobuild.feature NB4a). A raea built with the catalog has
+//! Which of the plugin catalog's plugins an Engine adds. A raea built with the catalog has
 //! every plugin engine/runtime/bevy-plugins declares compiled in, and an Engine adds only the ones its project chooses: those
 //! the nearest package.json at or above the edit's folder names under raea.plugins (a list of names, or declarations
 //! keyed by name; raea.bevy.plugins, its first name, too), those a part's components or resources come from (a type
@@ -126,7 +126,7 @@ pub fn choose(program: &Program, dir: &Path) -> Chosen {
         static SAID: std::sync::Once = std::sync::Once::new();
         SAID.call_once(|| {
             let has = if cat.is_empty() { "this raea has no Bevy plugins compiled in".to_string() } else { format!("this raea has {}", cat.iter().map(|e| e.name).collect::<Vec<_>>().join(", ")) };
-            eprintln!("raea: {} names {}, which this raea doesn't have ({has}; docs/nobuild.feature NB4b)", pkg.display(), lacks.join(", "));
+            eprintln!("raea: {} names {}, which this raea doesn't have ({has})", pkg.display(), lacks.join(", "));
         });
     }
     raea_io_trace::event("plugins_chosen", json!({ "package": named.as_ref().map(|(p, _)| p.display().to_string()), "chosen": why, "lacks": lacks, "catalog": cat.len() }));

@@ -44,7 +44,7 @@ export interface Workspace {
   mark?: Mark
 }
 
-/** A project, shown to people as a channel (docs/organize.md): the unit of isolation inside a workspace. One repo, its
+/** A project, shown to people as a channel: the unit of isolation inside a workspace. One repo, its
  *  About (the .brief), its members. Feeds and boards in it are saved tag filters over its work. */
 export interface Project {
   id: string
@@ -79,7 +79,7 @@ export interface Feed {
   by?: Author
 }
 
-/** An agent belongs to a workspace, not a channel (docs/organize.md): channels call it, by an @mention in the composer or
+/** An agent belongs to a workspace, not a channel: channels call it, by an @mention in the composer or
  *  a task, and each call opens its session in that channel (a Connection). */
 export interface Agent {
   id: string
@@ -286,7 +286,7 @@ export interface CommentTask {
   version?: string
   /** done: one line on what was changed, or why not */
   note?: string
-  /** what the agent read the comment as, restated as asks before it starts (docs/direction.feature DR5): shown under
+  /** what the agent read the comment as, restated as asks before it starts: shown under
    *  the comment's words, numbered, each correctable in a word */
   asks?: string[]
   /** the person's corrections sent since these asks: on ask N (1-based), or on the note as a whole */
@@ -299,7 +299,7 @@ export interface CommentTask {
   clips?: AskClip[]
 }
 
-/** A note's state, or one of its asks' (docs/direction.feature DR6) */
+/** A note's state, or one of its asks' */
 export type NoteStatus = "to restate" | "to check" | "failing" | "to sign" | "passing" | "signed"
 
 /** A clip for the person to sign under ask N (1-based): cut from the render whose sha256 is `render`. A later clip for
@@ -512,7 +512,7 @@ interface Base {
    *  connection */
   by?: Poster
   /** a version made by an edit (the composition editor, a hand edit), in a few words ("cut to 12.4 s · 2 moved"): the
-   *  feed shows a person's as a one-line update, and an agent's with its picture, as a preview (docs/organize.md) */
+   *  feed shows a person's as a one-line update, and an agent's with its picture, as a preview */
   edited?: { by: "person" | "agent"; said: string }
   /** the workspace whose project folder keeps it (its name, as the host finds folders by): stamped when it's read from
    *  that folder or first posted, and the only place it is saved back to. A project's id is its folder's name, which two
@@ -648,7 +648,7 @@ export interface AskItem extends Base {
   questions: Question[]
   /** the person's answers, by question key, once sent */
   answers?: Record<string, string>
-  /** a taste proposal (docs/craft-system.md, J): the answer goes to the person's taste, not the brief */
+  /** a taste proposal: the answer goes to the person's taste, not the brief */
   taste?: TasteProposal
 }
 /** raea's proposed standing rule, from corrections the person made more than once. */
@@ -666,7 +666,7 @@ export interface TasteProposal {
   /** the item whose correction prompted it */
   item: string
 }
-/** whiteboard: an Excalidraw scene an agent or person posts while working something out (docs/whiteboards.feature):
+/** whiteboard: an Excalidraw scene an agent or person posts while working something out:
  *  ideas, options, references, a plan. Usually short-lived, so it's an item in the feed, not a page of its own. */
 export interface WhiteboardItem extends Base {
   type: "whiteboard"

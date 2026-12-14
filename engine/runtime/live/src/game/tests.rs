@@ -1,6 +1,6 @@
 #![cfg(test)]
 /// A game's plugins are its nearest declaring package.json's (raea.plugins and raea.bevy.plugins together); a folder
-/// whose package.json declares none reads its parent's, and none at all is None (docs/sdk.feature S6b).
+/// whose package.json declares none reads its parent's, and none at all is None.
 #[test]
 fn declared_plugins_are_the_nearest_declarations() {
     let root = std::env::temp_dir().join(format!("raea-declared-{}", std::process::id()));

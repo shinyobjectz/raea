@@ -1,4 +1,4 @@
-//! Equal parts share their assets (docs/control.feature FC1a, closing C1; engine/runtime/scene3d re-exports this crate): a
+//! Equal parts share their assets (closing C1; engine/runtime/scene3d re-exports this crate): a
 //! mesh row's Mesh is made once per shape and a plain StandardMaterial once per value, so N equal parts hold one
 //! Handle<Mesh> and one Handle<StandardMaterial> and Bevy's automatic batching draws them as one, as it does for an
 //! example that shares its handles. A shared material a frame changes (a part's colour animating) is first copied to

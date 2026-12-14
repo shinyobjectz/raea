@@ -4,7 +4,7 @@ version.workspace = true
 edition = "2024"
 publish = false
 license = "MIT OR Apache-2.0"
-description = "bevy_seedling on raea's one mixer core: seedling's graph (sample players, pools, effects, raea's Tone effects and limiter registered as nodes) stepped a frame at a time beside the game, its sound a voice of the core, so a render and a play of a game sound the same, sample for sample (sdk/react/docs/audio-stack.md)"
+description = "bevy_seedling on raea's one mixer core: seedling's graph (sample players, pools, effects, raea's Tone effects and limiter registered as nodes) stepped a frame at a time beside the game, its sound a voice of the core, so a render and a play of a game sound the same, sample for sample"
 
 [dependencies]
 raea-io-trace = { path = "../../io/trace" }

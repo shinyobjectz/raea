@@ -83,7 +83,7 @@ pub fn rewrite_into(src: &str, from_dir: &Path, motion_src: &Path, to_motion: &s
             }
             continue;
         }
-        // the SDK by its names (docs/sdk.feature S1, S1d): "raea" is its prelude, "raea/<module>" a module, "@raea/<package>"
+        // the SDK by its names: "raea" is its prelude, "raea/<module>" a module, "@raea/<package>"
         // a package, each where sdk/tsconfig.base.json's paths put it, and so at its copy (bundle_fresh): motion/ for
         // sdk/raea/src's files, <package>/ beside it for a package's
         let named = spec == "raea" || spec.starts_with("raea/") || spec.starts_with("@raea/");
@@ -126,7 +126,7 @@ pub fn copy_name(name: &str) -> &str {
     name.strip_prefix("@raea/").unwrap_or(name).split('/').next().unwrap_or(name)
 }
 
-/// The packages the SDK's code moved into, that a bundle may import (docs/sdk.feature S1d), as sdk/tsconfig.base.json
+/// The packages the SDK's code moved into, that a bundle may import, as sdk/tsconfig.base.json
 /// lists them: each (`@raea/<name>`, its sources from raea's home, sdk/<name>/src) is copied into the work folder
 /// beside motion/ as its package's folder name (app/, math/ ...), its own imports of the SDK pointed at that one copy,
 /// so a controller's hooks read the Clock the engine drives.

@@ -1,4 +1,4 @@
-//! The page laid out with nothing drawn (docs/direction.feature DR1): the render's own page (raea-runtime-page's
+//! The page laid out with nothing drawn: the render's own page (raea-runtime-page's
 //! BevyPage) synced to the frame's React tree and laid out by Blitz, its text and boxes read as a render's manifest
 //! reads them. Made at the first frame that asks, once a read. When it can't be made, the reason is said once and the
 //! frames' text carries `needs: "render"`.

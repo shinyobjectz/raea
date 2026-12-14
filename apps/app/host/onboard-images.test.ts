@@ -6,7 +6,7 @@ import { keys } from "./keys.ts"
 import { measure } from "./library/scan.ts"
 import { yourAI } from "./onboard-ai.ts"
 
-// Onboarding's quick extras (raea docs/onboarding.feature OB2, OB4): a made.app key is checked against made.app before
+// Onboarding's quick extras: a made.app key is checked against made.app before
 // it's kept, and a footage folder is measured in moments so a big one is read after onboarding, not during it.
 
 const made = (status: number, body: unknown = { data: [{ id: "a" }, { id: "b" }] }) =>

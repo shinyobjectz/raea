@@ -1,4 +1,4 @@
-//! How `raea render` ends (docs/direction.feature DR3): what the render found, counted on the last line it prints
+//! How `raea render` ends (docs/check.feature CK7): what the render found, counted on the last line it prints
 //! whatever its output is piped through, and its exit: 1 while an error stands that nothing lets through. An error is
 //! let through by `--despite CHECK WHY` (a check's name, or `all`), or for a harness that renders many pieces and
 //! compares pixels, not scenes, by RAEA_DESPITE="CHECK: why" (which a raea before this ignores, as it would refuse the

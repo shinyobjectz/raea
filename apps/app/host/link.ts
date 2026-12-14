@@ -2,7 +2,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { homedir, hostname } from "node:os"
 import path from "node:path"
 
-// A node's link to raea's relay (docs/nodes.feature ND2; the Worker's side is raea-api's relay.ts): one outbound
+// A node's link to raea's relay (raea-platform docs/nodes.feature ND2; the Worker's side is raea-api's relay.ts): one outbound
 // WebSocket, so the node needs no open port and works behind any router. Each request the relay sends down is made
 // against this node's own server (host/node.ts), unchanged, and its answer streamed back up as it comes, so the host's
 // event streams reach the page live. The link reconnects by itself when it drops.

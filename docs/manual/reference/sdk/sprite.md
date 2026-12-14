@@ -338,7 +338,7 @@ The props of [`Ellipse`](#ellipse), tabled there.
 | --- | --- | --- |
 | `transform` | `TransformValue` | where it stands: translation, rotation (a quaternion) and scale |
 | `visibility` | `"Inherited" \| "Visible" \| "Hidden"` | "Hidden" draws nothing; "Visible" and "Inherited" draw |
-| `children` | `ReactNode` | one of bevy_math's 2D primitives (<Circle>, <Capsule2d>,...) and a <ColorMaterial>, or your own <Material> |
+| `children` | `ReactNode` | one of bevy_math's 2D primitives (<Circle>, <Capsule2d>,...) and a <ColorMaterial>, or your own <Material> (Bevy's Material2d) |
 | `name` | `string` | the entity's name, for picking, the inspector and world.* |
 | `onClick` | `(e: Event3d) => void` | a press and release over the part |
 | `onDrag` | `(e: Event3d) => void` | the part pressed is being dragged, each frame it moves |

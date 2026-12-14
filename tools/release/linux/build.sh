@@ -1,6 +1,6 @@
 #!/bin/bash
 # In the container (Dockerfile here): a Linux release from /rel, a clone at the release SHA, with /target a folder of its
-# own: raea with the plugin catalog and the app target's host (targets.feature T1f), each in a cargo call, stripped, then
+# own: raea with the plugin catalog and the app target's host, each in a cargo call, stripped, then
 # tools/release.sh under Xvfb (its release check opens the web target's window, which needs a display on Linux). Run
 # release.sh with bash: zsh reads `$ref:apps` as a path modifier. The skills gate reads /rel/apps/app (in the release
 # SHA's own tree since 11-16; before, a clone of the feed app at the commit it records). A virtiofs /target holds

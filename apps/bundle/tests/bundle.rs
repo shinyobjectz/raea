@@ -119,7 +119,7 @@ fn bundles_a_script_with_the_engines_resolution() {
     w("js/node_modules/react/package.json", r#"{ "name": "react", "main": "index.js" }"#);
     w("js/node_modules/react/index.js", "export const version = 'ENGINE_REACT';\n");
     // the fake SDK laid out as the real one (sdk/raea/src under sdk/), with the import names in sdk/tsconfig.base.json's
-    // paths, which is where the resolver reads "raea" and "raea/<module>" from (script.rs, docs/sdk.feature S1d; #90)
+    // paths, which is where the resolver reads "raea" and "raea/<module>" from (script.rs; #90)
     w("sdk/raea/src/index.tsx", "export * from \"./prelude\";\nexport const motion = 'MOTION_INDEX';\n");
     w("sdk/raea/src/ecs.ts", "export const ecs = 'MOTION_ECS';\n");
     w("sdk/raea/src/prelude.ts", "export const prelude = 'MOTION_PRELUDE';\n");

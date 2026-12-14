@@ -1,4 +1,4 @@
-# raea cloud's render farm on Modal (docs/cloud-render.feature CR4-CR8): server/jobs.ts's protocol, so a CPU box's
+# raea cloud's render farm on Modal: server/jobs.ts's protocol, so a CPU box's
 # `raea render` (RAEA_CLOUD_GPU_URL, server/offload.ts) and the TypeScript client use it unchanged, with one render
 # split across many GPUs at once. From sdk/cloud:
 #
@@ -17,7 +17,7 @@
 #   PUT  /v1/blobs/OID?size=N                                   one media file into the farm's cache, kept when it
 #                                                              hashes to OID (a box's project not in raea's LFS)
 # A job's folder may hold .raea-cloud-media.json: its media by Git LFS object id with URLs signed for it, fetched from
-# R2 through a cache on the volume keyed by hash instead of coming in the tar (docs/cloud-render.feature CR23).
+# R2 through a cache on the volume keyed by hash instead of coming in the tar.
 #
 # - `raea render X.tsx -o OUT.mp4|DIR`: frame 0 renders first on one GPU, to learn the piece's length and the price of
 #   a frame; the frames then go out in runs to up to `gpus` GPUs (farm_plan.py sizes them), come back as PNGs, and the

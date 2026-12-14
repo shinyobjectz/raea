@@ -1,5 +1,5 @@
 #!/bin/bash
-# S8a's tsc (docs/sdk.feature): the SDK's library sources (sdk/*/src, integrations/*/sdk/src) and the committed
+# S8a's tsc: the SDK's library sources (sdk/*/src, integrations/*/sdk/src) and the committed
 # compositions (content/, examples/) typed by the SDK umbrella's TypeScript, with bun's own types
 # (sdk/raea/tsconfig.check.json; the packages' tsconfig.json is unchanged). A ratchet, run by tools/check: tools/tsc.known
 # lists the errors left, each as file, code and message (no line or column, so an edit above one doesn't move it).

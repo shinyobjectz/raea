@@ -1,4 +1,4 @@
-// contenteditable and Selection (docs/ts-native.feature P14a) on the stand-in host: typing, Backspace, Delete and
+// contenteditable and Selection on the stand-in host: typing, Backspace, Delete and
 // arrows edit the DOM in place with Chrome's events and mutation records, and the selection's range is live.
 import { beforeAll, describe, expect, test } from "bun:test";
 import { install } from "../src/dom";

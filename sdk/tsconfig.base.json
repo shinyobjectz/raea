@@ -1,5 +1,5 @@
 {
-  "//": "The SDK's packages by name, for tsc and bun (docs/sdk.feature S1, S1d): \"raea\" is the umbrella's prelude, \"raea/<module>\" a module (one whose code moved into a package listed by its file there, any other sdk/raea/src's own), @raea/<package> each package sdk/raea's code moved into. Each package's tsconfig extends this.",
+  "//": "The SDK's packages by name, for tsc and bun: \"raea\" is the umbrella's prelude, \"raea/<module>\" a module (one whose code moved into a package listed by its file there, any other sdk/raea/src's own), @raea/<package> each package sdk/raea's code moved into. Each package's tsconfig extends this.",
   "compilerOptions": {
     "jsx": "react-jsx",
     "module": "esnext",

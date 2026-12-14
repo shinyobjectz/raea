@@ -1,5 +1,5 @@
 #!/bin/bash
-# The garment data engine (integrations/character/specs/character.feature CH48a): N random GarmentCode designs cut to SOMA's measurements,
+# The garment data engine: N random GarmentCode designs cut to SOMA's measurements,
 # draped on the GPU, skinned, pictured on the mannequin, one contact sheet.
 #   integrations/character/tools/garments/engine.sh OUT_DIR N [SEED]
 #   LEAN=1 integrations/character/tools/garments/engine.sh ...   training data at scale: no glb, no pictures, no sheet, and each design's

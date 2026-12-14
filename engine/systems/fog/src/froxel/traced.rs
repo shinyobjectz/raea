@@ -1,4 +1,4 @@
-//! The traced scene's lights in the froxel grid (docs/raytracing.feature RT19, froxel_traced.wesl), on a traced camera
+//! The traced scene's lights in the froxel grid (froxel_traced.wesl), on a traced camera
 //! (raea GI's traced preset: raea_sys_rt::gi::Traced). Traced, the grid's light pass sees only Bevy's lights, so a lamp
 //! that lights a room as an emissive mesh, and the sky through a skylight, lit no air: photo 5's hall needed a point
 //! light beside each lamp for its glow. For a traced view with the traced scene bound, a compute pass after the light

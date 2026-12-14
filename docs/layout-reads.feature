@@ -15,7 +15,7 @@ Feature: Layout reads: a composition measures its text and layout as Chrome does
   at 0.1.3.
 
   Why this design and not the others:
-  - Chrome is the bar (docs/blitz-bevy.feature). Estimated widths drift, which is the bug in the report.
+  - Chrome is the bar. Estimated widths drift, which is the bug in the report.
   - One bridge, no parallel paths (B3). Putting compositions on @raea/ui's DOM would run a second runtime beside
     bevy-react, which also carries the 3D parts.
   - The Blitz page that draws the frame already has every box and every font, and `raea check`'s manifest reads that

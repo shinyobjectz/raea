@@ -1,4 +1,4 @@
-//! State React and the World share (docs/blitz-bevy.feature B3 H4, sdk.feature S2b, S2d): a Resource or a component,
+//! State React and the World share: a Resource or a component,
 //! one copy of each value, the World's, crossing as Bevy's reflected form (what BRP reads and writes). Any type
 //! registered for reflection with `#[reflect(Resource)]` or `#[reflect(Component)]` is React's to read and write with
 //! no binding: `useResource(Score)` re-renders when a system changes it, `setResource(Score, v)` sets it in the World
@@ -59,7 +59,7 @@ impl ReactOutbox {
 /// React's asks since the World last took them, in the order made.
 static ASKS: Mutex<Vec<Ask>> = Mutex::new(Vec::new());
 
-/// The Engine's reads (docs/sdk.feature S2d; on by default, RAEA_ENGINE_READS=0 turns them off): in a process whose
+/// The Engine's reads (on by default, RAEA_ENGINE_READS=0 turns them off): in a process whose
 /// Engine runs raea_runtime_plugins::bevy_world's queue (render, live play), React's watches, reads, systems, observers and writes are
 /// the Engine's World's, where a composition's <Mesh3d>s are, not React's App's. React's App hands them on here (twin
 /// reads stay: twins are the page's) and the Engine's copy of this channel (engine_side) takes them; its pushes come

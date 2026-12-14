@@ -26,7 +26,7 @@ what they can't read is refused with the verb or edit that does it.
 ## Usage
 
 ```sh
-`raea media VERB ...`: the agent's media work, native (docs/media.feature M1).
+`raea media VERB ...`: the agent's media work, native.
 What agents used ffmpeg and ffprobe for, on raea-media (the platform's decoders and encoders, Symphonia's audio):
 
   raea media probe FILE                                   duration, size, fps, codec, audio (JSON)

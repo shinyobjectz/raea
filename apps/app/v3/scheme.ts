@@ -1,4 +1,4 @@
-// raea.app v3's light and dark (docs/app-v3.md): the scheme the person picked in Settings (the system's until they do),
+// raea.app v3's light and dark: the scheme the person picked in Settings (the system's until they do),
 // told to the window (the Tauri shell's window.scheme: src-tauri/src/native.rs), and what the dashboard writes as inline colours turned with it. Its
 // stylesheets have dark twins (dark.ts).
 export type Pick = "system" | "light" | "dark"

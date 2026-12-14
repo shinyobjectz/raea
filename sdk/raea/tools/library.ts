@@ -1,5 +1,5 @@
 // A motion library for a body: clip files on its skeleton (SOMA's), an index of what each clip is, and what is built
-// from them for the matcher (integrations/character/specs/character.feature CH10, CH12; integrations/character/specs/clips.feature).
+// from them for the matcher (integrations/character/specs/clips.feature).
 //
 //   bun sdk/raea/tools/library.ts kimodo SKELETON.json OUT CLIP.json...
 //                                                                Kimodo's clips (raea make motion's) as one clip file

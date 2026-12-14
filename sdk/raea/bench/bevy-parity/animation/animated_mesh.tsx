@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/animation/animated_mesh.rs in raea's TSX (docs/control.feature FC0a): the fox
+// Bevy v0.20.0 examples/animation/animated_mesh.rs in raea's TSX (docs/bevy-parity.md): the fox
 // (models/animated/Fox.glb) playing its Run clip, Animation(2), on a 500 km green plane under a shadow-casting sun,
 // with a GlobalAmbientLight of 2000, in Bevy's default 1280 x 720 window.
 import { Composition, registerRoot, staticFile, useCurrentFrame } from "raea";

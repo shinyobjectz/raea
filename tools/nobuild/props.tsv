@@ -1,4 +1,4 @@
-# Each knob's prop against the variable it replaced (tools/nobuild.sh props, docs/nobuild.feature NB1a): the scene, the
+# Each knob's prop against the variable it replaced (tools/nobuild.sh props): the scene, the
 # composition that sets the prop, the composition rendered with the variables instead, the variables, the light path
 # (raster; traced, the scene's own traced camera or path tracer) and the frame compared. Raster
 # frames are compared exactly; traced ones against two runs' noise.

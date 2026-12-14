@@ -1,4 +1,4 @@
-//! The notes' asks as raea check runs them (docs/direction.feature DR6): each ask's check a rule on the work as it
+//! The notes' asks as raea check runs them: each ask's check a rule on the work as it
 //! stands, run by raea check's notes source (notes/source.rs, through the world source's run). An ask's check
 //! must fail first: one that passes on its first run is refused, as it isn't measuring the ask, and the work may change
 //! only once it has failed (settle()). What each run found is kept (state.rs). An ask the person signs gets its clip cut

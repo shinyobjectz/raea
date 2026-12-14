@@ -3,7 +3,7 @@
 // someone plays, a scripted run (a simple autopilot) when nobody does. The level is drawn in its own units and scaled to
 // the stage.
 //
-// Its logic is state machines (sdk/raea/src/machine.ts, sdk/react/docs/state-machines.md), each stepped once a frame inside
+// Its logic is state machines (sdk/raea/src/machine.ts), each stepped once a frame inside
 // the fold: the game's flow (playing, won, game over), the player (idle, run, jump, fall, land, hurt, respawn, dead) and
 // one per walker (patrolling right and left, looking round at each end). Each machine's snapshot is plain data inside
 // the state, so a render, a play and a playtest bot all see the same states on the same frames.
@@ -247,7 +247,7 @@ const fold = (s: Game, i: { keys?: string[] }, f: number): Game => {
   return flow.step(s, { keys: live ? live : s.human ? EMPTY : autopilot(s, f) });
 };
 
-// ---- the playtest (sdk/react/docs/playtest.md): what a bot steps, sees and aims for -------------------------------------
+// ---- the playtest: what a bot steps, sees and aims for -------------------------------------
 export const playtest: Playtest<Game> = {
   initial: INITIAL,
   step: fold,
@@ -369,7 +369,7 @@ function Platformer() {
         >
           <div style={{ position: "absolute", left: p.vx < 0 ? 8 : 30, top: 18, width: 16, height: 16, borderRadius: 8, background: "#1b2440" }} />
         </div>
-        {/* debug overlays (a playtest's debug layer only, sdk/react/docs/playtest.md): what collides, and the state */}
+        {/* debug overlays (a playtest's debug layer only): what collides, and the state */}
         <Overlay name="hitboxes">
           {LEDGES.map((b, i) => (inView(b.x, b.w) ? <div key={"hb" + i} style={{ position: "absolute", left: b.x - camX, top: b.y, width: b.w, height: 4, background: "#00e5ff" }} /> : null))}
           {g.walkers.map((w, i) => (inView(w.x, WALKER) ? <div key={"hw" + i} style={{ position: "absolute", left: w.x - camX, top: FLOOR - WALKER, width: WALKER, height: WALKER, border: "4px solid #ff3df5", boxSizing: "border-box" }} /> : null))}

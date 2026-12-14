@@ -1,4 +1,4 @@
-// A boat's wake, built from raea/3d's public parts (docs/examples.feature EX5): copy it and make it yours.
+// A boat's wake, built from raea/3d's public parts: copy it and make it yours.
 import { useCurrentFrame, useVideoConfig } from "raea";
 import { toHex, type Vec3 } from "raea/3d";
 import { StandardMaterial } from "raea/pbr";

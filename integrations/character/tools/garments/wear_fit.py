@@ -1,4 +1,4 @@
-# A worn hard piece laid on SOMA (integrations/character/specs/character.feature CH49): Idol's mesh of the dressed mannequin is turned, sized
+# A worn hard piece laid on SOMA: Idol's mesh of the dressed mannequin is turned, sized
 # and placed onto the body (the turn searched, then refined against the body's surface), the body is cut away (every
 # face within CUT metres of the skin or inside it), small crumbs are dropped, and each face is given to the bone it lies
 # nearest, so each piece can ride that bone rigidly.

@@ -1,4 +1,4 @@
-// Where the page's host is (docs/nodes.feature): the server the page came from, so /host/* and /media/* are plain paths.
+// Where the page's host is (raea-platform docs/nodes.feature): the server the page came from, so /host/* and /media/* are plain paths.
 // raea-api (VITE_RAEA_API, https://api.raea.io by default) is asked as the signed-in person, with the session cookie.
 const API = ((import.meta.env.VITE_RAEA_API as string | undefined) ?? "https://api.raea.io").replace(/\/$/, "")
 

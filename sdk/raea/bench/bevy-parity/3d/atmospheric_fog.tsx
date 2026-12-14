@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/3d/atmospheric_fog.rs in raea's TSX (docs/control.feature FC0a): the camera at (-1, 0.1, 1)
+// Bevy v0.20.0 examples/3d/atmospheric_fog.rs in raea's TSX (docs/bevy-parity.md): the camera at (-1, 0.1, 1)
 // looking at the origin with Bevy's DistanceFog, a <Fog> inside the <Camera3d> (colour srgba(0.35, 0.48, 0.66, 1),
 // directional light colour srgba(1, 0.95, 0.85, 0.5) at exponent 30, FogFalloff::from_visibility_colors(15,
 // srgb(0.35, 0.5, 0.66), srgb(0.8, 0.844, 1))), a shadowed DirectionalLight of srgb(0.98, 0.95, 0.82) from the origin

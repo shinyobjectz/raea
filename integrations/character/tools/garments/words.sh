@@ -1,5 +1,5 @@
 #!/bin/bash
-# Words to garments on SOMA through the garment model (integrations/character/specs/character.feature CH48c): each line becomes a GarmentCode
+# Words to garments on SOMA through the garment model: each line becomes a GarmentCode
 # design (garment_model.py make), cut to SOMA, draped on the GPU, baked and pictured, and one sheet of them all.
 #   integrations/character/tools/garments/words.sh MODEL.npz OUT_DIR "a pencil skirt" "a top with a hood" ...
 # Needs what engine.sh needs (GARMENTCODE, GARMENT_PY, GARMENT_DATA). $0, about 20 s a line.

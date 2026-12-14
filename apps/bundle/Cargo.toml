@@ -4,7 +4,7 @@ version.workspace = true
 edition = "2021"
 license = "FSL-1.1-ALv2"
 publish = false
-description = "A work folder's TypeScript, TSX and their imports bundled in process by Rolldown (Vite's bundler, MIT): no bun process (docs/vite-in-raea.md, A1)"
+description = "A work folder's TypeScript, TSX and their imports bundled in process by Rolldown (Vite's bundler, MIT): no bun process"
 
 # raea links none of this: raea loads the cdylib at run time (engine/runtime/react/src/scene.rs, ffi below), so Rolldown's
 # dependencies never share a feature graph with raea's (their serde_json preserve_order and arbitrary_precision once

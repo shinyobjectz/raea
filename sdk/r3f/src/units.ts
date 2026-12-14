@@ -33,7 +33,7 @@ export function toRaea(kind: LightKind, three: number, area = 1): number {
 export const stopsOf = (multiplier: number) => (multiplier > 0 ? Math.log2(multiplier) : 0);
 
 /** a light's props as raea's relative intensity: a Bevy light's own `lux` (directional), `lumens` (point, spot, rect) or
- *  `nits` (ambient) over the scale above, else its 3d.tsx `intensity` (docs/control.feature FC1f) */
+ *  `nits` (ambient) over the scale above, else its 3d.tsx `intensity` */
 export function relativeOf(kind: string, p: Record<string, unknown>): number {
   const [field, k] = kind === "DirectionalLight" ? ["lux", LUX] : kind === "AmbientLight" || kind === "HemisphereLight" ? ["nits", AMBIENT] : ["lumens", LUMENS];
   const own = p[field as string];

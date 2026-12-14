@@ -1,4 +1,4 @@
-// What raea's DOM (sdk/ui) lacks that raea cloud's dashboard uses, found running it in the window (docs/app-v3.md).
+// What raea's DOM (sdk/ui) lacks that raea cloud's dashboard uses, found running it in the window.
 // Each belongs in sdk/ui's DOM; kept here until it moves there.
 
 const E = (globalThis as { Element?: { prototype: Element } }).Element?.prototype as (Element & { insertAdjacentHTML?: unknown }) | undefined

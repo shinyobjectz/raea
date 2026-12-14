@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/transforms/3d_rotation.rs in raea's TSX (docs/control.feature FC0a): a white 1 m cube at the
+// Bevy v0.20.0 examples/transforms/3d_rotation.rs in raea's TSX (docs/bevy-parity.md): a white 1 m cube at the
 // origin turning about Y at 0.3 turns a second, the camera at (0, 10, 20) looking at it, a default DirectionalLight from
 // (3, 3, 3), in Bevy's default 1280 x 720 window.
 import { Composition, registerRoot, useCurrentFrame } from "raea";

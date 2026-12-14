@@ -4,7 +4,7 @@ import { ask, useAsk, type Connection, type Provider } from "@/publish/client"
 import { Button } from "@/ui/primitives"
 import { Empty, Group, Notice, openPage, Row, SectionHead, since, Skeleton } from "./ui"
 
-// Settings → Connections (raea docs/publish.md): the outside accounts raea may publish to or bring files from. Connect
+// Settings → Connections: the outside accounts raea may publish to or bring files from. Connect
 // opens the network's own sign-in in the browser and this section looks again until the account arrives; a broken
 // one (the network withdrew access, or a refresh was refused) says so and reconnects the same way; Remove revokes it
 // at the network first. Nothing is posted from here.

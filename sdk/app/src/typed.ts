@@ -1,4 +1,4 @@
-// /ecs's typed layer (docs/sdk.feature S2d): components declared with storage
+// /ecs's typed layer: components declared with storage
 // types, queries whose bindings TypeScript infers (`write` views writable, `read` views readonly, `without` and `has`
 // filtering), and systems whose structural changes go through commands applied after them, over /ecs's World (Bevy's
 // own when the engine is there, TypeScript's tables under bun). A declared component is a bevy.ts handle too, so a

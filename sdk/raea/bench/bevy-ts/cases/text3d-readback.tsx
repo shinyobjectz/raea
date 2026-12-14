@@ -1,5 +1,5 @@
 // gap: P19
-// Text in the 3D world, each glyph an entity read back over world.* (docs/ts-native.feature P19): "HI" as a <RichText
+// Text in the 3D world, each glyph an entity read back over world.*: "HI" as a <RichText
 // name="hi">, its second glyph lifted 0.5 m and turned by its `glyph` function. In live play, from frame 3 on, the
 // game asks Bevy for both glyphs' Transform and GlobalTransform by their names ("hi:0", "hi:1").
 //   top left   green once hi:1's own Transform reads y 0.5 (its motion about its centre, from TypeScript) and hi:0's 0

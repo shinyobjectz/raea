@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/3d/two_passes.rs in raea's TSX (docs/control.feature FC0a, FC2): one scene drawn by two
+// Bevy v0.20.0 examples/3d/two_passes.rs in raea's TSX (docs/bevy-parity.md): one scene drawn by two
 // cameras into the same window. A 5 m plane of srgb(0.3, 0.5, 0.3), a 1 m cube of srgb(0.8, 0.7, 0.6) on it and a
 // shadow-casting PointLight at (4, 8, 4); the first camera at (-2, 2.5, 5) and a second, order 1 with
 // ClearColorConfig::None, at (10, 10, -5), drawn over the first without clearing it, both looking at the origin. In

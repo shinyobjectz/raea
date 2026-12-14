@@ -1,4 +1,4 @@
-// Every word onboarding shows (raea docs/onboarding.feature OB-C), in one place so it can be read, reviewed and
+// Every word onboarding shows, in one place so it can be read, reviewed and
 // checked as a whole. copy.test.ts holds the rules: titles of six words or fewer, a body of at most two sentences,
 // buttons that name their action, no word from BANNED. Shane reviews these before they ship.
 //
@@ -6,7 +6,7 @@
 // introduces "channel". Waiting says the real step; an error says what happened, the fix, and another way.
 import { osWords } from "@/lib/machine"
 
-/** words people never see in onboarding (docs/pricing.md, the plan's house rules) */
+/** words people never see in onboarding (the plan's house rules) */
 export const BANNED = ["ACP", "node", "registry", "harness", "repo", "token", "LFS", "Director", "workspace", "CLI", "MCP", "npx", "uvx", "Oops"]
 
 export const COPY = {

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Worn hard pieces from words (integrations/character/specs/character.feature CH49): SOMA's mannequin dressed by an image model, made 3D by Idol on
+# Worn hard pieces from words: SOMA's mannequin dressed by an image model, made 3D by Idol on
 # this machine, laid on SOMA, the body cut away, each piece riding the bone it covers.
 #   integrations/character/tools/garments/wear.sh NAME "what is worn" full|keyed
 # full: the piece covers the whole body (a suit of armour, a space suit): the dressed surface is kept whole and lifted

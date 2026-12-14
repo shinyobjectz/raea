@@ -1,4 +1,4 @@
-// S2d's done line (docs/sdk.feature): one query mixes a component declared in TypeScript and one generated from a Rust
+// S2d's done line: one query mixes a component declared in TypeScript and one generated from a Rust
 // plugin, here on the engine's World (Bevy's, through ecs.rs; conformance/data.test.ts runs it under bun). The query's
 // results set the bars' widths, which run.sh reads back: Position.x after += LinearVelocity[0] (1, so 100 px), and
 // LinearVelocity[2] after a write query (9, so 90 px); the bars are green only when the World is the engine's.

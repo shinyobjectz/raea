@@ -1,4 +1,4 @@
-// Debug overlays (sdk/react/docs/playtest.md, "views"): drawings a game or piece keeps beside its picture (hitboxes, its
+// Debug overlays: drawings a game or piece keeps beside its picture (hitboxes, its
 // state as text, a path) that show only in a render asked for them. A playtest view renders the same frame clean for a
 // taste question and with overlays for a diagnosis; the overlays are never in the clean render, nor in live play.
 // The render asks by setting globalThis.__RAEA_OVERLAYS__ (names, or "*" for all) before the bundle runs.

@@ -1,4 +1,4 @@
-// Sewn garments for `raea make clothes` (integrations/character/specs/character.feature CH45c): a garment is a sewing pattern (GarmentCode's
+// Sewn garments for `raea make clothes`: a garment is a sewing pattern (GarmentCode's
 // components, MIT) cut to SOMA's measurements, draped on the body by raea's own cloth on the GPU and baked to a
 // skinned glb, by integrations/character/tools/garments/sew.sh. Its design comes from words (the garment model, when raea's models folder
 // has one) or from the plain base, with any setting changed by path. A project's sewn garment is

@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/stress_tests/many_foxes.rs in raea's TSX (docs/control.feature FC1a), run --sync (every fox
+// Bevy v0.20.0 examples/stress_tests/many_foxes.rs in raea's TSX, run --sync (every fox
 // starts its clip at 0; without it each starts at its entity's index / 10, which is Bevy's allocator's): 1000 animated
 // foxes (models/animated/Fox.glb, its Run clip, Animation(2)) in rings 2 m apart, each ring turning at 2 m/s the other
 // way to the last, on a 5000 m green plane under a shadow-casting sun, in a 1920 x 1080 window.

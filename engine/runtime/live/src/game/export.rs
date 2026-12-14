@@ -74,7 +74,7 @@ pub fn export(args: &[String]) -> R<String> {
         }
     };
     if !player.exists() {
-        return Err(format!("no game player at {}: this raea ships without raea-game, which a game's export is made from; `raea bug \"export-game: no player\"` asks for it (docs/nobuild.feature NB3a)", player.display()));
+        return Err(format!("no game player at {}: this raea ships without raea-game, which a game's export is made from; `raea bug \"export-game: no player\"` asks for it", player.display()));
     }
     // the release build's player is ~128 MB stripped, the game profile's ~74 MB (fat LTO, one codegen unit; lightspeed
     // R7): say so when the bigger one ships because it's the newer, to a checkout's build (an installed raea has only its own)
@@ -125,7 +125,7 @@ pub fn export(args: &[String]) -> R<String> {
     // 3D (raea/3d): live play draws it from each frame's own state (Live, scene3d::LiveScene)
     let has_3d = bundle.contains("data-3d");
     // sound: files that sound, or notes and instruments because the game declares raea's audio plugin (package.json
-    // raea.plugins "audio", docs/sdk.feature S6b; the bundle carries the SDK's sound code whether the game sounds or
+    // raea.plugins "audio"; the bundle carries the SDK's sound code whether the game sounds or
     // not). A game that declares no plugins is read as before, by its sources' imports, until M5's codemod declares them
     let plays = sources_use(&dir, &["raea/tone", "raea/music", "raea/seedling", "raea/tone", "raea/music", "raea/seedling", "raea/audio", "@raea/audio", "motion/src/tone", "motion/src/music", "motion/src/seedling"]);
     let sound = got.sounds > 0
@@ -199,7 +199,7 @@ pub fn export(args: &[String]) -> R<String> {
     Ok(format!("EXPORTED  {}", serde_json::to_string_pretty(&report).unwrap()))
 }
 
-/// The plugins a game's project declares (docs/sdk.feature S6b): the nearest package.json at or above its folder that
+/// The plugins a game's project declares: the nearest package.json at or above its folder that
 /// declares any, under raea.plugins or its first name raea.bevy.plugins, with their names. None when none does.
 pub(crate) fn declared_plugins(dir: &Path) -> Option<(PathBuf, Vec<String>)> {
     for d in dir.ancestors() {

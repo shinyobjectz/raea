@@ -1,4 +1,4 @@
-//! `text-read`, raea's reading check (docs/direction.feature DR28). Each text on screen is given three times: the
+//! `text-read`, raea's reading check. Each text on screen is given three times: the
 //! frames it is in the world (`on`), the frames it can be read on (`visible`: in the frame, at an opacity, size and
 //! contrast against what is behind it that can be read, and covered by no other layer past a share), and the frames
 //! OCR reads its words on (`read`, the render's Ocr). Its reading time is held against `visible`, not `on`: a text

@@ -1,4 +1,4 @@
-// A composition's parts on the watch item's strip (docs/craft-system.md, L): the host
+// A composition's parts on the watch item's strip: the host
 // reads <Ad>'s children from the TSX, lays them out on the take's words or the bed's beats as the render did
 // (raea's layout.ts), and writes a part the person moved or trimmed back as its cue props, so the next
 // version's file says it in the composition's own terms (beat/untilBeat, say/until, or from/seconds).

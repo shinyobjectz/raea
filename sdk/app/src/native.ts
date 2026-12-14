@@ -2,7 +2,7 @@
 // inside raea's V8 (raea render, run or test, the apps, the iPhone); absent under plain bun, where the callers
 // fall back or say what's needed. Names, arguments and answers are typed by native-calls.ts, generated from the registry.
 
-// native-calls.ts stays where `raea types` writes it (sdk/raea/src) until the generator moves (docs/sdk.feature S1d)
+// native-calls.ts stays where `raea types` writes it (sdk/raea/src) until the generator moves
 import type { NativeCalls, NativeName } from "raea/native-calls";
 export type { NativeCalls, NativeName } from "raea/native-calls";
 

@@ -1,4 +1,4 @@
-// The stand-in API (home.feature HM0): the dashboard drawn against workspaces made up for it, with no account, key or
+// The stand-in API (raea-platform docs/home.feature HM0): the dashboard drawn against workspaces made up for it, with no account, key or
 // network. server.ts answers /v1/* from here when RAEA_MOCK is set:
 //   RAEA_MOCK=team PORT=5191 bun board-simple/server.ts
 // Each workspace is a persona, one kind of user the homepage must work for, picked by the workspace the page asks for
@@ -170,7 +170,7 @@ export async function mockApi(req: Request, url: URL): Promise<Response> {
   if (path === "/v1/me") return ok({ email: me.email, name: me.name })
   if (path === "/v1/settings/people") return list(P.people)
   if (path === "/v1/agents") return list(P.agents)
-  // the agents seen over the workspace's MCP server (home.feature HM8): the agent persona has Claude Code connected
+  // the agents seen over the workspace's MCP server (raea-platform docs/home.feature HM8): the agent persona has Claude Code connected
   if (path === "/v1/mcp/parties") return list(ws === "agent" ? [{ id: `claude-code:${P.you}`, name: `Claude Code (${P.you})` }] : [])
   if (path === "/v1/clients") return list(P.clients)
   if (path === "/v1/inbox" && m === "GET") {

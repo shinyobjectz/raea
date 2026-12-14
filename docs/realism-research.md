@@ -301,7 +301,7 @@ second vertex ([paper][nrc]).
 - It skips skinned and morphed meshes (RT5) and ignores point and rect lights (M8).
 - RT4 measured MetalFX's denoised upscaler on Solari at 1280x720 on this Mac, by temporal second difference: a still
   camera went from 3.16 to 0.022 and an orbiting one from 4.29 to 0.47. Forward-drawn meshes, which have nothing in
-  the G-buffer, smeared under it (docs/raytracing.feature, RT4).
+  the G-buffer, smeared under it.
 
 **Where it shipped.** Bevy, as an experimental feature.
 

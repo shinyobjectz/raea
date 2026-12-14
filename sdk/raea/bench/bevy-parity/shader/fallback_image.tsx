@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/shader/fallback_image.rs in raea's TSX (docs/control.feature FC0a, FC2a): a 1 m cube at the
+// Bevy v0.20.0 examples/shader/fallback_image.rs in raea's TSX (docs/bevy-parity.md): a 1 m cube at the
 // origin with the example's own Material, assets/shaders/fallback_image_test.wesl as written: a texture of each
 // dimension (1d, 2d, 2d_array, cube, cube_array, 3d) and a sampler for each, none given, so each binds Bevy's
 // fallback image of its dimension; its fragment writes nothing. The camera at (5, 5, 5) looking at (1.5, 0, 0), in

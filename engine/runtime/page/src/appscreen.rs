@@ -1,4 +1,4 @@
-//! App screens (`<Screen app="kit.tsx">`, docs/blitz-bevy.feature H12): each one's module, its default export a React
+//! App screens (`<Screen app="kit.tsx">`): each one's module, its default export a React
 //! component given `{width, height}`, runs on @raea/ui's react-dom in a Blitz document of its own at the screen's
 //! size, on a page App of its own (raea-page's BlitzPage), so it is stepped exactly once a frame however often the
 //! composition's page is synced or drawn. A step sends the input routed to it as Blitz's pointer, wheel and key

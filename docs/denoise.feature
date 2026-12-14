@@ -1,4 +1,4 @@
-@spec
+@spec @history
 Feature: raea Denoise: one denoiser and upscaler raea owns, on every OS and GPU
   Status (12-12, renderer plan R9): retired. Every scenario here denoised Bevy's Solari, which raea deleted with its
   MetalFX denoiser and scaler and `raea bench denoise`. raea's traced preset (raea GI's radiance cache read by probes)
@@ -29,6 +29,7 @@ Feature: raea Denoise: one denoiser and upscaler raea owns, on every OS and GPU
 
   Rule: Measured before it's built
 
+    @history
     Scenario: DN0. A denoise bench that every backend passes, against a converged truth
       Given the bench scenes: a dark room under 18 dB of camcorder gain, a waxed floor's reflections, walking through
         a doorway, a whip pan, neon and emissive signs, foliage, fog, a mirror, a light switched off (MALL RAT's takes
@@ -50,7 +51,7 @@ Feature: raea Denoise: one denoiser and upscaler raea owns, on every OS and GPU
 
   Rule: One set of inputs
 
-    @needs:DN0
+    @needs:DN0 @history
     Scenario: DN1. One guide contract every backend reads, each input visible on its own
       Given a view under SolariLighting
       Then one pass writes DenoiseInputs: diffuse albedo, specular albedo (with Fresnel), world-space signed normal,
@@ -66,7 +67,7 @@ Feature: raea Denoise: one denoiser and upscaler raea owns, on every OS and GPU
         | raea-denoise | engine/runtime/render/denoise/src/inputs.wgsl  | 200   | the guide pass                         |
         | raea-denoise | engine/runtime/render/denoise/src/view.rs      | 120   | RAEA_DENOISE_VIEW                      |
 
-    @needs:DN1
+    @needs:DN1 @history
     Scenario: DN2. Solari hands over its light in two parts, with how far each travelled
       Given the vendored bevy_solari's resolve
       Then diffuse and specular light are written apart, each divided by its albedo (demodulated), with the diffuse and
@@ -80,7 +81,7 @@ Feature: raea Denoise: one denoiser and upscaler raea owns, on every OS and GPU
 
   Rule: The denoiser
 
-    @needs:DN2
+    @needs:DN2 @history
     Scenario: DN3. Light is gathered over frames where the surface is the same one
       Given each part's light from DN2 and its history
       Then each pixel's history is found through motion (a bicubic read), kept where depth, normal and mesh id agree
@@ -91,7 +92,7 @@ Feature: raea Denoise: one denoiser and upscaler raea owns, on every OS and GPU
         | raea-denoise | engine/runtime/render/denoise/src/temporal.rs      | 200   | history textures, the cap, reset |
         | raea-denoise | engine/runtime/render/denoise/src/temporal.wgsl    | 300   | reprojection and the tests       |
 
-    @needs:DN3
+    @needs:DN3 @history
     Scenario: DN4. A new or changed surface is smoothed in space, by how sure each pixel is
       Given each pixel's light, its variance over its history and its history's length
       Then an edge-aware à-trous filter (normal, depth, luminance against variance) runs 5 times on diffuse light, wide
@@ -102,7 +103,7 @@ Feature: raea Denoise: one denoiser and upscaler raea owns, on every OS and GPU
         | raea-denoise | engine/runtime/render/denoise/src/spatial.rs     | 180   | passes and ping-pong textures    |
         | raea-denoise | engine/runtime/render/denoise/src/spatial.wgsl   | 260   | variance, à-trous                |
 
-    @needs:DN4
+    @needs:DN4 @history
     Scenario: DN5. Reflections stay sharp and follow what they show
       Given the specular light, its hit distance and the surface's roughness
       Then a glossy pixel's history is found where its reflection was (the virtual point at the hit distance), and its
@@ -112,7 +113,7 @@ Feature: raea Denoise: one denoiser and upscaler raea owns, on every OS and GPU
         | crate        | file                                      | lines | job                              |
         | raea-denoise | engine/runtime/render/denoise/src/specular.wgsl   | 300   | virtual reprojection, radius      |
 
-    @needs:DN4
+    @needs:DN4 @history
     Scenario: DN6. A light that changes is followed at once; a rare bright sample doesn't flash
       Given a light switched off, a door opened, a sign turned on
       Then a pixel whose light has changed more than its history explains (A-SVGF's gradient, sampled sparsely) drops
@@ -122,7 +123,7 @@ Feature: raea Denoise: one denoiser and upscaler raea owns, on every OS and GPU
         | crate        | file                                      | lines | job                              |
         | raea-denoise | engine/runtime/render/denoise/src/antilag.wgsl    | 220   | gradients, clamp                 |
 
-    @needs:DN5,DN6
+    @needs:DN5,DN6 @history
     Scenario: DN7. The light is put back on its surfaces and brought to the view's size
       Given the denoised diffuse and specular light
       Then each is multiplied by its albedo and the emission added (DN2's composite)
@@ -136,7 +137,7 @@ Feature: raea Denoise: one denoiser and upscaler raea owns, on every OS and GPU
 
   Rule: One switch, every platform
 
-    @needs:DN7
+    @needs:DN7 @history
     Scenario: DN8. `denoiser` picks the backend, raea's by default once it meets the bar
       Given `<SolariLighting denoiser="raea" | "metalfx" | "dlss" | "off">` (RAEA_DENOISER the same)
       Then "raea" runs everywhere wgpu runs
@@ -147,7 +148,7 @@ Feature: raea Denoise: one denoiser and upscaler raea owns, on every OS and GPU
         "metalfx" by default
       And the render's trace records which backend drew each view and why
 
-    @needs:DN8
+    @needs:DN8 @history
     Scenario: DN9. raea cloud's renders are denoised, and match the Mac's
       Given a Solari render split across raea cloud's GPUs (cloud-render.feature CR4) and one on lavapipe
       Then each frame is denoised by "raea"
@@ -155,7 +156,7 @@ Feature: raea Denoise: one denoiser and upscaler raea owns, on every OS and GPU
 
   Rule: Stills, bakes and finals
 
-    @needs:DN0
+    @needs:DN0 @history
     Scenario: DN10. A still, a held frame or a lightmap is denoised by OIDN's networks on ort
       Given OIDN 2's weights (Apache-2.0, fetched to raea's models folder) as ONNX, on ort through zoo/ml (Core ML
         on the Mac, CUDA or DirectML or CPU elsewhere)
@@ -163,7 +164,7 @@ Feature: raea Denoise: one denoiser and upscaler raea owns, on every OS and GPU
       Then the colour, albedo and normal go through OIDN's network, tiled above 1080p
       And the Mac's output and Linux's agree within DN0's RMSE bar (every model, every OS)
 
-    @needs:DN8
+    @needs:DN8 @history
     Scenario: DN11. A film's finals profile: more samples, a shutter, sub-frames
       Given `raea render --final` on a 3D composition
       Then Solari runs at the finals' samples, raea's MotionBlur shutter is on (its angle from the camera's, 0.5 by
@@ -172,7 +173,7 @@ Feature: raea Denoise: one denoiser and upscaler raea owns, on every OS and GPU
 
   Rule: Everyone can see the options
 
-    @done
+    @done @history
     Scenario: DN12. What raea has for light, denoising and upscaling is written where agents look
       Given a person who asks an agent about DLSS, a denoiser, lighting or ray tracing (Shane, 11-24: "so its clear
         what the options are and i dont have to keep inquiring")

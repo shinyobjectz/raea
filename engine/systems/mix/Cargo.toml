@@ -4,7 +4,7 @@ version.workspace = true
 edition = "2024"
 publish = false
 license = "FSL-1.1-ALv2"
-description = "raea's one mixer core: the same Firewheel graph plays live in the device callback and renders offline as the bounce, so a render and a play sound the same, sample for sample (sdk/react/docs/audio-stack.md)"
+description = "raea's one mixer core: the same Firewheel graph plays live in the device callback and renders offline as the bounce, so a render and a play sound the same, sample for sample"
 
 [dependencies]
 raea-core-ease = { path = "../../core/ease" }

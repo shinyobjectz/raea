@@ -1,5 +1,5 @@
 // gap: PL7
-// bevy_sprite3d through raea/plugins/sprite3d (docs/plugins.feature PL7): SpriteQuad, raea's reflected sprite on a
+// bevy_sprite3d through raea/plugins/sprite3d: SpriteQuad, raea's reflected sprite on a
 // quad in the 3D scene (sprite3d's `calls`), its image a 2 x 2 checker made in code (white top left, sampled nearest
 // as pixel art is) at one pixel a metre, unlit, facing a camera 3 m away with no tone mapping: a 2 m square whose top left and bottom
 // right quarters are white and whose top right is black.

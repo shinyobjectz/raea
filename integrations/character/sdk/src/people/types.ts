@@ -175,6 +175,6 @@ export type Activity =
 /** A way from one place to another for a mode: the project's street graph, tram lines, or a straight line. */
 export type Router = (from: Place, to: Place, mode: Mode) => { path: V3[]; metres: number };
 
-/** The level a person is simulated at, by distance from the camera (integrations/character/specs/character.feature CH52); "inside" for a
+/** The level a person is simulated at, by distance from the camera; "inside" for a
  *  person hidden in a building, who is counted and never drawn. */
 export type Level = "near" | "middle" | "far";

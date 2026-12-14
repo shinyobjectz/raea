@@ -1,5 +1,5 @@
 //! raea_page::twins: a page's elements as Bevy entities (bridge.rs: twins with their boxes, the page's commands,
-//! owners and the DOM's events through Bevy's bubbling, docs/blitz-bevy.feature B3) and a page laid over a camera's
+//! owners and the DOM's events through Bevy's bubbling) and a page laid over a camera's
 //! picture as raea lays it (overlay.rs, H10).
 
 pub mod bridge;

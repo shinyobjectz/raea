@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/animation/animated_transform.rs in raea's TSX (docs/control.feature FC0a): an AnimationClip on
+// Bevy v0.20.0 examples/animation/animated_transform.rs in raea's TSX (docs/bevy-parity.md): an AnimationClip on
 // three named entities, played on repeat: the planet (a default ico-5 sphere of srgb(0.8, 0.7, 0.6)) moved round a
 // 2 m square over 4 s, its orbit_controller turned a quarter about Y each second, and the satellite (a 0.5 m cube of
 // srgb(0.3, 0.9, 0.3) 1.5 m out) pulsed between scale 0.8 and 1.2 every half second and turned with the controller.

@@ -1,4 +1,4 @@
-//! Specs written in TypeScript (docs/projects.feature PJ0): brief.ts, script.ts, taste.ts
+//! Specs written in TypeScript: brief.ts, script.ts, taste.ts
 //! and NAME.parts.ts (an object's parts). A spec is a module whose default export is data; the engine evaluates it headless
 //! (bundle_module with PRINT_DEFAULT, run_bundle) and Rust reads the JSON against the schema in engine/core/facts/src/brief, so tsc's errors come first and
 //! these come second, naming the field.

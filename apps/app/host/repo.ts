@@ -1,4 +1,4 @@
-// A workspace is a plain Git repo of projects (raea docs/projects.feature PJ3): raea makes it and adds each project
+// A workspace is a plain Git repo of projects: raea makes it and adds each project
 // inline or as a submodule (projects.ts); its history is on GitHub in the person's own repo, its media LFS pointers whose
 // bytes are in raea's storage (~/raea apps/site/api src/lfs.ts). create() gives the repo holding a project a private
 // GitHub repo with the person's GitHub sign-in (host/auth.ts) the first time, points .lfsconfig at raea and pushes;

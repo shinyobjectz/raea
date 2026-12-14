@@ -1,4 +1,4 @@
-//! React on V8 inside Bevy (docs/bevy.feature, B2-B3). A JS thread owns the context and runs a bundle
+//! React on V8 inside Bevy. A JS thread owns the context and runs a bundle
 //! (React, react-reconciler, bevy-react's bridge, the app); each React commit arrives as one op batch (bevy-react's
 //! wire protocol) over a channel, and a Bevy system applies it to entities: every host element an entity, the tree as
 //! Bevy's hierarchy, its kind, props and text as components. No deno_core: raea's context provides `__bevyHost` itself.
@@ -13,12 +13,12 @@ use bevy::prelude::*;
 
 pub mod animate;
 pub mod bake;
-/// a page in the 3D world: world and surface layers (docs/blitz-bevy.feature B3 H5)
+/// a page in the 3D world: world and surface layers
 pub mod layers;
 pub mod scene;
 /// React's on* props on the entities it makes: Bevy picking's pointer events to their handlers (S2c, B3 H3)
 pub mod pointer;
-/// state React and the World share: useResource, useComponent (docs/blitz-bevy.feature B3 H4)
+/// state React and the World share: useResource, useComponent
 pub mod shared;
 pub use shared::{JsState, ReactJs, ReactOutbox, Stepping};
 pub use raea_runtime_calls::{self as native, CLI};

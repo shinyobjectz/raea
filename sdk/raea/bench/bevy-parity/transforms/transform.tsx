@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/transforms/transform.rs in raea's TSX (docs/control.feature FC0a): a white 1 m cube starting at
+// Bevy v0.20.0 examples/transforms/transform.rs in raea's TSX (docs/bevy-parity.md): a white 1 m cube starting at
 // (0, 0, -10) turned a quarter about Y, moving forward at 2 m/s and turning 0.2 x delta of the way towards a looking_at
 // of the yellow sphere (radius 3, ico 32) at the origin each update; the sphere's scale is 1 - 0.05 x the cube's
 // distance from its start (0.1 at least). The camera at (0, 10, 20) looks at the origin, a default DirectionalLight from

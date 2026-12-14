@@ -1,4 +1,4 @@
-# The mannequin a worn hard piece is drawn on (integrations/character/specs/character.feature CH49): SOMA's body at rest, flat grey, one view
+# The mannequin a worn hard piece is drawn on: SOMA's body at rest, flat grey, one view
 # without perspective from three-quarters ahead, the camera written beside it, so the dressed figure Idol makes from
 # the picture can be laid back on the body.
 #   raea blender run integrations/character/tools/garments/wear_mannequin.py BODY.glb OUT_DIR [AZ=30] [EL=6] [SIZE=1024] [KEY=0]

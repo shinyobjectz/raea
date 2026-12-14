@@ -1,5 +1,5 @@
 // gap: PL11
-// bevy_panorbit_camera through raea/plugins/panorbit (docs/plugins.feature PL11): a camera placed at (0, 0, -5) looking
+// bevy_panorbit_camera through raea/plugins/panorbit: a camera placed at (0, 0, -5) looking
 // away from everything, given a PanOrbitCamera with focus at the origin, yaw a quarter turn, no pitch and radius 5.
 // The plugin puts it at (5, 0, 0) looking back at the focus: a red cube at the origin fills the middle and a green one
 // at z = -1.5 stands to its right. Without the plugin the frame is black; yaw 0 would hide the green behind the red.

@@ -10,7 +10,7 @@ import { CountOf, useComputers } from "./Computers"
 import { size } from "./size"
 import { Group, host, InlineEdit, Meter, Notice, NotOpened, PlanChip, plansUrl, Row, Skeleton, toneOf, useOpenPage } from "./ui"
 
-// The plan (docs/pricing.md; docs/app.feature AP7). The first view has one row: the plan's chip and, in a line, what it
+// The plan. The first view has one row: the plan's chip and, in a line, what it
 // includes, or what needs looking at in colour (storage nearly or quite full, a failed payment). Its page has the
 // rest: billing on Stripe, this month's use (cloud storage, checks and lookups, computers), and the spending limit
 // past what's included. raea sells no cloud compute (11-08). Upgrading and billing finish in the browser.

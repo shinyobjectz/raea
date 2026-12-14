@@ -1,5 +1,5 @@
 // gap: FC1c
-// A reflected value keyed per frame in the plain build (docs/control.feature FC1c): a bare <Entity> whose
+// A reflected value keyed per frame in the plain build: a bare <Entity> whose
 // MeshMaterial3d<StandardMaterial>, given as a <BevyComponent>, turns from red to green at frame 10. At frame 15 it is
 // green (live: played live, one World across the change).
 // play: live-world.json 0.5

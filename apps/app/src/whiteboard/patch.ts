@@ -1,4 +1,4 @@
-// What whiteboard_write does to a plan and to the board's file (docs/whiteboards.feature WB3). Pure, so it's tested
+// What whiteboard_write does to a plan and to the board's file. Pure, so it's tested
 // without Excalidraw: the page lays the plan out (plan.ts, scene.ts) and hands the elements here.
 //
 // The plan owns the elements it lays out (customData.plan); people's own drawing on the board is never touched by an

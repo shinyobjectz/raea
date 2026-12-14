@@ -4,7 +4,7 @@ use super::*;
 
 /// the most values a part keys in a frame: placement (9), animation (1, 8 mixed, 32 graph), morphs (64) and a few more
 const WANT: usize = 128;
-/// The placement columns, sent unrounded: they are already f32 (docs/control.feature FC1d).
+/// The placement columns, sent unrounded: they are already f32.
 const PLACE: [&str; 10] = ["x", "y", "z", "q_x", "q_y", "q_z", "q_w", "scale_x", "scale_y", "scale_z"];
 
 impl LiveScene {
@@ -98,7 +98,7 @@ impl LiveScene {
                 let (s, q, t) = it.world.to_scale_rotation_translation();
                 // a zero scale's rotation comes out NaN, sent again every frame (NaN never equals itself): none (#26)
                 let q = if q.is_finite() { q } else { bevy::math::Quat::IDENTITY };
-                // Bevy's quaternion as it is (docs/control.feature FC1d), on the identity's side as the full path's
+                // Bevy's quaternion as it is, on the identity's side as the full path's
                 // placement puts a frame's (q and -q make the same matrix, bit for bit; RAEA_LIVE3D_CHECK held them apart)
                 let q = if q.w < 0.0 { -q } else { q };
                 for (name, v) in [("x", t.x), ("y", t.y), ("z", t.z), ("q_x", q.x), ("q_y", q.y), ("q_z", q.z), ("q_w", q.w)] {

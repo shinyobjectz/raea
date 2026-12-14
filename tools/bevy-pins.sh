@@ -1,5 +1,5 @@
 #!/bin/bash
-# Everything a Bevy bump has to move, listed from the tree (docs/bevy-upgrade.md): the Bevy, wgpu and plugin pins in
+# Everything a Bevy bump has to move, listed from the tree: the Bevy, wgpu and plugin pins in
 # every Cargo.toml, the [patch] entries for them, the versions each lockfile resolved (more than one Bevy or wgpu in a
 # lock is flagged), the vendored crates raea changed (their "# raea:" header names the upstream base), and the Bevy
 # shaders raea swaps at load (the upstream hash each was taken from). Exits 1 when a lock mixes Bevy or wgpu versions,

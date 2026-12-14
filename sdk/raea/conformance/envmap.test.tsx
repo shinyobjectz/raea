@@ -1,4 +1,4 @@
-// docs/control.feature FC0a: Bevy's EnvironmentMapLight with its own prefiltered maps (3d/pbr, 3d/animated_material),
+// docs/bevy-parity.md: Bevy's EnvironmentMapLight with its own prefiltered maps (3d/pbr, 3d/animated_material),
 // its rotation, and Bevy's Skybox (3d/rotate_environment_map); <Environment room>, three.js's RoomEnvironment (#165).
 import { describe, expect, test } from "bun:test";
 import { Environment, EnvironmentMapLight, Skybox } from "raea/light";

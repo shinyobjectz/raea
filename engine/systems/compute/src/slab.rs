@@ -1,4 +1,4 @@
-//! A compute as written's storage buffers (docs/control.feature FC2d): each `var<storage(, ACCESS)> NAME: TYPE` its
+//! A compute as written's storage buffers: each `var<storage(, ACCESS)> NAME: TYPE` its
 //! source declares binds the compute's own buffer, its first contents given in TYPE's storage layout (raea-sys-shader's
 //! storage_words) and kept from frame to frame, or a mesh's vertex or index slab in Bevy's MeshAllocator, as
 //! shader_advanced/compute_mesh writes a mesh on the GPU: <Compute buffers={{ vertex_data: { mesh: "gen", slab:

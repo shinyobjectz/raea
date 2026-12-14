@@ -1,4 +1,4 @@
-// One tree's surface mode (docs/sdk.feature S3a, B3 H5): a page element with layer="surface" inside a Mesh3d is drawn
+// One tree's surface mode: a page element with layer="surface" inside a Mesh3d is drawn
 // on the mesh itself, over its UVs (each face of the cube shows the whole page), turned with the cube. Render equals
 // its baked play (check.sh).
 import { AbsoluteFill, Composition, registerRoot, useCurrentFrame } from "raea";

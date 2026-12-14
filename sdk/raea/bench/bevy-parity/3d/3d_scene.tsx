@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/3d/3d_scene.rs in raea's TSX (docs/control.feature FC0a): a white circle of radius 4 lying
+// Bevy v0.20.0 examples/3d/3d_scene.rs in raea's TSX (docs/bevy-parity.md): a white circle of radius 4 lying
 // flat, a 1 m cube of srgb(124, 144, 255) on it, a shadow-casting PointLight at (4, 8, 4) with Bevy's default
 // 1 000 000 lm, and the camera at (-2.5, 4.5, 9) looking at the origin, in Bevy's default 1280 x 720 window.
 import { Composition, registerRoot } from "raea";

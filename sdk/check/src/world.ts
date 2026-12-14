@@ -1,4 +1,4 @@
-// raea check on a composition or a story (docs/direction.feature DR4, DR6): the world source (`raea check-source world`,
+// raea check on a composition or a story (docs/check.feature CK7): the world source (`raea check-source world`,
 // apps/direction check.rs) runs the taste lines over each composition's frames, or a story's checks with no frames, and
 // names each composition's newest video render, whose file checks run.ts runs next; the notes source (`raea
 // check-source notes`, apps/direction notes/source.rs) runs the person's notes' asks; the scene source (`raea check-source
@@ -146,7 +146,7 @@ const FACTS: [string, boolean][] = [["--composition", true], ["--frames", true],
 /** the ones the scene source's --facts takes too */
 const SCENE_FACTS = ["--composition", "--frames", "--part"]
 
-/** `raea check EDIT.tsx --world ...` (docs/direction.feature DR1): the composition's frames as the facts its checks run
+/** `raea check EDIT.tsx --world ...`: the composition's frames as the facts its checks run
  *  over, from the world source's --world, printed (--json: as JSON), and a 3D composition's scene facts, the scene
  *  source's (`start`, sourceAhead) running while the world's does. Not a check: nothing is kept, and it exits 0, or 2
  *  when it can't read them */

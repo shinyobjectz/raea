@@ -61,7 +61,7 @@ raea-runtime-calls = { path = "../calls" }
 raea-runtime-scene = { path = "../scene" }
 raea-sys-faults = { path = "../../systems/faults" }
 raea-sys-measure = { path = "../../systems/measure" }
-# the Blitz page (docs/blitz-bevy.feature), RAEA_PAGE=blitz until it is raea's page (B5)
+# the Blitz page, RAEA_PAGE=blitz until it is raea's page (B5)
 raea-page = { path = "../blitz" }
 raea-sys-page = { path = "../../systems/page" }
 # raea: <Video>/<Audio> decoded natively at their source times (the platform's decoders, Symphonia)

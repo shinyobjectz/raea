@@ -31,7 +31,7 @@ export interface CompositionProps<P extends Record<string, unknown> = Record<str
    *  Each names a defaultProps key, whose value is the control's; the feed's Controls panel shows them on the
    *  timeline and a change reaches the live picture as that prop */
   controls?: Controls<P>;
-  /** a hand edit laid over the composition (docs/craft-system.md, L): written back by the app's timeline */
+  /** a hand edit laid over the composition: written back by the app's timeline */
   edit?: Edit;
 }
 

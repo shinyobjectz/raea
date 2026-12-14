@@ -1,4 +1,4 @@
-# Stable Audio Open Small on raea's Modal GPUs (docs/cloud-render.feature CR24, CR25): zoo/local/sao installed once into the
+# Stable Audio Open Small on raea's Modal GPUs: zoo/local/sao installed once into the
 # volume raea-models with its ONNX backend (/models/sao, what the farm names as RAEA_SAO), then sounds made on an
 # NVIDIA GPU and on the CPU in the same container, each as raea makes one (a process each, run.py --times). From
 # raea's root:

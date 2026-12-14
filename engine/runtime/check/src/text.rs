@@ -17,7 +17,7 @@ pub struct Issue {
 }
 
 impl Issue {
-    /// As a Finding `by` a command (docs/direction.feature DR3: P0 and P1 errors, P2 a warn, P3 a note), about the
+    /// As a Finding `by` a command (docs/check.feature CK7: P0 and P1 errors, P2 a warn, P3 a note), about the
     /// frame its second falls on at `fps`
     pub fn finding(&self, by: &str, fps: f64) -> Finding {
         let f = Finding::new(self.rule, Level::of_rank(self.p), &self.says, by);

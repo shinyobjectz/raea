@@ -49,7 +49,7 @@ export const agentStanding = (a: Agent) =>
 export function Agents() {
   const { updateAgent } = useStore() // and re-read the world when agents change
   useSessionTick()
-  // agents belong to the workspace (docs/organize.md); an agent signs in once, whichever channel calls it
+  // agents belong to the workspace; an agent signs in once, whichever channel calls it
   const { settings, set } = useSettings()
   const primary = primaryOf(settings.workspace, settings)
   const agents = agentsIn(settings.workspace)

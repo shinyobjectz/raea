@@ -1,4 +1,4 @@
-// raea/brief: what an agent writes for raea as data (docs/projects.feature PJ0). A spec is a
+// raea/brief: what an agent writes for raea as data. A spec is a
 // module whose default export is one of these values; it renders nothing and imports nothing that renders, so `raea spec`
 // reads it with no Node. A brief's `goal` (docs/goal.feature) is one step of the work, or several in order (a workflow
 // inline, or a workflow() module it imports): cut, shot, kit, scene, playable and rules are its presets, each turning its

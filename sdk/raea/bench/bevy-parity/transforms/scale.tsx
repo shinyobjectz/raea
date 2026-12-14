@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/transforms/scale.rs in raea's TSX (docs/control.feature FC0a): a white 1 m cube turned 45 degrees about Y, growing along one axis
+// Bevy v0.20.0 examples/transforms/scale.rs in raea's TSX (docs/bevy-parity.md): a white 1 m cube turned 45 degrees about Y, growing along one axis
 // at 2 a second to 5, shrinking back to 1, then the next axis (X, then Z, then Y), the camera at (0, 10, 20), a default
 // DirectionalLight from (3, 3, 3), in Bevy's default 1280 x 720 window.
 import { Composition, registerRoot, useCurrentFrame } from "raea";

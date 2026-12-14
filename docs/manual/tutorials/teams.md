@@ -2,7 +2,7 @@
 title: "Work as a team"
 summary: "Start a team on raea.io, invite teammates by their GitHub login, review the same work together, and share one pool of storage."
 order: 9
-sources: ["apps/site/src/account/dashboard.tsx", "apps/site/api/src/account.ts", "docs/pricing.md"]
+sources: ["apps/site/src/account/dashboard.tsx", "apps/site/api/src/account.ts"]
 tutorial: "teams"
 ---
 

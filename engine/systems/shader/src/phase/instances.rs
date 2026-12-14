@@ -1,4 +1,4 @@
-//! A mesh drawn many times in one draw by your shader (docs/control.feature FC2d), as Bevy's
+//! A mesh drawn many times in one draw by your shader, as Bevy's
 //! shader_advanced/custom_shader_instancing draws its cubes: a Mesh3d entity with ShaderInstances is drawn in each
 //! view's Transparent3d phase by Bevy's mesh pipeline with its vertex and fragment shader swapped for your file as
 //! written, and a second vertex buffer of your words stepped per instance (laid out as its `attributes` say: locations

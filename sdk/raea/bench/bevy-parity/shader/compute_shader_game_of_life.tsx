@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/shader/compute_shader_game_of_life.rs in raea's TSX (docs/control.feature FC0a, FC2d): its
+// Bevy v0.20.0 examples/shader/compute_shader_game_of_life.rs in raea's TSX (docs/bevy-parity.md): its
 // assets/shaders/game_of_life.wesl as written, a <Compute file> over two 320 x 180 rgba32float images, `a` and `b`,
 // dispatched 40 x 22 workgroups of 8 x 8 before the camera draws, its uniform `config` { alive_color: RED }. The
 // example's render-graph node runs `init` once its pipeline is ready, binding (a, b), then `update` every frame,

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# RR2 (docs/rerender.feature): the camera changes per frame. cams.tsx has two cameras, cut between with
+# RR2: the camera changes per frame. cams.tsx has two cameras, cut between with
 # <Camera3d is_active> (A 0-39, B 40-89 with its own depth of field, A 90-119) and parts moving. Four checks, each
 # writing OUT/<check>.json; frames are compared and deleted as they go:
 #   still  without motion blur, the piece ("cut-still") rendered once against its three shots rendered as compositions

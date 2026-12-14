@@ -1,4 +1,4 @@
-//! getComputedStyle on the Blitz page (docs/blitz-bevy.feature B5d): `style.computed`, a synchronous host call (sdk/ui's
+//! getComputedStyle on the Blitz page: `style.computed`, a synchronous host call (sdk/ui's
 //! `wire.callSync`) answered by stylo from the page as its JS sees it. What the JS wrote so far is committed and the
 //! document restyled and laid out, as a browser flushes style and layout for getComputedStyle, then each property's
 //! resolved value is read off the element (blitz-dom's resolved_style_value: used values for sizes, margins, insets

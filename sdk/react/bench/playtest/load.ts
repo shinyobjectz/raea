@@ -51,7 +51,7 @@ export async function loadGame(edit: string): Promise<{ playtest: Playtest<any, 
   const module = await loadModule(edit);
   const playtest = module.playtest as Playtest<any, any> | undefined;
   if (!playtest || typeof playtest.step !== "function") {
-    throw new Error(`${edit}: no \`export const playtest\` (sdk/raea/src/games.ts Playtest); the pixel fallback isn't built yet (sdk/react/docs/playtest.md)`);
+    throw new Error(`${edit}: no \`export const playtest\` (sdk/raea/src/games.ts Playtest); the pixel fallback isn't built yet`);
   }
   return { playtest, module };
 }

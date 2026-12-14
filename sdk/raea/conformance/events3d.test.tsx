@@ -1,4 +1,4 @@
-// on* on a 3D part (docs/sdk.feature S3a; sdk/render events3d.tsx): the events a frame's pointer makes, and the parts'
+// on* on a 3D part (sdk/render events3d.tsx): the events a frame's pointer makes, and the parts'
 // bounds in the world that a pick is made against.
 import { describe, expect, test } from "bun:test";
 import { events3d, local, onFlat, pickIn, under, worldBounds, IDENTITY, type Last } from "../../render/src/events3d";

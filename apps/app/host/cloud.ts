@@ -1,4 +1,4 @@
-// raea.app's raea cloud workspaces (docs/app-v3.md): signing in, keeping each workspace's session, and handing it to
+// raea.app's raea cloud workspaces: signing in, keeping each workspace's session, and handing it to
 // the page that runs cloud's dashboard in raea's window.
 //
 // Signing in: the page asks POST /host/cloud {op: "start"} and opens the link it gets in the person's browser, where

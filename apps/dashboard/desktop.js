@@ -1,4 +1,4 @@
-// raea.app's places in these pages (docs/app-v3.md): the desktop runs raea cloud's dashboard in its window, and adds
+// raea.app's places in these pages: the desktop runs raea cloud's dashboard in its window, and adds
 // what only it has. Loaded by app.js only when the window set globalThis.raeaDesktop before it ran:
 //   raeaDesktop = { api, key,                       the workspace's API and its key (cloud: api.raea.cloud)
 //                   workspaces?() -> [{id, name, where: "cloud"|"local"}]   besides the open one's own list; a local

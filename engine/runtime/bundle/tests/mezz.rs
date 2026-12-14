@@ -1,4 +1,4 @@
-//! An optimized range copy on whichever platform the build is (docs/ports.feature PT4): ProRes through VideoToolbox on
+//! An optimized range copy on whichever platform the build is: ProRes through VideoToolbox on
 //! a Mac, all-intra H.264 through the soft backend elsewhere. A long-GOP clip (openh264's one keyframe) gets a copy of a
 //! range, a second ask inside it reuses that copy, the export cache's key changes once the copy is there, and a decoder
 //! opened on the clip shows the same picture inside the range as the clip itself.

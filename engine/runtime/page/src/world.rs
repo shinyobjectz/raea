@@ -2,7 +2,7 @@
 
 use super::*;
 
-/// The composition's page in the App's own World (docs/blitz-bevy.feature B3 H5, sdk.feature S6d): beside ScenePlugin,
+/// The composition's page in the App's own World: beside ScenePlugin,
 /// a plain Bevy App draws the composition's HTML layer too, on Blitz, with no second App. Each Update, after
 /// ScenePlugin's rows, the React tree (its <AbsoluteFill>s, divs, text and styles, the 3D's holders see-through, the
 /// space's brand kit first) is diffed into a Blitz document in this World, raea-page's PagePlugin restyles and paints

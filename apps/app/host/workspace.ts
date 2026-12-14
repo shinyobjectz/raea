@@ -1,4 +1,4 @@
-// The feed's workspaces on disk (raea docs/projects.feature PJ1): each is a raea workspace, a git repo at
+// The feed's workspaces on disk: each is a raea workspace, a git repo at
 // <raea.root>/<name> (`git config --global raea.root`, else ~/Documents/raea: defaultRoot) that raea makes and changes.
 import { execFile } from "node:child_process"
 import { existsSync, mkdirSync, readFileSync } from "node:fs"

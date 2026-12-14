@@ -1,7 +1,7 @@
 import { expect, test } from "vitest"
 import { reasons, suggest } from "./offer"
 
-// raea docs/onboarding.feature OB4, OB5: what Connect suggests and why the plan card says what it says.
+// What Connect suggests and why the plan card says what it says.
 
 const ALL = ["youtube", "instagram", "drive", "slack", "discord", "tiktok"].map((id) => ({ id, title: id, live: true }))
 

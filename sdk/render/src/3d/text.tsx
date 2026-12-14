@@ -1,4 +1,4 @@
-// Text in the 3D world (docs/ts-native.feature P19).
+// Text in the 3D world.
 import { Children, isValidElement, type ReactNode } from "react";
 import { useCurrentFrame, useVideoConfig } from "@raea/app/clock";
 import { toHex } from "../colour";
@@ -6,7 +6,7 @@ import { reverse, sampleMove, type MoveLike } from "@raea/math/animate";
 import { Vec3, checkVec, node3d } from "./all";
 import { checkSequenceFrames } from "./clock";
 
-// ---- text in the 3D world (docs/ts-native.feature P19) ----
+// ---- text in the 3D world ----
 
 export interface SpanProps {
   /** the run's text */

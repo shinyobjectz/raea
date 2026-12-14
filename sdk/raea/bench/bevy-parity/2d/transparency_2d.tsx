@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/2d/transparency_2d.rs in raea's TSX (docs/control.feature FC0a): Bevy's icon (branding/icon.png) three times, 100 px apart:
+// Bevy v0.20.0 examples/2d/transparency_2d.rs in raea's TSX (docs/bevy-parity.md): Bevy's icon (branding/icon.png) three times, 100 px apart:
 // plain, tinted blue at 0.7 alpha and tinted green at 0.3 alpha, each drawn over the last (z 0, 0.1, 0.2), on Bevy's
 // default clear colour, in Bevy's default 1280 x 720 window.
 import { AbsoluteFill, Composition, registerRoot, staticFile } from "raea";

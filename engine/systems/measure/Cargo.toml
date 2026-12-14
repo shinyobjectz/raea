@@ -12,7 +12,7 @@ raea-core-args = { path = "../../core/args" }
 # raea ci (ci.rs): its JSON, the raw numbers passed through as written
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["raw_value"] }
-# the light meter (light.rs): the scene's rows, what it finds as raea's one Finding (docs/direction.feature DR3), and
+# the light meter (light.rs): the scene's rows, what it finds as raea's one Finding (docs/check.feature CK7), and
 # Bevy 0.20's own math (the glam bevy_math resolves), so a Vec3 here is the engine's Vec3 with no Bevy linked
 raea-core-scene = { path = "../../core/scene" }
 raea-core-facts = { path = "../../core/facts" }

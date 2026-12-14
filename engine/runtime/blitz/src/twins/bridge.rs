@@ -1,5 +1,5 @@
-//! The bridge between a page and the world (docs/blitz-bevy.feature B3; names from docs/sdk.feature S4). Every
-//! element of every page has a Bevy entity, its twin, carrying the element's box (H1); Bevy systems change elements
+//! The bridge between a page and the world. Every
+//! element of every page has a Bevy entity, its twin, carrying the element's box; Bevy systems change elements
 //! through [`PageCommands`], applied before restyle in the same frame (H2); and the page's work each frame runs in
 //! [`PageSystems`]' sets, in H8's order, for other plugins to order their systems against. Every DOM event is also a
 //! Bevy event on the twins of its path, after React has had it (H3: [`dom`]). On a React page, each property has one
@@ -200,7 +200,7 @@ fn twins<R: OpIds, const BOXES: bool>(
     mut conflicts: MessageWriter<PageConflict>,
 ) {
     let mut report = |twin: Entity, property: &str| {
-        error!("raea-page: a system wrote {property} on {twin}, which is the page's; the page's value stays (docs/blitz-bevy.feature B3 H9)");
+        error!("raea-page: a system wrote {property} on {twin}, which is the page's; the page's value stays");
         conflicts.write(PageConflict { twin, property: property.into(), owner: Owner::Page });
     };
     // RAEA_TWIN_SYNC_LIGHT=1 (a trial, off by default): an event's sync spawns and despawns twins and sets their

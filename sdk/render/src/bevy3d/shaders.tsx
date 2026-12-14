@@ -1,4 +1,4 @@
-// Constants in the engine's own shaders, set from TypeScript when the scene loads (docs/nobuild.feature NB1a).
+// Constants in the engine's own shaders, set from TypeScript when the scene loads.
 import { BevyComponent, Entity } from "../3d";
 
 /** A shader constant's value: a number (a float or a whole number, as the const is), a boolean, or for an array or a

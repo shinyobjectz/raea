@@ -1,5 +1,5 @@
 // gap: PL4
-// bevy_ecs_tiled through raea/plugins/tiled (docs/plugins.feature PL4): a 2 x 2 Tiled map of 32 px tiles
+// bevy_ecs_tiled through raea/plugins/tiled: a 2 x 2 Tiled map of 32 px tiles
 // (plugin-tiled.tmx, its tileset plugin-tiles.png: a red tile and a green one) loaded by its TiledMap, anchored at its
 // top left on the 2D overlay's (pixels from the frame's top left, +y up): red at the top left and bottom right, green
 // at the other two.

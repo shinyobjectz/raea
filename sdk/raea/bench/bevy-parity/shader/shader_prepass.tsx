@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/shader/shader_prepass.rs in raea's TSX (docs/control.feature FC0a, FC2a): the camera at
+// Bevy v0.20.0 examples/shader/shader_prepass.rs in raea's TSX (docs/bevy-parity.md): the camera at
 // (-2, 3, 5) with Bevy's DepthPrepass, NormalPrepass and MotionVectorPrepass and Msaa::Off; a 5 m plane in srgb(0.3,
 // 0.5, 0.3); three 1 m cubes at x -1, 0, 1: the example's own Material (assets/shaders/custom_material.wesl, white,
 // Bevy's icon) opaque and turning about Z by (sin(t) * 0.5 + 0.5) * TAU, a StandardMaterial of the icon masked at 1.0,

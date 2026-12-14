@@ -1,4 +1,4 @@
-# RR0 (docs/rerender.feature): bench.sh and change.sh for Windows, in the PowerShell every Windows PC has (5.1), with no
+# RR0: bench.sh and change.sh for Windows, in the PowerShell every Windows PC has (5.1), with no
 # bash, jq or ffmpeg needed. The same runs and the same run.json / change.json as bench.sh and change.sh:
 #   chunked  the six shot compositions as six renders, -P at a time, joined with ffmpeg -c copy when ffmpeg is on PATH,
 #            else with raea media concat (which re-encodes); run.json says which

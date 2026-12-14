@@ -1,4 +1,4 @@
-// The eyes' look target (integrations/character/specs/character.feature CH20c): each eye joint turned to a point, within what an eye does,
+// The eyes' look target: each eye joint turned to a point, within what an eye does,
 // on top of whatever the body's motion has done with the neck and head. A head part's eyes are skinned to SOMA's
 // LeftEye and RightEye joints (a creature's eye_l and eye_r), which no clip turns: this is what turns them.
 import { I, norm, qaxis, qinv, qmul, qrot, sub, pose, type Pose, type Quat, type Skeleton, type Vec3 } from "./all";

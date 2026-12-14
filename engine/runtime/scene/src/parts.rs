@@ -202,17 +202,17 @@ pub(crate) fn meshes_rows(tr: &Tracks, names: &[String], p: &mut Program) {
                 row.insert(col.into(), V::N(x));
             }
         }
-        // StandardMaterial's other fields (docs/shaders.feature SH7), from the first frame
+        // StandardMaterial's other fields, from the first frame
         if let Some(f) = fields_of(m0) {
             row.insert("fields".into(), V::S(f));
         }
-        // how its maps are read (docs/shaders.feature SH5): all of them, and per map by its prop name
+        // how its maps are read: all of them, and per map by its prop name
         for k in ["sampler", "samplers"] {
             if let Some(v) = m0.get(k).filter(|v| v.is_object()) {
                 row.insert(k.into(), V::S(v.to_string()));
             }
         }
-        // a shader over its lit surface (docs/shaders.feature SH1), from the first frame
+        // a shader over its lit surface, from the first frame
         if let Some(sh) = m0.get("shader").filter(|v| v.is_object()) {
             row.insert("shader".into(), V::S(sh.to_string()));
         }

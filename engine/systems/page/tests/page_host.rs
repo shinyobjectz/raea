@@ -1,4 +1,4 @@
-//! raea's window on the feed (docs/app.feature AP5/AP6): with RAEA_PAGE_HOST set, the page's /host/* goes to that host
+//! raea's window on the feed: with RAEA_PAGE_HOST set, the page's /host/* goes to that host
 //! with its method, path and query, and so does a /media/* that isn't on disk; a file under the root is still the root's,
 //! and a host that doesn't answer is a 502, not a hang.
 

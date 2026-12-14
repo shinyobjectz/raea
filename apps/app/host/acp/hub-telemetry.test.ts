@@ -5,7 +5,7 @@ import { afterAll, afterEach, beforeAll, expect, test, vi } from "vitest"
 import * as telemetry from "../telemetry.ts"
 import { act, closeAll, open } from "./hub.ts"
 
-// docs/telemetry.feature TM1, TM2, TM4 through the hub: a turn is sent with its AI's kind (never the agent's id, which
+// Usage statistics through the hub: a turn is sent with its AI's kind (never the agent's id, which
 // names its workspace and project) and how it ended (bridge.prompt's stop reason, which a turn that worked lost until
 // 0.1.9), and an AI that won't start for a chat is an agent_setup with why: the 0.1.7 Windows crash, npx missing.
 

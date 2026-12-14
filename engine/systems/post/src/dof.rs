@@ -64,7 +64,7 @@ pub fn install(app: &mut App) {
             1,
         )
     });
-    assert!(swapped, "raea: Bevy no longer embeds bevy_post_process/dof/dof.wesl (docs/bevy-upgrade.md)");
+    assert!(swapped, "raea: Bevy no longer embeds bevy_post_process/dof/dof.wesl");
 }
 
 /// `s` with `from` replaced, which must appear exactly `n` times.

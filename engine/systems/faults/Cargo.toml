@@ -14,7 +14,7 @@ raea-core-scene = { path = "../../core/scene" }
 # the Blender step a model calls for (an unloadable format, triangles over budget for its distance; its meshcheck):
 # integrations/blender/specs/blender.feature
 raea-core-shape = { path = "../../core/shape" }
-# its results as Findings (docs/direction.feature DR3)
+# its results as Findings (docs/check.feature CK7)
 raea-core-facts = { path = "../../core/facts" }
 # Bevy 0.20's own math (bevy_math resolves glam 0.33.12 in Cargo.lock), so a Vec3 here is a Bevy Vec3 with no Bevy linked
 glam = "0.33.12"

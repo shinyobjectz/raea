@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# What goes into raea's public repository is permanent, so every commit is checked before it lands, not only releases
-# (docs/public-first.feature PF3). This script is the one check; hooks, the `but` wrapper and CI all call it.
+# What goes into raea's public repository is permanent, so every commit is checked before it lands, not only releases.
+# This script is the one check; hooks, the `but` wrapper and CI all call it.
 #
 #   tools/public-guard.sh msg "MESSAGE"     a commit message
 #   tools/public-guard.sh range A..B        each commit's message and the lines it adds, then gitleaks over the range

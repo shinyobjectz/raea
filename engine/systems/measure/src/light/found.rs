@@ -1,4 +1,4 @@
-//! What the meter finds, as raea's one Finding (docs/direction.feature DR3): a cut that jumps in exposure or drifts in
+//! What the meter finds, as raea's one Finding (docs/check.feature CK7): a cut that jumps in exposure or drifts in
 //! white balance, about its two shots; and the light's text in raea check's scene facts, its findings counted last.
 
 use raea_core_facts::{Finding, Level, finding};

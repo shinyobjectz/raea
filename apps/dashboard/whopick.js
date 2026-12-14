@@ -1,4 +1,4 @@
-// Who: the one picker for a party (home.feature HM3; Shane 12-03: a stop is assigned to you, and starting a project
+// Who: the one picker for a party (raea-platform docs/home.feature HM3; Shane 12-03: a stop is assigned to you, and starting a project
 // names who signs it off and who is in the loop: people, or "other agents via mcp or on sprites"). A party is a line
 // the API reads as it is (projects.ts checkAssignee): "email:ana@studio.com", "agent:ag_1" (one of the workspace's agents,
 // which reviews on its own Sprite), "mcp:claude-code:ana@studio.com" (an outside agent signed in over MCP as a member).

@@ -1,6 +1,6 @@
 # Sourced by tools/skills.sh (its feed app): where the feed app's files are read
 # from, as APP and APP_REV, and app_show and app_grep to read them. The app is the one in this tree when the tree has it
-# (apps/app is raea's own since 11-16, docs/public-first.feature), read as its files are, so what's generated follows the
+# (apps/app is raea's own since 11-16), read as its files are, so what's generated follows the
 # commit being checked. A tree without it (before 11-16) reads RAEA_APP, the app's own checkout (default apps/app; L0
 # names the shared one), at RAEA_APP_REV, the commit raea's tree records for it (L0 passes its tree's), not whatever that
 # checkout has on disk. check-cli and check-gen read none of it.

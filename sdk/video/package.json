@@ -3,7 +3,7 @@
   "license": "FSL-1.1-ALv2",
   "private": true,
   "version": "0.1.0",
-  "description": "raea's video, which Bevy has no crate for: footage, sound files and pictures by the frame (media), sequences and series (timeline), compositions (registry), words, regions, overlays and panels. Authors import it through \"raea\" (docs/sdk.feature S1d).",
+  "description": "raea's video, which Bevy has no crate for: footage, sound files and pictures by the frame (media), sequences and series (timeline), compositions (registry), words, regions, overlays and panels. Authors import it through \"raea\".",
   "type": "module",
   "main": "src/index.ts",
   "exports": {

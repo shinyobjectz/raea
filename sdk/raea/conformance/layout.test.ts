@@ -1,4 +1,4 @@
-// The SDK's layout (docs/sdk.feature S1, M2): Bevy-named entry points that both bundlers resolve alike, and a prelude
+// The SDK's layout: Bevy-named entry points that both bundlers resolve alike, and a prelude
 // that holds every everyday name.
 import { describe, expect, test } from "bun:test";
 import { existsSync } from "node:fs";

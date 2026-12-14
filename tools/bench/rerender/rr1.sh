@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# RR1 (docs/rerender.feature): every look changes per frame. Three checks, each writing OUT/<check>.json; the frames are
+# RR1: every look changes per frame. Three checks, each writing OUT/<check>.json; the frames are
 # compared and deleted as they go (only the JSON, the logs and the list of differing frames stay):
 #   equal  RR0's film as one composition against its six shot compositions, frame for frame (900 PNGs each way):
 #          every frame identical (cmp, else SSIM)

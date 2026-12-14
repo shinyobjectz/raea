@@ -1,4 +1,4 @@
-//! What each ask has been through (docs/direction.feature DR6), kept in the project's .raea/notes-checks.json by its
+//! What each ask has been through, kept in the project's .raea/notes-checks.json by its
 //! id (n3.2: note 3's second ask): its check and values as they first failed on the work, the run before that if it
 //! passed (refused: it wasn't measuring the ask), its last run, the clip cut for the person to sign and their sign.
 //! From these and the note, each ask reads to check, failing, to sign, passing or signed, and the note its worst.

@@ -1,4 +1,4 @@
-// The DOM-like surface host elements present to the libraries React apps use (docs/ts-native.feature P18; what they
+// The DOM-like surface host elements present to the libraries React apps use (what they
 // call is docs/ts-native/reach.json). Not a browser DOM: a mirror of the host tree in JS whose nodes are EventTargets
 // with attributes, queries, geometry and focus, plus window and document, the three observers, matchMedia,
 // requestAnimationFrame and getComputedStyle, each as Chrome behaves for what Radix, React Aria, TanStack Virtual and

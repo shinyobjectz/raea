@@ -1,4 +1,4 @@
-// Canvas 2D on the host (docs/ts-native.feature P15): a `<canvas>` element's getContext("2d") is a
+// Canvas 2D on the host: a `<canvas>` element's getContext("2d") is a
 // CanvasRenderingContext2D that records what's drawn as a display list, which the host draws with tiny-skia into the
 // canvas's bitmap (engine/systems/page/src/canvas), shown in the element's box as Chrome shows a canvas.
 //

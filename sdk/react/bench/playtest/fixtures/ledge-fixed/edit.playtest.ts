@@ -1,4 +1,4 @@
-// The repaired LEDGE fixture's playtest, the same as the gate platformer's (sdk/react/docs/playtest.md): what clef-omni is shown of a bot's run (views), what it's asked (checks
+// The repaired LEDGE fixture's playtest, the same as the gate platformer's: what clef-omni is shown of a bot's run (views), what it's asked (checks
 // in clef's own question types) and how a model-driven bot moves (a decision). Views are clean for taste and quality,
 // debug (edit.tsx's <Overlay>s drawn) for diagnosis. `bun sdk/react/bench/playtest/compile.ts` writes the check pack.
 import { clean, debug, decide, grade, playtest, rule, yes, LEVELS } from "raea/playtest";
@@ -21,7 +21,7 @@ const sessionLook = clean("session.look", { when: "session", as: "sheet", stride
 export default playtest({
   pack: "game",
   version: 1,
-  about: "A game, from a bot's playtest (sdk/react/docs/playtest.md). Rules read the run's report and trace (no model call). clef answers only what needs eyes, each question on the view it names: clean views for taste and quality, debug views (overlays drawn) for diagnosis. Every model check is advisory until calibration on games people marked shows it separates good from bad.",
+  about: "A game, from a bot's playtest. Rules read the run's report and trace (no model call). clef answers only what needs eyes, each question on the view it names: clean views for taste and quality, debug views (overlays drawn) for diagnosis. Every model check is advisory until calibration on games people marked shows it separates good from bad.",
   fps: 120,
   views: [death, deathDebug, deathSheet, stuck, furthest, finish, sessionText, sessionRun, sessionLook],
   checks: [

@@ -370,7 +370,7 @@ fn main() {
         if props.is_empty() { "  /* no reflected resources */".into() } else { props.join("\n") },
         rows.join("\n")
     ));
-    // the plugin's declared name first, so the object itself names its plugin to an App (`plugins: [avian]`, sdk.feature S6c)
+    // the plugin's declared name first, so the object itself names its plugin to an App (`plugins: [avian]`)
     let named = if flag_all(&args, "--plugin").is_empty() { String::new() } else { format!("  plugin: {plugin:?} as const,\n") };
     out.push_str(&format!("/** Typed handles for a TypeScript App (raea/bevy): `app.spawn(with({plugin}.X, value))`, `app.trigger({plugin}.E, value)`. */\nexport const {} = {{\n{named}{}\n}};\n\n", plugin_ident(&plugin), handles.join("\n")));
     out.push_str("void BevyResource;\nvoid BevyComponent;\nvoid component;\nvoid resource;\nvoid event;\nvoid message;\nvoid state;\n");

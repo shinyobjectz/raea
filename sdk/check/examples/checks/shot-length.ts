@@ -1,5 +1,4 @@
-// A worked check for a note that says "hold this longer" (docs/direction.feature DR6): the shot is at least so many
-// seconds long.
+// A worked check for a note that says "hold this longer": the shot is at least so many seconds long.
 //
 // Its values: `shot`, the shot's name as its Sequence has it (`<Sequence name="hold">`), or "*" for every named shot;
 // `seconds`, the least it may run. A shot with no end runs to the piece's end, and is measured to its last frame.

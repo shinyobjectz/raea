@@ -1,6 +1,6 @@
 #!/bin/bash
 # This machine's login for raea's own Modal workspace, beside any others it has and without changing their defaults
-# (docs/cloud-render.feature CR19).
+#.
 #
 #   sdk/cloud/deploy/login.sh          a Modal profile, if missing: a browser page asks you to approve; pick the raea
 #                                      workspace there

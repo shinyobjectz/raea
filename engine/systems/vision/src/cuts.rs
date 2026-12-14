@@ -1,4 +1,4 @@
-//! Visible cuts (docs/standing-goal.feature A4): the signals the current detector reads from ffmpeg, computed in Rust from raea-media's
+//! Visible cuts: the signals the current detector reads from ffmpeg, computed in Rust from raea-media's
 //! NV12 frames, and the detector itself (engine/html/src/measure.rs › sensitive_shot_changes before f1b4a17e deleted it, fitted on Buddy's renders).
 //!
 //! The signals, per frame, at 480 pixels wide as the ffmpeg command scales them (`scale=480:-2`):
@@ -6,7 +6,7 @@
 //!   frame (measured: ffmpeg's score on these files is luma's alone); scene = clamp(min(mafd, |mafd - prev|) / 100, 0, 1)
 //! - ydif: `signalstats`' YDIF, the mean absolute difference of the Y plane against the previous frame
 //!
-//! The planes are resized with a box (area) filter where ffmpeg uses bicubic; cuts_rust.py measured the difference (perception.feature).
+//! The planes are resized with a box (area) filter where ffmpeg uses bicubic; cuts_rust.py measured the difference.
 
 use std::path::Path;
 

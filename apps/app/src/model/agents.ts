@@ -1,4 +1,4 @@
-// Agents belong to the workspace; channels call them (docs/organize.md). A call opens the agent's session in that
+// Agents belong to the workspace; channels call them. A call opens the agent's session in that
 // channel: a Connection, which is how the feed knows who posted and where the agent works (the channel's folder and
 // About). The same agent called in two channels has two sessions and one name.
 import { world } from "./data"

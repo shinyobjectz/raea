@@ -129,7 +129,7 @@ for o in keep:
     if o.name.startswith("c_skin"):
         skin = o
 
-# CUT=height (metres): the body without its own head, for a head delivered as a part (integrations/character/specs/character.feature CH20):
+# CUT=height (metres): the body without its own head, for a head delivered as a part:
 # the skin is cut level at that height through the neck, and the eyes go. SKIN="r,g,b" (sRGB) is the skin's colour.
 CUT = float(os.environ.get("CUT", "0")) or None
 if CUT and shape_d is not None:                                              # the template's cut height, moved with the neck

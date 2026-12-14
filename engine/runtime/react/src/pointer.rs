@@ -1,11 +1,11 @@
-//! React's `on*` props on the entities React makes (a mesh, a sprite, a UI node; docs/sdk.feature S2c, B3 H3): Bevy
+//! React's `on*` props on the entities React makes (a mesh, a sprite, a UI node): Bevy
 //! picking's per-kind pointer events (bevy_picking 0.20's PointerClick, PointerPress, ...) go to the element's handler
 //! as React spells it, `onClick` for PointerClick, `onPointerDown` for PointerPress, `onWheel` for PointerScroll.
 //! One global observer per kind sends `{"t": "uiEvent"}` for each entity up the event's path that has the prop, so a
 //! handler on a parent sees a child's event as React's bubbling has it. A page element's events are Blitz's own
 //! (its twin has `raea_page::twins::bridge::dom::*`, not ReactNode), so nothing is sent twice.
 //!
-//! Not yet (docs/sdk.feature S3a, M6, one tree): a Canvas3D mesh is a row of the Engine's scene program, not the
+//! Not yet (one tree): a Canvas3D mesh is a row of the Engine's scene program, not the
 //! React node's own entity, so a hit on it has no ReactNode to route to; nor is MeshPickingPlugin added (it ray-casts
 //! every mesh on each pointer move). Both come with the one tree, when React's elements are the entities drawn.
 //!

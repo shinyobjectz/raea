@@ -1,4 +1,4 @@
-//! Which camera draws the output, frame by frame (docs/rerender.feature RR2). A scene may hold several cameras, each
+//! Which camera draws the output, frame by frame. A scene may hold several cameras, each
 //! active on a frame or not (<Camera3d is_active>, Bevy's Camera is_active); the first active one in tree order is the
 //! piece's. The frame another becomes the piece's is a cut: the camera row's stepped `shot` marks it, and the engine
 //! draws that frame as a shot rendered alone draws its first (raea-sys-frame's Shots).

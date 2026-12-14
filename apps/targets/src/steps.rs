@@ -13,7 +13,7 @@ pub enum Step {
     Key(String),
     Frames(u32),
     /// the answer to the app's next fs.pick, fs.save or dialog.message (`{"pick": [file]}`, `{"save": file}`,
-    /// `{"dialog": index}`, docs/targets.feature T2d): a headless check opens no dialog
+    /// `{"dialog": index}`): a headless check opens no dialog
     Os(Value),
 }
 

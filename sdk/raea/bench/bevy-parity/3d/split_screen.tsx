@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/3d/split_screen.rs in raea's TSX (docs/control.feature FC0a, FC2): four Camera3ds, orders 0 to
+// Bevy v0.20.0 examples/3d/split_screen.rs in raea's TSX (docs/bevy-parity.md): four Camera3ds, orders 0 to
 // 3, each drawing into its own quarter of the window (Camera.viewport, 640 x 360 at (col, row) x 640 x 360, as its
 // set_camera_viewports system sets them on the window's first WindowResized), all looking at the origin from (0, 200,
 // -150), (150, 150, 50), (100, 150, -150) and (-100, 80, 150). The scene: a 100 m plane of srgb(0.3, 0.5, 0.3), the

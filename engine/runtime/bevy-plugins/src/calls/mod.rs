@@ -1,4 +1,4 @@
-//! The methods TypeScript calls on a declared Bevy plugin with no reflected API of its own (docs/plugins.feature PL0b).
+//! The methods TypeScript calls on a declared Bevy plugin with no reflected API of its own.
 //! A declaration's `"calls": "<module>"` names a module here (or one at the crate's root, for calls that need
 //! its bridge); tools/bevy-plugins.sh sync writes the module lines and the crate's dependencies by feature, and
 //! the crate's registration adds the module's `calls(app)` to the plugin's install. Each method is a system on

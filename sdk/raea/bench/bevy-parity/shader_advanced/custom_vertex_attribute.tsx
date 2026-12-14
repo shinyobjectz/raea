@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/shader_advanced/custom_vertex_attribute.rs in raea's TSX (docs/control.feature FC2d): a
+// Bevy v0.20.0 examples/shader_advanced/custom_vertex_attribute.rs in raea's TSX: a
 // default Cuboid given its own vertex attribute, ATTRIBUTE_BLEND_COLOR ("BlendColor", id 988540917, Float32x4), red
 // at all 24 vertices, drawn by a Material whose vertex and fragment shaders are assets/shaders/custom_vertex_attribute.wesl
 // as written; its specialize lays the vertex buffer out as POSITION at location 0 and BlendColor at 1, and its

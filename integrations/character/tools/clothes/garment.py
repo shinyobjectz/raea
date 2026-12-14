@@ -1,4 +1,4 @@
-# Clothes laid on SOMA's own skin by procedure (raea integrations/character/specs/character.feature CH45b, CH45c), the making and wearing
+# Clothes laid on SOMA's own skin by procedure, the making and wearing
 # behind `raea make clothes cover` and `raea make clothes wear`. A garment is data on SOMA's own vertices, by their numbers in
 # SOMA's template (so it rides any SOMA body): which are covered, how far the cloth stands off each, and its
 # colour there. (Sewn garments are integrations/character/tools/garments; garments measured from drawn pictures were taken out on 11-15.)

@@ -1,6 +1,6 @@
 // An agent's own login when it logs in only from a terminal (an ACP authMethod of type "terminal", like Kimi's device
-// code): the host runs that command itself, reads the link and code it prints, and the page shows them (docs/app.feature
-// AP4). On a raea cloud node, or a Mac reached from the web, there's no terminal the person can see. The login is the
+// code): the host runs that command itself, reads the link and code it prints, and the page shows them. On a raea cloud
+// node, or a Mac reached from the web, there's no terminal the person can see. The login is the
 // agent's own: it writes its credentials where it always does (Kimi: ~/.kimi-code), and the feed never reads them.
 // Logins are kept by the AI they sign in (its registry id: Your AI, Plugins and every chat on it share one), so a
 // second chat waiting on Kimi shows the same code rather than starting a second login.

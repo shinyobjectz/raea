@@ -1,4 +1,4 @@
-//! The system's host calls (os.open, net.clipboard.*, fs.*, dialog.message; docs/targets.feature T2d), which every
+//! The system's host calls (os.open, net.clipboard.*, fs.*, dialog.message), which every
 //! root has unless the app registers its own under the same names. raea-io-host's os answers them, as it does for the native
 //! target; a headless host (raea app check) calls raea_io_host::os::set_headless first, so nothing reaches the system.
 

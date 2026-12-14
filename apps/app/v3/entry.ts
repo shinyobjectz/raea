@@ -1,4 +1,4 @@
-// raea.app v3: raea cloud's dashboard in the Tauri app's webview (docs/app-v3.md). Order matters: the page runtime, what it
+// raea.app v3: raea cloud's dashboard in the Tauri app's webview. Order matters: the page runtime, what it
 // lacks, the desktop's settings and the page's markup; then, once the desktop knows which cloud workspaces it's signed
 // in to (desktop.ts ready), the dashboard's own modules, as its index.html loads them. Dynamic imports, not top-level
 // await: the build inlines them into the one file.

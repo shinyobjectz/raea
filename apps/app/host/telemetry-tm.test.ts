@@ -4,7 +4,7 @@ import path from "node:path"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { agentKind, commandOf, errorClass, routeOf, setupResult } from "./telemetry.ts"
 
-// docs/telemetry.feature TM1-TM4 in the app's host (telemetry.ts): kinds and routes, never names; why a turn or a setup
+// Usage statistics in the app's host (telemetry.ts): kinds and routes, never names; why a turn or a setup
 // failed, as a class; crashes before sign-in to /v1/usage/anon with the install id; milestones once an install; an
 // update seen at the next start; a render's outcome and an engine crash; the page's events as words only.
 

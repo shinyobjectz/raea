@@ -1,4 +1,4 @@
-//! A camera's depth copied into an image (docs/control.feature FC2d), as Bevy's shader_advanced/render_depth_to_texture
+//! A camera's depth copied into an image, as Bevy's shader_advanced/render_depth_to_texture
 //! copies its depth-only camera's: a camera with a DepthCopy has its depth buffer (ViewDepthStencilTexture) copied after
 //! its prepass and before its main pass into `image`, a "render:NAME:WxH:depth" (raea-runtime-plugins' fields), which a
 //! Material samples as a texture_depth_2d. The copy is the image's size from the depth buffer's corner; a depth buffer

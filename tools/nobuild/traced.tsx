@@ -6,7 +6,7 @@ import { Cuboid, Mesh3d } from "raea/mesh";
 import { FogVolume, StandardMaterial } from "raea/pbr";
 import { Transform } from "raea/transform";
 
-// docs/nobuild.feature NB1a: <Pathtracer samples media> against RAEA_LIGHT_SPP and RAEA_PT_MEDIA (tools/nobuild.sh
+// <Pathtracer samples media> against RAEA_LIGHT_SPP and RAEA_PT_MEDIA (tools/nobuild.sh
 // props). A floor, a glowing panel, a volume of air, and a slab over the floor that is there on the first frame only.
 const TRACED: Record<string, { pt?: PathtracerProps }> = {
   trace: { pt: {} },

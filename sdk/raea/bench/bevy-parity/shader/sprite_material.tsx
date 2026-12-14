@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/shader/sprite_material.rs in raea's TSX (docs/control.feature FC0a, FC2a): Bevy's bird
+// Bevy v0.20.0 examples/shader/sprite_material.rs in raea's TSX (docs/bevy-parity.md): Bevy's bird
 // (branding/bevy_bird_dark.png) as a Sprite in the middle with the example's SpriteMaterial<DissolveMaterial>, its
 // assets/shaders/sprite_material.wesl as written (simplex noise against `amount`, a burn edge 0.05 wide in
 // LinearRgba(1, 0.66, 0)), and "Space to dissolve" in Bevy's default font at the top left. Space (the input script,

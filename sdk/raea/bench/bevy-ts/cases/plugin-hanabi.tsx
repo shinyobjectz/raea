@@ -1,5 +1,5 @@
 // gap: PL8
-// bevy_hanabi through raea/plugins/hanabi (docs/plugins.feature PL8): one fountain of opaque orange GPU particles
+// bevy_hanabi through raea/plugins/hanabi: one fountain of opaque orange GPU particles
 // rising from a pedestal against a black frame. By frame 20 the particles fill a column above it through the frame's
 // lower middle (orange: red high, blue low) while the frame's top corners stay black.
 // build: plugins

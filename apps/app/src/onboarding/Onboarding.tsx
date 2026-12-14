@@ -25,7 +25,7 @@ import { useSettings } from "@/settings/store"
 /** raea.io's account pages, where onboarding happens (raea.io/account, apps/site src/account) */
 const WEB_ACCOUNT = "https://raea.io/account/"
 
-// A new person's first run (raea docs/onboarding.feature OB0): before the app, once. The host (or raea-api on the web)
+// A new person's first run: before the app, once. The host (or raea-api on the web)
 // says whether this is a first run; an account that has finished, or worked before onboarding shipped, goes straight
 // to the app. Every step after the way in can be skipped, and the step is saved as it's reached, so quitting resumes
 // there on any device. The steps after About you arrive with OB-4 (Your AI), OB-5 (Your project) and OB-7 (Connect,

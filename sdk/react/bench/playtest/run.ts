@@ -1,4 +1,4 @@
-// A tier (i) playtest (sdk/react/docs/playtest.md): random, novelty and beam bots on a game's `playtest` export, then a
+// A tier (i) playtest: random, novelty and beam bots on a game's `playtest` export, then a
 // ceiling and softlock analysis. Writes, under OUT:
 //   report.json     finished or not, frames to finish, progress ceiling, deaths and stuck spots, softlocks, bot costs
 //   run.input.json  the winning run (or the furthest one) as the input timeline `raea render --input` takes
@@ -6,7 +6,7 @@
 //   moments.json    the run's events and the search's death and stuck spots, by frame (views are timed from these)
 //   transitions.jsonl  with state machines (Playtest.machines): every transition of the run as a row (frame, entity,
 //                   machine, step, from, to, edge, kind, decider); report.json's `machines` has their coverage,
-//                   softlocks, loops and static analysis over all the bots' play (sdk/react/docs/state-machines.md)
+//                   softlocks, loops and static analysis over all the bots' play
 //   bun sdk/react/bench/playtest/run.ts EDIT.tsx OUT [--seed N] [--quick] [--fps N]
 import fs from "node:fs";
 import path from "node:path";

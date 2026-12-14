@@ -1,4 +1,4 @@
-// Range and Selection as the DOM spec keeps them (docs/ts-native.feature P14a): boundary points in tree order, the
+// Range and Selection as the DOM spec keeps them: boundary points in tree order, the
 // selection's range live (moved by the tree's mutations as Chrome moves it), selectionchange queued as a task, and
 // the selection mirrored to the host so it paints (with a caret in a focused editable).
 import * as wire from "../wire";

@@ -380,11 +380,12 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
       Given brief.ts's default export with `goal`
       Then `goal({ kind, ..., rules, packs, checks })` is the one construct; `cut()`, `rules()`, `scene()`, `kit()` and
         `shot()` return it with their kind's default packs, and any of them carries `rules` (MK46)
-      And `packs` switches raea's packs by name (`{ surprise: true, place: false }`); a cut of footage has words,
-        sound, frames, place, floor, stills, seen, naming, sizes, count, quotes, open, say, never, cta and shape on,
-        surprise off; a rules goal has deliverables and stills on, and run and says wherever a goal has rules of
-        those; a scene, kit or shot has deliverables, record, notes and stills on; a project with no `goal` is
-        held to the floor: frames, floor, seen and stills
+      And `packs` switches raea's packs by name (`{ voice: true, place: false }`; raea/brief's PACKS names them and
+        DEFAULTS says which each kind has on); a cut of footage has words, sound, hook, airgaps, frames, place,
+        captions, floor, render, say, never, cta, shape, naming, sizes, count, open and rebuilt on; a rules goal, a
+        scene, a kit or a shot has deliverables and render on, a playable those and playable, and any goal whose
+        rules run a command has run; a project with no `goal` is held to the floor: frames, place, captions, floor
+        and render
       And the presets are raea/brief's (sdk/raea/src/brief.ts), so a brief imports one module; their old import
         name is an alias of raea/brief for one release (B116), and `raea doctor --fix` rewrites a brief that still imports it
       And `checks` adds the project's own: `checks: [clearOfButtons]`, each a `check()` imported into brief.ts
@@ -404,7 +405,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
         publish and done, every deliverable and every video or still made under out/), and prints each finding with
         its fix
       And engine/core/facts/src/brief's doctor speaks first: Rust reads brief.ts's data as before and hands its lines to the runner
-      And without brief.ts the contract is the floor (frames, floor, seen, stills)
+      And without brief.ts the contract is the floor (frames, place, captions, floor, render)
       And what it found is kept beside each file (FILE.check.json: the moment, the rules run, the findings, when),
         and the whole run in review/goal.json, which raea cloud and the raea app read
       And it exits 1 on an error and 2 when it couldn't run (no engine, a brief that doesn't load)
@@ -477,7 +478,8 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
     Scenario: MK39. raea cloud's gates are packs: naming, sizes, seen, surprise
       Given raea cloud's naming check (client_concept_variant_v#_size), its one-size-first rule, the publish gate's look
         and the surprise asked for after client D
-      Then each is a pack: naming and sizes on for a cut, seen on for a cut, surprise off unless the brief turns it on
+      Then naming and sizes are packs, on for a cut; seen and surprise were packs too until 12-05, when raea check
+        became the one check (an agent saying it looked, and the surprise it named, check nothing: docs/check.feature)
       And raea cloud's own copies of them are gone
 
     @needs:MK31 @history
@@ -518,7 +520,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
 
     @needs:MK41
     Scenario: MK42. Released, then client D re-cut on it
-      Given the release that carries MK30-MK41 (published when Shane says "publish", docs/release.feature RL5) on the
+      Given the release that carries MK30-MK41 (published when Shane says "publish") on the
         boxes and the farm
       When client D (the agency, project t-ev5errj2) is reopened with a note
       Then its agent re-cuts all 7, and each passes `raea check --at publish` before it reaches the review

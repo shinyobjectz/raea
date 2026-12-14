@@ -1,4 +1,4 @@
-// <PhaseItem>: your own draw in the camera's opaque phase (docs/control.feature FC2d), as Bevy's
+// <PhaseItem>: your own draw in the camera's opaque phase, as Bevy's
 // shader_advanced/custom_phase_item queues one: raea_sys_shader::phase's PhaseItem on an <Entity>, with its Aabb.
 import { BevyComponent, Entity } from "./all";
 import { assetPath } from "./materials";

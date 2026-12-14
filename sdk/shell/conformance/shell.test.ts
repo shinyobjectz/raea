@@ -155,7 +155,7 @@ describe.skipIf(!engine)("raea's commands", () => {
     expect((await sh.exec("rdb")).exitCode).not.toBe(0);
   });
 
-  // one `raea` (docs/sdk.feature S1e): the project's verbs here, the engine's command line for the rest, and no second
+  // one `raea`: the project's verbs here, the engine's command line for the rest, and no second
   // command under raea's first name
   test("raea is one command: parts, the engine's verbs, no raea-motion", async () => {
     const sh = fresh();

@@ -1,5 +1,5 @@
-//! raea_page::edit: text geometry and the selection's paint for sdk/ui's Range, Selection and contenteditable (docs/ts-native.feature
-//! P14e), as synchronous host calls answered from Blitz's inline layout as the JS wrote it:
+//! raea_page::edit: text geometry and the selection's paint for sdk/ui's Range, Selection and contenteditable, as synchronous host
+//! calls answered from Blitz's inline layout as the JS wrote it:
 //! - `text.rects {spans: [[id, from, to], ...]}`: each text's client rects for its UTF-16 range [from, to) (a
 //!   collapsed one: the caret's zero-width rect), as Range.getClientRects;
 //! - `caret.at {x, y}`: the text position at a point, `{id, offset}` (a text's wire id and UTF-16 offset, or an

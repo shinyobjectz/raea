@@ -52,7 +52,7 @@
 # package.json whose "name" is @raea/audio declares it; its handle is that package's).
 # "raea": { "generated": "../../../plugins/src" } beside "plugins" puts the generated modules in that folder instead of
 # DIR/bevy, with an index.ts exporting each plugin's handle: the catalog bench's go to the SDK's @raea/plugins, which
-# authors import as raea/plugins/<name> (docs/plugins.feature PL1).
+# authors import as raea/plugins/<name>.
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 CRATE=$ROOT/engine/runtime/bevy-plugins
@@ -73,7 +73,7 @@ bevy_minor() {
   sed -n 's/^bevy = { version = "=\([0-9]*\.[0-9]*\)\.[0-9]*".*/\1/p' "$TOML" | head -1
 }
 
-# a package.json's plugin declarations: raea.plugins (docs/sdk.feature S6b), over raea.bevy.plugins, its first name
+# a package.json's plugin declarations: raea.plugins, over raea.bevy.plugins, its first name
 PLUGINS='((.raea.bevy.plugins // {}) + (.raea.plugins // {}))'
 
 # every package.json in the repo that declares plugins (tracked or new, not ignored)
@@ -253,7 +253,7 @@ cmd_sync() {
     local lcfg="$cfg"
     [ "$builtin" = true ] && lcfg=""
     echo "    $lcfg v.push(Declared { name: \"$name\", krate: \"$crate\", source: $(jq -Rn --arg s "$src" '$s'), prefixes: &[$prefixes], needs: &[$(needs_of "$spec" | sed 's/^, //')], headless: &[$headless], on_demand: $ondemand });" >> "$list"
-    # Blitz widgets (docs/sdk.feature S8b): each tag backed in every page App by the widget its expression makes
+    # Blitz widgets: each tag backed in every page App by the widget its expression makes
     local widgets; widgets=$(jq -r '.widgets // {} | to_entries[] | " raea_sys_page::widgets::AppPageWidgets::page_widget(app, \"\(.key)\", || Box::new(\(.value)));"' <<<"$spec" | tr -d '\n')
     [ -z "$widgets" ] || printf '    %s\n    raea_sys_page::widgets::register_page_plugin(|app| {%s });\n' "$cfg" "$widgets" >> "$reg"
     if [ "$builtin" = true ] && [ -z "$adapter" ]; then
@@ -299,7 +299,7 @@ cmd_sync() {
       fi
     done
   done
-  # the catalog the release builds in (docs/nobuild.feature NB4a): every plugin but those declared "catalog": false
+  # the catalog the release builds in: every plugin but those declared "catalog": false
   echo "catalog = [$(jq -r 'to_entries[] | select(.value.catalog != false) | .key' <<<"$all" | grep -Fxf <(cut -d' ' -f1 "$feats") | sed 's/.*/"&"/' | paste -sd, - | sed 's/,/, /g')]" >> "$feats"
   splice "$TOML" "declared dependencies" "$deps"
   splice "$TOML" "declared features" "$feats"

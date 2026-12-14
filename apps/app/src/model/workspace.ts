@@ -1,4 +1,4 @@
-// Workspaces and their channels (docs/organize.md). A workspace is the wall: members, agents, libraries and channels
+// Workspaces and their channels. A workspace is the wall: members, agents, libraries and channels
 // stay inside it. Channels are projects; one with no workspace is the default workspace's.
 import demo from "virtual:raea-demo"
 import { FIXTURES, world } from "./data"
@@ -37,7 +37,7 @@ export function knownProject(id: string): Project | undefined {
 }
 
 /** The name of the workspace a channel (or Chat's session, ws-<id>) is in: the host finds its folder by it, a workspace
- * repo under raea.root named after the workspace (host/projects.ts, raea docs/projects.feature PJ3). */
+ * repo under raea.root named after the workspace (host/projects.ts). */
 export function workspaceNameOf(project: string): string {
   const id = project.startsWith("ws-") ? project.slice(3) : (world.projects.find((p) => p.id === project)?.workspace ?? seen.get(project))
   return workspacesOf(made).find((w) => w.id === (id ?? DEFAULT_WORKSPACE.id))?.name ?? DEFAULT_WORKSPACE.name

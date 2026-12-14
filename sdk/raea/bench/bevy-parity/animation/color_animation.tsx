@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/animation/color_animation.rs in raea's TSX (docs/control.feature FC0a): six 75 px sprites at
+// Bevy v0.20.0 examples/animation/color_animation.rs in raea's TSX (docs/bevy-parity.md): six 75 px sprites at
 // y 275 to -275, sliding across 600 px on t = (sin(elapsed) + 1) / 2 and coloured through white, yellow, red and black:
 // the top three by a cubic Bezier of the four in LinearRgba, Xyza and Oklaba, the bottom three by mixing the two
 // neighbours in Hsla, Srgba and Oklcha, on Bevy's default clear colour, in Bevy's default 1280 x 720 window.

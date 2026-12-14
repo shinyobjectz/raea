@@ -1,5 +1,5 @@
 #!/bin/bash
-# One version of each crate the page and Bevy share (docs/blitz-bevy.feature B0b): exits 1 when a tracked Cargo.lock
+# One version of each crate the page and Bevy share: exits 1 when a tracked Cargo.lock
 # resolves two versions of stylo, taffy, parley, fontique, wgpu, vello or anyrender, naming each and its versions.
 # Two would mean two text engines, two layout engines or two GPU APIs in one process, and a page Bevy can't draw on
 # its own device. A lock that doesn't resolve as locked (its workspace broken, or the lock out of date) fails too,

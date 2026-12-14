@@ -1,4 +1,4 @@
-# A video's runs kept by what their frames draw (docs/cloud-render.feature CR30): `raea render --keys` says each frame's
+# A video's runs kept by what their frames draw: `raea render --keys` says each frame's
 # key with nothing drawn, and a run a job drew is kept on the farm's volume under its frames' keys. The next job of the
 # piece draws only the frames no kept run holds: a caption edited in one shot draws that shot's runs again, a change
 # to the sound alone draws none (the sound is made again and joined to the kept pictures).

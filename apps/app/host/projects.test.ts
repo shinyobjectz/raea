@@ -1,4 +1,4 @@
-// Channels as projects in a workspace repo (raea docs/projects.feature PJ3): the folder raea makes for each, Chat's at
+// Channels as projects in a workspace repo: the folder raea makes for each, Chat's at
 // the workspace root, and a save that commits one project's folder only. The real raea CLI, signed out (no GitHub, so
 // nothing is pushed). Skipped when no raea is built (RAEA_BIN, else ../../target/debug/raea).
 import { execFileSync } from "node:child_process"

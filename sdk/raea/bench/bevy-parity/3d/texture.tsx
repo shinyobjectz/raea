@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/3d/texture.rs in raea's TSX (docs/control.feature FC0a): three 8 x 2 m quads of Bevy's logo
+// Bevy v0.20.0 examples/3d/texture.rs in raea's TSX (docs/bevy-parity.md): three 8 x 2 m quads of Bevy's logo
 // (branding/bevy_logo_dark_big.png), unlit and blended, tilted -PI/5 about X at z 1.5, 0 and -1.5, the middle one
 // tinted red and the back one blue at 0.5 alpha, the camera at (3, 5, 8) looking at the origin, in Bevy's default
 // 1280 x 720 window.

@@ -39,7 +39,7 @@ impl Times {
 
 impl Gpu {
     /// Whether this machine has a hardware GPU adapter (a software one, such as lavapipe, doesn't count: the CPU render
-    /// is the CPU route; docs/cpu.feature C1/C3). Asked once per process.
+    /// is the CPU route). Asked once per process.
     pub fn available() -> bool {
         static A: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
         *A.get_or_init(|| {

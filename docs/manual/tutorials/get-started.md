@@ -2,7 +2,7 @@
 title: "Get started with raea"
 summary: "Download the raea app, sign in on raea.io, link your Mac, and land in your first project with your agent already at work."
 order: 1
-sources: ["apps/site/src/account/onboarding.tsx", "apps/app/src/onboarding", "docs/onboarding.feature"]
+sources: ["apps/site/src/account/onboarding.tsx", "apps/app/src/onboarding"]
 tutorial: "get-started"
 ---
 

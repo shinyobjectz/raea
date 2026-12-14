@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# RR0 (docs/rerender.feature): the re-render baseline. Renders tools/bench/rerender/film.tsx (six 5 s shots, 900 frames at
+# RR0: the re-render baseline. Renders tools/bench/rerender/film.tsx (six 5 s shots, 900 frames at
 # 1920x1080) the ways the overhaul is measured against, and writes OUT/run.json:
 #   chunked  the six shot compositions as six renders, P at a time (as agents run them: xargs -P), joined with ffmpeg's
 #            concat demuxer and -c copy (raea media concat where there's no ffmpeg, which re-encodes; run.json says

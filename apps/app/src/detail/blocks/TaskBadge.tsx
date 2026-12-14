@@ -10,7 +10,7 @@ import { useNav } from "@/nav"
 import type { Agent, AskClip, Comment, Item, NoteStatus } from "@/model/types"
 import { useStore } from "@/store"
 
-/** A note's state and each ask's (docs/direction.feature DR6), as the badge says it: whose move it is. "to sign" is the
+/** A note's state and each ask's, as the badge says it: whose move it is. "to sign" is the
  *  person's, the rest the agent's; a note is never "done" by its agent (the person retires it). */
 const STATUS: Record<NoteStatus, { label: string; tone: string }> = {
   "to restate": { label: "to restate", tone: "text-ink-3" },
@@ -90,7 +90,7 @@ export function TaskBadge({ c, agent, answer, conn }: { c: Comment; agent: Agent
   )
 }
 
-/** What the agent read a sent edit as, while it works on it (docs/direction.feature DR5): its asks numbered under the
+/** What the agent read a sent edit as, while it works on it: its asks numbered under the
  *  comment's words, each correctable in a word, and the note as a whole. A correction is one line to the poster's
  *  inbox, shown under what it corrects until the agent restates it. `edit` off: read only (a pin's hover). */
 export function ReadAs({ item, c, edit = true }: { item: Item; c: Comment; edit?: boolean }) {

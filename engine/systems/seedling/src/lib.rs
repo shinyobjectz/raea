@@ -1,4 +1,4 @@
-//! bevy_seedling on raea's one mixer core (sdk/react/docs/audio-stack.md).
+//! bevy_seedling on raea's one mixer core.
 //!
 //! Seedling's audio graph (its sample players, pools, buses and effects, with raea's Tone effects and the core's limiter
 //! registered as seedling nodes) runs in a Bevy App beside the game, with no device of its own: `CorePlatform` activates

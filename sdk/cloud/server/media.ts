@@ -1,4 +1,4 @@
-// A GPU job's media by hash (docs/cloud-render.feature CR23), on the box's side. When the project is a raea repo (its
+// A GPU job's media by hash, on the box's side. When the project is a raea repo (its
 // .lfsconfig points at raea's LFS) and this box is signed in (RAEA_AGENT_KEY, an agent key with the repos scope, or
 // RAEA_TOKEN), its media doesn't go to the farm in the tar:
 //   inputs   each LFS file whose copy here is its committed one (or still a pointer) goes by its object id, with a

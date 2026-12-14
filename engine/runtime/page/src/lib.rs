@@ -1,4 +1,4 @@
-//! raea's 2D page in Bevy (docs/ts-native.feature P26): the composition's HTML layer (its divs, text, Tailwind classes
+//! raea's 2D page in Bevy: the composition's HTML layer (its divs, text, Tailwind classes
 //! and styles, images and videos) becomes raea_page::js elements in a Blitz document (raea_sys_page) in a Bevy App of its
 //! own, styled by stylo, laid out by Blitz, painted by Vello into an image a frame at a time and read back.
 //!
@@ -63,7 +63,7 @@ const REACT_IDS: u64 = 16;
 /// `@layer base` in a real cascade (stylo's, on the Blitz page), whatever the order; raea_page::js reads layers in order.
 const BASE_CSS: &str = "@layer raea-ua { html { line-height: normal } *, ::before, ::after { box-sizing: content-box } }";
 
-/// raea in any Bevy App with one add_plugins (docs/sdk.feature S8b): raea's Engine plugins (RaeaPlugins, Scene3dPlugin),
+/// raea in any Bevy App with one add_plugins: raea's Engine plugins (RaeaPlugins, Scene3dPlugin),
 /// React running the composition bundle in this App's World (ReactPlugin), its <Canvas3D> tree made into the scene
 /// (ScenePlugin) drawn to `target`, and its page drawn on Blitz over it (raea-page's PagePlugin, WorldPagePlugin) unless
 /// `scene_only`. The rest of its fields are set as Bevy's plugins' are, by struct update:

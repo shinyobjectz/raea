@@ -1,4 +1,4 @@
-// An HTML parser for compositions (docs/ts-native.feature P27): a page's markup as a plain tree, which html.ts builds
+// An HTML parser for compositions: a page's markup as a plain tree, which html.ts builds
 // into dom.ts elements. Not the HTML5 tree builder: tags, attributes (quoted, unquoted, bare), comments, doctype,
 // character references, void elements, raw text (script, style, textarea, title), <template> content kept apart, and
 // the implied end tags a hand-written page leans on (a <p> or <li> closed by the next one, a block closing an open

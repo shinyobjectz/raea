@@ -1,4 +1,4 @@
-// An app's window (docs/targets.feature T0a). An app file may export one, as a literal:
+// An app's window. An app file may export one, as a literal:
 //
 //   import type { AppConfig } from "@raea/ui/app";
 //   export const app: AppConfig = { title: "Tally", size: [1080, 1920] };

@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/3d/3d_shapes.rs in raea's TSX (docs/control.feature FC0a): Bevy's 3D primitives (front row),
+// Bevy v0.20.0 examples/3d/3d_shapes.rs in raea's TSX (docs/bevy-parity.md): Bevy's 3D primitives (front row),
 // extrusions of its 2D ones (middle) and extruded rings (rear), each meshed by Bevy's own mesher (a reflected Mesh3d
 // handle: { primitive, ...its fields }), all in the uv_debug_texture StandardMaterial (an 8 x 8 palette shifted a texel
 // each row, sampled nearest: ImagePlugin::default_nearest), turned -PI/4 about X and then about Y by half Bevy's

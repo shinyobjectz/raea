@@ -1,5 +1,5 @@
 // gap: G16
-// TypeScript systems in Bevy's frame (BevyApp.system, docs/bevy-ts.feature G16): a headless App with a Transform; an
+// TypeScript systems in Bevy's frame (BevyApp.system): a headless App with a Transform; an
 // Update system written in TypeScript moves every Transform 1 along x (a query, then a reflect-path mutate), and a Last
 // system reads the GlobalTransform Bevy's own PostUpdate propagated from it in the same frame, so the TS change is in
 // the World before the next schedule runs. After 5 frames x is 5 in both; removed, the system stops moving it.

@@ -4,7 +4,7 @@ version.workspace = true
 edition = "2024"
 license = "FSL-1.1-ALv2"
 publish = false
-description = "How raea takes direction (docs/direction.feature): a person's notes (`raea notes`), raea check's world and notes sources, a composition's frames as worlds of facts its checks run over (`raea check EDIT.tsx --world` prints them)"
+description = "How raea takes direction: a person's notes (`raea notes`), raea check's world and notes sources, a composition's frames as worlds of facts its checks run over (`raea check EDIT.tsx --world` prints them)"
 
 [dependencies]
 # the command line's flags

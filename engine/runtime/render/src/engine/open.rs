@@ -119,8 +119,7 @@ impl Engine {
         }
         // each render pass's time (CPU side on Metal, where wgpu has no timestamps inside passes), into the run's trace
         // once a second as `bevy_passes`: a slow frame shows which of Bevy's passes it was. The stat channel bevy_passes only: its
-        // statistics buffer is read back every frame, and play and a render's page path read nothing back (docs/blitz-
-        // bevy.feature B1d)
+        // statistics buffer is read back every frame, and play and a render's page path read nothing back
         #[cfg(feature = "native")]
         if raea_io_trace::stat("RAEA_BEVY_PASSES") {
             app.add_plugins(bevy::render::diagnostic::RenderDiagnosticsPlugin).add_systems(Last, forward_render_diagnostics);

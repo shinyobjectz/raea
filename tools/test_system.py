@@ -111,7 +111,8 @@ code, out = check(d, W)
 case("what isn't committed yet is counted", code == 1 and "env-read rose by 1" in out, out)
 
 rows = {"docs/system/retired.tsv": "gone-b\tsay b\ngone-a\tsay a\n",
-        "docs/system/retired.skip.tsv": "docs/system/retired.skip.tsv\tits lists\ndocs/system/retired.tsv\tits lists\nx.md\twhy\n",
+        "docs/system/retired.skip.tsv": "docs/system/retired.skip.tsv\tits lists\ndocs/system/retired.tsv\tits lists\n"
+                                        "tools/**\tthe gates, which cite the real repo's\nx.md\twhy\n",
         "x.md": "gone-a\n", "y.md": "fine\n"}
 d = repo(rows)
 r = sh(d, "bash", "tools/retired.sh")
@@ -137,6 +138,17 @@ case("retired: a spec's @history scenario isn't held, and the scenario after it 
 write(d, {"docs/system/retired.tsv": "gone-a\tsay a\ngone-a\tsay a\n"})
 r = sh(d, "bash", "tools/retired.sh")
 case("retired: a doubled row fails", r.returncode == 1, r.stdout + r.stderr)
+d = repo({"docs/system/retired.tsv": "gone-a\tsay a\n", "docs/a.feature": "", "pkg/spec/p.feature": "",
+          "docs/system/retired.skip.tsv": "docs/system/retired.skip.tsv\tits lists\ndocs/system/retired.tsv\tits lists\ntools/**\tits\n",
+          "x.md": "As docs/a.feature A1 and a.feature say; raea-platform docs/home.feature HM5 is that repo's\n",
+          "pkg/src/f.ts": "// spec/p.feature P1\n", "b.feature": "Feature: b\n  @history\n  Scenario: B1\n    Then docs/o.feature\n"})
+r = sh(d, "bash", "tools/retired.sh")
+case("retired: a spec cited from the root, a folder above or by name passes, as do raea-platform's and @history's",
+     r.returncode == 0, r.stdout + r.stderr)
+write(d, {"pkg/src/g.ts": "// docs/gone.feature G1, ../spec/p.feature P2 and gone.feature\n"})
+r = sh(d, "bash", "tools/retired.sh")
+case("retired: a spec or doc cited that is nowhere fails", r.returncode == 1 and 'g.ts:1: "docs/gone.feature" is cited'
+     in r.stdout and '"gone.feature"' in r.stdout and "p.feature" not in r.stdout, r.stdout + r.stderr)
 for d in made:
     shutil.rmtree(d)
 sys.exit(failed)

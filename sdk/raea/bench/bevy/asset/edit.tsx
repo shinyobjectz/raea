@@ -1,4 +1,4 @@
-// An asset loaded before the frame that uses it (docs/sdk.feature S2b useAsset): dot.png's size (64 x 32) read with
+// An asset loaded before the frame that uses it (useAsset): dot.png's size (64 x 32) read with
 // useAsset sizes the bar (four px a px of it: 256 x 128), beside a cube. check.sh renders it and plays it baked:
 // render = play; the bar's edge at x 40 + 256 says the size was there on the first frame.
 import { AbsoluteFill, Composition, registerRoot } from "raea";

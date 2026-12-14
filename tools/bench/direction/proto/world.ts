@@ -1,4 +1,4 @@
-// Prototype for docs/direction.feature DR1-DR9: one world in raea/ecs's form (plain bun, no engine), holding a 2D
+// Prototype: one world in raea/ecs's form (plain bun, no engine), holding a 2D
 // lyric layer, a 3D rider and seat, a footage cut and a sound cue; checks as systems; findings and a note as entities;
 // cheats that must fail. Nothing here imports Bevy.
 import { createWorld, type World } from "../../../../sdk/app/src/ecs.ts";

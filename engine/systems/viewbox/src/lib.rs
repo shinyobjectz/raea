@@ -26,7 +26,7 @@ pub fn widened(v: bevy::camera::SubCameraView, k: f32) -> bevy::camera::SubCamer
 
 /// A camera drawing to the Engine's target draws a w x h Viewport of it, the frame's own, above the tag row: a view of
 /// w x (h + 1) drew the 3D 0.14% larger and half a pixel low against a camera on a w x h target, a plain App's
-/// (docs/blitz-bevy.feature B3 H10), and against the looks' cells. With a view box, its own view is the box's (the
+///, and against the looks' cells. With a view box, its own view is the box's (the
 /// target a sub view of it, offset by the box's place). The Viewport this gave a camera (`ours`) is taken off when a
 /// box comes: a camera given it on the frames before the page had laid the box out (a render's first draws) kept it,
 /// and drew the whole page's view, cropped to the box (#130).

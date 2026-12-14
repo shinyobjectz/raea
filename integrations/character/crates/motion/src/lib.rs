@@ -1,7 +1,7 @@
 //! `raea make motion "LINE" [--keys KEYS.json] ...`: body motion made on this machine by Kimodo (kimodo/): a SOMA clip
 //! from a line of words and, with --keys, Kimodo constraints (full-body keyframes, hand or foot targets, a root path,
 //! in Kimodo's own constraints format). The clip is the file sdk/raea/tools/library.ts kimodo reads, the same one the
-//! cloud runner wrote (integrations/character/specs/character.feature CH15b, CH15c).
+//! cloud runner wrote.
 //!
 //! Which backend makes it is the machine's: MLX on a Mac (Apple silicon), PyTorch elsewhere (Linux, Windows), in the
 //! environment `raea setup motion` makes (kimodo/torch.rs). Both hand decode.rs the sampler's features, so

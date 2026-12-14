@@ -156,7 +156,7 @@ pub fn spawn_sprite(world: &mut World, e: Entity, t: &Tup, image: Handle<Image>,
     }
 }
 
-/// The row's `shader` (a <Material>, docs/control.feature FC2a) as its own 2D Material (raea-sys-shader's
+/// The row's `shader` (a <Material>) as its own 2D Material (raea-sys-shader's
 /// OwnMaterial), its textures decoded now, as the part's own picture is.
 fn own_material(world: &mut World, t: &Tup, what: &str) -> Result<Option<Handle<raea_sys_shader::own::OwnMaterial>>, String> {
     let Some(V::S(s)) = t.vals.get("shader") else { return Ok(None) };
@@ -176,7 +176,7 @@ fn uv_of(v: &BTreeMap<String, V>) -> bevy::math::Affine2 {
 
 /// A flat shape's entity from its row: its ColorMaterial the row's colour, its texture (decoded by the caller) and
 /// AlphaMode2d (`alpha`: "opaque", "mask" at `alpha_cutoff`, otherwise Bevy's default "blend"); or, when the row has a
-/// `shader` (a <Material> in a Mesh2d, docs/control.feature FC2a), its own Material2d (raea-sys-shader's OwnMaterial).
+/// `shader` (a <Material> in a Mesh2d), its own Material2d (raea-sys-shader's OwnMaterial).
 pub fn spawn_shape(world: &mut World, e: Entity, t: &Tup, texture: Option<Handle<Image>>) -> Result<(), String> {
     let v = &t.vals;
     // a Text2d (its `text` spec): Bevy's own, placed as any 2D part

@@ -1,4 +1,4 @@
-//! A person's note, and the asks it holds once restated (docs/direction.feature DR5). A note is a file in the project,
+//! A person's note, and the asks it holds once restated. A note is a file in the project,
 //! notes/<round>/<id>.ts, whose default export is `note({...})` (raea/note): the person's words verbatim, where they
 //! came from, where on the work they were left, and the asks the agent restates them as, one for each thing they ask
 //! for. Nothing in the work changes before a note's asks are written. In a world, a note is an entity with a Note.

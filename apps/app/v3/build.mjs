@@ -1,4 +1,4 @@
-// Builds raea.app v3's page for the Tauri app's webview (docs/app-v3.md, docs/app-tauri.md): raea cloud's dashboard
+// Builds raea.app v3's page for the Tauri app's webview (docs/app-tauri.md): raea cloud's dashboard
 // (apps/dashboard) with raea.app's own pages, on React DOM, and the shell's calls in place of raea's window's.
 // `node v3/build.mjs` writes v3/out/app.js, app.css and the index.html the host serves.
 //   The dashboard's index.html gives the page's markup (its body, before the module scripts) and its own <style>;

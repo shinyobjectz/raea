@@ -1,5 +1,4 @@
-// docs/sdk.feature S1b (M1): a Bevy-named entry point, re-exporting what today lives in the files named. Sources move
-// into it at M5; until then the old subpaths and this one export the same values.
+// A Bevy-named entry point re-exporting the files named; the old subpaths and this one export the same values.
 // raea/math (bevy_math, bevy_curve): numbers through time: easing, interpolation, springs, curves.
 export * from "@raea/math/easing";
 export * from "@raea/math/interpolate";

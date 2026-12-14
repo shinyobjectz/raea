@@ -1,5 +1,5 @@
 # A Linux raea built on Modal from a source folder, into the farm's volume (/farm/builds/NAME): how an engine change is
-# measured on a test farm before a release carries it (docs/cloud-render.feature CR28). The farm's image installs the
+# measured on a test farm before a release carries it. The farm's image installs the
 # released raea, so without this an engine change couldn't be timed there at all. A test farm deployed with
 # RAEA_FARM_BUILD=NAME runs this build's raea, with the released one's own files (share/raea) as its home:
 #

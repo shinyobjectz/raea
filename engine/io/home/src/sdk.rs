@@ -1,5 +1,5 @@
-//! What the SDK's import names mean: sdk/tsconfig.base.json's `paths`, the one list tsc, bun and both bundlers read
-//! (docs/sdk.feature S1d). `raea` is the umbrella's prelude, `raea/<module>` a module, `@raea/<package>` a package.
+//! What the SDK's import names mean: sdk/tsconfig.base.json's `paths`, the one list tsc, bun and both bundlers read.
+//! `raea` is the umbrella's prelude, `raea/<module>` a module, `@raea/<package>` a package.
 
 use std::path::{Path, PathBuf};
 

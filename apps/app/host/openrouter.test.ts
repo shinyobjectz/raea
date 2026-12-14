@@ -3,7 +3,7 @@ import { keys } from "./keys.ts"
 import { yourAI } from "./onboard-ai.ts"
 import { openRouterSignIn } from "./openrouter.ts"
 
-// OpenRouter in Your AI (raea docs/onboarding.feature OB2): its PKCE sign-in in the browser ends at this device's
+// OpenRouter in Your AI: its PKCE sign-in in the browser ends at this device's
 // localhost listener, the code is swapped with the verifier for a key, and the key is kept before OpenCode starts.
 
 const exchange = (seen: Record<string, unknown>[]) =>

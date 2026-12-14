@@ -1,4 +1,4 @@
-// <Screen app> (docs/blitz-bevy.feature H12): an app screen, kit.tsx's component on @raea/ui's react-dom in a Blitz
+// <Screen app>: an app screen, kit.tsx's component on @raea/ui's react-dom in a Blitz
 // document of its own, on a flat screen in 3D (320 x 200, 2 units wide, filling x 295-665 and y 154-386 of the frame).
 // Its button counts presses (blue "Press", then green "Pressed 1") and rings yellow while the pointer is over it; a pink
 // bar along its foot grows on the app's own timer, so the app runs on the frame's clock. check.sh plays it with

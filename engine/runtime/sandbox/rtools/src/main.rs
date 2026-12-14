@@ -1,4 +1,4 @@
-//! rtools: the agent's everyday file and text commands in one small WASI module (docs/media.feature M5's lean set),
+//! rtools: the agent's everyday file and text commands in one small WASI module,
 //! `rtools UTIL ARGS...`: ls cat head tail wc sort uniq cut tr cp mv mkdir rm touch echo grep find sed basename
 //! dirname. Written for the sandbox's size budget: std and regex-lite only, no locale tables.
 

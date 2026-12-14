@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/shader/array_texture.rs in raea's TSX (docs/control.feature FC0a, FC2a): eleven 1 m cubes at
+// Bevy v0.20.0 examples/shader/array_texture.rs in raea's TSX (docs/bevy-parity.md): eleven 1 m cubes at
 // (x + 0.5, 0, 0) for x in -5..=5 with the example's own Material, assets/shaders/array_texture.wesl as written: it
 // lights a StandardMaterial-like surface whose base colour is a layer of a texture_2d_array (textures/array_texture.png,
 // four rows stacked, ImageArrayLayout::RowCount) picked by the cube's MeshTag, x as u32 % 4. The example's

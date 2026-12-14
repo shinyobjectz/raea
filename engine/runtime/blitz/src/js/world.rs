@@ -1,4 +1,4 @@
-//! The world API (docs/ts-native.feature P22, docs/bevy-ts.feature): a root reaches the whole Bevy world through the
+//! The world API: a root reaches the whole Bevy world through the
 //! Bevy Remote Protocol's own methods, run in-process by engine/runtime/plugins/src/bevy_world (the layer every raea runtime shares), so TS
 //! can do whatever BRP can on anything Reflect and registered, with no binding of ours:
 //!

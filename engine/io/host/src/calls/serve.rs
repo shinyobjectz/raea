@@ -1,4 +1,4 @@
-//! T2b's recorded set of calls (docs/targets.feature), for each target's test: a local HTTP server and WebSocket echo,
+//! T2b's recorded set of calls, for each target's test: a local HTTP server and WebSocket echo,
 //! the script that makes the calls (recorded/net.js: a fetch, storage set and get, a socket's open, send and close)
 //! and the answers both targets must give (recorded/net.json). A test runs `script` in its host, reads what it
 //! recorded (logged as `recorded JSON` and emitted as `recorded`) and checks it with `check`.

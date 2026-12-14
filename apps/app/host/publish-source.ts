@@ -9,7 +9,7 @@ import { createWriteStream } from "node:fs"
 import { API } from "./auth.ts"
 import { MEDIA } from "./paths.ts"
 
-// Where a post's video can come from (raea docs/publish.md, the calendar): a feed render (a media path), a file in one
+// Where a post's video can come from (the calendar): a feed render (a media path), a file in one
 // of this machine's libraries (its absolute path), or a file picked from Google Drive (a Drive connection and the
 // file's id, read through raea-api). A source is turned into a local file before it's kept in storage, and the page
 // previews any of them through GET /host/publish/media. Drive picks are remembered on this machine, so they wait in

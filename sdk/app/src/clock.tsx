@@ -96,7 +96,7 @@ export const ClockContext = createContext<ClockState | null>(null);
 
 // A Clock's state is one object while its settings, words, perception and input hold, its frame moved on in place: a
 // new object each frame changed the context, and React looked through every part under it for a reader (10 000 cubes
-// beside one turning camera, 1.5 ms a frame; docs/control.feature FC1b). What reads the frame subscribes instead.
+// beside one turning camera, 1.5 ms a frame). What reads the frame subscribes instead.
 interface Ticker {
   v: number;
   /** told by tickClocks ahead of this frame's render, so the Clock's commit doesn't tell them again */

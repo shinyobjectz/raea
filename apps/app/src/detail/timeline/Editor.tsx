@@ -16,7 +16,7 @@ import { splitKey, type RenderData } from "./useRender"
 import { setEditorApply, setEditorClips, type EditorEdit } from "@/compositions/selection"
 import { osWords } from "@/lib/machine"
 
-/** Hand editing a watch item (docs/craft-system.md, L): the strip, captions moved on the picture itself (the frame's
+/** Hand editing a watch item: the strip, captions moved on the picture itself (the frame's
  *  pick tool, over the render's text boxes), and one action that writes it all back to the composition as the next
  *  version. Returns the strip and the actions separately: the actions sit in the toolbar above the strip. The player
  *  plays the cut: at a segment's end it jumps to the next one's start. It opens scoped to the critique's first

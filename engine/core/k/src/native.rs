@@ -1,4 +1,4 @@
-//! The render path's kernels as plain Rust, bit-equal to the K text (the CPU render, docs/cpu.feature C1).
+//! The render path's kernels as plain Rust, bit-equal to the K text (the CPU render).
 
 /// `out[j] = word(j)` for every word, the words split into one band per thread (`threads` of them)
 fn bands(out: &mut [u32], threads: usize, word: impl Fn(usize) -> u32 + Sync) {
@@ -15,7 +15,7 @@ fn bands(out: &mut [u32], threads: usize, word: impl Fn(usize) -> u32 + Sync) {
     });
 }
 
-/// kernels/nv12.k as plain Rust, on `threads` threads (the CPU render, docs/cpu.feature C1): the same fixed-point
+/// kernels/nv12.k as plain Rust, on `threads` threads (the CPU render): the same fixed-point
 /// formula per output word, the words split into bands; bit-equal.
 pub fn nv12_cpu(rgba: &[u32], w: usize, h: usize, threads: usize) -> Vec<u32> {
     let ch = |c: u32, s: u32| ((c >> s) & 255) as i32;

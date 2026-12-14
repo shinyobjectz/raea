@@ -1,4 +1,4 @@
-// The taste loop on the feed's host (docs/craft-system.md, J): every correction the person makes, by note or by hand, is
+// The taste loop on the feed's host: every correction the person makes, by note or by hand, is
 // kept in ~/.raea/taste/corrections.jsonl. After each one the zoo's taste.propose (model.ts) reads the open ones and says whether the
 // newest repeats an earlier correction; if it does, it proposes one standing rule. Accepted, the rule joins a section of the
 // person's taste (~/.raea/taste/<file>.ts, `export default taste({...})` from "raea/brief") and, where it's mechanical,

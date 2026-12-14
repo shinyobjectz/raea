@@ -2,7 +2,7 @@
 // tracks, clips, ruler and playhead), a graph of embeddings in 3D, and perception overlays (face brackets, hand
 // skeletons, a film strip with its cut lines, a word track, a waveform). Each is a pure function of its props, drawn
 // in the page's own DOM and SVG, so it renders the same frame every time and costs no 3D pass. None draws text; what
-// the shapes mean is left to what they show. docs/views.md has the guide.
+// the shapes mean is left to what they show. sdk/raea/docs/views.md has the guide.
 import type { CSSProperties, ReactNode } from "react";
 import { Img } from "./media";
 import { cross, dot, norm, sub } from "@raea/math/vec3";

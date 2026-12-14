@@ -1,5 +1,5 @@
 // gap: PL12
-// bevy_hui through raea/plugins/hui (docs/plugins.feature PL12): an HtmlNode naming plugin-hui.html, a pseudo-HTML
+// bevy_hui through raea/plugins/hui: an HtmlNode naming plugin-hui.html, a pseudo-HTML
 // template beside the case, which hui builds into bevy_ui nodes: a blue node over the whole frame with a 32 px green
 // one centred in it (the green is the template's "fill" property, so its default flows through), drawn by the scene's
 // camera as its default UI camera. Without the plugin nothing draws over the black frame.

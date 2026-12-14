@@ -5,7 +5,7 @@ import { cn } from "@/lib/cn"
 import { COPY } from "./copy"
 import type { Step } from "./state"
 
-// One onboarding page (raea docs/onboarding.feature OB-0). The window is the page: a strip at the top that moves the
+// One onboarding page. The window is the page: a strip at the top that moves the
 // window (the lockup, room for macOS's traffic lights), then one column centred under it. The column reads top to
 // bottom in the order a person acts: Back and where they are in the steps, the title and its one line, the step's
 // content, and the step's own action with "Skip for now" beside it, directly under what it acts on. Return presses

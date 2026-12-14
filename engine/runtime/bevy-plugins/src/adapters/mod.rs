@@ -1,4 +1,4 @@
-//! Adapters for declared Bevy plugins whose API isn't reflected (docs/plugins.feature PL7, PL8): a plugin that keeps
+//! Adapters for declared Bevy plugins whose API isn't reflected: a plugin that keeps
 //! its state in assets or builders TypeScript can't name gets a reflected component of ours (enoki's Sparks,
 //! spritesheet's SheetAnimation) that builds the plugin's own types when it's added. A declaration's
 //! `"adapter": "<module>"` names a module here when its file is (else one at the crate's root, for adapters

@@ -1,5 +1,5 @@
 //! The camera row's post-processing as Bevy's components on the camera: put on where the camera is made (`apply`), and
-//! on any frame whose row changes them taken off and put on again (`sync`, docs/rerender.feature RR1), so a piece whose
+//! on any frame whose row changes them taken off and put on again (`sync`), so a piece whose
 //! shots each have their own sky, fog, grade or anti-aliasing renders as one composition, each frame as it would alone.
 
 use std::collections::BTreeMap;

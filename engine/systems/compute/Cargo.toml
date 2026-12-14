@@ -4,7 +4,7 @@ version.workspace = true
 edition = "2024"
 license = "FSL-1.1-ALv2"
 publish = false
-description = "Compute shaders written in TypeScript (docs/shaders.feature SH10): <Compute>, run once a frame before the cameras draw, with storage buffers of its own and render:NAME images any shader reads"
+description = "Compute shaders written in TypeScript: <Compute>, run once a frame before the cameras draw, with storage buffers of its own and render:NAME images any shader reads"
 
 [dependencies]
 raea-sys-material = { path = "../material" }

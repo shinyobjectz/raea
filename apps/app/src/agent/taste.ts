@@ -1,4 +1,4 @@
-// The taste loop (docs/craft-system.md, J): every correction the person makes, a note on an agent's work or a hand
+// The taste loop: every correction the person makes, a note on an agent's work or a hand
 // edit on the strip, goes to the feed's host, where its model reads it against the earlier ones. When the same kind of
 // correction comes twice, raea posts an ask card proposing a standing rule; accepting it adds the line to the
 // person's taste brief and, where the rule is mechanical, a check `raea check` holds every export to.

@@ -1,4 +1,4 @@
-// The game plugins' drives (docs/plugins.feature PL0a) and save's (PL16), spread into proof.ts's
+// The game plugins' drives and save's (PL16), spread into proof.ts's
 import { at, with as w } from "raea/bevy";
 import { easings } from "raea/plugins/easings";
 import { native } from "raea/native";

@@ -1,5 +1,5 @@
 #!/bin/sh
-# The drag2d fixture's measurements (docs/sdk.feature S2c: drag and drop on 2D parts (<Shape2D>)), from a render of its 30 frames
+# The drag2d fixture's measurements (drag and drop on 2D parts (<Shape2D>)), from a render of its 30 frames
 # with input.json's pointer: over the square from frame 4, pressed at 6, dragged right from 8 onto the circle (over it from
 # about 13), let go at 18.
 #   drag   the square is its first colour before the drag (frame 7), another while dragged (frame 12), its first again after

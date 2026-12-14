@@ -3,7 +3,7 @@ Feature: @raea/shell, the agent's shell
   just-bash (vercel-labs, Apache-2.0, pinned at 3.6.0 and used unmodified as a dependency) runs the bash: parsing,
   pipes, redirections, functions, loops and its ~80 text tools, in TypeScript on raea's V8 (raea-native's runtime, the
   same on the Mac and the iPhone). Under it the filesystem is the project folder through raea-native, and raea's own
-  tools are commands that call the engine natively. The shell is the agent's hands in a space; docs/media.feature's
+  tools are commands that call the engine natively. The shell is the agent's hands in a space; the media plane's
   "sandbox boundary and the action rows" is the rule it keeps.
 
   Rule: The project folder is the filesystem, and nothing else
@@ -35,7 +35,7 @@ Feature: @raea/shell, the agent's shell
 
   Rule: raea's tools are commands, run natively in process
     Scenario: The engine's command lines
-      Then `raea` is one command (docs/sdk.feature S1e): the project's own verbs (init, part, cut, brand, check, craft,
+      Then `raea` is one command: the project's own verbs (init, part, cut, brand, check, craft,
         the record) are @raea/cli's, and every other verb is the engine's command line, run in this process (no
         subprocess, so the same on the iPhone) in the shell's folder, with its stdout and stderr captured; an absolute or
         climbing path argument is the project's file, and the project's root never shows in what it prints

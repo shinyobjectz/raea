@@ -1,4 +1,4 @@
-//! A project's client (docs/projects.feature): `raea project tag`, and what a project is filed under.
+//! A project's client: `raea project tag`, and what a project is filed under.
 use super::workspace::*;
 use super::*;
 

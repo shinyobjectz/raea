@@ -1,4 +1,4 @@
-//! What a render adds to a frame's world (docs/direction.feature DR2): facts only its output holds, each measured on
+//! What a render adds to a frame's world: facts only its output holds, each measured on
 //! it when a check asks and kept in its manifest. A world read with no render says what waits for one (`Waits`).
 
 use std::collections::BTreeMap;

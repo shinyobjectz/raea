@@ -1,4 +1,4 @@
-// One tree (docs/sdk.feature S3a): no Canvas3D; PascalCase entities sit in the page's tree, and a page element inside
+// One tree: no Canvas3D; PascalCase entities sit in the page's tree, and a page element inside
 // an entity (the div in the Mesh3d) is a page layer in the world at it, which the cube occludes. Render equals its
 // baked play (check.sh).
 import { AbsoluteFill, Composition, registerRoot } from "raea";

@@ -1,4 +1,4 @@
-// The page's side of libraries (raea docs/libraries.feature): everything goes through the host's POST /host/library
+// The page's side of libraries (raea-platform docs/libraries.feature): everything goes through the host's POST /host/library
 // (host/library/service.ts), which talks to raea-api and indexes this machine's folders and drives.
 
 export interface Source { id: string; library_id: string; kind: "folder" | "volume" | "cloud" | "drive"; root: string; label: string; online: boolean; here?: boolean; scanned_at?: number | null }

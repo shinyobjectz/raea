@@ -1,4 +1,4 @@
-//! A page laid over a camera's picture as raea lays it (docs/blitz-bevy.feature B3 H10), so a plain App's live
+//! A page laid over a camera's picture as raea lays it, so a plain App's live
 //! frame and a render agree. Bevy's UI blends an image node in linear light; raea's feed blends the page's
 //! premultiplied sRGB-encoded bytes over the 3D's (Skia's SrcOver on the u8 grid: the 3D over black, then
 //! `dst * (256 - srcA) >> 8` plus the source, sdk/react motion.rs). [`PageOverlay`] on a camera does the latter: one

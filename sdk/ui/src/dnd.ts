@@ -1,4 +1,4 @@
-// HTML drag and drop from the mouse, as Chrome runs it (docs/ts-native.feature P17), over the DOM layer's pointer
+// HTML drag and drop from the mouse, as Chrome runs it, over the DOM layer's pointer
 // events (dom.ts): a press on a draggable element (draggable="true", or a link or image) that moves 4 points starts a
 // drag. Then dragstart on the source (prevented: no drag), and while it lasts no mouse or pointer events reach the
 // page. Each move sends drag to the source, dragenter/dragleave as the element under the pointer changes, and dragover
@@ -92,7 +92,7 @@ export function installDnd() {
       Object.defineProperty(ev, "dataTransfer", { value: dt, enumerable: true, configurable: true });
     } catch {}
     const ok = target.dispatchEvent(ev);
-    // to the host, which triggers it on the elements' twins as Bevy's dom::DragStart ... (docs/sdk.feature S4a)
+    // to the host, which triggers it on the elements' twins as Bevy's dom::DragStart ...
     const path: number[] = [];
     for (let n = target; n; n = n.parentNode) if (typeof n.__wid === "number" && n.__wid > 0) path.push(n.__wid);
     if (path.length) wire.emit("drag", { type, path, prevented: !ok, stopped: !!ev._stop, x: p.clientX, y: p.clientY, dropEffect: dt._dropEffect, effectAllowed: dt._effectAllowed, types: [...dt._data.keys()] });

@@ -18,7 +18,7 @@ import { agentKind, setupResult, track } from "./telemetry.ts"
 import { AGENT_ORDER } from "../src/plugins/catalog.ts"
 import { say } from "../../../zoo/prompts.ts"
 
-// Your AI (raea docs/onboarding.feature OB2): the AI someone already pays for, found on this computer or set up from nothing,
+// Your AI: the AI someone already pays for, found on this computer or set up from nothing,
 // and checked by one fixed question before raea calls it connected. POST /host/onboard {op: ai-...} (onboard.ts):
 //   ai-find                  -> {agents: [{id, label, found, probe?}]}   each preset, and for those installed here
 //                               whether it's signed in (an ACP session opened with no prompt: acp/probe.ts)
@@ -151,7 +151,7 @@ export function yourAI(o: { keys?: Keys; timeout?: number; fetch?: typeof fetch;
   async function run(c: Connect, signal: AbortSignal, method?: string, kimi?: KimiRegion) {
     // a run stopped (Back, or the person starting it again) says nothing more: the one after it speaks
     const live = () => !signal.aborted
-    // usage statistics (docs/telemetry.feature TM4): the run's end, once, as agent_setup {agent: its kind, result, part,
+    // usage statistics: the run's end, once, as agent_setup {agent: its kind, result, part,
     // ms}; the error's words stay here, only their class goes
     const t0 = Date.now()
     let told = false

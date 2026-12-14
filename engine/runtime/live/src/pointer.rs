@@ -1,4 +1,4 @@
-//! The play's pointer on the page's elements (docs/control.feature FC0a, FC3c): each frame's pointer, a window's or
+//! The play's pointer on the page's elements (docs/bevy-parity.md): each frame's pointer, a window's or
 //! `--input-script`'s "Pointer:X:Y[:down]", hit tested on the page as last laid out, its events sent to the React
 //! elements' on* handlers as a browser fires them: pointerOut and pointerOver along the old and new paths when the
 //! element under it changes, pointerLeave and pointerEnter on the elements left and entered (innermost left first,

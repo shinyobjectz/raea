@@ -1,7 +1,7 @@
 import { expect, test } from "vitest"
 import { BANNED, COPY, strings } from "./copy"
 
-// raea docs/onboarding.feature OB-C: the copy rules, checked on every string onboarding shows.
+// Onboarding's copy rules, checked on every string onboarding shows.
 
 const all = strings(COPY)
 const words = (s: string) => s.split(/\s+/).filter(Boolean).length

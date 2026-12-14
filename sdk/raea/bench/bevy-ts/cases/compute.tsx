@@ -1,5 +1,5 @@
 // gap: SH10
-// <Compute> (docs/shaders.feature SH10): a compute shader run before the cameras draw, writing a "render:NAME" image
+// <Compute>: a compute shader run before the cameras draw, writing a "render:NAME" image
 // that a <ShaderMesh>'s texture reads by name. Its one 4 x 4 workgroup fills the 4 x 4 image: the left half from the
 // uniform `red`, the right half from its buffer `cells` ([0, 1] at the start: green) and its buffer `count`, which it
 // adds one to each frame (kept from frame to frame), as blue: by frame 1 it has run at least once before, so blue is full.

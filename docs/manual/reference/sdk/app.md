@@ -51,7 +51,7 @@ Declares a composition inside the root. It draws nothing itself; a renderer find
 | `defaultProps` | `P` | the props it's rendered with (JSON-like values only) |
 | `calculateMetadata` | `CalculateMetadata<P>` | its size, rate, length or props worked out from the props it's rendered with (`defaultProps` under the command line's `--props`): what it returns replaces the values above, so one composition renders a video per props file. It returns its values directly, not a promise |
 | `controls` | `Controls<P>` | the composition's controls: which of its defaultProps a person may tune, and how. Each names a defaultProps key, whose value is the control's; the feed's Controls panel shows them on the timeline and a change reaches the live picture as that prop |
-| `edit` | `Edit` | a hand edit laid over the composition (docs/craft-system.md, L): written back by the app's timeline |
+| `edit` | `Edit` | a hand edit laid over the composition: written back by the app's timeline |
 
 ## Hooks
 

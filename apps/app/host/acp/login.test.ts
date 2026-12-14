@@ -6,7 +6,7 @@ import { Bridge } from "./bridge.ts"
 import { kimiRegion, likelyRegion, saveRegion, type KimiRegion } from "./kimi.ts"
 import { type Command, login, loginState, parse, stopLogin, stopLogins, takesRegion, withRegion } from "./login.ts"
 
-// An agent that logs in only from a terminal (docs/app.feature AP4): opening it gives its login command, the host runs
+// An agent that logs in only from a terminal: opening it gives its login command, the host runs
 // that and reads the link and code to show, and once the code is entered the agent opens. Offline: fixtures/login-agent.mjs.
 
 const agent = path.join(import.meta.dirname, "fixtures/login-agent.mjs")

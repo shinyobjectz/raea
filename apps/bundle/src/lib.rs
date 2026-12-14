@@ -1,5 +1,5 @@
 //! A work folder's entry bundled in process by Rolldown, as `bun build ENTRY --format iife --target browser
-//! --define process.env.NODE_ENV='"production"' --minify-syntax` bundled it (docs/vite-in-raea.md, A1). The entry's
+//! --define process.env.NODE_ENV='"production"' --minify-syntax` bundled it. The entry's
 //! folder is the bundle's root: its tsconfig.json sets JSX (React's automatic runtime) and `paths`, and its
 //! node_modules resolves packages, as they did for bun.
 //!

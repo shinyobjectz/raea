@@ -1,4 +1,4 @@
-// Ray-traced light on the camera it's inside: <Pathtracer>, raea's reference path tracer (docs/raytracing.feature RT3),
+// Ray-traced light on the camera it's inside: <Pathtracer>, raea's reference path tracer,
 // and <SolariLighting>, kept as a name for the traced preset (Bevy's Solari was deleted: renderer plan R9).
 import { BevyComponent } from "../3d";
 

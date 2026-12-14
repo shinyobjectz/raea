@@ -3,7 +3,7 @@ import { homedir } from "node:os"
 import { API } from "./auth.ts"
 import { osWords } from "../src/lib/machine.ts"
 
-// The plan, for Settings (docs/app.feature AP7): raea-api's billing (~/raea apps/site/api src/billing/) asked with
+// The plan, for Settings: raea-api's billing (~/raea apps/site/api src/billing/) asked with
 // this machine's device token, so the page never holds it. POST /host/billing {op, ...}:
 //   status                     -> the account's plan, what it includes, this month's usage, the bars
 //   checkout {plan}            -> {url}  Stripe Checkout, opened in the browser

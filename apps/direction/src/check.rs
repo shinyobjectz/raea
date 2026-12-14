@@ -1,4 +1,4 @@
-//! raea check's `world` source (`raea check-source world EDIT.tsx|NAME.story.ts`, docs/direction.feature DR4): every
+//! raea check's `world` source (`raea check-source world EDIT.tsx|NAME.story.ts`, docs/check.feature CK7): every
 //! rule a composition is held to, run over its worlds. The rules come from the taste files (the person's, the
 //! workspace's and the project's); each is one of raea's named checks (systems.rs) or a project's TS check (ts.rs), and
 //! where it was written changes nothing about how it runs. The notes' asks run the same way, as the notes source

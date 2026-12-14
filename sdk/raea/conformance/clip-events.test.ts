@@ -1,4 +1,4 @@
-// clipEvents(): a clip's events fired between two frames' clip times (docs/bevy-ts.feature G8b).
+// clipEvents(): a clip's events fired between two frames' clip times.
 import { describe, expect, test } from "bun:test";
 import { clipEvents } from "../src/3d";
 

@@ -318,8 +318,8 @@ export function useGameEvents<S>(initial: S, step: Step<S>, isEvent: (before: S,
 }
 
 /**
- * What a playtester needs from a game, exported beside the view as `export const playtest: Playtest<S> = {...}`
- * (sdk/react/docs/playtest.md). Optional: a game without one is played from pixels and events alone. Everything here is
+ * What a playtester needs from a game, exported beside the view as `export const playtest: Playtest<S> = {...}`.
+ * Optional: a game without one is played from pixels and events alone. Everything here is
  * pure, so a bot steps the game headlessly, restores any state it has seen (states are values) and searches from it;
  * whatever it plays is an input timeline `raea render --input` turns back into the same frames.
  */
@@ -340,6 +340,6 @@ export interface Playtest<S, O = unknown> {
   events?: Record<string, (before: S, after: S) => boolean>;
   /** every state machine in the state, by entity name (`{ player: player.watch(s.player), flow: flow.watch(s) }`): the
    *  trace records each one's state and transitions, and the machine checks (coverage, softlocks, unreachable states,
-   *  reached) read them (sdk/react/docs/state-machines.md) */
+   *  reached) read them */
   machines?: (state: S) => Record<string, Watched>;
 }

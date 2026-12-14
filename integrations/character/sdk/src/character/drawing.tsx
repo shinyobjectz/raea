@@ -115,7 +115,7 @@ export interface CharacterProps extends Placement {
    * its own morph weights and materials. A part named "hair" in its src is shaded as hair, as the body's own is */
   parts?: CharacterPart[];
   /** the skin's materials, as a <Model>'s: <MeshStandardMaterial> re-covering its glTF materials (all, or the one
-   * `material` names), with or without a `shader` over them (docs/shaders.feature SH3); the joints and hull keep theirs */
+   * `material` names), with or without a `shader` over them; the joints and hull keep theirs */
   children?: ReactNode;
 }
 
@@ -128,7 +128,7 @@ export interface CharacterPart {
   joints?: string[];
   /** its morph targets' weights by name (a kit part carries the body's weight-*, age-* and, for hair, face-*) */
   morphs?: Record<string, number>;
-  /** its cloth: a baked simulation of its vertices in its bind pose and the frame drawn (<Model cloth>, docs/cloth.md) */
+  /** its cloth: a baked simulation of its vertices in its bind pose and the frame drawn (<Model cloth>) */
   cloth?: { src: string; frame: number };
   /** its "skin" material's settings over the Character's `skin` (its maps and the fine relief's scale are its own: a
    *  head's UVs aren't the body's), drawn when the Character's `skin` is on. A head part (one with eye joints) is drawn

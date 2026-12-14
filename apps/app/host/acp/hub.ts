@@ -47,7 +47,7 @@ const links = new Map<string, Promise<Link>>()
 const relogin = new Map<string, Command>()
 
 /** Where an agent works when its launch names no folder: its project's folder in its workspace's repo (projects.ts), or
- * the workspace root for Chat's session (raea docs/projects.feature PJ3). */
+ * the workspace root for Chat's session. */
 export const workdir = (project: string, workspace?: string) => projectDir(workspace, project)
 
 async function spawnOf(l: Launch): Promise<Spawn> {
@@ -86,7 +86,7 @@ export function approvedBy(launch: Pick<Launch, "approve" | "allowFolder">, opti
   return undefined
 }
 
-/** A starter's first run (Launch.allowFolder, raea docs/onboarding.feature OB3): what it does inside its own folder, and
+/** A starter's first run (Launch.allowFolder): what it does inside its own folder, and
  *  raea's own commands, are allowed once without asking, so the first run doesn't stop; anything else still asks. */
 export function inFolder(cwd: string, toolCall?: acp.RequestPermissionRequest["toolCall"]): boolean {
   const paths = (toolCall?.locations ?? []).map((l) => path.resolve(cwd, l.path))
@@ -251,7 +251,7 @@ export async function open(agent: string, project: string, launch: Launch): Prom
       const calls = new Map<string, { ok: (v: unknown) => void; no: (e: Error) => void }>()
       const cwd = launch.cwd ?? (await workdir(project, launch.workspace))
       const self: Link = { spec, bridge: undefined!, pages: new Set(), calls, seq: 0, cwd, kind: agentKind(launch.registry || launch.command) }
-      // a starter's first run is fenced by macOS to its folder (fence.ts), so it needn't ask (raea docs/onboarding.feature OB-8)
+      // a starter's first run is fenced by macOS to its folder (fence.ts), so it needn't ask
       const fence = !!launch.allowFolder && canFence()
       if (fence) mkdirSync(cwd, { recursive: true })
       // the conversation's own agent session, taken up again if it's the same agent in the same folder (sessions.ts)
@@ -357,7 +357,7 @@ export async function act(b: { op: string; agent: string; project?: string; laun
     } catch (e) {
       // the agent's own login, run here: the page shows its link and code, and opens again until it's done
       const cmd = (e as { login?: Command }).login
-      // an AI that wouldn't start for a chat is a setup that failed (docs/telemetry.feature TM2, TM4): the 0.1.7 Windows
+      // an AI that wouldn't start for a chat is a setup that failed: the 0.1.7 Windows
       // crash reads as {agent: claude, result: no_node, error: spawn_enoent, command: npx}
       if (!cmd) track("agent_setup", { agent: kind, part: "start", ...setupResult(e), ms: Date.now() - t0 })
       if (!cmd) throw e

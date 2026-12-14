@@ -3,7 +3,7 @@
   "license": "FSL-1.1-ALv2",
   "private": true,
   "version": "0.1.0",
-  "description": "raea's app layer, as bevy_app, bevy_ecs and bevy_time are Bevy's: the frame clock, state machines and games, the ECS world, BevyApp and plugins, native calls and playtests. Authors import it through \"raea\" (docs/sdk.feature S1d).",
+  "description": "raea's app layer, as bevy_app, bevy_ecs and bevy_time are Bevy's: the frame clock, state machines and games, the ECS world, BevyApp and plugins, native calls and playtests. Authors import it through \"raea\".",
   "type": "module",
   "main": "src/index.ts",
   "exports": {

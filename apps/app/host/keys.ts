@@ -1,7 +1,7 @@
 import { store } from "./secret-store.ts"
 import { raea } from "../../../zoo/ids.ts"
 
-// AI keys someone pastes in Your AI (raea docs/onboarding.feature OB2): kept on this computer only (the Mac's login
+// AI keys someone pastes in Your AI: kept on this computer only (the Mac's login
 // Keychain, or DPAPI-sealed files on Windows: secret-store.ts), never
 // sent to raea-api, and handed to an agent as the environment variable its provider reads when raea starts it. Which
 // provider an agent takes a key for is the agent's own word: an ACP auth method's _meta "api-key" {provider}.
@@ -71,5 +71,5 @@ export async function keyEnv(k: Keys = keys()): Promise<Record<string, string>> 
   return out
 }
 
-/** OpenCode's first model when OpenRouter is the way in (raea docs/onboarding.feature OB2): the zoo's Claude Sonnet */
+/** OpenCode's first model when OpenRouter is the way in: the zoo's Claude Sonnet */
 export const OPENROUTER_MODEL = `openrouter/${raea.claude_sonnet_5_5.openrouter}`

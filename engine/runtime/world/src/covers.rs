@@ -1,4 +1,4 @@
-//! Which layers cover which this frame (docs/direction.feature DR2), from a render with --layers: NAME.layers holds
+//! Which layers cover which this frame, from a render with --layers: NAME.layers holds
 //! each frame's frontmost layer per quarter pixel (engine/systems/layers file.rs). A layer covers another where it shows
 //! inside the other's box and is drawn after it: later in the page's document order, and neither inside the other
 //! (an element's own background is behind it). The 3D is drawn under the page, so a part covers no page layer here;

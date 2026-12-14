@@ -649,7 +649,7 @@ Feature: React Three Fiber both ways: an R3F scene drawn by raea, a raea composi
       When raea draws it
       Then its camera's aspect and projection are the box's, centred on the box, as R3F's <Canvas> is in a browser
       And #130's five cases each draw the plane at its expected size and place
-      Status (11-15): done. The cause was the engine's, not <R3F>'s: a camera in a page element (docs/sdk.feature S3a)
+      Status (11-15): done. The cause was the engine's, not <R3F>'s: a camera in a page element
         is drawn as the element's box's own view (a SubCameraView: the box's size as the full view, offset by its
         place), but raea-render's tag_row_view gave every camera on the Engine's target a w x h Viewport on the frames
         before the page had laid the box out, and skipped a camera with a Viewport after that, so the box's view never

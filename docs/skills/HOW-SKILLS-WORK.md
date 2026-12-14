@@ -58,7 +58,7 @@ edits apply the next session — no copying.
 - Description names the job AND the trigger words.
 - Steps are numbered and name the exact command.
 - Gotchas come from real experience.
-- It teaches a tool, not a taste (see docs/RULES.md).
+- It teaches a tool, not a taste (see docs/skills/RULES.md).
 
 ## 7. Skills you already have
 

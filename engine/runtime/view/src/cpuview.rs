@@ -1,4 +1,4 @@
-//! The direct render with no GPU (docs/cpu.feature C1): the same frames as gpuview's, made on the CPU. The 2D overlay
+//! The direct render with no GPU: the same frames as gpuview's, made on the CPU. The 2D overlay
 //! is painted by Blitz on vello_cpu (as gpuview's is), clips are decoded to NV12 by the media backend, and the GPU's
 //! kernels run as their native twins: raea-sys-k's composite_cpu (bit-equal to composite.k) and nv12_cpu (bit-equal
 //! to nv12buf.k). Used when RAEA_CPU is set or no GPU adapter is found.

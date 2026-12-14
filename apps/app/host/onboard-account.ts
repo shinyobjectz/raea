@@ -1,4 +1,4 @@
-// Onboarding's state and events on this computer (raea docs/onboarding.feature OB-0, OB-E5, OB-M), and signing in by raea's
+// Onboarding's state and events on this computer, and signing in by raea's
 // device link ("I started on the web", OB-L). The page asks through POST /host/onboard (onboard.ts):
 //   load                    -> {state, firstRun, signedIn, required, plan, install, person?, starters: approved|all}
 //                              required: raea.app asks for an account before anything (RAEA_SIGNIN=optional lifts it,

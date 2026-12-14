@@ -1,4 +1,4 @@
-// A local workspace's turns, counted for usage statistics (raea docs/telemetry.feature TM1, TM4). v2 counted a turn
+// A local workspace's turns, counted for usage statistics. v2 counted a turn
 // where the host itself drove the agent (acp/hub.ts: agent_turn, first_turn_ok). Since v3 (0.1.10) a turn is raea
 // cloud's own Bot talking ACP to the box server on this computer, through the WebSocket run.ts opens for it, and the
 // host counted nothing: in 0.1.10 to 0.1.12's first days, 139 people's apps reported no turn at all, worked or failed,

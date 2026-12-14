@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/shader_advanced/compute_mesh.rs in raea's TSX (docs/control.feature FC2d): a mesh filled on
+// Bevy v0.20.0 examples/shader_advanced/compute_mesh.rs in raea's TSX: a mesh filled on
 // the GPU. Its empty mesh is 50 positions, normals and uvs of zero and 50 indices of zero (a BufferMesh with indices
 // and normals, Bevy's indexed Mesh); assets/shaders/compute_mesh.wesl as written, a <Compute file> dispatched one
 // workgroup before the cameras draw, writes a 3 m cube's 24 vertices and 36 indices into the mesh's vertex and index

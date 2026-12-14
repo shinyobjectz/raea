@@ -1,4 +1,4 @@
-//! A render's video as shot segments (docs/rerender.feature RR3): split at every cut the timeline knows (split.rs), each
+//! A render's video as shot segments: split at every cut the timeline knows (split.rs), each
 //! segment its own encoder run starting on a keyframe (encode.rs), joined into one MP4 by stream copy with the sound
 //! laid under once (join.rs). So a changed shot can be drawn again alone and the film joined around it (RR4), and
 //! segments drawn by several workers at once (RR5).

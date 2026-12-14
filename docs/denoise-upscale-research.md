@@ -79,7 +79,7 @@ measured by me unless it says so.
    rendered converged, and raea light bake's lightmaps. When OIDN 3's temporal model ships, it becomes the candidate
    to replace the portable tier.
 6. **A film's finals have their own profile**, because a render isn't real time: more samples, the shutter (raea's
-   `<MotionBlur>`, already checked against 32 sub-frames in raytracing.feature) and, where the time is there, several
+   `<MotionBlur>`, already checked against 32 sub-frames) and, where the time is there, several
    sub-frames averaged per frame. Motion blur both makes a camera real and hides the frames a denoiser has no history
    for (doorways, whip pans).
 
@@ -134,7 +134,7 @@ foliage, fog, a mirror, glass. The mall's takes already hold most of them.
 5. The portable WGSL tier, from the papers / pmndrs, on the bench against both.
 6. OIDN for stills and light bake.
 7. Glass: Solari traces it, Fresnel-blended guides.
-Each becomes scenarios in docs/raytracing.feature when it's taken on.
+Each becomes scenarios in docs/denoise.feature when it's taken on.
 
 ## Sources
 
@@ -148,4 +148,4 @@ Each becomes scenarios in docs/raytracing.feature when it's taken on.
 - Bevy 0.17 and 0.20 release notes (Solari on macOS without a denoiser; dlss_wgpu at RR 4.5); JMS55's Solari write-up.
 - pmndrs/denoiser docs (realtime denoisers, temporal spec, nppd-fssa research note: licences and OIDN 3's slip).
 - AdaEngine design "path-tracing-denoising" (RR where available, portable SVGF elsewhere).
-- raea: docs/raytracing.feature (RT4, motion blur scenario), docs/render-thirdparty.md, engine/runtime/render/raytrace/src/metalfx.rs.
+- raea: engine/runtime/render/raytrace/src/metalfx.rs.

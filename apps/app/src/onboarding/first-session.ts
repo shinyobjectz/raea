@@ -1,6 +1,6 @@
 import type { Item } from "@/model/types"
 
-// The first session after onboarding (raea docs/onboarding.feature OB7): the loop taught once, on the person's own
+// The first session after onboarding: the loop taught once, on the person's own
 // item, by hints that state triggers (never a tour), one at a time, each dismissible, and a Getting started list that
 // ticks itself. Everything here is read from the world and the route, so it's right after a relaunch too.
 

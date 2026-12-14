@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/3d/mesh_ray_cast.rs in raea's TSX (docs/control.feature FC0a): a 1 m box of six inward-facing
+// Bevy v0.20.0 examples/3d/mesh_ray_cast.rs in raea's TSX (docs/bevy-parity.md): a 1 m box of six inward-facing
 // 1 m planes (css GRAY at alpha 0.01, so Blend), a default DirectionalLight turned from_euler(XYZ, -0.1, 0.2, 0), on
 // black under TonyMcMapface and Bloom::NATURAL, the camera at (1.5, 1.5, 1.5) looking at the origin, and the laser:
 // from a point circling inside the box after 4 s (t = cos((elapsed - 4) * 0.03) * PI), a ray bounced 64 times off the

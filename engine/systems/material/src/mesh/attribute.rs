@@ -1,4 +1,4 @@
-//! A mesh's own vertex attributes (docs/control.feature FC2d): Bevy's MeshVertexAttribute by its name, id and format,
+//! A mesh's own vertex attributes: Bevy's MeshVertexAttribute by its name, id and format,
 //! as shader_advanced/custom_vertex_attribute's ATTRIBUTE_BLEND_COLOR is one, inserted into a mesh with its values as
 //! Mesh::with_inserted_attribute inserts them, and named in a material's vertex buffer layout.
 

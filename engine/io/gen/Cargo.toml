@@ -15,7 +15,7 @@ raea-zoo = { path = "../../../zoo" }
 raea-io-home = { path = "../home" }
 # a generated model measured and fitted after its step (fit.rs, raea check's mesh source: raea_core_shape::meshcheck)
 raea-core-shape = { path = "../../core/shape" }
-# what the mesh source finds, as raea's one Finding (docs/direction.feature DR3)
+# what the mesh source finds, as raea's one Finding (docs/check.feature CK7)
 raea-core-facts = { path = "../../core/facts" }
 serde_json = "1"
 # a step's cache key (flow.rs)

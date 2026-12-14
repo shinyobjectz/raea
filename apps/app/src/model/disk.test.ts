@@ -4,7 +4,7 @@ import type { Feed, Project, Workspace } from "./types"
 
 const have = (projects: Project[] = [], workspaces: Workspace[] = [], feeds: Feed[] = []) => ({ projects, feeds, workspaces, libraries: ["l-stock"] })
 
-describe("the workspaces and projects on this Mac, merged into the page (projects.feature PJ7)", () => {
+describe("the workspaces and projects on this Mac, merged into the page", () => {
   const disk: Listed[] = [
     { id: "ws_5e6f7a8b", name: "Internal", projects: [{ id: "p-reel", title: "p-reel" }, { id: "nostalgia", title: "Latchkey" }] },
     { id: "ws_1a2b3c4d", name: "Raea", projects: [{ id: "v0-1-launch", title: "v0.1 launch" }] },

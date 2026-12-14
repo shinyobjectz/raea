@@ -1,4 +1,4 @@
-//! Screens' pictures from rows (docs/ts-native.feature P27): raea's bevy_ui page draws each `<Screen>`'s nested
+//! Screens' pictures from rows: raea's bevy_ui page draws each `<Screen>`'s nested
 //! composition into an image of its own and writes it as an asset, as it does the page; a `screenpage` row says which
 //! picture a screen shows over a run of frames ({name, src: "asset:HASH", from, to}). Each frame, before it draws, the
 //! picture of every screen whose run starts there is written into the screen's image (screen.rs ScreenImages), so a

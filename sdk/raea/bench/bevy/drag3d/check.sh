@@ -1,5 +1,5 @@
 #!/bin/sh
-# The drag3d fixture's measurements (docs/sdk.feature S2c: drag and drop on 3D parts), from a render of its 30 frames
+# The drag3d fixture's measurements (drag and drop on 3D parts), from a render of its 30 frames
 # with input.json's pointer: over the cube from frame 4, pressed at 6, dragged right from 8 onto the ball (over it from
 # about 13), let go at 18.
 #   drag   the cube is its first colour before the drag (frame 7), another while dragged (frame 12), its first again after

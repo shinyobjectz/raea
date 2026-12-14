@@ -1,4 +1,4 @@
-//! A material's own bindings (docs/control.feature FC2a): its shader is compiled as written but for the numbers of its
+//! A material's own bindings: its shader is compiled as written but for the numbers of its
 //! bindings in the material's group, which go to raea's fixed slots in the order the source declares them: uniforms at 0
 //! to 7 (any type up to 256 bytes), textures at 8, 10, 12, 14 and samplers at 9, 11, 13, 15 (the n-th sampler is the n-th
 //! texture's), each past OWN_BASE for a Material (own.rs) or placed by an extension (ext_bind.rs). A Rust material's bind

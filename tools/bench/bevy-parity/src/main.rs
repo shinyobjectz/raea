@@ -1,4 +1,4 @@
-//! Bevy's own examples with the parity probe (docs/control.feature FC0a). RAEA_PARITY_EXAMPLE=stress_tests/many_cubes
+//! Bevy's own examples with the parity probe (docs/bevy-parity.md). RAEA_PARITY_EXAMPLE=stress_tests/many_cubes
 //! picks one; the rest of the command line is the example's own (`-- --benchmark --instance-count 10000`).
 //! tools/bevy-parity runs it beside the example's TSX port.
 

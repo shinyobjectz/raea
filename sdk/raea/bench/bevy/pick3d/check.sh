@@ -1,5 +1,5 @@
 #!/bin/sh
-# The pick3d fixture's measurements (docs/sdk.feature S3a: on* on 3D parts), from a render of its 30 frames with
+# The pick3d fixture's measurements (on* on 3D parts), from a render of its 30 frames with
 # input.json's pointer: over the cube from frame 4, pressed at 8 and let go at 10, over the ball from 16, away from 24.
 #   click   the cube is its first colour through frame 9 (pressed, not yet let go) and the other from frame 11 on
 #   hover   the ball is its first colour before 16, the other while the pointer is over it, its first again after

@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/2d/2d_shapes.rs in raea's TSX (docs/control.feature FC2): a Camera2d and twelve Mesh2d
+// Bevy v0.20.0 examples/2d/2d_shapes.rs in raea's TSX: a Camera2d and twelve Mesh2d
 // primitives in a row at y 75 (Circle, CircularSector, CircularSegment, Ellipse, Annulus, Capsule2d, Rhombus,
 // Rectangle, RegularPolygon, Triangle2d, Segment2d, Polyline2d), x spread from -500 to 500, each a ColorMaterial of
 // Color::hsl(360 i / 12, 0.95, 0.7); below them at y -75 ten rings (to_ring(5) or a Ring of two shapes), spread as

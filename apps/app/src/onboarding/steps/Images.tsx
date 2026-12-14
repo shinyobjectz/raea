@@ -10,7 +10,7 @@ import { host } from "../host"
 import madeMark from "../marks/made.png"
 import type { Link } from "../../../host/wire.ts"
 
-// Images and video, on Your AI's ready screen (raea docs/onboarding.feature OB2): the AI writes and edits; pictures and
+// Images and video, on Your AI's ready screen: the AI writes and edits; pictures and
 // clips come from whichever of these the person connects, used by `raea gen` whichever AI asks (with no made.app key,
 // its picture steps go to fal, then OpenRouter: raea io/gen route.rs).
 // - made.app: every image and video model. A key pasted here, checked against made.app first (host made-key). made.app

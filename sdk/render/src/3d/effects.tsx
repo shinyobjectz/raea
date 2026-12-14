@@ -330,8 +330,8 @@ function checkQuat(who: string, q: unknown) {
   if (!(Array.isArray(q) && q.length === 4 && q.every((x) => typeof x === "number" && Number.isFinite(x)) && Math.abs(Math.hypot(...q) - 1) < 1e-3)) throw new TypeError(`${who}: rotation is a unit Quat [x, y, z, w], got ${JSON.stringify(q)}`);
 }
 
-/** Bevy's EnvironmentMapLight with its own prefiltered maps, as Bevy's examples put one on the camera (docs/control.feature
- *  FC0a): light from all around and its reflections, from cubemaps already filtered (an <Environment> filters a panorama
+/** Bevy's EnvironmentMapLight with its own prefiltered maps, as Bevy's examples put one on the camera
+ *  (docs/bevy-parity.md): light from all around and its reflections, from cubemaps already filtered (an <Environment> filters a panorama
  *  itself). Put it inside the Canvas3D, once; the first frame's holds.
  *  @bevy bevy_light::probe::EnvironmentMapLight */
 export function EnvironmentMapLight(props: EnvironmentMapLightProps) {

@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/shader/pipeline_constants.rs in raea's TSX (docs/control.feature FC0a, FC2a): three 200 x 150
+// Bevy v0.20.0 examples/shader/pipeline_constants.rs in raea's TSX (docs/bevy-parity.md): three 200 x 150
 // Rectangles at x = -220, 0, 220 (y 20), each with the example's own Material2d, assets/shaders/
 // pipeline_constants.wesl as written, its `override LEVELS` set to 2, 4 and 8 in its pipeline (as the example's
 // specialize pushes it into descriptor.fragment.constants): one gradient posterized into that many steps. Under each a

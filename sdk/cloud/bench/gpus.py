@@ -1,4 +1,4 @@
-# raea cloud's GPU bench (docs/cloud-render.feature CR2): the same raea renders and Blender Cycles scenes on each
+# raea cloud's GPU bench: the same raea renders and Blender Cycles scenes on each
 # Modal GPU kind, so a render's price per frame is measured, not guessed. From sdk/cloud:
 #
 #   export RAEA_VERSION=X.Y.Z                                        # the raea release to measure: no default

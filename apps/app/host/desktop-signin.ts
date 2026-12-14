@@ -1,4 +1,4 @@
-// Signing this device in with Google or Apple (raea docs/onboarding.feature OB-E1; raea-api src/desktop.ts), as RFC 8252
+// Signing this device in with Google or Apple (raea-api src/desktop.ts), as RFC 8252
 // asks of native apps: a listener on this computer's loopback address for one answer, the provider's sign-in opened in the
 // browser through raea-api with the SHA-256 of a secret made here (PKCE), and the one-time code that comes back to the
 // listener swapped, with that secret, for this computer's device token. Nothing to type or press besides the sign-in itself.

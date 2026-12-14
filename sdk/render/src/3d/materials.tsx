@@ -67,14 +67,14 @@ export interface MeshStandardMaterialProps extends SurfaceDrawProps {
   wear?: WearOverlay;
   /** a pattern made on the GPU with dust, dirt and worn edges (engine/systems/procmat): ProceduralSurface, overlays.ts */
   procedural?: ProceduralSurface;
-  /** how its maps are read (docs/shaders.feature SH5): { filter: "nearest" } for hard pixels */
+  /** how its maps are read: { filter: "nearest" } for hard pixels */
   sampler?: SamplerSpec;
   /** one map's sampler, over `sampler`, by its prop name */
   samplers?: Partial<Record<"map" | "normalMap" | "roughnessMap" | "metalnessMap" | "metallicRoughnessMap" | "aoMap" | "emissiveMap" | "depthMap", SamplerSpec>>;
-  /** a shader written in WESL over this lit surface (docs/shaders.feature SH1): on a Mesh, a Model's glTF materials
+  /** a shader written in WESL over this lit surface: on a Mesh, a Model's glTF materials
    * (all, or the one `material` names) and a Character's body */
   shader?: SurfaceShaderSpec;
-  /** the highlight's colour (hex; white by default), over `reflectance` (docs/shaders.feature SH7, as the rest below) */
+  /** the highlight's colour (hex; white by default), over `reflectance` (as the rest below) */
   specularTint?: string;
   /** stretched highlights (brushed metal, hair): a strength 0..1, or { strength, rotation } (radians, along the
    * surface's tangent) */
@@ -118,7 +118,7 @@ export interface SurfaceShaderSpec {
   /** the source as an asset path (staticFile("shaders/x.wesl")), as Bevy's MaterialExtension::fragment_shader names one:
    *  read as written but for its own bindings' numbers (any, in the order declared: one uniform struct, which gets its
    *  uniforms packed in its layout, up to 4 texture_2d and their one sampler; one under @if(BINDLESS) compiles out),
-   *  as Bevy's extended_material and extended_material_bindless declare theirs (docs/control.feature FC2b); in place
+   *  as Bevy's extended_material and extended_material_bindless declare theirs; in place
    *  of wesl or wgsl */
   fragment?: string;
   /** up to 16: a number (f32), [x, y], [x, y, z], [x, y, z, w] or "#rrggbb" (a linear vec4) */
@@ -145,7 +145,7 @@ export type StorageValue = number | StorageValue[] | { [field: string]: StorageV
 export type OwnMaterialFields = { vertex?: string; alpha_mode?: unknown; depth_bias?: number; cull_mode?: "Front" | "Back" | null };
 export type ShaderDefs = Record<string, boolean | number>;
 
-/** Shader defs checked (docs/shaders.feature SH8). */
+/** Shader defs checked. */
 export function shaderDefs(owner: string, defs: ShaderDefs): ShaderDefs {
   if (typeof defs !== "object" || defs === null || Array.isArray(defs)) throw new TypeError(`${owner}: defs are { NAME: true | false | a whole number }`);
   for (const [k, v] of Object.entries(defs)) {
@@ -220,7 +220,7 @@ export function surfaceShader(owner: string, sh: SurfaceShaderSpec, hook: RegExp
   return { ...(fragment !== undefined ? { fragment: assetPath(fragment) } : wesl !== undefined ? { wesl } : { wgsl }), uniforms, textures: found, ...(defs !== undefined ? { defs: shaderDefs(owner, defs) } : {}), ...(own !== undefined ? { own, ...(own.vertex !== undefined ? { vertex: assetPath(own.vertex) } : {}), ...(buffers !== undefined ? { buffers } : {}) } : {}) };
 }
 
-/** A shader's textures checked: up to 4 pictures and one array (docs/shaders.feature SH9). */
+/** A shader's textures checked: up to 4 pictures and one array. */
 export function checkTextures(owner: string, textures: Record<string, ShaderTexture | ShaderTexture[]>): void {
   const lists = Object.keys(textures).filter((k) => Array.isArray(textures[k]));
   if (lists.length > 1) throw new RangeError(`${owner}: a shader has one binding_array, got ${lists.join(", ")}`);
@@ -246,7 +246,7 @@ export function checkTextures(owner: string, textures: Record<string, ShaderText
 }
 
 /** One shader over every lit standard surface in the scene that has none of its own (meshes, Models' materials,
- * Characters), so the whole scene shares one look (docs/shaders.feature SH4). Unlit, toon, paint, flat and looked
+ * Characters), so the whole scene shares one look. Unlit, toon, paint, flat and looked
  * surfaces and ShaderMesh keep theirs. In the 3D beside the camera; one per scene.
  * @bevy bevy_pbr::mesh_material::MeshMaterial3d<bevy_pbr::extended_material::ExtendedMaterial<bevy_pbr::pbr_material::StandardMaterial, raea_sys_shader::ShaderExt>> */
 export function SurfaceShader(props: SurfaceShaderSpec) {
@@ -262,7 +262,7 @@ export function colours<T extends Record<string, unknown>>(owner: string, props:
 const isNum = (x: unknown) => typeof x === "number" && Number.isFinite(x);
 const isPair = (x: unknown) => Array.isArray(x) && x.length === 2 && x.every(isNum);
 
-/** StandardMaterial's other fields (docs/shaders.feature SH7) checked, their colours made hex. */
+/** StandardMaterial's other fields checked, their colours made hex. */
 function checkFields(owner: string, props: Record<string, unknown>): void {
   if (props.specularTint !== undefined) props.specularTint = toHex(owner, "specularTint", props.specularTint);
   const an = props.anisotropy as number | { strength?: number; rotation?: number } | undefined;
@@ -304,7 +304,7 @@ export function checkMaterial(owner: string, props: Record<string, unknown>): vo
     const v = props[k];
     if (v !== undefined && !(k === "map" && v === null) && !(typeof v === "string" && v !== "")) throw new TypeError(`${owner}: ${k} must be a picture's path (staticFile("floor_diff.jpg")) or a data: URL, got ${JSON.stringify(v)}`);
   }
-  // `wear` is a surface shader of raea's own (worn.ts, docs/examples.feature EX9); none at amount 0
+  // `wear` is a surface shader of raea's own (worn.ts); none at amount 0
   if (props.wear !== undefined) {
     if (props.shader !== undefined) throw new TypeError(`${owner}: wear is a surface shader of its own; give wear or shader, not both`);
     if (props.grid !== undefined) throw new TypeError(`${owner}: grid draws alone; give grid or wear, not both`);
@@ -372,7 +372,7 @@ export interface MeshBasicMaterialProps extends SurfaceDrawProps {
   map?: string;
   /** how many times the map repeats across each face, [u, v] */
   repeat?: [number, number];
-  /** how its map is read (docs/shaders.feature SH5): { filter: "nearest" } for hard pixels */
+  /** how its map is read: { filter: "nearest" } for hard pixels */
   sampler?: SamplerSpec;
 }
 

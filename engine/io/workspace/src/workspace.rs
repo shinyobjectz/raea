@@ -1,4 +1,4 @@
-//! Workspaces and projects on disk (docs/projects.feature PJ1). A workspace is a git repo holding .raea/workspace, a
+//! Workspaces and projects on disk. A workspace is a git repo holding .raea/workspace, a
 //! git-config file that is committed, and projects/<name>/, each holding .raea/project. raea writes an include into
 //! the repo's own .git/config, so `git config workspace.layout` answers from the committed file; git never loads a
 //! committed config by itself. Every change raea makes here is a commit.

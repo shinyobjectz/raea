@@ -1,4 +1,4 @@
-//! bevy_tween (docs/plugins.feature PL13). Its tweens are reflected (TimeRunner, TimeSpan, EaseKind and the
+//! bevy_tween. Its tweens are reflected (TimeRunner, TimeSpan, EaseKind and the
 //! Tween<TargetComponent, …> interpolators), but every system that ticks them filters on TimeContext<()>, a marker
 //! that isn't reflected, so a runner spawned from TypeScript would never run. What had to be written by hand: the
 //! marker becomes a required component of the runner and of each span, so a tween spawned from TypeScript (a

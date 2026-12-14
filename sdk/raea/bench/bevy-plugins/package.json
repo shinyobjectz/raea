@@ -1418,7 +1418,7 @@
         },
         "swatch": {
           "crate": "raea-bench-swatch",
-          "note": "a Blitz widget crate with no Bevy in it (docs/sdk.feature S8b): its tag is drawn in every page",
+          "note": "a Blitz widget crate with no Bevy in it: its tag is drawn in every page",
           "versions": {
             "0.20": { "path": "swatch" }
           },

@@ -1,4 +1,4 @@
-// Who is signed in, for what the person signs with their name (a clip under an ask, docs/direction.feature DR6) and
+// Who is signed in, for what the person signs with their name (a clip under an ask) and
 // what they write (a note, a comment) and the sidebar's footer. Before 11-10 those said "Shane" for everyone.
 import { api } from "@/host"
 

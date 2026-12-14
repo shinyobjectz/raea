@@ -1,4 +1,4 @@
-//! A project folder as the shell's filesystem (docs/media.feature, "The sandbox boundary and the action rows"): virtual
+//! A project folder as the shell's filesystem: virtual
 //! paths ("/a/b") are files under the project's root and nothing else; a symlink can't lead out of it, and `.raea/`
 //! (where this keeps its records) isn't visible. Every command is one action row in `.raea/actions.jsonl`: the command,
 //! its verb and arguments, the files it read and wrote (each written path's state before and after: content hash,

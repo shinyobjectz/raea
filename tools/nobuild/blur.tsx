@@ -6,8 +6,7 @@ import { Cuboid, Mesh3d } from "raea/mesh";
 import { StandardMaterial } from "raea/pbr";
 import { Transform } from "raea/transform";
 
-// docs/nobuild.feature NB1a: <MotionBlur kind> against RAEA_MOTION_BLUR (tools/nobuild.sh props). A block whipping
-// across a still floor.
+// <MotionBlur kind> against RAEA_MOTION_BLUR (tools/nobuild.sh props). A block whipping across a still floor.
 function Scene({ kind }: { kind: "shutter" | "bevy" }) {
   const f = useCurrentFrame();
   return (

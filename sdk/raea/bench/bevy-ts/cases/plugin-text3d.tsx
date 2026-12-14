@@ -1,5 +1,5 @@
 // gap: PL7
-// bevy_rich_text3d through raea/plugins/text3d (docs/plugins.feature PL7): Label3d, raea's reflected component over
+// bevy_rich_text3d through raea/plugins/text3d: Label3d, raea's reflected component over
 // Text3d, Text3dStyle, the mesh and an unlit material over the glyph atlas, in Fira Mono (bevy_text's subset, which
 // the adapter loads so text draws the same on every machine). A white "H" whose em is 1.5 m (world_scale is the em's
 // height in metres, as raea's own text sets it), 3 m from the camera: its stems and crossbar white, the gap between

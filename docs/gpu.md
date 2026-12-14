@@ -19,7 +19,7 @@ backend stays an option for the Mac only, on a measured trigger.
 |---|---|---|---|---|
 | Graphics API (wgpu) | Metal | DX12 (Vulkan possible) | Vulkan | n/a |
 | Hardware video encode | VideoToolbox (have) | Media Foundation: NVIDIA, AMD and Intel encoders through one API (to build) | VAAPI / NVENC (to build) | openh264, rav1e (have; CPU) |
-| Upscaling for previews | MetalFX temporal scaler | DLSS on NVIDIA (Bevy's `dlss` feature; NVIDIA's SDK terms to check, `docs/render-thirdparty.md`) | DLSS on NVIDIA | a lower render scale, plain resample |
+| Upscaling for previews | MetalFX temporal scaler | DLSS on NVIDIA (Bevy's `dlss` feature; NVIDIA's SDK terms to check) | DLSS on NVIDIA | a lower render scale, plain resample |
 | Denoising ray-traced light | MetalFX denoised scaler (have, RT4) | DLSS Ray Reconstruction on NVIDIA | same | Open Image Denoise (Apache-2.0; CPU, CUDA, HIP, SYCL, Metal), for offline film frames |
 | Owned kernels | MSL when Apple-only hardware pays (f16 simdgroup matrices, Metal 4 tensors) | HLSL/DXIL or WGSL | SPIR-V or WGSL | WGSL through K: runs on all three |
 | Pipeline cache across launches | none in wgpu: precompile `.metallib`s | driver cache | wgpu `PIPELINE_CACHE` (Vulkan only) | n/a |

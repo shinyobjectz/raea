@@ -85,7 +85,7 @@ pub fn render_fov(vals: &BTreeMap<String, V>, cam_fov: f32) -> f32 {
 
 /// The pass, on every engine (a camera without a Lens never runs it).
 pub fn install(app: &mut App) {
-    // embedded, so a project's engine-shaders/ and <ShaderConstants> reach it (docs/nobuild.feature NB5b)
+    // embedded, so a project's engine-shaders/ and <ShaderConstants> reach it
     bevy::asset::embedded_asset!(app, "lens.wesl");
     app.add_plugins((ExtractComponentPlugin::<Lens>::default(), UniformComponentPlugin::<Lens>::default()));
     if let Some(render_app) = app.get_sub_app_mut(RenderApp) {

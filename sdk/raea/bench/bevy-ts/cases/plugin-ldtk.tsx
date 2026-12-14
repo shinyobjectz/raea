@@ -1,5 +1,5 @@
 // gap: PL4
-// bevy_ecs_ldtk through raea/plugins/ldtk (docs/plugins.feature PL4): plugin-ldtk.ldtk, one 64 x 64 px level with
+// bevy_ecs_ldtk through raea/plugins/ldtk: plugin-ldtk.ldtk, one 64 x 64 px level with
 // one Tiles layer of 32 px tiles from plugin-tiles.png (red, green / green, red as LDtk draws it, top row first),
 // loaded by its LdtkProjectHandle with CurrentLevel 0. bevy_ecs_ldtk puts a level's bottom left at its world entity
 // (+y up), so the world sits at y -64 on the 2D overlay (pixels from the frame's top left) to fill the frame.

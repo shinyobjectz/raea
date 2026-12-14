@@ -1,4 +1,4 @@
-//! A Character part's cloth (docs/cloth.md K2): a `model` row's `cloth` (a `.rseq` of the part's own vertices in its
+//! A Character part's cloth: a `model` row's `cloth` (a `.rseq` of the part's own vertices in its
 //! bind pose, in the glTF's vertex order, baked by raea/body tools/cloth.ts `--bind`) and its `cloth_frame`, keyed per
 //! frame. That frame's positions and normals go on the part's mesh (a copy, so another body wearing the same part is
 //! untouched) and the skin poses them as it poses the part's own: its materials, its alpha cut-out, its morphs and its

@@ -1,4 +1,4 @@
-// RR0's film (docs/rerender.feature): six 5 s shots at 1920x1080, 30 fps (900 frames), each with its own look and
+// RR0's film: six 5 s shots at 1920x1080, 30 fps (900 frames), each with its own look and
 // camera, on one procedural set (no media files, so it renders the same on macOS, Windows and Linux). Its forms:
 //   "film"            one composition, one camera that jumps at the cuts and a look that changes at every cut: what
 //                     RR1 makes render correctly (before RR1 a render holds the first frame's look for all six)

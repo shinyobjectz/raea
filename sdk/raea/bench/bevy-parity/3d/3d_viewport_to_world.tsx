@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/3d/3d_viewport_to_world.rs in raea's TSX (docs/control.feature FC0a): a 20 m plane of
+// Bevy v0.20.0 examples/3d/3d_viewport_to_world.rs in raea's TSX (docs/bevy-parity.md): a 20 m plane of
 // srgb(0.3, 0.5, 0.3), a default DirectionalLight from (1, 1, 1) at the origin, and the camera at (15, 5, 15) looking at
 // the origin, in Bevy's default 1280 x 720 window. The cursor's circle gizmo needs a cursor in the window, and the
 // harness's window has none, so neither side draws it.

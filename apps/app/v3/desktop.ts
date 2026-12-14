@@ -1,4 +1,4 @@
-// raea.app's side of the cloud dashboard (docs/app-v3.md): where the open workspace's API is, how its requests are
+// raea.app's side of the cloud dashboard: where the open workspace's API is, how its requests are
 // signed in, and the desktop's own places. Read by the dashboard's app.js (globalThis.raeaDesktop) before it runs, and
 // by its desktop.js. entry.ts loads the dashboard only once `ready` settles: the sessions come from this computer's
 // host (host/cloud.ts, kept in the keychain), and the window's JS can't wait at a module's top level.

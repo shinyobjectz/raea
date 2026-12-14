@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/shader_advanced/manual_material.rs in raea's TSX (docs/control.feature FC2d): an ImageMaterial
+// Bevy v0.20.0 examples/shader_advanced/manual_material.rs in raea's TSX: an ImageMaterial
 // prepared by hand (ErasedRenderAsset) rather than by the Material trait, drawn in Opaque3d with
 // assets/shaders/manual_material.wesl as written, its two bindings the Bevy logo and a sampler from
 // SamplerDescriptor::default() (wgpu's: nearest filtering, nearest mipmaps and clamp to edge, over the image's own

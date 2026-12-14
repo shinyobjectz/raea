@@ -1,4 +1,4 @@
-// The Mac's own raea cloud workspace on raea.app's host (docs/app-v3.md phase 3; run.ts makes it). The page reaches it
+// The Mac's own raea cloud workspace on raea.app's host (run.ts makes it). The page reaches it
 // at /host/local/<the API's path> (v3/desktop.ts sends a local workspace's requests there), and its files' signed links
 // at /f/* on this host. A local workspace's id in the pages is "mac" (the Worker's own "default" workspace) or
 // "mac-<id>" (its workspace <id>): the header is mapped on the way in, and the workspace list on the way out. Only
@@ -230,7 +230,7 @@ export function localCloudRoutes(o: { origin: () => string | undefined; ownPage:
         res.end(JSON.stringify({ error: { type: "api_error", message: (e as Error).message } }))
       }
       // v2's projects moved in again (Settings): only those not moved yet (one restored from the archive, one made in v2
-      // since): the move is otherwise once (docs/app-v3.md decisions)
+      // since): the move is otherwise once
       // a review link anyone can open, for a file a local workspace delivered (11-25): a workspace on this computer
       // signs links only this computer can open, so the file goes on one of raea's own review links (share.ts), which
       // a plan without them refuses with its reason. The page names the file by the link it was given; the file is

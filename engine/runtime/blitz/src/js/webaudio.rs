@@ -1,4 +1,4 @@
-//! Web Audio's decodeAudioData under the platform layer (sdk/ui/src/platform.ts, docs/ts-native.feature P17), as a
+//! Web Audio's decodeAudioData under the platform layer (sdk/ui/src/platform.ts), as a
 //! host call every root has unless the app registers its own:
 //!
 //!   audio.decode {bytes: base64, rate} -> {rate, length, channels: [base64]}

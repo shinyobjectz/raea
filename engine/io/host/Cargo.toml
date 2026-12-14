@@ -7,7 +7,7 @@ publish = false
 description = "The host calls raea's targets answer, each part behind its feature: the system's (os: os.open, the clipboard, file and message dialogs; Bevy-free, scripted when headless), the page's net.* (calls: fetch, WebSockets, storage) and the agent shell's natives (shell: a project's files with undo, the network under a policy, SQLite, tar, gzip and HTML-to-markdown)"
 
 [features]
-# os/: the system's host calls both app targets answer (docs/targets.feature T2d)
+# os/: the system's host calls both app targets answer
 os = ["dep:pollster", "dep:opener", "dep:arboard", "dep:rfd"]
 # os/recorded.rs: T2d's recorded system calls, headless, for each target's test
 recorded = ["os"]

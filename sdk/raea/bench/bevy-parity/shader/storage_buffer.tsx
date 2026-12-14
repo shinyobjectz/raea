@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/shader/storage_buffer.rs in raea's TSX (docs/control.feature FC0a, FC2a): 13 x 7 cubes of
+// Bevy v0.20.0 examples/shader/storage_buffer.rs in raea's TSX (docs/bevy-parity.md): 13 x 7 cubes of
 // 0.3 m at (i, j, 0) for i in -6..=6 and j in -3..=3, each with a MeshTag (its index mod 5), all with the example's
 // own Material: assets/shaders/storage_buffer.wesl as written, its vertex and fragment shaders both, reading its
 // colours from a read-only storage buffer of five vec4s by the cube's tag. The example's update system writes the

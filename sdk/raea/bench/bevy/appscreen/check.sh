@@ -1,5 +1,5 @@
 #!/bin/bash
-# The appscreen fixture's measurements (docs/blitz-bevy.feature H12: <Screen app>, a module on its own Blitz document):
+# The appscreen fixture's measurements (<Screen app>, a module on its own Blitz document):
 # edit.tsx played live offscreen with tools/bench/render-play/appscreen.json's pointer (over the button from frame 6, pressed
 # at 10 and let go at 12, off the screen from 21), and the play's input log rendered. On the render's frames:
 #   drawn    the app is on the screen (its dark ground, the button blue) and neither run says it isn't drawn

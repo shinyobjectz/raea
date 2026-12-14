@@ -42,7 +42,7 @@ impl Live {
     pub fn draw(&mut self) -> R<()> {
         self.open_scene();
         let slot = if self.scene.is_some() { raea_runtime_react::scene::scene_slot(self.app.world_mut()) } else { None };
-        // a camera in a box of the page (docs/sdk.feature S3a; it was at the last frame): the page laid out first, the
+        // a camera in a box of the page (it was at the last frame): the page laid out first, the
         // view drawn into that box of the 3D's frame and the box's picture, the page's backgrounds kept
         if self.scene.is_some() && slot.is_none() && self.page.in_box {
             self.page.has_under(false);

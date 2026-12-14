@@ -2,7 +2,7 @@ import { useEffect, useState } from "react"
 import { waitingAsks, watchSessions } from "@/acp/session"
 import { onPlace } from "@/lib/place"
 
-// A permission an AI is waiting on, wherever the person is (raea docs/onboarding.feature OB-8): its conversation shows
+// A permission an AI is waiting on, wherever the person is: its conversation shows
 // asks in place, but a person reading an item, a library or Settings would never see one, and the AI would sit there
 // stopped. So, off the conversation's own pages, the ask comes to them as one card with the same answers.
 

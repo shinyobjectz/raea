@@ -49,7 +49,7 @@ pub(crate) fn walk(react: &World, e: Entity, parent: u64, at: At, dir: &Path, ho
             continue;
         }
         if undrawn(kind) || has("data-3d") || has("data-raea-frame") || props.and_then(|p| p.get("data-mix")).and_then(Value::as_str) == Some("true") {
-            // a camera in the page itself, not in a 3D part (docs/sdk.feature S3a): its view is its element's box
+            // a camera in the page itself, not in a 3D part: its view is its element's box
             let camera = props.and_then(|p| p.get("data-3d")).and_then(Value::as_str).is_some_and(|k| matches!(k, "PerspectiveCamera" | "OrthographicCamera"));
             if camera && IN_3D.with(|c| c.get()) == 0 && VIEW_HOLDER.with(|c| c.get()).is_none() {
                 VIEW_HOLDER.with(|c| c.set(Some(parent)));

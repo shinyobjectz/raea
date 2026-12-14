@@ -166,7 +166,7 @@ export const Transform = /* @__PURE__ */ Object.assign({}, TransformComponent, {
   fromScale: (s: Vec3) => built([0, 0, 0], [0, 0, 0, 1], s),
 });
 
-// the rotation goes as Bevy's quaternion, end to end (docs/control.feature FC1d); a part whose `animate` turns it
+// the rotation goes as Bevy's quaternion, end to end; a part whose `animate` turns it
 // keeps the Euler angles its tracks patch
 function place(t: TransformValue | undefined, animated = false): Pick<MeshProps, "position" | "rotation" | "quaternion" | "scale"> {
   if (!t) return {};

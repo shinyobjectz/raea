@@ -1,5 +1,5 @@
 // `raea make clothes`: what the command sends the host for a garment sewn from words or settings, one made by procedure,
-// or garments put on a body (integrations/character/specs/character.feature CH45c), and what it refuses before anything is made. The host
+// or garments put on a body, and what it refuses before anything is made. The host
 // (src/wardrobe.ts and sewn.ts, which run the sewing tools and Blender) is faked: this is the command's side.
 import { describe, expect, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";

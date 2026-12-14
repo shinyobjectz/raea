@@ -58,7 +58,7 @@ export function pullToGuide(at: { x: number; z: number; yaw: number }, from: { x
   let ex = g.x - x - w.dx, ez = g.z - z - w.dz;
   if (g.slack) { const e = Math.hypot(ex, ez), k2 = e > g.slack ? 1 - g.slack / e : 0; ex *= k2; ez *= k2; }
   if (adjust) {
-    // Holden's velocity-limited adjustment (docs/locomotion.md 1): a damper toward the guide, but never more in a
+    // Holden's velocity-limited adjustment: a damper toward the guide, but never more in a
     // frame than a share of what the clip itself moves the body (still, nothing pulls; a plant-turn turns only as
     // the clip turns), then clamped to a most distance from it
     const moved = Math.hypot(x - px0, z - pz0), turned = Math.abs(wrap(yaw - pyaw0));

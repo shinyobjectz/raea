@@ -1,5 +1,5 @@
 //! `render --keys PATH`: what each frame of the composition draws, as a key, with nothing drawn, no clip read and no
-//! sound made (docs/rerender.feature RR4, docs/cloud-render.feature CR30). React is stepped through every frame as a
+//! sound made. React is stepped through every frame as a
 //! render steps it and the page made to match its tree; a frame's key is the page's (raea_core_wire::tree::key: its
 //! elements and each video's file and time) with the frame's 3D rows. A render farm holds a run of frames it drew
 //! before to its frames' keys, and draws again only the runs whose keys changed: a caption edited in one shot redraws

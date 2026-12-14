@@ -1,4 +1,4 @@
-//! Any asset through Bevy's AssetServer, for every asset plugin at once (docs/plugins.feature PL5): a plugin that adds a
+//! Any asset through Bevy's AssetServer, for every asset plugin at once: a plugin that adds a
 //! loader (obj, vox, aseprite, a game's own) has nothing of its own to call, so a program loads a file and reads how it
 //! went with these, as `raea/input` drives every input plugin.
 //!

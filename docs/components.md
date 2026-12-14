@@ -14,7 +14,7 @@ Written 11-23.
 - `--shared` puts it in the workspace's `shared/components/`, imported as `@shared/components/NAME`.
 - raea records which component drew each part, so raea/check's `named(world, part, "component:Orb")` and a note's ask
   can name a component (sdk/check/examples/checks/no-part.ts).
-- Each registry component has its own P26 row (docs/agents.md, L1).
+- Each registry component has its own P26 row.
 - shadcn's own components already run in raea as apps on a Blitz page (`<Screen app>`, app panels:
   skills/raea/motion/apps.md).
 - `raea brand` reads shadcn-style theme variables (apps/cli/src/scrape.ts).
@@ -182,7 +182,7 @@ Each step lands on its own and is useful alone.
 - **CP8. Theme both ways**: a `registry:theme` into a brand kit, and a brand kit out as one.
 - **CP9. Story-sets**: `meta.raea.story.shows`, a planner that proposes components for a story's beats, and the check
   for a shown beat with nothing on it.
-- **CP10. Props from one schema** (docs/untangle.md F1): when raea's own components' props are generated from their
+- **CP10. Props from one schema**: when raea's own components' props are generated from their
   Rust structs, an item's `controls` and docs come from the same place.
 
 ## Open decisions

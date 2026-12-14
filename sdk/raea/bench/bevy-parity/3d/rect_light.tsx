@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/3d/rect_light.rs in raea's TSX (docs/control.feature FC0a): a 20 m metallic floor (roughness
+// Bevy v0.20.0 examples/3d/rect_light.rs in raea's TSX (docs/bevy-parity.md): a 20 m metallic floor (roughness
 // 0.6), a white 1 m sphere at (0, 1, 0), two RectLights (warm 2 x 1 m at 100 000 lm from (1, 3, 1) looking at (0, 1, 0);
 // cool 1.5 x 4 m at 800 000 lm at (-2, 1.5, -3) turned half about Y), each with its light gizmo (bevy_light's
 // rect_light_gizmo: its rectangle and a 0.6 m arrow along its -Z, in the light's colour), the camera at (-8, 5, 8)

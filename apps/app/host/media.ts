@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs"
 import { inflateSync } from "node:zlib"
 
 // The host's media work on raea's own verbs (raea media, and raea ffmpeg/ffprobe for the command lines it reads), so
-// the feed needs no ffmpeg installed: raea.app ships raea and nothing else (docs/app.feature AP6). No ffmpeg binary is
+// the feed needs no ffmpeg installed: raea.app ships raea and nothing else. No ffmpeg binary is
 // involved; x264 (GPL) stays out of the app.
 
 export const RAEA = () => process.env.RAEA_BIN ?? "raea"

@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/shader_advanced/custom_post_processing.rs in raea's TSX (docs/control.feature FC2d): a
+// Bevy v0.20.0 examples/shader_advanced/custom_post_processing.rs in raea's TSX: a
 // chromatic aberration over the frame, assets/shaders/post_processing.wesl as written in a <FramePass file>: its
 // screen_texture the frame as drawn so far, its texture_sampler Bevy's SamplerDescriptor::default() (nearest), its
 // uniform `settings` { intensity }, which update_settings sets each update from Time::elapsed_secs t:

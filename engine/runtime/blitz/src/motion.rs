@@ -1,4 +1,4 @@
-//! raea's 2D page on Blitz (docs/blitz-bevy.feature B1e): the same calls as raea_page::js's page (src/page.rs there),
+//! raea's 2D page on Blitz: the same calls as raea_page::js's page (src/page.rs there),
 //! so sdk/react's BevyPage drives either. The composition's elements arrive as raea_page::js's wants, are diffed into its
 //! wire ops by the same Tree, and are applied to a Blitz document (ops.rs); the page is painted by Vello on the App's
 //! device into its Image (lib.rs). A render reads a frame back (raea_page::js's offscreen readback, the MP4 encoder's one

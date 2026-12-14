@@ -5,7 +5,7 @@
 //! folder, so renders of one folder side by side (a farm's parts on one volume) never truncate a file another is
 //! reading; a project's own styles.gen.ts only declares `css` for its type-checker. The compile is the legacy app's
 //! (apps/legacy/shell/src/tailwind.rs, which this follows byte for byte, but for the classes inside a
-//! template's `${...}`, which it finds: docs/targets.feature T5a). Tailwind's compiler runs on raea's
+//! template's `${...}`, which it finds). Tailwind's compiler runs on raea's
 //! V8 (raea-native's js-exec), from the package raea ships (sdk/react/tw/node_modules/tailwindcss under
 //! raea_io_home::home(): the checkout's, or an install's share/raea).
 #[cfg(feature = "modules")]
@@ -77,7 +77,7 @@ pub fn module(dir: &Path) -> R<Option<String>> {
     Ok(Some(format!("// written by raea from brand/brand.css and the project's Tailwind classes; don't edit\nexport const css = {};\n", serde_json::to_string(&css).map_err(|e| e.to_string())?)))
 }
 
-/// An app's Tailwind (docs/targets.feature T0b): every class any .ts or .tsx in `dir` uses, with Tailwind's own default
+/// An app's Tailwind: every class any .ts or .tsx in `dir` uses, with Tailwind's own default
 /// theme (not raea's brand theme), as plain CSS for a page. A folder with no code has no classes: no compile runs.
 pub fn tailwind(dir: &Path) -> R<String> {
     let code = sources(dir);
@@ -145,7 +145,7 @@ fn candidates(code: &[PathBuf]) -> Vec<String> {
 /// The strings of `src` as JS reads them: from a quote to the next unescaped same quote, a quote with no closing one
 /// passed over. A template's text between its `${...}`s is a string each, and the code inside each `${...}` is read for
 /// strings of its own (`size-4 ${on ? "bg-blue-600" : "bg-white"}` gives `size-4 `, `bg-blue-600` and `bg-white`);
-/// read as one string, its words reached Tailwind with the quotes on them and matched nothing (docs/targets.feature T5a)
+/// read as one string, its words reached Tailwind with the quotes on them and matched nothing
 #[cfg_attr(not(feature = "modules"), allow(dead_code))]
 fn quoted(src: &str) -> Vec<&str> {
     let mut out = Vec::new();

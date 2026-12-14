@@ -1,4 +1,4 @@
-//! bevy_easings (docs/plugins.feature PL0a). Its easing, EasingComponent<T>, is generic over the value it eases and
+//! bevy_easings. Its easing, EasingComponent<T>, is generic over the value it eases and
 //! isn't reflected (its timer and ease method are private, the method a fn pointer at worst), so nothing spawned from
 //! TypeScript could ease. What had to be written by hand: two reflected components of ours, each turned into the
 //! crate's EasingComponent when it's added or changed, from the entity's value now to the one given:

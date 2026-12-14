@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/animation/eased_motion.rs in raea's TSX (docs/control.feature FC0a): an orange 2 m cube whose
+// Bevy v0.20.0 examples/animation/eased_motion.rs in raea's TSX (docs/bevy-parity.md): an orange 2 m cube whose
 // AnimationClip (repeating) moves it from (-6, 2, 0) to (6, 2, 0) on CubicInOut over 3 s and back (ping_pong), and
 // turns it a quarter about Y on ElasticInOut over 4 s (held after, the clip sampled clamped), on a 50 m silver plane
 // under a shadow-casting PointLight of 10 000 000 lm and range 100 at (8, 16, 8), the camera at (0, 6, 12) looking at

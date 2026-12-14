@@ -1,4 +1,4 @@
-//! A panorama's sun (docs/raytracing.feature RT6): a small disk far brighter than the rest of the sky, found when the
+//! A panorama's sun: a small disk far brighter than the rest of the sky, found when the
 //! panorama is decoded, from its own floats (the cubemap's halves clamp at 65504, and a clear sky's sun is brighter).
 //! Solari samples it as a directional light (raea_sys_rt::scene's EnvironmentSun), so a glossy surface gets its
 //! highlight and the ground its shadows under traced lighting; reflection rays alone find a disk that small too rarely

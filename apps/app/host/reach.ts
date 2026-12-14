@@ -5,7 +5,7 @@ import { API, readAccount } from "./auth.ts"
 import { keep, onPosted } from "./keep.ts"
 import { link, nodeId, type Link } from "./link.ts"
 
-// "Reach from the web" (docs/nodes.feature ND3): the desktop's switch for linking this machine to raea's relay, so the
+// "Reach from the web" (raea-platform docs/nodes.feature ND3): the desktop's switch for linking this machine to raea's relay, so the
 // web app and the person's other devices can work on it. On, it registers the machine once and keeps the link
 // (link.ts); the choice is kept in the node file (~/.raea/node.json, RAEA_NODE_FILE) and comes back on with the host.
 // POST /host/node {op: "status" | "on" | "off"} -> {on, linked}. While on, what's posted to the feed is kept in the

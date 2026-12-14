@@ -5,7 +5,7 @@ import os from "node:os"
 import path from "node:path"
 import { which } from "./acp/command.ts"
 
-// The tools the host runs that a clean Mac doesn't have (docs/app.feature AP6): git with git-lfs for a project's repo
+// The tools the host runs that a clean Mac doesn't have: git with git-lfs for a project's repo
 // (repo.ts), parakeet-mlx for a take's words (take.ts), uv for the ACP registry's uvx agents (acp/registry.ts). raea's tools/ensure.sh finds a working one, or installs it
 // once, pinned, into ~/.cache/raea-tools, and prints its path. RAEA_ENSURE names the script (raea.app's, beside its
 // raea); in the repo it's the tree's. Without one, the name on PATH, as before.
@@ -73,7 +73,7 @@ function required(): boolean {
 }
 
 // Windows: git for raea's commands. A workspace is a git repo, so on a PC without Git "Make workspace" failed with "git:
-// program not found" and nothing after it worked (until 0.1.7 Windows took git from PATH only: docs/app.feature AP6w).
+// program not found" and nothing after it worked (until 0.1.7 Windows took git from PATH only).
 // Git for Windows on PATH is used as it is. Else raea's own: dugite-native's portable Git for Windows with git-lfs
 // (GitHub Desktop's git, the build tools/ensure.sh pins for the Mac), fetched once into the tools cache with its
 // sha256 checked, and put first on PATH for everything the host starts, raea.exe's workspace init and commits too.

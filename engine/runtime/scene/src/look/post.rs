@@ -1,4 +1,4 @@
-//! The camera's post-processing frame by frame (docs/rerender.feature RR1): the sky, bloom, fog, the grade and
+//! The camera's post-processing frame by frame: the sky, bloom, fog, the grade and
 //! vignette, AO and anti-aliasing, shadow quality, volumetric fog, tone mapping and exposure, each frame's as its own
 //! parts ask, where every frame had the first frame's that asked for each. So a piece whose shots each have a look of
 //! their own renders as one composition, and a frame is the same whichever others the render holds.
@@ -260,7 +260,7 @@ fn volfog(v: &Map<String, Value>, row: &mut BTreeMap<String, V>) {
     if let Some(c) = hex(v.get("ambientColor")) {
         row.insert("vfog_ambient_color".into(), V::S(c));
     }
-    // what it tunes beyond its look (raea_sys_fog::froxel::tuning, docs/nobuild.feature NB1a)
+    // what it tunes beyond its look (raea_sys_fog::froxel::tuning)
     if let Some(s) = v.get("shadow").and_then(Value::as_str) {
         row.insert("vfog_shadow".into(), V::S(s.into()));
     }
@@ -442,7 +442,7 @@ pub fn light_sig(its: &[Item]) -> String {
 }
 
 /// light_sig, and everything a part's component rows are made from: its Bevy components (its <BevyComponent>s, a
-/// Detail, its layer key), its material's animated fields (material_fields, docs/control.feature FC1c) and a three.js
+/// Detail, its layer key), its material's animated fields (material_fields) and a three.js
 /// shader's uniforms, time and textures (three_uniforms). A live frame's fast path (raea-runtime-scene fast.rs) doesn't
 /// diff component rows, so the frame where any of these changes goes the full way, and a frame where none did leaves
 /// the rows as they were sent. (11-18, v0.1.8-rc1: with the components alone, a material's animated field and a shader's

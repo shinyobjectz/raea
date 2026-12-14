@@ -1,4 +1,4 @@
-// A component's props, for its page on the Compositions view (docs/organize.md, 11-07): what each prop is (read from
+// A component's props, for its page on the Compositions view: what each prop is (read from
 // the component's TypeScript with the compiler, like parts.ts), its default (the destructuring's `= value`), and where
 // the project's compositions use it with what values. Plus the two writes: a new default (into the component's own
 // file: every composition using it changes) and one use's value (into that composition's next version, NAME-vN.tsx,

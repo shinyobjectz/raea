@@ -53,8 +53,8 @@ pub fn scene_frames_to(js: &Path, dir: &Path, upto: i64) -> R<Option<(Vec<(i64, 
 }
 
 /// `whole`: the whole composition at least (scene_frames_to); else only frames 0..upto, as a still at frame f needs
-/// (a frame-0 still of 10 000 cubes over 121 frames stepped all 121, 69 s for 2 frames' 12 s; docs/control.feature
-/// FC1a). `wanted`, the frames a still or an `--at` list draws: when they and their neighbours (what reads a frame
+/// (a frame-0 still of 10 000 cubes over 121 frames stepped all 121, 69 s for 2 frames' 12 s). `wanted`, the
+/// frames a still or an `--at` list draws: when they and their neighbours (what reads a frame
 /// either side, as a shutter does) are under half of the frames, only those are stepped (frames are pure) and each
 /// frame between holds the stepped one before it, never drawn (#26: four `--at` frames of 360 stepped all 360, 64 s)
 pub fn scene_frames(js: &Path, dir: &Path, upto: i64, whole: bool, wanted: &[i64]) -> R<Option<(Vec<(i64, Frame)>, u32, u32, f64)>> {
@@ -171,7 +171,7 @@ pub fn live_scene(world: &mut World, ls: &mut LiveScene, engine: &mut Option<rae
     Ok(())
 }
 
-/// The Engine's reads (docs/sdk.feature S2d; off with RAEA_ENGINE_READS=0): the Engine stepped through frame f - 1 and its pushes sent before React
+/// The Engine's reads (off with RAEA_ENGINE_READS=0): the Engine stepped through frame f - 1 and its pushes sent before React
 /// is asked for frame f, so frame f's reads answer from frame f - 1's World in every render: a jump to f steps 0..f - 1
 /// first (it laid out f with no answer), and in order it's the frame already drawn, left as it was.
 pub(crate) fn engine_before(app: &App, cx: &mut Ctx, f: i64) {

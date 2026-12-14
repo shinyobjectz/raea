@@ -3,7 +3,7 @@
   "license": "FSL-1.1-ALv2",
   "private": true,
   "version": "0.1.0",
-  "description": "raea's math, as bevy_math is Bevy's: easing curves, springs and interpolation, and the keyframed animation (animate) that runs on them. Authors import it through \"raea\" (docs/sdk.feature S1d).",
+  "description": "raea's math, as bevy_math is Bevy's: easing curves, springs and interpolation, and the keyframed animation (animate) that runs on them. Authors import it through \"raea\".",
   "type": "module",
   "main": "src/index.ts",
   "exports": {

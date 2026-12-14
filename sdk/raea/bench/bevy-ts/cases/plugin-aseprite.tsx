@@ -1,5 +1,5 @@
 // gap: PL5
-// bevy_aseprite_ultra through raea/plugins/aseprite (docs/plugins.feature PL5): AseAnimation plays plugin-aseprite
+// bevy_aseprite_ultra through raea/plugins/aseprite: AseAnimation plays plugin-aseprite
 // .aseprite (4 x 4, one layer, two frames of 500 ms: red, then green; made by hand from the file format) on a 32 px
 // sprite in the middle of the 2D overlay (Draws2d brings its camera up). By frame 20 (0.67 s) the animation has moved
 // on to the green frame, with the frame's corners black.

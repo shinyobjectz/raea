@@ -1,4 +1,4 @@
-// An AmbientLight on a camera is that camera's own (docs/sdk.feature S2a, Bevy 0.20): the scene's bright
+// An AmbientLight on a camera is that camera's own (Bevy 0.20): the scene's bright
 // GlobalAmbientLight gives way to the camera's dim one, so the cube reads as it does in only.tsx, lit by the dim one
 // alone. ambient/check.sh renders both and compares them.
 import { AbsoluteFill, Composition, registerRoot } from "raea";

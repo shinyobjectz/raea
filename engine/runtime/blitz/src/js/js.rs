@@ -1,4 +1,4 @@
-//! A page root's JS engine (docs/ts-native.feature P21): raea_native::jsengine's V8, with the natives a root's bundle
+//! A page root's JS engine: raea_native::jsengine's V8, with the natives a root's bundle
 //! talks to the host through, so nothing engine-specific reaches the host or the bundle.
 //!
 //! The natives every root gets before the prelude runs: `__ui_flush(json)` (a batch of ops), `__ui_emit(name, json)`

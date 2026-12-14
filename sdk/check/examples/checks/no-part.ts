@@ -1,4 +1,4 @@
-// A worked check for a note that says "no orbs anywhere" (docs/direction.feature DR6): no part of the named kind is
+// A worked check for a note that says "no orbs anywhere": no part of the named kind is
 // in the piece, on any frame, seen or not.
 //
 // Its values: `what`, the kind as raea/check's `named` reads it. A component the note means is best named by what

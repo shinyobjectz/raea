@@ -1,4 +1,4 @@
-// A sung line is 2D type, inside the frame, with the subject in front of it (docs/direction.feature DR4's first proof:
+// A sung line is 2D type, inside the frame, with the subject in front of it (docs/check.feature CK7 first proof:
 // a React layer over footage). It runs where a line is sung and reads what covers it, so it needs a render with
 // --layers; the line's text is the Text whose words a Line on the frame sings.
 import { check, found, type Covers, type Layer, type Line, type Text } from "raea/check";

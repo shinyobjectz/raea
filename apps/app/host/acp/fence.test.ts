@@ -5,7 +5,7 @@ import path from "node:path"
 import { expect, test } from "vitest"
 import { fenceAllows, fenced, profile } from "./fence.ts"
 
-// A starter's first run fenced by macOS (raea docs/onboarding.feature OB-8): writes in its folder, none beside it,
+// A starter's first run fenced by macOS: writes in its folder, none beside it,
 // keys unread; inside the fence the AI's work goes ahead and only what reaches outward asks.
 
 const run = (command: string) => fenceAllows({ toolCallId: "c", kind: "execute", rawInput: { command } })

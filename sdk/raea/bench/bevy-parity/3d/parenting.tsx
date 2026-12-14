@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/3d/parenting.rs in raea's TSX (docs/control.feature FC0a): a 2 m cube of srgb(0.8, 0.7, 0.6)
+// Bevy v0.20.0 examples/3d/parenting.rs in raea's TSX (docs/bevy-parity.md): a 2 m cube of srgb(0.8, 0.7, 0.6)
 // at (0, 0, 1) turning about X at 3 rad/s, with a child cube 3 m along its own Z, under a default PointLight at
 // (4, 5, -4), the camera at (5, 10, 10) looking at the origin, in Bevy's default 1280 x 720 window.
 import { Composition, registerRoot, useCurrentFrame } from "raea";

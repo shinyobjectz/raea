@@ -6,7 +6,7 @@ import { OLD_LIGHT_PROPS, Quat, TransformValue } from "./all";
 
 function refuseOld(owner: string, props: Record<string, unknown>, allowed: readonly string[] = []) {
   for (const k of OLD_LIGHT_PROPS) {
-    if (props[k] !== undefined && !allowed.includes(k)) throw new TypeError(`${owner}: \`${k}\` is 3d.tsx's ${owner}'s; Bevy's takes a transform and its own fields (docs/sdk.feature S2a)`);
+    if (props[k] !== undefined && !allowed.includes(k)) throw new TypeError(`${owner}: \`${k}\` is 3d.tsx's ${owner}'s; Bevy's takes a transform and its own fields`);
   }
 }
 

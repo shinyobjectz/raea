@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/shader/shader_material_2d.rs in raea's TSX (docs/control.feature FC0a, FC2a): a Camera2d and a
+// Bevy v0.20.0 examples/shader/shader_material_2d.rs in raea's TSX (docs/bevy-parity.md): a Camera2d and a
 // default Rectangle scaled to 128 px with the example's own Material2d, assets/shaders/custom_material_2d.wesl as
 // written (its bindings at 0, 1 and 2 of group 2, `import super::custom_material_import` from beside it),
 // LinearRgba::BLUE, the Bevy logo as its texture and AlphaMode2d::Mask(0.5), on Bevy's default clear colour, in Bevy's

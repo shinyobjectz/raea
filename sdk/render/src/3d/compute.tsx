@@ -1,4 +1,4 @@
-// <Compute>: a compute shader written here, run once a frame before the cameras draw (docs/shaders.feature SH10).
+// <Compute>: a compute shader written here, run once a frame before the cameras draw.
 import { node3d, shaderDefs, type ShaderDefs } from "./all";
 import { assetPath, samplerSpec, type SamplerSpec, type StorageValue } from "./materials";
 
@@ -6,7 +6,7 @@ import { assetPath, samplerSpec, type SamplerSpec, type StorageValue } from "./m
  * `u_NAME()` for each uniform, each buffer as `NAME: array<f32>` (read and written) and each image as
  * `NAME: texture_storage_2d<rgba8unorm, write>`. */
 export interface ComputeProps {
-  /** a shader file compiled as written, staticFile("shaders/x.wesl") (docs/control.feature FC2d), in place of wesl: its
+  /** a shader file compiled as written, staticFile("shaders/x.wesl"), in place of wesl: its
    * `@group(0)` storage textures and uniforms its own, as a Bevy example's render-graph node binds them */
   file?: string;
   /** a file's entry point this frame (null or left out: nothing dispatched), as a node picks its pipeline */

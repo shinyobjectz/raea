@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/2d/rotation.rs in raea's TSX (docs/control.feature FC2): the ship
+// Bevy v0.20.0 examples/2d/rotation.rs in raea's TSX: the ship
 // (textures/simplespace/ship_C.png) at the origin, which moves only under the arrow keys, so it stays there; two
 // enemy_A sprites at (-300, 0) and (0, -160) snapped each fixed update to face it (Quat::from_rotation_arc from +Y), and
 // two enemy_B at (300, 0) and (0, 160) turning towards it at 45 and 90 degrees a second. The example's bevy_ui text

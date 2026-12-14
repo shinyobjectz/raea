@@ -50,8 +50,8 @@ the mixer, Core ML and ONNX Runtime, SQLite and the native calls, the GPU kernel
 
 The page and the engine agree on rows, nothing else: the page's `data-3d` parts become rows (engine/runtime/scene's LiveScene,
 the same code native live play runs), and raea-web sets them on raea-render as the native engine does. So a frame in
-a browser is the frame `raea render` draws, and Bevy's own examples stay the reference for what a row means (docs/
-control.feature). Any other host that draws rows is a host of the same edits.
+a browser is the frame `raea render` draws, and Bevy's own examples stay the reference for what a row means
+(docs/bevy-parity.md). Any other host that draws rows is a host of the same edits.
 
 ## Measured (meadow-low, 11-06)
 

@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/camera/projection_zoom.rs in raea's TSX (docs/control.feature FC0a): an orthographic camera
+// Bevy v0.20.0 examples/camera/projection_zoom.rs in raea's TSX (docs/bevy-parity.md): an orthographic camera
 // 5 m tall at (5, 5, 5) looking at the origin (no scroll, so its scale stays 1), a 5 m green plane drawn both sides,
 // the fox (models/animated/Fox.glb's scene, unanimated) at 0.025, a default PointLight at (3, 8, 5), and two lines of
 // instructions in Bevy's default font at top 12, left 12, in Bevy's default 1280 x 720 window.

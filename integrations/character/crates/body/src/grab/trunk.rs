@@ -3,7 +3,7 @@
 //! and the trunk bends forward at the hips and along the spine, with both feet kept where they stand by leg IK, so a
 //! thing on the floor is taken by bending and squatting. `clear`: a hand's place moved the least that keeps it out of
 //! the scene's solids (a table's top). `stand_for`: where the body should stand to take a thing, for whatever walks
-//! it there (a take starts only when the body is where it can reach: docs/character.md, principle 6).
+//! it there (a take starts only when the body is where it can reach).
 
 use glam::{Quat, Vec3};
 

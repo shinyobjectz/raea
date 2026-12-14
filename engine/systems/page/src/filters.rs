@@ -1,4 +1,4 @@
-//! CSS `filter` on the GPU (docs/blitz-bevy.feature B4a). Vello draws no filters (anyrender_vello drops them), so a
+//! CSS `filter` on the GPU. Vello draws no filters (anyrender_vello drops them), so a
 //! filtered element's layer is painted into a scene of its own ([`Painter`]), drawn by Vello into a texture of its
 //! device-space box, run through the filter's passes here (WGSL on Bevy's device: colour matrices, a separable
 //! Gaussian blur, drop shadows, offsets, floods), and put back where the layer was as an image whose pixels Vello

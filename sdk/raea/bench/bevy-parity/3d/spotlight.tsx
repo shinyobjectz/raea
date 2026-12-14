@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/3d/spotlight.rs in raea's TSX (docs/control.feature FC0a): a 100 m white floor, 40 blue 0.5 m
+// Bevy v0.20.0 examples/3d/spotlight.rs in raea's TSX (docs/bevy-parity.md): a 100 m white floor, 40 blue 0.5 m
 // cubes placed by the example's ChaCha8Rng (seed 19878367467713, lib/rand.ts), a 4 x 4 grid of shadowed SpotLights at
 // 40 000 lm 2 m up, each swaying and widening every update (light_sway: from_euler(XYZ, -PI/2 + sin(t * 2.01) * 0.5,
 // sin(t * 3) * 0.5, 0), outer (sin(t * 1.2) + 1) * (PI/4 - 0.1), inner 0.8 of it) with its two emissive child spheres

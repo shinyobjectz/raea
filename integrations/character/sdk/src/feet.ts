@@ -279,7 +279,7 @@ export function plantFeet(skel: Skeleton, raw: Pose[], hint?: [number, number][]
       if (!tg) continue;
       const legs = [LEGS[s][0], LEGS[s][1], LEGS[s][2]];
       const [hi, , ai, bi] = LEGS[s].map((nm) => joint(skel, nm));
-      // the knee's way (psx trials, docs/skeleton.feature SK4): the clip's own knee off the hip-ankle line, a little
+      // the knee's way (psx trials): the clip's own knee off the hip-ankle line, a little
       // toward the toes and never behind them, so a leg near straight never flips its knee or bends it backwards
       const pole = kneePole(skel, p, s);
       const roll = (ax: Vec3, th: number) => {

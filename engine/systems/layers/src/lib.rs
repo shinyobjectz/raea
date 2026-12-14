@@ -91,7 +91,7 @@ pub fn start(on: bool, out: &std::path::Path, tsx: &std::path::Path) -> Option<P
 }
 
 /// The render.json beside an export `out` (OUT.render.json, or DIR/NAME.render.json for a folder of frames), which
-/// every render writes unless `--manifest` puts it elsewhere (docs/direction.feature DR2).
+/// every render writes unless `--manifest` puts it elsewhere.
 pub fn manifest_for(out: &std::path::Path, tsx: &std::path::Path) -> PathBuf {
     path_for(out, tsx).with_extension("render.json")
 }

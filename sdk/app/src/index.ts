@@ -1,5 +1,5 @@
 // @raea/app: the frame clock, state machines and games, the ECS world, BevyApp and plugins, native calls and playtests
-// (docs/sdk.feature S1d).
+//.
 export * from "./clock";
 export * from "./games";
 export * from "./native";

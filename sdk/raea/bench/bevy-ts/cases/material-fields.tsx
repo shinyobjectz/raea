@@ -1,5 +1,5 @@
 // gap: SH7
-// StandardMaterial's further Bevy fields (docs/shaders.feature SH7). Every surface is black and glows its
+// StandardMaterial's further Bevy fields. Every surface is black and glows its
 // colour (emissive), so lighting doesn't move the probes. A white <Fog> covers everything past 2 m:
 //   top: two red boxes, the left fogged white, the right with fog={false} still red;
 //   bottom: checker2.png (a 2 x 2 checker, white top left) as two glowing squares with hard pixels, the right one's

@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/3d/animated_material.rs in raea's TSX (docs/control.feature FC0a): nine 0.5 m cubes in a 3 x 3
+// Bevy v0.20.0 examples/3d/animated_material.rs in raea's TSX (docs/bevy-parity.md): nine 0.5 m cubes in a 3 x 3
 // grid, each StandardMaterial an Hsla stepped by the golden angle from red, every hue turning 100 degrees a second, lit
 // by Pisa's prefiltered EnvironmentMapLight at 2000 on the camera at (3, 1, 3), in Bevy's default 1280 x 720 window.
 import { Composition, registerRoot, staticFile, useCurrentFrame } from "raea";

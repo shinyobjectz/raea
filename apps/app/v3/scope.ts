@@ -1,4 +1,4 @@
-// raea.app's React pages inside raea cloud's dashboard (docs/app-v3.md phase 2): their stylesheet (src/index.css, Tailwind
+// raea.app's React pages inside raea cloud's dashboard: their stylesheet (src/index.css, Tailwind
 // with its preflight reset, and the feed's dark palette on :root) would restyle the whole dashboard, so every rule is
 // confined to the pages' own boxes. Each selector's first compound must be the scope's box or inside it
 // (".p-4:is(.dk-place,.dk-place *)", one class more specific than it was); one naming the document (:root, html, body,

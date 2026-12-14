@@ -166,7 +166,7 @@ pub fn render_with(prog: &Program, rows: &[Tup], dir: &Path, out: &Path, ro: &Re
     // (the engine's own path when one of its options is asked for: RAEA_READBACK, RAEA_COMPOSITE choose its stages)
     let engine_opts = std::env::var_os("RAEA_READBACK").is_some() || std::env::var_os("RAEA_COMPOSITE").is_some();
     let to_direct = out.extension().is_some_and(|x| matches!(x.to_str(), Some("mp4" | "mov" | "txt"))) && !ro.ssim && !engine::has_3d(&rows) && !engine_opts;
-    // the CPU render (docs/cpu.feature C1): RAEA_CPU, or a machine with no GPU adapter; the same frames as the GPU's
+    // the CPU render: RAEA_CPU, or a machine with no GPU adapter; the same frames as the GPU's
     let cpu = page.is_none() && (std::env::var_os("RAEA_CPU").is_some() || ((to_direct || std::env::var_os("RAEA_DIRECT").is_some()) && !raea_sys_k::Gpu::available()));
     if cpu {
         let t0 = std::time::Instant::now();

@@ -1,5 +1,5 @@
-// A project's compositions and components (docs/organize.md, 11-07): the .tsx in its folder, read for the Compositions
-// page. Which file is which is raea's reading (`raea project scan`, raea docs/projects.feature PJ8, registry.ts): a
+// A project's compositions and components: the .tsx in its folder, read for the Compositions
+// page. Which file is which is raea's reading (`raea project scan`, registry.ts): a
 // composition is a file whose registerRoot registers a <Composition>, or a default export with none; a component is a
 // .tsx a composition imports; a .tsx that's neither is listed as a component with its lint. With a raea from before the
 // scan, a .tsx with a default export is a composition and one without a component. NAME.tsx and NAME-v2.tsx,

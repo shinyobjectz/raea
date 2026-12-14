@@ -1,5 +1,5 @@
 //! The net.* host calls under @raea/ui's platform layer (fetch, WebSocket and localStorage, sdk/ui/src/platform.ts),
-//! (docs/targets.feature T2a, whose call surface lists them): engine/runtime/blitz/src/js net.rs hands a call here with
+//! (whose call surface lists them): engine/runtime/blitz/src/js net.rs hands a call here with
 //! the root that made it and how to answer. Nothing here knows Bevy: a root is whatever key its host gives it (an Entity).
 //!
 //!   net.fetch {url, method, headers: [[k, v]], body: base64 | null, redirect: "follow" | "error" | "manual"}

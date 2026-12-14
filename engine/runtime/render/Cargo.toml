@@ -18,7 +18,7 @@ raea-sys-sprite = { path = "../../systems/sprite" }
 # soft shadows (experimental_pbr_pcss) are under the native feature with raea-runtime-scene3d/pcss: WebGPU refuses their sampling
 bevy = { version = "=0.20.0", default-features = false, features = ["std", "default_app", "multi_threaded", "3d_bevy_render", "ui_bevy_render", "png", "tonemapping_luts", "ktx2", "zstd_rust"] }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "hdr"] }
-# an edit as rows keyed per frame, and 3D shapes as values (docs/media.feature M2)
+# an edit as rows keyed per frame, and 3D shapes as values
 raea-core-facts = { path = "../../core/facts" }
 raea-core-program = { path = "../../core/program" }
 # procedural surfaces on a mesh row (`proc`)
@@ -68,7 +68,7 @@ web = ["bevy/webgpu"]
 # AV1 (dav1d decode, rav1e encode) as a media backend: on by default; an exported game's player goes without it
 # (lightspeed R7: about 1 MB of code no game uses)
 default = ["native", "h264", "av1", "scripts", "network"]
-# the traced scene and raea's reference path tracer (docs/raytracing.feature RT3)
+# the traced scene and raea's reference path tracer
 raytracing = ["native", "dep:raea-render-raytrace"]
 # the soft backend's H.264 (openh264): mezzanines, raea-render export's GOPs, portable video decode; an exported game's
 # player goes without it and decodes video on the platform (lightspeed R7)

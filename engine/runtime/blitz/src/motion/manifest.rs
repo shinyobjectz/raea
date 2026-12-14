@@ -231,7 +231,7 @@ impl BlitzPage {
                     };
                 }
             }
-            // its first named face and how many lines it was set on (docs/direction.feature DR1's Text)
+            // its first named face and how many lines it was set on
             if let Some(f) = font.font_family.families.iter().find_map(|f| match f { style::values::computed::font::SingleFontFamily::FamilyName(n) => Some(n.name.to_string()), _ => None }) {
                 t["family"] = json!(f);
             }

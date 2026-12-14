@@ -1,6 +1,6 @@
 Feature: On-device models: which licences ship, and the tracks they write
-  Restored 2026-10-24 from engine/html/docs/ml-tracks.feature (deleted with engine/html in f1b4a17e) because
-  perception.feature, meaning.feature and standing-goal.feature rely on its licence rule and its track contract. Its parts about
+  Restored 2026-10-24 from engine/html's copy (deleted with engine/html in f1b4a17e) because
+  the footage reading rests on its licence rule and its track contract. Its parts about
   the old HTML engine (fx.js markup, the renderer's mask-image and feImage work, the 10-09 owners) are left out; git
   history has them. The licence facts are as surveyed on 2026-10-09.
 
@@ -31,7 +31,7 @@ Feature: On-device models: which licences ship, and the tracks they write
         | LaMa               | remove objects from stills; clean plates with EdgeTAM masks         | Apache-2.0                                            | 187 MB                                | Core ML (~2 s/image on iPhone 13 Pro) | ship now (stills, clean plates; per-frame video flickers) |
         | SigLIP2-B/16       | text-to-footage search for the Agent                                | Apache-2.0                                            | 356 MB (image encoder alone 92 MB)    | Core ML                             | ship now                                                   |
         | pyannote community-1 | speaker labels, active-speaker reframe                            | CC-BY-4.0 weights (attribution)                       | ≤129 MB                               | Core ML + Swift (FluidAudio)         | later                                                      |
-        | TransNetV2         | cut/dissolve detection                                              | MIT                                                   | 31 MB                                 | ONNX (convert)                      | later (Perception detects shots). Converted 2026-10-14: ~/.local/share/raea-models/transnetv2, official TF weights -> PyTorch -> ONNX 31.2 MB (per-frame probability max diff 5.2e-7 vs TF over 1,074 real frames); ~12-22 ms/frame ONNX Runtime CPU on M4. Loses to ffmpeg on Buddy's renders: it misses jump cuts within a take (meaning.feature, Cuts) |
+        | TransNetV2         | cut/dissolve detection                                              | MIT                                                   | 31 MB                                 | ONNX (convert)                      | later (Perception detects shots). Converted 2026-10-14: ~/.local/share/raea-models/transnetv2, official TF weights -> PyTorch -> ONNX 31.2 MB (per-frame probability max diff 5.2e-7 vs TF over 1,074 real frames); ~12-22 ms/frame ONNX Runtime CPU on M4. Loses to ffmpeg on Buddy's renders: it misses jump cuts within a take (Cuts) |
         | Audio2Face-3D      | lip-sync the 3D avatar from TTS                                     | NVIDIA Open Model License                             | 158 MB                                | MLX                                 | later                                                      |
         | Magenta RT2 Small  | generated music beds                                                | CC-BY-4.0                                             | ~450 MB                               | MLX                                 | later, Mac first                                           |
       Then the ship-now set is about 635 MB, or about 370 MB with only SigLIP2's image encoder on device

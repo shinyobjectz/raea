@@ -1,4 +1,4 @@
-// <Camera3d is_active> (Bevy's Camera is_active, docs/rerender.feature RR2): a camera not drawing this frame is the
+// <Camera3d is_active> (Bevy's Camera is_active): a camera not drawing this frame is the
 // camera alone, marked inactive, without its lens or ambient, so the scene knows which of its cameras is the piece's.
 import { expect, test } from "bun:test";
 import type { ReactElement } from "react";

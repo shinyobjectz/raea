@@ -36,8 +36,8 @@ pub struct Node3 {
     /// an <Instances>' placements, its data-at text (9 numbers a copy, JSON): shared across frames while it's the same
     /// text, outside props, so a set whose other props change each frame keeps one list, not one a frame (#84)
     pub at: Option<std::sync::Arc<str>>,
-    /// shared: a subtree no commit touched is the last frame's, handed on for an Arc's count (docs/control.feature
-    /// FC1b: many_cubes' 10,000 parts were re-read each frame for a camera's move). Build from a Vec with `.into()`
+    /// shared: a subtree no commit touched is the last frame's, handed on for an Arc's count (many_cubes' 10,000
+    /// parts were re-read each frame for a camera's move). Build from a Vec with `.into()`
     pub kids: std::sync::Arc<[Node3]>,
 }
 

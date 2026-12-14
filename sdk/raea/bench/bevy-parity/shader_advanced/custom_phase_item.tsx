@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/shader_advanced/custom_phase_item.rs in raea's TSX (docs/control.feature FC2d): a triangle
+// Bevy v0.20.0 examples/shader_advanced/custom_phase_item.rs in raea's TSX: a triangle
 // queued straight into the camera's Opaque3d phase, not a mesh: its own pipeline of
 // assets/shaders/custom_phase_item.wesl as written (`vertex` passes clip-space positions through, `fragment` their
 // colour), its own vertex buffer (each vertex a vec3 position, a u32 pad, a vec3 colour and a pad: 32 bytes, the

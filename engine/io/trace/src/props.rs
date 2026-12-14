@@ -1,4 +1,4 @@
-//! The variables that still override a component's props (docs/nobuild.feature NB1a): what was a build or a variable
+//! The variables that still override a component's props: what was a build or a variable
 //! is a prop now, and a variable left set wins over it, so a run says once which ones did.
 
 use std::collections::BTreeSet;
@@ -11,7 +11,7 @@ pub fn overrides(component: &str, table: &[(&'static str, &'static str)]) -> Vec
     let set: Vec<_> = table.iter().filter_map(|&(n, prop)| std::env::var(n).ok().map(|v| (n, v, prop))).collect();
     if !set.is_empty() && SAID.lock().unwrap_or_else(|e| e.into_inner()).insert(component.to_owned()) {
         let list: Vec<String> = set.iter().map(|(n, v, prop)| format!("{n}={v} over {prop}")).collect();
-        eprintln!("raea: <{component}> on every camera: {} (docs/nobuild.feature NB1a)", list.join(", "));
+        eprintln!("raea: <{component}> on every camera: {}", list.join(", "));
     }
     set
 }

@@ -1,4 +1,4 @@
-// The page's usage statistics (docs/telemetry.feature TM4): an item opened, by its type, and a tool chosen, by its fixed
+// The page's usage statistics: an item opened, by its type, and a tool chosen, by its fixed
 // name, posted to the host (host/telemetry.ts ask {op: "event"}), which sends them only when the person shares usage.
 // Words only: never an item's title, a project's name or anything typed. A failed post is dropped.
 export type UsageEvent = { name: "item_opened"; type: string; template?: string } | { name: "action"; action: string }

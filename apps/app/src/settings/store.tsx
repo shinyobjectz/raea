@@ -135,8 +135,8 @@ export interface Thread {
   tags?: string[]
   /** the folder its agent runs in, when it isn't the project's own: the one a session started outside raea ran in */
   cwd?: string
-  /** onboarding's first project's chat: its AI runs fenced to the project's folder (Launch.allowFolder, raea
-   *  docs/onboarding.feature OB-8), so the starter's work goes ahead without asking; only what reaches outward asks */
+  /** onboarding's first project's chat: its AI runs fenced to the project's folder (Launch.allowFolder),
+   *  so the starter's work goes ahead without asking; only what reaches outward asks */
   fenced?: boolean
   /** it is a session started outside raea, opened here as a chat (src/chat/outside.ts) */
   outside?: { id: string; harness: string; name: string }

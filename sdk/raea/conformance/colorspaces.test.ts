@@ -1,5 +1,5 @@
 // raea/color's Hsla, Oklaba, Oklcha and Xyza against bevy_color's own table (crates/bevy_color/src/test_colors.rs, Bevy
-// v0.20.0): each named colour in sRGB, linear, HSL, Oklab, Oklch and XYZ, converted both ways (docs/control.feature FC1f).
+// v0.20.0): each named colour in sRGB, linear, HSL, Oklab, Oklch and XYZ, converted both ways.
 import { describe, expect, test } from "bun:test";
 import { Hsla, LinearRgba, Oklaba, Oklcha, Srgba, Xyza } from "raea/color";
 

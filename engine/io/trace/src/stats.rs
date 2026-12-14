@@ -1,4 +1,4 @@
-//! What a run says about itself without a build (docs/nobuild.feature NB2a): the stat channels that turn raea's traces
+//! What a run says about itself without a build: the stat channels that turn raea's traces
 //! and timings on, and the run's totals (each pass's time, counters) that TypeScript reads while it runs
 //! (`native("stats.read", {})`) and that the run's end prints and keeps (`stats.json` in its trace folder) when any
 //! channel was chosen.

@@ -165,7 +165,7 @@ export function stepCard(step, ctx) {
       ],
       onChange: (v) => {
         step.stop = v === "own" ? null : v
-        // Spend is a person's (home.feature HM2b): an agent signing it off goes back to the assignee
+        // Spend is a person's (raea-platform docs/home.feature HM2b): an agent signing it off goes back to the assignee
         if (step.stop === "spend" && /^(agent|mcp):/.test(step.who ?? "")) { step.who = "assignee"; whoPick.value = "assignee" }
         whoPick.setOptions(whoOptions())
         sayStop()

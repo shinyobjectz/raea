@@ -10,7 +10,7 @@ pub fn bundle_script(ts: &Path, out: &Path) -> R<()> {
 /// bundle_script's entry: the answer printed, a throw on stderr with its message (#168)
 const SCRIPT_ENTRY: &str = include_str!("script_entry.ts");
 
-/// What a spec's run does (brief.ts, script.ts, taste.ts, a controller: docs/projects.feature PJ0), for bundle_module:
+/// What a spec's run does (brief.ts, script.ts, taste.ts, a controller), for bundle_module:
 /// it prints the module's default export as one line of JSON and ends, or prints the error and exits 1. The reader is
 /// apps/cli spec.rs.
 pub const PRINT_DEFAULT: &str = "try { const v = (M as any).default; if (v === undefined) throw new Error(\"it has no default export\"); call(\"print\", JSON.stringify({ text: JSON.stringify(v) })); call(\"done\", JSON.stringify({ code: 0 })); } catch (e: any) { call(\"print\", JSON.stringify({ text: \"error: \" + (e && e.message ? e.message : String(e)) })); call(\"done\", JSON.stringify({ code: 1 })); }";

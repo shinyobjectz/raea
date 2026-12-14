@@ -6,7 +6,7 @@
 # RSS, until the kernel wants them. In a 4-minute pong all of RSS's 2-5 MB creep was such pages (vmmap's "WebKit Malloc"
 # reclaimable), with RSS less them flat to +-0.5 MB. Raw RSS is still printed, and still capped at 400 MB.
 # footprint(1) is capped at 450 MB: a process that dispatches compute holds ~44 MB of Metal's own footprint until 1-2 s
-# after its last dispatch (any pipeline count or buffer size, raw Metal and wgpu alike; docs/blitz-bevy.feature B4c), and
+# after its last dispatch (any pipeline count or buffer size, raw Metal and wgpu alike), and
 # the Blitz page draws with Vello's compute while it changes, so pong plays at ~400 (peak 403.5 at 1015fd0c) and settles
 # at ~311 once its end card stops changing.
 #   sdk/react/bench/games/gate.sh [SECONDS] [GAME...]     (default 300 s, pong and platformer; arena3d and room3d are the 3D ones)

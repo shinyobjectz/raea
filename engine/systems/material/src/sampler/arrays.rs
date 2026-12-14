@@ -1,4 +1,4 @@
-//! Texture arrays (docs/shaders.feature SH9): a shader's texture given as `{ layers: [src, ...] }` (one picture per
+//! Texture arrays: a shader's texture given as `{ layers: [src, ...] }` (one picture per
 //! layer, all one size and format) or `{ src, layers: N }` (one picture of N layers stacked top to bottom, Bevy's own
 //! way to make an array), which the shader reads as `texture_2d_array<f32> tex_NAME`, sampled by layer. The layers
 //! load as any texture does; the array is made once they all have, under a handle reserved when the spec is read, so

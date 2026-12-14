@@ -1,4 +1,4 @@
-//! Pages in Bevy's picking (docs/blitz-bevy.feature B3 H3, H6): Blitz is a picking backend, and the pointer input
+//! Pages in Bevy's picking: Blitz is a picking backend, and the pointer input
 //! picking reads goes to the page whose element it picked. One route from input to a page: Bevy's pointers, every
 //! backend's hits sorted by depth (a 3D object in front of a page takes the press, a page in front of one does), the
 //! page's element first among them, then the page.

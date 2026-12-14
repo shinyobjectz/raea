@@ -1,4 +1,4 @@
-// The ported platformer's machines are deterministic (sdk/react/docs/state-machines.md): the same input timeline gives the
+// The ported platformer's machines are deterministic: the same input timeline gives the
 // same machine states frame by frame across replays, and a fold resumed from a JSON copy of any checkpoint gives the
 // same states as one run straight through. (Render against play is replay.sh's.) Run:
 //   bun test sdk/react/bench/playtest/determinism.test.ts

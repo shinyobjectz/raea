@@ -1,4 +1,4 @@
-// A composition's editor (docs/organize.md, 11-07): what opens from its row on the Compositions page. The picture on
+// A composition's editor: what opens from its row on the Compositions page. The picture on
 // top, where a part is picked and moved; the timeline strip under it, always open (no "Edit by hand" to find); and a
 // panel on the right with the composition's Layers (the render's parts, and the components it uses), the picked
 // part's Properties, and its Versions. It edits a composition file and its newest render, posted to the feed or not:

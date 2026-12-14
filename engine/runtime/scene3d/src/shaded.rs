@@ -1,4 +1,4 @@
-//! Shaders over the lit standard surface put on (docs/shaders.feature SH1-SH4; raea-sys-shader) once
+//! Shaders over the lit standard surface put on (raea-sys-shader) once
 //! the edit's rows are applied, so a texture's "render:NAME" is the image its camera draws: a mesh row's `shader` (one
 //! spec, JSON), a model row's `shader` (a list, each naming the glTF `material` it's for, or none for the rest), and the
 //! scene's <SurfaceShader> (a `surface_shader` row) over every lit standard part left, models' meshes included; and the
@@ -60,7 +60,7 @@ fn ordered<'a>(inserted: &'a [Tup], kind: &str) -> Vec<&'a Tup> {
     rows
 }
 
-/// The frame's <Compute>s (compute rows) built, in order, as the frame's computes (docs/shaders.feature SH10); a load
+/// The frame's <Compute>s (compute rows) built, in order, as the frame's computes; a load
 /// with none clears the last edit's.
 fn compute_rows(world: &mut World, inserted: &[Tup]) -> Result<(), String> {
     let mut list = Vec::new();
@@ -83,8 +83,8 @@ fn spec(t: &Tup) -> Result<serde_json::Value, String> {
     serde_json::from_str(s).map_err(|e| format!("{}: shader: {e}", t.id))
 }
 
-/// The frame's <FramePass>es (frame_pass rows, frame_pass0 first) built and put on the scene's camera (docs/shaders.feature
-/// SH6), not on a camera drawing into a render:NAME image or a look's composite.
+/// The frame's <FramePass>es (frame_pass rows, frame_pass0 first) built and put on the scene's camera, not on a camera
+/// drawing into a render:NAME image or a look's composite.
 fn pass_rows(world: &mut World, inserted: &[Tup]) -> Result<(), String> {
     let rows = ordered(inserted, "frame_pass");
     if rows.is_empty() {

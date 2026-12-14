@@ -1,7 +1,6 @@
 // The agent shell's own verbs (init ...) on the native `raea`, which runs this file on its V8 with Node's core
 // (engine/runtime/react/src/scene.rs shell(), raea_native::js::run_node), so each verb has one source: this package's
-// handler. The host's ops it needs are answered here, one more with each verb ported (docs/agent-surfaces.md); the rest
-// refuse.
+// handler. The host's ops it needs are answered here, one more with each verb ported; the rest refuse.
 //
 //   native.ts RAEA VERB ARGS...    RAEA: the native raea's path, for the engine's own verbs
 import { spawnSync } from "node:child_process";
@@ -101,7 +100,7 @@ function words(take: string, hear = false): Word[] {
   return unsqueezed(heldWords(take).filter((w) => w.text?.trim()).map((w) => ({ text: w.text.trim(), from: w.start, to: w.end })));
 }
 
-/** A tool a clean Mac lacks, found or installed once by raea's tools/ensure.sh (docs/app.feature AP6), which sits in
+/** A tool a clean Mac lacks, found or installed once by raea's tools/ensure.sh, which sits in
  *  share/raea/tools beside a release's bin/raea, or in the tree a built raea is in; the bare name if there's none */
 function ensure(name: string): string {
   const real = realpathSync(raea);

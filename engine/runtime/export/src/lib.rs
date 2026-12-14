@@ -85,7 +85,7 @@ pub struct RenderArgs {
     /// `--10bit`: the video as HEVC Main10 from P010, whose decoded colours match the render exactly (8-bit
     /// limited-range H.264 errs up to 2/255 by its own round trip; lightspeed Q3.colour)
     pub ten_bit: bool,
-    /// `--aov` (docs/raytracing.feature RT1): each frame's motion vectors and depth beside its picture, in DIR/motion
+    /// `--aov`: each frame's motion vectors and depth beside its picture, in DIR/motion
     /// and DIR/depth, for a neural or denoising pass after the render (`raea neural`)
     pub aov: bool,
     /// `--alpha`: PNGs (a frame or a folder) kept transparent where the composition draws nothing, the pages

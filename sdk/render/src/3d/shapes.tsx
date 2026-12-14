@@ -108,7 +108,7 @@ function boundsOf(name: string, a: number[]): LocalBounds | undefined {
   return undefined;
 }
 
-/** Bevy's fields for a shape (docs/sdk.feature S2a): their names, and the args they make, Bevy's defaults filling in. */
+/** Bevy's fields for a shape: their names, and the args they make, Bevy's defaults filling in. */
 interface BevyShape<P> {
   keys: string[];
   args: (p: P) => number[];

@@ -11,7 +11,7 @@
 //                    left off (host/acp/hub.ts); its own MCP servers and skills (Launch.mcp, Launch.skills); and its
 //                    approvals: asking before each change, going ahead inside the project's folder (Launch.allowFolder),
 //                    or always approved, never asking (Launch.approve)
-// It belongs to the workspace (docs/organize.md): projects call it with an @mention, each call its own session. A
+// It belongs to the workspace: projects call it with an @mention, each call its own session. A
 // change reaches a session the next time it opens: the host reopens a session whose launch changed, and instructions
 // go with a session's first message.
 import { Dialog } from "radix-ui"

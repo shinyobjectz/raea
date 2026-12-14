@@ -81,8 +81,8 @@ const PAST_TO: &str = "    if (cascade_index >= (*light).num_cascades) {
 
 /// Bevy's shadows.wesl with the last cascade's fade into the far shadow map, and the map past it
 fn faded(bevy: &str) -> String {
-    assert_eq!(bevy.matches(FROM).count(), 1, "raea: Bevy's shadows.wesl no longer ends its cascade blend where raea's fade goes (docs/bevy-upgrade.md)");
-    assert_eq!(bevy.matches(PAST_FROM).count(), 1, "raea: Bevy's shadows.wesl no longer returns lit past its last cascade where raea's far shadow goes (docs/bevy-upgrade.md)");
+    assert_eq!(bevy.matches(FROM).count(), 1, "raea: Bevy's shadows.wesl no longer ends its cascade blend where raea's fade goes");
+    assert_eq!(bevy.matches(PAST_FROM).count(), 1, "raea: Bevy's shadows.wesl no longer returns lit past its last cascade where raea's far shadow goes");
     bevy.replace(FROM, TO).replace(PAST_FROM, PAST_TO)
 }
 

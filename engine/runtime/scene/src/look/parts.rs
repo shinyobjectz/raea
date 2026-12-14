@@ -52,7 +52,7 @@ pub fn keyed_vec(p: &mut Program, row: &mut BTreeMap<String, V>, id: &str, its: 
     }
 }
 
-/// A <Material>'s uniforms and storage buffers over the frames (docs/control.feature FC2a), sent as keyed
+/// A <Material>'s uniforms and storage buffers over the frames, sent as keyed
 /// `own:uniforms` component rows from each frame they change, which raea-sys-shader's own_live.rs packs into the
 /// part's Material; none when they never change over a render's frames (the spec the part is made with holds them),
 /// but one for a single frame (live play's, whose next frame may change them). `spec` finds an item's Material spec: a

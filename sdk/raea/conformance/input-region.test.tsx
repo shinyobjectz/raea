@@ -1,5 +1,5 @@
 // InputRegion: panels sharing one page each hear the pointer in their own box, as a page of their own would (the
-// phone's compact shell, docs/platform.feature: The iOS app is raea).
+// phone's compact shell: The iOS app is raea).
 import { describe, expect, test } from "bun:test";
 import { InputRegion, useGameState } from "../src";
 import type { FrameInput } from "../src";

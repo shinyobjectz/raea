@@ -1,4 +1,4 @@
-// The composition editor's drafts (docs/organize.md, 11-07): while a hand edit is unsaved, the editor asks for it
+// The composition editor's drafts: while a hand edit is unsaved, the editor asks for it
 // rendered so the person plays the change, not a picture with boxes moved over it. A draft is the edited source in a
 // throwaway dotfile beside the composition (its imports resolve as the real file's do; host/compositions.ts never
 // lists dotfiles), rendered at draft quality into renders/drafts/<key>.mp4. The key is the edited source, so the

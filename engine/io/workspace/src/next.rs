@@ -1,6 +1,6 @@
 //! `raea goal next`: the two or three useful next steps for a project, read from its files: the
 //! brief (what it still needs, from the raea CLI's brief doctor), the storyboard its modes want, its compositions, and
-//! from the project's record (docs/direction.feature DR3) its renders and their checks and what each found. A menu for
+//! from the project's record (docs/check.feature CK7) its renders and their checks and what each found. A menu for
 //! the agent or the person to pick from; nothing runs.
 use super::*;
 use raea_core_facts::Level;
@@ -34,7 +34,7 @@ fn first_error(e: &Entry) -> Option<String> {
     e.findings.iter().find(|f| f.severity == Level::Error).map(|f| [f.source.as_str(), f.what.as_str()].join(": "))
 }
 
-/// The step after a composition's latest render in the project's record (docs/direction.feature DR3): its errors,
+/// The step after a composition's latest render in the project's record (docs/check.feature CK7): its errors,
 /// then its video (the newest render of it that wrote one: stills or a review since don't replace it, and one made
 /// before the composition's last change, at `changed` seconds, is stale), then the video's check (a `raea check` of
 /// it, kept after it) and what that found.

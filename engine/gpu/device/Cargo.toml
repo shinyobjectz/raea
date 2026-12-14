@@ -7,8 +7,8 @@ publish = false
 description = "The process's one shared GPU device, the windows it presents on, and its telemetry: every wgpu error and lost device put to the subsystem behind it, and each submission's latency, in the run's trace"
 
 [dependencies]
-# trace: RAEA_WGPU_TRACE=DIR records the shared device's calls, what tools/readbacks.sh counts GPU-to-CPU copies in
-# (docs/blitz-bevy.feature B1d); off unless that is set
+# trace: RAEA_WGPU_TRACE=DIR records the shared device's calls, what tools/readbacks.sh counts GPU-to-CPU copies in;
+# off unless that is set
 wgpu = { version = "=30.0.1", features = ["trace"] }
 pollster = "0.4"
 bytemuck = "1"

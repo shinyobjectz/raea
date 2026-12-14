@@ -1,4 +1,4 @@
-// A component's page (docs/organize.md, 11-07), opened from its row on the Compositions page: the component alone in
+// A component's page, opened from its row on the Compositions page: the component alone in
 // the middle, a still rendered by the host (host/props.ts: a throwaway one-frame composition around it), its props on
 // the right as controls read from its TypeScript (number → slider, boolean → switch, a set of strings → a choice, a
 // colour → a swatch, a string → a field), and on the left the compositions that use it. Two ways to save: a new

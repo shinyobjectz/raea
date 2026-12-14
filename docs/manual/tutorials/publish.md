@@ -2,7 +2,7 @@
 title: "Publish"
 summary: "Connect the accounts you post to, then post the approved cut to all of them at once from Publish, with each network's fields and checks."
 order: 7
-sources: ["apps/app/src/publish", "apps/app/src/plugins/catalog.ts", "apps/site/api/src/connect", "docs/connections.feature"]
+sources: ["apps/app/src/publish", "apps/app/src/plugins/catalog.ts", "apps/site/api/src/connect"]
 tutorial: "publish"
 ---
 

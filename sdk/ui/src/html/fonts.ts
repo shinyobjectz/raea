@@ -1,5 +1,5 @@
 // Portions ported from HyperFrames (Apache-2.0, https://github.com/heygen-com/hyperframes); see NOTICE.
-// the deterministic font set (docs/ts-native.feature P27), as engine/html's fonts.rs did them: a page's
+// the deterministic font set, as engine/html's fonts.rs did them: a page's
 // `font-family` gets the same faces whatever machine renders it. A system family is swapped for a bundled stand-in
 // (Helvetica, Arial, SF Pro, Avenir -> Inter; Georgia, Times -> EB Garamond; Menlo, Courier -> JetBrains Mono ...),
 // the bundle's weights (engine/core/fonts) with Google Fonts' for the weights it lacks; any other family comes from Google

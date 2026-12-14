@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/2d/sprite_slice.rs in raea's TSX (docs/control.feature FC0a): two rows (y 150 with
+// Bevy v0.20.0 examples/2d/sprite_slice.rs in raea's TSX (docs/bevy-parity.md): two rows (y 150 with
 // slice_square.png, border 200; y -150 with slice_square_2.png, border 80) of six sprites left to right from x -600,
 // 40 px apart: the picture at 100 x 100, stretched to 100 x 200, then nine-sliced (Bevy's SpriteImageMode::Sliced:
 // TextureSlicer) stretched, tiled, tiled wider and with its corners constrained to 0.2, each labelled by a FiraSans-Bold

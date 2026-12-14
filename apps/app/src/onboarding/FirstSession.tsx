@@ -11,7 +11,7 @@ import { hint, loop, tasks, type Hint, type Seen } from "./first-session"
 import { aiName } from "./generate"
 import { event, type Answers } from "./state"
 
-// The first session, over the app (raea docs/onboarding.feature OB7): the hint the loop has reached, one at a time,
+// The first session, over the app: the hint the loop has reached, one at a time,
 // at the foot of the window, and Getting started at the sidebar's foot, ticking itself. What's been dismissed or
 // opened is this viewer's own (browser storage); what's done is read from the world. Each loop step is one funnel
 // event (OB-M): item_posted, item_opened, note_sent, version_2.

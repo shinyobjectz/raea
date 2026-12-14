@@ -6,7 +6,7 @@ import { Cuboid, Mesh3d } from "raea/mesh";
 import { StandardMaterial } from "raea/pbr";
 import { Transform } from "raea/transform";
 
-// docs/nobuild.feature NB1a: <AntiAliasing mode="steady" steady> against RAEA_STEADY and RAEA_STEADY_* (tools/nobuild.sh
+// <AntiAliasing mode="steady" steady> against RAEA_STEADY and RAEA_STEADY_* (tools/nobuild.sh
 // props). Thin bars receding into the distance (detail a pixel wide, which steady settles) and a block sliding past
 // (motion, which it follows).
 const MODES: Record<string, AntiAliasingProps | undefined> = {

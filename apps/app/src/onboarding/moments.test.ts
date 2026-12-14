@@ -1,7 +1,7 @@
 import { expect, test } from "vitest"
 import { DISK_LOW, moment, type Facts } from "./moments"
 
-// raea docs/onboarding.feature OB8: Pro offered only where earned, once each, at most one a day, never mid-render.
+// Pro offered only where earned, once each, at most one a day, never mid-render.
 
 const free: Facts = { plan: "free", diskFree: 200 * 1024 ** 3, macRefused: false, rendering: false, onboarded: true }
 const low = DISK_LOW - 1

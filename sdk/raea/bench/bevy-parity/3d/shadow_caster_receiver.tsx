@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/3d/shadow_caster_receiver.rs in raea's TSX (docs/control.feature FC0a): a red sphere that casts
+// Bevy v0.20.0 examples/3d/shadow_caster_receiver.rs in raea's TSX (docs/bevy-parity.md): a red sphere that casts
 // and a blue one that doesn't (radius 0.25, 2 m up, x -1 and 1), a lime 20 m plane at (0, 1, -10) that neither casts nor
 // receives, a white rough 20 m floor, a PointLight at (5, 5, 0) at intensity 0 (its range 500, shadows on: the L key's
 // other light) and an OVERCAST_DAY DirectionalLight turned by Quat::from_euler(ZYX, 0, PI/2, -PI/4) with the example's

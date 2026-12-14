@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs"
 import path from "node:path"
 
 // Where the host reads the built page and keeps what it makes. In the repo, both are the app's own folders; raea.app
-// (docs/app.feature AP6) is signed and read-only, so it names a data folder for media (RAEA_FEED_MEDIA: ~/.raea/feed/media)
+// is signed and read-only, so it names a data folder for media (RAEA_FEED_MEDIA: ~/.raea/feed/media)
 // and the bundle's folder for the page (RAEA_FEED_APP: its dist/ and public/).
 
 /** the app's folder: dist/ (the built page) and public/ (its static files) */

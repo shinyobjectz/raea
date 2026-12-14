@@ -3,7 +3,7 @@
   "license": "FSL-1.1-ALv2",
   "private": true,
   "version": "0.1.0",
-  "description": "raea's 3D drawing (meshes, cameras, lights, materials, post-processing), as bevy_render, bevy_pbr, bevy_light and bevy_camera are Bevy's. Authors import it through \"raea\" (docs/sdk.feature S1d).",
+  "description": "raea's 3D drawing (meshes, cameras, lights, materials, post-processing), as bevy_render, bevy_pbr, bevy_light and bevy_camera are Bevy's. Authors import it through \"raea\".",
   "type": "module",
   "main": "src/index.ts",
   "exports": {

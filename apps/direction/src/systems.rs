@@ -1,4 +1,4 @@
-//! raea's own checks by name (docs/direction.feature DR4): each a system over a composition's worlds, held to its
+//! raea's own checks by name (docs/check.feature CK7): each a system over a composition's worlds, held to its
 //! rule's values, as a project's TS check is (sdk/check/src/check.ts). Taste's six forms are six of them, with the same
 //! names and values: the four text forms run over every frame's Text with no render; loudness and still-max are
 //! measured on the newest render itself by the floor at the rule's value (raea check's own floor runs there as its floor

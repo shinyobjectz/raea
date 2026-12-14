@@ -40,7 +40,7 @@ pub mod alpha;
 pub mod pcm;
 /// optimized copies of long-GOP sources: where they are and how they're made
 pub mod mezz;
-/// a render's video as shot segments, each its own encode, joined into one MP4 by stream copy (docs/rerender.feature RR3)
+/// a render's video as shot segments, each its own encode, joined into one MP4 by stream copy
 #[cfg(any(feature = "mux", all(feature = "apple", target_vendor = "apple")))]
 pub mod segments;
 

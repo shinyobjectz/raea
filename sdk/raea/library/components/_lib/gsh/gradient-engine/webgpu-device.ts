@@ -10,7 +10,7 @@
  * pooled WebGL context, so falling back never changes a visible canvas's
  * context type and the last frame stays on screen.
  *
- * Selection (see docs/engine/webgpu-plan.md, slice 5):
+ * Selection:
  * - The adapter must say it is hardware. A missing `isFallbackAdapter`, or
  *   empty vendor and architecture (Safari often reports both), counts as
  *   unknown, and unknown is not hardware. Preference "webgpu" skips this.

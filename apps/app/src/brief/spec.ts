@@ -1,4 +1,4 @@
-// Specs as raea reads them (raea docs/projects.feature PJ0): a brief, a script or a taste is a TypeScript module whose
+// Specs as raea reads them: a brief, a script or a taste is a TypeScript module whose
 // default export is data, `export default brief({...})` from "raea/brief", checked against core/brief's schemas by
 // `raea context` and `raea spec`. This writes those modules, and maps the page's brief (format.ts) onto the Brief
 // schema until the feed keeps brief.ts itself (PJ3). A brief's tasks aren't written: they are the project's plan

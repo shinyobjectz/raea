@@ -1,4 +1,4 @@
-//! A bundle on a Blitz page (docs/blitz-bevy.feature B5c): mounted by raea-page's host, so its elements are an HTML
+//! A bundle on a Blitz page: mounted by raea-page's host, so its elements are an HTML
 //! document's that Blitz styles, lays out and hit tests as a browser does, and Vello paints on Bevy's device into the
 //! page's image. That image is drawn on the UI camera at the window's size; nothing else is in bevy_ui.
 //!
@@ -39,7 +39,7 @@ pub struct Mount {
     pub css: Option<Vec<String>>,
     /// the bundle's Tailwind build, when `css` is None
     pub styles: Option<String>,
-    /// its pointers through raea-page's picking route and its keys through KeysPlugin (docs/blitz-bevy.feature B3 H6)
+    /// its pointers through raea-page's picking route and its keys through KeysPlugin
     pub picking: bool,
     /// the page's size at launch, in points
     pub size: UVec2,

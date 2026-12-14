@@ -1,4 +1,4 @@
-// The timeline's edit model (docs/craft-system.md, L): segments are frame ranges of the composition as first
+// The timeline's edit model: segments are frame ranges of the composition as first
 // rendered, [from, to), played one after another. Every hand gesture on the strip is a change to this list, and the
 // list is what's written back (<Composition edit={{ segments }}>). Output frames count along the cut; source frames
 // are the composition's own.

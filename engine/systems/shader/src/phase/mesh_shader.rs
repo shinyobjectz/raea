@@ -1,4 +1,4 @@
-//! A camera's mesh-shader draw (docs/control.feature FC2d), as Bevy's shader_advanced/mesh_shader_intro draws its
+//! A camera's mesh-shader draw, as Bevy's shader_advanced/mesh_shader_intro draws its
 //! cubes: a camera with a MeshShaderPass runs your task shader (when it has one) and mesh shader, which make their
 //! primitives on the GPU and hand them to your fragment shader, straight into the view's colour and depth (compared
 //! GreaterEqual, written) after the main opaque pass. Each is a shader file compiled as written, with the one entry point

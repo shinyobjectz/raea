@@ -89,7 +89,7 @@ export function wearOf(w: WearExtensionProps): MeshStandardMaterialProps["wear"]
   return { ...rest, ...(chip_color !== undefined ? { chipColor: chip_color } : {}), ...(grime_color !== undefined ? { grimeColor: grime_color } : {}), ...(rust_color !== undefined ? { rustColor: rust_color } : {}) };
 }
 
-/** raea's extension of StandardMaterial written in WESL (the engine's ShaderExt, docs/shaders.feature SH1): its
+/** raea's extension of StandardMaterial written in WESL (the engine's ShaderExt): its
  *  `fn surface` runs before Bevy's lighting and its `fn lit` after it, on the base's inputs, so the surface stays lit
  *  and shadowed. raea/3d's <MeshStandardMaterial shader> is the same thing; the spec is SurfaceShaderSpec. It goes in an
  *  ExtendedMaterial's `extension`, alone.

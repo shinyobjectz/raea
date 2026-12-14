@@ -6,16 +6,16 @@ Feature: Plans: a project's plan, the brief's `plan`, kept by its agents
   personal notel i liek or mode for managing projects so id liek to have that eb part of the base layer and make sure
   it integrates well with typescript/react/jsx correctly and the larger project in a way that is integral to the system"
 
-  "or mode" is Emacs org-mode, and from 11-14 to 11-29 the plan was an Org file, plan.org. Since 11-29 (docs/goal.feature
-  MK40, MK44, Shane: "plan.org into TS", and every SDK file registered from brief.ts) it is the brief's `plan`:
+  "or mode" is Emacs org-mode, and from 11-14 to 11-29 the plan was an Org file (PL0). Since 11-29 (docs/goal.feature
+  MK40, MK44: the plan into TS, and every SDK file registered from brief.ts) it is the brief's `plan`:
   `plan({ tasks })` from raea/brief, written inline in brief.ts or in a module brief.ts imports (plan.ts by default),
   that the app, raea's own agents, agents outside raea (Claude Code in a terminal) and raea cloud all read and write
   through `raea goal tasks`. What Org gave it stays: keywords, priorities, tags, dates, properties, checkboxes, subtasks, links.
   The to-do list was blank because nothing wrote to it but the composer; now every agent plans in it, marks what it's
   doing and closes what it made, whether or not the person ever opens it. `raea goal tasks` runs the brief and answers the plan's
   value; @raea/task (sdk/task) edits it by task id and writes each edit back where that task is written, lets a plugin add keywords, properties, kinds and views, and gives React its
-  hooks and components. A plan.org still in a folder is moved into the brief's plan
-  once, and one stored by raea cloud to its value (@raea/task/from-org), the first time it's read.
+  hooks and components. A plan from before 11-29 is moved into the brief's plan once, the first time it's read
+  (PL0).
 
   # Status 11-14: landed for 0.1.4. sdk/task (@raea/task) and this file in raea; the app in raea-feed (tasks-org merged
   # into integration-014 at 1214a21: vitest 242 files, 1509 tests, e2e todo, outside, messages, primary, heads,
@@ -33,7 +33,7 @@ Feature: Plans: a project's plan, the brief's `plan`, kept by its agents
   # Checked in raea's window: e2e chat-plan 2 of 2 with a real ACP stand-in planning through the tool port, and
   # chat-goal, respawn, todo, outside, heads, primary, consolidate, ai-login unchanged; vitest 1621; sdk/task 33.
   # 11-29: plan.ts (MK40). sdk/task: literal.ts (the reader and printer), doc.ts, from-org.ts; org.ts deleted; 38 bun
-  # tests. raea-feed #128 (host/plan.ts moves a plan.org once), raea-platform #135 (each agent's plan, the /plan.ts API).
+  # tests. raea-feed #128 (host/plan.ts makes the one move from Org, PL0), raea-platform #135 (each agent's plan, the /plan.ts API).
   # 11-29, later (MK43-MK44): the plan is the brief's `plan`, read from the brief's run and written back where each
   # task is written (sdk/task source.ts; sdk/check tasks.ts, `raea goal tasks --json | --apply | --put`); raea PR #269.
   # raea-feed #128: the host reads, edits and puts the plan through `raea goal tasks` (vitest 1778, plan 7 of 7 on the
@@ -41,10 +41,17 @@ Feature: Plans: a project's plan, the brief's `plan`, kept by its agents
   # GET|PUT /v1/agents/:id/plan (bun 677).
 
   Background:
-    Given the app's code is apps/app (raea-feed), the SDK sdk/task, the skill skills/raea/plan.md in raea-skills
+    Given the app's code is apps/app (raea-feed), the SDK sdk/task, the skill skills/raea/plan.md
     And the plan's tests: sdk/task/test/*.test.ts (PL2, PL3, PL5, PL6; from-org.test.ts the move from Org), apps/app src/plan/plan.test.ts (PL1c, PL4, PL4c,
       PL5), src/plan/agent.test.ts (PL5a, PL5b), host/plan.test.ts (PL4, PL5), src/feed/todo.test.ts and outside.test.ts
       (PL4b), e2e/todo.spec.ts (PL4b), apps/app src/plan/keeper.test.ts and e2e/chat-plan.spec.ts (PL7)
+
+  @history
+  Scenario: PL0. The plan was an Org file until 11-29
+    Given a folder whose plan is still plan.org, the Org file agents kept from 11-14 to 11-29, or a plan.org raea
+      cloud stored
+    When the plan is first read (the app's host/plan.ts; raea cloud's through @raea/task/from-org)
+    Then its tasks are moved into the brief's plan once, and the old file is kept as .raea/plan.org.was
 
   Rule: PL1. A project's plan is its brief's `plan`
     # Why there: brief.ts is the project's one registered root (MK43): every raea file is reached from it and run with
@@ -142,8 +149,7 @@ Feature: Plans: a project's plan, the brief's `plan`, kept by its agents
       And put writes an older plan back for Undo (`raea goal tasks --put -`) only while the brief's is still the one
         the page last saw
       And the e2e host (RAEA_FEED_KEEP=0) keeps nothing: the page's plan is the plan
-      And a folder with a plan.org has it moved into the brief's plan once on the first read, the old file kept as
-        .raea/plan.org.was; a plan.ts the brief doesn't import is registered in it
+      And a plan.ts the brief doesn't import is registered in it, and a plan from before 11-29 is moved in once (PL0)
 
     @done
     Scenario: PL4b. The to-do list, the composer and raea's own work write plan edits

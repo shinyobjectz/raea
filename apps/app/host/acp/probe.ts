@@ -7,7 +7,7 @@ import * as acp from "@agentclientprotocol/sdk"
 import type { Spawn } from "./registry.ts"
 import type { AgentOption } from "../../src/model/types.ts"
 
-// Whether an agent is ready to work, without asking it anything (raea docs/onboarding.feature OB2): start it, ACP
+// Whether an agent is ready to work, without asking it anything: start it, ACP
 // initialize, open a session in an empty folder with no MCP servers, and stop it. A session that opens means signed in;
 // auth_required means it needs its login (its methods said); anything else names the part that failed. It never calls
 // authenticate unless asked to (`method`, once the person has picked a way to sign in), so finding agents never opens a

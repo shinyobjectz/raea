@@ -1,8 +1,8 @@
 #!/bin/bash
-# The Bevy-to-TypeScript map's cases (docs/bevy-ts.feature): one small TSX scene per gap, rendered headless at its own
+# The Bevy-to-TypeScript map's cases: one small TSX scene per gap, rendered headless at its own
 # 64 x 64 and probed. A case passes when its render succeeds and every probe holds; a gap is closed only when its case
 # passes. Each case says what it checks in its header comments:
-#   // gap: G2                     the gap it belongs to (docs/bevy-ts.feature, "The gaps")
+#   // gap: G2                     the gap it belongs to
 #   // probe: X Y r>200 g<80 ...    the pixel at (X, Y) of frame 0: each channel (r, g, b) against a number (< or >)
 #   // rows: REGEX                  the scene's rows (RAEA_SCENE_ROWS=1) must match this extended regex
 #   // pending: WHY                 not checkable by a still yet: counted open, with the reason

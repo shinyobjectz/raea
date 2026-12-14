@@ -56,7 +56,7 @@ interface Store {
   /** the person corrects how an outside session read a sent edit (DR5): ask N (1-based), or the note as a whole when
    *  `ask` is unset. One line to its inbox, kept on the comment until the session restates it */
   correctAsk: (itemId: string, commentId: string, ask: number | undefined, text: string) => Promise<void>
-  /** the person signs ask N's clip (docs/direction.feature DR6): one line to the poster's inbox with the render's hash
+  /** the person signs ask N's clip: one line to the poster's inbox with the render's hash
    *  and their name when signed in; shown signed at once, the session's next post confirms or resets it */
   signClip: (itemId: string, commentId: string, ask: number) => Promise<void>
   /** a new agent in the workspace; no channel has called it yet */

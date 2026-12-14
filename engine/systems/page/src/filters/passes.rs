@@ -324,7 +324,7 @@ impl Passes {
                 FilterEffect::Svg(prim) => self.svg(device, encoder, prim, &input, second.as_ref(), layer),
                 other => {
                     static ONCE: std::sync::Once = std::sync::Once::new();
-                    ONCE.call_once(|| eprintln!("raea: the filter primitive {:?} isn't drawn (docs/blitz-bevy.feature B4a)", std::mem::discriminant(other)));
+                    ONCE.call_once(|| eprintln!("raea: the filter primitive {:?} isn't drawn", std::mem::discriminant(other)));
                     input
                 }
             };

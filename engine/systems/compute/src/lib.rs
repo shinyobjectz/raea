@@ -1,4 +1,4 @@
-//! A compute shader written in TypeScript (docs/shaders.feature SH10): <Compute wesl workgroups uniforms buffers images
+//! A compute shader written in TypeScript: <Compute wesl workgroups uniforms buffers images
 //! defs> in a <Canvas3D>, more than one in the order written, each dispatched once a frame before the cameras draw (in
 //! the RenderGraph schedule before camera_driver, as Bevy 0.20's compute example is). Its module, in WESL:
 //!   0      `raea_compute`: the frame's time (`time()`, seconds) and the uniform slots (`u_NAME()`)

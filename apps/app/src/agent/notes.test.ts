@@ -2,7 +2,7 @@ import { describe, expect, it as test } from "vitest"
 import { notePrompt } from "./notes"
 
 // The turn an outside AI (Claude over ACP) gets for a person's note: the item, where the note points, the words, and
-// the feed_post that answers it, so version 2 replaces the item it was made from (docs/onboarding.feature OB-8).
+// the feed_post that answers it, so version 2 replaces the item it was made from.
 describe("notePrompt", () => {
   const item = { id: "i-acp-1", title: "Logo sting", type: "watch" as const }
   test("names the item and the version that answers it", () => {

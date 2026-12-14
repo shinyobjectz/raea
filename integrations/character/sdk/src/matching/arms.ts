@@ -1,4 +1,4 @@
-// Arms kept out of the trunk in play (docs/locomotion.md, U1). Play moves a clip's arms into the body's own trunk:
+// Arms kept out of the trunk in play. Play moves a clip's arms into the body's own trunk:
 // blends between clips, Froude-quickened cadence, a body built wider than the clip's (mai's forearms crossed into her
 // trunk on 3% of a run's frames). Each frame's arm is cleared (clearOfTrunk), and the turn that took, at the shoulder
 // about the world, spread over the frames round it (the strongest of the neighbours', faded over `spread` frames, then

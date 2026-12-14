@@ -1,4 +1,4 @@
-//! A shader written in TypeScript over the lit standard surface (docs/shaders.feature SH1-SH4): raea/3d's
+//! A shader written in TypeScript over the lit standard surface: raea/3d's
 //! `<MeshStandardMaterial shader={…}>` (on a Mesh, a Model's glTF materials, a Character), `<SurfaceShader>` over every
 //! lit surface in a scene, and raea/pbr's `<ExtendedMaterial extension={<ShaderExtension/>}>`. One Rust type covers them
 //! all, as ShaderMaterial does for unlit ones: ExtendedMaterial<StandardMaterial, ShaderExt>, whose extension holds 16
@@ -82,7 +82,7 @@ pub struct ShaderExt {
     tex2: Option<Handle<Image>>,
     #[texture(107)]
     tex3: Option<Handle<Image>>,
-    /// the one texture array (docs/shaders.feature SH9), read with the same sampler
+    /// the one texture array, read with the same sampler
     #[texture(109, dimension = "2d_array")]
     arr: Option<Handle<Image>>,
     shader: u128,

@@ -23,7 +23,7 @@
 //   page_error  the page's uncaught error, the same way (POST /host/telemetry {op: "error"})
 //   engine_crash a raea engine run the app started (a render) that panicked or was killed
 // Each batch carries this install's random id (~/.raea/install.json) and the start's session id. Signed out, only crash
-// reports go, with the install id, to raea-api's /v1/usage/anon (docs/telemetry.feature TM3): a crash before sign-in,
+// reports go, with the install id, to raea-api's /v1/usage/anon: a crash before sign-in,
 // the Windows first run's, is seen too. Only raea.app sends (RAEA_APP_VERSION set); RAEA_TELEMETRY=0 turns it off, =1
 // on in a dev host, whose rows raea-api marks as raea's own.
 import { randomUUID } from "node:crypto"
@@ -54,7 +54,7 @@ export function scrub(text: string, home = os.homedir()): string {
     .slice(0, 6000)
 }
 
-// docs/telemetry.feature TM1: the AI a turn ran on, as its kind; raea-api keeps only these words too (usage.ts)
+// the AI a turn ran on, as its kind; raea-api keeps only these words too (usage.ts)
 export const AGENT_KINDS = ["claude", "codex", "gemini", "kimi", "opencode", "antigravity", "goose", "cursor", "qwen", "copilot", "grok", "glm", "minimax", "deepseek"]
 export const agentKind = (v: unknown) => {
   const s = typeof v === "string" ? v.toLowerCase() : ""
@@ -142,7 +142,7 @@ export function crash(name: "crash" | "page_error" | "engine_crash", e: { messag
   } catch {}
 }
 
-// this install (a random id made the first time raea runs here, and when) and this start (docs/telemetry.feature TM3)
+// this install (a random id made the first time raea runs here, and when) and this start
 let mine: { id: string; at: number } | undefined
 export function install(): { id: string; at: number } {
   if (mine) return mine
@@ -202,7 +202,7 @@ export async function flush(): Promise<{ sent: number } | null> {
   }
 }
 
-/** A milestone, once an install (docs/telemetry.feature TM4): first_project, first_turn_ok, first_render_ok,
+/** A milestone, once an install: first_project, first_turn_ok, first_render_ok,
  *  first_export, first_publish, with the ms since raea first ran here. Kept as done only once it could be sent. */
 const MILESTONES = new Set(["first_project", "first_turn_ok", "first_render_ok", "first_export", "first_publish"])
 let reached: Set<string> | undefined
@@ -226,7 +226,7 @@ export function milestone(name: string) {
 }
 
 /** A render the app ran (make.ts, reexport.ts): render {kind, ms, ok, error?}, its milestone when it worked, and an
- *  engine_crash when raea panicked or was killed (docs/telemetry.feature TM3, TM4). */
+ *  engine_crash when raea panicked or was killed. */
 export function rendered(kind: "video" | "game" | "export", t0: number, e?: unknown) {
   const ms = Date.now() - t0
   if (!e) {
@@ -319,7 +319,7 @@ export function start(o: { token: () => Promise<string | null> }) {
   timer.unref()
 }
 
-/** update: this start runs another version than the last one did (raea updated), told once (docs/telemetry.feature TM4). */
+/** update: this start runs another version than the last one did (raea updated), told once. */
 function updatedSince() {
   const now = process.env.RAEA_APP_VERSION
   if (!now) return

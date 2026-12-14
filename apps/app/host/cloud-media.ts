@@ -1,4 +1,4 @@
-// raea cloud's videos played in raea's window (docs/app-v3.md). The window's player opens files on this computer, not
+// raea cloud's videos played in raea's window. The window's player opens files on this computer, not
 // https links (runtime/js media_html.rs file_of), so the page asks the host for a cloud file and gets a path back: the
 // file downloaded once into a cache (~/.raea/cache/cloud-media, RAEA_CLOUD_MEDIA overrides), named by its address
 // without the query, so a link signed again later is the same file. Only raea cloud's own storage is fetched (its file

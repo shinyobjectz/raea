@@ -149,7 +149,7 @@ impl Engine {
         self.prestep = inserted.iter().any(|t| t.kind == "camera" && t.vals.contains_key("mb_on"));
         // plugin component and resource rows through the TypeRegistry, and the frame clock back at 0 (plugins.rs)
         plugins::apply_rows(world, inserted, &ents, &self.dir)?;
-        // shaders over lit surfaces (docs/shaders.feature SH1-SH4), once their textures' "render:NAME" images exist
+        // shaders over lit surfaces, once their textures' "render:NAME" images exist
         world.remove_resource::<scene3d::SceneShader>();
         scene3d::shade_rows(world, inserted)?;
         // a camera on a bare <Entity> (a second view, a viewport) draws into the edit's frame unless its rows give it a

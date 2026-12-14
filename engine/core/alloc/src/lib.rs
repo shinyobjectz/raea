@@ -1,4 +1,4 @@
-//! ZeroHeap Z1's counting allocator (docs/zeroheap.feature): the system allocator, with each thread's allocations
+//! ZeroHeap Z1's counting allocator: the system allocator, with each thread's allocations
 //! counted while RAEA_ZEROHEAP=1. A binary opts in with `#[global_allocator] static A: Counting = Counting;`
 //! (raea does; the exported player doesn't). Counts are per thread, so a span on one thread (the op apply,
 //! the JS thread's flush) reads its own allocations and nothing another thread made meanwhile.

@@ -1,4 +1,4 @@
-//! StandardMaterial's fields that raea/3d's MeshStandardMaterial had no prop for (docs/shaders.feature SH7): the row's
+//! StandardMaterial's fields that raea/3d's MeshStandardMaterial had no prop for: the row's
 //! `fields` column, a JSON object of the props as written (colours as hex, raea-core-scene's fields_of), read once when
 //! the material is made. A Model's surface takes them too (surface.rs copies them from the material made for it).
 //!   specularTint "#rrggbb"               the highlight's colour

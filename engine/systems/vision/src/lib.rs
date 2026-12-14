@@ -4,7 +4,7 @@
 //! they see is layout.rs: a frame's layout (where the subject and the panes are), the framing coach, and the measures
 //! of a render built on them (legibility, framing, motion).
 //!
-//! On them stands raea's perception of footage (perception.feature): a clip read once, by content hash, the way an
+//! On them stands raea's perception of footage: a clip read once, by content hash, the way an
 //! editor reads it (ingest, store): its shots, cuts and camera, the words and faces on screen, its sound, and the
 //! creator's performance. Its sound and its cuts are heard and seen through ONNX models in song.rs: a song's beats,
 //! bars and energy map, stems, speech and shot cuts.

@@ -1,4 +1,4 @@
-//! What in a project isn't connected to raea's project system (docs/projects.feature PJ8), each with its file and line,
+//! What in a project isn't connected to raea's project system, each with its file and line,
 //! what's wrong and the fix; `raea doctor --fix` applies the ones it can (`apply`).
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -35,7 +35,7 @@ pub struct Lint {
 }
 
 impl Lint {
-    /// As raea's one Finding (docs/direction.feature DR3): about its file, keyed file:line; a warn, or a note for
+    /// As raea's one Finding (docs/check.feature CK7): about its file, keyed file:line; a warn, or a note for
     /// what only the render knows. A fix `raea doctor --fix` applies starts by saying so.
     pub fn finding(&self) -> Finding {
         let level = if self.level == Level::Warn { finding::Level::Warn } else { finding::Level::Note };

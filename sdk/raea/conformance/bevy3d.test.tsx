@@ -1,4 +1,4 @@
-// Bevy's names for 3D (docs/sdk.feature S2a): Transform and Quat as Bevy's, and Mesh3d, Camera3d, StandardMaterial and
+// Bevy's names for 3D: Transform and Quat as Bevy's, and Mesh3d, Camera3d, StandardMaterial and
 // the shape primitives drawing what the three.js-shaped names draw for the same scene.
 import { describe, expect, test } from "bun:test";
 import * as three from "@raea/render/three";
@@ -127,8 +127,7 @@ describe("Mesh3d, Camera3d and StandardMaterial", () => {
 
   test("Mesh3d's transform is the Mesh's place; Hidden draws nothing", () => {
     const q = Quat.fromRotationY(0.5);
-    // the rotation stays Bevy's quaternion (docs/control.feature FC1d); one an `animate` turns keeps the Euler angles
-    // its tracks patch
+    // the rotation stays Bevy's quaternion; one an `animate` turns keeps the Euler angles its tracks patch
     expect(html(<Mesh3d transform={Transform.fromXyz(1, 2, 3).withRotation(q)}><Sphere radius={0.5} /></Mesh3d>)).toBe(
       html(<Mesh position={[1, 2, 3]} quaternion={q} scale={[1, 1, 1]}><Sphere args={[0.5]} /></Mesh>),
     );
@@ -313,7 +312,7 @@ describe("Mesh3d, Camera3d and StandardMaterial", () => {
 describe("Bevy's lights, in Bevy's units", () => {
   const props = (h: string) => JSON.parse(h.match(/data-props="([^"]*)"/)![1].replace(/&quot;/g, '"'));
 
-  test("the units go to the rows as written (docs/control.feature FC1f): lux, lumens and cd/m², no hidden scale", () => {
+  test("the units go to the rows as written: lux, lumens and cd/m², no hidden scale", () => {
     expect(props(html(<DirectionalLight illuminance={light_consts.lux.DIRECT_SUNLIGHT} />)).lux).toBe(100_000);
     expect(props(html(<PointLight intensity={800} />)).lumens).toBe(800);
     expect(props(html(<SpotLight intensity={light_consts.lumens.VERY_LARGE_CINEMA_LIGHT} />)).lumens).toBe(1_000_000);
@@ -359,7 +358,7 @@ describe("Bevy's lights, in Bevy's units", () => {
   });
 });
 
-describe("one tree (docs/sdk.feature S3a)", () => {
+describe("one tree", () => {
   const panel = <div style={{ width: 320, height: 200, background: "#1d2a44" }}>HELLO</div>;
   test("a page element inside an entity is a page layer in the world: a flat Screen at it, 100 px to the metre", () => {
     const out = html(<Mesh3d name="crate"><Cuboid />{panel}</Mesh3d>);

@@ -1,5 +1,5 @@
 // <Fog> on the camera as Bevy has it (<Camera3d><Fog ... /></Camera3d>: Bevy's DistanceFog, reflected), and
-// FogFalloff with Bevy's own constructors (bevy_pbr fog.rs), in f32 as Bevy works them out: docs/control.feature FC0a
+// FogFalloff with Bevy's own constructors (bevy_pbr fog.rs), in f32 as Bevy works them out: docs/bevy-parity.md
 // (atmospheric_fog needs the atmospheric falloff and the sun's colour, which the scene's fog row has neither of).
 import { BevyComponent, type FogColor, type FogFalloff as Falloff, type FogProps } from "../3d";
 import { LinearRgba, Srgba } from "./all";

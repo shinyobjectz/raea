@@ -99,7 +99,7 @@ tasks:
   tasks:
     description: "rask: no loose stub, no task mark without its scenario, no planned file over its limit"
     # rask is a submodule (github.com/shinyobjectz/rask): tasks are feature-file scenarios, marked in the code with
-    # `// rask: ID what` (docs/agents.md, "Tasks"); cargo builds it when its source is newer than its binary
+    # `// rask: ID what`; cargo builds it when its source is newer than its binary
     command: "tools/check --gate tasks -- sh -c '{ [ -f tools/rask/Cargo.toml ] || git submodule update --init -q tools/rask; } && cargo run -q --release --manifest-path tools/rask/Cargo.toml -- check'"
     inputs: ["**/*"]
     outputs: ["target/check/tasks.json"]
@@ -110,7 +110,7 @@ tasks:
     outputs: ["target/check/sdk-coverage.json"]
     deps: ["sdk-packages"]
   sdk-props:
-    description: "every exported prop of the SDK's engine components is read (docs/sdk.feature S8c)"
+    description: "every exported prop of the SDK's engine components is read"
     # in a target folder of its own, so a release build on target/ doesn't hold it up
     command: "tools/check --gate sdk-props -- cargo run -q --release -p raea-sdk-props --target-dir target/sdk-props -- --check ."
     inputs: ["sdk/**/*", "integrations/**/*", "engine/**/*.rs", "tools/sdk-props/**/*", "tools/sdk-props.max"]

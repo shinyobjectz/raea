@@ -1,4 +1,4 @@
-// Hand edits written back to the composition (docs/craft-system.md, L). The TSX stays the truth: the timeline's
+// Hand edits written back to the composition. The TSX stays the truth: the timeline's
 // segments become the <Composition edit={{ segments }}> prop, a caption moved on the picture becomes <Nudge x y>
 // around the element that holds its words, and a game's retuned value is its top-level constant's new literal. Each
 // edit is written as the next version's file (NAME-v2.tsx, ...), never over the last.

@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/shader_advanced/mesh_shader_intro.rs in raea's TSX (docs/control.feature FC2d): a mesh-shader
+// Bevy v0.20.0 examples/shader_advanced/mesh_shader_intro.rs in raea's TSX: a mesh-shader
 // pipeline drawn after the main opaque pass, a <MeshShaderPass> on the camera with assets/shaders/mesh_shader_intro's
 // task.wesl, mesh.wesl and fragment.wesl as written (each importing bindings.wesl beside it), dispatched as one
 // workgroup: the task shader asks for u32(globals.time) workgroups on each axis, and each makes a cube of 0.1 m half

@@ -1,4 +1,4 @@
-//! bevy_rapier3d (docs/plugins.feature PL3). What had to be written by hand: rapier's Collider holds a shape object
+//! bevy_rapier3d. What had to be written by hand: rapier's Collider holds a shape object
 //! and isn't reflected upstream, so a body spawned from TypeScript could have no collider.
 //! `ColliderShape` is a reflected component of ours that builds the Collider from plain numbers when it's added or
 //! changed; RigidBody, Velocity, Friction and the rest are rapier's own, reflected.

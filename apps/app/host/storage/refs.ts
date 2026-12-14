@@ -1,4 +1,4 @@
-// Which of a project's media its code names (raea docs/platform.feature: "keeps what that device uses most (open
+// Which of a project's media its code names ("keeps what that device uses most (open
 // compositions ...)"): a render, a check or an agent reads those from disk, so they never leave this computer. A file is
 // named when its path from the project or its file name appears in any of the project's source files; the file name
 // alone counts too, which keeps a little more than needed rather than letting a render find a pointer.

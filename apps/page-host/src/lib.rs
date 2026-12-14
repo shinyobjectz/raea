@@ -30,8 +30,8 @@ pub struct UiCam(pub Entity);
 #[derive(Resource, Clone, Copy)]
 pub struct LaunchSize(pub UVec2);
 
-/// The page takes its pointers through raea-page's picking route and its keys through KeysPlugin (docs/blitz-bevy.feature
-/// B3 H6), and its JS steps in PageSystems::Step (HostStepPlugin, H8); off, page::input dispatches and page::step steps.
+/// The page takes its pointers through raea-page's picking route and its keys through KeysPlugin, and its JS steps in
+/// PageSystems::Step (HostStepPlugin, H8); off, page::input dispatches and page::step steps.
 pub fn picking() -> bool {
     PICKING.load(std::sync::atomic::Ordering::Relaxed)
 }

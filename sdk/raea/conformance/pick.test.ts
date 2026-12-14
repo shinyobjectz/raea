@@ -1,4 +1,4 @@
-// pick(): the pointer's ray from a scene's camera, and the nearest part it meets (docs/bevy-ts.feature G4).
+// pick(): the pointer's ray from a scene's camera, and the nearest part it meets.
 import { describe, expect, test } from "bun:test";
 import { pick, pointerRay } from "@raea/render/pick";
 

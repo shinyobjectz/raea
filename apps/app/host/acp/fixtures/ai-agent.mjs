@@ -1,4 +1,4 @@
-// A stand-in ACP agent for onboard-ai.test.ts (raea docs/onboarding.feature OB2): node ai-agent.mjs DIR MODE
+// A stand-in ACP agent for onboard-ai.test.ts: node ai-agent.mjs DIR MODE
 //   ready     signed in; answers the handshake with "ready"
 //   terminal  like Kimi: logs in only from a terminal (node ai-agent.mjs DIR login prints a device code and waits for
 //             DIR/entered), then answers

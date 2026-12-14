@@ -1,4 +1,4 @@
-//! Your own draw in a camera's phase (docs/control.feature FC2d), as Bevy's shader_advanced/custom_phase_item queues
+//! Your own draw in a camera's phase, as Bevy's shader_advanced/custom_phase_item queues
 //! one: an entity with a PhaseItem (and an Aabb, so it's seen) is drawn in each view's Opaque3d phase by a pipeline of
 //! its shader file as written, its `vertex` and `fragment` entry points, reading its own vertex buffer (laid out as
 //! its `attributes` say) and index buffer. <PhaseItem> in raea's TSX gives an <Entity> the component; draw.rs queues,

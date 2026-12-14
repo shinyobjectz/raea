@@ -1,4 +1,4 @@
-// <Sprite image_mode> (Bevy's SpriteImageMode, docs/control.feature FC0a: 2d/sprite_scale, 2d/sprite_slice): the
+// <Sprite image_mode> (Bevy's SpriteImageMode, docs/bevy-parity.md: 2d/sprite_scale, 2d/sprite_slice): the
 // reflected value reaches the sprite's row as given, and anything else is refused.
 import { expect, test } from "bun:test";
 import { Sprite } from "raea/3d";

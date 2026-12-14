@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/gltf/load_gltf.rs in raea's TSX (docs/control.feature FC0a): the FlightHelmet glTF's first scene,
+// Bevy v0.20.0 examples/gltf/load_gltf.rs in raea's TSX (docs/bevy-parity.md): the FlightHelmet glTF's first scene,
 // seen from (0.7, 0.7, 1) looking at (0, 0.3, 0) and lit by Pisa's prefiltered EnvironmentMapLight at 250 on the camera
 // and a shadowed DirectionalLight with one cascade to 1.6 m in a 4096 shadow map, the light turned each update to
 // Quat::from_euler(ZYX, 0, t * PI / 5, -PI / 4) at Bevy's elapsed time. In Bevy's default 1280 x 720 window.

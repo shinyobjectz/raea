@@ -1,4 +1,4 @@
-//! A video made as segments and joined by stream copy (docs/rerender.feature RR3), on the portable encoder (openh264):
+//! A video made as segments and joined by stream copy, on the portable encoder (openh264):
 //! every frame there once and in order, a keyframe where each segment starts and nowhere a cut was passed over, the
 //! sound laid under once, and the pictures the segments' own.
 #![cfg(feature = "h264")]

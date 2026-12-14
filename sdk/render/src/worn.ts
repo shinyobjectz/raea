@@ -1,4 +1,4 @@
-// Worn paint (docs/examples.feature EX9): the standard material with use written over it, as a surface shader on
+// Worn paint: the standard material with use written over it, as a surface shader on
 // raea's public hook (raea-sys-shader), where it was the engine's own MaterialExtension (raea-sys-wear) until 11-19.
 // MeshStandardMaterial's `wear` and raea/pbr's <WearExtension> draw it. Paint mottled by noise, its edges chipped back
 // to `chipColor` (the metal under the paint, shinier), grime gathered low and on undersides, and rust run down in

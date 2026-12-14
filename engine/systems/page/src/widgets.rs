@@ -1,4 +1,4 @@
-//! Custom widgets (docs/sdk.feature S6d): an element tag backed by a blitz-dom [`Widget`], so code written for Blitz
+//! Custom widgets: an element tag backed by a blitz-dom [`Widget`], so code written for Blitz
 //! plugs in as Blitz has it, and TSX uses the tag as an element. A plugin (declared in raea.plugins as any Bevy crate
 //! is) registers its tag in its build:
 //!
@@ -43,7 +43,7 @@ impl AppPageWidgets for App {
     }
 }
 
-/// What the App's declared Blitz extensions add to every page App (docs/sdk.feature S8b): a raea.plugins entry's
+/// What the App's declared Blitz extensions add to every page App: a raea.plugins entry's
 /// "widgets" are registered here once a process (raea-bevy-plugins' install_all, before any App is made), and each
 /// PaintPlugin runs them, so the render's and play's page Apps get them as a plain App's page does
 static PAGE_PLUGINS: std::sync::Mutex<Vec<fn(&mut App)>> = std::sync::Mutex::new(Vec::new());

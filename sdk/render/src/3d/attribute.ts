@@ -1,4 +1,4 @@
-// A mesh's vertex attributes by Bevy's name, id and format (docs/control.feature FC2d): a mesh's own (Mesh3d
+// A mesh's vertex attributes by Bevy's name, id and format: a mesh's own (Mesh3d
 // `attributes`) and the ones a Material's vertex buffer reads (Material `vertex_attributes`).
 
 /** A vertex attribute's format, as Bevy's VertexFormat names it. */

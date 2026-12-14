@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/shader_advanced/specialized_mesh_pipeline.rs in raea's TSX (docs/control.feature FC2d): meshes
+// Bevy v0.20.0 examples/shader_advanced/specialized_mesh_pipeline.rs in raea's TSX: meshes
 // with no material drawn only by a SpecializedMeshPipeline of assets/shaders/specialized_mesh_pipeline.wesl as written
 // (positions at location 0, compressed or not, and colours at 1 under VERTEX_COLORS when the mesh has them), depth
 // tested and written GreaterEqual, back faces culled, under the view's MSAA: a <MeshPass depth> in each mesh. Three

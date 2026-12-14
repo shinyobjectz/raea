@@ -1,5 +1,5 @@
 // gap: PL4
-// bevy_ecs_tilemap through raea/plugins/tilemap (docs/plugins.feature PL4): a 2 x 2 map of 32 px tiles from
+// bevy_ecs_tilemap through raea/plugins/tilemap: a 2 x 2 map of 32 px tiles from
 // plugin-tiles.png (index 0 red, 1 green), anchored at its top left on the 2D overlay (pixels from the frame's top
 // left, +y up), its four tiles separate entities naming the map by its part name. Tile y counts up from the bottom
 // row: red at the top left and bottom right, green at the other two.

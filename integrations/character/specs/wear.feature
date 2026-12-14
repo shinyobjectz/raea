@@ -20,13 +20,13 @@ Feature: raea/wear, weathering that has a cause
        what the sun and sky see, edges and hollows, height over the ground, where hands, feet and wheels touch, what
        the water carries and leaves), on a second UV set it adds, with the spots where the rules say a thing belongs.
        A pure function of its request, kept by content as raea-sys-bake's bakes are.
-    2. Recipes (raea/wear): one WESL surface hook per material class (docs/shaders.feature SH1, SH2, SH4) reading the
+    2. Recipes (raea/wear): one WESL surface hook per material class reading the
        same maps, so plaster, brick, sandstone, painted wood, iron, zinc, copper, slate, glass, enamel and brass each
        answer rain, shelter, run-off, damp, sun, touch and age as that material does.
     3. Damage from the same maps: plaster blown off to the brick behind it, paint to the wood, enamel to the iron;
        cracks from the corners of openings; broken panes; debris where the damage is.
   Decided with Shane the same day: the recipes ship as an SDK part (raea/wear, not only an example to copy);
-  examples/materials/wear/ is its demo, which closes docs/examples.feature EX9 (raea-sys-wear deleted); detail
+  examples/materials/wear/ is its demo (raea-sys-wear deleted); detail
   textures baked from mask stacks, mips on texture arrays and BC compression wait until the look is proven (WR8).
   Shane, later that day: every season and weather, not winter only (spring, summer, autumn, winter, snow, blizzard,
   rain, thunder; docs/realism.feature D17, LT16). So a bake holds only causes, which hold all year, and what a season
@@ -335,7 +335,7 @@ Feature: raea/wear, weathering that has a cause
         plate, a sandstone surround, steps, a cellar hatch), baked and shaded, with stills of every cause in false
         colour and the house under each of WR9's eight conditions, by day and at dusk
       And `wear` on MeshStandardMaterial and <WearExtension> are raea/wear's, and engine/systems/wear, its spawn branch and
-        its row columns are deleted in the same landing (docs/examples.feature EX9)
+        its row columns are deleted in the same landing
       And as built (11-19)
         | crate         | file                                    | lines | job                                                         |
         | example       | examples/materials/wear/house.ts        | 260   | the corner house as solids (each 8 corners), a hip roof, openings cut through each band, one .glb material per class |

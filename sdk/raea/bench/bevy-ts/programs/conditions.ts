@@ -1,6 +1,6 @@
 // gap: G16
 // Run conditions, ordering, sets and one-shot systems for TypeScript systems (BevyApp.system options, configureSet,
-// oneShot, conditions; docs/bevy-ts.feature G16c), on a headless App:
+// oneShot, conditions), on a headless App:
 //   order      three Update systems added a, b (before a), c (after a) run b, a, c every frame; a cycle is refused
 //   conditions runOnce runs one frame of four; onTimer(2 frames) runs on frames 2 and 4; resourceExists of a type
 //              that isn't there never runs; not(...) of it always does

@@ -1,4 +1,4 @@
-// The DOM-like surface (docs/ts-native.feature P18, src/dom.ts) through React's DOM mode on the stand-in host: refs
+// The DOM-like surface (src/dom.ts) through React's DOM mode on the stand-in host: refs
 // are elements, the tree and attributes are mirrored, geometry comes from a layout snapshot, events go through capture
 // and bubble with React's handlers in Chrome's order, and the observers report.
 import { beforeAll, describe, expect, test } from "bun:test";

@@ -1,4 +1,4 @@
-# path	reason (docs/control.feature FC0a: a no_std or window-manager-only example is out, the way WPT exclusions are kept)
+# path	reason (docs/bevy-parity.md: a no_std or window-manager-only example is out, the way WPT exclusions are kept)
 no_std/library	a no_std library crate, no app: nothing runs or draws
 app/no_renderer	no renderer: draws no frame (its behaviour is a schedule, the world check's, not a picture)
 app/headless	no window or renderer: draws no frame

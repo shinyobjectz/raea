@@ -1,2 +1,2 @@
-// @raea/modelling: modelling shown as it happens (docs/sdk.feature S1d).
+// @raea/modelling: modelling shown as it happens.
 export * from "./modelling";

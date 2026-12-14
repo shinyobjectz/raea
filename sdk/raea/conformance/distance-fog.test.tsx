@@ -1,4 +1,4 @@
-// <Fog> on the camera (Bevy's DistanceFog) and FogFalloff against Bevy (docs/control.feature FC0a: atmospheric_fog's Atmospheric falloff and the
+// <Fog> on the camera (Bevy's DistanceFog) and FogFalloff against Bevy (docs/bevy-parity.md: atmospheric_fog's Atmospheric falloff and the
 // sun's colour in the fog). The f32 bits come from bevy_pbr fog.rs's own constructors run on bevy_color (a scratch
 // truth crate against the vendored bevy-0.20.0), so a change to the order of the multiplies or the colour space shows.
 import { expect, test } from "bun:test";

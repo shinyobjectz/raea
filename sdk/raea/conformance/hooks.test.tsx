@@ -1,4 +1,4 @@
-// S2b's hooks on the World's shared state (docs/blitz-bevy.feature B3 H4): useResource and useComponent read the
+// S2b's hooks on the World's shared state: useResource and useComponent read the
 // World's values as the JS host's prelude hands them over (`__raea_world`), and setResource / setComponent write to the
 // World through the native call `world.write`, keeping no copy of their own. sdk/react's shared.rs is the World side
 // (its test: react_and_the_world_share_one_value).
@@ -259,7 +259,7 @@ describe("hooks", () => {
   });
 });
 
-// docs/sdk.feature S2d: /ecs's typed queries on the host's World answer from its last frame (HostWorld)
+// /ecs's typed queries on the host's World answer from its last frame (HostWorld)
 describe("a typed world on the host's World", () => {
   const Pos = component<{ x: number }>("game::Pos");
   const params = { data: { components: ["game::Health", "game::Pos"] }, filter: { with: [], without: [] } };

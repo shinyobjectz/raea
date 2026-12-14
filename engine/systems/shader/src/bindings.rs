@@ -1,4 +1,4 @@
-//! A shader file's own `@group(0)` bindings as written (docs/control.feature FC2d): each `@group(0) @binding(N) var<SPACE>
+//! A shader file's own `@group(0)` bindings as written: each `@group(0) @binding(N) var<SPACE>
 //! NAME: TYPE;` outside a comment, read in order, for a compute or frame pass that binds what its file declares
 //! (raea-sys-compute and raea-sys-framepass written.rs).
 

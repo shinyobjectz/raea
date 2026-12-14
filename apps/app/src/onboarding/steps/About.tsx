@@ -3,13 +3,13 @@ import { COPY } from "../copy"
 import { Choice, Frame } from "../Frame"
 import type { Answers, Makes } from "../state"
 
-// About you (raea docs/onboarding.feature OB1): four questions as large choices, each saying what it changes, all
+// About you: four questions as large choices, each saying what it changes, all
 // skippable; then how they heard, for attribution only. What's picked is saved as it's picked, so quitting keeps it.
 
 const c = COPY.about
 
 // A group labelled by its question (role=group, as a fieldset is): Blitz lays a fieldset's <legend> out as a flex item,
-// where Chrome keeps it out of the flex flow, so the legend's gap differed by 8 pt (docs/onboarding.feature OB-3 notes).
+// where Chrome keeps it out of the flex flow, so the legend's gap differed by 8 pt.
 function Question({ id, label, hint, children }: { id: string; label: string; hint: string; children: React.ReactNode }) {
   return (
     <div role="group" aria-labelledby={`onb-q-${id}`} aria-describedby={`onb-q-${id}-hint`} className="flex flex-col gap-1">

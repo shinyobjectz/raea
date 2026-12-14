@@ -4,7 +4,7 @@ version.workspace = true
 edition = "2024"
 license = "FSL-1.1-ALv2"
 publish = false
-description = "Bevy's own examples, built against raea's Bevy with the parity probe in their App (docs/control.feature FC0a): one binary, RAEA_PARITY_EXAMPLE picks the example"
+description = "Bevy's own examples, built against raea's Bevy with the parity probe in their App (docs/bevy-parity.md): one binary, RAEA_PARITY_EXAMPLE picks the example"
 
 [dependencies]
 # the feature list raea's bevy has in a plugin build (raea-bevy-plugins' `bevy`: dfg_lut and bluenoise_texture too, which stock Bevy's defaults

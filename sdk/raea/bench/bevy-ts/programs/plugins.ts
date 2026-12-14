@@ -1,4 +1,4 @@
-// gap: S6c (docs/sdk.feature)
+// gap: S6c
 // Plugins in TypeScript as bevy_app has them, on the engine: a headless App opened with a Rust plugin by name and a
 // TypeScript plugin together. The TS plugin's Startup system spawns an entity once, before the first frame; its Update
 // system moves every Transform 1 along x; a Last system reads the GlobalTransform Bevy's PostUpdate propagated. After

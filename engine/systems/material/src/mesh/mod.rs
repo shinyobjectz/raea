@@ -248,7 +248,7 @@ pub fn welded(pos: &[[f32; 3]], nor: &[[f32; 3]]) -> (Vec<[f32; 3]>, Vec<[f32; 3
     (p, q, idx)
 }
 
-/// A mesh row's shape as a Bevy Mesh (docs/media.feature M2): a sphere alone is Bevy's Sphere::mesh() (icosphere or UV
+/// A mesh row's shape as a Bevy Mesh: a sphere alone is Bevy's Sphere::mesh() (icosphere or UV
 /// sphere), a cuboid alone its Cuboid's (UVs a face each) and a cylinder its Cylinder's, as a Bevy Mesh3d's; a <BufferMesh> ("buffer:{positions,
 /// indices, normals, uvs, colors}") its own vertex buffers; anything else Manifold's, flat-shaded. `uvs` gives it
 /// texture coordinates (a picture map, a grid's outline) and `tangents` tangents made from them (a normal map).

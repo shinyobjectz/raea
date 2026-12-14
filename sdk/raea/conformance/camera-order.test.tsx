@@ -1,4 +1,4 @@
-// <Camera3d order clear_color viewport> (Bevy's Camera order, ClearColorConfig and Viewport, docs/control.feature FC0a:
+// <Camera3d order clear_color viewport> (Bevy's Camera order, ClearColorConfig and Viewport, docs/bevy-parity.md:
 // 3d/two_passes, 3d/split_screen): what the camera row takes from them.
 import { expect, test } from "bun:test";
 import type { ReactElement } from "react";

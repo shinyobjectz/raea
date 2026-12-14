@@ -136,7 +136,7 @@ esac
 # the packages sdk/tsconfig.base.json lists (@raea/<name>: its sources and package.json), which the bundlers resolve by it
 pkgs=()
 # and its bevy/ (a package's plugin handles, generated from the plugin build: its src/plugin.ts imports ../bevy/)
-# and its examples/ (a package's own, docs/targets.feature T1b)
+# and its examples/ (a package's own)
 # (a package's folder: sdk/NAME, or an integration's, integrations/NAME/..., which the list names from sdk/ as ../)
 for p in $(git show "$ref:sdk/tsconfig.base.json" | jq -r '.compilerOptions.paths | to_entries[] | select(.key | test("^@raea/[a-z0-9_]+$")) | .value[0] | sub("/src/.*$"; "")' | tr -d '\r'); do
   case $p in ../*) p=${p#../} ;; *) p=sdk/${p#./} ;; esac

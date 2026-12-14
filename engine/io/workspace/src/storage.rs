@@ -1,4 +1,4 @@
-//! A project changing storage with its history (docs/projects.feature PJ4): `raea project split NAME` makes an inline
+//! A project changing storage with its history: `raea project split NAME` makes an inline
 //! project its own repo, a submodule, from `git subtree split` (its commits, rewritten to the folder); `raea project
 //! join NAME` brings a submodule back in as a folder, its history merged under projects/NAME (`git subtree add`).
 //! .raea/workspace and .gitmodules change in the same commit.

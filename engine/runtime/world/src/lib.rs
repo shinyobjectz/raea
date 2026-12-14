@@ -1,4 +1,4 @@
-//! A composition's frames read into worlds of facts (docs/direction.feature DR1). React is stepped to each frame as
+//! A composition's frames read into worlds of facts. React is stepped to each frame as
 //! scene.contact (`raea check`) steps it, and nothing is drawn: the frame's 3D items (scene.rs), its page laid out with no paint
 //! (page.rs) and its timeline's shots, clips, cues and lines (timeline.rs) become entities with components
 //! (raea-core-facts), so one query can span every medium a piece has.

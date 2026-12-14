@@ -1,5 +1,5 @@
 #!/bin/bash
-# A tool raea and the feed run that a clean Mac doesn't have (docs/app.feature AP6), its path printed, installed first
+# A tool raea and the feed run that a clean Mac doesn't have, its path printed, installed first
 # if it isn't there: one place, so `raea cut` (apps/cli/src/native.ts), the feed's host (apps/app host/tools.ts) and
 # raea.app ask the same way. Each install is pinned and its download's sha256 checked, under $RAEA_TOOLS_CACHE (else
 # ~/.cache/raea-tools)/NAME, once; RAEA_LOCAL_AUTOSETUP=0 (raea's one switch for local tools installing themselves)

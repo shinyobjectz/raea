@@ -1,4 +1,4 @@
-//! An own Material with a binding_array<texture_2d<f32>> (docs/control.feature FC2d, Bevy's
+//! An own Material with a binding_array<texture_2d<f32>> (Bevy's
 //! shader_advanced/texture_binding_array): OwnMaterial's bind group but its uniform buffers (wgpu has no binding array beside one), with the array at bind's ARRAY slot, its
 //! pictures (own_images.rs) in order and Bevy's fallback image in the slots past them, as Bevy's example binds its
 //! BindlessMaterial. Bevy's derive can't own a texture array, so this type builds its bind group directly. Its

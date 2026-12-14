@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/shader/shader_defs.rs in raea's TSX (docs/control.feature FC0a, FC2a): two 1 m cubes with the
+// Bevy v0.20.0 examples/shader/shader_defs.rs in raea's TSX (docs/bevy-parity.md): two 1 m cubes with the
 // example's own Material, assets/shaders/shader_defs.wesl as written (its uniform a CustomMaterial struct at binding
 // 0, given as { color }): at x -1 LinearRgba::BLUE, and at x 1 LinearRgba::GREEN with is_red, which the example's
 // specialize turns into the IS_RED shader def (here `defs`, each set compiling its own pipeline as Bevy's key does);

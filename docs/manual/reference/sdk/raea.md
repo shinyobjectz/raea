@@ -139,7 +139,7 @@ Declares a composition inside the root. It draws nothing itself; a renderer find
 | `defaultProps` | `P` | the props it's rendered with (JSON-like values only) |
 | `calculateMetadata` | `CalculateMetadata<P>` | its size, rate, length or props worked out from the props it's rendered with (`defaultProps` under the command line's `--props`): what it returns replaces the values above, so one composition renders a video per props file. It returns its values directly, not a promise |
 | `controls` | `Controls<P>` | the composition's controls: which of its defaultProps a person may tune, and how. Each names a defaultProps key, whose value is the control's; the feed's Controls panel shows them on the timeline and a change reaches the live picture as that prop |
-| `edit` | `Edit` | a hand edit laid over the composition (docs/craft-system.md, L): written back by the app's timeline |
+| `edit` | `Edit` | a hand edit laid over the composition: written back by the app's timeline |
 
 Used in: [2d/2d_shapes](https://github.com/shinyobjectz/raea/blob/main/sdk/raea/bench/bevy-parity/2d/2d_shapes.tsx), [2d/mesh2d](https://github.com/shinyobjectz/raea/blob/main/sdk/raea/bench/bevy-parity/2d/mesh2d.tsx), [2d/mesh2d_alpha_mode](https://github.com/shinyobjectz/raea/blob/main/sdk/raea/bench/bevy-parity/2d/mesh2d_alpha_mode.tsx), [2d/mesh2d_repeated_texture](https://github.com/shinyobjectz/raea/blob/main/sdk/raea/bench/bevy-parity/2d/mesh2d_repeated_texture.tsx), [2d/mesh2d_vertex_color_texture](https://github.com/shinyobjectz/raea/blob/main/sdk/raea/bench/bevy-parity/2d/mesh2d_vertex_color_texture.tsx), [2d/move_sprite](https://github.com/shinyobjectz/raea/blob/main/sdk/raea/bench/bevy-parity/2d/move_sprite.tsx), [2d/rotate_to_cursor](https://github.com/shinyobjectz/raea/blob/main/sdk/raea/bench/bevy-parity/2d/rotate_to_cursor.tsx), [2d/rotation](https://github.com/shinyobjectz/raea/blob/main/sdk/raea/bench/bevy-parity/2d/rotation.tsx), and 87 more.
 
@@ -1540,8 +1540,8 @@ A timeline's plan: each part's start frame and move, and the whole length.
 
 ### `Playtest`
 
-What a playtester needs from a game, exported beside the view as `export const playtest: Playtest<S> = {...}`
-(sdk/react/docs/playtest.md). Optional: a game without one is played from pixels and events alone. Everything here is
+What a playtester needs from a game, exported beside the view as `export const playtest: Playtest<S> = {...}`.
+Optional: a game without one is played from pixels and events alone. Everything here is
 pure, so a bot steps the game headlessly, restores any state it has seen (states are values) and searches from it;
 whatever it plays is an input timeline `raea render --input` turns back into the same frames.
 
@@ -1554,7 +1554,7 @@ whatever it plays is an input timeline `raea render --input` turns back into the
 | `progress` | `(state: S, frame: number) => number` | how far toward the goal, 0..1: search follows it, and "stuck" means it stopped rising |
 | `outcome` | `(state: S, frame: number) => "won" \| "lost" \| null` | "won" when the goal is reached, "lost" on game over, null while play goes on |
 | `events` | `Record<string, (before: S, after: S) => boolean>` | named moments as useGameEvents takes them (a death, a coin): counted, placed and rendered for the playtest's checks |
-| `machines` | `(state: S) => Record<string, Watched>` | every state machine in the state, by entity name (`{ player: player.watch(s.player), flow: flow.watch(s) }`): the trace records each one's state and transitions, and the machine checks (coverage, softlocks, unreachable states, reached) read them (sdk/react/docs/state-machines.md) |
+| `machines` | `(state: S) => Record<string, Watched>` | every state machine in the state, by entity name (`{ player: player.watch(s.player), flow: flow.watch(s) }`): the trace records each one's state and transitions, and the machine checks (coverage, softlocks, unreachable states, reached) read them |
 
 ### `ProofInput`
 

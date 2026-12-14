@@ -1,4 +1,4 @@
-//! raea-sys-page: HTML and CSS pages in Bevy (docs/blitz-bevy.feature). Blitz works out what a page looks like
+//! raea-sys-page: HTML and CSS pages in Bevy. Blitz works out what a page looks like
 //! (blitz-dom: the DOM, stylo's styles, Taffy's and Blitz's layout); Vello paints it on Bevy's own GPU device into the
 //! page's Bevy `Image`, which anything in Bevy then draws (a UI image, a 3D material, a game screen).
 //!
@@ -98,7 +98,7 @@ pub struct PageClock(pub Option<f64>);
 pub struct PageScheme(pub blitz_traits::shell::ColorScheme);
 
 /// A page whose image is straight alpha, not premultiplied: one Bevy's UI or sprites draw (they blend straight), as
-/// an overlay over a scene (docs/blitz-bevy.feature B3 H5).
+/// an overlay over a scene.
 #[derive(Component, Clone, Copy, Debug, Default)]
 pub struct StraightAlpha;
 
@@ -123,7 +123,7 @@ pub fn config(at: Page) -> DocumentConfig {
     let viewport = Viewport { window_size: (px.x, px.y), hidpi_scale: at.scale, ..default() };
     let mut config = DocumentConfig { viewport: Some(viewport), style_threading: blitz_dom::StyleThreading::Sequential, ..default() };
     // an <iframe> loads its document, parsed by blitz-html, through FrameNet (files under RAEA_PAGE_ROOT only;
-    // docs/blitz-bevy.feature B5c, off with RAEA_PAGE_IFRAMES=0)
+    // off with RAEA_PAGE_IFRAMES=0)
     if iframes() {
         config.html_parser_provider = Some(std::sync::Arc::new(blitz_html::HtmlProvider));
         let _ = blitz_dom::net::FRAME_NET.set(std::sync::Arc::new(crate::net::FrameNet { roots: crate::net::page_roots() }));
@@ -143,7 +143,7 @@ fn size_images(mut commands: Commands, pages: Query<(Entity, &Page, Option<&Page
     }
 }
 
-/// RAEA_PAGE_TIMES: what the pages' frames cost on the CPU (docs/blitz-bevy.feature B2d), summed over the run and
+/// RAEA_PAGE_TIMES: what the pages' frames cost on the CPU, summed over the run and
 /// written to stderr as one JSON line when the process ends: restyle and layout (blitz-dom's resolve), and paint
 /// encode (blitz-paint into the Vello scene); in µs, with the number of page frames.
 pub struct Times {
@@ -350,7 +350,7 @@ impl PageSystems {
 #[derive(Component, Clone, Copy, Debug, Default)]
 pub struct Rendered;
 
-/// Whether a page's <iframe>s load, draw and run (docs/blitz-bevy.feature B5c): on unless RAEA_PAGE_IFRAMES=0.
+/// Whether a page's <iframe>s load, draw and run: on unless RAEA_PAGE_IFRAMES=0.
 pub fn iframes() -> bool {
     std::env::var_os("RAEA_PAGE_IFRAMES").is_none_or(|v| v != "0")
 }

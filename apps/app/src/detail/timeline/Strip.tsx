@@ -79,7 +79,7 @@ const MIN_SPAN_S = 2
 /** room at either end of the lanes, so the playhead's handle and a clip's first edge never sit on the border */
 const PAD = 10
 
-/** The timeline strip under the toolbar (docs/craft-system.md, L): a slim header (undo and redo once there is
+/** The timeline strip under the toolbar: a slim header (undo and redo once there is
  *  something to take back, split, delete with a clip picked, the whole piece), a ruler with the playhead's handle and the critique's markers, and one lane per track: captions,
  *  picture (the segments, each a filmstrip), words and sound, in the cut's own time. Drag a clip's edge to trim it or
  *  its body to move it; S splits at the playhead; Delete removes the selected clip or cuts the selected words. Zoom

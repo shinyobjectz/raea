@@ -1,4 +1,4 @@
-//! Scripted input for an interactive example (docs/control.feature FC0a: "scripted input for an interactive one"):
+//! Scripted input for an interactive example (docs/bevy-parity.md: "scripted input for an interactive one"):
 //! RAEA_PARITY_INPUT=FILE, the script `raea play --input-script` takes, {"FRAME": [keys], ...}, each entry held from
 //! the update numbered FRAME (the probe's count) until the next. "Pointer:X:Y" puts the mouse pointer at X, Y in the
 //! window's logical px, ":down" while its primary button is held; the pointer is bevy_picking's, written as the

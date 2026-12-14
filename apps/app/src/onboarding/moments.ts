@@ -1,4 +1,4 @@
-// Pro, offered after onboarding only where it's earned (raea docs/onboarding.feature OB8): once each, dismissible,
+// Pro, offered after onboarding only where it's earned: once each, dismissible,
 // never a modal over the feed, never during a render, at most one a day. The moments that exist today: this computer's own
 // disk running low (under 10 GB free), and a second Mac on Free (raea-api refused linking it). Not raea storage: Free
 // includes none, so a share of it means nothing (Shane, 11-09, retiring the "raea storage is almost full" card). The Mac asleep while on the web waits for

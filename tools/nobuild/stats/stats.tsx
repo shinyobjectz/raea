@@ -6,7 +6,7 @@ import { Cuboid, Mesh3d } from "raea/mesh";
 import { StandardMaterial } from "raea/pbr";
 import { Quat, Transform } from "raea/transform";
 
-// docs/nobuild.feature NB2a: a scene that turns stat channels on from TypeScript and reads the run's numbers back,
+// A scene that turns stat channels on from TypeScript and reads the run's numbers back,
 // with no variable set and no build (tools/nobuild.sh stats). At its top level, so they're on before the Engine opens:
 // bevy_passes (each of Bevy's render passes timed) and trace (a line per update of each frame, RAEA_TRACE's). On its
 // last frame it prints what stats.read says so far: the passes timed, and the Engine's draws and updates.

@@ -2,7 +2,7 @@
 
 use super::*;
 
-/// A scripted <iframe>'s root (RAEA_PAGE_IFRAMES, docs/blitz-bevy.feature B5c, iframes 3-6): its document is the
+/// A scripted <iframe>'s root (RAEA_PAGE_IFRAMES, iframes 3-6): its document is the
 /// iframe's sub-document, which stays under the parent's node (resolved, painted and hit tested there) and is swapped
 /// into Docs under the root's own entity only while the root runs. Its JS is a context of its own, sharing nothing with
 /// the parent's: they talk by postMessage, routed here a step later, as a browser runs it in a task.

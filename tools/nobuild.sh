@@ -1,5 +1,5 @@
 #!/bin/bash
-# What makes raea need a Rust build, and what each cause becomes in TypeScript (docs/nobuild.feature NB0, NB7).
+# What makes raea need a Rust build, and what each cause becomes in TypeScript.
 #
 #   tools/nobuild.sh builds [DAYS]   why raea was built over the last DAYS (14): every antsy run whose command is a cargo or
 #                                    lane build, sorted by its stated purpose (--for) into the baseline's classes; with

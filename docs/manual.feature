@@ -15,7 +15,7 @@ Feature: The raea manual: one set of docs for agents first and developers second
     Then the source of truth is this repository's docs/manual/: the code and its docs change in the same commit,
       and the skill links its pages (DM5)
     And it is served at raea.io/docs/, in the site, with the site's nav
-    And "What's new" is built from each release's approved notes (docs/release.feature RL4), one file a version
+    And "What's new" is built from each release's approved notes, one file a version
     And the primary reader is an agent and the second is a developer; both get the same pages
     And every page is written in complete English sentences, says what to do before why, and shows an example for
       each thing it teaches

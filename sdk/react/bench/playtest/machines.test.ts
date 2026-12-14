@@ -1,4 +1,4 @@
-// The playtest's machine checks on a toy game with known faults (sdk/react/docs/state-machines.md): a state entered and
+// The playtest's machine checks on a toy game with known faults: a state entered and
 // never left while the input changes, an unreachable state, a loop without progress, a state the bots never reach.
 // Machine-generic: the toy is a corridor, not a platformer. Run: bun test sdk/react/bench/playtest/machines.test.ts
 import { describe, expect, test } from "bun:test";

@@ -70,7 +70,7 @@ pub fn insert_reflect(world: &mut World, e: Entity, path: &str, json: &Value) ->
     if path == "three:uniforms" {
         return raea_sys_shader::three::patch(world, e, json);
     }
-    // a <Material>'s uniforms and storage buffers this frame (raea-sys-shader own_live.rs, docs/control.feature FC2a)
+    // a <Material>'s uniforms and storage buffers this frame (raea-sys-shader own_live.rs)
     if path == "own:uniforms" {
         return raea_sys_shader::own_live::patch(world, e, json);
     }
@@ -236,7 +236,7 @@ pub fn schema(world: &World, keep: &dyn Fn(&str) -> bool) -> Value {
 pub struct OwnMaterial;
 
 /// The fields given (a partial StandardMaterial in reflect's JSON) set on the part's own material asset: a
-/// StandardMaterial's `animate` of a field the row columns don't carry (docs/control.feature FC1c), keyed like a
+/// StandardMaterial's `animate` of a field the row columns don't carry, keyed like a
 /// component. The first patch makes the part's copy of its material.
 pub fn patch_material(world: &mut World, e: Entity, path: &str, json: &Value) -> Result<(), String> {
     if registration(&world.resource::<AppTypeRegistry>().read(), path)?.type_id() != std::any::TypeId::of::<StandardMaterial>() {

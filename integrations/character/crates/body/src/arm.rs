@@ -3,7 +3,7 @@
 //! `reach` adds the trunk: when the arm alone falls short, the clavicle, chest and spine lean the shoulder toward the
 //! target, each by a capped share (sdk/body/src/reach.ts). Both report how far they missed and how far they turned
 //! each joint, so a caller can tell a held contact from a pose that should never have been asked for
-//! (docs/character.md, principle 2).
+//! (principle 2).
 
 use glam::{Quat, Vec3};
 

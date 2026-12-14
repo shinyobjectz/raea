@@ -1,5 +1,5 @@
-// Bevy v0.20.0 examples/stress_tests/many_cubes.rs, written in raea's TSX the way an author would (docs/control.feature
-// FC0a), run by tools/bevy-parity beside the Rust example with `--benchmark --instance-count N`: the sphere layout, one
+// Bevy v0.20.0 examples/stress_tests/many_cubes.rs, written in raea's TSX the way an author would
+// (docs/bevy-parity.md), run by tools/bevy-parity beside the Rust example with `--benchmark --instance-count N`: the sphere layout, one
 // mesh (a cube of half-size H, the first of the example's seeded radii) and one white material shared by every cube,
 // a camera at the centre turning 0.15 rad a frame-second about Z then X, an inside-out white box around it all and
 // Bevy's default DirectionalLight (10 000 lux) facing (0, -1, -1). Frame n here is the example's update n.

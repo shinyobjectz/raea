@@ -1,5 +1,5 @@
 // gap: PL4
-// bevy_trenchbroom through raea/plugins/trenchbroom (docs/plugins.feature PL4): plugin-trenchbroom.map, a TrenchBroom
+// bevy_trenchbroom through raea/plugins/trenchbroom: plugin-trenchbroom.map, a TrenchBroom
 // (Valve 220) map whose worldspawn is one cube brush 80 units on a side (about 2 m at bevy_trenchbroom's 39.37 units a
 // metre), loaded as Bevy's WorldAssetRoot from the map's #Scene and lit from the camera's side: a lit square in the
 // middle of the frame, black in the corners. Its texture name has no file under the asset root's textures/, so it

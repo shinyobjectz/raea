@@ -20,7 +20,7 @@ pub(super) fn glitch_columns(p: &mut Program, row: &mut BTreeMap<String, V>, id:
     }
 }
 
-/// A Character part's cloth (`<Model cloth={{src, frame}}>`, docs/cloth.md K2): the baked `.rseq` of the part's own
+/// A Character part's cloth (`<Model cloth={{src, frame}}>`): the baked `.rseq` of the part's own
 /// vertices in its bind pose (raea/body tools/cloth.ts `--bind`), as `cloth`, and its frame keyed per frame as
 /// `cloth_frame`. The engine puts that frame's positions and normals on the part's mesh and the skin poses them.
 pub(super) fn cloth_columns(p: &mut Program, row: &mut BTreeMap<String, V>, id: &str, its: &[Item]) {

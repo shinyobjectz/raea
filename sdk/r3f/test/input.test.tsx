@@ -233,7 +233,7 @@ describe("textures", () => {
   });
 });
 
-describe("ambient light (docs/img2raea.feature IR2)", () => {
+describe("ambient light", () => {
   test("a scene with none gets one of 0, so a raea camera doesn't keep Bevy's default; a scene's own is kept alone", () => {
     const none = flat(partsOf(() => <directionalLight position={[1, 2, 3]} />).parts).filter((p) => p.type === "AmbientLight");
     expect(none.map((p) => p.props.intensity)).toEqual([0]);

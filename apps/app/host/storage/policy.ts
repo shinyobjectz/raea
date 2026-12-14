@@ -1,4 +1,4 @@
-// What leaves this computer when it makes room (raea docs/platform.feature, "I choose where my files live"), decided from
+// What leaves this computer when it makes room, decided from
 // the files alone so it can be tested without a disk. A file only ever leaves when raea's storage holds it and it's
 // unchanged since (safe), when nothing in its project's code names it (in use: a render or an agent reads it from
 // disk), and when it wasn't opened lately. Then, by its project's choice: kept here, let go (cloud only), or let go

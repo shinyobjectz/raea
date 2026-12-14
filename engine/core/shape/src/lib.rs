@@ -1,4 +1,4 @@
-//! 3D shapes as values (docs/media.feature M2, docs/bevy.feature B5c): a `mesh` row's `shape` column is a CSG
+//! 3D shapes as values: a `mesh` row's `shape` column is a CSG
 //! expression, built by Manifold (manifold-rust, a pure-Rust port of Manifold 3.5) and cached by the expression, so it
 //! is re-meshed only when the expression changes. Units are the scene's (a cube row of size 1 is one unit).
 //!
@@ -16,7 +16,7 @@
 //!
 //! `minus(rounded_box(2, 1, 0.2, 0.1), text3d("SALE", 0.45, 0.3))` is a sign with the word cut through it.
 //!
-//! Space and time (docs/media.feature M3): a clip row's `mask` column is a solid in (x, y, frame), in the edit's pixels
+//! Space and time: a clip row's `mask` column is a solid in (x, y, frame), in the edit's pixels
 //! (y down), sliced at each frame into the region the clip shows. With the shapes above, and:
 //!
 //!   frame()                          the whole picture, all the time        rect(x, y, w, h) / disc(cx, cy, r): all the time

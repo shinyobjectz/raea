@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/gltf/gltf_skinned_mesh.rs in raea's TSX (docs/control.feature FC0a): SimpleSkin's glTF scene
+// Bevy v0.20.0 examples/gltf/gltf_skinned_mesh.rs in raea's TSX (docs/bevy-parity.md): SimpleSkin's glTF scene
 // under GlobalAmbientLight 750, seen from (-2, 2.5, 5) looking at (0, 1, 0), its second joint (the unnamed node 2,
 // GltfNode2 to Bevy's loader) turned each update to Quat::from_rotation_z(PI / 2 * sin(t)) at Bevy's elapsed time.
 // In Bevy's default 1280 x 720 window.

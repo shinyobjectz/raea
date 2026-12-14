@@ -1,4 +1,4 @@
-// LEDGE's playtest (sdk/react/docs/playtest.md): what clef-omni is shown of a bot's run (views), what it's asked (checks
+// LEDGE's playtest: what clef-omni is shown of a bot's run (views), what it's asked (checks
 // in clef's own question types) and how a model-driven bot moves (a decision). Views are clean for taste and quality,
 // debug (edit.tsx's <Overlay>s drawn) for diagnosis. `bun sdk/react/bench/playtest/compile.ts` writes the check pack.
 import { clean, coversStates, coversTransitions, debug, decide, grade, noSoftlock, noUnreachable, playtest, reaches, rule, yes, LEVELS } from "raea/playtest";
@@ -24,7 +24,7 @@ const sessionLook = clean("session.look", { when: "session", as: "sheet", stride
 export default playtest({
   pack: "game",
   version: 1,
-  about: "A game, from a bot's playtest (sdk/react/docs/playtest.md). Rules read the run's report and trace (no model call). clef answers only what needs eyes, each question on the view it names: clean views for taste and quality, debug views (overlays drawn) for diagnosis. Every model check is advisory until calibration on games people marked shows it separates good from bad.",
+  about: "A game, from a bot's playtest. Rules read the run's report and trace (no model call). clef answers only what needs eyes, each question on the view it names: clean views for taste and quality, debug views (overlays drawn) for diagnosis. Every model check is advisory until calibration on games people marked shows it separates good from bad.",
   fps: 120,
   views: [death, deathDebug, deathSheet, stuck, furthest, finish, hurt, sessionText, sessionRun, sessionLook],
   checks: [
@@ -36,7 +36,7 @@ export default playtest({
       fix: "The game never says won or lost (no finish, lives that wrap): give it an end the player can see." }),
     rule("play.death_loop", "death_loop", { scope: "session", status: "warn",
       fix: "Most deaths in the search happen in one 400-px stretch: the respawn puts the player back in front of the same hazard. Respawn past it, or make it clearable." }),
-    // the state machines (sdk/react/docs/state-machines.md): every state and transition exercised, nothing stuck or unreachable
+    // the state machines: every state and transition exercised, nothing stuck or unreachable
     coversStates("machine.player.states", player, { scope: "session", status: "warn",
       fix: "Some of the player's states never happened in the bots' play (report.json machines.player.stateCoverage.missing): make them reachable in play, or remove them." }),
     coversTransitions("machine.player.transitions", player, { scope: "session", min: 0.9,

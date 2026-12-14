@@ -1,4 +1,4 @@
-// contenteditable as Chrome edits it (docs/ts-native.feature P14a): the editing host and isContentEditable, and a
+// contenteditable as Chrome edits it: the editing host and isContentEditable, and a
 // key's or the pointer's default action in one: keypress, beforeinput (cancellable), the DOM changed in place (real
 // mutation records: characterData with its old value, childList), then input. ProseMirror reads those back, so typing,
 // Backspace, Delete, arrows and the pointer work as in Chrome, and what it handles itself (Enter, Mod-B) it prevents.

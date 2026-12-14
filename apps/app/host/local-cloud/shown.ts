@@ -1,4 +1,4 @@
-// `raea show` in raea.app v3 (docs/app-v3.md): what a session outside raea shows the person becomes a project in this
+// `raea show` in raea.app v3: what a session outside raea shows the person becomes a project in this
 // Mac's own raea cloud that waits for them (POST /v1/projects/shown, raea-platform harness/project-shown.ts), so it's
 // in Needs you and opens in the review like any project's stop. Its files are filed in the workspace's library as
 // clones. The workspace is the one v2's project was moved into (migrate.ts), else This Mac. The person's answer

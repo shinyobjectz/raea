@@ -1,5 +1,5 @@
 #!/bin/sh
-# The view fixture's measurements (docs/sdk.feature S3a, a camera inside a page element), at frames 0, 15 and 29:
+# The view fixture's measurements (a camera inside a page element), at frames 0, 15 and 29:
 #   box     the 400 x 300 box's view above the label equals ref.tsx (the same scene as a 400 x 300 frame of its own):
 #           SSIM >= 0.999 (they differ by at most 2/255: the tonemapper's deband dither is keyed by screen position)
 #   page    outside the box the page is the page alone: its background (#e8eef6), not the 3D

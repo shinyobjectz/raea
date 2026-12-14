@@ -1,4 +1,4 @@
-// raea.app's own pages in v3's rail (docs/app-v3.md phase 2): Publishing, Connections and the app's Settings, today's
+// raea.app's own pages in v3's rail: Publishing, Connections and the app's Settings, today's
 // React views mounted into the dashboard's #view by @raea/ui's adapter, on the same DOM the dashboard draws on. Their
 // stylesheet (src/index.css) is confined to the .dk-place box by the build (scope.ts) and drawn in the dashboard's light
 // palette (places.css). Each page gets the providers main.tsx gives the whole v2 app.
@@ -89,7 +89,7 @@ export function mountPlace(name: string, el: Element): (() => void) | undefined 
   }
 }
 
-/** a review's file in raea.app's editors (docs/app-v3.md phase 2): today's item view (its timeline for a video, its
+/** a review's file in raea.app's editors: today's item view (its timeline for a video, its
  *  picture and sound views), over the whole window until Back. `path` is the file's under the feed's media folder (the
  *  host linked it there: host/cloud.ts editable), so the editors read it as they read a feed item's */
 export function openItem(o: { path: string; name: string; kind: string }): () => void {

@@ -4,7 +4,7 @@ Feature: Light baked by raea: bounce light into lightmaps on raea's own ray trac
   and baked its bounce light through Blender: "worth researching how we could do baking of bounce lights without
   blender and in raea", then "write in a spec and have another subagent buidl all 5".
 
-  Why: the realism recipe (skills/raea/3d/realism.md, docs/blender-research.md) halves the gap to Cycles with a
+  Why: the realism recipe (skills/raea/3d/realism.md) halves the gap to Cycles with a
   sky, a balanced sun and a lens finish, and halves it again with bounce light baked into <Lightmap> (RMSE against
   Cycles 0.154 -> 0.081 -> 0.040 on the test set). Today that bake is Cycles through `raea blender open` + look.py +
   lightbake.py. It costs a Blender install, an export round trip that drops things (the atelier agent found

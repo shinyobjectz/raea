@@ -1,4 +1,4 @@
-// The playtest DSL (sdk/react/docs/playtest.md): views say what clef-omni is shown, questions are written in clef's own
+// The playtest DSL: views say what clef-omni is shown, questions are written in clef's own
 // question types, and the whole compiles to the check-pack JSON void's checks.rs runs. Every primitive maps one to one
 // onto clef-omni (@cf/cloudflare/clef-omni, verified 2026-10-18 against its schema and with probe calls):
 //
@@ -145,7 +145,7 @@ export function rule<I extends string>(id: ClefId<I>, rule: string, o: RuleCommo
   return { kind: "rule", id: idOf(id), rule, common: o };
 }
 
-// ---- state machine rules: the trace answers them, for any machine (sdk/react/docs/state-machines.md) ---------------------
+// ---- state machine rules: the trace answers them, for any machine ---------------------
 // Each reads report.json's `machines` (sdk/react/bench/playtest/machines.ts), which counts what every machine did across all
 // the bots' play. None knows what a machine is for: a game's player, a menu and an agent's workflow are checked alike.
 type MachineRule = RuleCommon & { machine?: AnyMachine };

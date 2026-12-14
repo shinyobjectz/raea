@@ -1,4 +1,4 @@
-// on* on 3D parts (docs/sdk.feature S3a): a click on the cube turns it green, the pointer over the sphere turns it
+// on* on 3D parts: a click on the cube turns it green, the pointer over the sphere turns it
 // orange and leaving turns it back; no Canvas3D. pick3d/check.sh renders a run of frames from input.json (the pointer
 // over the cube, pressed and let go, then over the sphere, then away) and checks each part's colour on the way.
 import { useState } from "react";

@@ -1,5 +1,5 @@
 // `raea show --on ITEM --working ID`: what a session sends the raea app's host for the person's comments (docs/review.feature
-// R3), and where a note read from one stands (docs/direction.feature DR5, DR6): its asks, its badge and each ask's,
+// R3), and where a note read from one stands: its asks, its badge and each ask's,
 // and a clip under an ask for the person to sign. The host (apps/app/host/tasks.ts) is faked: this is the command's side.
 import { describe, expect, test } from "bun:test";
 import { labelsIn, showVerb } from "../src/show.ts";

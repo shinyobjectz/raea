@@ -30,7 +30,7 @@ export const run = (cmd: string, args: string[]) =>
   new Promise<string>((ok, fail) => execFile(cmd, args, { maxBuffer: 4 << 20 }, (err, out, errOut) => (err ? fail(new Error(errOut || String(err))) : ok(out))))
 
 /** `raea context` for a brief as it stands: the page's text written to a scratch folder as brief.ts, the module raea
- *  reads (raea docs/projects.feature PJ0; the feed keeps brief.ts itself at PJ3) */
+ *  reads (the feed keeps brief.ts itself at PJ3) */
 export function context(project: string, brief: string): Promise<string> {
   const dir = mkdtempSync(path.join(tmpdir(), `raea-context-${project.replace(/[^\w-]/g, "")}-`))
   writeFileSync(path.join(dir, "brief.ts"), specModule("brief", briefSpec(parseBrief(brief))))

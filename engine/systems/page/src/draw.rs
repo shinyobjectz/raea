@@ -40,7 +40,7 @@ pub struct Vello {
     pub straight_placed: HashMap<u64, wgpu::Texture>,
 }
 
-/// H7's views (docs/blitz-bevy.feature): wherever a page draws `image`, Vello draws the top left of `texture` instead,
+/// H7's views: wherever a page draws `image`, Vello draws the top left of `texture` instead,
 /// copied on the GPU into its atlas each frame it's drawn (a 3D scene, a game, live video); None ends it. `image` is
 /// the placeholder an element holds (its size and blob are the key). Both live on the App's device.
 pub fn view(app: &mut App, image: vello::peniko::ImageData, texture: Option<wgpu::Texture>) {

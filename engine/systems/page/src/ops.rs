@@ -1,5 +1,5 @@
 //! raea_page::js's wire ops (src/ops.rs there: what @raea/ui's core and React send) applied to a Blitz document through its
-//! mutation API, the one Dioxus Native drives (docs/blitz-bevy.feature B1b). An element's props become what a browser
+//! mutation API, the one Dioxus Native drives. An element's props become what a browser
 //! would hold: `className` the class attribute, `style` (React's object) the style attribute's CSS, the rest
 //! attributes as React writes them. A `text` element is a text node.
 

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react"
 import RaeaCat from "~icons/brand/raea-cat"
 import RaeaWordmark from "~icons/brand/raea-wordmark"
 
-// The welcome's lockup, landing (raea docs/onboarding.feature OB-E1). The installer's window (raea
+// The welcome's lockup, landing. The installer's window (raea
 // tools/release/dmg) shows raea's cat mid-leap from the app toward Applications; Finder can't animate it, so the leap
 // finishes here, on the first thing raea.app shows: the cat comes in from the left on an arc, its last frames
 // trailing as fading onion skins, lands in its place in the lockup with a small squash, and the wordmark settles in

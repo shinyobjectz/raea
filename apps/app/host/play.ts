@@ -1,4 +1,4 @@
-// Games on the timeline (docs/craft-system.md, L): a play is its input log (`raea play --input-log`: the keys down at
+// Games on the timeline: a play is its input log (`raea play --input-log`: the keys down at
 // each frame), and raea renders the same frames again from it (`raea render --input`), so a play can be scrubbed,
 // paused and replayed with the game retuned: a top-level constant changed, the same inputs, a new version. Markers
 // are the moments the game's own words change (a score, a "game over"), read from the replay's manifest.

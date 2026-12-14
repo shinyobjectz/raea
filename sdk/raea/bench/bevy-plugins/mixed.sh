@@ -1,5 +1,5 @@
 #!/bin/bash
-# S2d's done line on the engine (docs/sdk.feature): mixed.tsx's query, which mixes a declared component and a
+# S2d's done line on the engine: mixed.tsx's query, which mixes a declared component and a
 # plugin's generated one, run on the engine's World in a raea render; its bars' ends read back. Under bun the same
 # query is conformance/data.test.ts's. Needs target/release/raea.
 set -u

@@ -1,6 +1,5 @@
-// docs/sdk.feature S1b (M1): a Bevy-named entry point, re-exporting what today lives in the files named. Sources move
-// into it at M5; until then the old subpaths and this one export the same values.
-// raea/prelude (bevy::prelude): every everyday name, 2D and 3D, in one import (docs/sdk.feature S1a).
+// A Bevy-named entry point re-exporting the files named; the old subpaths and this one export the same values.
+// raea/prelude (bevy::prelude): every everyday name, 2D and 3D, in one import.
 export * from "./index";
 export * from "./3d";
 export * from "@raea/render/bevy3d";

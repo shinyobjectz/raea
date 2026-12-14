@@ -1,4 +1,4 @@
-// v2's workspaces moved into the Mac's own raea cloud (docs/app-v3.md phase 3): every workspace folder under raea.root
+// v2's workspaces moved into the Mac's own raea cloud: every workspace folder under raea.root
 // becomes a local workspace of the same name, and what it held becomes raea cloud's objects, made through the Worker's
 // own API so they're exactly what raea cloud makes:
 //   a project (projects/<name>, its feed) -> a finished project, imported (POST /v1/projects/import, as raea cloud's

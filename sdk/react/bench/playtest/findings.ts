@@ -1,4 +1,4 @@
-// A playtest's checks on a run (tier iii, sdk/react/docs/playtest.md): the rules from the run's report and trace (no model),
+// A playtest's checks on a run (tier iii): the rules from the run's report and trace (no model),
 // then clef-omni once per view instance for the checks that name that view, each sent as the native clef question the
 // DSL built (sdk/raea/src/playtest.ts) and read with its read(). Synthetic or committed fixtures only: creators' footage
 // never goes to a cloud model. Writes OUT/findings.json; prints each finding and the calls and cost.

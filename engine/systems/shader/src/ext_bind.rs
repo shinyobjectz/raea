@@ -1,4 +1,4 @@
-//! An extension file's own bindings (docs/control.feature FC2b): a MaterialExtension's fragment file is compiled as
+//! An extension file's own bindings: a MaterialExtension's fragment file is compiled as
 //! written but for the numbers of its material-group bindings, which go to ShaderExt's fixed slots in the order the
 //! source declares them: its uniform (a struct of its fields) at 100, its texture_2ds at 101, 103, 105 and 107, and
 //! their one sampler at 102 (the standard material and the view already bind 13 of the fragment stage's 16). A

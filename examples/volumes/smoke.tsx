@@ -1,4 +1,4 @@
-// A smoke plume, one choice of raea/3d's <Volume> (docs/examples.feature EX6): copy it and make it yours.
+// A smoke plume, one choice of raea/3d's <Volume>: copy it and make it yours.
 import { Volume, type Vec3, type VolumeProps } from "raea/3d";
 
 export interface SmokeProps extends Omit<VolumeProps, "size" | "sources" | "puffs"> {

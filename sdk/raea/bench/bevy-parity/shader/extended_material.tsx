@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/shader/extended_material.rs in raea's TSX (docs/control.feature FC0a, FC2b): a red unit sphere
+// Bevy v0.20.0 examples/shader/extended_material.rs in raea's TSX (docs/bevy-parity.md): a red unit sphere
 // whose ExtendedMaterial runs the example's own shader file, assets/shaders/extended_material.wesl, as written: its
 // own @binding(100) uniform struct (quantize_steps: u32, 1), its imports and its deferred branch. It copies red into
 // blue before lighting, quantizes the lit colour and doubles it after post-processing, under a DirectionalLight turning

@@ -1,4 +1,4 @@
-# A GarmentCode design's settings as one vector and back (integrations/character/specs/character.feature CH48c): the garment model's labels.
+# A GarmentCode design's settings as one vector and back: the garment model's labels.
 # The schema is read from any design.yaml (every design holds the same tree): a float or int is its place in its range
 # (0..1), a bool is 0 or 1, a select is one-hot over its range, and a select_null has one more slot for "none".
 #   from garment_params import Schema; s = Schema.of(design); x = s.encode(design); d = s.decode(x)

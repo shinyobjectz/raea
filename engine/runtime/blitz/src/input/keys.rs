@@ -1,4 +1,4 @@
-//! One focus for pages and the world (docs/blitz-bevy.feature B3 H3, H6): Bevy's `InputFocus` is the page's focus
+//! One focus for pages and the world: Bevy's `InputFocus` is the page's focus
 //! when a twin has it, and keys go where it is.
 //!
 //! - Focus both ways: a page that moves its focus (a click into a field, Tab) sets `InputFocus` to the element's twin

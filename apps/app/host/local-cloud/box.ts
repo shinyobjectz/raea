@@ -1,4 +1,4 @@
-// The computer a local workspace's agents work on (docs/app-v3.md phase 3): raea cloud's own box server
+// The computer a local workspace's agents work on: raea cloud's own box server
 // (sdk/cloud/server/main.ts, what runs on a Sprite in the cloud) run on this Mac as a child of the host, with its
 // workspace folder under the local cloud's. Its agents are the Mac's own (host/acp/registry.ts spawnFor: Claude Code's
 // adapter running the person's own `claude`, Codex, Kimi...), each registered as the box's image registers one

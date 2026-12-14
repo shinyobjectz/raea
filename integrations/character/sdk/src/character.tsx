@@ -1,6 +1,6 @@
 // @raea/character/character: people. A person is a body on SOMA's skeleton (NVlabs/SOMA-X; bones.ts names its joints):
-// a skinned glb, its skeleton and its parts (a head, clothes) in one body folder (integrations/character/specs/character.feature
-// CH2). Its pose comes from one place (a held pose, a clip at the frame's time, or the motion matcher), and goals on
+// a skinned glb, its skeleton and its parts (a head, clothes) in one body folder. Its pose comes from one place (a held pose, a
+// clip at the frame's time, or the motion matcher), and goals on
 // top of it put its hands, feet, gaze and seat where the scene's things are, said in the scene's own terms ("the
 // right hand on the mouse, flat"), never in body-frame numbers.
 //

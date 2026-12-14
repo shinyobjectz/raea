@@ -1,4 +1,4 @@
-// @raea/character/plugin (docs/sdk.feature S6e): the motion engine as an App system. A character is an entity with a
+// @raea/character/plugin: the motion engine as an App system. A character is an entity with a
 // CharacterGoal (a registered motion library's name, a PerformanceSpec and the frame it starts at); each frame the
 // one motion engine (raea/matching's perform) moves it and writes where it is into its CharacterPose, which Bevy
 // gives it with the goal (a required component). The joints come from poseAt(goal, frame), not the World: perform

@@ -1,4 +1,4 @@
-//! A plain App's page elements and world layers taking the pointer as a 3D part does (docs/sdk.feature S4a):
+//! A plain App's page elements and world layers taking the pointer as a 3D part does:
 //!
 //! - Drag and drop on a page element: Bevy picking's drag events, which fire on the elements' twins as they do on a
 //!   mesh or a sprite (raea_page::input's pick.rs: the page is a picking backend), go to the React element's

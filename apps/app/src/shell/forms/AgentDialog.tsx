@@ -1,6 +1,6 @@
 // New agent: the agent editor (src/agent/AgentEditor.tsx) opened empty. Kept as its own name for the places that make
 // one (Settings → Agents, Plugins, a brief naming an agent that isn't connected yet). It belongs to the workspace, not a
-// project (docs/organize.md): projects call it, and each call opens its session in that project's folder. Made from a
+// project: projects call it, and each call opens its session in that project's folder. Made from a
 // project, it's called there at once.
 import { AgentEditor } from "@/agent/AgentEditor"
 import type { Agent } from "@/model/types"

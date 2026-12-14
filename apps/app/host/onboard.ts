@@ -1,4 +1,4 @@
-// What a first open needs from this computer (raea docs/onboarding.feature OB-E1, OB-N): POST /host/onboard {op, ...}
+// What a first open needs from this computer: POST /host/onboard {op, ...}
 //   app                 -> {bundle, inApplications, translocated, canMove}   where raea.app is running from
 //   move                -> {moved, to}   raea.app copied into /Applications and started from there; this one closes
 //   prefetch            -> {git, uv, registry: {state, error?}}   the tools a first run needs, fetched in the background

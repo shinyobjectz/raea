@@ -6,7 +6,7 @@ import { mediaUrl } from "@/model/data"
 import { Button, IconButton } from "@/ui/primitives"
 import type { UpdateStatus } from "../host/wire.ts"
 
-// The update prompt (docs/app.feature AP6, AP6u): one card at the bottom right of the window once a newer raea is
+// The update prompt: one card at the bottom right of the window once a newer raea is
 // waiting, saying what to do in one step, over the release's silent feature loop when it has one (RL7). On the Mac the host has downloaded and checked it (host/update.ts), so
 // it's "Restart now"; without that restart it swaps in at the next quit anyway. On Windows and Linux it's "Download":
 // the browser fetches the new build, which installs over this one. Its close button ("Later") hides it for that version for a day. When the Mac couldn't swap the
@@ -87,7 +87,7 @@ export function UpdatePrompt() {
       data-state={kind}
       data-next={s.next}
     >
-      {/* the release's feature loop (docs/release.feature RL7): silent, looping, the card's first impression */}
+      {/* the release's feature loop: silent, looping, the card's first impression */}
       {s.video && !broken && (
         <video key={s.video} src={mediaUrl(s.video)} autoPlay muted loop playsInline aria-hidden onError={() => setBroken(true)} className="block aspect-video w-full bg-stage object-cover" data-testid="update-prompt-video" />
       )}

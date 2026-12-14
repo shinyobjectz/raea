@@ -1,4 +1,4 @@
-//! The clipping check's and the lint's results as Findings (docs/direction.feature DR3): the parts each is about by
+//! The clipping check's and the lint's results as Findings (docs/check.feature CK7): the parts each is about by
 //! name, the number it turns on, and the move that fixes it. The lint's own list keeps every part's support (what
 //! `raea check --world` prints and a review frames its cameras by); only its faults are findings.
 

@@ -472,7 +472,7 @@ type ShaderConstantValue = number | boolean | readonly number[]
 
 ### `ShaderExtensionProps`
 
-raea's extension of StandardMaterial written in WESL: its
+raea's extension of StandardMaterial written in WESL (the engine's ShaderExt): its
 `fn surface` runs before Bevy's lighting and its `fn lit` after it, on the base's inputs, so the surface stays lit
 and shadowed. raea/3d's <MeshStandardMaterial shader> is the same thing; the spec is SurfaceShaderSpec. It goes in an
 ExtendedMaterial's `extension`, alone.

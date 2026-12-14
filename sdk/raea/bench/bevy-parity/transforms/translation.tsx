@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/transforms/translation.rs in raea's TSX (docs/control.feature FC0a): a white 1 m cube moving along its local X at 2 m/s, turning back
+// Bevy v0.20.0 examples/transforms/translation.rs in raea's TSX (docs/bevy-parity.md): a white 1 m cube moving along its local X at 2 m/s, turning back
 // past 5 m from where it started, the camera at (0, 10, 20) looking at it, a default DirectionalLight from (3, 3, 3),
 // in Bevy's default 1280 x 720 window.
 import { Composition, registerRoot, useCurrentFrame } from "raea";

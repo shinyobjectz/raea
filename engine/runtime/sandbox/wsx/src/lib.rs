@@ -1,4 +1,4 @@
-//! The agent's sandbox (docs/media.feature M5): WASI modules compiled ahead of time for Pulley, run by Wasmtime's
+//! The agent's sandbox: WASI modules compiled ahead of time for Pulley, run by Wasmtime's
 //! interpreter (the iPhone allows no JIT), with only the project folder preopened, a fuel limit, a memory cap, and every
 //! call logged as an action row.
 

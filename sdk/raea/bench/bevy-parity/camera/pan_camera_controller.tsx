@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/camera/pan_camera_controller.rs in raea's TSX (docs/control.feature FC0a): a Camera2d with
+// Bevy v0.20.0 examples/camera/pan_camera_controller.rs in raea's TSX (docs/bevy-parity.md): a Camera2d with
 // Bevy's PanCamera (no input, so it holds still), Bevy's bird as a Sprite in the middle, and the camera's controls as
 // Bevy UI text (PanCamera's Display: a leading newline, then five lines) at top -16, left 12, in Bevy's default font
 // at its default 20 px, in Bevy's default 1280 x 720 window.

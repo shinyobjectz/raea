@@ -86,7 +86,7 @@ fn video_args(enc: &str, o: &EncodeOpts) -> Vec<String> {
     }
 }
 
-/// RAEA_NV=1 (the render farm sets it on a GPU's runs of a piece with 3D in it, docs/cloud-render.feature CR34): NVIDIA's
+/// RAEA_NV=1 (the render farm sets it on a GPU's runs of a piece with 3D in it): NVIDIA's
 /// encoder (`enc`, NVENC) or decoder (NVDEC, through CUDA) in place of libx264 and ffmpeg's own, each only once a
 /// one-frame try of it worked on this machine (a GPU without the driver's video libraries keeps libx264, said once).
 fn nv(enc: bool) -> bool {

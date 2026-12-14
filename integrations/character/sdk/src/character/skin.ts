@@ -1,5 +1,5 @@
 // Skin, shaded as skin (<Character skin> puts it on a body's "skin" material, the name projects/psx gives it). Real-time
-// skin as games do it, in the material's two hooks (docs/shaders.feature SH1), with no pass of its own:
+// skin as games do it, in the material's two hooks, with no pass of its own:
 //   surface  the photo's own surface detail (psx fit.py's skin_detail.png, from Marigold's normals of the photo: its
 //            folds and the nose's and lips' shape finer than the mesh), against a frame made from the screen's
 //            derivatives; then the skin's fine relief and pores from a photograph of real skin (psx skintile.py's

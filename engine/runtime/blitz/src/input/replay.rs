@@ -1,4 +1,4 @@
-//! The page half of input replay (docs/blitz-bevy.feature B3 H10): the input log `raea play --input-log` writes, each
+//! The page half of input replay: the input log `raea play --input-log` writes, each
 //! frame's keys and pointer by frame index, recorded from a live App's pointer and played back into a render's. The
 //! render gets Bevy `PointerInput` messages from the log at each frame, before picking runs, so picking, the pages'
 //! route, :hover and :active, the twins' DOM events and pages on meshes all replay through the live path.

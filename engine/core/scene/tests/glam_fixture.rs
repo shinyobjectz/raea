@@ -1,4 +1,4 @@
-//! glam's (Bevy 0.20's) answers for the TS Transform/Quat helpers' inputs (docs/control.feature FC1d), printed as JSON
+//! glam's (Bevy 0.20's) answers for the TS Transform/Quat helpers' inputs, printed as JSON
 //! for sdk/raea/conformance/glam.json: `cargo test -p raea-core-scene --test glam_fixture -- --ignored --nocapture`.
 
 use glam::{EulerRot, Mat3, Quat, Vec3};

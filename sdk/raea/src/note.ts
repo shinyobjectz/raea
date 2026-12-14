@@ -1,4 +1,4 @@
-// raea/note: a person's note as a file in the project (docs/direction.feature DR5). `raea notes take` writes one for
+// raea/note: a person's note as a file in the project. `raea notes take` writes one for
 // each note the person sends from the raea app (an edit comment, with its pin) or says in a session, under
 // notes/<round>/<id>.ts: their words verbatim, where they came from, and no asks yet. Before anything in the work
 // changes, the agent restates the note as its asks: one for each separate thing it asks for, the medium where the

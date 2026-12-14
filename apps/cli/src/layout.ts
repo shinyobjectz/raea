@@ -1,5 +1,5 @@
-// `raea init --layout feature`: an object's folder laid out as bevy_new_2d's template is, by feature (docs/sdk.feature
-// S5a). A video is an App like a game: main.tsx registers its Composition, each feature (here its title) is one file
+// `raea init --layout feature`: an object's folder laid out as bevy_new_2d's template is, by feature. A video is an
+// App like a game: main.tsx registers its Composition, each feature (here its title) is one file
 // with its components, shots are scenes in Sequences, and files sit in assets/, where staticFile reads them.
 
 import { say } from "../../../zoo/prompts";

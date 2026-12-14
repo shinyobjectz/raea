@@ -1,5 +1,4 @@
-// docs/sdk.feature S1b (M1): a Bevy-named entry point, re-exporting what today lives in the files named. Sources move
-// into it at M5; until then the old subpaths and this one export the same values.
+// A Bevy-named entry point re-exporting the files named; the old subpaths and this one export the same values.
 // raea/camera (bevy_camera): cameras and the views they make.
 export { Canvas3D, type Canvas3DProps } from "./3d";
 export { Matchmove, useMatchmove, matchmoveView, matchmoveIndex, checkMatchmove, type MatchmoveProps, type MatchmoveSolve, type MatchmoveState, type MatchmoveCamera } from "@raea/render/matchmove";

@@ -1,4 +1,4 @@
-// A worked check for a note that says "the seat turns with the computer" (docs/direction.feature DR6): the rider
+// A worked check for a note that says "the seat turns with the computer": the rider
 // holds its place and its turn on its seat on every frame, and no part of it is inside a part of the seat.
 //
 // Its values name the parts as raea/check's `named` reads them: `rider`, and `seat` (every part of the seat; the

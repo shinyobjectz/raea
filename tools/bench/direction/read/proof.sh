@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# DR28's proof (docs/direction.feature): raea's reading check, text-read, on a caption that holds it and on the
+# DR28's proof: raea's reading check, text-read, on a caption that holds it and on the
 # scenario's cheats, each of which must fail it: the reading time met at an opacity no one can read (faded), the
 # text the colour of what's behind it (camo), the text behind something for most of its time (covered), the text
 # shown on a frame here and there (flicker); and text that can be seen but that OCR can't read (broken, mirrored),

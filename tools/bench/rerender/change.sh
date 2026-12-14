@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# RR0 (docs/rerender.feature): the "one note" case. A note changes shot 4's grade and light (shots.tsx's NOIR line), and
+# RR0: the "one note" case. A note changes shot 4's grade and light (shots.tsx's NOIR line), and
 # this times what it takes to have the whole film again:
 #   chunks  today's way by hand: shot 4's chunk rendered again and the six chunks joined again (ffmpeg -c copy, or
 #           raea media concat where there's no ffmpeg); needs bench.sh's chunks (KEEP=1) in OUT

@@ -118,7 +118,7 @@ mkdir -p "$check/styled" && { echo 'import { css } from "./styles.gen";'; cat "$
 # styles.gen is compiled into the bundle, never written beside the edit: the render draws only if the compile ran
 (cd "$check/styled" && RAEA_NO_TREE=1 "$raea" render hello.tsx --frame 1 -o hello.png > render.log 2>&1 && [ -s hello.png ] && [ ! -e styles.gen.ts ]) \
   || { tail -20 "$check/styled/render.log" >&2; fail "the unpacked raea didn't compile styles.gen (or wrote it into the edit's folder)"; }
-# the app target (docs/targets.feature T1c, T1e, T1f): an app importing react and @raea/ui, bundled by the release's
+# the app target: an app importing react and @raea/ui, bundled by the release's
 # own raea (no bun), checked headless with one press: its frames, and the press drawn (the frame after it differs from
 # the mount's)
 mkdir -p "$check/app"

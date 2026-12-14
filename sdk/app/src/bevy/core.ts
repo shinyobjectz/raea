@@ -75,7 +75,7 @@ export interface Plugin {
   isUnique?: boolean;
 }
 
-/** A TypeScript plugin (docs/sdk.feature S6c): `definePlugin({ name: "hud", build(app) { app.addSystems(Update, ...) } })`. */
+/** A TypeScript plugin: `definePlugin({ name: "hud", build(app) { app.addSystems(Update, ...) } })`. */
 export const definePlugin = (p: Plugin): Plugin => p;
 
 /** A plugin of any author: a Rust plugin in raea's plugin build by its declared name (package.json raea.plugins:

@@ -217,7 +217,7 @@ export class HTMLHtmlElement_ extends HTMLElement_ {}
 export class HTMLHeadElement_ extends HTMLElement_ {}
 
 export class HTMLIFrameElement_ extends HTMLElement_ {
-  /** the frame's window as its parent sees it, raea-page's proxy (RAEA_PAGE_IFRAMES, docs/blitz-bevy.feature B5c);
+  /** the frame's window as its parent sees it, raea-page's proxy (RAEA_PAGE_IFRAMES);
    *  undefined without it, as before */
   get contentWindow(): unknown {
     return g.__raea_frames?.window(this);

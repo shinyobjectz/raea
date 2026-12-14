@@ -1,7 +1,7 @@
-//! HTML compositions' page-independent part (docs/ts-native.feature P27): an HTML composition page (HTML, CSS, GSAP and
+//! HTML compositions' page-independent part: an HTML composition page (HTML, CSS, GSAP and
 //! its own scripts) prepared for @raea/ui's HTML runtime (sdk/ui/src/html.ts), its probe and its videos read from what
 //! the runtime reports. raea-page's HtmlPage (engine/runtime/blitz/src/html.rs) mounts it on a Blitz document; the bevy_ui
-//! page that did went with docs/blitz-bevy.feature B5d.
+//! page that did is gone.
 //!
 //! The runtime asks the host for files through `html.read` {url, binary?} -> {path, text?}: a path relative to the
 //! page's folder, or an http(s) URL fetched once into raea's cache (raea_io_net::cache),

@@ -1,4 +1,4 @@
-// on* on 3D parts under a camera in a page element (docs/sdk.feature S3a): pick3d's scene in a 480 x 270 box at
+// on* on 3D parts under a camera in a page element: pick3d's scene in a 480 x 270 box at
 // (440, 240), so its view, and its picking, are the box's. check.sh renders input.json's pointer over the cube's and
 // the ball's places in the box; a pick in the whole frame's px misses both.
 import { useState } from "react";

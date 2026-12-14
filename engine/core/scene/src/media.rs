@@ -48,7 +48,7 @@ pub fn decoded(src: &str) -> String {
 const LAYOUT: [&str; 3] = ["compositions", "components", "artifacts"];
 
 /// The project an edit belongs to: the nearest folder at or above the edit's holding space.json (an object's folder,
-/// docs/sdk.feature S5a, whose edit is src/main.tsx) or .raea/project (a workspace's project); else, for an edit in
+/// whose edit is src/main.tsx) or .raea/project (a workspace's project); else, for an edit in
 /// one of the layout's folders (docs/layout.feature: compositions/, components/, artifacts/), the folder holding it,
 /// as `raea init` lays a loose folder out; else the edit's own folder. Remembered per folder, since media paths are
 /// resolved every frame. An edit in compositions/ once had only its own folder searched, so a staticFile in the

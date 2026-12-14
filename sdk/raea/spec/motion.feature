@@ -547,7 +547,7 @@ Feature: raea, the behaviour of its API
         placed by hand)
 
   Rule: State machines, step by step (raea/machine; games through raea/games)
-    # raea's own design after Bevy's seldom_state, in XState's config shape (sdk/react/docs/state-machines.md)
+    # raea's own design after Bevy's seldom_state, in XState's config shape
     Scenario: A machine is plain data
       Given `machine<C, E>()({ id, initial, states, key?, strict? })`, each state optionally holding entry, exit and tick
         actions, always (transitions polled in order), after ({steps: transitions}), on ({event: transitions}), choose

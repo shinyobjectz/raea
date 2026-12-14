@@ -8,7 +8,7 @@ import { Particles } from "raea/plugins/hanabi";
 import { Sphere } from "raea/3d";
 import { Transform } from "raea/transform";
 
-// docs/nobuild.feature NB4a: a project choosing avian and hanabi from the catalog (package.json raea.plugins beside
+// A project choosing avian and hanabi from the catalog (package.json raea.plugins beside
 // it), rendered and played by the release raea (tools/nobuild.sh catalog). A ball dropped on a floor (avian) and a
 // fountain of orange GPU particles beside it (hanabi). By frame 40 the ball has fallen from the top of the frame to
 // the floor, and the fountain fills a column over the pedestal on the right.

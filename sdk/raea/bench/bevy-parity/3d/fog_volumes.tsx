@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/3d/fog_volumes.rs in raea's TSX (docs/control.feature FC0a): a unit fog volume shaped by
+// Bevy v0.20.0 examples/3d/fog_volumes.rs in raea's TSX (docs/bevy-parity.md): a unit fog volume shaped by
 // Bevy's bunny density texture (volumes/bunny.ktx2), lit through by a volumetric sun of 32 000 lux, seen by a camera
 // marching 64 steps (Bevy's VolumetricFog) with no ambient light. The camera turns 0.01 rad about Y every update, the
 // first too, looking at (0, 0.5, 0).

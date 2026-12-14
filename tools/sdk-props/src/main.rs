@@ -1,4 +1,4 @@
-//! Every exported prop of the SDK's engine components, read or not (docs/sdk.feature S8c). A component is one that
+//! Every exported prop of the SDK's engine components, read or not. A component is one that
 //! hands its props to the engine (node3d); each member of its props type (and of what that extends) is read when its
 //! own body uses it beyond a check (a line without `throw`), or when the body forwards the props object and the
 //! engine's readers name it (reads.rs). The rest are unread: typed for an author, ignored by the engine.

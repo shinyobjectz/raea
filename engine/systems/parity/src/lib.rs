@@ -1,4 +1,4 @@
-//! The parity probe (docs/control.feature FC0a). The same plugin goes into a Bevy example's App (tools/bench/bevy-parity's
+//! The parity probe (docs/bevy-parity.md). The same plugin goes into a Bevy example's App (tools/bench/bevy-parity's
 //! host) and into raea's (raea_plugins.rs), so the two runs of a scene are measured by one piece of code. Off unless
 //! RAEA_PARITY is set:
 //!

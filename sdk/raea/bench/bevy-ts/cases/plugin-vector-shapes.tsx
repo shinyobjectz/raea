@@ -1,5 +1,5 @@
 // gap: PL7
-// bevy_vector_shapes through raea/plugins/vector_shapes (docs/plugins.feature PL7): two retained shapes, each a bare
+// bevy_vector_shapes through raea/plugins/vector_shapes: two retained shapes, each a bare
 // Entity carrying the components ShapeBundle would (ShapeMaterial, ShapeFill, the shape, Shape3d for the 3D
 // pipeline), facing the camera against a black frame: a filled red disc on the left, a filled cyan rectangle on the
 // right, and black between and above them.

@@ -1,5 +1,5 @@
 // gap: PL7
-// bevy_light_2d through raea/plugins/light_2d (docs/plugins.feature PL7): a white sprite filling the 2D overlay
+// bevy_light_2d through raea/plugins/light_2d: a white sprite filling the 2D overlay
 // (pixels from the frame's top left, +y up) under no ambient light, lit only by a red point light of radius 20 on
 // its left: the sprite is red at the light and black on the right, past the light's reach.
 // build: plugins

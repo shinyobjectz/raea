@@ -5,7 +5,7 @@
 //! (engine/runtime/render/src/engine/screen.rs). A render's screen equals its play's, and a game on a screen plays live with the
 //! player's input (the nested game reads the same useInput).
 //!
-//! An app screen (`<Screen app="chat.tsx">`, docs/blitz-bevy.feature H12) shows a page of its own instead: the module's
+//! An app screen (`<Screen app="chat.tsx">`) shows a page of its own instead: the module's
 //! component on @raea/ui's react-dom in a Blitz document of its own (raea_runtime_page::appscreen), stepped once a frame
 //! (`step_all`, from the page's sync) and drawn into its picture, which goes to the 3D as a nested screen's does. In
 //! live play the pointer reaches it through the 3D (`route`: the camera's ray to the screen, Engine::screen_at): a

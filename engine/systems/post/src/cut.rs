@@ -1,4 +1,4 @@
-//! A camera that jumps is a cut (docs/raytracing.feature RT31). A cut to another camera is marked (raea-sys-frame's
+//! A camera that jumps is a cut. A cut to another camera is marked (raea-sys-frame's
 //! Shots, RR2), but one camera moved far in one frame, as a game's respawn or teleport moves it, wasn't: Solari's and
 //! MetalFX's history carried the last view into the new one for half a second (lightbench window-cut: the worst tile
 //! 0.50 stops off on the first frame, 0.38 on the third, against 0.14 and 0.12 with the history dropped), steady's

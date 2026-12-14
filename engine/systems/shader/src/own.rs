@@ -1,4 +1,4 @@
-//! Your own Material (docs/control.feature FC2a, Bevy's shader/shader_material): raea/pbr's `<Material>` is Bevy's
+//! Your own Material (Bevy's shader/shader_material): raea/pbr's `<Material>` is Bevy's
 //! `impl Material`, not an extension of StandardMaterial. Its fragment shader (and vertex shader, when it names one) is
 //! the author's file compiled as written but for the numbers of its `@group(MATERIAL_BIND_GROUP)` bindings, which go to
 //! this one Rust type's fixed slots in the order the source declares them (bind.rs, as raea's UiMaterial does):

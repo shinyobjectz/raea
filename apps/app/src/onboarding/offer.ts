@@ -1,6 +1,6 @@
 import type { Answers } from "./state"
 
-// What onboarding offers after the first project starts (raea docs/onboarding.feature OB4, OB5): places to connect,
+// What onboarding offers after the first project starts: places to connect,
 // picked from the About you answers and shown only when the provider works for anyone (its review passed: raea-api's
 // CONNECTIONS_LIVE), and the plan card's reasons, each true for this person or not shown.
 
@@ -25,7 +25,7 @@ export function suggest(a: Answers, providers: LiveProvider[], max = 3): LivePro
   return [...new Set(wanted)].flatMap((id) => live.get(id) ?? []).slice(0, max)
 }
 
-/** What each plan includes (raea-api billing/plans.ts, docs/pricing.md). */
+/** What each plan includes (raea-api billing/plans.ts). */
 export const INCLUDED = {
   free: { storage_gb: 0, devices: 1 }, // Free keeps work on the device only (Shane, 11-08)
   pro: { storage_gb: 250, devices: 2 }, // two computers in the account, and the phone app (Shane, 11-11)

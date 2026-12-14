@@ -1,4 +1,4 @@
-//! What a fog camera tunes beyond its look (docs/nobuild.feature NB1a): <VolumetricFog>'s shadow, heroExact,
+//! What a fog camera tunes beyond its look: <VolumetricFog>'s shadow, heroExact,
 //! epipolar, tricubic and traced props, read from the camera row's `vfog_*` columns. The RAEA_FOG_* variables that
 //! tuned them before are only overrides now: each wins over its prop on every camera, and raea says so once. The
 //! settings each camera draws with go into the run's trace (`fog_settings`), so a render says what it drew with.

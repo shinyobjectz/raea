@@ -55,7 +55,7 @@ Feature: Stage guards: a 3D render an agent can't break
 
   Background:
     Given the repros above, each a few seconds to render, and their measures
-    And frame purity as control.feature and blitz-bevy H10 state it: a frame is the same however it is reached
+    And frame purity: a frame is the same however it is reached
     And the per-frame scene the contact check already reads (engine/systems/faults/src/contact: every part's kind, transform, shape and
       bounds; the camera)
 

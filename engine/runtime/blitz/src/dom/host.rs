@@ -1,4 +1,4 @@
-//! A TSX root on a Blitz page (docs/blitz-bevy.feature B5c, and B3's H3: the page's events heard by the app). The
+//! A TSX root on a Blitz page (the page's events heard by the app). The
 //! space's JS speaks the wire unchanged (raea-core-wire: op batches in; element events, host events and
 //! answers out), its elements are a Blitz document's (ops.rs), and Blitz does with input what a browser does: hit
 //! testing, hover, the press's focus, text fields' editing and IME, scrolling, each as a default action that runs

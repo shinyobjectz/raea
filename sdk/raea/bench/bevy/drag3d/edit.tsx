@@ -1,4 +1,4 @@
-// Drag and drop on 3D parts (docs/sdk.feature S2c): the cube is pressed and dragged onto the ball. The cube turns
+// Drag and drop on 3D parts: the cube is pressed and dragged onto the ball. The cube turns
 // yellow while it is dragged (onDragStart to onDragEnd); the ball turns orange when the drag enters it (onDragEnter)
 // and green when the cube is dropped on it (onDrop). drag3d/check.sh renders input.json's run and checks the colours.
 import { useState } from "react";

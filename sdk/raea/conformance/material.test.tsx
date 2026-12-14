@@ -1,4 +1,4 @@
-// docs/control.feature FC2a's first step: your own Material, its fragment shader a file compiled as written.
+// Your own Material, its fragment shader a file compiled as written.
 import { describe, expect, test } from "bun:test";
 import { Cuboid } from "../src/3d";
 import { ExtendedMaterial, Mesh3d, ShaderExtension, StandardMaterial } from "@raea/render/bevy3d";

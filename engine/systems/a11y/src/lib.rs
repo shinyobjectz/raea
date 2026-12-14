@@ -1,4 +1,4 @@
-//! Accessibility (docs/ts-native.feature P16): every element of a page is an AccessKit node, with the role, name, states and
+//! Accessibility: every element of a page is an AccessKit node, with the role, name, states and
 //! properties Chrome gives the same markup (HTML-AAM and the accessible-name computation, the parts React UI uses).
 //!
 //! - Role: an explicit `role` (ARIA's), else the element's own (button, a with href, h1-h6, ul/ol/li, nav, main,

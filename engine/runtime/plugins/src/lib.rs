@@ -5,7 +5,7 @@
 //!   component  {target: a row's id, type: a reflected type path, value: JSON, from?: frame}
 //!              the value deserialized through Bevy's TypeRegistry (TypedReflectDeserializer) and inserted with
 //!              ReflectComponent::insert on the target's entity: at load, or once frame `from` is drawn (each frame
-//!              takes the last row from at or before it, in every build: docs/control.feature FC1c)
+//!              takes the last row from at or before it, in every build)
 //!   resource   {type, value, from?}   the same for a reflected resource
 //!   mesh ... driven            the mesh's Transform is the plugin's (a rigid body's), not the rows'
 //!
@@ -127,7 +127,7 @@ pub struct PluginClock {
 #[derive(Component)]
 pub struct Driven;
 
-/// The edit's component and resource rows keyed to frames (docs/control.feature FC1c): each one's target (None: a
+/// The edit's component and resource rows keyed to frames: each one's target (None: a
 /// resource), type, value and first frame, and the frame of the row last applied for each target and type. A frame
 /// takes, for each, the last row from at or before it, so a seek (a still, live play's jump) lands on its value.
 #[derive(Resource, Default)]
@@ -187,7 +187,7 @@ pub fn install_named(app: &mut App, fps: f64, names: &[&str]) -> Result<(), Stri
     Ok(())
 }
 
-/// Keyed component and resource rows, in every build: with a plugin or without one (docs/control.feature FC1c)
+/// Keyed component and resource rows, in every build: with a plugin or without one
 fn keyed(app: &mut App) {
     app.init_resource::<Keyed>();
     app.add_systems(Update, keyed_rows);

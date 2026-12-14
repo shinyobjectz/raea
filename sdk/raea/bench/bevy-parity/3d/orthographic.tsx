@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/3d/orthographic.rs in raea's TSX (docs/control.feature FC0a): an orthographic camera 6 m tall
+// Bevy v0.20.0 examples/3d/orthographic.rs in raea's TSX (docs/bevy-parity.md): an orthographic camera 6 m tall
 // (ScalingMode::FixedVertical) at (5, 5, 5) looking at the origin, a 5 m green plane, four 1 m cubes of
 // srgb(0.8, 0.7, 0.6) at (+-1.5, 0.5, +-1.5) and a default PointLight at (3, 8, 5), in Bevy's default 1280 x 720 window.
 import { Composition, registerRoot } from "raea";

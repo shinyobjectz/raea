@@ -1,4 +1,4 @@
-// A project's media as git-lfs keeps it, for making room on this computer (raea docs/platform.feature, "I choose where my
+// A project's media as git-lfs keeps it, for making room on this computer ("I choose where my
 // files live"): which files are here, whether raea's storage holds each (asked of the LFS server itself, never assumed
 // from a push), a file let go back to its pointer, and one brought back. A file let go is the pointer Git already has
 // for it: `git status` stays clean, since LFS's clean filter passes a pointer through as itself, and `git lfs pull`

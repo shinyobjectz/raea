@@ -1,4 +1,4 @@
-//! An extension's own uniform struct (docs/control.feature FC2b): a source that declares `@binding(100)
+//! An extension's own uniform struct: a source that declares `@binding(100)
 //! var<uniform> NAME: TYPE` itself is compiled as written, and its uniforms are laid out in TYPE's fields, in WGSL's
 //! uniform layout, across the ShaderExt's 16 vec4 slots (256 bytes), so the author's struct reads them where it
 //! declares them (Bevy's extended_material.wesl: `quantize_steps: u32` at offset 0).

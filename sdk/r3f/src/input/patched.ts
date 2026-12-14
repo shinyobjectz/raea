@@ -21,7 +21,7 @@ type Program = THREE.WebGLProgramParametersWithUniforms & { shaderName: string; 
 export const isPatched = (m: THREE.Material): boolean => m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile;
 
 /** whether raea draws a material as its patched program (a lit standard or physical one with a patch, or drawn without
- * the depth test, which Bevy's standard material can't be: docs/img2raea.feature IR5) */
+ * the depth test, which Bevy's standard material can't be) */
 export const drawsPatched = (m: THREE.Material): boolean => (m.type === "MeshStandardMaterial" || m.type === "MeshPhysicalMaterial") && (isPatched(m) || !m.depthTest);
 
 const LIGHTS_AT = "#include <lights_physical_fragment>";

@@ -76,7 +76,7 @@ export interface AgentCommand {
 
 /** The feed's own tools, offered to every agent it launches (as an MCP server passed in session/new: host/acp/feed-mcp.ts).
  *  An agent posts and proposes items, authors feeds and reads the brief through these; it never writes the feed's state
- *  any other way. Each has its MCP input schema, and its access (raea docs/agent-surfaces.md): PAGE when the feed's page
+ *  any other way. Each has its MCP input schema, and its access: PAGE when the feed's page
  *  answers it, then PERSON when a click finishes it. Every description, a tool's and each input's, is a key of
  *  zoo/prompts/tool.feed.md (a Prompt: a literal here doesn't compile); tools/skills.sh gen writes the skill's feed
  *  reference from these. */

@@ -4,7 +4,7 @@ version.workspace = true
 edition = "2024"
 license = "FSL-1.1-ALv2"
 publish = false
-description = "Shaders written in TypeScript over the lit standard surface (docs/shaders.feature SH1-SH4): ExtendedMaterial<StandardMaterial, ShaderExt>, its fragment shader chosen per material from the source's hash; a WGSL source read as text (wgsl), three.js's shaders drawn by Bevy (three) and your own draws in a camera's phase (phase)"
+description = "Shaders written in TypeScript over the lit standard surface: ExtendedMaterial<StandardMaterial, ShaderExt>, its fragment shader chosen per material from the source's hash; a WGSL source read as text (wgsl), three.js's shaders drawn by Bevy (three) and your own draws in a camera's phase (phase)"
 
 [dependencies]
 raea-sys-material = { path = "../material" }

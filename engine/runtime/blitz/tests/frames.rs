@@ -1,4 +1,4 @@
-//! A scripted <iframe> on a host page (docs/blitz-bevy.feature B5c, iframes 3 and 6): the
+//! A scripted <iframe> on a host page (iframes 3 and 6): the
 //! frame's script runs in a JS context of its own, its message reaches the parent's window with an opaque origin and
 //! the frame's contentWindow as its source, and a sandboxed frame's host call is refused (SecurityError), as nothing of
 //! the app's is reachable from it. Its own binary: the env var and blitz-dom's FRAME_NET are the process's.

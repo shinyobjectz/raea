@@ -220,7 +220,7 @@ export function effStyle(el: Element_): Record<string, unknown> {
   return { ...el._sheet, ...el._style, ...el._sheetImportant };
 }
 
-/** An HTML page's document (docs/ts-native.feature P27): html and body go on the host under its root (html as the
+/** An HTML page's document: html and body go on the host under its root (html as the
  *  root's only child, body in it), the React root container leaves body, and classes are no longer sent. */
 export function adoptDocument() {
   install();
@@ -449,7 +449,7 @@ export function install() {
   // React's handlers on the root container run from its listeners, in both phases
   reactContainer(rootContainer);
   trackFocusVisible();
-  // raea-page's <iframe> documents (RAEA_PAGE_IFRAMES, docs/blitz-bevy.feature B5c): a frame's own window (its URL,
+  // raea-page's <iframe> documents (RAEA_PAGE_IFRAMES): a frame's own window (its URL,
   // parent and top, origin) set over what's installed here, before the app's modules run; nothing without the global
   g.__raea_frame?.installed?.();
 }

@@ -38,7 +38,7 @@ use bevy::{
 };
 
 /// A camera whose frames are steadied over time (<AntiAliasing mode="steady">, or RAEA_STEADY on every camera). Brings
-/// the jitter and the prepasses it reads. Its rates (<AntiAliasing steady>, docs/nobuild.feature NB1a): the frames a
+/// the jitter and the prepasses it reads. Its rates (<AntiAliasing steady>): the frames a
 /// still pixel's history averages, a moving one's, and the motion in pixels at which a pixel counts as moving.
 #[derive(Component, Clone, Copy, PartialEq, Debug, ExtractComponent)]
 #[extract_app(bevy::render::RenderApp)]

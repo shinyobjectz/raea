@@ -121,7 +121,7 @@ export function parseShow(args: string[], cwd: string) {
   });
   const empty = groups.find((g) => !g.files.length);
   if (empty) throw new Error(`the group "${empty.title}" has no files: put its files after its --group\n${SHOW_USAGE}`);
-  // the options to choose from (raea-platform home.feature HM5): each --choose "Label" holds the files after it
+  // the options to choose from (raea-platform docs/home.feature HM5): each --choose "Label" holds the files after it
   const options: { label: string; files: string[]; recommended?: true }[] = [];
   args.forEach((a, i) => {
     if (a === "--choose" && args[i + 1] !== undefined) options.push({ label: args[i + 1].trim(), files: [] });

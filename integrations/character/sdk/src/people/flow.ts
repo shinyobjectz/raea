@@ -1,4 +1,4 @@
-// The people passing through (integrations/character/specs/character.feature CH52): a street carries more than the people who live on it.
+// The people passing through: a street carries more than the people who live on it.
 // Each sidewalk holds walkers by its length, how busy it is at its busiest hour and the hour's share of that. A
 // walker comes out of a door, walks a stretch of the sidewalk at their own pace one way or the other, keeping to their
 // right, and goes in at the door nearest where the stretch ends; then someone else comes out. A sidewalk round a

@@ -13,7 +13,7 @@ import { hasNative, native } from "@raea/app/native";
 import { onWall, type Opening, type Room } from "./room";
 
 /** The engine's one relative unit left (engine/core/scene props.rs ENV): an Environment of 1 is its panorama times 1000 cd/m².
- *  Lights are given in Bevy's own units (lux, lumens, nits: docs/control.feature FC1f). */
+ *  Lights are given in Bevy's own units (lux, lumens, nits). */
 export const UNITS = { envNits: 1000 };
 
 const rad = Math.PI / 180;

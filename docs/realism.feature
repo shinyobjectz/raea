@@ -15,8 +15,7 @@ Feature: raealism: raea's own real-time realism renderer, measured against raea'
   raea draws a scene correctly; real photographs say whether the scene, its materials, its light and its camera
   together look real. A match to one photo found by tuning that shot proves nothing, so what a photo teaches goes into
   the renderer, a shading model or a measured material, and has to hold on photos it wasn't found on (D15, D16). It
-  replaces choosing a lighting path per project. docs/raytracing.feature (RT1-RT6) and docs/shaders.feature
-  (SH0-SH11) keep the steps they recorded; anything about light, occlusion, reflections or how a surface is shaded is
+  replaces choosing a lighting path per project: anything about light, occlusion, reflections or how a surface is shaded is
   decided here first. The first version of this file (11-17, commits ttn, xok, quu on branch `realism`) built on
   Solari; the second (ypl) planned surface-cache cards and probe grids; this one follows the research.
 
@@ -58,7 +57,7 @@ Feature: raealism: raea's own real-time realism renderer, measured against raea'
         i-acp-mwl90ova-102). procmat had the same gap (M10).
     M3. Characters aren't in traced light: Solari skips skinned and morphed meshes (RT5); engine/systems/rt takes them in
         their bind pose (arms out). A trial (RAEA_RT_DYNAMIC=1) poses CPU twins for the path tracer.
-    M4. Nobody owned light: docs/control.feature lists ray tracing's owner as "-". Each project tunes its own light by
+    M4. Nobody owned light: the full-control spec listed ray tracing's owner as "-". Each project tunes its own light by
         eye (FLOOR3's light-jump rules, the kitchen's rig with a panel for "the bounce the renderer doesn't trace",
         gambit's LIFT and ev).
     M5. No reference: no frame was measured against ground truth. Bevy's <Pathtracer> reads raw materials (M2), so
@@ -465,7 +464,7 @@ Feature: raealism: raea's own real-time realism renderer, measured against raea'
         side, each one ray down along the sun to its first shadow caster, holding how high along the sun it hit; the
         last cascade fades into it and it shades everything past. Not a ray a pixel: the game's camera has no depth
         prepass, and one would draw all of Berlin again. Bevy has no hook for it, so bevy_pbr is vendored for its two
-        bindings (39, 40; docs/bevy-upgrade.md). A texel is kept at its column modulo the map's size, so the map
+        bindings (39, 40). A texel is kept at its column modulo the map's size, so the map
         follows the eye eight texels at a time and traces only the strip new to it; after the TLAS changes, 256 rows
         a frame again in turn; the whole map only on the first frame or when the sun turns. On the 1440p fly
         (11-17, GPU timestamps, p50): a strip 0.38 ms (36,500 rays), 256 rows 0.28 ms (1,048,576); the whole map

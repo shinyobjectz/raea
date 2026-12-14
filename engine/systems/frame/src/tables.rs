@@ -1,8 +1,8 @@
 //! A row's per-frame tables: columns that change from one frame to the next as a set, written by raea_runtime_scene::look as a
 //! JSON list of the distinct sets (the list column) and the frame's index into it (the index column: keyed, stepped,
 //! -1 for none). raea-render lays the frame's set onto the row (FrameRows::vals), so every system reads a frame's own
-//! values: a <Look> and <Outline> on the camera row (frame_looks), and any row's other sets (frame_sets,
-//! docs/rerender.feature RR1): the camera's post-processing (the sky, bloom, fog, tone mapping, exposure, the grade, AO
+//! values: a <Look> and <Outline> on the camera row (frame_looks), and any row's other sets (frame_sets):
+//! the camera's post-processing (the sky, bloom, fog, tone mapping, exposure, the grade, AO
 //! and anti-aliasing, shadows, volumetric fog) and a light's colour, shadows and shafts.
 
 use std::collections::{BTreeMap, BTreeSet};

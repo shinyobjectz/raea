@@ -1,4 +1,4 @@
-//! An app's `export const app` (docs/targets.feature T0a), read from its source before anything is bundled or run: its
+//! An app's `export const app`, read from its source before anything is bundled or run: its
 //! window. The value must be a literal (objects, arrays, strings, numbers, booleans), so the CLI knows it without
 //! running the app. Anything else is refused with the file and line, never read as the default. Every app runs on the
 //! web target, Blitz on Bevy; `target` may say "web", and the native target it could once name is refused.
@@ -129,7 +129,7 @@ fn other_export(code: &str) -> Option<usize> {
 
 /// The steps an app file exports (`export const steps = [...]`, a literal as `app` is) as a check's script JSON, or
 /// None when it exports none: `raea app check` plays them when no `--script` is given, so an example's steps travel
-/// with it (docs/targets.feature T5a)
+/// with it
 pub fn steps(src: &str) -> Result<Option<String>, Error> {
     let code = literal::blank_comments(src);
     let Some(start) = find_export(&literal::blank_strings(&code), "steps") else { return Ok(None) };

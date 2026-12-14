@@ -25,7 +25,7 @@ use bevy::pbr::{ExtendedMaterial, MaterialExtension, MaterialPipeline, MaterialP
 use bevy::render::render_resource::{AsBindGroup, Face, RenderPipelineDescriptor, ShaderType, SpecializedMeshPipelineError};
 use bevy::shader::ShaderRef;
 
-// embedded, so a project's engine-shaders/ and <ShaderConstants> reach them (docs/nobuild.feature NB5b)
+// embedded, so a project's engine-shaders/ and <ShaderConstants> reach them
 const TOON_SHADER: &str = "embedded://raea_sys_material/toon.wesl";
 const OUTLINE_SHADER: &str = "embedded://raea_sys_material/toon_outline.wesl";
 

@@ -1,4 +1,4 @@
-# TokenSynth on raea's Modal GPUs (docs/cloud-render.feature CR25): zoo/local/tokensynth installed once into the volume
+# TokenSynth on raea's Modal GPUs: zoo/local/tokensynth installed once into the volume
 # raea-models (/models/tokensynth, what the farm mounts as RAEA_TOKENSYNTH), then its notes on an NVIDIA GPU
 # (run.py --device cuda) measured against the CPU's in the same container. From raea's root:
 #

@@ -1,4 +1,4 @@
-// A person's note on an agent's item, as the feed relays it (docs/craft-system.md, H). The feed maps the words to the craft
+// A person's note on an agent's item, as the feed relays it. The feed maps the words to the craft
 // verb they ask for (on its host: the zoo's note.classify, on the person's OpenRouter key) and hands the agent
 // `{verb, part, moment, words}` over ACP; the agent answers with the verb's guide in hand and posts the next version,
 // which answers the note. The person never sees the verb.

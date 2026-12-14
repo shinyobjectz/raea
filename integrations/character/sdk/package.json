@@ -3,7 +3,7 @@
   "license": "FSL-1.1-ALv2",
   "private": true,
   "version": "0.1.0",
-  "description": "raea's characters, which Bevy has no crate for: clips, motion matching and its database, styles, effects, feet, grasping, items and things, courses and lint. Until 3d, character, codecs and room move, it reaches them through the umbrella (raea/3d ...). Authors import it through \"raea\" (docs/sdk.feature S1d).",
+  "description": "raea's characters, which Bevy has no crate for: clips, motion matching and its database, styles, effects, feet, grasping, items and things, courses and lint. Until 3d, character, codecs and room move, it reaches them through the umbrella (raea/3d ...). Authors import it through \"raea\".",
   "type": "module",
   "main": "src/index.ts",
   "exports": {
@@ -34,7 +34,7 @@
         "types": [
           "raea_runtime_plugins::character::"
         ],
-        "note": "the one motion engine as an App system (docs/sdk.feature S6e): a CharacterGoal moves its entity, its CharacterPose written each frame by @raea/character/plugin's CharacterPlugin"
+        "note": "the one motion engine as an App system: a CharacterGoal moves its entity, its CharacterPose written each frame by @raea/character/plugin's CharacterPlugin"
       }
     }
   }

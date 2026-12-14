@@ -1,6 +1,6 @@
 // Opening a page or a file, showing a file in the system's file manager, and putting text on the clipboard, on the
-// system the host runs on: macOS's open and pbcopy (raea.app), Windows' explorer and PowerShell (the Windows app,
-// docs/app.feature AP6w), Linux's xdg-open and wl-copy or xclip (the Linux app, AP6l). Before this the host ran
+// system the host runs on: macOS's open and pbcopy (raea.app), Windows' explorer and PowerShell (the Windows app),
+// Linux's xdg-open and wl-copy or xclip (the Linux app). Before this the host ran
 // /usr/bin/open everywhere, so off the Mac "Continue on raea.io", Show in Finder and Copy failed (11-10).
 import path from "node:path"
 

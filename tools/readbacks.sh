@@ -1,5 +1,5 @@
 #!/bin/bash
-# The GPU-to-CPU copies in a run (docs/blitz-bevy.feature B1d): every copy into a buffer the CPU maps (MAP_READ), read
+# The GPU-to-CPU copies in a run: every copy into a buffer the CPU maps (MAP_READ), read
 # from the shared device's wgpu trace. Take one with RAEA_WGPU_TRACE=DIR on any raea program, then:
 #   tools/readbacks.sh DIR            one line per destination buffer's label: copies, bytes; then the total
 #   tools/readbacks.sh DIR --count    the total copies alone

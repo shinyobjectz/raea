@@ -1,4 +1,4 @@
-// @raea/math: easing curves, springs, interpolation and keyframed animation (docs/sdk.feature S1d).
+// @raea/math: easing curves, springs, interpolation and keyframed animation.
 export * from "./easing";
 export * from "./spring";
 export * from "./interpolate";

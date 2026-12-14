@@ -1,4 +1,4 @@
-//! raea's motion blur (docs/raytracing.feature RT29): what a camera records while its shutter is open. The longest
+//! raea's motion blur: what a camera records while its shutter is open. The longest
 //! motion in each 20-pixel tile (across its rows, then down), then in each tile's 3x3 neighbourhood (shutter_tiles.wesl); each pixel gathered along
 //! the longest motion near it, every tap weighted as a box shutter spreads a moving pixel's light (shutter.wesl). Bevy's
 //! MotionBlur gathered each pixel along its own motion, so a still pixel beside a moving one took none of its light:

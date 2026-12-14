@@ -217,7 +217,7 @@ impl Live {
             // and the settle waited out its 0.5 s for a commit
         } else {
             // the gamepads the 3D's Bevy App sees (bevy_gilrs reads them into its Gamepad entities each update), as the
-            // live wire's marked keys "Pad0:South", "Pad0:LeftStickX=0.42" (docs/bevy-ts.feature G3b)
+            // live wire's marked keys "Pad0:South", "Pad0:LeftStickX=0.42"
             let pads = self.scene.as_mut().map(|e| e.gamepad_keys()).unwrap_or_default();
             self.pads = pads.iter().filter(|p| !keys.contains(p)).cloned().collect();
             let with_pads: Option<Vec<String>> = (!pads.is_empty()).then(|| keys.iter().cloned().chain(pads.into_iter().filter(|p| !keys.contains(p))).collect());

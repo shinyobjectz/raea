@@ -66,8 +66,8 @@ pub fn methods(r: RemotePlugin, prefix: &str) -> RemotePlugin {
         .with_method_main(format!("{prefix}.os"), os)
 }
 
-/// A check's step for the next pick, save or dialog (`{"pick": [file]}`, `{"save": file}`, `{"dialog": index}`,
-/// docs/targets.feature T2d), queued in raea-io-host's os; with no params, what os.open was asked for while headless.
+/// A check's step for the next pick, save or dialog (`{"pick": [file]}`, `{"save": file}`, `{"dialog": index}`),
+/// queued in raea-io-host's os; with no params, what os.open was asked for while headless.
 pub fn os(In(p): In<Option<Value>>) -> BrpResult {
     match p {
         Some(s) => {

@@ -1,4 +1,4 @@
-// gap: S6e (docs/sdk.feature)
+// gap: S6e
 // /character's motion engine as an App system, on the engine: a headless App opened with CharacterPlugin, the stick
 // body's walk registered as a motion library, and an entity spawned with a goal (walk 2.5 m along +z, then wait),
 // starting at frame 2. Bevy gives it a CharacterPose with the goal (a required component); the plugin's Update system

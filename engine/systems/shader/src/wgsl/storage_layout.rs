@@ -1,4 +1,4 @@
-//! A storage buffer's contents in WGSL's storage layout (docs/control.feature FC2a): any host-shareable type its
+//! A storage buffer's contents in WGSL's storage layout: any host-shareable type its
 //! source declares (f32, u32, i32 and their vec2-4, matCxR<f32>, array<T, N>, array<T>, and the source's own structs,
 //! a field under @if(DEF) as layout.rs's struct_fields reads it) from the value given: a number, [components],
 //! [elements] or {field: value}. Bevy's examples write such buffers with encase, as gpu_component_array_buffer's

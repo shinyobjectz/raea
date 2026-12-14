@@ -9,7 +9,7 @@ import { asDocument, asQuery, audio, cosine, f16, images, MODEL, texts, thumbnai
 import { MAX, NEAR_BEST, PICTURE, SOUND, THRESHOLD } from "./labels.ts"
 import { sentencesOf } from "./words.ts"
 
-// Indexing one file on this device (docs/libraries.feature, "The steps, per new hash"): probe, cut into segments
+// Indexing one file on this device (raea-platform docs/libraries.feature, "The steps, per new hash"): probe, cut into segments
 // (shots from `raea media cuts`, long shots in 16 s windows; an image is one segment; sound in 10 s windows), a 320 px
 // WebP poster per segment, EmbeddingGemma 2 vectors per segment for the picture (the segment as video, 1 frame a
 // second, at most 8), the sound (when it isn't silent) and the words (the file's name, the transcript, the labels),

@@ -49,5 +49,5 @@ pub fn install_fog_shader(app: &mut App) {
         }
         s
     });
-    assert!(swapped, "raea: Bevy no longer embeds bevy_pbr/volumetric_fog/volumetric_fog.wesl (docs/bevy-upgrade.md)");
+    assert!(swapped, "raea: Bevy no longer embeds bevy_pbr/volumetric_fog/volumetric_fog.wesl");
 }

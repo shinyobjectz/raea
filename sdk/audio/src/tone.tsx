@@ -2,7 +2,7 @@
 // "raea/tone"` and write Tone as its docs show: instruments, effects, channels, connect/toDestination/chain,
 // triggerAttackRelease, the Transport with Loop, Part, Sequence and Pattern, Tone's time notation.
 //
-// What's different, because a composition is a function of its frame (sdk/react/docs/audio-stack.md, "Tone.js"):
+// What's different, because a composition is a function of its frame:
 // - Nothing is scheduled on a wall clock. Tone code builds a graph and an event list; the Transport's callbacks run in
 //   time order as the frames need them; each event lands on its own sample of the timeline. A render and a play of
 //   the same edit are the same samples.

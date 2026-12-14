@@ -1,5 +1,4 @@
-// What raea.app ships for v3 (docs/app-v3.md phase 4), into one folder that tools/raea-app/build.sh copies into the
-// bundle (RAEA_APP_PAGE=v3):
+// What raea.app ships for v3, into one folder that tools/raea-app/build.sh copies into the bundle (RAEA_APP_PAGE=v3):
 //   page/app.js, app.css,        the Tauri app's page (v3/build.mjs), the index.html the host serves, and the dashboard's
 //   index.html                   static files beside it (its pictures and sprite; its fonts are in app.css)
 //   out/worker.mjs               raea cloud's Worker for Node (host/local-cloud/build.mjs: needs a raea-platform

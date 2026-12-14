@@ -1,4 +1,4 @@
-//! RT1 (docs/raytracing.feature): each frame's motion vectors and depth, the guide data a neural or denoising pass
+//! RT1: each frame's motion vectors and depth, the guide data a neural or denoising pass
 //! after the render needs (MLX-DLSS's run-sequence, MetalFX). Asked for with `want_aov`, before the first draw: the 3D
 //! cameras then draw Bevy's depth and motion-vector prepasses (MSAA off on every frame: they're read single-sampled), and
 //! each frame's first draw reads both back (`take_aov`). A redraw of the same frame keeps the first draw's: drawn

@@ -35,7 +35,7 @@ raea-runtime-scene = { path = "../scene" }
 # the contact lint, the staging checks a render runs at its end (docs/stage-guards.feature SG10-SG14) and the end checks
 # as the frames come (SG4a)
 raea-sys-faults = { path = "../../systems/faults" }
-# a render's findings, in one shape (docs/direction.feature DR3)
+# a render's findings, in one shape (docs/check.feature CK7)
 raea-core-facts = { path = "../../core/facts" }
 raea-sys-measure = { path = "../../systems/measure" }
 # --clay: every standard surface grey (its clay switch)

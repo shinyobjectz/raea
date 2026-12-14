@@ -1,4 +1,4 @@
-# Worn hard pieces (wear_fit.py's npz) as a part for SOMA (integrations/character/specs/character.feature CH49): each vertex weighted wholly to
+# Worn hard pieces (wear_fit.py's npz) as a part for SOMA: each vertex weighted wholly to
 # the bone its face was given, on SOMA's own armature, coloured by Idol's vertex colours, exported as one glb with a
 # picture from three-quarters ahead beside it.
 #   raea blender run integrations/character/tools/garments/wear_bake.py SOMA_BODY.glb PIECES.npz OUT.glb [METAL=0.0]

@@ -1,6 +1,6 @@
 //! A person's taste: standing corrections kept across every project, read by every agent before any work. A rule is
 //! words; a rule that's mechanical also carries a check `raea check` holds the work to: one of six typed forms, any of
-//! raea's checks by name, or a project's own `.ts` check by its path from the taste file (docs/direction.feature DR4).
+//! raea's checks by name, or a project's own `.ts` check by its path from the taste file (docs/check.feature CK7).
 //! The person's taste, a workspace's and a project's are read the same way.
 
 use serde::{Deserialize, Deserializer, Serialize};

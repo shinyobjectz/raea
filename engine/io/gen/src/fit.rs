@@ -25,7 +25,7 @@ pub fn want_of(v: &J) -> Want {
     Want { h: v["h"].as_f64(), dims, faces: v["faces"].as_u64().map(|f| f as usize), turn: v["turn"].as_f64().unwrap_or(0.0), seen: v["seen"].as_f64(), parts, rig: v["rig"] == true, solid: v["solid"] == true, file: None }
 }
 
-/// The report's `found` as raea's Findings (docs/direction.feature DR3), each about the model, worst first, with
+/// The report's `found` as raea's Findings (docs/check.feature CK7), each about the model, worst first, with
 /// their count; its passes are not findings. A fix's command was in its words, and is its fix now.
 fn as_findings(mut r: J) -> J {
     let file = r["file"].as_str().unwrap_or("model").to_string();

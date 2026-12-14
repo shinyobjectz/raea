@@ -43,7 +43,7 @@ export interface DirectionalLightProps {
 }
 
 /** A Bevy light's power in its own units, which the rows take as written over `intensity` (bevy3d lights.tsx sends
- *  them; docs/control.feature FC1f): a directional light's lux, a point, spot or rect light's lumens, an ambient's nits
+ *  them): a directional light's lux, a point, spot or rect light's lumens, an ambient's nits
  *  (cd/m²). */
 export interface BevyUnits {
   lux?: number;
@@ -194,7 +194,7 @@ export interface PerspectiveCameraProps {
   bg?: string;
   viewport?: { physical_position: [number, number]; physical_size: [number, number] };
   /** false: it draws nothing this frame (<Camera3d is_active>), and the first camera that does is the piece's; a frame
-   *  where another camera becomes the piece's is a cut (docs/rerender.feature RR2) */
+   *  where another camera becomes the piece's is a cut */
   active?: boolean;
   /** draws into a named image instead of the frame ("render:NAME:WxH", ":float" after it for an Rgba16Float one): a
    *  pass before the screen's, as three's setRenderTarget then render (docs/r3f.feature R3F23a). A material whose map

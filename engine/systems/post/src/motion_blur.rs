@@ -36,12 +36,12 @@ fn blur_of(v: &BTreeMap<String, V>) -> Option<MotionBlur> {
 }
 
 /// Whether the camera's blur is Bevy's MotionBlur (<MotionBlur kind="bevy">) rather than raea's Shutter; RAEA_MOTION_BLUR
-/// (bevy or shutter) overrides it on every camera, said once (docs/nobuild.feature NB1a).
+/// (bevy or shutter) overrides it on every camera, said once.
 fn bevy_blur(v: &BTreeMap<String, V>) -> bool {
     match std::env::var("RAEA_MOTION_BLUR").as_deref() {
         Ok(k @ ("bevy" | "shutter")) => {
             static SAID: std::sync::Once = std::sync::Once::new();
-            SAID.call_once(|| eprintln!("raea: <MotionBlur> on every camera: RAEA_MOTION_BLUR={k} over kind (docs/nobuild.feature NB1a)"));
+            SAID.call_once(|| eprintln!("raea: <MotionBlur> on every camera: RAEA_MOTION_BLUR={k} over kind"));
             k == "bevy"
         }
         _ => num(v, "mb_bevy", 0.0) > 0.5,

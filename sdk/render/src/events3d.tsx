@@ -1,4 +1,4 @@
-// on* on a 3D part (docs/sdk.feature S3a: 2D and 3D share picking events): a <Mesh> (or Mesh3d) with onClick,
+// on* on a 3D part (2D and 3D share picking events): a <Mesh> (or Mesh3d) with onClick,
 // onPointerDown and the rest has them called as a page element's are, from the frame's input and the part's place, as
 // pick.ts picks: the camera and the parts' bounds alone, so a render and a play of the same input call the same
 // handlers on the same frames.
@@ -261,7 +261,7 @@ export function useCamera3d(camera: PickCamera, active = true) {
 
 /** A part's handlers (its on* props) called for the frame's pointer events on it; `bounds` gives its shape's, in its
  * own space, under the world matrix `m`. Nothing without a handler, and then `bounds` isn't asked: a part with none
- * worked out its bounds every render, half of bloom_3d's React step (docs/control.feature FC1b). */
+ * worked out its bounds every render, half of bloom_3d's React step. */
 export function usePointer3d(id: string, m: Mat4, bounds: () => LocalBounds | undefined, props: Record<string, unknown>) {
   usePart(id, (handlers) => {
     const b = bounds();
@@ -283,7 +283,7 @@ function usePart(id: string, part: (handlers: Record<string, Handler>) => Part |
   const made = n > 0 ? part(handlers) : undefined;
   const any = made !== undefined;
   // only a part with handlers follows the clock: reading it re-renders the part every frame, and every part reading
-  // it made 10 000 still cubes re-render every frame (docs/control.feature FC1b). The three are context reads only,
+  // it made 10 000 still cubes re-render every frame. The three are context reads only,
   // which hold no hook slot in React (readContext) or in the live runtime (lite's useContext logs the read), so a
   // part whose handlers come and go keeps its hook order
   const frame = any ? useCurrentFrame() : -1;

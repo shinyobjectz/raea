@@ -13,7 +13,7 @@ import { host } from "../host"
 import { INCLUDED, reasons } from "../offer"
 import type { Answers } from "../state"
 
-// The plan, once, after Connect (raea docs/onboarding.feature OB5): Free and Pro side by side, "Start free" first,
+// The plan, once, after Connect: Free and Pro side by side, "Start free" first,
 // and only the reasons this person's answers make true. Upgrade opens Stripe Checkout as Settings -> Plan does
 // (host/billing.ts), and this page asks again until the plan has changed. Signed out or billing not open: no card,
 // the step passes by itself. Already paid: one line of what's included. Never a paywall: Start free always goes on.

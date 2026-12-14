@@ -1,4 +1,4 @@
-// Playtest views, rendered (sdk/react/docs/playtest.md): EDIT.playtest.ts's views evaluated over a run that run.ts wrote,
+// Playtest views, rendered: EDIT.playtest.ts's views evaluated over a run that run.ts wrote,
 // each instance rendered by the engine from the run's input log, clean or with the game's debug overlays, into the
 // media a check pack's questions name. Writes OUT/views/ and OUT/views.json (the manifest).
 //   bun sdk/react/bench/playtest/views.ts EDIT.tsx OUT [--only NAME,NAME]

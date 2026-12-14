@@ -1,4 +1,4 @@
-//! Canvas 2D (docs/ts-native.feature P15): a `canvas` element's bitmap, drawn with tiny-skia from the display list
+//! Canvas 2D: a `canvas` element's bitmap, drawn with tiny-skia from the display list
 //! its CanvasRenderingContext2D records (sdk/ui/src/canvas.ts, the `__canvas2d` prop: {gen, w, h, ops}), and shown in
 //! the element's box as an image (scaled to the box, smoothed, as Chrome shows a canvas whose box isn't its size).
 //!

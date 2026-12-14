@@ -1,4 +1,4 @@
-//! Tab through a scripted <iframe> (docs/blitz-bevy.feature B5c, iframes 4): as in Chrome,
+//! Tab through a scripted <iframe> (iframes 4): as in Chrome,
 //! the iframe is no stop of its own. A Tab onto it focuses the frame's first element, Tab past the frame's last goes on
 //! to the parent's next element, and Shift+Tab from there comes back to the frame's last. Its own binary: the env var
 //! and blitz-dom's FRAME_NET are the process's.

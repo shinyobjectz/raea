@@ -1,5 +1,5 @@
 // gap: PL7
-// bevy_spritesheet_animation through raea/plugins/spritesheet (docs/plugins.feature PL7): SheetAnimation, raea's
+// bevy_spritesheet_animation through raea/plugins/spritesheet: SheetAnimation, raea's
 // reflected component over the crate's Spritesheet, Animation and Sprite, plays a sheet made in code (two one-pixel
 // cells, red then green, sampled nearest) at 500 ms a cell as a 32 px sprite in the middle of the 2D overlay. Frame 1 shows the red cell; by
 // frame 20 (0.67 s) the animation has moved on to the green one, with the frame's corners black.

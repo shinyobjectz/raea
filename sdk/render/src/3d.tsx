@@ -26,7 +26,7 @@ export { pick, pointerRay, type Hit, type PickCamera, type Pickable } from "./pi
 export { Matchmove, useMatchmove, matchmoveView, matchmoveIndex, checkMatchmove, type MatchmoveProps, type MatchmoveSolve, type MatchmoveState, type MatchmoveCamera } from "./matchmove";
 
 export { toHex };
-// 2D over the 3D (docs/sdk.feature S3c)
+// 2D over the 3D
 export { Sprite, Shape2D } from "./3d/all";
 export type { Place2dProps, SpriteProps, Shape2DProps, AlphaMode2d } from "./3d/all";
 export type { GizmoColor } from "./3d/all";

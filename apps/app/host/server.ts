@@ -82,7 +82,7 @@ import { localCloudRoutes } from "./local-cloud/serve.ts"
 
 // The feed's host: what the page can't do itself, as one request handler that the dev server mounts (vite.config.ts)
 // and a node serves on its own (host/node.ts). The page reaches it only by these paths, so wherever the host runs (this
-// computer, an org's machine, a raea cloud node behind the relay) the page is the same (docs/nodes.feature).
+// computer, an org's machine, a raea cloud node behind the relay) the page is the same (raea-platform docs/nodes.feature).
 //
 // POST /host/context {project, brief} answers with `raea context` (RAEA_BIN names the binary); POST /host/note {op:
 // "classify" | "answer", …} maps a note to its verb and has the item's agent answer it (notes.ts). POST /host/critique {project, brief, title, media} measures,
@@ -139,7 +139,7 @@ import { retouch, type RetouchAsk } from "./retouch.ts"
 import { avatars } from "./avatars.ts"
 import { osWords } from "../src/lib/machine.ts"
 
-// raea render exits 1 on an error it finds (the 3D clipping; docs/direction.feature DR3). The host renders for the person
+// raea render exits 1 on an error it finds (the 3D clipping; docs/check.feature CK7). The host renders for the person
 // and goes on: what it found is in each render's manifest, and the feed doesn't show it yet.
 process.env.RAEA_DESPITE ??= "all: raea feed renders for the person; the findings are in the manifest"
 export { MEDIA }
@@ -204,10 +204,10 @@ export function host(): { handle: (req: IncomingMessage, res: Res) => boolean; l
   process.on("uncaughtExceptionMonitor", (e) => noteError(e))
   // and whatever slips past the routes is logged, never the end of the host (requests.ts)
   keepUp()
-  // raea cloud's workspaces in v3's window (cloud.ts, docs/app-v3.md); their sessions are this computer's, so another
+  // raea cloud's workspaces in v3's window (cloud.ts); their sessions are this computer's, so another
   // web page (an Origin that isn't this host's) is refused
   const ownPage = (req: IncomingMessage) => { const o = req.headers.origin; return !o || (!!local && o === new URL(local).origin) }
-  // the Mac's own raea cloud workspace: raea cloud's Worker run here on SQLite (local-cloud/, docs/app-v3.md phase 3)
+  // the Mac's own raea cloud workspace: raea cloud's Worker run here on SQLite (local-cloud/)
   const deviceToken = async () => process.env.RAEA_API_TOKEN ?? (await account.token())
   // (RAEA_REVIEW_STANDIN=plan_required: a check's answer for a local file's review link, so a check on a signed-in
   // computer never puts a file in that person's storage; never set in a person's app)
@@ -287,7 +287,7 @@ export function host(): { handle: (req: IncomingMessage, res: Res) => boolean; l
       // the project's folder in its workspace's repo, made by raea the first time (projects.ts)
       const project = b.project
       // a new channel's name goes into its brief.ts title, so the sidebar has it after a reload (listWorkspaces)
-      // a project made is a milestone once an install (telemetry.ts, docs/telemetry.feature TM4)
+      // a project made is a milestone once an install (telemetry.ts)
       if (b.op === "create") telemetry.milestone("first_project")
       reply(res, workdir(project, b.workspace).then((dir): Promise<unknown> => (b.op === "create" ? (b.name && nameProject(dir, project, b.name), createRepo(account, dir, { name: b.name ?? project })) : commitRepo(account, dir, b.message ?? "Save"))))
     },

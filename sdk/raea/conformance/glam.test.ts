@@ -1,4 +1,4 @@
-// The TS Transform/Quat helpers against glam's answers for the same inputs (docs/control.feature FC1d). glam.json comes
+// The TS Transform/Quat helpers against glam's answers for the same inputs. glam.json comes
 // from engine/core/scene/tests/glam_fixture.rs: `cargo test --release -p raea-core-scene --test glam_fixture -- --ignored --nocapture`.
 import { expect, test } from "bun:test";
 import { Quat, Transform } from "@raea/render/bevy3d";

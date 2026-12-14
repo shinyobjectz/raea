@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/2d/mesh2d_vertex_color_texture.rs in raea's TSX (docs/control.feature FC0a): a Camera2d and
+// Bevy v0.20.0 examples/2d/mesh2d_vertex_color_texture.rs in raea's TSX (docs/bevy-parity.md): a Camera2d and
 // two Rectangle::default() quads scaled 128, their vertices coloured linear RED, GREEN, BLUE and WHITE (top right, top
 // left, bottom left, bottom right) by Mesh::ATTRIBUTE_COLOR. The one at x -96 has ColorMaterial::default(); the one at
 // x 96 has branding/banner.png as its texture, which the vertex colours tint. On Bevy's default clear colour, in Bevy's

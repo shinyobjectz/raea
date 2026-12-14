@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/shader_advanced/render_depth_to_texture.rs in raea's TSX (docs/control.feature FC2d): a
+// Bevy v0.20.0 examples/shader_advanced/render_depth_to_texture.rs in raea's TSX: a
 // depth-only camera (order -1, RenderTarget::None of 256 x 256, Msaa off, DepthPrepass) at (-4, -5, 5) looking at the
 // origin, its depth copied after its prepass into a 256 x 256 Depth32Float image (a <DepthCopy>), which a 4 m plane
 // facing +Z at (10, 4, 0), scaled 2.5, shows through assets/shaders/show_depth_texture_material.wesl as written (its

@@ -4,7 +4,7 @@ version.workspace = true
 edition = "2024"
 license = "FSL-1.1-ALv2"
 publish = false
-description = "A composition's frames read into worlds of facts (docs/direction.feature DR1): React stepped with nothing drawn, its 3D, its page laid out and its timeline as entities with components"
+description = "A composition's frames read into worlds of facts: React stepped with nothing drawn, its 3D, its page laid out and its timeline as entities with components"
 
 [dependencies]
 dunce = "1"

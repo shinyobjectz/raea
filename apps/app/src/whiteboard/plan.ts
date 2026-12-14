@@ -1,4 +1,4 @@
-// What an agent writes to make or change a whiteboard (docs/whiteboards.feature WB3), and how the page lays it out.
+// What an agent writes to make or change a whiteboard, and how the page lays it out.
 // The agent says what is on the board and how it is grouped; it never places anything. The page turns sections into
 // Excalidraw frames side by side, notes into cards stacked in them, and links into arrows joined to the cards, then
 // hands the skeletons to Excalidraw's convertToExcalidrawElements, which measures the text in the board's fonts.

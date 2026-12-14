@@ -1,4 +1,4 @@
-//! An <iframe>'s loads can't read a file outside RAEA_PAGE_ROOT (docs/blitz-bevy.feature B5c, iframes 6): FrameNet
+//! An <iframe>'s loads can't read a file outside RAEA_PAGE_ROOT (iframes 6): FrameNet
 //! reads a file inside the root, a root-absolute path under it, and nothing that resolves outside it, by `..`, by a
 //! link inside the root, or by an absolute path.
 

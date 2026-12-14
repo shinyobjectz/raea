@@ -1,5 +1,5 @@
 // gap: SH9
-// Texture arrays (docs/shaders.feature SH9): a texture given as { layers: [picture, ...] } or { src, layers: N } is read
+// Texture arrays: a texture given as { layers: [picture, ...] } or { src, layers: N } is read
 // as texture_2d_array<f32> tex_NAME, by layer, in each kind of shader.
 //   top: two <ShaderMesh> boxes over one array of two 1 x 1 pictures (red, blue): the left reads layer 0, the right 1;
 //   bottom: two surface shaders over checker2.png (2 x 2, white top left) as a stack of two 2 x 1 layers, read at the

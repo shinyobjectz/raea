@@ -1,5 +1,5 @@
 //! The few places where Bevy's render API reaches into raea-render's own passes, kept here so a Bevy release that moves them
-//! changes this file and not each pass (docs/bevy-upgrade.md, "Keeping the next bump small").
+//! changes this file and not each pass.
 
 use bevy::render::render_resource::TextureView;
 use bevy::render::view::ViewDepthStencilTexture;
@@ -17,7 +17,7 @@ pub const HDR_FORMAT: bevy::render::render_resource::TextureFormat = bevy::rende
 
 /// One of Bevy's embedded shaders replaced by raea's (`ours`, given Bevy's bytes), after checking Bevy's is still the
 /// one raea's was taken from: its FNV-1a hash is `upstream_fnv`. A Bevy release that changes or moves the shader stops
-/// here, loudly, rather than drawing with a stale copy; re-take raea's from the new one (docs/bevy-upgrade.md, "Forked
+/// here, loudly, rather than drawing with a stale copy; re-take raea's from the new one ("Forked
 /// Bevy shaders") and record the new hash. Must run after the plugin that embeds it has been built. False when Bevy
 /// hasn't embedded it (its plugin off on this platform); the caller decides whether that's allowed.
 #[must_use]
@@ -28,7 +28,7 @@ pub fn swap_embedded_shader(app: &mut bevy::app::App, path: &str, upstream_fnv: 
     let found = fnv1a(bevy.value());
     assert!(
         found == upstream_fnv,
-        "raea: Bevy's {} changed (hash {found:#x}, raea's fork was taken from {upstream_fnv:#x}); re-take the fork (docs/bevy-upgrade.md)",
+        "raea: Bevy's {} changed (hash {found:#x}, raea's fork was taken from {upstream_fnv:#x}); re-take the fork",
         path.display()
     );
     let mine = ours(std::str::from_utf8(bevy.value()).expect("Bevy's shader is UTF-8"));
@@ -69,7 +69,7 @@ pub fn install_0_19_defaults(app: &mut bevy::app::App) {
 
 /// TEMPORARY (the adopt-0.20 pass, 2026-10-22): RAEA_ADOPT_020=tonemap,transmission,envfilter (or "all") drops that
 /// pin-back so one binary renders Bevy 0.20's default beside 0.19's for Shane's before/after stills. Goes once he has
-/// decided each: the pin-back is then either deleted or kept with its reason in docs/bevy-upgrade.md.
+/// decided each: the pin-back is then either deleted or kept with its reason here.
 pub fn adopt_0_20(what: &str) -> bool {
     std::env::var("RAEA_ADOPT_020").is_ok_and(|v| v.split(',').any(|w| w == what || w == "all"))
 }

@@ -1,4 +1,4 @@
-// A body's anatomy for an X-ray and a shot's path through it (integrations/character/specs/character.feature CH50): its skeleton as bones and
+// A body's anatomy for an X-ray and a shot's path through it: its skeleton as bones and
 // its chest and belly's organs, made from the body's own skeleton.json (its joints and its skin's samples) so they fit
 // any registered SOMA body, each piece riding its joint as the body is posed. All of it is made here in code: no
 // anatomy data is downloaded (the open atlases are share-alike).

@@ -1,4 +1,4 @@
-// raea/seedling: a game's samples played by bevy_seedling on raea's one mixer core (sdk/react/docs/audio-stack.md).
+// raea/seedling: a game's samples played by bevy_seedling on raea's one mixer core.
 // While a <Seedling> is on the page its sample plays, from the frame it first shows, in seedling's graph stepped beside
 // the game (raea-seedling): a player per element, with its effects (raea's Tone effects as seedling nodes) in its chain.
 // Gone from the page, its player stops. A render and a play of the game hear the same samples.

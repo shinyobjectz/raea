@@ -90,7 +90,7 @@ pub(crate) fn bevy_over_3d(world: &mut World, page: &mut raea_runtime_page::Bevy
     for (name, w, h, rgba) in pics {
         e.set_screen_picture(&name, w, h, rgba);
     }
-    // a camera inside a page element (docs/sdk.feature S3a): its view drawn into that element's box of the frame
+    // a camera inside a page element: its view drawn into that element's box of the frame
     let view = if page.has_slot() { None } else { page.view_box() };
     e.set_view_box(view);
     // one draw a frame, as the fed render draws it (drawn again, a frame's auto exposure and temporal passes move on),
@@ -176,7 +176,7 @@ thread_local! {
     static FEED: std::cell::RefCell<Option<raea_page::feed::Feed>> = const { std::cell::RefCell::new(None) };
 }
 
-/// bevy_fed's frame with nothing read back (docs/blitz-bevy.feature B1d): the page drawn, then copied into the frame
+/// bevy_fed's frame with nothing read back: the page drawn, then copied into the frame
 /// buffer by raea-page's feed pass, laid over the 3D's target there with bevy_over_3d's arithmetic, or the 3D's
 /// target put in the page's layered slot as live play puts it. Each <Screen>'s picture goes to the 3D's screen on the
 /// GPU too; read back only on a frame where a screen has no image in the 3D yet (its first).
@@ -188,7 +188,7 @@ pub(crate) fn bevy_fed_gpu(world: &mut World, page: &mut raea_runtime_page::Bevy
         m.push(page.manifest_frame(cx.now));
     }
     let mut under = None;
-    // a camera inside a page element (docs/sdk.feature S3a): its view drawn into that element's box of the frame, and
+    // a camera inside a page element: its view drawn into that element's box of the frame, and
     // that box of the 3D's target the element's picture, as live play draws it; the page synced again, its holders
     // kept, when the box comes or goes
     let view = if cx.scene3d.is_some() && !page.has_slot() { page.view_box() } else { None };

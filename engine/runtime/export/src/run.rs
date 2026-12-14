@@ -88,7 +88,7 @@ pub(crate) fn scene_program_checked(js: &Path, dir: &Path, upto: i64, wanted: Op
         _ => scene_frames_to(js, dir, upto)?,
     };
     let Some((frames, w, h, fps)) = got else { return Ok(None) };
-    // the count too: tools/bevy-parity charges raea the time a frame takes to step (docs/control.feature FC0a)
+    // the count too: tools/bevy-parity charges raea the time a frame takes to step (docs/bevy-parity.md)
     raea_runtime_react::startup_mark(&format!("the 3D's rows: {} frames stepped", frames.len()));
     let p = program(&frames, w, h, fps, alpha);
     raea_runtime_react::startup_mark("the 3D's rows: program made");

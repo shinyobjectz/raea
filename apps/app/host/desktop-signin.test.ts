@@ -2,7 +2,7 @@ import { createHash } from "node:crypto"
 import { describe, expect, it } from "vitest"
 import { desktopSignIn } from "./desktop-signin.ts"
 
-// The Mac's half of signing in with Google or Apple (raea docs/onboarding.feature OB-E1): the browser's last step is
+// The Mac's half of signing in with Google or Apple: the browser's last step is
 // played by fetching the loopback address as raea-api's redirect would; raea-api's token route is a stand-in that checks
 // the verifier against the challenge the sign-in URL carried, as src/desktop.ts does. raea-api's half: its test/apple.sh.
 

@@ -1,4 +1,4 @@
-//! The render's frames as pixels (docs/direction.feature DR28), decoded once and in order as the worlds are read, for
+//! The render's frames as pixels, decoded once and in order as the worlds are read, for
 //! what is measured in a text's box: its contrast against what is behind it (raea-sys-measure's ratio, as `raea check`
 //! takes it), and what OCR reads there (Apple Vision's text recognition, engine/systems/vision text_lines). A crop the same
 //! as one read before isn't read again, nor one that is the picture last read in its place but for a video's coding

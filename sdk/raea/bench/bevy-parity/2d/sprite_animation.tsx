@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/2d/sprite_animation.rs in raea's TSX (docs/control.feature FC0a): gabe's sheet twice, 6x and
+// Bevy v0.20.0 examples/2d/sprite_animation.rs in raea's TSX (docs/bevy-parity.md): gabe's sheet twice, 6x and
 // sampled nearest, at x -70 and 70, each stepping from cell 1 to 6 on a Once timer of 1/fps s (10 and 20 fps), back
 // to 1 at the end and stopping there (no arrow key starts them again), and two lines of instructions in Bevy's default
 // font at top 12, left 12, on Bevy's default clear colour, in Bevy's default 1280 x 720 window.

@@ -101,7 +101,8 @@ Takes [`EnvironmentProps`](3d.md#environmentprops)'s props.
 
 ### `EnvironmentMapLight`
 
-Bevy's EnvironmentMapLight with its own prefiltered maps, as Bevy's examples put one on the camera: light from all around and its reflections, from cubemaps already filtered (an <Environment> filters a panorama
+Bevy's EnvironmentMapLight with its own prefiltered maps, as Bevy's examples put one on the camera
+(docs/bevy-parity.md): light from all around and its reflections, from cubemaps already filtered (an <Environment> filters a panorama
 itself). Put it inside the Canvas3D, once; the first frame's holds.
 
 Bevy: `bevy_light::probe::EnvironmentMapLight`.
@@ -321,7 +322,7 @@ Used in: [3d/shadow_caster_receiver](https://github.com/shinyobjectz/raea/blob/m
 ### `UNITS`
 
 The engine's one relative unit left (engine/core/scene props.rs ENV): an Environment of 1 is its panorama times 1000 cd/m².
-Lights are given in Bevy's own units.
+Lights are given in Bevy's own units (lux, lumens, nits).
 
 ## Types
 

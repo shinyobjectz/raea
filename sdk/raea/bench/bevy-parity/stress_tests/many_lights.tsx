@@ -1,5 +1,5 @@
-// Bevy v0.20.0 examples/stress_tests/many_lights.rs, written in raea's TSX the way an author would (docs/control.feature
-// FC0a), run by tools/bevy-parity beside the Rust example: an inside-out white icosphere (9 subdivisions) of radius 50, 100 000 point lights
+// Bevy v0.20.0 examples/stress_tests/many_lights.rs, written in raea's TSX the way an author would (docs/bevy-parity.md), run by
+// tools/bevy-parity beside the Rust example: an inside-out white icosphere (9 subdivisions) of radius 50, 100 000 point lights
 // on it (range 0.3, 1000 lumens) along a Fibonacci spiral, a deep pink cube five metres across at its top, and the
 // camera at the centre turning 0.15 rad a frame-second about Z then X. The example draws each light's hue at random
 // from an unseeded rng; tools/bench/bevy-parity's build.rs makes the n-th the golden angle times n, as here (SEEDED).

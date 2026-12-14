@@ -2,7 +2,7 @@
 //! workspace or project file missing what this version writes (or not included from the repo's git config), and an
 //! agent's copy of the raea skill from another version. `raea context` runs the same checks and prints CONTEXT_STALE
 //! when any finds something, so they stay cheap: file reads and git config, no engine.
-//! It also lists what in the project isn't connected to raea's project system (docs/projects.feature PJ8, registry.rs):
+//! It also lists what in the project isn't connected to raea's project system (registry.rs):
 //! `--fix` registers a default export, as a commit. A brief that still names its goal `make:` (the field `goal:`
 //! replaced) is refused whole by this raea; `--fix` renames the field, and a goal still written `goal({ goal, rules })`
 //! as `rules({ aim, rules })`. A brief that imports from "raea/goal", raea/brief's old name (an alias for one release),

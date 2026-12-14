@@ -67,7 +67,7 @@ const entryName = (f: string) => (f.startsWith("index.") ? "raea" : "raea/" + f.
 const pageName = (entry: string) => (entry === "raea" ? "raea" : entry.slice(5))
 const oneLine = (s: string) => s.replace(/\s*\n\s*/g, " ").trim()
 const cell = (s: string) => oneLine(s).replace(/\|/g, "\\|")
-// raea's plan ids and feature files mean nothing to a reader of the docs: "(S3c)", "(docs/x.feature B5)", "(M1)"
+// raea's plan ids and feature files mean nothing to a reader of the docs: "(S3c)", "", "(M1)"
 const plain = (s: string) => s.replace(/\s*\((?:[^()]*\.feature[^()]*|[A-Z]{1,3}\d+[a-z]?(?:[-, ][A-Z]{0,3}\d+[a-z]?)*)\)/g, "").replace(/\s+([.,;:])/g, "$1")
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 

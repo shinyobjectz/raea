@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/2d/move_sprite.rs in raea's TSX (docs/control.feature FC0a): Bevy's icon (branding/icon.png) as a Sprite
+// Bevy v0.20.0 examples/2d/move_sprite.rs in raea's TSX (docs/bevy-parity.md): Bevy's icon (branding/icon.png) as a Sprite
 // moving along X at 150 px/s from the middle, turning back past +-200 px, on Bevy's default clear colour, in Bevy's
 // default 1280 x 720 window.
 import { AbsoluteFill, Composition, registerRoot, staticFile, useCurrentFrame } from "raea";

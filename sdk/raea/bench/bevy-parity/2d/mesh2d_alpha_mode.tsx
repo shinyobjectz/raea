@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/2d/mesh2d_alpha_mode.rs in raea's TSX (docs/control.feature FC0a): a Camera2d and six 256 px
+// Bevy v0.20.0 examples/2d/mesh2d_alpha_mode.rs in raea's TSX (docs/bevy-parity.md): a Camera2d and six 256 px
 // Rectangles with branding/icon.png as their ColorMaterial texture. On the left, three Opaque ones at x -400, -300 and
 // -200 (z 0, 1, -1) tinted css WHITE, BLUE and GREEN. On the right, one Mask(0.5) in WHITE at x 200 (z 0) and two Blend
 // ones in BLUE and GREEN at alpha 0.7, at x 300 and 400 (z 1, -1). On Bevy's default clear colour, in Bevy's default

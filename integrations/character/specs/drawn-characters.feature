@@ -55,7 +55,7 @@ Feature: Drawn characters: a drawing becomes a raea character that looks like th
 
     @needs:DC2
     Scenario: DC3. The face's controls on a splat
-      # A face is its head's: the generated head (character.feature CH20) carries its named expressions as morph
+      # A face is its head's: the generated head carries its named expressions as morph
       # targets, set through the head part's `morphs`. They move a mesh. A splat needs the same movement a
       # Gaussian, and a mouth that opens onto something. (MakeHuman's 34 psx expression units, which a drawn head
       # once carried, were deleted with the game_engine rig, 12-10.)

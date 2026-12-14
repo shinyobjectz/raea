@@ -2,7 +2,7 @@
 
 use super::*;
 
-/// raea's 3D in a plain Bevy App (docs/sdk.feature S6a): each Update, React's tree in this World is made into a live
+/// raea's 3D in a plain Bevy App: each Update, React's tree in this World is made into a live
 /// scene's rows and applied to the same World, so
 /// `App::new().add_plugins((DefaultPlugins, RaeaPlugins, Scene3dPlugin, ReactPlugin::new(bundle), ScenePlugin { .. }))`
 /// draws a composition's <Canvas3D> into `target`. It is live play's path (live_scene) with the App's World in place of

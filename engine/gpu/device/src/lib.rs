@@ -109,7 +109,7 @@ fn make() -> Result<Handles, String> {
         // as Bevy's own request does (bevy_render renderer::initialize_renderer)
         experimental_features: unsafe { wgpu::ExperimentalFeatures::enabled() },
         // RAEA_WGPU_TRACE=DIR: every call on the device written to DIR/trace.ron, for tools/readbacks.sh to count
-        // the copies the CPU reads back (docs/blitz-bevy.feature B1d)
+        // the copies the CPU reads back
         trace: std::env::var_os("RAEA_WGPU_TRACE").map_or(wgpu::Trace::Off, |d| {
             let _ = std::fs::create_dir_all(&d);
             wgpu::Trace::Directory(d.into())

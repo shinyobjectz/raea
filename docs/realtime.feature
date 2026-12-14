@@ -14,7 +14,7 @@ Feature: Realtime editing: a composition's controls change the live frame, then 
        redrawn = frames that read the control; a structural edit shows in <= 1.3 s with no stall; no mismatch in a
        1,000-frame audit.
     P3 live playback at 90% of the frame rate, a converged ray-traced frame when paused, keyframed controls, live
-       sound within 1 LU of the export, exports reusing cached segments (docs/rerender.feature RR4).
+       sound within 1 LU of the export, exports reusing cached segments.
   The founder's answers to the plan's questions (11-16):
     1. A composition's knobs are "Controls". The workspace's controllers keep their name.
     2. A live frame that isn't exact is shown labelled while paused or dragging; during playback the last exact frame
@@ -99,7 +99,7 @@ Feature: Realtime editing: a composition's controls change the live frame, then 
     Given the engine's stage is apps/page-host src/stage (stage.show, play, seek, props, pointer, status), driven from a
       page by `call` (@raea/ui/wire), and a headless raea window answers MCP on its own port (never 7477)
     And a render for a pixel check has RAEA_AUDIO_MUTE=1 and RAEA_READBACK=rgba
-    And every scenario below is a task (docs/agents.md "Tasks: rask"); a status line under a rule says what is built
+    And every scenario below is a task; a status line under a rule says what is built
 
   Rule: RT0. The live frame is the render's frame
     # Bench (file | job)

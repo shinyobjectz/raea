@@ -223,7 +223,7 @@ export async function fetchArchive(a: RegistryAgent, b: Binary, progress?: (got:
   if (existsSync(exe)) return exe
   const res = await fetch(b.archive)
   if (!res.ok || !res.body) throw new Error(`${a.name}: ${res.status} fetching ${b.archive}`)
-  // read as it comes, so Your AI can say "Getting Kimi… 12 of 31 MB" (raea docs/onboarding.feature OB2)
+  // read as it comes, so Your AI can say "Getting Kimi… 12 of 31 MB"
   const total = Number(res.headers.get("content-length")) || undefined
   const parts: Uint8Array[] = []
   let got = 0

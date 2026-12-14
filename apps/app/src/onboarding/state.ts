@@ -1,4 +1,4 @@
-// Onboarding's state (raea docs/onboarding.feature OB-0): the feed's host keeps it (host/onboard-account.ts: on this
+// Onboarding's state: the feed's host keeps it (host/onboard-account.ts: on this
 // computer, and on the account when signed in). Every call here resolves; a host that can't be reached means no
 // onboarding rather than a broken first screen.
 

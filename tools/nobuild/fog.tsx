@@ -7,7 +7,7 @@ import { Cuboid, Mesh3d } from "raea/mesh";
 import { StandardMaterial } from "raea/pbr";
 import { Transform } from "raea/transform";
 
-// docs/nobuild.feature NB1a: each <VolumetricFog> tuning prop against the RAEA_FOG_* variable it replaced
+// Each <VolumetricFog> tuning prop against the RAEA_FOG_* variable it replaced
 // (tools/nobuild.sh props, its rows in tools/nobuild/props.tsv). A stone wall with a window, a spot light's shaft
 // through it, a sun from the side, a glowing lamp (the traced scene's fog light), one volume of dusty air. Each composition but
 // base sets one prop; base takes the variable (tracedbase for the traced light's props, on a traced camera).

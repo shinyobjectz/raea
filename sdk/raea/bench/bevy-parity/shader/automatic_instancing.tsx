@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/shader/automatic_instancing.rs in raea's TSX (docs/control.feature FC0a, FC2a): 65 536 cubes
+// Bevy v0.20.0 examples/shader/automatic_instancing.rs in raea's TSX (docs/bevy-parity.md): 65 536 cubes
 // of side 0.01, one per pixel of branding/icon.png (256 x 256), each tagged with its index (MeshTag) and drawn by the
 // example's own Material, assets/shaders/automatic_instancing.wesl as written: its vertex shader reads the tag's
 // texel of the icon (textureLoad) as the colour its fragment returns. Every cube shares one mesh and one material,

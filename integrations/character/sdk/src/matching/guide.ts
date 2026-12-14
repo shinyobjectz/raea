@@ -79,7 +79,7 @@ export interface PerformanceSpec {
 }
 
 export interface PerformOptions {
-  /** how the guide pulls the body: true (Holden's velocity-limited adjustment and clamp, docs/locomotion.md; the
+  /** how the guide pulls the body: true (Holden's velocity-limited adjustment and clamp; the
    * default) or the flat pull (false; RAEA_ADJUST=0) */
   adjust?: boolean | "1";
   /** passes of the five-frame smoothing over the matched joints (2 by default; 0 leaves them as matched) */

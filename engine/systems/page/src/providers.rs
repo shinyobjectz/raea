@@ -1,4 +1,4 @@
-//! Blitz's extension points as Bevy resources (docs/sdk.feature S6d): what a document is made with (blitz-dom's
+//! Blitz's extension points as Bevy resources: what a document is made with (blitz-dom's
 //! DocumentConfig), read from the App when [`open_doc`](crate::open_doc) makes one, so code written for Blitz or Dioxus
 //! Native plugs in by inserting its provider as it would hand it to a document:
 //!

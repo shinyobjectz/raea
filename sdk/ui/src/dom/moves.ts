@@ -1,4 +1,4 @@
-// Caret moves in an editable, as Chrome makes them (docs/ts-native.feature P14a): by character across text nodes and
+// Caret moves in an editable, as Chrome makes them: by character across text nodes and
 // blocks, by word, to a line's ends and up or down a line from the caret's rect, and the pointer's placing, dragging
 // and word and paragraph picks. Positions are (text, offset) where there's text, else (element, child index).
 import { Element_, Node_, Range_, Selection_, Text_, caretAt, computedOf, rangeRects } from "./all";

@@ -7,7 +7,7 @@
 //   onSignedOut(fn)    what a 401 does: app.js puts up its sign-in screen
 // Where the API is. Locally the dev server (server.ts) proxies it with the staff key; on app.raea.cloud the page calls
 // api.raea.cloud itself with the sign-in cookie (Google through WorkOS, auth.ts), like the studio does.
-// raea.app runs these same pages in its window (docs/app-v3.md) and says where the workspace's API is
+// raea.app runs these same pages in its window and says where the workspace's API is
 // (globalThis.raeaDesktop: { api, key, … }, set before this module runs; desktop.js): there "local" is never the page's
 // own origin, which the window serves from files
 import { listed } from "/contract.js"
@@ -19,7 +19,7 @@ window.RAEA_API = BASE
 // a workspace's API key, or raea's staff key, instead of signing in (kept in this browser, as the studio keeps one):
 // for scripts, tests and staff on a machine without Google. Signed-in people never need it.
 export const KEY = DESKTOP ? "" : LOCAL ? "" : localStorage.getItem("raea.key") || ""
-/** the request's authorization: a key (Bearer), or raea.app's signed-in session (Session <sealed>, docs/app-v3.md);
+/** the request's authorization: a key (Bearer), or raea.app's signed-in session (Session <sealed>);
  *  none when the sign-in cookie does it. Read on every call: the desktop's session renews */
 export const authHeader = () => (DESKTOP ? DESKTOP.auth?.() || "" : KEY ? `Bearer ${KEY}` : "")
 

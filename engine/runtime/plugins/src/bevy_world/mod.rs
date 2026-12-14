@@ -1,4 +1,4 @@
-//! The Bevy world from TypeScript, one layer for every runtime (docs/bevy-ts.feature G16). Each host used to carry its
+//! The Bevy world from TypeScript, one layer for every runtime. Each host used to carry its
 //! own in-process Bevy Remote Protocol bridge (raea-bevy-plugins' bridge.rs for BevyApp programs, the legacy app's world.rs
 //! for spaces); both now run their calls here, and so does a live game on raea-render's Engine (through the queue below).
 //!
@@ -361,7 +361,7 @@ pub fn drain(world: &mut World) {
 }
 
 /// The queue's native calls (raea_core_wire::calls), for a live game's TypeScript (sdk/raea/src/world.ts).
-/// A live game's window, as its TypeScript asks for it (raea/window, docs/bevy-ts.feature G19): title, size
+/// A live game's window, as its TypeScript asks for it (raea/window): title, size
 /// [w, h], fullscreen, resizable, cursor ("visible" | "hidden" | "locked" | "confined"), decorations. The host that
 /// owns the window (raea play, the legacy app's stage) applies what changed; `version` goes up on each set.
 static WINDOW: Mutex<(u64, Option<Value>)> = Mutex::new((0, None));

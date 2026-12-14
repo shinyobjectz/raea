@@ -1,5 +1,4 @@
-// RR0's film, its set and its six shots (docs/rerender.feature): film.tsx registers them as compositions. See film.tsx
-// for what the film is.
+// RR0's film, its set and its six shots: film.tsx registers them as compositions. See film.tsx for what the film is.
 import { AbsoluteFill, useCurrentFrame } from "raea";
 import {
   AmbientOcclusion, AntiAliasing, Atmosphere, Bloom, Canvas3D, DepthOfField, Fog, FogVolume, Grade, Grass, Instances,

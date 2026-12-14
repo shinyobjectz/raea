@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/transforms/align.rs in raea's TSX (docs/control.feature FC0a): the ship
+// Bevy v0.20.0 examples/transforms/align.rs in raea's TSX (docs/bevy-parity.md): the ship
 // (models/ship/craft_speederD.gltf's scene) at identity (nothing presses T, so it never turns), its axes as gizmo
 // arrows 1.5 m long (red along -Z, srgb(0.65, 0, 0) along +X), the two random target directions the example's
 // ChaCha8Rng draws (seed 19878367467712, tools/bench/bevy-parity/lib/rand.ts's random_dir3) as white and gray arrows from

@@ -1,4 +1,4 @@
-// docs/control.feature FC0a: Bevy's Lightmap on a Model's glTF meshes by name, and StandardMaterial's
+// docs/bevy-parity.md: Bevy's Lightmap on a Model's glTF meshes by name, and StandardMaterial's
 // lightmap_exposure on the Model's materials (3d/lightmaps).
 import { describe, expect, test } from "bun:test";
 import { Model } from "raea/3d";

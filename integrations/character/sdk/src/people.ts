@@ -1,4 +1,4 @@
-// raea/people: the people of a place as data and as days (integrations/character/specs/character.feature CH50-CH53). A project lists its
+// raea/people: the people of a place as data and as days. A project lists its
 // roles (a profession, a rank, a household part: who fills it, what they wear and carry, how they travel, their day
 // and habits) and its places; the SDK draws the people, each from a seed (name, sex, age, traits, face and body
 // numbers, hair, dress, gait), gives each a day (blocks at real places, trips between them by mode, habits), and

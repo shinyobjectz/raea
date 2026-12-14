@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/shader_advanced/texture_binding_array.rs in raea's TSX (docs/control.feature FC2d): a
+// Bevy v0.20.0 examples/shader_advanced/texture_binding_array.rs in raea's TSX: a
 // BindlessMaterial of 16 pictures bound as one binding_array<texture_2d<f32>> and drawn by
 // assets/shaders/texture_binding_array.wesl as written, each face of a default Cuboid (1 m) split 4 x 4 into the 16
 // tiles, the textures/rpg/tiles pictures of TILE_ID in order, sampled with nearest filtering (ImagePlugin's

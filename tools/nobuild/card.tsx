@@ -1,6 +1,6 @@
 import { AbsoluteFill, Composition, interpolate, registerRoot, useCurrentFrame } from "raea";
 
-// docs/nobuild.feature NB4a: a 2D card (type, a gradient, a rounded box, a border) that tools/nobuild.sh catalog draws by
+// A 2D card (type, a gradient, a rounded box, a border) that tools/nobuild.sh catalog draws by
 // raea with the plugin catalog compiled in and by raea without it, which must give the same pixels.
 function Card() {
   const f = useCurrentFrame();

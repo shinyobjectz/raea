@@ -8,7 +8,7 @@ import { keys } from "./keys.ts"
 import { PRESETS, yourAI, type Connect } from "./onboard-ai.ts"
 import { AGENT_ORDER } from "../src/plugins/catalog.ts"
 
-// Your AI (raea docs/onboarding.feature OB2) against stand-in agents (acp/fixtures/ai-agent.mjs): each way of getting
+// Your AI against stand-in agents (acp/fixtures/ai-agent.mjs): each way of getting
 // one ready, and each failure named by its part.
 it("lists the AIs in the catalog's one order, Claude Code first", () => expect(PRESETS.map((p) => p.id)).toEqual(AGENT_ORDER.filter((id) => PRESETS.some((p) => p.id === id))))
 

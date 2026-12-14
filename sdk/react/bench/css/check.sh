@@ -1,5 +1,5 @@
 #!/bin/sh
-# A composition's CSS imports and CSS modules reach its page (docs/vite-in-raea.md A2): edit.tsx bundled in process
+# A composition's CSS imports and CSS modules reach its page: edit.tsx bundled in process
 # (RAEA_BUNDLER=rolldown), its first frame rendered, five pixels checked against what Chrome paints for the same CSS.
 #   sdk/react/bench/css/check.sh [RAEA]       (default: RAEA_BIN, else the repo's target/release/raea)
 # Build first: lane build -- cargo build --release -p raea-cli.

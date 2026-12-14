@@ -1,4 +1,4 @@
-//! A person's notes on a project (docs/direction.feature DR5, DR6). `raea notes take` writes each note the person
+//! A person's notes on a project. `raea notes take` writes each note the person
 //! sends from the raea app (an edit comment with its pin, or a note on an item) or says in a session to a file,
 //! notes/<round>/<id>.ts, with their words verbatim and no asks. The agent restates each as its asks before anything
 //! in the work changes, each with a check, or a clip for the person to sign. raea check's notes source (`raea check

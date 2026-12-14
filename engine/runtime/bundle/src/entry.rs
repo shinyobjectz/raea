@@ -7,7 +7,7 @@ pub fn entry(file: &str, o: &CompOpts) -> String {
     let given = serde_json::to_string(&o.given).unwrap_or("[]".into());
     let props = format!("{} x{} hold {:?}", js(&o.props), o.scale.unwrap_or(1.0), o.hold);
     // the composition's element made once, so a frame re-renders only what reads the frame (its clock, through
-    // useCurrentFrame), not every part (docs/control.feature FC1b). A frame is already pure (a still renders any
+    // useCurrentFrame), not every part. A frame is already pure (a still renders any
     // frame alone), so a part drawing Math.random or Date in render without reading the frame breaks either way.
     // RAEA_STILL_TREE=0 makes it each frame, as before. In the entry's text, so the bundle cache tells the two apart
     let still = std::env::var("RAEA_STILL_TREE").map_or(true, |v| v != "0");
@@ -148,7 +148,7 @@ function Root() {{
 // the frame is done when its commit and the effects it set off have run: its own effect, after the composition's,
 // marks it, and Rust takes the frame the moment that mark lands (settle), with no waiting for quiet. The mark is this
 // component's state, not Root's: marking it in Root rendered the whole composition a second time each frame
-// (many_cubes' 10 000 parts, docs/control.feature FC1a)
+// (many_cubes' 10 000 parts)
 // The props' pass is marked the same way: data-raea-props is the last raea-props whose commit and effects have run.
 function Marker({{ f, to, conf, next, pn }}: {{ f: number; to: number; conf: string; next: (f: number) => void; pn: number }}) {{
   const [done, setDone] = useState(-1);

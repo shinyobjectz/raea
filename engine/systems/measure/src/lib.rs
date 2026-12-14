@@ -1,4 +1,4 @@
-//! What a render's output measures (docs/direction.feature DR2), read with ffmpeg as `raea check` reads an export:
+//! What a render's output measures, read with ffmpeg as `raea check` reads an export:
 //! each frame's light and how much it changed from the frame before, a text's contrast against the pixels behind it,
 //! the mix's integrated loudness and true peak, and when a sound starts in the mix. Each is a number a check compares
 //! with its own limit; nothing here decides.

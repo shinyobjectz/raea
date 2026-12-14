@@ -1,4 +1,4 @@
-//! A fullscreen draw into the deferred G-buffer and the shadow maps (docs/control.feature FC2d), as Bevy's
+//! A fullscreen draw into the deferred G-buffer and the shadow maps, as Bevy's
 //! shader_advanced/deferred_raymarch draws its gyroid: a camera with a GBufferPass (and Bevy's DepthPrepass and
 //! DeferredPrepass) runs your shader file's `fragment` over Bevy's fullscreen triangle after the late deferred prepass,
 //! writing the G-buffer, the lighting pass id and depth (compared GreaterEqual), so Bevy's deferred lighting lights it

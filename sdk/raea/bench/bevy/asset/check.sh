@@ -1,5 +1,5 @@
 #!/bin/sh
-# The asset fixture's measurement (docs/sdk.feature S2b: useAsset): dot.png's size (64 x 32), read with useAsset, sizes
+# The asset fixture's measurement (useAsset): dot.png's size (64 x 32), read with useAsset, sizes
 # the bar to 256 x 128 from x 40 on the first frame: frame 0's pixel at x 295 (the bar's last column) is the bar's
 # orange, x 297 (past it) is the background.
 #   sh sdk/raea/bench/bevy/asset/check.sh [RAEA_BIN]     exits 1 on any failure

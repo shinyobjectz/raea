@@ -109,7 +109,7 @@ pub fn surface_spec(p: &Map<String, Value>) -> Value {
     if let Some(v) = num(p, "alphaCutoff") {
         o.insert("alpha_cutoff".into(), Value::from(v));
     }
-    // StandardMaterial's other fields (docs/shaders.feature SH7)
+    // StandardMaterial's other fields
     if let Some(f) = fields_of(p) {
         o.insert("fields".into(), Value::String(f));
     }
@@ -146,7 +146,7 @@ pub fn column(p: &mut Program, row: &mut BTreeMap<String, V>, id: &str, name: &s
     exact(p, row, id, name, &vals.iter().map(|v| round_to(*v, 6)).collect::<Vec<_>>());
 }
 
-/// `column` unrounded, for values that are already the World's f32 (a Transform's, docs/control.feature FC1d): 1e-6 is
+/// `column` unrounded, for values that are already the World's f32 (a Transform's): 1e-6 is
 /// coarser than f32 below 8, so rounding would move a quaternion by up to 5e-7.
 pub fn exact(p: &mut Program, row: &mut BTreeMap<String, V>, id: &str, name: &str, vals: &[f64]) {
     row.insert(name.into(), V::N(vals[0]));
@@ -418,7 +418,7 @@ pub fn components(p: &mut Program, id: &str, its: &[Item]) {
     keyed(p, "component", Some(id), "c", each);
 }
 
-/// A StandardMaterial's fields its `animate` names beyond the row columns' four (docs/control.feature FC1c): sampled each
+/// A StandardMaterial's fields its `animate` names beyond the row columns' four: sampled each
 /// frame onto the material's props as `field:<name>` (engine/runtime/react animate.rs), sent as keyed `material:` rows that
 /// patch the part's own material (engine/runtime/plugins patch_material). A colour arrives as #rrggbb and goes as Bevy's Srgba.
 pub fn material_fields(p: &mut Program, id: &str, its: &[Item]) {
@@ -454,7 +454,7 @@ fn bevy_value(v: &Value) -> Value {
 }
 
 /// Bevy's reflected resources and a plugin's (<BevyResource>, items of kind "resource"), keyed as a component's are
-/// (docs/control.feature FC1c: only frame 0's was kept)
+/// (only frame 0's was kept)
 pub fn resources(p: &mut Program, all: &[Vec<Item>]) {
     let each = all.iter().enumerate().flat_map(|(f, items)| items.iter().filter(|it| it.kind == "resource").map(move |it| (f, Value::Object((*it.props).clone()))));
     let each: Vec<(usize, Value)> = each.collect();

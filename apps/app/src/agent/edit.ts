@@ -1,4 +1,4 @@
-// Hand edits (docs/craft-system.md, L): what the person did on the timeline and the picture, written back to the
+// Hand edits: what the person did on the timeline and the picture, written back to the
 // composition by the feed's host (POST /host/make {op: "edit"}) as the next version's file, rendered, posted as a new
 // version that replaces the one edited, and critiqued like any other render. A game is edited through a recorded
 // play (POST /host/play): the play is a watch item that replays its input log, and retuning it replays the same

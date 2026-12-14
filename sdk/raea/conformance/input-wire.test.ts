@@ -1,5 +1,5 @@
 // A live host's input beyond keys and the pointer (other mouse buttons, the wheel, gamepads, touches) reaches a game's
-// useInput() as fields: docs/bevy-ts.feature G3.
+// useInput() as fields.
 import { expect, test } from "bun:test";
 import { wireKeys } from "raea/games";
 

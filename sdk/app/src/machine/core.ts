@@ -2,7 +2,7 @@
 import { AnyMachine, Edge } from "./all";
 
 // Step-driven state machines: the one core under game logic, playtests and (later) agent workflows (spec: "State
-// machines, step by step"; sdk/react/docs/state-machines.md). Nothing here knows about games: games.ts adds per-entity
+// machines, step by step"). Nothing here knows about games: games.ts adds per-entity
 // stepping and input edges on top, and a game steps its machines once a frame.
 //
 // The design follows Bevy's seldom_state: each entity carries its own machine, and a transition is a trigger, a pure

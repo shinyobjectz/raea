@@ -1,4 +1,4 @@
-//! raea's Engine as Bevy plugins (docs/sdk.feature S6a). Each module that brings materials, passes or render-world
+//! raea's Engine as Bevy plugins. Each module that brings materials, passes or render-world
 //! systems is a Plugin, and RaeaPlugins adds them in Engine::new's order, so any Bevy App can draw raea's looks beside
 //! its own: `app.add_plugins((DefaultPlugins, RaeaPlugins))`, or `RaeaPlugins.build().disable::<LookPlugin>()` as with
 //! Bevy's own groups. A plugin is the module's `install`, unchanged, so Engine::new and this group add the same things.
@@ -99,7 +99,7 @@ raea_plugin! {
     ComputePlugin: raea_sys_compute::install, "Compute shaders written in TypeScript, run before the cameras draw (raea-sys-compute).";
     PhaseItemPlugin: raea_sys_shader::phase::install, "Your own draws in a camera's opaque phase, as Bevy's custom_phase_item queues one (raea-sys-shader's phase module).";
     LensPlugin: crate::lens::install, "The camera's lens (Fisheye, LensDistortion), after tone mapping (lens.rs).";
-    ParityPlugin: raea_sys_parity::install, "The parity probe: a frame's cost and World, written when RAEA_PARITY is set (raea-sys-parity, docs/control.feature FC0a).";
+    ParityPlugin: raea_sys_parity::install, "The parity probe: a frame's cost and World, written when RAEA_PARITY is set (raea-sys-parity, docs/bevy-parity.md).";
     CameraCutPlugin: crate::cut::install, "A camera that jumps is a cut: its history starts again and its motion blur waits (cut.rs, RT31).";
     MotionBlurPlugin: crate::motion_blur::install, "Motion blur's frame counter pinned to the frame (motion_blur.rs).";
 }

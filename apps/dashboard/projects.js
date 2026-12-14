@@ -68,7 +68,7 @@ function lineOf(p) {
   return null
 }
 /** who's on it: the project's agent, else its board's; its portrait, named on hover */
-/** who a waiting project waits on (home.feature HM4d: the board is everyone's, each waiting card with its face): an
+/** who a waiting project waits on (raea-platform docs/home.feature HM4d: the board is everyone's, each waiting card with its face): an
  *  agent's portrait, a person's initial, You */
 function waitsOf(p) {
   if (boardGroup(p) !== "you") return null
@@ -358,7 +358,7 @@ async function decide(p, approve, note) {
  *  no way back) */
 async function approveDrop(p) {
   if (p.waiting?.questions?.some((q) => q.required)) return decide(p, true, "")
-  // nothing is sent for 6 s, and Undo puts the card back (home.feature HM5a: the same as Approve on an Inbox card)
+  // nothing is sent for 6 s, and Undo puts the card back (raea-platform docs/home.feature HM5a: the same as Approve on an Inbox card)
   const card = () => root?.querySelector(`.pj-card[data-id="${globalThis.CSS.escape(p.id)}"]`)
   card()?.classList.add("going")
   const t = setTimeout(() => decide(p, true, ""), 6000)

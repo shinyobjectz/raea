@@ -1,4 +1,4 @@
-// One farm job, measured (docs/cloud-render.feature CR27): a folder sent the way a CPU box sends one, its log timed
+// One farm job, measured: a folder sent the way a CPU box sends one, its log timed
 // from the submit, and what the farm said about it read back as numbers. RAEA_CLOUD_GPU_URL and RAEA_CLOUD_GPU_TOKEN
 // name the farm (~/.config/raea-cloud/farm.env), so the same job runs on the live farm and on a test deploy of it:
 //

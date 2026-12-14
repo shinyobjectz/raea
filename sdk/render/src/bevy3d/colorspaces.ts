@@ -1,4 +1,4 @@
-// bevy_color's other spaces (docs/control.feature FC1f): Hsla, Oklaba, Oklcha and Xyza, each converted to and from
+// bevy_color's other spaces: Hsla, Oklaba, Oklcha and Xyza, each converted to and from
 // LinearRgba and Srgba by Bevy's own formulas in f32 (crates/bevy_color: oklaba.rs, xyza.rs, oklcha.rs, and Hsla
 // through Hsva and Hwba), and mixed as Bevy's Mix does (a hue the short way round).
 import { LinearRgba, Srgba } from "./all";

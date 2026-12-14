@@ -39,8 +39,8 @@ impl BlitzPage {
         }
     }
 
-    /// How large each video element is drawn this frame, in page px, with nothing decoded (`render --keys`,
-    /// docs/cloud-render.feature CR36): its box as drawn (transforms applied, getBoundingClientRect's) times a framed
+    /// How large each video element is drawn this frame, in page px, with nothing decoded (`render --keys`):
+    /// its box as drawn (transforms applied, getBoundingClientRect's) times a framed
     /// take's punch-in, so a clip's frames are never needed larger than this. None for one with no box yet: its size
     /// isn't known, and whoever sizes the clip by these mustn't shrink it.
     pub fn drawn_sizes(&mut self, videos: &[raea_core_wire::tree::VideoAt]) -> Vec<(std::path::PathBuf, Option<[f32; 2]>)> {
@@ -165,7 +165,7 @@ impl BlitzPage {
     }
 
     /// Element `id`'s picture is the `w` x `h` box of `src` at `origin` (a texture on the page's device: a camera's view
-    /// in its element's box, docs/sdk.feature S3a), copied by Vello on the GPU each frame the page is drawn; no readback
+    /// in its element's box), copied by Vello on the GPU each frame the page is drawn; no readback
     /// (H7). A camera's picture, premultiplied in its stored values, is made straight on the way as raea_page::js's
     /// page makes it (B5: `place_premultiplied`). The box is kept inside the texture.
     pub fn place_texture_at(&mut self, id: u64, src: &bevy::render::render_resource::Texture, origin: (u32, u32), w: u32, h: u32, premultiplied: bool) {

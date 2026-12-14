@@ -1,6 +1,6 @@
 //! `raea/input`: the devices a program or a test has none of, pressed as the device would press them, so input plugins
-//! (leafwing, enhanced_input, Bevy's gamepads and picking, a game's own systems) read it the same as the real thing
-//! (docs/plugins.feature PL2). One call does any of these:
+//! (leafwing, enhanced_input, Bevy's gamepads and picking, a game's own systems) read it the same as the real thing.
+//! One call does any of these:
 //!
 //!   key, pressed?               a keyboard key (KeyCode: "Space", "KeyW") held or let go ("input" in headless)
 //!   mouse, pressed?             a mouse button ("Left") held or let go; with pointer, picking's pointer presses it too

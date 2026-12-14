@@ -1,4 +1,4 @@
-// bevy_color's Okhsla (docs/control.feature FC0a): Björn Ottosson's okhsl, hue (degrees), saturation and lightness
+// bevy_color's Okhsla (docs/bevy-parity.md): Björn Ottosson's okhsl, hue (degrees), saturation and lightness
 // each 0..1 over Oklab with the sRGB gamut's cusp and a toe on lightness, converted by Bevy's own translation of the C
 // reference (bevy_color okcolor_convert.rs: compute_max_saturation, find_cusp, find_gamut_intersection, get_Cs,
 // get_ST_mid, toe), in f32 as Bevy runs it: every operation rounded to f32. Bevy's test colours agree to 1e-4 but one:

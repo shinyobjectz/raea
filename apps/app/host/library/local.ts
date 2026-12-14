@@ -7,7 +7,7 @@ import { fuse, PER_FILE, tuned, type Ranking, type Row } from "./fuse.ts"
 import { sha256 } from "./api.ts"
 import { MODEL } from "./embed.ts"
 
-// Libraries kept on this machine (docs/libraries.feature, "Free keeps its libraries on the device"): the same rows
+// Libraries kept on this machine (raea-platform docs/libraries.feature, "Free keeps its libraries on the device"): the same rows
 // raea-api keeps (0012), the vectors and thumbnails it would send to turbopuffer and storage, and the same search,
 // fused by the same code (fuse.ts), all in ~/.raea/library. Free accounts and signed-out use get
 // this; nothing leaves the machine. It answers the cloud client's calls (call/put/signedIn), so the service and the

@@ -1,4 +1,4 @@
-//! A WGSL source read as text (docs/control.feature FC2): an own uniform struct's fields and their uniform layout
+//! A WGSL source read as text: an own uniform struct's fields and their uniform layout
 //! (layout), a storage buffer's words in its type's storage layout (storage_layout), and a Material's or UI
 //! material's bindings renumbered into raea's slots (bind). raea-sys-shader's materials build on them.
 

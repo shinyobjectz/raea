@@ -4,7 +4,7 @@ version.workspace = true
 edition = "2024"
 license = "FSL-1.1-ALv2"
 publish = false
-description = "raea's perception of footage (perception.feature): Apple Vision and Core ML models on frames (faces, hands, hair, depth, objects, flow, text, the camera's move, sound classes), the same Vision trait on open models, and a clip read once, by content hash, the way an editor reads it, with its sound through ONNX models (song)"
+description = "raea's perception of footage: Apple Vision and Core ML models on frames (faces, hands, hair, depth, objects, flow, text, the camera's move, sound classes), the same Vision trait on open models, and a clip read once, by content hash, the way an editor reads it, with its sound through ONNX models (song)"
 
 [features]
 # portable OCR: ocrs on RTen, MIT/Apache, models fetched on first use; `read-text --backend ocrs`. Off by default until

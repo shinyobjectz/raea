@@ -1,4 +1,4 @@
-// The proof project's taste (docs/direction.feature DR4): its rules, each a line with the check that holds it. A .ts
+// The proof project's taste (docs/check.feature CK7): its rules, each a line with the check that holds it. A .ts
 // check by its path from here, with its values, or one of raea's forms (text-above). `raea check FILE.tsx --only ID`
 // runs one.
 import { taste } from "raea/brief";

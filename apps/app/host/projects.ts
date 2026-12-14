@@ -1,4 +1,4 @@
-// A channel's folder (raea docs/projects.feature PJ3): a project in its workspace's repo under raea.root, made with
+// A channel's folder: a project in its workspace's repo under raea.root, made with
 // `raea project new` the first time it's asked for, inline or as a submodule by the workspace's layout. Chat's session
 // (ws-<workspace id>) works in the workspace root, outside every project.
 import { execFile } from "node:child_process"
@@ -166,8 +166,8 @@ export interface Listed {
   projects: { id: string; title: string; parent?: string; mark?: Mark }[]
 }
 
-/** Every workspace under raea.root and its projects, for the app's sidebar when a page opens (raea docs/projects.feature
- *  PJ7): what's on disk, not only what this page made. A folder raea can't read is left out, not an error. */
+/** Every workspace under raea.root and its projects, for the app's sidebar when a page opens: what's on disk, not only
+ *  what this page made. A folder raea can't read is left out, not an error. */
 export async function listWorkspaces(): Promise<Listed[]> {
   const base = await root()
   if (!existsSync(base)) return []

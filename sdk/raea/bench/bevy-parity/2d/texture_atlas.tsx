@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/2d/texture_atlas.rs in raea's TSX (docs/control.feature FC2): every picture of
+// Bevy v0.20.0 examples/2d/texture_atlas.rs in raea's TSX: every picture of
 // textures/rpg, as asset_server.load_folder gives them (depth first, each folder in its read_dir order, listed below
 // as this checkout's file system orders them), packed four times by Bevy's TextureAtlasBuilder: with no padding and
 // with 6 x 6 px, each sampled linear and nearest. The linear atlases drawn whole at (-250, -160) and (250, -160),

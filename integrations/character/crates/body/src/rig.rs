@@ -1,4 +1,4 @@
-//! The rig: SOMA's skeleton (NVlabs/SOMA-X, Apache-2.0; integrations/character/specs/character.feature CH1), poses and
+//! The rig: SOMA's skeleton (NVlabs/SOMA-X, Apache-2.0), poses and
 //! forward kinematics. Joints go by SOMA's names (Hips, Spine1, Chest, LeftArm, LeftShin, LeftHandIndex2 ...), as
 //! the TypeScript SDK's bones.ts `B` gives them. The body's frame: y up, facing +z, x its left. Every joint's rest
 //! turn is none, so a joint's turn is read in the body's axes as they are at rest.
@@ -96,7 +96,7 @@ impl Skeleton {
         let list = v["joints"].as_array().ok_or("skeleton.json: no joints")?;
         let named = |n: &str| list.iter().any(|j| j["name"] == n);
         if named("pelvis") && named("thigh_l") {
-            return Err("skeleton.json: its joints are MakeHuman's game_engine rig's (pelvis, thigh_l), which raea no longer reads: people are on SOMA's skeleton (integrations/character/specs/character.feature CH1). Make the body again on SOMA (raea make clothes makes SOMA's body in raea's models folder, soma/body)".into());
+            return Err("skeleton.json: its joints are MakeHuman's game_engine rig's (pelvis, thigh_l), which raea no longer reads: people are on SOMA's skeleton. Make the body again on SOMA (raea make clothes makes SOMA's body in raea's models folder, soma/body)".into());
         }
         let vec3 = |a: &serde_json::Value| -> Option<Vec3> {
             let a = a.as_array()?;

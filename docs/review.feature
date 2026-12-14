@@ -170,7 +170,7 @@ Feature: Reviewing a video in raea's player: comments written on the picture, ev
     # Shane, 11-11, on Team: "maybe see if we can add to it that you can have claude share out review links so it
     # really does feel liek frame.io". Then, the same day: "important for pro and team plans to share review links
     # since it requires cloud to do so anyway". Reviewers and clients aren't team members: a link takes no place in
-    # Team's 5 (docs/pricing.md). The link's page is raea.io's and its routes are raea-api's; this rule is the
+    # Team's 5. The link's page is raea.io's and its routes are raea-api's; this rule is the
     # product, the routes below are the contract.
 
     Background:
@@ -239,7 +239,7 @@ Feature: Reviewing a video in raea's player: comments written on the picture, ev
 
   Rule: R5. Collaborators: on Team, the owner invites people into a project, and they work in it from their own raea (built 11-11; ships after v0.1.1)
     # Shane, 11-11: "for team plans allow to invite collaborators to a project". A project is plain Git on the owner's
-    # GitHub with its media in the owner's raea storage (docs/projects.feature PJ3), so access is two halves: raea's
+    # GitHub with its media in the owner's raea storage, so access is two halves: raea's
     # (the media, through raea-api's LFS) and GitHub's (the history).
 
     Background:
@@ -288,7 +288,7 @@ Feature: Reviewing a video in raea's player: comments written on the picture, ev
 
     Scenario: R6b. Search reaches every library by meaning
       When the person types what's in the shot, or a sound as they'd describe it with Sounds only on
-      Then every library on this Mac and in raea's cloud is searched at once (docs/libraries.feature), to the moment,
+      Then every library on this Mac and in raea's cloud is searched at once (raea-platform docs/libraries.feature), to the moment,
         as a grid of tiles; until the search model is ready it searches by words and says so
 
     Scenario: R6c. Review links is a board of every link, where each stands

@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/3d/vertex_colors.rs in raea's TSX (docs/control.feature FC0a): a 5 m green plane and a unit
+// Bevy v0.20.0 examples/3d/vertex_colors.rs in raea's TSX (docs/bevy-parity.md): a 5 m green plane and a unit
 // cube whose vertices are coloured from their positions ((1 - p) / 2 a channel, linear), under a shadowed point light.
 // The cube is Bevy's Cuboid mesh vertex for vertex (bevy_mesh cuboid.rs: 24 vertices, each face two triangles split
 // on the same diagonal), as a BufferMesh with ATTRIBUTE_COLOR, so the colours interpolate across the same triangles.

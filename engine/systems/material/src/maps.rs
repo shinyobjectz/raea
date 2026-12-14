@@ -354,7 +354,7 @@ pub fn material(world: &mut World, t: &Tup, inserted: &[Tup], dir: &Path) -> Res
     }
     // the clearcoat layer's own normals: Bevy binds them only with its multi-layer material textures, which raea leaves
     // off (three more samplers on every StandardMaterial, and an extension with a sampler of its own, <Material> or
-    // froxel glass, then passes Metal's 16 in a fragment stage: docs/control.feature FC0a)
+    // froxel glass, then passes Metal's 16 in a fragment stage: docs/bevy-parity.md)
     if let Some(s) = src("clearcoat_normal_map") {
         return Err(format!("{}: clearcoat_normal_texture {s}: raea doesn't draw a clearcoat normal map (Bevy's clearcoat textures would pass Metal's 16 samplers for <Material> and froxel glass); leave it out (normal_map still shades the base layer)", t.id));
     }
@@ -415,7 +415,7 @@ pub fn material(world: &mut World, t: &Tup, inserted: &[Tup], dir: &Path) -> Res
     m.specular_transmission = g("transmission", 0.0);
     m.ior = g("ior", 1.5);
     m.thickness = g("thickness", 0.0);
-    // a height map for parallax, and the rest of StandardMaterial's fields (docs/shaders.feature SH7: fields.rs)
+    // a height map for parallax, and the rest of StandardMaterial's fields (fields.rs)
     if let Some(s) = src("depth_map") {
         m.depth_map = Some(cached_map(world, s.clone(), MapKind::Data, repeat, sam("depthMap"), || map_picture(t, inserted, dir, "depthMap", &s))?);
     }

@@ -1,4 +1,4 @@
-// DR6's worked checks, the pieces they run on (docs/direction.feature DR6): an office (desks facing their chairs, a
+// DR6's worked checks, the pieces they run on: an office (desks facing their chairs, a
 // kettle on the counter, and an orb where a cheat puts one), a computer riding a swivel chair, a lyric over a singer,
 // and a reveal held. Each composition beside this file is one of them as the notes ask, or a cheat that must fail.
 import { AbsoluteFill, Sequence } from "raea";

@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/shader_advanced/custom_render_phase.rs in raea's TSX (docs/control.feature FC2d): a phase of
+// Bevy v0.20.0 examples/shader_advanced/custom_render_phase.rs in raea's TSX: a phase of
 // its own after the main opaque pass, drawing each mesh marked DrawStencil again by assets/shaders/custom_stencil.wesl
 // as written (red, at the mesh's positions) onto the view's colour target with no depth attachment, back faces
 // culled: a <MeshPass> inside the mesh. A white Circle of radius 4 lying flat, a 1 m cube of srgb_u8(124, 144, 255) at

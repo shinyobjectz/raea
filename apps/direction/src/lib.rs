@@ -1,4 +1,4 @@
-//! How raea takes direction (docs/direction.feature). `raea check EDIT.tsx --world` (world.rs): a composition's frames as
+//! How raea takes direction. `raea check EDIT.tsx --world` (world.rs): a composition's frames as
 //! worlds of facts, its 3D, page and timeline as entities with components, printed or queried across media.
 
 mod world;

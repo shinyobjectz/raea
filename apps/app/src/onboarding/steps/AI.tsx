@@ -11,7 +11,7 @@ import { host } from "../host"
 import { AGENT_ORDER } from "@/plugins/catalog"
 import type * as Wire from "../../../host/wire.ts"
 
-// Your AI (raea docs/onboarding.feature OB2): what's already on this computer first (found and signed in: one click), else
+// Your AI: what's already on this computer first (found and signed in: one click), else
 // "Which AI do you pay for?". Picking one gets it ready in the page (host/onboard-ai.ts): its download with real bytes,
 // its own sign-in (a code copied and the page opened, or the agent's page in the browser), then one test question it
 // must answer before it's called connected. A failure says which part and the fix, with another AI one click away.

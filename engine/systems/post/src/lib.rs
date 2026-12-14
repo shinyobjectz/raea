@@ -17,9 +17,9 @@ pub mod passes;
 pub mod lens;
 pub mod views;
 pub mod motion_blur;
-// raea's motion blur: the shutter's own (docs/raytracing.feature RT29)
+// raea's motion blur: the shutter's own
 pub mod shutter;
-// a camera that jumps is a cut: history starts again, motion blur waits (docs/raytracing.feature RT31)
+// a camera that jumps is a cut: history starts again, motion blur waits
 pub mod cut;
 pub mod dof;
 pub mod effect_stack;

@@ -235,8 +235,8 @@ export function shaderPart(m: THREE.ShaderMaterial, points = false): Part {
     color: color ?? "#ffffff",
   };
   // what draws without the depth test (a face's decals on its shell, an outline) three draws over what it drew before,
-  // by renderOrder; raea's opaque pass has no order, so it goes with the transparent ones, after everything opaque
-  // (docs/img2raea.feature IR5). Its depthWrite stays the material's
+  // by renderOrder; raea's opaque pass has no order, so it goes with the transparent ones, after everything opaque.
+  // Its depthWrite stays the material's
   if (m.transparent || !m.depthTest) props.transparent = true;
   if (m.blending === THREE.AdditiveBlending) props.blending = "additive";
   else if (m.blending === THREE.MultiplyBlending) props.blending = "multiply";

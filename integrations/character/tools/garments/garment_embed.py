@@ -1,4 +1,4 @@
-# SigLIP 2 B/16-256 for the garment model (integrations/character/specs/character.feature CH48c): each design's pictures
+# SigLIP 2 B/16-256 for the garment model: each design's pictures
 # on the mannequin (bake_batch.py PICTURES=1) as image embeddings, and a line of words as a text embedding in the same
 # space. The model was trained on these vectors, so this checkpoint is its own input (zoo raea/garments-siglip2-256),
 # apart from the one SigLIP raea runs, base p16-224; it goes when the model is refitted on that one (broken.tsv B041).

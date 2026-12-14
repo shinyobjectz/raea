@@ -136,7 +136,7 @@ patrols, waits, chases; a game that is playing, won or over), write each as a ma
   throws when the file loads.
 - **Playtests see them.** Add `machines: (s) => ({ player: player.watch(s.player) })` to the `playtest` export; the
   bots then report each machine's state and transition coverage and any softlock, and `edit.playtest.ts` can check
-  them with `coversStates`, `coversTransitions`, `noSoftlock`, `noUnreachable` and `reaches` (sdk/react/docs/playtest.md).
+  them with `coversStates`, `coversTransitions`, `noSoftlock`, `noUnreachable` and `reaches`.
 
 From XState: `target`/`guard` work as `to`/`when`; `after` counts frames; there are no parallel regions (give the
 entity two machines), no `invoke`, `spawn` or actors (entities in the state, each with its machine), and no `send`
@@ -197,7 +197,7 @@ function step(s: Game, input: FrameInput, frame: number): Game {
   return { hero: hero.step(s.hero, { jump: keys.includes("ArrowUp") }), guards: stepAll(guard, s.guards, null) };
 }
 
-// what a playtest bot steps and traces (sdk/react/docs/playtest.md)
+// what a playtest bot steps and traces
 export const playtest: Playtest<Game> = {
   initial: INITIAL,
   step,

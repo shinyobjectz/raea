@@ -9,7 +9,7 @@ Follow these in order. Each step is small.
 3. **Write the description first.** One or two sentences: what it does, and the
    words a person would say that should trigger it.
 4. **Fill the sections** in the template. Apply the floor-vs-taste test
-   (docs/RULES.md §1) to every sentence.
+   (docs/skills/RULES.md §1) to every sentence.
 5. **List the raea commands** it uses in `metadata.raea-verbs`.
 6. **Write a behaviour spec** in `features/` if the skill adds a rule worth
    checking (Gherkin: Given / When / Then).

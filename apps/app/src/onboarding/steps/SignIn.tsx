@@ -5,7 +5,7 @@ import { Button } from "@/ui/primitives"
 import { COPY } from "../copy"
 import { BIG, Frame } from "../Frame"
 
-// Signing in on the desktop (raea docs/onboarding.feature OB-E1, OB-L). By GitHub: the host asks for GitHub's device
+// Signing in on the desktop. By GitHub: the host asks for GitHub's device
 // code (host/auth.ts); the code goes on the clipboard and github.com/login/device opens, so it's one paste, and the
 // page moves on by itself when GitHub says yes. From the web: raea's own link code, its page opened with the code in
 // the URL (host/onboard-account.ts link-start), where the person is already signed in and presses Link. By Apple or

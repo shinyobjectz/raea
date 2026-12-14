@@ -1,5 +1,5 @@
-// The conformance tests' stick body, and a clip of it walking: a small stand-in on SOMA's joints (raea's skeleton,
-// integrations/character/specs/character.feature CH1) in a T-pose, shared by character.test.ts, ragdoll.test.ts and the CharacterPlugin
+// The conformance tests' stick body, and a clip of it walking: a small stand-in on SOMA's joints (raea's skeleton)
+// in a T-pose, shared by character.test.ts, ragdoll.test.ts and the CharacterPlugin
 // program (tools/bench/bevy-ts/programs/character.ts).
 import { B, BODY_JOINTS, FINGER_JOINTS, FINGERS, captured, joint, mirrorName, qaxis, type Skeleton } from "raea/character";
 import type { Clip } from "raea/clip";

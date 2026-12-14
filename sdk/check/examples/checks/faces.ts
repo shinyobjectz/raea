@@ -1,4 +1,4 @@
-// A worked check for a note that says "the desks face the wrong way" (docs/direction.feature DR6): each part of a kind
+// A worked check for a note that says "the desks face the wrong way": each part of a kind
 // faces what it serves, the nearest of it, on every frame.
 //
 // Its values, the kinds as raea/check's `named` reads them: `what`, the parts that face; `toward`, what they face (a

@@ -1,4 +1,4 @@
-//! A mesh drawn again in a phase of its own (docs/control.feature FC2d), as Bevy's shader_advanced/custom_render_phase
+//! A mesh drawn again in a phase of its own, as Bevy's shader_advanced/custom_render_phase
 //! draws its stencil: a Mesh3d entity with a MeshPass is drawn, after the camera's main opaque pass, by a pipeline of
 //! its shader file as written (its `vertex` and `fragment`, reading the mesh's positions at location 0, compressed or
 //! not, and its colours at location 1 under VERTEX_COLORS when it has them), with Bevy's mesh view and mesh bind

@@ -1,4 +1,4 @@
-// The homepage's three bands (home.feature HM4; Shane 12-03: a stop "should be assigned to you. projects would be
+// The homepage's three bands (raea-platform docs/home.feature HM4; Shane 12-03: a stop "should be assigned to you. projects would be
 // everyone"), made from the inbox's entries (the Worker's inbox.ts): what waits on me, what is running, and what is new since.
 //   waiting   a project waiting on me: its stop, or its failure when it's mine. Newest first, all of them
 //   working   a project being worked on, by its agent, or by the agent it waits on to review it: one line each
@@ -39,7 +39,7 @@ export function isMe(on: Party | null | undefined, v: Me): boolean {
 }
 
 // what waits on a person: a stop, files to approve, a failure, something that went wrong. New comments don't: they
-// fold into their project's card, quietly (home.feature HM6)
+// fold into their project's card, quietly (raea-platform docs/home.feature HM6)
 const NEEDS_ME = new Set(["check", "drafts", "failed", "stopped", "alert"])
 const ORDER: Record<string, number> = { check: 0, drafts: 1, failed: 2, stopped: 3, alert: 4 }
 

@@ -1,5 +1,5 @@
 // gap: SH8
-// Shader defs (docs/shaders.feature SH8): one source, branched by its defs, compiles a pipeline per set.
+// Shader defs: one source, branched by its defs, compiles a pipeline per set.
 //   top: two <ShaderMesh> boxes with one source, `@if(RED)` picking its colour: RED true is red, false blue;
 //   bottom: two boxes with one surface shader whose `lit` hook reads constants::G: 255 is green, 0 red;
 //   a <FramePass> whose defs turn on `@if(BAND)`, a white band over the frame's top rows.

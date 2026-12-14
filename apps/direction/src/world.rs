@@ -1,4 +1,4 @@
-//! `raea check EDIT.tsx --world` (the world source's `--world`, docs/direction.feature DR1): a composition's frames as
+//! `raea check EDIT.tsx --world` (the world source's `--world`): a composition's frames as
 //! one world each, read with React stepped and nothing drawn; the page laid out unless `--no-layout`. Not a check: the
 //! facts the world source's checks run over, printed. `--find` is one query of them, raea/ecs's find: the entities
 //! with every component `with` names, none `without` names, and each `where` field equal (`"Layer.medium": "2d-type"`).

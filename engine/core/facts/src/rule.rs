@@ -1,4 +1,4 @@
-//! A rule: a line the work is held to, and the check that holds it (docs/direction.feature DR4). The check is one of
+//! A rule: a line the work is held to, and the check that holds it (docs/check.feature CK7). The check is one of
 //! raea's, by name with its values (apps/direction systems.rs), or a project's own TS check by its path (sdk/raea
 //! check.ts). Where a rule was written (raea's floor, the person's, a workspace's or a project's taste file)
 //! changes nothing about how it runs: it is only said, as its findings' `by`. A taste file's six forms are six of

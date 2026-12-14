@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/2d/text2d.rs in raea's TSX (docs/control.feature FC2): Bevy's own Text2d inside the Canvas3D.
+// Bevy v0.20.0 examples/2d/text2d.rs in raea's TSX: Bevy's own Text2d inside the Canvas3D.
 // " translation ", " rotation " and " scale " in FiraSans-Bold at 50 px, centred, on a half-black background with
 // Text2dShadow's default, moving on a circle of 100 px about (-400, 0), turning by cos(t) and scaled by
 // (sin(t) + 1.1) * 2 at (400, 0), t the elapsed seconds (a 1/60 s Duration a frame, as f32); two 300 x 200 boxes

@@ -1,4 +1,4 @@
-// State machines in a playtest (sdk/react/docs/state-machines.md): every machine a run's states hold (Playtest.machines),
+// State machines in a playtest: every machine a run's states hold (Playtest.machines),
 // read step by step from the snapshots alone, so nothing in the game changes to be traced. Machine-generic: it knows
 // machines, states, edges, inputs and a progress number, never what the machine is for, so a game's player, a menu or an
 // agent workflow is checked the same way.

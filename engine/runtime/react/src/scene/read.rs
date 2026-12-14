@@ -86,7 +86,7 @@ pub(crate) fn props_in_place(m: &mut Map<String, Value>, text: &str) -> bool {
 
 /// What each React entity puts into its 3D parent's kids, kept across scenes: a part is one node, a plain element the
 /// 3D under it. Only the entities touched since the last scene, and their ancestors, are read again; the rest are
-/// handed on for an Arc's count (docs/control.feature FC1b: many_cubes' 10,000 parts were re-read for a camera's move)
+/// handed on for an Arc's count (many_cubes' 10,000 parts were re-read for a camera's move)
 #[derive(Resource, Default)]
 pub struct Kept3d {
     pub(crate) of: bevy::ecs::entity::EntityHashMap<std::sync::Arc<[Node3]>>,

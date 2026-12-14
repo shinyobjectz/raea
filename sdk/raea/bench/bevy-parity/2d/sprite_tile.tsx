@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/2d/sprite_tile.rs in raea's TSX (docs/control.feature FC0a): Bevy's icon tiled every 128 px
+// Bevy v0.20.0 examples/2d/sprite_tile.rs in raea's TSX (docs/bevy-parity.md): Bevy's icon tiled every 128 px
 // (SpriteImageMode::Tiled, stretch_value 0.5) across a square sprite whose size bounces between 128 and 512 px at
 // 50 px/s, on Bevy's default clear colour, in Bevy's default 1280 x 720 window.
 import { AbsoluteFill, Composition, registerRoot, staticFile, useCurrentFrame } from "raea";

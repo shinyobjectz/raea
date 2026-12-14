@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/camera/camera_orbit.rs in raea's TSX (docs/control.feature FC0a): a 5 m green plane, a 1 m
+// Bevy v0.20.0 examples/camera/camera_orbit.rs in raea's TSX (docs/bevy-parity.md): a 5 m green plane, a 1 m
 // cube at (1.5, 0.51, 1.5) and a default PointLight at (3, 8, 5); the camera starts at (5, 5, 5) looking at the origin
 // and its orbit system (no mouse) puts it 20 m back along its view, and three lines of instructions in Bevy's default
 // font at top 12, left 12, in Bevy's default 1280 x 720 window.

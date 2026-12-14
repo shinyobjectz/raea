@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/3d/fog.rs in raea's TSX (docs/control.feature FC0a): a stone (#28221B, rough) pyramid of 50
+// Bevy v0.20.0 examples/3d/fog.rs in raea's TSX (docs/bevy-parity.md): a stone (#28221B, rough) pyramid of 50
 // slabs under four 1 x 3 x 1 pillars, a #126212CC metallic 0.5 glassy sphere scaled 1.75 at (0, 4, 0) blended and out
 // of the shadows, all inside an unlit #888888 2 x 1 x 1 box scaled a million drawn both sides, lit by a shadowed
 // default PointLight at (0, 1, 0) with no ambient light; DistanceFog of srgb(0.25, 0.25, 0.25), Linear from 5 to 20,

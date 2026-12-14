@@ -1,5 +1,5 @@
 #!/bin/bash
-# What of Bevy and Blitz an author reaches from raea's SDK, and how (docs/sdk.feature S8).
+# What of Bevy and Blitz an author reaches from raea's SDK, and how.
 #
 #   tools/sdk-coverage              write docs/sdk-coverage.md from the registry snapshot and the sources
 #   tools/sdk-coverage --registry   first retake the snapshot (docs/sdk-coverage/bevy.tsv) from the plugin build's
@@ -274,7 +274,7 @@ if [ "$mode" = --check ]; then
   floor=$(cat $MIN 2>/dev/null || echo 0)
   ok=1
   if [ "$reached" -lt "$floor" ]; then echo "sdk-coverage: reached $reached, below the floor $floor ($MIN)" >&2; ok=0; fi
-  # one form per Bevy concept (docs/control.feature FC1e): a Bevy type tagged on two exports is two spellings of it;
+  # one form per Bevy concept: a Bevy type tagged on two exports is two spellings of it;
   # the ratchet holds the count where it stands until the codemod moves the three.js-shaped ones and they go
   dupes=$(awk -F'\t' '{ c[$1]++; e[$1] = e[$1] " " $2 } END { for (t in c) if (c[t] > 1) print t ":" e[t] }' "$TMP/typed" | sort)
   nd=$(awk -F'\t' '{ c[$1]++ } END { for (t in c) if (c[t] > 1) n += c[t] - 1; print n + 0 }' "$TMP/typed")

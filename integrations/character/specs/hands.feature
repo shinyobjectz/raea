@@ -4,7 +4,7 @@ Feature: Procedural arms and hands: a character reaches for, takes, holds, carri
   helps, with research into what else would broaden the character SDK (bodies, interactions, movement), and a look
   at patch.gg.
 
-  Where this sits beside docs/character.md: that plan's actions (C5, C6) are played from captures, with IK only to
+  Where this sits beside the character's captured actions: those are played from captures, with IK only to
   hold a contact. This is the other half: an action with no capture of it. The same rules hold where they can:
   every solver reports how far it moved the pose and how far it missed (principle 2), the whole action is a
   function of time (principle 9), and the body's own motion (a clip, a walk) comes in untouched and is only changed

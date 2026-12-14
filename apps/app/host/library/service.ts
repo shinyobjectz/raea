@@ -15,7 +15,7 @@ import { sendFile } from "../send-file.ts"
 import { forget, measure, placeOf, scan, volumes, type Volume } from "./scan.ts"
 import { osWords } from "../../src/lib/machine.ts"
 
-// Libraries on this machine (docs/libraries.feature): POST /host/library {op, ...}
+// Libraries on this machine (raea-platform docs/libraries.feature): POST /host/library {op, ...}
 //   list {workspace?}                                  -> {libraries}  (raea-api's, with each source's local state)
 //   create {workspace, name, by?, where?: cloud|local|best}  -> library (local unless asked for the cloud; best: the cloud when the plan has room there)
 //   rename {library, name} | delete {library}

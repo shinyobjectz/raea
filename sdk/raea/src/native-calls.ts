@@ -220,7 +220,7 @@ export interface NativeCalls {
   "net.policy": { args: { allow: { prefix: string; methods?: string[]; headers?: Record<string, string>; secretHeaders?: Record<string, string> }[]; timeoutMs?: number; maxRedirects?: number; maxBytes?: number }; answer: { id: number } };
   /** every element's boxes as the page that draws the frame lays it out now (docs/layout-reads.feature LR1): JSON {vw, vh, n: [id, x, y, w, h, scroll x y w h, padding l t r b, border l t r b, z per element], o: [id, offsetLeft, offsetTop, offsetWidth, offsetHeight, offsetParent, inline per element]}, keyed by React id, and s: {id: {property: computed value}} for the elements in `styles` (LR5); the composition's thread waits for it */
   "page.layout": { args: { styles?: number[] }; answer: string };
-  /** the box (x, y, w, h in frame px) a camera in a page element draws its view in, as last laid out; null when it draws under the whole frame (3D picking in the box, docs/sdk.feature S3a) */
+  /** the box (x, y, w, h in frame px) a camera in a page element draws its view in, as last laid out; null when it draws under the whole frame (3D picking in the box) */
   "page.viewBox": { args: {}; answer: [number, number, number, number] | null };
   /** rigid bodies stepped by Rapier, deterministic, made once per request and kept: each body's rigid motion from rest per frame */
   "physics.bake": { args: { fps: number; frames: number; gravity?: [number, number, number]; substeps?: number; colliders?: { min: [number, number, number]; max: [number, number, number]; friction?: number; restitution?: number }[]; bodies: Record<string, unknown>[] }; answer: { fps: number; frames: number; file: string; bodies: Record<string, { p: number[]; q: number[]; centre: [number, number, number] }> } };
@@ -292,9 +292,9 @@ export interface NativeCalls {
   "speech.stats": { args: {}; answer: unknown };
   /** SQL run by SQLite on a database file (or ":memory:") */
   "sqlite.exec": { args: { path: string; sql: string; readonly?: boolean }; answer: { sets: { columns: string[]; rows: (number | string | null | { blob: string })[][] }[]; error: string | null; changes: number } };
-  /** stat channels on for the rest of the run: a RAEA_ variable's name without RAEA_, in lower case (bevy_passes, bake_trace), or all; at a composition's top level, before the Engine opens (docs/nobuild.feature NB2a) */
+  /** stat channels on for the rest of the run: a RAEA_ variable's name without RAEA_, in lower case (bevy_passes, bake_trace), or all; at a composition's top level, before the Engine opens */
   "stats.on": { args: { channels: string[] }; answer: { chosen: string[] } };
-  /** the run so far: its stat channels, each timed pass's runs and mean and worst ms, each counter (docs/nobuild.feature NB2a) */
+  /** the run so far: its stat channels, each timed pass's runs and mean and worst ms, each counter */
   "stats.read": { args: {}; answer: { chosen: string[]; passes: Record<string, { n: number; mean_ms: number; max_ms: number }>; counters: Record<string, number> } };
   /** tar on project files: create, extract (paths kept inside) or list, gzipped or not */
   "tar.run": { args: { root: string; cwd: string; create?: boolean; extract?: boolean; list?: boolean; gzip?: boolean; file: string; members?: string[]; dir?: string; verbose?: boolean }; answer: { stdout: string } };

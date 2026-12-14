@@ -1,5 +1,5 @@
 #!/bin/bash
-# The agent's sandbox (docs/media.feature M5), built from nothing: the WASI tools (rtools, the lean file and text set;
+# The agent's sandbox, built from nothing: the WASI tools (rtools, the lean file and text set;
 # jaq), shrunk with wasm-opt, compiled ahead of time for Pulley by wsxc, then the Mac's suite run.
 #   engine/runtime/sandbox/build.sh
 set -eu

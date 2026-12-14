@@ -7,7 +7,7 @@ import type { Item, WatchItem } from "@/model/types"
 import { workspaceNameOf } from "@/model/workspace"
 import { useStore } from "@/store"
 
-/** What raea's scan says about a file (raea docs/projects.feature PJ8): not connected (warn), or worth knowing (info). */
+/** What raea's scan says about a file: not connected (warn), or worth knowing (info). */
 export interface Lint {
   file: string
   line: number

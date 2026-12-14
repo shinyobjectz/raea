@@ -1,7 +1,7 @@
 import { expect, test } from "vitest"
 import { approvedBy, inFolder } from "./hub.ts"
 
-// A starter's first run (raea docs/onboarding.feature OB3): its own folder and raea's commands go ahead without
+// A starter's first run: its own folder and raea's commands go ahead without
 // asking; anything outside, or a command that isn't raea's, still asks.
 
 const cwd = "/Users/me/films/feed/p-new-1"

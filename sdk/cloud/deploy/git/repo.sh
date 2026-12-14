@@ -1,5 +1,5 @@
 #!/bin/bash
-# A raea project's repo on raea's servers (docs/cloud-render.feature CR21, CR22): its Git on Artifacts, its media
+# A raea project's repo on raea's servers: its Git on Artifacts, its media
 # through raea's LFS into R2, signed in by git-credential-raea beside this script. The same on a Mac, Linux, a cloud
 # box and Windows' Git Bash. RAEA_API_ORIGIN, RAEA_AGENT_KEY / RAEA_TOKEN as git-credential-raea says.
 #

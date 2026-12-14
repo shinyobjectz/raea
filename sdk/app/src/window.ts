@@ -1,4 +1,4 @@
-// raea/window: a live game's window (docs/bevy-ts.feature G19), as Bevy's Window component would set it:
+// raea/window: a live game's window, as Bevy's Window component would set it:
 // its title, size, fullscreen, resizable, decorations and the cursor (visible, hidden, locked to the window for mouse
 // look, or confined to it). The host that owns the window applies them (raea play's winit window; `play --json`
 // reports them); in a render there's no window and they're only recorded.

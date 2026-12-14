@@ -28,7 +28,7 @@ pub fn name_column(row: &mut BTreeMap<String, V>, props: &Map<String, Value>) {
     }
 }
 
-/// World position, rotation (Bevy's quaternion, q_x q_y q_z q_w: no Euler round trip, docs/control.feature FC1d) and
+/// World position, rotation (Bevy's quaternion, q_x q_y q_z q_w: no Euler round trip) and
 /// scale of each frame; each frame's quaternion takes the sign nearer the frame before's, so keys turn the short way.
 pub fn placement(p: &mut Program, row: &mut BTreeMap<String, V>, id: &str, its: &[Item]) {
     let mut prev = bevy::math::Quat::IDENTITY;

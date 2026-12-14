@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/shader_advanced/deferred_raymarch.rs in raea's TSX (docs/control.feature FC2d): a gyroid
+// Bevy v0.20.0 examples/shader_advanced/deferred_raymarch.rs in raea's TSX: a gyroid
 // raymarched in a fullscreen pass that writes Bevy's deferred G-buffer and depth, so deferred lighting lights it and
 // the scene's meshes meet it in depth, and its `fragment_shadow` writes the directional light's shadow maps, so it
 // casts shadows: a <GBufferPass> of assets/shaders/deferred_raymarch.wesl as written on the camera, which has Msaa off,

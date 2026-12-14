@@ -3,7 +3,7 @@
 use super::*;
 
 pub struct BevyPage {
-    /// the page under it: Blitz's (stylo, Blitz's layout, Vello on the GPU; docs/blitz-bevy.feature)
+    /// the page under it: Blitz's (stylo, Blitz's layout, Vello on the GPU)
     pub(crate) page: raea_page::motion::BlitzPage,
     pub w: u32,
     pub h: u32,
@@ -110,8 +110,8 @@ impl BevyPage {
     }
 
     /// The box of the element a camera in the page sits in, as last drawn (its transforms applied: a shot laid out at
-    /// 1920 x 1080 and scaled to a 4K frame fills it), rounded to whole px, when it isn't the whole frame
-    /// (docs/sdk.feature S3a): the camera's view is drawn there (`set_view`), not under the whole page.
+    /// 1920 x 1080 and scaled to a 4K frame fills it), rounded to whole px, when it isn't the whole frame:
+    /// the camera's view is drawn there (`set_view`), not under the whole page.
     pub fn view_box(&mut self) -> Option<[u32; 4]> {
         let b = self.page.client_box(self.view?)?;
         let r = |v: f32| v.round().max(0.0) as u32;

@@ -11,7 +11,7 @@ import { MEDIA } from "./paths.ts"
 import type { UpdateStatus } from "./wire.ts"
 import { updateFailed } from "./telemetry.ts"
 
-// raea.app updates itself (docs/app.feature AP6). The channel is a manifest, raea-app.json, that tools/raea-app/build.sh
+// raea.app updates itself. The channel is a manifest, raea-app.json, that tools/raea-app/build.sh
 // writes beside the zip: {version, url, sha256, size}, url absolute (or relative to the manifest after redirects). The app names its channel in
 // Info.plist (RaeaUpdateURL); launch.sh hands it here with the bundle's path and version (RAEA_APP_BUNDLE,
 // RAEA_APP_VERSION, RAEA_UPDATE_URL). A newer version is downloaded, its sha256 checked, unzipped into the update folder
@@ -34,7 +34,7 @@ export interface Manifest {
   url: string
   sha256: string
   size?: number
-  /** the release's feature loop (docs/release.feature RL7): a short, silent MP4 the update card plays */
+  /** the release's feature loop: a short, silent MP4 the update card plays */
   video?: string
 }
 
@@ -116,7 +116,7 @@ export function updater(platform: NodeJS.Platform = process.platform) {
   const channel = process.env.RAEA_UPDATE_URL ?? (other && `https://raea.io/download/${other}`)
   const s: Status = (bundle || other) && version ? { app: true, version, state: channel ? "idle" : "off" } : { app: false, state: "off" }
   let job: Promise<Status> | undefined
-  // a failed update in usage statistics (telemetry.ts updateFailed, docs/telemetry.feature TM4): once a run for each
+  // a failed update in usage statistics (telemetry.ts updateFailed): once a run for each
   // version and cause, so a check every six hours while offline isn't a row each time
   const tolds = new Set<string>()
   const told = (to: string | undefined, e: unknown) => {

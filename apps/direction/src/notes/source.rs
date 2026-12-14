@@ -1,4 +1,4 @@
-//! raea check's `notes` source (`raea check-source notes [EDIT.tsx|PROJECT]`, docs/direction.feature DR6): each of the
+//! raea check's `notes` source (`raea check-source notes [EDIT.tsx|PROJECT]`): each of the
 //! person's notes' asks run as a rule on the work as it stands, through the world source's run (crate::check::run), on
 //! the composition named or every one in the project. An ask's check must fail first: one that passes on its first run
 //! is refused, and said as an error, as it isn't measuring the ask (super::check::settle keeps what each run

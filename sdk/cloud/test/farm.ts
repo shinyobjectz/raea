@@ -1,4 +1,4 @@
-// raea's render farm, live (docs/cloud-render.feature CR9): a job sent the way a CPU box sends one, timed, and its
+// raea's render farm, live: a job sent the way a CPU box sends one, timed, and its
 // video checked. RAEA_CLOUD_GPU_URL and RAEA_CLOUD_GPU_TOKEN name the farm (~/.config/raea-cloud/farm.env):
 //
 //   node test/farm.ts raea [GPUS]                     test/gpu/edit.tsx to out/edit.mp4

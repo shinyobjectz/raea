@@ -1,4 +1,4 @@
-//! raea-page: HTML, CSS and React pages in Bevy (docs/blitz-bevy.feature), as one plugin, and a composition's page.
+//! raea-page: HTML, CSS and React pages in Bevy, as one plugin, and a composition's page.
 //! The layers under it: raea-sys-page (a Blitz document restyled, laid out and painted by Vello on Bevy's device),
 //! raea_page::twins (a page's elements as Bevy entities, and a page over a camera), raea_page::dom (TSX roots on a
 //! page: their scripts, events and media) and raea_page::input (pointer and keys to the page they hit). Here: the

@@ -1,4 +1,4 @@
-//! A project's compositions and components, registered by reading its files (docs/projects.feature PJ8),
+//! A project's compositions and components, registered by reading its files,
 //! so the raea app, `raea project scan`, `raea doctor` and `raea goal next` agree on what each file is:
 //! - a composition is each <Composition> a registerRoot registers (its props read from the source, not rendered), or a
 //!   .tsx's default export with none that no other file imports, registered for it under its file's name (versions

@@ -1,5 +1,5 @@
-//! moonshine-save (the declaration's `"calls": "save"`): saving marked entities to a file and loading them back
-//! (docs/plugins.feature PL16). Its markers (Save, Unload) aren't reflected and saving is an event a Rust system
+//! moonshine-save (the declaration's `"calls": "save"`): saving marked entities to a file and loading them back.
+//! Its markers (Save, Unload) aren't reflected and saving is an event a Rust system
 //! triggers, so TypeScript marks and saves through methods. moonshine-save's own observers do the work; these record
 //! what each save and load did.
 //!

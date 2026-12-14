@@ -24,7 +24,7 @@ pub fn prepass_pass(assets: Res<AssetServer>, mut shaders: ResMut<Assets<Shader>
         }
         let (fnv, patched) = if i == 0 { (PREPASS_FNV, patch_prepass(&src)) } else { (PBR_PREPASS_FNV, patch_pbr_prepass(&src)) };
         let found = fnv1a(src.as_bytes());
-        assert!(found == fnv, "raea: Bevy's prepass shader changed (hash {found:#x}, compose.rs's patch was taken from {fnv:#x}); re-take it (docs/bevy-upgrade.md)");
+        assert!(found == fnv, "raea: Bevy's prepass shader changed (hash {found:#x}, compose.rs's patch was taken from {fnv:#x}); re-take it");
         if let Some(mut s) = shaders.get_mut(&*h) {
             s.source = bevy::shader::Source::Wesl(patched.into());
         }

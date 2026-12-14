@@ -87,7 +87,7 @@ describe("a material patched by onBeforeCompile", () => {
   });
 });
 
-describe("a material drawn without the depth test (docs/img2raea.feature IR5)", () => {
+describe("a material drawn without the depth test", () => {
   test("is three's own program, drawn after what is opaque, as three draws it over what it drew before", () => {
     for (const m of [new THREE.MeshBasicMaterial({ color: 0xff0000, depthTest: false, depthWrite: false }), new THREE.MeshStandardMaterial({ depthTest: false })]) {
       const part = materialOf(m, false);

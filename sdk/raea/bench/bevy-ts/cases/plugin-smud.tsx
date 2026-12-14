@@ -1,5 +1,5 @@
 // gap: PL7
-// bevy_smud through raea/plugins/smud (docs/plugins.feature PL7): one signed-distance circle drawn by smud in the
+// bevy_smud through raea/plugins/smud: one signed-distance circle drawn by smud in the
 // scene's 2D overlay (Draws2d brings its camera up; pixels from the frame's top left, +y up), its SDF a .wesl file
 // beside the case and its fill smud's simple one. A green circle of radius 16 at the frame's centre, black corners.
 // build: plugins

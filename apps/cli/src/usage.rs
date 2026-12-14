@@ -196,7 +196,7 @@ pub fn verb_list(help: &str) -> Vec<String> {
     out
 }
 
-/// Where a verb runs (docs/agent-surfaces.md section 4): HEADLESS unless it needs the feed's host.
+/// Where a verb runs: HEADLESS unless it needs the feed's host.
 fn access(verb: &str) -> &'static str {
     match verb {
         // in the raea app's host: a folder an agent adds waits for the person's yes; what's shown is theirs to answer

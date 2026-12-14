@@ -100,7 +100,7 @@ impl NetProvider for FileNet {
 /// What an <iframe>'s document and its loads come through (blitz-dom's FRAME_NET, set by `config` while
 /// iframes are on): FileNet confined to `roots`. A file URL is read only when the file it names, links and `..`
 /// resolved, is inside a root, a root-absolute path that isn't there looked for under each root as FileNet does; with
-/// no root no file is read. Data URLs and http(s) are FileNet's (docs/blitz-bevy.feature B5c, iframes 6).
+/// no root no file is read. Data URLs and http(s) are FileNet's (iframes 6).
 pub struct FrameNet {
     pub roots: Vec<std::path::PathBuf>,
 }
@@ -180,7 +180,7 @@ pub fn page_fetch(args: &serde_json::Value) -> Option<serde_json::Value> {
     }
     // its path decoded, as a file URL's
     let path = file_path(&url::Url::parse(&format!("file://{}", u.path())).ok()?)?;
-    // /media/x from the root's media/, then its assets/ (Bevy's assets folder: docs/sdk.feature S5a), confined either way
+    // /media/x from the root's media/, then its assets/ (Bevy's assets folder), confined either way
     let assets = path.strip_prefix("/media").ok().map(|rest| std::path::Path::new("/assets").join(rest));
     let net = FrameNet { roots };
     let found = if matches!(args["method"].as_str(), None | Some("GET" | "HEAD")) {

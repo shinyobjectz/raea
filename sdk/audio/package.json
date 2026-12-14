@@ -3,7 +3,7 @@
   "license": "FSL-1.1-ALv2",
   "private": true,
   "version": "0.1.0",
-  "description": "raea's sound, as bevy_audio is Bevy's: Tone.js instruments, music, the mix, seedling's mixer, song maps and speech. Authors import it through \"raea\" (docs/sdk.feature S1d).",
+  "description": "raea's sound, as bevy_audio is Bevy's: Tone.js instruments, music, the mix, seedling's mixer, song maps and speech. Authors import it through \"raea\".",
   "type": "module",
   "main": "src/index.ts",
   "exports": {

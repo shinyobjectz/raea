@@ -68,9 +68,8 @@ pub struct PrepassRead;
 
 /// Overscan: a camera's main pass draws `margin` of its view more on every side (0.05: a twentieth of the width left and
 /// right, of the height top and bottom), and what draws it crops the middle back out, so the light a traced view
-/// gathers from its neighbours and from the frames before has something to gather at the frame's border
-/// (docs/raytracing.feature RT40). Put on a camera by what does the cropping (raea-render-raytrace's denoiser), never
-/// by a composition.
+/// gathers from its neighbours and from the frames before has something to gather at the frame's border.
+/// Put on a camera by what does the cropping (raea-render-raytrace's denoiser), never by a composition.
 #[derive(Component, Clone, Copy, PartialEq, Debug, Default)]
 pub struct Overscan {
     pub margin: f32,

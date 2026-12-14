@@ -1,4 +1,4 @@
-// Bunting, built from raea/3d's public parts (docs/examples.feature EX5): copy it and make it yours.
+// Bunting, built from raea/3d's public parts: copy it and make it yours.
 import { manifold, toHex, type Solid, type Vec3 } from "raea/3d";
 import { StandardMaterial } from "raea/pbr";
 import { Mesh3d } from "raea/mesh";

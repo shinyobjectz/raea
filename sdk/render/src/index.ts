@@ -1,4 +1,4 @@
-// @raea/render: raea's 3D drawing, as bevy_render, bevy_pbr, bevy_light and bevy_camera are Bevy's (docs/sdk.feature S1d).
+// @raea/render: raea's 3D drawing, as bevy_render, bevy_pbr, bevy_light and bevy_camera are Bevy's.
 export * from "./3d";
 export * from "./daylight";
 export * from "./bevy3d";

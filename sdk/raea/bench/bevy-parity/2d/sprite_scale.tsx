@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/2d/sprite_scale.rs in raea's TSX (docs/control.feature FC0a): sprites of slice_square_2.png,
+// Bevy v0.20.0 examples/2d/sprite_scale.rs in raea's TSX (docs/bevy-parity.md): sprites of slice_square_2.png,
 // Bevy's banner and gabe's 7-cell run sheet at custom sizes, each in a SpriteImageMode (Auto stretched, or Scale's
 // FillCenter/Start/End and FitCenter/Start/End), each labelled by a 15 px Text2d centred under it (Anchor::TOP_CENTER,
 // 10 px below its bottom edge); gabe's cells stepping on a 0.1 s Repeating timer. Camera2d, Bevy's default clear

@@ -5,7 +5,7 @@ import { COPY } from "../copy"
 import { Leap } from "../Leap"
 import { Troupe } from "../Troupe"
 
-// The way in on the desktop (raea docs/onboarding.feature OB-E1): one stack centred in the window, on a stage
+// The way in on the desktop: one stack centred in the window, on a stage
 // (Troupe.tsx: raea's animals come round it on a carousel once the cat lands, under a light that follows the
 // pointer). What raea is (its lockup lands: the cat finishes the leap the installer's window shows, Leap.tsx), its
 // words rising in after, then one way in:

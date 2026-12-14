@@ -1,4 +1,4 @@
-// A file that left this computer comes back when it's opened (raea docs/platform.feature: "lets the rest go back to the
+// A file that left this computer comes back when it's opened ("lets the rest go back to the
 // cloud, to come back when it's opened"), and every file the app opens is marked used, so making room lets the
 // least-used go first. The app's files all go out through sendFile, which asks here first.
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, realpathSync, statSync, writeFileSync } from "node:fs"

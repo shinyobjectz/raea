@@ -1,4 +1,4 @@
-// A project's compositions and components as raea reads them (raea docs/projects.feature PJ8): `raea
+// A project's compositions and components as raea reads them: `raea
 // project scan DIR --json`, one static reading of its files that the CLI, `raea doctor` and `raea context` share, with
 // the lint for what isn't connected. The Compositions page sorts its files by it. A raea from before the scan answers
 // with an error, and the page falls back to its own reading (compositions.ts).
@@ -53,7 +53,7 @@ export function scanProject(dir: string): Scan | null {
   } catch {
     // an older raea, or none on this computer: the caller reads the folder itself
   }
-  // a raea from DR3 on says what it found as findings, v1 or v2 (raea docs/direction.feature DR3); one before, as
+  // a raea from DR3 on says what it found as findings, v1 or v2 (docs/check.feature CK7); one before, as
   // lint. A finding that can't be read throws here, not into the fallback above
   if (j && j.findings !== undefined) j.lint = findingsOf(j.findings, "raea project scan").map(lintOf)
   const scan = j && Array.isArray(j.compositions) && Array.isArray(j.lint) ? j : null

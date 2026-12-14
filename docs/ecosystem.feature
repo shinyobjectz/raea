@@ -4,14 +4,14 @@ Feature: raea's plugin ecosystem: extending the engine and the app, made, shared
   itself and the app". This is that plan: what exists, the one package format both sides share, the engine's three
   tiers, the app's extension host, and the order to build it in. Built so far: what "What exists" names, phase
   1 (EC12), and the first of phase 2: the manifest, installing per person, and tools, panels and item types
-  (EC12). The Bevy plugin catalog's own work stays in docs/plugins.feature.
+  (EC12). The Bevy plugin catalog's own work isn't this plan's.
 
   What exists (11-09):
     - The engine is extended through its SDK. TypeScript (components, parts, systems on BevyApp, npm packages through
       `raea add`, ready parts through `raea make component add`) runs on the shipped raea with no build, and a play reloads the
-      edit on save (engine/runtime/live, docs/bevy-ts.feature "hot reload: partial").
-    - Shader files are data: a Material's or a MaterialExtension's WGSL is compiled as written (docs/control.feature
-      FC2a, FC2b), so a surface ships as a file.
+      edit on save (engine/runtime/live).
+    - Shader files are data: a Material's or a MaterialExtension's WGSL is compiled as written, so a surface ships
+      as a file.
     - Native Bevy plugins (Rust crates) are declared in a project's package.json (`raea.plugins`), built into
       raea-bevy-sdk behind cargo features, and typed in TypeScript from the built App's TypeRegistry
       (tools/bevy-plugins.sh, sdk/raea/docs/bevy-plugins.md). The release builds raea with the catalog's features

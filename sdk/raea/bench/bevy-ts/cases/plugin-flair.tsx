@@ -1,5 +1,5 @@
 // gap: PL12
-// bevy_flair through raea/plugins/flair (docs/plugins.feature PL12): a bevy_ui node with no size or colour of its own,
+// bevy_flair through raea/plugins/flair: a bevy_ui node with no size or colour of its own,
 // styled by plugin-flair.css (a stylesheet beside the case, through flair's Styled) whose .box rule, matched by the
 // node's ClassList ["box"], makes it a 32 px green square at (16, 16). Unstyled, the node has no size and the frame
 // stays black.

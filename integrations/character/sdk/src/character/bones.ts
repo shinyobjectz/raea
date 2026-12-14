@@ -1,5 +1,5 @@
-// The joints' names: SOMA's (NVlabs/SOMA-X, Apache-2.0), raea's one character skeleton (integrations/character/specs/character.feature CH1,
-// CH12). Every part of the SDK names joints through these, never with string literals. SOMA's second neck joint
+// The joints' names: SOMA's (NVlabs/SOMA-X, Apache-2.0), raea's one character skeleton. Every part of the SDK names joints through these,
+// never with string literals. SOMA's second neck joint
 // (Neck2) and the bone in the palm for each finger (Index1..Pinky1) ride their parents unless something turns them.
 
 export type Side = "L" | "R";

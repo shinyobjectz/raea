@@ -7,8 +7,8 @@ publish = false
 description = "`raea check`: the floor's measurable lines on an export, ranked P0-P3"
 
 [dependencies]
-# taste.ts rules, as the raea CLI evaluates them (its brief; docs/projects.feature PJ0)
-# a transcript's words, read as the world source reads them (docs/direction.feature DR1)
+# taste.ts rules, as the raea CLI evaluates them (its brief)
+# a transcript's words, read as the world source reads them
 raea-core-args = { path = "../../core/args" }
 raea-core-facts = { path = "../../core/facts" }
 raea-io-home = { path = "../../io/home" }

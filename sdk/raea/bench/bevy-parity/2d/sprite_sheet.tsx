@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/2d/sprite_sheet.rs in raea's TSX (docs/control.feature FC0a): gabe's idle-and-run sheet
+// Bevy v0.20.0 examples/2d/sprite_sheet.rs in raea's TSX (docs/bevy-parity.md): gabe's idle-and-run sheet
 // (textures/rpg/chars/gabe/gabe-idle-run.png, seven 24 px cells in a row) as a Sprite scaled 6x, sampled nearest, its
 // cell stepping from 1 to 6 and round again each time a 0.1 s repeating timer finishes, on Bevy's default clear colour,
 // in Bevy's default 1280 x 720 window.

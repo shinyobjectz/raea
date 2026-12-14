@@ -1,4 +1,4 @@
-//! bevy_ecs_tilemap (docs/plugins.feature PL4). Its map and tile components are reflected, but a map is only drawn
+//! bevy_ecs_tilemap. Its map and tile components are reflected, but a map is only drawn
 //! with the parts TilemapBundle and TileBundle add beside them, and some of those aren't reflected
 //! (TilemapRenderSettings, the material handle, SyncToRenderWorld), so a map spawned from TypeScript was never
 //! extracted. What had to be written by hand: those parts become required components, of a map's TilemapTexture and

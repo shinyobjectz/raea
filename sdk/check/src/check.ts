@@ -1,4 +1,4 @@
-// raea/check: a check is a system over the world (docs/direction.feature DR4). `raea check` reads each composition's
+// raea/check: a check is a system over the world (docs/check.feature CK7). `raea check` reads each composition's
 // frames into worlds holding the components `raea check --world` prints (raea-core-facts; their types are facts.gen.ts,
 // generated from the Rust), joins the composition's newest render, and runs every check that applies on the frames it
 // says it ranges over. A check finds entities, measures, and calls `found`; it never prints. raea's own checks are

@@ -1,4 +1,4 @@
-// @raea/video: footage, sequences, compositions, words, regions, overlays and panels (docs/sdk.feature S1d).
+// @raea/video: footage, sequences, compositions, words, regions, overlays and panels.
 export * from "./media";
 export * from "./timeline";
 export * from "./registry";

@@ -1,5 +1,5 @@
 // gap: FC1c
-// A reflected resource keyed per frame (docs/control.feature FC1c): Bevy's GlobalAmbientLight, given as a
+// A reflected resource keyed per frame: Bevy's GlobalAmbientLight, given as a
 // <BevyResource>, at brightness 0 before frame 10 and 20000 from it, the only light on a white cube. At frame 15 the
 // cube is lit (still: a render stepped from frame 0, which kept only frame 0's resource before FC1c).
 // frame: 15

@@ -1,5 +1,5 @@
 #!/bin/sh
-# The ambient fixture's measurement (docs/sdk.feature S2a: an AmbientLight on a camera overrides the global one): the
+# The ambient fixture's measurement (an AmbientLight on a camera overrides the global one): the
 # cube's centre in edit.tsx (a bright GlobalAmbientLight, the camera's own dim AmbientLight) is its centre in only.tsx
 # (the dim light alone), and darker than with the bright one counted.
 #   sh sdk/raea/bench/bevy/ambient/check.sh [RAEA_BIN]     exits 1 on any failure

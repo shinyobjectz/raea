@@ -19,7 +19,7 @@ generates them. TypeScript then drives them two ways:
 
 Rust is written only where a plugin's API isn't data (see "What still needs Rust").
 
-### A project choosing from the catalog (2026-11-19, docs/nobuild.feature NB4a)
+### A project choosing from the catalog (2026-11-19)
 
 raea built with its catalog (raea-cli's `catalog` feature, which engine/runtime/bevy-plugins' sync writes: every declared
 plugin but those declared `"catalog": false`, today only `bevy`, Bevy's own optional features) has every plugin
@@ -70,7 +70,7 @@ cargo feature and its name in raea-render's registry. The bench's declaration is
 | `builtin` | always compiled in. For bevy_remote, the bridge, its features sit behind a feature of its own name. A builtin whose crate the manifest already depends on by hand (`bevy` itself) adds only that feature: Bevy's optional features, in the plugin build alone. |
 | `library` | no plugin to add: the crate is compiled for its reflected types and its `calls` (noise, hexx, bevy_asset_loader) |
 | `widgets` | Blitz custom widgets, `{"x-gauge": "gauge::Gauge::default()"}`: each tag's elements in every page (the render's, play's and a plain App's) backed by the blitz-dom `Widget` its expression makes, registered with raea-sys-page's `register_page_plugin`. A widget crate written for Blitz has no Bevy plugin, so it's a `library` (the catalog's `swatch`, engine/runtime/bevy-plugins/swatch/widget.tsx). TSX types the tag with a `declare module "react"` IntrinsicElements entry |
-| `verdict` | why a plugin's line for this Bevy is null (docs/plugins.feature PL20): the release it waits for and the date crates.io's index was checked, or what replaces it |
+| `verdict` | why a plugin's line for this Bevy is null: the release it waits for and the date crates.io's index was checked, or what replaces it |
 | `needs` | other declared plugins it needs, joined to its cargo feature (tnua's avian backend needs `avian`) |
 | `proof` | why the plugin can't be opened in a headless App (it draws), so run.sh proves it in the render Engine instead |
 
@@ -187,7 +187,7 @@ The bridge has two hosts:
   - `BevyApp.stepTogether(apps, n)` steps several Apps in lockstep. Hooks registered with `bridge::on_step` (such as
     lightyear's mock clock) run once per frame for all of them.
   - `app.call(method, params)` runs any method.
-  - TypeScript plugins join the same App (docs/sdk.feature S6c, 10-24): `definePlugin({ name, build(app) })` and
+  - TypeScript plugins join the same App: `definePlugin({ name, build(app) })` and
     `PluginGroup` mirror bevy_app's, `BevyApp.open({ plugins: ["avian", hud] })` takes Rust names and TS plugins
     together, and `addPlugins`, `addSystems(Update, ...)`, `insertResource` and `addObserver` are Bevy's names
     (`raea/app` exports BevyApp as `App`).
@@ -245,7 +245,7 @@ TypeScript the same way as avian.
 minor, because shader_format_glsl and shader_format_wesl are gone in 0.20 and 0.20 adds bevy_curve,
 complex_script_segmentation, compressed_image_saver_universal, pan_orbit_camera, pan_orbit_gizmo and render_dev_tools.
 They are, by group:
-- input: bevy_gilrs and gamepad (live gamepads, G3b in docs/bevy-ts.feature), picking with the mesh, sprite and UI
+- input: bevy_gilrs and gamepad (live gamepads), picking with the mesh, sprite and UI
   backends, bevy_input_focus;
 - rendering: area_light_luts (rect lights), experimental_pbr_pcss (soft shadows), every pbr_* texture, the dfg, smaa
   and tonemapping LUTs, bluenoise_texture, meshlet and meshlet_processor, bevy_solari;

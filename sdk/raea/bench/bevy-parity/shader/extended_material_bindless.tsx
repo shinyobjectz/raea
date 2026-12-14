@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/shader/extended_material_bindless.rs in raea's TSX (docs/control.feature FC0a, FC2b): a UV
+// Bevy v0.20.0 examples/shader/extended_material_bindless.rs in raea's TSX (docs/bevy-parity.md): a UV
 // sphere (radius 1, 20 sectors and stacks) at (0, 0.5, 0), its StandardMaterial GRAY_600 extended by the example's own
 // shader, assets/shaders/extended_material_bindless.wesl as written: its uniform's modulate_color (RED) times
 // uv_checker_bw.png, under the standard lighting. raea's extension isn't bindless, so the shader's @if(BINDLESS) set

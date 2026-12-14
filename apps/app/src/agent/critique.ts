@@ -1,4 +1,4 @@
-// Critiques and polish (docs/craft-system.md, phase 5; `raea guide critique`). An agent's render is measured by
+// Critiques and polish (`raea guide critique`). An agent's render is measured by
 // `raea check` and written up on the feed's host (POST /host/critique); the result is a test
 // item whose checks are the findings ranked P0-P3. Each new critique of the same piece replaces the last, so a gate
 // linked to it follows the newest. Polish revises the composition from the latest critique's open issues

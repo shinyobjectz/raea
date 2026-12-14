@@ -1,4 +1,4 @@
-// raea/world: a live game's TypeScript reaching the Bevy World its scene draws in (docs/bevy-ts.feature G16).
+// raea/world: a live game's TypeScript reaching the Bevy World its scene draws in.
 // Every Bevy Remote Protocol method (world.query, world.get_components, world.mutate_components, world.spawn_entity,
 // world.trigger_event, a compiled-in plugin's methods such as avian3d/cast_ray...) on anything Reflect and
 // registered, through the same layer BevyApp programs and void's spaces use (engine/runtime/plugins/src/bevy_world). The game's step runs

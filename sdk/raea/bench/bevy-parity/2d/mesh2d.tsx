@@ -1,4 +1,4 @@
-// Bevy v0.20.0 examples/2d/mesh2d.rs in raea's TSX (docs/control.feature FC0a): a Camera2d and a default Rectangle
+// Bevy v0.20.0 examples/2d/mesh2d.rs in raea's TSX (docs/bevy-parity.md): a Camera2d and a default Rectangle
 // scaled to 128 px with a PURPLE ColorMaterial, on Bevy's default clear colour, in Bevy's default 1280 x 720 window.
 import { AbsoluteFill, Composition, registerRoot } from "raea";
 import { Canvas3D } from "raea/3d";

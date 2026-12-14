@@ -8,7 +8,7 @@ import { COPY } from "./copy"
 import { host } from "./host"
 import { moment, type Facts, type Moment, type Shown } from "./moments"
 
-// Pro, where it's earned, after onboarding (raea docs/onboarding.feature OB8; the rules are moments.ts): one quiet card
+// Pro, where it's earned, after onboarding (the rules are moments.ts): one quiet card
 // at the top right, never a modal and never during a render. The plan and this computer's free disk come from Settings ->
 // Plan's own status (host/billing.ts), asked once a launch and then every 10 minutes. A second Mac refused on Free is the
 // device-link screen's to record (raea-mac-refused); until it does, only the disk moment is earned.

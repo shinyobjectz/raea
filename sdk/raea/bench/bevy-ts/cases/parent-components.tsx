@@ -1,9 +1,7 @@
 // gap: M5
 // A parent entity's own components: <Entity transform> at the left carries a red box as its own Mesh3d and material
 // (<BevyComponent> children), and holds a green Mesh3d placed 2.4 m to its right, so red at the left, green at the
-// right, black between (docs/sdk.feature M5, the old Group as Bevy's parent entity).
-// probe: 14 32 r>150 g<100
-// probe: 50 32 g>150 r<100
+// right, black between (the old Group as Bevy's parent entity). probe: 14 32 r>150 g<100 probe: 50 32 g>150 r<100
 // probe: 32 32 r<30 g<30
 import { AbsoluteFill, Composition, registerRoot } from "raea";
 import { BevyComponent, Canvas3D, Entity } from "raea/3d";

@@ -58,7 +58,7 @@ this computer, the cloud's room, and the session project's files with their stat
 collaborator, synced the same project), the push is refused and Sync says so with the code `behind`: "raea's cloud
 has changes this computer doesn't". Nothing on this computer is replaced, and the local commit stays. Bring the project up to
 date on this computer first (`git pull` in its folder, or ask an agent to), then Sync again; each later Sync fails the
-same way until then. raea doesn't pull or merge by itself yet (platform.feature P3, the home device and two copies
+same way until then. raea doesn't pull or merge by itself yet (the home device and two copies
 converging, isn't built). A file let go on this computer comes back as the commit this computer has; git-lfs never puts a
 cloud copy over a newer file written here.
 

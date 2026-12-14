@@ -108,7 +108,7 @@ pub struct Declared {
 /// first Engine.
 pub fn install_all() {
     install();
-    // the catalog: an Engine adds those its project chooses (raea_runtime_plugins::choose, docs/nobuild.feature NB4a)
+    // the catalog: an Engine adds those its project chooses (raea_runtime_plugins::choose)
     raea_runtime_plugins::catalog(built().map(|d| raea_runtime_plugins::Entry { name: d.name, needs: d.needs, prefixes: d.prefixes }).collect());
     bridge::register_natives();
 }

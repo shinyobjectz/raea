@@ -1,4 +1,4 @@
-//! A workspace's folders and files (docs/projects.feature PJ1-PJ4): `raea workspace` and `raea project` (with split
+//! A workspace's folders and files: `raea workspace` and `raea project` (with split
 //! and join). A workspace is a git repo raea changes by commits.
 use std::path::{Path, PathBuf};
 

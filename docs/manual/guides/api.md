@@ -2,7 +2,7 @@
 title: "The storage, search and review API"
 summary: "Who can call raea's API (anyone on Pro or Team, on their own or in a team), how an agent key is made and scoped, and the calls for cloud libraries, search by meaning, files and review links."
 order: 5
-sources: ["docs/libraries.feature", "docs/review.feature", "apps/site/api/src/agent-keys.ts", "apps/site/api/src/library/routes.ts", "apps/site/api/src/library/search.ts", "apps/site/api/src/storage.ts", "apps/site/api/src/review.ts"]
+sources: ["docs/review.feature", "apps/site/api/src/agent-keys.ts", "apps/site/api/src/library/routes.ts", "apps/site/api/src/library/search.ts", "apps/site/api/src/storage.ts", "apps/site/api/src/review.ts"]
 ---
 
 Your cloud libraries, their search and your review links are reachable over HTTP at `https://api.raea.io`, so an

@@ -1,5 +1,5 @@
 // raea check on a composition (world.ts): the world source's findings as `world.ID`, its --only, and a taste line's
-// held loudness over the floor's default (docs/direction.feature DR4)
+// held loudness over the floor's default (docs/check.feature CK7)
 import { describe, expect, test } from "bun:test"
 import path from "node:path"
 import { finding } from "raea/check"

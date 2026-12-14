@@ -1,4 +1,4 @@
-// Scrolling on the stand-in host (docs/ts-native.feature P18, src/dom): a scroll the page writes goes to the host and
+// Scrolling on the stand-in host (src/dom): a scroll the page writes goes to the host and
 // shows at once, and the host's scroll event, which comes a frame late, never puts back an offset the page wrote past.
 import { beforeAll, describe, expect, test } from "bun:test";
 import { install } from "../src/dom";

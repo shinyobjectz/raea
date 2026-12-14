@@ -117,7 +117,7 @@ export function levelClip(skel: Skeleton, c: Clip, residual = process.env.RAEA_L
 /** The clip's head carried level: its mean sideways tilt (the head's left-right axis over the hips' heading) taken off
  * at the neck, about the way the hips face, every frame. ACCAD's Male2 holds his head 3.5 degrees to his right through
  * every take, and the library plays each clip mirrored too: a switch between the two swung the head 9 degrees, and a
- * walk's head rolled 8 a second where the capture's rolls 2 (docs/locomotion.md, U4). The tilt's motion stays. */
+ * walk's head rolled 8 a second where the capture's rolls 2. The tilt's motion stays. */
 export function uprightHead(skel: Skeleton, c: Clip): Clip {
   const head = joint(skel, B.head), neck = joint(skel, B.neck), nj = c.turns.length / (c.frames * 4);
   if (neck >= nj || head >= nj) return c;

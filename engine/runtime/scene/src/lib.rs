@@ -108,7 +108,7 @@ fn walk(n: &Node3, parent: Mat4, out: &mut Vec<Item>) {
             if !surfaces.is_empty() {
                 std::sync::Arc::make_mut(&mut it.props).insert("surfaces".into(), Value::Array(surfaces));
             }
-            // their shaders (docs/shaders.feature SH2): each over the glTF material it names, or the rest
+            // their shaders: each over the glTF material it names, or the rest
             let shaders: Vec<Value> = mats.iter().filter_map(|k| {
                 let Some(Value::Object(sh)) = k.props.get("shader") else { return None };
                 let mut sh = sh.clone();
@@ -169,11 +169,11 @@ fn walk(n: &Node3, parent: Mat4, out: &mut Vec<Item>) {
         "Sprite" => out.push(item("sprite", Mat4::IDENTITY, None)),
         "Shape2D" => out.push(item("shape2d", Mat4::IDENTITY, None)),
         "MeshSequence" => out.push(item("meshseq", parent * local(&n.props), None)),
-        // one shader over every lit standard surface left (<SurfaceShader>, docs/shaders.feature SH4)
+        // one shader over every lit standard surface left (<SurfaceShader>)
         "SurfaceShader" => out.push(item("surface_shader", parent, None)),
-        // a shader over the frame (<FramePass>, docs/shaders.feature SH6)
+        // a shader over the frame (<FramePass>)
         "FramePass" => out.push(item("frame_pass", parent, None)),
-        // a compute shader run before the cameras draw (<Compute>, docs/shaders.feature SH10)
+        // a compute shader run before the cameras draw (<Compute>)
         "Compute" => out.push(item("compute", parent, None)),
         _ => {
             for k in n.kids.iter() {

@@ -381,10 +381,12 @@ fn resolve_triangle_data_full(instance_id: u32, triangle_id: u32, barycentrics: 
     let local_tangent = mat3x3(vertices[0].tangent.xyz, vertices[1].tangent.xyz, vertices[2].tangent.xyz) * barycentrics;
     let world_tangent = vec4(normalize(transform_3x3 * local_tangent), vertices[0].tangent.w * determinant_sign);
 
-    let local_normal = mat3x3(vertices[0].normal, vertices[1].normal, vertices[2].normal) * barycentrics; // TODO: Use barycentric lerp, ray_hit.object_to_world, cross product geo normal
+    let local_normal = mat3x3(vertices[0].normal, vertices[1].normal, vertices[2].normal) * barycentrics; // TODO: Use barycentric lerp, ray_hit.object_to_world
     var world_normal = normalize(determinant_sign * (cofactor * local_normal));
 
-    let geometric_world_normal = world_normal;
+    // raea (B096): the side a ray met is its triangle's, as raster's winding has it, not its vertex normals'
+    let edges = cross(world_vertices[0] - world_vertices[1], world_vertices[0] - world_vertices[2]);
+    let geometric_world_normal = select(world_normal, normalize(edges) * sign(dot(edges, world_normal)), abs(dot(edges, world_normal)) > 1e-20);
     if material.normal_map_texture_id != TEXTURE_MAP_NONE {
         let TBN = calculate_tbn_mikktspace(world_normal, world_tangent);
         let T = TBN[0];
@@ -395,9 +397,7 @@ fn resolve_triangle_data_full(instance_id: u32, triangle_id: u32, barycentrics: 
         world_normal = normalize(Nt.x * T + Nt.y * B + Nt.z * N);
     }
 
-    let triangle_edge0 = world_vertices[0] - world_vertices[1];
-    let triangle_edge1 = world_vertices[0] - world_vertices[2];
-    let triangle_area = length(cross(triangle_edge0, triangle_edge1)) / 2.0;
+    let triangle_area = length(edges) / 2.0;
 
     var resolved_material = resolve_material(material, uv);
     // raea: the vertex colour multiplies the base colour, as Bevy's StandardMaterial does in raster

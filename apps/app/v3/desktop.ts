@@ -3,7 +3,7 @@
 // by its desktop.js. entry.ts loads the dashboard only once `ready` settles: the sessions come from this computer's
 // host (host/cloud.ts, kept in the keychain), and the window's JS can't wait at a module's top level.
 import BODY from "virtual:v3-body"
-import { answers, type Desktop, type Workspace as DeskWorkspace } from "../../../sdk/contract/src/index.ts"
+import { answers, listed, type Desktop, type Workspace as DeskWorkspace } from "../../../sdk/contract/src/index.ts"
 import { OS } from "../src/lib/machine"
 import { openLink } from "../src/lib/native"
 import { installBadge } from "./badge"
@@ -50,12 +50,16 @@ const pageFetch: typeof fetch = (input, init) => globalThis.fetch(input, init)
 const routed = ((input: RequestInfo | URL, init?: RequestInit) => {
   const u = typeof input === "string" ? input : input instanceof URL ? input.href : input.url
   if (u.startsWith(`${API}/`)) {
+    // the workspace's API is the contract's routes and nothing else, on this computer's Worker as on raea cloud's (a
+    // file's signed link, /f/…, isn't a route)
+    const method = init?.method ?? (input instanceof Request ? input.method : "GET")
+    if (/^\/(v1|auth)\//.test(u.slice(API.length)) && !listed(method, u)) return Promise.reject(new Error(`${method} ${u.slice(API.length).replace(/\?.*/s, "")} isn't in raea's contract (sdk/contract/src/api.ts)`))
     const hs = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined))
     const ws = hs.get("x-raea-workspace") ?? open()
     if (isLocal(ws)) {
       hs.set("x-raea-workspace", ws)
       hs.delete("authorization")
-      return pageFetch(LOCAL_API + u.slice(API.length), { ...init, method: init?.method ?? (input instanceof Request ? input.method : "GET"), headers: hs, credentials: "omit" })
+      return pageFetch(LOCAL_API + u.slice(API.length), { ...init, method, headers: hs, credentials: "omit" })
     }
   }
   return pageFetch(input, init)

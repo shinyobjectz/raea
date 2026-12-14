@@ -2,9 +2,18 @@
 // (apps/dashboard) asks only this; each base answers it with its transport: the web's is fetch to raea cloud's Worker
 // (apps/dashboard base.js), the desktop's the app's (apps/app v3/desktop.ts: a workspace on this computer goes to its
 // local Worker, a cloud one to raea cloud). A capability a base has no route for is hidden (zoo/routes.json).
-// The routes are generated from zoo/routes.json (gen.ts): bun sdk/contract/gen.ts after a change to the zoo's table
+// Its routes are api.ts's (every route the dashboard calls, grouped by capability); the zoo's capabilities by target
+// are generated from zoo/routes.json (gen.ts): bun sdk/contract/gen.ts after a change to either
 import { ROUTES } from "./routes.gen.ts"
+import { ROWS, type Method, type Row } from "./api.ts"
+import { routeOf } from "./match.js"
 export type { Call } from "./routes.gen.ts"
+export { API, ERRORS, ROWS } from "./api.ts"
+export type { Events, Group, Json, List, Method, Query, RequestOf, ResponseOf, RouteKey, Row, Shape, Spec, Upload } from "./api.ts"
+
+/** the contract's route a request is (its method, and its URL's path: origin and query aside), or null: a base sends
+ *  nothing the contract doesn't hold (apps/dashboard transport.js, apps/app v3/desktop.ts) */
+export const listed = (method: Method | string | undefined, url: string): Row | null => routeOf(ROWS, method, url)
 
 /** where a capability is answered: raea cloud, or the desktop on one system (the zoo's targets) */
 export type Target = "cloud" | "mac" | "windows" | "linux"

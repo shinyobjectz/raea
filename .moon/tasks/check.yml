@@ -145,9 +145,9 @@ tasks:
     inputs: ["**/*"]
     outputs: ["target/check/denied.json"]
   contract-bindings:
-    description: "the contract's bindings (sdk/contract/src/routes.gen.ts: the capabilities and the Worker's route types) are what sdk/contract/gen.ts makes from zoo/routes.json: regenerated, no diff"
+    description: "the contract's bindings (sdk/contract/src/routes.gen.ts, the zoo's capabilities and their calls; apps/dashboard/contract.js, the routes for the page) are what sdk/contract/gen.ts makes: regenerated, no diff"
     command: "tools/check --gate contract-bindings -- bun sdk/contract/gen.ts --check"
-    inputs: ["sdk/contract/**/*", "zoo/routes.json"]
+    inputs: ["sdk/contract/**/*", "zoo/routes.json", "apps/dashboard/contract.js"]
     outputs: ["target/check/contract-bindings.json"]
   app-tsc:
     description: "the raea app (apps/app) type-checks: its page, its host, and the SDK sources they import"

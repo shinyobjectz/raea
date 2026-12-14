@@ -805,7 +805,7 @@ export default {
     const mine = ++seq
     timer = setTimeout(async () => {
       try {
-        const r = await api(`/search?scope=library&q=${encodeURIComponent(q)}`)
+        const r = await api(`/v1/search?scope=library&q=${encodeURIComponent(q)}`)
         if (mine !== seq) return
         const m = new Map([...matches].map(([k]) => [k, 1]))
         for (const h of r.data) if (h.match) m.set(h.id, Math.max(m.get(h.id) ?? 0, h.score))

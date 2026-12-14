@@ -1,7 +1,7 @@
 // The brief, attached any of three ways (Shane, 11-23: "uploading a brief or linking to one allow for inline search
 // across connections or libraries"): dropped or uploaded (into the workspace's Main library, POST /v1/library/upload,
 // then its signed link, as a public form files one), a link pasted, or found as it's typed: the library's files by name
-// (GET /v1/library?q=) and by meaning (/search?scope=library), and the places raea can list in each connected app
+// (GET /v1/library?q=) and by meaning (/v1/search?scope=library), and the places raea can list in each connected app
 // (GET /v1/composio/list?q=: Drive folders and shared drives, Notion databases, Trello boards, Airtable bases, Box and
 // Dropbox folders). Composio's lists are of places, not files, so a single Drive doc or Notion page is pasted as a link.
 // Empty, it's a drop card (drop it here, or search, and the places it searches); focused or typed in, it's the search.
@@ -355,7 +355,7 @@ const libRow = (i) => { const app = i.url ? linkFacts(i.url).app : null; return 
     const named = await api(`/v1/library?q=${encodeURIComponent(v)}`).then((j) => j.data ?? []).catch(() => [])
     lib.rows = named.slice(0, 5).map(libRow)
     redraw()
-    api(`/search?scope=library&q=${encodeURIComponent(v)}`).then(async (j) => {
+    api(`/v1/search?scope=library&q=${encodeURIComponent(v)}`).then(async (j) => {
       const hits = (j.data ?? []).filter((h) => h.match && !lib.rows.some((r) => r.id === h.id)).slice(0, Math.max(0, 5 - lib.rows.length))
       const more = (await Promise.all(hits.map((h) => api(`/v1/library/${h.id}`).catch(() => null)))).filter(Boolean)
       if (my !== seq || !more.length) return

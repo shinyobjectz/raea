@@ -3,7 +3,7 @@
   "license": "FSL-1.1-ALv2",
   "private": true,
   "version": "0.1.0",
-  "description": "The one contract raea's UI is served through (plan: one contract, a transport per base): the API call and its error, the desktop's own calls (globalThis.raeaDesktop), and the capabilities the zoo routes to each target (zoo/routes.json). Types and two small functions, no runtime of its own.",
+  "description": "The one contract raea's UI is served through (plan: one contract, a transport per base): every route the dashboard calls, grouped by capability, with its method, path, shape, types and errors (src/api.ts); the API call and its error; the desktop's own calls (globalThis.raeaDesktop); and the capabilities the zoo routes to each target (zoo/routes.json). Types, a route table and small functions, no runtime of its own.",
   "type": "module",
   "main": "src/index.ts",
   "exports": { ".": "./src/index.ts" },

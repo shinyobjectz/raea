@@ -2,6 +2,6 @@ id: "sdk-contract"
 language: "typescript"
 layer: "library"
 tags: [ts, brick, public]
-# the one contract the UI is served through: what apps/dashboard asks and each base's transport answers (apps/app the
-# desktop's, the browser's fetch the web's); the capabilities by target are the zoo's (zoo/routes.json)
+# the one contract the UI is served through: every route apps/dashboard asks (src/api.ts) and each base's transport
+# answers (apps/app the desktop's, the browser's fetch the web's); the capabilities by target are the zoo's (zoo/routes.json)
 dependsOn: ["raea-zoo"]

@@ -45,7 +45,7 @@ useTransport(async (path, init = {}) => {
   if (p === "/v1/library") return { data: state?.items ?? [] }
   if (p === "/v1/files" && init.method === "POST") return call("/files", { method: "POST", body: init.body })
   if (p === "/v1/settings/people") return { data: [] }
-  if (p.startsWith("/v1/clients/")) return { name: state?.brand?.page?.for?.name ?? "", email: null }
+  if (/^\/v1\/clients\/[^/]+$/.test(p)) return { name: state?.brand?.page?.for?.name ?? "", email: null }
   if (/^\/v1\/projects\/[^/]+\/mentions$/.test(p)) return {}
   throw Object.assign(new Error("That isn't on a review link"), { status: 404 })
 })

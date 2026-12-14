@@ -1,6 +1,8 @@
 // The dashboard's one door to the network (sdk/contract: one contract, a transport per base). The web's transport is
 // fetch to raea cloud's Worker; the desktop's is raeaDesktop.fetch (apps/app v3/desktop.ts: a workspace on this computer
-// goes to its local Worker, a cloud one to raea cloud). No other module calls fetch (test/net.test.ts).
+// goes to its local Worker, a cloud one to raea cloud). No other module calls fetch (test/net.test.ts), and nothing is
+// sent that the contract doesn't hold (contract.js, from sdk/contract/src/api.ts; test/contract.test.ts holds every path
+// a module names to it).
 //   useTransport(fn)   a guest's page answers api() itself (guest.js: the link's own routes); fn(path, init) -> JSON
 //   onSignedOut(fn)    what a 401 does: app.js puts up its sign-in screen
 // Where the API is. Locally the dev server (server.ts) proxies it with the staff key; on app.raea.cloud the page calls
@@ -8,6 +10,8 @@
 // raea.app runs these same pages in its window (docs/app-v3.md) and says where the workspace's API is
 // (globalThis.raeaDesktop: { api, key, … }, set before this module runs; desktop.js): there "local" is never the page's
 // own origin, which the window serves from files
+import { listed } from "/contract.js"
+
 export const DESKTOP = globalThis.raeaDesktop ?? null
 export const LOCAL = !DESKTOP && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)
 export const BASE = DESKTOP ? DESKTOP.api : LOCAL ? "" : /(^|-)staging\./.test(location.hostname) ? "https://api-staging.raea.cloud" : "https://api.raea.cloud"
@@ -66,8 +70,16 @@ const headers = (w) => ({ ...(w ? { "x-raea-workspace": w } : {}), ...(LOCAL ? {
 // the desktop's transport (apps/app v3/desktop.ts: a workspace on this computer goes to its local Worker), else the page's
 const net = (url, init) => (DESKTOP?.fetch ?? globalThis.fetch)(url, init)
 
+/** a path the contract (sdk/contract) doesn't hold is never sent: the page asks only for what every base answers */
+function contracted(path, method) {
+  if (!/^https?:/.test(path) && !listed(method, path)) throw Object.assign(new Error(`${method ?? "GET"} ${path.replace(/\?.*/s, "")} isn't in raea's contract (sdk/contract/src/api.ts)`), { name: "ApiError", status: 0, code: "not_in_contract" })
+}
+
 /** an API request (a path on BASE, or a URL the API gave), signed in, for the open workspace or init.ws: its Response */
 export async function request(path, init = {}) {
+  contracted(path, init.method)
+  // search by meaning: the dev server answers it itself, at /search
+  if (LOCAL && /^\/v1\/search\?scope=(projects|library)&/.test(path)) path = path.replace(/^\/v1\/search\?scope=(projects|library)&/, (_, s) => `/search?${s === "library" ? "scope=library&" : ""}`)
   const { ws: w, headers: own, ...rest } = init
   const res = await net(/^https?:/.test(path) ? path : BASE + path, { ...rest, credentials: LOCAL ? "same-origin" : "include", headers: { ...(typeof rest.body === "string" ? { "content-type": "application/json" } : {}), ...headers(w ?? ws()), ...own } })
   // raea.app's session, renewed by the API every few minutes (auth.ts): kept by the desktop
@@ -81,9 +93,7 @@ export const fetchUrl = (url, init) => net(url, init)
 
 /** an API call's JSON answer, or its refusal (sdk/contract's ApiError: message, status, code) */
 export async function api(path, init = {}) {
-  if (transport) return transport(path, init)
-  // search by meaning: the dev server answers /search; the API answers /v1/search
-  if (!LOCAL && path.startsWith("/search")) path = path.replace(/^\/search\?(scope=library&)?/, (_, lib) => `/v1/search?scope=${lib ? "library" : "projects"}&`)
+  if (transport) return contracted(path, init.method), transport(path, init)
   const res = await request(path, init)
   const j = await res.text().then((t) => JSON.parse(steady(t))).catch(() => ({}))
   if (res.status === 401 && !LOCAL) signedOut()

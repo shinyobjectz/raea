@@ -755,7 +755,7 @@ export default {
     const mine = ++seq
     timer = setTimeout(async () => {
       try {
-        const r = await api(`/search?q=${encodeURIComponent(q)}`)
+        const r = await api(`/v1/search?scope=projects&q=${encodeURIComponent(q)}`)
         if (mine !== seq) return
         const byWords = wordMatch(q), m = new Map()
         for (const h of r.data) if (h.match || byWords.has(h.id)) m.set(h.id, h.score + (byWords.has(h.id) ? 0.05 : 0))

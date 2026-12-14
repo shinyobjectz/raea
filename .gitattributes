@@ -13,8 +13,9 @@ zoo/fns.ts linguist-generated=true
 zoo/prices.ts linguist-generated=true
 zoo/python/zoo_fns.py linguist-generated=true
 zoo/fns/*/request.snap.json linguist-generated=true
-# the contract's bindings, written by sdk/contract/gen.ts from zoo/routes.json
+# the contract's bindings, written by sdk/contract/gen.ts from zoo/routes.json and sdk/contract/src
 sdk/contract/src/routes.gen.ts linguist-generated=true
+apps/dashboard/contract.js linguist-generated=true
 # Code raea doesn't write by hand, left out of the census's hand-written lines (tools/system.py), and of GitHub's diffs
 # and language bars. Generated: each is rewritten by the tool its header names, never edited.
 integrations/blender/sdk/src/gen/** linguist-generated=true

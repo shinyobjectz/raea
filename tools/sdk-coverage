@@ -75,6 +75,22 @@ if [ "$mode" = --upstream ]; then
   mode=write
 fi
 
+# stylo_taffy's source, the version Cargo.lock pins: cargo's copy, or (on a machine whose cargo never fetched it, as a CI
+# runner with an empty cache) the crate from crates.io, checked against the lock's checksum. Without it the rows Blitz
+# draws through it count as not rendered, and the reached count drops by about 30 (B122)
+taffy() {
+  local v sum d
+  v=$(awk '/^name = "stylo_taffy"/ { getline; gsub(/version = |"/, ""); print; exit }' Cargo.lock)
+  sum=$(awk '/^name = "stylo_taffy"/ { f = 1 } f && /^checksum/ { gsub(/checksum = |"/, ""); print; exit }' Cargo.lock)
+  for d in "${CARGO_HOME:-$HOME/.cargo}"/registry/src/*/stylo_taffy-"$v"; do [ -d "$d/src" ] && { echo "$d"; return; }; done
+  curl -sfL "https://static.crates.io/crates/stylo_taffy/stylo_taffy-$v.crate" -o "$TMP/taffy.crate" &&
+    [ "$( (sha256sum 2>/dev/null || shasum -a 256) < "$TMP/taffy.crate" | cut -d' ' -f1)" = "$sum" ] &&
+    tar -xzf "$TMP/taffy.crate" -C "$TMP" && echo "$TMP/stylo_taffy-$v" && return
+  echo "sdk-coverage: no stylo_taffy $v source: not in cargo's registry, and crates.io's crate didn't come or didn't match Cargo.lock's checksum" >&2
+  exit 2
+}
+TAFFY=$(taffy) || exit 2
+
 # --- what reaches what ------------------------------------------------------------------------------------------
 
 # tier 1, Bevy: `@bevy <path>` tags, each with the export after it (path, export, file)
@@ -146,9 +162,8 @@ rows() {
       fi
     done
 
-  # CSS: what Blitz reads by name (its source's `.name` and `.clone_name`), and what csstype types
-  rg -o --no-filename -N '\.(clone_)?[a-z_][a-z0-9_]*' vendor/blitz-dom/src vendor/blitz-paint/src \
-    "$(ls -d ~/.cargo/registry/src/*/stylo_taffy-"$(awk '/^name = "stylo_taffy"/{getline; gsub(/version = |"/, ""); print; exit}' Cargo.lock)" 2>/dev/null | head -1)/src" 2>/dev/null |
+  # CSS: what Blitz reads by name (its source's `.name` and `.clone_name`, stylo_taffy's among them), and what csstype types
+  rg -o --no-filename -N '\.(clone_)?[a-z_][a-z0-9_]*' vendor/blitz-dom/src vendor/blitz-paint/src "$TAFFY/src" |
     sed 's/^\.//; s/^clone_//' | sort -u > "$TMP/blitz-reads"
   # csstype's, and raea's own for what csstype doesn't type yet (sdk/video/src/css.ts, which augments csstype)
   { rg -o --no-filename -N '^ +"?[A-Za-z]+"?\??: Property\.' "$CSSTYPE"; rg -o --no-filename -N '^  [a-zA-Z]+\?:' sdk/video/src/css.ts; } | sed -E 's/^ +"?([A-Za-z]+)"?.*/\1/' | sort -u > "$TMP/csstype"

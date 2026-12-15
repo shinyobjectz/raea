@@ -6,6 +6,7 @@
 // "boards and workflows are different: workflows are how a board works"): what New project on it runs. That's not a
 // filter, and workflows aren't in the Projects picker.
 import { api, esc, state } from "/app.js"
+import { checkTestApi, checkWorkspace, requireProjectInput, filesByVersion } from "/project-mode.js"
 import { boardFilters, matcher, pickedFilters, tagDelta, tagField } from "/project-tags.js"
 import * as ST from "/store.js"
 import { form, ask, toast } from "/ui.js"
@@ -68,9 +69,10 @@ export function boardIconHtml(v, ctx = {}, size = 16) {
 }
 
 /** A saved board can match projects older than the workspace's first page. */
-export async function pageFor(page, views, current) {
+export async function pageFor(page, views, current, testing) {
+  if (testing) checkTestApi(page)
   if (!page.has_more || !views.some(v => v.id === current)) return page
-  const extra = await api(`/v1/projects?board=${encodeURIComponent(current)}&limit=100`)
+  const extra = await api(`/v1/projects?board=${encodeURIComponent(current)}&limit=100${testing ? "&mode=test" : ""}`)
   const recent = new Set(page.data.map(p => p.id))
   return { ...page, data: [...page.data, ...extra.data.filter(p => !recent.has(p.id))] }
 }
@@ -87,15 +89,47 @@ export function viewActions(v, edit, after) {
     { label: "Delete board…", danger: true, onSelect: async () => { if (await deleteBoard(v)) await after("deleted") } },
   ]
 }
-export function boardMenu({ views, boards, agents, current, switchBoard, newView, editView, afterBoard }) {
+export function boardMenu({ views, boards, agents, testing, showTests, current, switchBoard, newView, editView, afterBoard }) {
   const v = views.find(x => x.id === current)
   return [
+    { label: "Production", checked: !testing, onSelect: () => showTests(false) },
+    { label: "Tests", checked: testing, onSelect: () => showTests(true) },
+    "-",
     { label: "All projects", icon: boardIcon(null, 15), checked: !current, onSelect: () => switchBoard("all") },
     ...views.map(x => ({ label: x.name, icon: boardIconHtml(x, { boards, agents }, 15), checked: x.id === current, onSelect: () => switchBoard(x.id) })),
     "-",
     { label: "New board…", icon: "plus", onSelect: newView },
     ...(v ? ["-", ...viewActions(v, editView, afterBoard)] : []),
   ]
+}
+
+/** Selecting a version and files never advances the test or carries an approval over. */
+export async function promote(p) {
+  const ws = state.ws
+  const { names } = await api(`/v1/projects/${p.id}/names`).catch(() => ({ names: {} }))
+  const versions = filesByVersion(p.reports ?? [], names ?? {})
+  if (ws !== state.ws) return
+  if (!versions.length) return toast("No saved files to keep yet")
+  const picked = versions.length === 1 ? { version: "0" } : await form({
+    title: "Choose a version", ok: "Choose files",
+    fields: [{ key: "version", type: "select", label: "Review", value: "0", options: versions.map((v, i) => ({
+      value: String(i), label: `${v.step} · ${new Date(v.at).toLocaleString()} · ${v.options.length} files`,
+    })) }],
+  })
+  if (!picked || ws !== state.ws) return
+  const { report, at, options } = versions[Number(picked.version)]
+  const kept = await form({
+    title: "Keep selected files", body: "Start a production review with these files. The test stays private. Nobody will be notified.",
+    fields: [{ key: "files", label: `Version ${report + 1}`, type: "multi", options, value: [], placeholder: "Choose files" }],
+    ok: "Create review",
+    submit({ files }) {
+      checkWorkspace(ws, state.ws)
+      requireProjectInput(files?.length, "Choose at least one file.")
+      const selection = { report, at, files: files.map(Number) }
+      return api(`/v1/projects/${p.id}/fork`, { method: "POST", body: JSON.stringify({ selection }) })
+    },
+  })
+  if (kept?.id && ws === state.ws) location.hash = `#/projects/${kept.id}`
 }
 
 export function tagChip(tags) {

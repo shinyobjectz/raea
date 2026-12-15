@@ -46,7 +46,7 @@ function plan(p, base) {
   ${group(field("directions", "Concepts", x?.directions ?? 1, 'type="number" min="1" max="25" required') + field("a", "Version A", x?.a ?? "Win") + field("b", "Version B", x?.b ?? "Loss"))}
   ${group(field("hero", "Hero, seconds", x?.hero ?? 50, 'type="number" min="2" required') + field("short", "Cutdown, seconds", x?.short ?? 25, 'type="number" min="1" required'))}
   <p data-count></p></details>
-  ${select("mode", "Save to", option("test", "Benchmarks · isolated plan") + option("work", "Client work · plan only"))}
+  ${select("mode", "Save to", option("test", "Test projects") + option("work", "Production projects"))}
   <button type="submit">Build matrix</button></form></section>`
 }
 function run(r, flows, p) {
@@ -66,7 +66,7 @@ function run(r, flows, p) {
     <small>Shortlisting keeps your choices here. It never approves or sends a cut.</small></form>
     <details><summary>Frozen brief and evidence</summary><pre>${html(JSON.stringify(r.input, null, 2))}</pre></details>
     <p></p>${group(`<button data-do="download">Export record</button><button data-do="archive">${r.archived ? "Restore" : "Archive"}</button>` + (!r.archived && r.mode === "test" ? '<button data-do="retry">Repeat with same inputs</button>' : ""))}
-    ${!r.archived && r.mode === "work" && boards.length ? group(select("board", "Workflow", boards.join("")) + '<button data-do="start">Open project form</button>') : ""}
+    ${!r.archived && boards.length ? group(select("board", "Workflow", boards.join("")) + '<button data-do="start">Open project form</button>') : ""}
   </details>`
 }
 
@@ -135,11 +135,11 @@ export async function campaigns(el, flows) {
     }
     if (action === "start") {
       const b = flows.find((x) => x.b.id === node.parentElement.querySelector("select").value)?.b
-      if (!b || r.mode !== "work") return
+      if (!b || r.archived) return
       if (p.revision !== r.revision) return toast("Sources changed. Build a campaign on the new revision first.")
       const { projectOn } = await import("/newproject.js")
       const text = JSON.stringify({ ...r.input, brief:r.brief, hypothesis:r.hypothesis, matrix:r.spec, cuts:r.cells }, null, 2)
-      const project = await projectOn(b, p.name, { form:true, campaign:{ text, library:p.library } })
+      const project = await projectOn(b, p.name, { form:true, test:r.mode === "test", campaign:{ id:r.id, text, library:p.library } })
       if (project) location.hash = `#/projects/${project.id}`
       return
     }

@@ -544,7 +544,7 @@ function frame() {
     <header class="rv-top">
       ${ctx.guest ? `<div class="rv-from">${ctx.head ?? ""}</div>` : `<button class="rv-back" id="rv-back" title="Back (Esc)" aria-label="Back">${glyph("back", 17)}</button>`}
       <div class="rv-title">${ctx.guest ? "" : `<button type="button" class="rv-crumb" id="rv-crumb-from">${esc(ctx.back || "Projects")}</button><i class="rv-sep" aria-hidden="true">/</i>`}<h1><button type="button" class="rv-crumb rv-crumb-p" id="rv-crumb-p" aria-current="page">${esc(clean(p.title))}</button></h1><span class="rv-pill ${tone}">${p.status === "working" ? `<i class="pulse"></i>` : ""}${esc(st)}</span>${S.demo ? `<span class="rv-pill demo" title="Nothing you do here is sent">Demo</span>` : ""}<span class="rv-crumb-ad" id="rv-crumb-ad" hidden><i class="rv-sep" aria-hidden="true">/</i><span class="rv-crumb now" id="rv-crumb-adname" aria-current="page"></span></span></div>
-      ${SH.canShare(p, ctx) && !S.demo ? SH.buttonHtml() : ""}
+      ${SH.canShare(p, ctx) && !S.demo ? SH.buttonHtml(p) : ""}
       ${batch?.zip ? `<a class="rv-dlall" href="${esc(batch.zip)}" title="Download all ${batch.count} current videos in one ZIP">${glyph("download", 16)}Export all<span> (${batch.count})</span></a>` : p.downloads !== false && done(p) && S.deliverables?.length ? `<button class="rv-icon rv-dl" id="rv-dlall" aria-label="Download all" title="Download ${S.deliverables.length > 1 ? `all ${S.deliverables.length}, in one zip` : "it"}">${glyph("download", 18)}<span></span></button>` : ""}
       <button class="rv-icon" id="rv-info" aria-label="About this project" title="About this project" aria-expanded="false">${glyph("info", 18)}</button>
       <button class="rv-icon" id="rv-more" aria-label="More" title="More">${glyph("more", 18)}</button>
@@ -1779,7 +1779,7 @@ export function notesChanged() {
 function drawHint() {
   const btns = S.el.querySelector("#rv-btns"), hint = S.el.querySelector("#rv-dhint")
   if (!btns || btns.classList.contains("sent")) return
-  // the chat's foot has its own decision (drawChatFoot)
+  if (S.p.private_review && btns.closest(".rv-chatfoot")) { btns.textContent = "Private test"; return }
   if (btns.closest(".rv-chatfoot")) return drawChatFoot()
   const all = ordered(S.store.notes, S.files || [])
   const edits = all.filter((n) => n.kind !== "note").length + (S.store.general.trim() ? 1 : 0)
@@ -1792,8 +1792,7 @@ function drawHint() {
     hint.hidden = true
     return wireDecision(btns)
   }
-  // Approve until an edit is written; then the one thing to do is send the edits back (11-23, Shane: "I can't approve if
-  // I send notes, so it's approve until comments are written"); notes never stand in the way
+  if (S.p.private_review && !edits) { btns.textContent = "Private test"; hint.hidden = false; hint.textContent = "Add edits or keep selected files for production review."; return }
   btns.innerHTML = edits
     ? `<button class="rv-edits ready" id="rv-edits" title="Your edits${notes ? " and notes" : ""} go back to ${name}, who makes the changes and stops here again">${glyph("send", 16)}<span>Send ${edits} edit${edits === 1 ? "" : "s"}${notes ? ` and ${notes} note${notes === 1 ? "" : "s"}` : ""}</span></button>`
     : S.pub
@@ -1821,7 +1820,7 @@ const openAsked = (doc) => String(doc || "").split("\n").filter((l) => /\[\s*(to
 /* ---------- the two decisions ---------- */
 
 async function decide(approve) {
-  if (S.busy) return
+  if (S.busy || (approve && S.p.private_review)) return
   const want = approve ? S.ask?.missing() ?? [] : []
   if (want.length) {
     S.ask.flag(want[0])

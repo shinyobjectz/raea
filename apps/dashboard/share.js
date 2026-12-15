@@ -12,9 +12,10 @@ const DONE = ["done", "delivered"]
 const NETWORKS = ["tiktok", "instagram", "youtube", "linkedin", "x"]
 
 /** whether a project has anything to share from here */
-export const canShare = (p, ctx) => !ctx.guest && !!(p.review_url || ctx.act?.publish || ctx.act?.fork)
+export const canShare = (p, ctx) => !ctx.guest && (p.mode === "test" ? !!ctx.act?.promote && p.status === "needs_you" : !!(p.review_url || ctx.act?.publish || ctx.act?.fork))
 
-export function buttonHtml() {
+export function buttonHtml(p) {
+  if (p?.mode === "test") return `<button class="rv-share" id="rv-share" title="Choose files for production review">${glyph("copy", 15)}<span>Keep files</span></button>`
   return `<button class="rv-share" id="rv-share" aria-haspopup="dialog" aria-expanded="false" title="Send it to a client for review, or publish it">${glyph("share", 15)}<span>Share</span></button>`
 }
 
@@ -62,6 +63,7 @@ export function cardHtml(p, ctx, accts) {
 
 /** opens the card under `btn`, inside `host` (the header); returns a closer */
 export async function open(host, btn, p, ctx, { copyLink, openLink }) {
+  if (p.mode === "test") return ctx.act?.promote?.()
   close(host)
   const pop = document.createElement("div")
   pop.className = "rv-pop shr-pop"

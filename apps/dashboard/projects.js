@@ -13,6 +13,7 @@ import * as B from "/boards.js"
 import * as BL from "/boardlist.js"
 import * as BF from "/boardfeed.js"
 import * as V from "/views.js"
+import { projectKey, filterProjects } from "/project-mode.js"
 import { newProject as startProject, projectOn } from "/newproject.js"
 import { portrait } from "/portraits.js"
 import { small, still } from "/feedcard.js"
@@ -34,6 +35,9 @@ const COL_NAME = { todo: "To do", working: "Working", you: "Waiting", done: "Don
 const EMPTY = { todo: "Nothing waiting", working: "No agent at work", you: "Nothing needs you", done: "Nothing delivered yet" }
 
 let root = null
+let testsIn = null
+const testing = () => testsIn != null && testsIn === state.ws
+const showTests = (on) => { testsIn = on ? state.ws : null; matches = null; projects = []; render(); load() }
 let projects = []
 let moreProjects = false
 let boards = [] // the workspace's workflows (boards.js)
@@ -106,7 +110,7 @@ function cardOf(p, top) {
   const pics = p.status === "needs_you" ? videos(p).filter((u) => ["video", "image"].includes(kind(u))).slice(0, 3) : []
   const n = (p.steps?.length ?? 0) + 1
   return {
-    id: p.id, title: clean(p.title), top, selected: reviewing() === p.id, moves: p.status === "needs_you",
+    id: p.id, title: clean(p.title), top, selected: reviewing() === p.id, moves: p.status === "needs_you" && !p.private_review,
     pics: pics.length ? `<div class="thumb">${pics.map((u) => (kind(u) === "image" ? (thumbable(u) ? thumbImg(u) : `<img src="${esc(small(u, "thumb"))}" alt="" loading="lazy">`) : still(u, 1.2))).join("")}</div>` : "",
     line: lineOf(p), who: whoHtml(p), waits: waitsOf(p),
     steps: { n, passed: p.passed ?? 0, done: p.status === "done" || p.status === "delivered", now: p.status === "needs_you" },
@@ -128,14 +132,14 @@ function drawTitle() {
   const v = viewOn(), b = v ? null : boards.find((x) => x.id === onBoard())
   const n = mine().length
   // written only when it reads differently: a draw that changed nothing leaves the picker (and a menu open from it) be
-  const html = `${BL.toggleHtml()}<button class="board-pick" id="board-pick" aria-haspopup="menu" title="Switch board"><span class="bp-ic">${v ? V.boardIconHtml(v, { boards, agents }, 18) : B.boardIcon(b, 16)}</span><span>${esc(v ? v.name : b ? b.name : "All projects")}</span>${n ? `<small>${n}</small>` : ""}<svg width="10" height="6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>`
+  const html = `${BL.toggleHtml()}<button class="board-pick" id="board-pick" aria-haspopup="menu" title="Switch board"><span class="bp-ic">${v ? V.boardIconHtml(v, { boards, agents }, 18) : B.boardIcon(b, 16)}</span><span>${testing() ? "Tests · " : ""}${esc(v ? v.name : b ? b.name : "All projects")}</span>${n ? `<small>${n}</small>` : ""}<svg width="10" height="6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>`
   if (t.querySelector("#board-pick") && t.__html === html) return
   t.innerHTML = html
   t.__html = html
   dropdown(t.querySelector("#board-pick"), boardMenu)
   BL.wireToggle(t.querySelector("#bl-tog"), root.parentElement)
 }
-const boardMenu = () => V.boardMenu({ views, boards, agents, current: onBoard(), switchBoard, newView, editView, afterBoard })
+const boardMenu = () => V.boardMenu({ views, boards, agents, testing: testing(), showTests, current: onBoard(), switchBoard, newView, editView, afterBoard })
 async function afterBoard(what) { boards = (await B.load(true)).boards; views = (await V.load(true)).views; if (what === "deleted" && !views.some((x) => x.id === B.current())) B.setCurrent("all"); render(); if (moreProjects) await load() }
 /** a board row's ⋯ in the list: Edit and Delete for any board, on or not */
 function viewMenu(id, at) { const v = views.find((x) => x.id === id); if (!v) return; openMenu(V.viewActions(v, editView, afterBoard), at, { keyboard: true }) }
@@ -147,9 +151,10 @@ function switchBoard(id) { B.setCurrent(id); panel.close(); render(); if (morePr
  *  the start (newproject.js); there's no project without a workflow */
 export async function newOnBoard() {
   const on = boards.find((x) => x.id === workflowOn())
-  const tags = viewOn()?.tags.project_tags
-  const p = on ? await projectOn(on, "", { tags }) : await startProject({ tags })
+  const options = { tags: viewOn()?.tags.project_tags, test: testing() }
+  const p = on ? await projectOn(on, "", options) : await startProject(options)
   if (!p) return
+  testsIn = p.mode === "test" ? state.ws : null
   await load()
   open(p.id)
 }
@@ -272,7 +277,7 @@ function toolLine(o) {
 
 /** what the last reads brought is drawn at once (a page come back to shows as it was, then checks): true when it was all there */
 function drawKnown() {
-  const j = ST.cached("projects"), c = B.known(), w = V.known()
+  const j = ST.cached(projectKey(testing())), c = B.known(), w = V.known()
   if (!j || !c || !w) return false
   take(j, c, w)
   render()
@@ -282,7 +287,7 @@ function take(j, c, w) {
   boards = c.boards
   views = w.views
   agents = c.agents ?? agents
-  projects = j.data || []
+  projects = filterProjects(j.data || [], testing())
   moreProjects = !!j.has_more
   dataWs = state.ws
 }
@@ -294,8 +299,8 @@ async function load({ light = false } = {}) {
   const kb = light && B.known(), kv = light && V.known()
   let got
   try {
-    got = await Promise.all([ST.load("projects", { force: true }), kb || B.load().catch(() => ({ boards, agents })), kv || V.load().catch(() => ({ views }))])
-    if (mine === loadSeq && ws === state.ws) got[0] = await V.pageFor(got[0], got[2].views, B.current())
+    got = await Promise.all([ST.load(projectKey(testing()), { force: true }), kb || B.load().catch(() => ({ boards, agents })), kv || V.load().catch(() => ({ views }))])
+    if (mine === loadSeq && ws === state.ws) got[0] = await V.pageFor(got[0], got[2].views, B.current(), testing())
   } catch (err) {
     // the read failed. With nothing to show, the board says so and offers to ask again; with what was read before on
     // screen, a word once (not on the 20 s look at running work), and the next read mends it
@@ -473,6 +478,7 @@ async function open(arg, card = null) {
     real = await fetchOne(id)
     if (mine !== opening) return
     if (!real) { toast("That project isn't here any more"); if (location.hash === hash) leave(from === "inbox" ? "#/inbox" : "#/projects"); return }
+    if ((real.mode === "test") !== testing()) showTests(real.mode === "test")
     projects = [...projects, real]
   }
   const p = demo ? await demoOf(real, demo) : real
@@ -480,7 +486,7 @@ async function open(arg, card = null) {
   setDocTitle(clean(p.title))
   const b = boards.find((x) => x.id === p.from)
   openReview({
-    p, demo, openShare: share, report,
+    p, demo, openShare: share && !p.mode, report,
     from: card ?? root?.querySelector(`.pj-card[data-id="${CSS.escape(id)}"]`),
     // shown from outside: the tool that showed it is who it answers to, not the workspace's agent it's filed under
     board: b, agent: p.poster ? { id: null, name: p.poster, poster: true } : agents.find((x) => x.id === p.agent),
@@ -504,7 +510,7 @@ async function open(arg, card = null) {
   render()
 }
 /** what a person does to a project from its review */
-const actsOf = (p) => ({ decide: (approve, note, answers, publish) => send(p, approve, note, answers, publish), ack: () => ack(p), openChat: () => openChat(p), stop: () => stop(p), again: () => again(p), signOff: (at) => signOff(p, at), loop: (at) => loopOf(p, at), reopen: () => reopen(p), fork: () => fork(p), linkSettings: () => linkSettings(p), linkHere: () => SL.onlyHere(p), copyLink: () => SL.copyLink(p), openLink: () => SL.openLink(p), publish: () => publishNow(p), changed: () => load() })
+const actsOf = (p) => ({ promote: () => V.promote(p), decide: (approve, note, answers, publish) => send(p, approve, note, answers, publish), ack: () => ack(p), openChat: () => openChat(p), stop: () => stop(p), again: () => again(p), signOff: (at) => signOff(p, at), loop: (at) => loopOf(p, at), reopen: () => reopen(p), fork: () => fork(p), linkSettings: () => linkSettings(p), linkHere: () => SL.onlyHere(p), copyLink: () => SL.copyLink(p), openLink: () => SL.openLink(p), publish: () => publishNow(p), changed: () => load() })
 
 /** a project's review docked in `host` (12-03, Shane: a chat's deliverables "to view and examine in chat and even leave
  *  feedback on like we do from inbox or within a project", the canvas "in a side window on the right"): the same
@@ -660,7 +666,8 @@ function projectItems(p, inReview = false, demo = false) {
     { label: "Working folder…", icon: "folder", hidden: demo, onSelect: () => workingFolder(p) },
     { label: "Files", icon: "file", hidden: !files.length || inReview, items: files.map((u, i) => ({ label: `File ${i + 1} of ${files.length}`, icon: "file", items: fileItems(u) })) },
     "-",
-    { label: "Approve", hidden: !you || inReview, onSelect: () => decide(p, true, "") },
+    { label: "Keep selected files…", icon: "copy", hidden: p.mode !== "test" || demo || !you, onSelect: () => V.promote(p) },
+    { label: "Approve", hidden: p.private_review || !you || inReview, onSelect: () => decide(p, true, "") },
     { label: "Send edits…", icon: "send", hidden: !you || inReview, onSelect: () => sendBack(p) },
     { label: "Start it again", hidden: demo || !["failed", "stopped", "needs_info"].includes(p.status), onSelect: () => again(p) },
     { label: "Reopen for edits…", icon: "edit", hidden: demo || p.status !== "done", onSelect: () => reopen(p) },
@@ -669,7 +676,7 @@ function projectItems(p, inReview = false, demo = false) {
     "-",
     { label: "Rename…", icon: "rename", hidden: demo, onSelect: () => rename(p) },
     { label: "Edit tags…", icon: "edit", hidden: demo, onSelect: async () => { if (await V.editTags(p)) await load() } },
-    { label: "Change who signs off…", hidden: demo, onSelect: () => signOff(p) },
+    { label: "Change who signs off…", hidden: demo || !!p.mode, onSelect: () => signOff(p) },
     "-",
     { label: "Copy", icon: "copy", items: [
       { label: "Review link", icon: "link", hidden: !p.review_url, onSelect: () => SL.copyLink(p) },
@@ -725,7 +732,7 @@ export default {
   open(arg) { if (arg) open(arg); else closeReview() },
   /** a project opened while another page is the one shown (app.js route): its review covers that page */
   over(arg) {
-    if (dataWs !== state.ws || partial) { projects = []; const j = ST.cached("projects"), c = B.known(), w = V.known(); if (j && c && w) take(j, c, w) }
+    if (dataWs !== state.ws || partial) { projects = []; const j = ST.cached(projectKey(testing())), c = B.known(), w = V.known(); if (j && c && w) take(j, c, w) }
     open(arg)
     // what's known may be old: read again behind it (the review hears of a new state through render)
     if (ST.age("projects") > 5000) load()

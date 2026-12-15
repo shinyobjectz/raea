@@ -230,3 +230,12 @@ export function videoSet({ p, files, deliverables }) {
   return { canvas: !done && !!round?.board?.groups?.length, count: cuts.length, zip, ...(member ? { privateZip: version } : {}) }
 }
 export const canBrowseCanvas = (s) => !s.ctx.guest || !!videoSet(s)
+
+/** A final test review has the same stopping point in chat and on the canvas. */
+export function showPrivateStop(project, buttons, hint) {
+  if (!project.private_review) return false
+  buttons.textContent = "Private test"
+  hint.hidden = false
+  hint.textContent = "Feedback stays in this test. Choose “Keep files” to start a new production review."
+  return true
+}

@@ -194,3 +194,14 @@ test("private exports require the current review, use the workspace and never pu
   }, save)
   expect(saved).toEqual(["Film.zip", "bytes"])
 })
+
+test("the chat and review footer replace the approval action only at the final test stop", async () => {
+  const { showPrivateStop } = await import("../deliver.js")
+  const buttons = { textContent: "Approve" }, hint = { hidden: true, textContent: "" }
+  expect(showPrivateStop({ mode: "test" }, buttons, hint)).toBe(false)
+  expect(buttons.textContent).toBe("Approve")
+  expect(showPrivateStop({ mode: "test", private_review: true }, buttons, hint)).toBe(true)
+  expect(buttons.textContent).toBe("Private test")
+  expect(hint.hidden).toBe(false)
+  expect(hint.textContent).not.toContain("approve")
+})

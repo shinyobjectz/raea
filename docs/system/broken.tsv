@@ -333,3 +333,4 @@ B177	-	fixed	Short proxy and index jobs pay for 60 to 120 extra seconds per cont
 B178	-	fixed	Editing a saved board drops its workflow filter.	The editor rebuilds the list from clients and agents alone.	bun test ./apps/dashboard/test/project-tags.test.ts
 B179	-	fixed	Test plans only open a project form for production work.	The form needs a test option and an isolated board filter before a private test can start.	bun test ./apps/dashboard/test/project-mode.test.ts
 B180	-	fixed	A private test cannot download all current cuts together.	Export all requires a guest URL even in the signed-in workspace.	bun test ./apps/dashboard/test/deliver.test.ts
+B181	-	fixed	A private test suggests approving its cuts from the review and chat.	The hint and chat footer still use production actions.	bun test ./apps/dashboard/test/deliver.test.ts

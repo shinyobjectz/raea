@@ -33,7 +33,7 @@ import { mountWorking } from "/working.js"
 import { plainEvent } from "/plain.js"
 import { openCompare } from "/compare.js"
 import * as PUB from "/publishcard.js"
-import { canBrowseCanvas, videoSet, deliveryOf, partsOf, titlesOf } from "/deliver.js"
+import { canBrowseCanvas, showPrivateStop, videoSet, deliveryOf, partsOf, titlesOf } from "/deliver.js"
 import { openCanvas } from "/canvas.js"
 import { kindBadge, startCover, thumbImg } from "/thumbs.js"
 import * as SH from "/share.js"
@@ -837,7 +837,7 @@ function side() {
   h += `</div>`
   // shown only to be looked at (Shane 11-28: "some things I'm not approving, I'm just acknowledging"): a small Got it,
   // and the chat for anything to say back; no Approve, no notes
-  const fyi = p.status === "needs_you" && p.waiting?.decides === "ack" && !S.ctx.guest
+  const fyi = p.status === "needs_you" && p.waiting?.decides === "ack" && !S.ctx.guest && !p.private_review
   if (fyi) h += `<footer class="rv-foot rv-fyi"><p class="rv-quiet">${esc(name)} shared this for you to look at. Nothing to approve.</p><div class="rv-fyirow">${S.ctx.act?.openChat ? `<button class="rv-chatlink" id="rv-chat" title="Talk it over with ${esc(name)}">${glyph("chat", 14)}<span>Open in chat</span></button>` : ""}<span class="rv-grow"></span><button class="rv-got" id="rv-got" title="Tell ${esc(name)} you've seen it">${glyph("check", 14)}<span>Got it</span></button></div></footer>`
   else if (editable(p)) h += `<footer class="rv-foot${done(p) ? " rv-afterfoot" : ""}">
       ${PUB.atPublish(p) ? PUB.panelHtml(p) : ""}
@@ -900,6 +900,7 @@ function mountChat() {
 function drawChatFoot() {
   const btns = S?.el.querySelector(".rv-chatfoot #rv-btns"), hint = S?.el.querySelector(".rv-chatfoot #rv-dhint")
   if (!btns || btns.classList.contains("sent")) return
+  if (showPrivateStop(S.p, btns, hint)) return
   const picked = chatDocs().filter((d) => chatVersion(d) !== undefined)
   btns.innerHTML = `<button class="rv-approve" id="rv-approve" title="${picked.length ? `It goes on with the chat's version of ${esc(picked.map((d) => d.name).join(", "))}` : "It goes on to the next step"}">${glyph("check", 17)}<span>${picked.length ? "Approve the chat's version" : "Approve"}</span></button>`
   hint.hidden = !picked.length
@@ -1737,7 +1738,7 @@ function drawNotes(fresh) {
       ${(mine || n.guest) && !done ? `${n.pending ? "" : `<button class="rv-ed" aria-label="Change the words" title="Change the words">${glyph("pen", 13)}</button>`}<button class="rv-x" aria-label="Delete this comment" title="Delete">${glyph("x", 14)}</button>` : ""}</li>`
   }
   const gone = threads ? ordered(S.store.resolved ?? [], S.files || []) : []
-  list.innerHTML = (notes.map((n, k) => item(n, k)).join("") + (gone.length ? `<li class="rv-gone"><details><summary>${gone.length} resolved</summary><ol class="rv-cmts">${gone.map((n, k) => item(n, k, true)).join("")}</ol></details></li>` : "")) || `<li class="rv-none">${atAll() && !(S.model?.head.ads) && stopBrief(S.p) ? `Open the brief to read it and answer its questions.` : atAll() ? `Open an ad to comment on it: a frame, a region, a moment. Edits for all go with every ad. With nothing to change, approve them all.` : S.files?.length ? `Click the picture to comment there, or mark it up with the tools under it. Mark each comment an edit (it has to be done) or a note (just saying). ${S.ctx.guest ? "Everyone with this link sees them. " : ""}Edits go back to ${esc(S.ctx.agent?.name ?? "the agent")}; with only notes, you can approve.` : S.docs?.length ? "Comment on any part of it, or write below." : "Say what should change, or approve it."}</li>`
+  list.innerHTML = (notes.map((n, k) => item(n, k)).join("") + (gone.length ? `<li class="rv-gone"><details><summary>${gone.length} resolved</summary><ol class="rv-cmts">${gone.map((n, k) => item(n, k, true)).join("")}</ol></details></li>` : "")) || `<li class="rv-none">${S.p.private_review ? "Leave feedback on a specific moment or add edits for the whole test." : atAll() && !(S.model?.head.ads) && stopBrief(S.p) ? `Open the brief to read it and answer its questions.` : atAll() ? `Open an ad to comment on it: a frame, a region, a moment. Edits for all go with every ad. With nothing to change, approve them all.` : S.files?.length ? `Click the picture to comment there, or mark it up with the tools under it. Mark each comment an edit (it has to be done) or a note (just saying). ${S.ctx.guest ? "Everyone with this link sees them. " : ""}Edits go back to ${esc(S.ctx.agent?.name ?? "the agent")}; with only notes, you can approve.` : S.docs?.length ? "Comment on any part of it, or write below." : "Say what should change, or approve it."}</li>`
   S.el.querySelectorAll(".rv-thumb").forEach((b) => {
     const c = notes.filter((n) => n.file === S.files[Number(b.dataset.i)].key).length
     const badge = b.querySelector("b")
@@ -1786,7 +1787,6 @@ export function notesChanged() {
 function drawHint() {
   const btns = S.el.querySelector("#rv-btns"), hint = S.el.querySelector("#rv-dhint")
   if (!btns || btns.classList.contains("sent")) return
-  if (S.p.private_review && btns.closest(".rv-chatfoot")) { btns.textContent = "Private test"; return }
   if (btns.closest(".rv-chatfoot")) return drawChatFoot()
   const all = ordered(S.store.notes, S.files || [])
   const edits = all.filter((n) => n.kind !== "note").length + (S.store.general.trim() ? 1 : 0)
@@ -1799,12 +1799,13 @@ function drawHint() {
     hint.hidden = true
     return wireDecision(btns)
   }
-  if (S.p.private_review && !edits) { btns.textContent = "Private test"; hint.hidden = false; hint.textContent = "Add edits or keep selected files for production review."; return }
+  if (!edits && showPrivateStop(S.p, btns, hint)) return
   btns.innerHTML = edits
     ? `<button class="rv-edits ready" id="rv-edits" title="Your edits${notes ? " and notes" : ""} go back to ${name}, who makes the changes and stops here again">${glyph("send", 16)}<span>Send ${edits} edit${edits === 1 ? "" : "s"}${notes ? ` and ${notes} note${notes === 1 ? "" : "s"}` : ""}</span></button>`
     : S.pub
       ? `<button class="rv-approve" id="rv-approve" ${S.pub.ready() ? "" : "aria-disabled=\"true\""} title="${esc(S.pub.why() || "It's posted, and the project is Done")}">${glyph("send", 16)}<span>${esc(S.pub.label())}</span></button>`
       : `<button class="rv-approve" id="rv-approve" title="It goes on to the next step${notes ? "; your notes go with it" : ""}">${glyph("check", 17)}<span>${notes ? `Approve with ${notes} note${notes === 1 ? "" : "s"}` : "Approve"}</span></button>`
+  if (S.p.private_review) { hint.hidden = true; return wireDecision(btns) }
   hint.hidden = !edits && !notes
   const act = S.pub ? "Publish" : "Approve"
   // the plan's questions still open (stages.ts openQuestions): approving takes the agent's defaults, so it says so
@@ -1877,7 +1878,7 @@ async function decide(approve) {
   // decision answered at once, a post published, had moved it before the moment ended; the page then never closed)
   if (!S || S.p.id !== p.id) return
   if (!ok) { S.busy = false; S.el.classList.remove("deciding"); S.el.querySelector(".rv-moment")?.remove(); return }
-  if (!demo && !S.ctx.guest) tellTagged(p, S.store.notes)
+  if (!demo && !S.ctx.guest && !p.mode) tellTagged(p, S.store.notes)
   const n = ordered(S.store.notes, S.files || []).length + (S.store.general.trim() ? 1 : 0)
   if (!demo) { S.store.clear(); S.ask?.clear(); clearBriefAnswers() }
   toast(demo ? "Demo: nothing was sent" : approve ? (pub ? (posting.at ? `Scheduled: ${clean(p.title)}` : `Published: ${clean(p.title)}`) : `Approved: ${clean(p.title)}`) : `Sent back to ${S.ctx.agent?.name ?? "the agent"} with ${n} note${n === 1 ? "" : "s"}`)

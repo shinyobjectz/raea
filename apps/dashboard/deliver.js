@@ -239,3 +239,6 @@ export function showPrivateStop(project, buttons, hint) {
   hint.textContent = "Feedback stays in this test. Choose “Keep files” to start a new production review."
   return true
 }
+
+/** Hide both the composer and its thread list only on a team acknowledgement. */
+export const informationalOnly = (p, ctx) => p.status === "needs_you" && p.waiting?.decides === "ack" && !ctx.guest && !p.private_review

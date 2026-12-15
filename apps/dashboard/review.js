@@ -33,7 +33,7 @@ import { mountWorking } from "/working.js"
 import { plainEvent } from "/plain.js"
 import { openCompare } from "/compare.js"
 import * as PUB from "/publishcard.js"
-import { canBrowseCanvas, showPrivateStop, videoSet, deliveryOf, partsOf, titlesOf } from "/deliver.js"
+import { canBrowseCanvas, informationalOnly, showPrivateStop, videoSet, deliveryOf, partsOf, titlesOf } from "/deliver.js"
 import { openCanvas } from "/canvas.js"
 import { kindBadge, startCover, thumbImg } from "/thumbs.js"
 import * as SH from "/share.js"
@@ -811,7 +811,7 @@ function side() {
     // what raea checked against it are the brief's own page (a card on the canvas), never repeated here
     const brief = !!stopBrief(p)
     h += agentMsg(p.waiting?.step || "Your turn", `${p.waiting?.summary ? summaryBlock(p.waiting.summary, brief) : ""}${brief ? "" : checksLine(p)}${questionsBlock(p, stopKey())}`)
-    if (!(p.waiting?.decides === "ack" && !ctx.guest)) h += `${generalCard()}<ol class="rv-cmts" id="rv-list"></ol>`
+    if (!informationalOnly(p, ctx)) h += `${generalCard()}<ol class="rv-cmts" id="rv-list"></ol>`
   } else if (p.status === "working" || p.status === "queued") {
     const next = p.steps?.[p.passed]
     const from = S.files?.length ? [...(p.reports || [])].reverse().find((r) => (r.links || []).some(isVideo))?.step : null
@@ -837,8 +837,7 @@ function side() {
   h += `</div>`
   // shown only to be looked at (Shane 11-28: "some things I'm not approving, I'm just acknowledging"): a small Got it,
   // and the chat for anything to say back; no Approve, no notes
-  const fyi = p.status === "needs_you" && p.waiting?.decides === "ack" && !S.ctx.guest && !p.private_review
-  if (fyi) h += `<footer class="rv-foot rv-fyi"><p class="rv-quiet">${esc(name)} shared this for you to look at. Nothing to approve.</p><div class="rv-fyirow">${S.ctx.act?.openChat ? `<button class="rv-chatlink" id="rv-chat" title="Talk it over with ${esc(name)}">${glyph("chat", 14)}<span>Open in chat</span></button>` : ""}<span class="rv-grow"></span><button class="rv-got" id="rv-got" title="Tell ${esc(name)} you've seen it">${glyph("check", 14)}<span>Got it</span></button></div></footer>`
+  if (informationalOnly(p, S.ctx)) h += `<footer class="rv-foot rv-fyi"><p class="rv-quiet">${esc(name)} shared this for you to look at. Nothing to approve.</p><div class="rv-fyirow">${S.ctx.act?.openChat ? `<button class="rv-chatlink" id="rv-chat" title="Talk it over with ${esc(name)}">${glyph("chat", 14)}<span>Open in chat</span></button>` : ""}<span class="rv-grow"></span><button class="rv-got" id="rv-got" title="Tell ${esc(name)} you've seen it">${glyph("check", 14)}<span>Got it</span></button></div></footer>`
   else if (editable(p)) h += `<footer class="rv-foot${done(p) ? " rv-afterfoot" : ""}">
       ${PUB.atPublish(p) ? PUB.panelHtml(p) : ""}
       <div class="rv-allrow"><button type="button" class="rv-gen" id="rv-allgen" title="Edits that go with every ad">${glyph("note", 15)}<span>Edits for all</span></button></div>

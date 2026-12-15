@@ -2,7 +2,7 @@
 // project as it stood on 11-28: round 1 ten files in four sizes (a1_int1_v1_9x16.mp4 ...), round 2 seven 9:16 cuts named
 // by the convention in three groups the agent gave.
 import { expect, test } from "bun:test"
-import { conceptTitle, deliveryOf, partsOf, tagOf } from "../deliver.js"
+import { conceptTitle, informationalOnly, deliveryOf, partsOf, tagOf } from "../deliver.js"
 
 const vid = (name: string) => ({ src: `/f/ag/${name}`, name, kind: "video" })
 const r1 = ["a1_int1_v1_9x16", "a1_int1_v1_4x5", "a1_int1_v1_1x1", "a1_int1_v1_16x9", "a1_int1_v2_9x16", "a1_int1_v2_4x5", "a1_int1_v2_1x1", "a1_int1_v2_16x9", "a2_int2_v1_9x16", "a2_int2_v1_4x5"].map((n) => vid(`${n}.mp4`))
@@ -204,4 +204,12 @@ test("the chat and review footer replace the approval action only at the final t
   expect(buttons.textContent).toBe("Private test")
   expect(hint.hidden).toBe(false)
   expect(hint.textContent).not.toContain("approve")
+})
+
+test("informational private tests keep the feedback thread and composer together", () => {
+  const p = { status: "needs_you", waiting: { decides: "ack" } }
+  expect(informationalOnly(p, {})).toBe(true)
+  expect(informationalOnly({ ...p, private_review: true }, {})).toBe(false)
+  expect(informationalOnly(p, { guest: true })).toBe(false)
+  expect(informationalOnly({ ...p, waiting: {} }, {})).toBe(false)
 })

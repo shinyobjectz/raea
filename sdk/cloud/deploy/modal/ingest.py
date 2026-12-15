@@ -162,9 +162,8 @@ def api():
     return web
 
 
-# the index jobs' GPU: an L4 by default (EmbeddingGemma 2 at fp16 on CUDA 13: loaded in 6 s, a batch in under one);
-# RAEA_INDEX_GPU= (empty) at deploy for the CPU at q8
-GPU = os.environ.get("RAEA_INDEX_GPU", "L4") or None
+# Keep the desktop's q8 index by default. Opt into fp16 on CUDA with RAEA_INDEX_GPU=L4 at deploy.
+GPU = os.environ.get("RAEA_INDEX_GPU") or None
 
 # the cloud indexer's own image (ingest/Dockerfile: Node, ffmpeg, EmbeddingGemma 2's weights baked in, what's
 # said by Groq) on CUDA 13 with cuDNN 9 (onnxruntime-node 1.30's CUDA provider links CUDA 13, though its package says cuda12), its fp16 weights for the GPU beside the q8
@@ -223,7 +222,7 @@ def library_job(api: str, job: dict) -> int:
     return sp.run(["node", "--input-type=module", "-e", RUN_JOB, json.dumps({"api": api, "job": job})], cwd="/app", timeout=3500).returncode
 
 
-# a GPU only while there's work: five idle minutes and the container goes
+# The query server always uses the CPU image.
 @app.function(image=server_image, cpu=4, memory=12288, secrets=[secret, groq_secret], timeout=3600, scaledown_window=300)
 @modal.concurrent(max_inputs=4)
 @modal.web_server(8080, startup_timeout=180)

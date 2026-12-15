@@ -4,12 +4,11 @@
 //                                      (cloud.ts fragmentOf): {fragment, posters, seconds}. One at a time a container
 //   POST /v1/embed {texts}             search words as query vectors: {model, vectors} (f16 base64)
 //   GET  /healthz
-import { createWriteStream, mkdtempSync, rmSync } from "node:fs"
+import { mkdtempSync, rmSync } from "node:fs"
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http"
 import os from "node:os"
 import path from "node:path"
-import { Readable } from "node:stream"
-import { pipeline } from "node:stream/promises"
+import { download } from "./download.ts"
 import { type FragmentKind, fragmentOf, MODEL, queryVectors } from "./cloud.ts"
 
 const TOKEN = process.env.RAEA_INGEST_TOKEN ?? ""
@@ -31,15 +30,6 @@ const oneAtATime = <T>(f: () => Promise<T>): Promise<T> => {
   return p
 }
 
-async function download(url: string, dir: string, name: string): Promise<string> {
-  const r = await fetch(url, { headers: { "user-agent": "raea-ingest/1" } })
-  if (!r.ok || !r.body) throw Object.assign(new Error(`couldn't fetch the file: ${r.status}`), { status: 424, fetched: r.status })
-  if (Number(r.headers.get("content-length") ?? 0) > MAX_BYTES) throw Object.assign(new Error("the file is over 2 GB"), { status: 413 })
-  const file = path.join(dir, path.basename(name).replace(/[^\w.-]+/g, "_").slice(-120) || "file")
-  await pipeline(Readable.fromWeb(r.body as never), createWriteStream(file))
-  return file
-}
-
 createServer(async (req, res) => {
   try {
     if (req.method === "GET" && req.url === "/healthz") return res.writeHead(200).end("ok")
@@ -58,7 +48,7 @@ createServer(async (req, res) => {
       const out = await oneAtATime(async () => {
         const dir = mkdtempSync(path.join(os.tmpdir(), "raea-cloud-index-"))
         try {
-          return await fragmentOf(await download(b.url, dir, name), name, b.kind)
+          return await fragmentOf(await download(b.url, dir, name, MAX_BYTES), name, b.kind)
         } finally {
           rmSync(dir, { recursive: true, force: true })
         }

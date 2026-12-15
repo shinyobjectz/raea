@@ -38,7 +38,9 @@ function load() {
     // leave cores for everything else on the machine: indexing is background work
     const threads = Math.max(2, Math.min(6, Math.floor(os.availableParallelism() / 3)))
     const processor = (await tf.AutoProcessor.from_pretrained(MODEL_ID)) as unknown as Processor
-    const model = (await tf.AutoModel.from_pretrained(MODEL_ID, { dtype: "q8", device: "cpu", session_options: { intraOpNumThreads: threads } } as never)) as unknown as Model
+    const device = process.env.RAEA_LIBRARY_DEVICE ?? "cpu"
+    const dtype = process.env.RAEA_LIBRARY_DTYPE ?? "q8"
+    const model = (await tf.AutoModel.from_pretrained(MODEL_ID, { dtype, device, session_options: { intraOpNumThreads: threads } } as never)) as unknown as Model
     state = { phase: "ready" }
     return { tf, model, processor }
   })().catch((e: Error) => {

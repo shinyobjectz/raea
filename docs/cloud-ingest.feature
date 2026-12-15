@@ -67,7 +67,7 @@ Feature: raea cloud: a synced folder is pictured, understood, embedded and organ
       Then each file is indexed by the desktop's own indexer (apps/app host/library/index-file.ts, in the cloud
         indexer's image: EmbeddingGemma 2 for pictures, shots, sound and words, TransNetV2 cuts, Whisper; a document's
         text in windows), as a job on Modal (ingest.py index_job, any length), so a desktop's and the cloud's vectors
-        compare; EmbeddingGemma 2 on a GPU (RAEA_INDEX_GPU=L4: fp16, CUDA 13) while there's work, else the CPU at q8
+        compare; EmbeddingGemma 2 uses q8 on CPU by default, or fp16 on CUDA 13 when deployed with RAEA_INDEX_GPU=L4
       And its rows go to turbopuffer in raea-api's layout, one namespace a workspace (raea-cloud-<workspace>.
         embeddinggemma-2@768), a row per segment and modality, replaced when the file is indexed again
       And only an Enterprise workspace is indexed in the cloud (raea cloud is Enterprise only, Shane 11-24); the raea

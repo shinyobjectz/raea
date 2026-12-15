@@ -334,3 +334,6 @@ B178	-	fixed	Editing a saved board drops its workflow filter.	The editor rebuild
 B179	-	fixed	Test plans only open a project form for production work.	The form needs a test option and an isolated board filter before a private test can start.	bun test ./apps/dashboard/test/project-mode.test.ts
 B180	-	fixed	A private test cannot download all current cuts together.	Export all requires a guest URL even in the signed-in workspace.	bun test ./apps/dashboard/test/deliver.test.ts
 B181	-	fixed	A private test suggests approving its cuts from the review and chat.	The hint and chat footer still use production actions.	bun test ./apps/dashboard/test/deliver.test.ts
+B182	-	fixed	GEPA can recommend a change from a single brief or from related versions on both sides of a split.	compare bootstraps rows and checks neither test overlap nor the seed version.	python3 -B tools/evals/families_test.py
+B183	-	fixed	GEPA can spend more metric calls than requested when a final iteration starts near the limit.	A nine-call pilot ran fifteen scores.	python3 -B tools/evals/families_test.py Families.test_budget
+B184	-	fixed	A person who rejects both cuts counts as picking a side in one viewing order.	agreePicks excludes only same, while reversing other non-picks maps them to same.	bun test tools/evals/evals.test.ts -t 'no preference'

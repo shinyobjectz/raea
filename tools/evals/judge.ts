@@ -53,6 +53,8 @@ type J = Record<string, any>;
 export type Word = { text: string; start: number; end: number };
 export type Pack = {
   video: string; seconds: number; brief: string; references: string;
+  /** Optional observations in output seconds. Keep reviewer preferences, decisions and intent out of the blind input. */
+  moments?: { start: number; end: number; source: "authored" | "measured" | "inferred"; observation: string }[];
   sheets: { file: string; at: number[] }[]; words: Word[];
   loudness: { lufs: number; true_peak_db: number }; shots: number[];
   /** raea check's air gaps between the words (the airgaps check's findings); absent in a pack made before them */
@@ -100,7 +102,16 @@ export function soundText(p: Pack): string {
 
 /** What each sheet holds, numbered from `first` (a pair's B sheets follow A's), named by the file it's sent as. */
 export const framesText = (p: Pack, first = 1) =>
-  p.sheets.map((s, i) => `sheet ${first + i}, file sheet-${first + i}.jpg: ${s.at.map(mmss).join(", ")}`).join("\n");
+  [
+    ...p.sheets.map((s, i) => `sheet ${first + i}, file sheet-${first + i}.jpg: ${s.at.map(mmss).join(", ")}`),
+    ...(p.moments ?? []).map(({ start, end, source, observation }) => {
+      if (!(Number.isFinite(start) && Number.isFinite(end) && start >= 0 && start < end && end <= p.seconds &&
+          ["authored", "measured", "inferred"].includes(source) && typeof observation === "string" && observation.trim())) {
+        throw new RangeError(say("evals.invalid_moment"));
+      }
+      return JSON.stringify({ start, end, source, observation });
+    }),
+  ].join("\n");
 
 type Packed = Pack & { dir: string };
 const readPack = (dir: string): Packed => ({ ...JSON.parse(readFileSync(path.join(dir, "pack.json"), "utf8")), dir });
@@ -203,6 +214,8 @@ export async function rubric(dir: string, by: string): Promise<Called<CutJudgeOu
 /** Two cuts of one brief, asked A-then-B and B-then-A: the pick when both orders agree, else "same" (a flip). */
 export async function pair(dirA: string, dirB: string, by: string) {
   const [a, b] = [readPack(dirA), readPack(dirB)];
+  if (a.brief !== b.brief || a.references !== b.references || !!a.moments?.length !== !!b.moments?.length)
+    throw new Error(say("evals.mismatched_pair"));
   const side = (p: Packed, first: number) => `${framesText(p, first)}\n\nWhat is said:\n${transcriptText(p.words)}\n\nThe sound:\n${soundText(p)}`;
   const once = (x: Packed, y: Packed) =>
     ask<CutPairOut>(cutPairFn as Fn<J, CutPairOut>, { rubric: RUBRIC, brief: x.brief, references: x.references, a: side(x, 1), b: side(y, x.sheets.length + 1) }, [...images(x), ...images(y)], by);
@@ -244,9 +257,9 @@ export function agreePicks(picks: { a: string; b: string; pick: string }[], rows
     const t = (by[r.by] ??= { agreed: 0, of: 0, flips: 0, asked: 0 });
     t.asked++;
     if (r.flip) t.flips++;
-    if (want === "same") continue;
+    if (want !== "a" && want !== "b") continue;
     t.of++;
-    if (r.better === want) t.agreed++;
+    if (!r.flip && r.better === want) t.agreed++;
   }
   return by;
 }

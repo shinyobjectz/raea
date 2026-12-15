@@ -11,15 +11,16 @@ each GEPA step (score.ts checks again), with judge.ts's raea cloud flags, the ke
     uv run --with gepa==0.1.4 python tools/evals/optimize.py compare FN --rows DIR --run-dir OUT --key KEY|@FILE
         [--test 100] [--cap 10]
 
-DIR holds train.jsonl, val.jsonl and test.jsonl: eval rows ({id, input, expect}, zoo/fns/<fn>/evals.jsonl's shape), or
-story rows ({i, kind, prompt, answer}, sdk/story/eval/extract.ts rows). Train and val are apart (story rows split by
-story); test is held out from both and read only by compare. optimize writes OUT/best.txt (the best candidate's system
+DIR holds train.jsonl, val.jsonl and test.jsonl: eval rows ({id, family, input, expect}, zoo/fns/<fn>/evals.jsonl's shape), or
+story rows ({i, kind, prompt, answer}, sdk/story/eval/extract.ts rows). Use one family per independent brief across revisions (story rows default to story id).
+Legacy rows without a family support exploration only. Train and val are apart; test is held out from both and read only by compare. optimize writes OUT/best.txt (the best candidate's system
 text) beside gepa's own run files; compare asks the live prompt and best.txt on the same held-out rows and adopts the
-candidate only when its gain beats noise: a paired bootstrap 95% interval of the per-row difference above 0, a mean gain
-of at least 0.03, and (story.extract) valid and holds no lower by more than 0.01. It prints the verdict, and writes
+candidate only when its gain beats noise: a paired bootstrap 95% interval of the per-family difference above 0, a mean gain
+of at least 0.03, and (story.extract) valid and holds no lower by more than 0.01. At least six families must change. It prints the verdict, and writes
 OUT/compare.json; adopting is a person's pull request that puts best.txt into the function's prompt.md.
 """
 import json
+import time
 import random
 import subprocess
 import sys
@@ -29,6 +30,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "zoo" / "python"))
 from zoo_fns import FNS  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from families import MetricBudget, compare_scores, digest, freeze  # noqa: E402
 
 BUDGET_S = 20 * 60
 # raea cloud's flags for spend.ts, score.ts and judge.ts reflect, the key on their stdin (main sets both)
@@ -45,7 +48,7 @@ def rows(path):
         if not line.strip():
             continue
         r = json.loads(line)
-        out.append({"id": f"{r['i']}:{r.get('kind', '')}", "input": {"script": r["prompt"]}, "expect": r["answer"]} if "prompt" in r else r)
+        out.append({"id": f"{r['i']}:{r.get('kind', '')}", "family": str(r.get("family", r["i"])), "input": {"script": r["prompt"]}, "expect": r["answer"]} if "prompt" in r else r)
     return out
 
 
@@ -66,6 +69,7 @@ SPEND = Spend()
 
 def score(fn, batch, system=None, cap=5.0):
     """score.ts over the batch: one {id, score, feedback, out, parts} a row, in the batch's order."""
+    started = time.monotonic()
     with tempfile.TemporaryDirectory() as d:
         (Path(d) / "rows.jsonl").write_text("".join(json.dumps(r) + "\n" for r in batch))
         cmd = ["bun", str(ROOT / "tools/evals/score.ts"), fn, "--rows", f"{d}/rows.jsonl", "--out", f"{d}/out.jsonl", "--cap", str(cap), *CLOUD]
@@ -79,7 +83,13 @@ def score(fn, batch, system=None, cap=5.0):
     last = got.pop() if got and "done" in got[-1] else {"usd": sum(g.get("usd", 0) for g in got)}
     SPEND.usd += last["usd"]
     by = {g["id"]: g for g in got}
-    return [by.get(r["id"], {"id": r["id"], "score": 0.0, "feedback": ["not asked"], "out": None}) for r in batch]
+    if len(by) != len(batch) or len(got) != len(batch):
+        raise ValueError("incomplete scoring batch")
+    ordered = [by[r["id"]] for r in batch]
+    if arg("--run-dir"):
+        with (Path(arg("--run-dir")) / "scores.jsonl").open("a") as file:
+            print(json.dumps({"seconds": time.monotonic() - started, "results": ordered}), file=file)
+    return ordered
 
 
 def reflect(prompt):
@@ -94,14 +104,15 @@ def reflect(prompt):
         return p.stdout
 
 
-def adapter(fn):
+def adapter(fn, budget):
     from gepa.core.adapter import EvaluationBatch
 
     class Adapter:
         propose_new_texts = None  # gepa's own proposer writes the candidates, through reflect()
 
         def evaluate(self, batch, candidate, capture_traces=False):
-            got = score(fn, batch, candidate["system"])
+            budget.charge(len(batch))
+            got = score(fn, batch, candidate["system"], float(arg("--cap", "15")) - SPEND.usd)
             return EvaluationBatch(outputs=[g.get("out") for g in got], scores=[float(g["score"]) for g in got],
                                    trajectories=[{"input": r["input"], **g} for r, g in zip(batch, got)] if capture_traces else None)
 
@@ -118,41 +129,57 @@ def optimize(fn, d, out):
     import gepa
 
     seed = FNS[fn]["system"]
-    train = rows(d / "train.jsonl")
-    val = rows(d / "val.jsonl")
+    train, val = rows(d / "train.jsonl"), rows(d / "val.jsonl")
+    control = freeze(FNS[fn]["version"], train=train, val=val)
+    record = out / "control.json"
+    if not record.exists() and (out / "gepa_state.bin").exists():
+        raise ValueError("cannot verify legacy optimizer state")
+    if record.exists() and json.loads(record.read_text()) != control:
+        raise ValueError("different training data or seed in run directory")
+    if (out / "compare.json").exists():
+        raise ValueError("test already used in this run")
+    record.write_text(json.dumps(control))
     random.Random(0).shuffle(train)
     random.Random(1).shuffle(val)
     train, val = train[: int(arg("--train", "60"))], val[: int(arg("--val", "30"))]
-    assert not {r["id"] for r in train} & {r["id"] for r in val}, "train and val share a row"
-    res = gepa.optimize(seed_candidate={"system": seed}, trainset=train, valset=val, adapter=adapter(fn), reflection_lm=reflect,
-                        max_metric_calls=int(arg("--calls", "400")), reflection_minibatch_size=3, stop_callbacks=[SPEND],
-                        run_dir=str(out), seed=0, raise_on_exception=False)
+    if not train or not val:
+        raise ValueError("missing training or validation data")
+    batch = min(3, len(train))
+    budget = MetricBudget(int(arg("--calls", "400")), batch, len(val))
+    res = gepa.optimize(seed_candidate={"system": seed}, trainset=train, valset=val, adapter=adapter(fn, budget), reflection_lm=reflect,
+                        max_metric_calls=budget.limit, reflection_minibatch_size=batch, stop_callbacks=[budget, SPEND],
+                        run_dir=str(out), seed=0, raise_on_exception=True)
     best = res.best_candidate["system"]
     (out / "best.txt").write_text(best)
+    (out / "candidate.json").write_text(json.dumps({"control": digest(control), "candidate": digest(best)}))
     print(json.dumps({"fn": fn, "candidates": res.num_candidates, "metric_calls": res.total_metric_calls, "val": res.val_aggregate_scores[res.best_idx] if hasattr(res, "val_aggregate_scores") else None,
                       "best_is_seed": best == seed, "usd": round(SPEND.usd, 4), "best": str(out / "best.txt")}))
 
 
 def compare(fn, d, out):
-    test = rows(d / "test.jsonl")
+    train, val, test = (rows(d / f"{split}.jsonl") for split in ("train", "val", "test"))
+    frozen = freeze(FNS[fn]["version"], train=train, val=val, test=test)
+    test_hash = frozen.pop("test")
+    best = (out / "best.txt").read_text()
+    if json.loads((out / "candidate.json").read_text()) != {"control": digest(frozen), "candidate": digest(best)}:
+        raise ValueError("changed data, seed or candidate")
+    if (out / "compare.json").exists():
+        raise ValueError("test already used in this run")
     random.Random(2).shuffle(test)
     test = test[: int(arg("--test", "100"))]
-    cap = float(arg("--cap", "10")) / 2
-    live = score(fn, test, None, cap)
-    cand = score(fn, test, (out / "best.txt").read_text(), cap)
-    diff = [c["score"] - l["score"] for l, c in zip(live, cand)]
-    rng = random.Random(3)
-    boots = sorted(sum(rng.choice(diff) for _ in diff) / len(diff) for _ in range(2000))
-    lo, hi = boots[50], boots[1949]
-    mean = lambda xs: sum(xs) / max(1, len(xs))  # noqa: E731
-    gates = {}
-    for part in ("valid", "holds"):
-        if all(part in (g.get("parts") or {}) for g in live + cand):
-            gates[part] = {"live": mean([g["parts"][part] for g in live]), "candidate": mean([g["parts"][part] for g in cand])}
-    held = all(g["candidate"] >= g["live"] - 0.01 for g in gates.values())
-    adopt = lo > 0 and mean(diff) >= 0.03 and held
-    r = {"fn": fn, "rows": len(test), "live": mean([g["score"] for g in live]), "candidate": mean([g["score"] for g in cand]),
-         "gain": mean(diff), "ci95": [lo, hi], "gates": gates, "adopt": adopt, "usd": round(SPEND.usd, 4)}
+    if not test:
+        raise ValueError("empty test sample")
+    r = {"fn": fn, "test": test_hash, "candidate_hash": digest(best)}
+    if best == FNS[fn]["system"]:
+        r.update({"decision": "unchanged", "adopt": False, "usd": 0, "rows": 0})
+    else:
+        cap = float(arg("--cap", "10")) / 2
+        live = score(fn, test, None, cap)
+        cand = score(fn, test, best, cap)
+        r.update(compare_scores(test, live, cand, story=fn == "story.extract"))
+        if not all("family" in row for row in train + val):
+            r.update({"decision": "insufficient", "adopt": False})
+        r["usd"] = round(SPEND.usd, 4)
     (out / "compare.json").write_text(json.dumps(r, indent=1) + "\n")
     print(json.dumps(r))
 

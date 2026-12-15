@@ -22,7 +22,7 @@ import { beforeSpending, cloudFlags, logSpend } from "./spend.ts";
 
 type J = Record<string, any>;
 export type Row = { id: string; split?: string; input: J; expect: unknown; attach?: J[] };
-export type Scored = { id: string; score: number; feedback: string[]; out: unknown; version: string; usd: number; parts?: Record<string, number> };
+export type Scored = { id: string; score: number; feedback: string[]; failed?: boolean; out: unknown; version: string; usd: number; parts?: Record<string, number> };
 
 /** A function's own metric: the row's score and what a reader needs to improve it. */
 const METRICS: Record<string, (expect: unknown, out: unknown) => { score: number; feedback: string[]; parts?: Record<string, number> }> = {
@@ -58,7 +58,7 @@ export async function score(fnId: string, rows: Row[], o: { system?: string; cap
       } catch (e) {
         if (!(e instanceof FnError)) throw e;
         spent += e.usd;
-        s = { id: r.id, score: 0, feedback: [`no answer: ${e.message.slice(0, 400)}`], out: e.raw.slice(0, 2000), version: fn.version, usd: e.usd };
+        s = { id: r.id, score: 0, failed: true, feedback: [`no answer: ${e.message.slice(0, 400)}`], out: e.raw.slice(0, 2000), version: fn.version, usd: e.usd };
       }
       done.push(s);
       if (o.out) appendFileSync(o.out, JSON.stringify(s) + "\n");

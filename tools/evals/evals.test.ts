@@ -5,7 +5,7 @@ import { storyExtractFn } from "../../zoo/fns.ts";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { agree, agreePicks, deadAir, ITEMS, JUDGES, RUBRIC, scoreRows, transcriptText } from "./judge.ts";
+import { agree, agreePicks, framesText, type Pack, deadAir, ITEMS, JUDGES, RUBRIC, scoreRows, transcriptText } from "./judge.ts";
 import { loop, type Entry } from "./loop.ts";
 import { withSystem } from "./score.ts";
 import { cloud, MONTH_CAP_USD, underCap } from "./spend.ts";
@@ -180,3 +180,23 @@ print(o.reflect([{"role": "user", "content": "Write a better instruction."}]), e
     server.stop(true);
   }
 }, 60_000);
+
+test("no preference, neither and insufficient evidence never count as picking either side", () => {
+  for (const pick of ["same", "neither", "insufficient"]) {
+    const rows = [{ a: "a", b: "b", better: "a", flip: false, by: "x" }, { a: "b", b: "a", better: "b", flip: true, by: "x" }];
+    expect(agreePicks([{ a: "a", b: "b", pick }], rows).x).toEqual({ asked: 2, of: 0, agreed: 0, flips: 1 });
+    expect(agreePicks([{ a: "a", b: "b", pick: "a" }], rows).x.agreed).toBe(1);
+  }
+});
+
+test("timed evidence follows the cut without leaking labels, paths or preferences", () => {
+  const pack: Pack = { video: "private.mp4", seconds: 5, brief: "", references: "", words: [], shots: [],
+    loudness: { lufs: -16, true_peak_db: -1 }, sheets: [{ file: "private.jpg", at: [2] }] };
+  const base = framesText(pack);
+  const m = { source: "authored" as const, start: 1, end: 2, observation: "text moves", pick: "private" };
+  const enriched = framesText({ ...pack, moments: [m] });
+  expect(enriched.startsWith(base + "\n")).toBe(true);
+  expect(enriched).toContain("text moves");
+  expect(enriched).not.toContain("private");
+  for (const end of [1, 6, NaN]) expect(() => framesText({ ...pack, moments: [{ ...m, end }] })).toThrow();
+});

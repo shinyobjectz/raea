@@ -17,3 +17,9 @@ spend.ts has one command, check: it says the month's spend and fails at or over 
 
 ## reflect_system
 You improve an instruction text from examples of the answers it got and the feedback on them. Answer exactly as the request asks, with nothing around it.
+
+## invalid_moment
+Each observation needs its source and a time range within the cut.
+
+## mismatched_pair
+Use the same brief, references and evidence mode for both cuts.

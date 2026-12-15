@@ -171,3 +171,26 @@ test("review layout and zip follow the current set, including delivery", async (
   const delivered = { p: { ...p, status: "done", updated_at: 9 }, deliverables: files.map((f) => ({ ...f, kind: "video" })) }
   expect(videoSet(delivered)?.zip).toBe(p.review_url + "?export=delivery-9")
 })
+
+test("private exports require the current review, use the workspace and never put a guest link on a test", async () => {
+  const { videoSet } = await import("../deliver.js")
+  const { savePrivateZip } = await import("../project-mode.js")
+  const p = { id: "t-test", mode: "test", private_review: true, title: "Film", status: "needs_you", reports: [{ at: 9 }], review_url: "https://example.org/review/stale" }
+  const files = r2.map(f => ({ ...f, src: "https://example.org/f/team/file-123" }))
+  const batch = videoSet({ files, p })
+  expect(batch).toMatchObject({ privateZip: "review-9", zip: null })
+  for (const other of [{ downloads: false }, { private_review: false }]) {
+    expect(videoSet({ files, p: { ...p, ...other } })?.privateZip).toBeUndefined()
+  }
+  const saved: string[] = []
+  const save = async (data: Blob, name: string) => saved.push(name, await data.text())
+  for (const refusal of [new Response(null, { status: 409 }), Response.json({})]) {
+    await expect(savePrivateZip(p, batch.privateZip, async () => refusal, save)).rejects.toThrow()
+  }
+  expect(saved).toHaveLength(0)
+  await savePrivateZip(p, batch.privateZip, async (url: string) => {
+    expect(url).toBe("/v1/projects/t-test?export=review-9")
+    return new Response("bytes", { headers: { "content-type": "application/zip" } })
+  }, save)
+  expect(saved).toEqual(["Film.zip", "bytes"])
+})

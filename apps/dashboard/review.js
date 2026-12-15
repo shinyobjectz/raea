@@ -545,6 +545,7 @@ function frame() {
       ${ctx.guest ? `<div class="rv-from">${ctx.head ?? ""}</div>` : `<button class="rv-back" id="rv-back" title="Back (Esc)" aria-label="Back">${glyph("back", 17)}</button>`}
       <div class="rv-title">${ctx.guest ? "" : `<button type="button" class="rv-crumb" id="rv-crumb-from">${esc(ctx.back || "Projects")}</button><i class="rv-sep" aria-hidden="true">/</i>`}<h1><button type="button" class="rv-crumb rv-crumb-p" id="rv-crumb-p" aria-current="page">${esc(clean(p.title))}</button></h1><span class="rv-pill ${tone}">${p.status === "working" ? `<i class="pulse"></i>` : ""}${esc(st)}</span>${S.demo ? `<span class="rv-pill demo" title="Nothing you do here is sent">Demo</span>` : ""}<span class="rv-crumb-ad" id="rv-crumb-ad" hidden><i class="rv-sep" aria-hidden="true">/</i><span class="rv-crumb now" id="rv-crumb-adname" aria-current="page"></span></span></div>
       ${SH.canShare(p, ctx) && !S.demo ? SH.buttonHtml(p) : ""}
+      ${batch?.privateZip && ctx.act?.archive && !ctx.guest ? `<button class="rv-dlall" id="rv-private-zip">${glyph("download", 16)}Export all<span> (${batch.count})</span></button>` : ""}
       ${batch?.zip ? `<a class="rv-dlall" href="${esc(batch.zip)}" title="Download all ${batch.count} current videos in one ZIP">${glyph("download", 16)}Export all<span> (${batch.count})</span></a>` : p.downloads !== false && done(p) && S.deliverables?.length ? `<button class="rv-icon rv-dl" id="rv-dlall" aria-label="Download all" title="Download ${S.deliverables.length > 1 ? `all ${S.deliverables.length}, in one zip` : "it"}">${glyph("download", 18)}<span></span></button>` : ""}
       <button class="rv-icon" id="rv-info" aria-label="About this project" title="About this project" aria-expanded="false">${glyph("info", 18)}</button>
       <button class="rv-icon" id="rv-more" aria-label="More" title="More">${glyph("more", 18)}</button>
@@ -1076,6 +1077,12 @@ function wire() {
   q("#rv-again")?.addEventListener("click", () => S.ctx.act.again())
   PUB.wireDone(S.el, S.p, (np) => S.ctx.act.changed?.(np))
   q("#rv-dlall")?.addEventListener("click", downloadAll)
+  q("#rv-private-zip")?.addEventListener("click", async ({ currentTarget: button }) => {
+    button.disabled = true
+    try { await S.ctx.act.archive(videoSet(S).privateZip, saveAs) }
+    catch (e) { if (e.name !== "AbortError") toast(`Couldn’t export videos. ${e.message}`) }
+    finally { button.disabled = false }
+  })
   q("#rv-linkset")?.addEventListener("click", () => S.ctx.act.linkSettings())
   q("#rv-copylink")?.addEventListener("click", () => S.ctx.act.copyLink?.())
   q("#rv-dapprove")?.addEventListener("click", (e) => deliveryAnswer(true, e.currentTarget))

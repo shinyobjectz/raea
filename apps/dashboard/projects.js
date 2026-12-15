@@ -8,12 +8,12 @@ import { ask, form, toast, copy, dropdown, openMenu, icon } from "/ui.js"
 import { empty } from "/empty.js"
 import { $, esc, ago, api, panel, runSearch, visit, leave, setDocTitle, state } from "/app.js"
 import * as ST from "/store.js"
-import { DESKTOP, STATUS, STATUS_GROUP, boardGroup } from "/base.js"
+import { DESKTOP, STATUS, STATUS_GROUP, boardGroup, request } from "/base.js"
 import * as B from "/boards.js"
 import * as BL from "/boardlist.js"
 import * as BF from "/boardfeed.js"
 import * as V from "/views.js"
-import { projectKey, filterProjects } from "/project-mode.js"
+import { projectKey, filterProjects, savePrivateZip } from "/project-mode.js"
 import { newProject as startProject, projectOn } from "/newproject.js"
 import { portrait } from "/portraits.js"
 import { small, still } from "/feedcard.js"
@@ -510,7 +510,9 @@ async function open(arg, card = null) {
   render()
 }
 /** what a person does to a project from its review */
-const actsOf = (p) => ({ promote: () => V.promote(p), decide: (approve, note, answers, publish) => send(p, approve, note, answers, publish), ack: () => ack(p), openChat: () => openChat(p), stop: () => stop(p), again: () => again(p), signOff: (at) => signOff(p, at), loop: (at) => loopOf(p, at), reopen: () => reopen(p), fork: () => fork(p), linkSettings: () => linkSettings(p), linkHere: () => SL.onlyHere(p), copyLink: () => SL.copyLink(p), openLink: () => SL.openLink(p), publish: () => publishNow(p), changed: () => load() })
+const actsOf = (p, ws = state.ws) => ({
+  archive: (key, save) => savePrivateZip(p, key, url => request(url, { ws }), save),
+  promote: () => V.promote(p), decide: (approve, note, answers, publish) => send(p, approve, note, answers, publish), ack: () => ack(p), openChat: () => openChat(p), stop: () => stop(p), again: () => again(p), signOff: (at) => signOff(p, at), loop: (at) => loopOf(p, at), reopen: () => reopen(p), fork: () => fork(p), linkSettings: () => linkSettings(p), linkHere: () => SL.onlyHere(p), copyLink: () => SL.copyLink(p), openLink: () => SL.openLink(p), publish: () => publishNow(p), changed: () => load() })
 
 /** a project's review docked in `host` (12-03, Shane: a chat's deliverables "to view and examine in chat and even leave
  *  feedback on like we do from inbox or within a project", the canvas "in a side window on the right"): the same

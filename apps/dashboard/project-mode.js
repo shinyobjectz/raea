@@ -38,3 +38,14 @@ export function testOption(test, fixed, people) {
   refresh()
   return { el: label, get: () => input.checked }
 }
+
+/** Only an authenticated workspace request can open this archive. Stream straight to disk where possible. */
+export async function savePrivateZip(project, version, request, save) {
+  const name = (project.title.replace(/[^\w .-]+/g, " ").trim().slice(0, 120) || "Videos") + ".zip"
+  const handle = await globalThis.showSaveFilePicker?.({ suggestedName: name, types: [{ description: "ZIP archive", accept: { "application/zip": [".zip"] } }] })
+  const response = await request(`/v1/projects/${encodeURIComponent(project.id)}?export=${encodeURIComponent(version)}`)
+  requireProjectInput(response.status !== 409, "Refresh this review and try again.")
+  requireProjectInput(response.ok && response.body && response.headers.get("content-type") === "application/zip", "The archive is unavailable.")
+  if (!handle) return save(await response.blob(), name)
+  await response.body.pipeTo(await handle.createWritable())
+}

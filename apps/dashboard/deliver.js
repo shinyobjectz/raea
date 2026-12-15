@@ -222,8 +222,11 @@ export function videoSet({ p, files, deliverables }) {
   if (!(cuts?.length > 1) || (done && cuts.some((d) => d.kind !== "video"))) return null
   const round = p.reports?.at(-1)
   const at = done ? p.updated_at : round?.at
-  const cloud = p.downloads !== false && at && /^https:\/\/[^/]+\/review\//.test(p.review_url) && cuts.every((d) => /\/f\/[\w-]+\/file-/.test(d.src))
-  const zip = cloud ? `${p.review_url}?export=${done ? "delivery" : "review"}-${at}` : null
-  return { canvas: !done && !!round?.board?.groups?.length, count: cuts.length, zip }
+  const available = p.downloads !== false && at && cuts.every((d) => /\/f\/[\w-]+\/file-/.test(d.src))
+  const version = `${done ? "delivery" : "review"}-${at}`
+  const guest = !p.mode && /^https:\/\/[^/]+\/review\//.test(p.review_url)
+  const zip = available && guest ? `${p.review_url}?export=${version}` : null
+  const member = available && !done && p.mode === "test" && p.private_review
+  return { canvas: !done && !!round?.board?.groups?.length, count: cuts.length, zip, ...(member ? { privateZip: version } : {}) }
 }
 export const canBrowseCanvas = (s) => !s.ctx.guest || !!videoSet(s)

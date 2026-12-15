@@ -122,7 +122,7 @@ function view() {
   const names = new Map()
   for (const s of state.stops ?? []) for (const v of s.versions ?? []) for (const m of v.media ?? []) if (m?.name && fid(m.url)) names.set(fid(m.url), m.name)
   const named = (r) => (r?.links?.length && names.size ? { ...r, names: r.links.map((u, j) => r.names?.[j] || names.get(fid(u)) || "") } : r)
-  return { ...state.view, reports: (state.view.reports ?? []).map(named), review_url: LINK }
+  return { ...state.view, downloads: state.downloads, reports: (state.view.reports ?? []).map(named), review_url: LINK }
 }
 const report = () => (state.view.status === "done" ? -1 : state.view.reports.length - 1)
 let store = null // the open stop's comments (remotenotes.js), refreshed with the state

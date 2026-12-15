@@ -215,6 +215,15 @@ export function titlesOf(names) {
   return names.map((n, j) => by.get(`#${j}`) ?? extless(n))
 }
 
-/** A shared link can browse the layout of its current video set. Other guests stay in the player. */
-export const canBrowseCanvas = ({ ctx, p, files }) =>
-  !ctx.guest || (p.status === "needs_you" && files?.length > 1 && !!p.reports?.at(-1)?.board?.groups?.length)
+/** The layout and download always refer to the current videos, even while browsing an older round. */
+export function videoSet({ p, files, deliverables }) {
+  const done = p.status === "done"
+  const cuts = done ? deliverables : p.status === "needs_you" ? files : null
+  if (!(cuts?.length > 1) || (done && cuts.some((d) => d.kind !== "video"))) return null
+  const round = p.reports?.at(-1)
+  const at = done ? p.updated_at : round?.at
+  const cloud = p.downloads !== false && at && /^https:\/\/[^/]+\/review\//.test(p.review_url) && cuts.every((d) => /\/f\/[\w-]+\/file-/.test(d.src))
+  const zip = cloud ? `${p.review_url}?export=${done ? "delivery" : "review"}-${at}` : null
+  return { canvas: !done && !!round?.board?.groups?.length, count: cuts.length, zip }
+}
+export const canBrowseCanvas = (s) => !s.ctx.guest || !!videoSet(s)

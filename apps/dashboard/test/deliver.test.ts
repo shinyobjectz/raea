@@ -154,7 +154,20 @@ test("a shared video canvas follows the current round and leaves single cuts in 
   const review = { ctx: { guest: true }, p: { status: "needs_you", reports: [{ board }] }, files: r2 }
   expect(canBrowseCanvas(review)).toBe(true)
   expect(canBrowseCanvas({ ...review, files: [r2[0]] })).toBe(false)
-  expect(canBrowseCanvas({ ...review, p: { ...review.p, reports: [{ board }, {}] } })).toBe(false)
+  expect(canBrowseCanvas({ ...review, p: { ...review.p, reports: [{ board }, {}] } })).toBe(true)
   expect(canBrowseCanvas({ ...review, p: { ...review.p, status: "done" } })).toBe(false)
   expect(canBrowseCanvas({ ...review, ctx: {}, files: [] })).toBe(true)
+})
+
+test("review layout and zip follow the current set, including delivery", async () => {
+  const { videoSet } = await import("../deliver.js")
+  const files = r2.map((f) => ({ ...f, src: "https://example.org/f/team/file-123" }))
+  const p = { status: "needs_you", reports: [{ board }, { at: 7 }], review_url: "https://example.org/review/token" }
+  expect(videoSet({ files, p })).toEqual({ canvas: false, count: files.length, zip: p.review_url + "?export=review-7" })
+  expect(videoSet({ files, p: { ...p, reports: [{ at: 8, board }], downloads: false } })).toMatchObject({ canvas: true, zip: null })
+  expect(videoSet({ files: files.slice(0, 1), p })).toBeNull()
+  expect(videoSet({ files, p: { ...p, status: "working" } })).toBeNull()
+  expect(videoSet({ files: [...files, { src: "https://example.org/other.mp4" }], p }).zip).toBeNull()
+  const delivered = { p: { ...p, status: "done", updated_at: 9 }, deliverables: files.map((f) => ({ ...f, kind: "video" })) }
+  expect(videoSet(delivered)?.zip).toBe(p.review_url + "?export=delivery-9")
 })

@@ -33,7 +33,7 @@ import { mountWorking } from "/working.js"
 import { plainEvent } from "/plain.js"
 import { openCompare } from "/compare.js"
 import * as PUB from "/publishcard.js"
-import { canBrowseCanvas, deliveryOf, partsOf, titlesOf } from "/deliver.js"
+import { canBrowseCanvas, videoSet, deliveryOf, partsOf, titlesOf } from "/deliver.js"
 import { openCanvas } from "/canvas.js"
 import { kindBadge, startCover, thumbImg } from "/thumbs.js"
 import * as SH from "/share.js"
@@ -310,11 +310,11 @@ function shortNames(ds) {
 }
 function gridHtml(ds = S.deliverables) {
   const notes = S.view === "grid" && S.store ? S.store.notes : []
-  const gs = groupsOf(ds)
+  const gs = groupsOf(ds), batch = videoSet(S)
   S.fanned ??= new Set()
   const count = (keys) => notes.filter((n) => keys.includes(n.file)).length
   const media = (d, c) => d.kind === "video"
-    ? `<video src="${esc(d.src)}#t=1.2" muted loop preload="metadata" playsinline></video><i class="rv-cplay">${glyph("playFill", 15)}</i>${c ? `<b class="rv-cnotes" title="Comments on it">${glyph("comment", 11)}${c}</b>` : ""}`
+    ? `${thumbImg(d.src, "video", "loop playsinline")}<i class="rv-cplay">${glyph("playFill", 15)}</i>${c ? `<b class="rv-cnotes" title="Comments on it">${glyph("comment", 11)}${c}</b>` : ""}`
     : d.kind === "image" ? `<img src="${esc(d.src)}" alt="" loading="lazy">`
     // a playable's card is its name, opened to play: every card a page playing was every game running at once, each
     // too small to play (12-04, Shane)
@@ -326,8 +326,8 @@ function gridHtml(ds = S.deliverables) {
     const d = ds[i], size = g.label(i)
     return `<figure class="rv-card${from ? " fan" : ""}" data-i="${i}" data-k="f${i}"${from ? ` data-from="${esc(from)}"` : ""} style="--k:${k}">
       <button class="rv-cmedia" data-open="${i}" title="Open ${esc(d.name)}" style="--ar:${d.kind === "video" || d.kind === "playable" ? "9/16" : "1/1"}">${media(d, count([d.key]))}${k === 0 ? verTag(g) : ""}${size ? `<span class="rv-csize">${esc(size)}</span>` : ""}${from && k === 0 ? `<span class="rv-fold" data-fold="${esc(g.key)}" role="button" title="Stack them again">${glyph("x", 11)}</span>` : ""}</button>
-      <figcaption><span class="rv-cname" title="${esc(d.name)}">${kindBadge(d.kind, d.name)}${esc(g.name)}${size && from ? ` <small>${esc(size)}</small>` : ""}</span><small>${sizeOf(d.bytes)}</small>
-        <button class="rv-cdl" data-dl="${g.cur.master[i] ?? i}" title="Download ${esc(ds[g.cur.master[i] ?? i].name)}${g.cur.master[i] != null ? " (the master)" : ""}" aria-label="Download">${DL_SVG(15)}</button></figcaption></figure>`
+      <figcaption><span class="rv-cname" title="${esc(d.name)}">${batch ? "" : kindBadge(d.kind, d.name)}${esc(g.name)}${size && from ? ` <small>${esc(size)}</small>` : ""}</span>${batch ? "" : `<small>${sizeOf(d.bytes)}</small>`}
+        ${S.p.downloads === false ? "" : `<button class="rv-cdl" data-dl="${g.cur.master[i] ?? i}" title="Download ${esc(ds[g.cur.master[i] ?? i].name)}${g.cur.master[i] != null ? " (the master)" : ""}" aria-label="Download">${DL_SVG(15)}</button>`}</figcaption></figure>`
   }
   return `<div class="rv-grid-wrap"><div class="rv-grid">${gs.map((g) => {
     if (g.items.length < 2) return card(g, g.items[0])
@@ -537,6 +537,7 @@ function stepLine(p) {
 }
 
 function frame() {
+  const batch = videoSet(S)
   const { p, ctx } = S
   const [st, tone] = p.status === "needs_you" && p.waiting?.decides === "ack" ? ["To look at", "you"] : STATE[p.status] ?? [p.status, ""]
   return `<section class="rv" data-state="${esc(p.status)}" aria-label="Review: ${esc(clean(p.title))}" tabindex="-1">
@@ -544,7 +545,7 @@ function frame() {
       ${ctx.guest ? `<div class="rv-from">${ctx.head ?? ""}</div>` : `<button class="rv-back" id="rv-back" title="Back (Esc)" aria-label="Back">${glyph("back", 17)}</button>`}
       <div class="rv-title">${ctx.guest ? "" : `<button type="button" class="rv-crumb" id="rv-crumb-from">${esc(ctx.back || "Projects")}</button><i class="rv-sep" aria-hidden="true">/</i>`}<h1><button type="button" class="rv-crumb rv-crumb-p" id="rv-crumb-p" aria-current="page">${esc(clean(p.title))}</button></h1><span class="rv-pill ${tone}">${p.status === "working" ? `<i class="pulse"></i>` : ""}${esc(st)}</span>${S.demo ? `<span class="rv-pill demo" title="Nothing you do here is sent">Demo</span>` : ""}<span class="rv-crumb-ad" id="rv-crumb-ad" hidden><i class="rv-sep" aria-hidden="true">/</i><span class="rv-crumb now" id="rv-crumb-adname" aria-current="page"></span></span></div>
       ${SH.canShare(p, ctx) && !S.demo ? SH.buttonHtml() : ""}
-      ${done(p) && S.deliverables?.length ? `<button class="rv-icon rv-dl" id="rv-dlall" aria-label="Download all" title="Download ${S.deliverables.length > 1 ? `all ${S.deliverables.length}, in one zip` : "it"}">${glyph("download", 18)}<span></span></button>` : ""}
+      ${batch?.zip ? `<a class="rv-dlall" href="${esc(batch.zip)}" title="Download all ${batch.count} current videos in one ZIP">${glyph("download", 16)}Export all<span> (${batch.count})</span></a>` : p.downloads !== false && done(p) && S.deliverables?.length ? `<button class="rv-icon rv-dl" id="rv-dlall" aria-label="Download all" title="Download ${S.deliverables.length > 1 ? `all ${S.deliverables.length}, in one zip` : "it"}">${glyph("download", 18)}<span></span></button>` : ""}
       <button class="rv-icon" id="rv-info" aria-label="About this project" title="About this project" aria-expanded="false">${glyph("info", 18)}</button>
       <button class="rv-icon" id="rv-more" aria-label="More" title="More">${glyph("more", 18)}</button>
       <div class="rv-pop" id="rv-pop" hidden>${about(p)}</div>
@@ -643,10 +644,11 @@ const atWork = () => S?.p?.status === "working" || S?.p?.status === "queued"
 const vbtn = (cls, on, icon, word, title) => `<button class="rv-view ${cls}" aria-pressed="${on}" title="${title}">${glyph(icon, 15)}<span>${word}</span></button>`
 function viewSwitch() {
   if (!canBrowseCanvas(S)) return ""
+  const cards = videoSet(S) ? vbtn("rv-cards", !S.layer && (S.view === "grid" || done(S.p)), "grid", "Cards", "Current videos as cards") : ""
   const canvas = vbtn("rv-cvtog", S.layer === "canvas", "canvas", "Canvas", "Canvas (G): every ad it's delivering, by concept, latest first")
-  if (S.ctx.guest) return `<div class="rv-views" role="group" aria-label="View">${canvas}</div>`
+  if (S.ctx.guest) return `<div class="rv-views" role="group" aria-label="View">${canvas}${cards}</div>`
   const work = atWork() ? vbtn("rv-wktog", !S.layer && !S.adOpen, "activity", "Working", "Working: what the agent is doing now, live") : ""
-  return `<div class="rv-views" role="group" aria-label="View">${work}${canvas}${vbtn("rv-exptog", S.layer === "exports", "download", "Exports", "Exports: what it delivered, to download")}</div>`
+  return `<div class="rv-views" role="group" aria-label="View">${work}${canvas}${cards}${vbtn("rv-exptog", S.layer === "exports", "download", "Exports", "Exports: what it delivered, to download")}</div>`
 }
 /** each switcher's pressed button, after the view or the canvas changed */
 function syncViews() {
@@ -655,6 +657,7 @@ function syncViews() {
   S.el.querySelectorAll(".rv-views").forEach((g) => {
     g.querySelector(".rv-wktog")?.setAttribute("aria-pressed", String(!S.layer && !S.adOpen))
     g.querySelector(".rv-cvtog")?.setAttribute("aria-pressed", String(S.layer === "canvas"))
+    g.querySelector(".rv-cards")?.setAttribute("aria-pressed", String(!S.layer && (S.view === "grid" || done(S.p))))
     g.querySelector(".rv-exptog")?.setAttribute("aria-pressed", String(S.layer === "exports"))
   })
 }
@@ -667,7 +670,6 @@ function switchBar() {
 function filesBar() {
   const { files } = S
   const grid = S.view === "grid"
-  // the Canvas is a toggle beside One and Grid (11-27, Shane: "inline in the viewer as a toggle, not a big button")
   const views = viewSwitch()
   return `<div class="rv-files">
       <div class="rv-fleft">${views}</div>
@@ -759,14 +761,17 @@ function gridList() {
 /** one file large, or all of them in a grid (the side and its draft stay as they are) */
 function setView(v, i) {
   if (!S?.files?.length || S.files.length < 2) return
+  if (v === "grid") { S.showBrief = false; S.fromCards = true }
+  if (S.view === "grid" && v === "one") S.gridTop = S.el.querySelector(".rv-grid-wrap")?.scrollTop
   S.view = v
-  if (i != null) S.idx = i
+  if (i != null) { S.idx = i; S.opened = true }
   const st = S.el.querySelector("#rv-stage")
   st.innerHTML = stage()
   st.classList.toggle("grid", v === "grid")
   wireStage()
   wireGrid()
-  if (v === "one") drawNotes()
+  if (v === "grid" && S.gridTop) st.querySelector(".rv-grid-wrap")?.scrollTo(0, S.gridTop)
+  syncLevel()
 }
 
 const TOOLS = [["comment", "comment", "Comment", "C", "Click the picture to comment there"], ["pen", "pen", "Pen", "P", "Draw on the frame"], ["arrow", "arrowUpRight", "Arrow", "A", "Point at something"], ["box", "box", "Box", "B", "Frame an area"]]
@@ -1024,16 +1029,15 @@ function about(p) {
 
 function wire() {
   const el = S.el, q = (s) => el.querySelector(s)
-  if (q("#rv-back")) q("#rv-back").onclick = () => (inOneOfMany() ? toggleCanvas() : closeReview())
+  if (q("#rv-back")) q("#rv-back").onclick = () => (inOneOfMany() ? backToSet() : closeReview())
   if (q("#rv-crumb-from")) q("#rv-crumb-from").onclick = () => closeReview()
-  if (q("#rv-crumb-p")) q("#rv-crumb-p").onclick = () => { if (inOneOfMany()) toggleCanvas() }
+  if (q("#rv-crumb-p")) q("#rv-crumb-p").onclick = () => { if (inOneOfMany()) backToSet() }
   syncBack()
   dropdown(q("#rv-more"), () => S.ctx.items(), { align: "end" })
   wireItem()
   q("#rv-info").onclick = (e) => { e.stopPropagation(); popover(q("#rv-pop").hidden) }
   // a click anywhere else folds it (set once: the header is drawn again with each redraw, the page isn't)
   if (!el.dataset.pop) { el.dataset.pop = "1"; el.addEventListener("pointerdown", (e) => { if (!e.target.closest("#rv-pop, #rv-info")) popover(false); if (!e.target.closest("#rv-sharepop, #rv-share")) SH.close(el) })
-    // every switcher, wherever it is: One and Grid leave the canvas for the viewer, the Canvas toggles it
     el.addEventListener("click", (e) => {
       const b = e.target.closest(".rv-views .rv-view")
       if (!b) return
@@ -1042,10 +1046,10 @@ function wire() {
         if (S.adOpen) { S.adOpen = false; redraw() }
         return void syncViews()
       }
-      if (b.classList.contains("rv-cvtog")) return void toggleCanvas()
+      if (b.classList.contains("rv-cvtog")) return void ((!atAll() || !videoSet(S)) && toggleCanvas())
       if (b.classList.contains("rv-exptog")) return void toggleLayer("exports")
-      if (S.offCanvas) toggleCanvas()
-      if (b.dataset.view) setView(b.dataset.view)
+      if (S.offCanvas) toggleLayer(null)
+      if (b.classList.contains("rv-cards") && !done(S.p)) setView("grid")
       syncViews()
     }) }
   // Share: the review link or Publish, from one card (share.js)
@@ -2090,7 +2094,7 @@ async function openLevel() {
     const first = groupsOf(S.docs.map((d) => ({ name: decodeURIComponent(fileKey(d.url).split("/").pop() || "") })))[0]
     return void toggleCanvas(stopBrief(S.p) ? {} : { open: S.docs[first?.latest.items[0] ?? 0].url })
   }
-  if (atWork()) return void (S.autoCanvas = true)
+  if (atWork() || (S.ctx.guest && !videoSet(S)?.canvas)) return void (S.autoCanvas = true)
   const s = S
   const m = await canvasModel()
   if (S !== s || S.autoCanvas || S.offCanvas) return
@@ -2102,7 +2106,8 @@ const toggleCanvas = (opt) => toggleLayer("canvas", opt)
 const atAll = () => !!S?.offCanvas && S.layer === "canvas"
 /** the review's level, for its styles (review.css [data-level]) and the side's words */
 /** one ad open of a project with several (Esc's own rule): back goes up to all of them, the project's canvas */
-const inOneOfMany = () => !!S && canBrowseCanvas(S) && !S.offCanvas && !(atWork() && !S.adOpen) && ((S.model?.head.ads ?? 0) >= 1 || (S.groups?.length ?? 0) > 1 || !!stopBrief(S.p))
+const backToSet = () => S.fromCards ? setView("grid") : toggleCanvas()
+const inOneOfMany = () => !!S && S.view !== "grid" && !S.deliverables?.length && canBrowseCanvas(S) && !S.offCanvas && !(atWork() && !S.adOpen) && ((S.model?.head.ads ?? 0) >= 1 || (S.groups?.length ?? 0) > 1 || !!stopBrief(S.p))
 /** the ad open, in a few words for the trail: its concept and tags (deliver.js), and its version */
 function adCrumb() {
   try {
@@ -2132,7 +2137,7 @@ function syncLevel() {
   syncBack()
   const root = S?.el && (S.el.matches(".rv") ? S.el : S.el.querySelector(".rv"))
   if (!root) return
-  if (atAll()) root.setAttribute("data-level", "all")
+  if (atAll() || S.view === "grid") root.setAttribute("data-level", "all")
   else root.removeAttribute("data-level")
   if (S.store) drawNotes()
 }
@@ -2180,6 +2185,7 @@ async function toggleLayer(kind, opt) {
     const i = s.files?.findIndex((x) => fileKey(x.src) === fileKey(f.src)) ?? -1
     if (i < 0) return false
     s.adOpen = true
+    s.fromCards = false
     toggleCanvas()
     if (s.files.length > 1) setView("one", i)
     pick(i)
@@ -2301,6 +2307,7 @@ async function loadFiles(s, fresh = false) {
   if (done(s.p) && !s.deliverables.length) s.files = all.filter((f, i) => kinds[i] === "video")
   s.places = done(s.p) ? placesFor(s.p, items) : []
   s.items = items
+  if (s.ctx.guest && videoSet(s) && !done(s.p) && !s.autoCanvas) { s.view = "grid"; s.fromCards = true }
   // The level it opens at is known before anything is drawn (11-30: it drew the player, or the agent at work, and a
   // moment later put all its ads over it: three pages for one click). The model the canvas draws is made here, so the
   // draw below and the canvas over it land in the same frame.
@@ -2367,6 +2374,7 @@ function redraw() {
   top.outerHTML = frame().match(/<header class="rv-top">[\s\S]*?<\/header>/)[0]
   wire()
   openLevel()
+  if (S.view === "grid") syncLevel()
   typed()
 }
 
@@ -2381,7 +2389,7 @@ export function updateReview(p, live) {
     S.files = null
     // a canvas opened for the last stop's stills goes with it; the next stop opens its own
     if (S.autoCanvas) { S.offCanvas?.(); S.offCanvas = null; S.layer = null; S.autoCanvas = false }
-    S.round = null
+    S.round = S.view = S.gridTop = S.fromCards = null
     S.model = null
     redraw()
     loadFiles(S, true)
@@ -2479,7 +2487,7 @@ function onKey(e) {
     if (S.mk && S.mk.tool !== "comment") return setTool("comment")
     if (document.fullscreenElement) return
     // one ad, or the brief: up to the canvas they were opened from
-    if (inOneOfMany()) return toggleCanvas()
+    if (inOneOfMany()) return backToSet()
     if (!S.ctx.guest) return closeReview()
     return
   }

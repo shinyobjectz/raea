@@ -5,7 +5,8 @@
 // non-empty tag lists matches, so several boards can sit on one workflow. A board also has its workflow (Shane, 11-23:
 // "boards and workflows are different: workflows are how a board works"): what New project on it runs. That's not a
 // filter, and workflows aren't in the Projects picker.
-import { api, state } from "/app.js"
+import { api, esc, state } from "/app.js"
+import { boardFilters, matcher, pickedFilters, tagDelta, tagField } from "/project-tags.js"
 import * as ST from "/store.js"
 import { form, ask, toast } from "/ui.js"
 import { floating, tookEscape } from "/sheet.js"
@@ -29,8 +30,8 @@ async function read() {
   const ws = state.ws
   const [views, clients] = await Promise.all([
     // an API without boards yet (a workspace's object still on older code) is just no boards
-    api("/v1/boards").then((j) => j.data ?? []).catch(() => cache?.views ?? []),
-    ST.load("clients", { maxAge: 30_000 }).then((j) => j.data ?? []).catch(() => cache?.clients ?? []),
+    api("/v1/boards").then((j) => j.data ?? []).catch(() => known()?.views ?? []),
+    ST.load("clients", { maxAge: 30_000 }).then((j) => j.data ?? []).catch(() => known()?.clients ?? []),
   ])
   const got = { at: Date.now(), ws, views, clients }
   if (ws === state.ws) cache = got
@@ -48,7 +49,7 @@ const img = (src, size, round) => `<img class="bv-img" src="${escA(src)}" alt=""
 /** where an automatic icon comes from, in words, for the sheet */
 function autoOf(v, { boards = [], agents = [] } = {}) {
   const t = v?.tags ?? {}
-  const clients = cache?.clients ?? []
+  const clients = known()?.clients ?? []
   for (const id of t.clients ?? []) { const c = clients.find((x) => x.id === id); if (c?.logo) return { src: c.logo, said: `${c.name}'s logo` } }
   for (const id of t.agents ?? []) { const a = agents.find((x) => x.id === id); if (a) return { agent: a, said: `${a.name}'s portrait` } }
   const wf = boards.find((b) => b.id === (v?.workflow ?? t.workflows?.[0]))
@@ -66,20 +67,71 @@ export function boardIconHtml(v, ctx = {}, size = 16) {
   return viewIcon(size)
 }
 
-/** which projects a board shows: for each tag list that isn't empty, one of it matches (as the API's boards.ts) */
-export function matcher(tags = {}) {
-  const t = { workflows: [], clients: [], agents: [], ...tags }
-  return (p) =>
-    (!t.workflows.length || t.workflows.includes(p.from ?? "")) &&
-    (!t.clients.length || t.clients.includes(p.client ?? "")) &&
-    (!t.agents.length || t.agents.includes(p.agent))
+/** A saved board can match projects older than the workspace's first page. */
+export async function pageFor(page, views, current) {
+  if (!page.has_more || !views.some(v => v.id === current)) return page
+  const extra = await api(`/v1/projects?board=${encodeURIComponent(current)}&limit=100`)
+  const recent = new Set(page.data.map(p => p.id))
+  return { ...page, data: [...page.data, ...extra.data.filter(p => !recent.has(p.id))] }
+}
+
+export function listOf(id, projects, views) {
+  const view = views.find(v => v.id === id)
+  return view ? projects.filter(matcher(view.tags)) : projects
+}
+
+export function viewActions(v, edit, after) {
+  return [
+    { label: "Edit board…", icon: "edit", onSelect: () => edit(v) },
+    "-",
+    { label: "Delete board…", danger: true, onSelect: async () => { if (await deleteBoard(v)) await after("deleted") } },
+  ]
+}
+export function boardMenu({ views, boards, agents, current, switchBoard, newView, editView, afterBoard }) {
+  const v = views.find(x => x.id === current)
+  return [
+    { label: "All projects", icon: boardIcon(null, 15), checked: !current, onSelect: () => switchBoard("all") },
+    ...views.map(x => ({ label: x.name, icon: boardIconHtml(x, { boards, agents }, 15), checked: x.id === current, onSelect: () => switchBoard(x.id) })),
+    "-",
+    { label: "New board…", icon: "plus", onSelect: newView },
+    ...(v ? ["-", ...viewActions(v, editView, afterBoard)] : []),
+  ]
+}
+
+export function tagChip(tags) {
+  if (!tags?.length) return ""
+  const text = tags.length === 1 ? tags[0] : `${tags[0]} +${tags.length - 1}`
+  return `<span title="${esc(tags.join(" · "))}" style="display:inline-block;vertical-align:middle;max-width:7em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(text)}</span>`
+}
+
+async function knownTags(views) {
+  const recent = ST.cached("projects")
+  const all = recent && !recent.has_more ? recent : await ST.load("/v1/projects?view=refs", { force: true }).catch(() => recent)
+  return [...views.flatMap(v => v.tags.project_tags ?? []), ...(all?.data ?? []).flatMap(p => p.tags ?? [])]
+}
+
+export async function editTags(p) {
+  const ws = state.ws, before = p.tags ?? []
+  const options = await knownTags(known()?.views ?? [])
+  if (ws !== state.ws) return false
+  return form({
+    title: "Edit tags", body: p.title, fields: [tagField(before, options)],
+    async submit({ project_tags }) {
+      if (ws !== state.ws) return false
+      const tags = tagDelta(before, project_tags)
+      if (!tags.add.length && !tags.remove.length) return false
+      await api(`/v1/projects/${encodeURIComponent(p.id)}`, { method: "PATCH", body: JSON.stringify({ tags }) })
+      toast("Tags saved")
+      return true
+    },
+  })
 }
 
 /** a board's tags in words: "Spirequell · Cogwhimsy" */
 export function tagWords(v, { boards = [], agents = [] } = {}) {
   const t = v?.tags ?? {}
   const name = (list, all, f = (x) => x.name) => (list ?? []).map((id) => all.find((x) => x.id === id)).filter(Boolean).map(f)
-  return [...name(t.clients, cache?.clients ?? []), ...name(t.agents, agents)].join(" · ")
+  return [...name(t.clients, known()?.clients ?? []), ...name(t.agents, agents), ...name(t.workflows, boards), ...(t.project_tags ?? [])].join(" · ")
 }
 
 /** New board, or Edit board (11-23, Shane: "it's very confusing how I would do this ... for icon wouldn't we need a
@@ -87,27 +139,31 @@ export function tagWords(v, { boards = [], agents = [] } = {}) {
  *  workflow New project runs on it, and, folded into one optional dropdown, whose projects it shows. Resolves the saved
  *  board or null. */
 export async function editBoard(v, { boards = [], agents = [] } = {}) {
-  const c = await load(true)
+  const ws = state.ws, c = await load(true)
+  const options = await knownTags(c.views)
+  if (ws !== state.ws) return null
   const t = v?.tags ?? {}
-  // whose projects: clients and agents in one list, each with its logo or portrait
   const shows = [
+    ...boards.map((b) => ({ value: `workflows:${b.id}`, label: b.name, hint: "Workflow", icon: boardIcon(b, 15) })),
     ...c.clients.map((x) => ({ value: `clients:${x.id}`, label: x.name, hint: "Client", icon: x.logo ? img(x.logo, 15) : undefined })),
     ...agents.map((a) => ({ value: `agents:${a.id}`, label: a.name, hint: "Agent", icon: headIcon(a.look, 15) })),
   ]
-  const picked = ["clients", "agents"].flatMap((k) => (t[k] ?? []).map((id) => `${k}:${id}`)).filter((x) => shows.some((o) => o.value === x))
+  const picked = pickedFilters(t)
+  for (const value of picked) if (!shows.some(o => o.value === value)) shows.push({ value, label: value.slice(value.indexOf(":") + 1), hint: "Unavailable" })
+  const workflows = boards.map((b) => ({ value: b.id, label: b.name, icon: boardIcon(b, 15) }))
+  if (v?.workflow && !workflows.some(o => o.value === v.workflow)) workflows.push({ value: v.workflow, label: v.workflow, hint: "Unavailable" })
   const values = await form({
     title: v ? "Edit board" : "New board",
     fields: [
       { key: "head", type: "custom", make: () => headField(v, { boards, agents }) },
-      ...(boards.length ? [{ key: "workflow", label: "Workflow", type: "select", options: [{ value: "", label: "None: New project asks which" }, ...boards.map((b) => ({ value: b.id, label: b.name, icon: boardIcon(b, 15) }))], value: v?.workflow ?? (t.workflows?.length === 1 ? t.workflows[0] : ""), hint: "What New project on this board runs" }] : []),
-      ...(shows.length ? [{ key: "shows", label: "Shows projects from", type: "multi", options: shows, value: picked, placeholder: "Every project", hint: "A client or agent. Leave it empty and the board shows every project." }] : []),
+      workflows.length && { key: "workflow", label: "New projects use", type: "select", options: [{ value: "", label: "Ask which workflow" }, ...workflows], value: v?.workflow ?? "" },
+      shows.length && { key: "shows", label: "Shows projects from", type: "multi", options: shows, value: picked, placeholder: "All workflows, clients and agents" },
+      tagField(t.project_tags ?? [], options, true),
     ],
     ok: v ? "Save" : "Make it",
   })
-  if (!values) return null
-  // a workflow is how a board works, not what it shows: an old workflow tag is cleared
-  const tags = { workflows: [], clients: [], agents: [] }
-  for (const x of values.shows ?? []) { const [k, id] = x.split(":"); tags[k]?.push(id) }
+  if (!values || ws !== state.ws) return null
+  const tags = boardFilters(values.shows ?? [], values.project_tags)
   try {
     const saved = await api(v ? `/v1/boards/${v.id}` : "/v1/boards", { method: v ? "PATCH" : "POST", body: JSON.stringify({ name: values.head.name, tags, workflow: values.workflow || null, icon: values.head.icon || null }) })
     forget()

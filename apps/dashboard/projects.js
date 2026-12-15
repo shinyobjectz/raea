@@ -35,6 +35,7 @@ const EMPTY = { todo: "Nothing waiting", working: "No agent at work", you: "Noth
 
 let root = null
 let projects = []
+let moreProjects = false
 let boards = [] // the workspace's workflows (boards.js)
 let views = [] // its boards: saved views of the projects (views.js); the one shown is B.current(), a board's id or a workflow's
 let agents = []
@@ -109,7 +110,7 @@ function cardOf(p, top) {
     pics: pics.length ? `<div class="thumb">${pics.map((u) => (kind(u) === "image" ? (thumbable(u) ? thumbImg(u) : `<img src="${esc(small(u, "thumb"))}" alt="" loading="lazy">`) : still(u, 1.2))).join("")}</div>` : "",
     line: lineOf(p), who: whoHtml(p), waits: waitsOf(p),
     steps: { n, passed: p.passed ?? 0, done: p.status === "done" || p.status === "delivered", now: p.status === "needs_you" },
-    chip: workflowOn() ? "" : boardChip(p), when: p.events?.length ? ago(p.events.at(-1).at) : "",
+    chip: (workflowOn() ? "" : boardChip(p)) + V.tagChip(p.tags), when: p.events?.length ? ago(p.events.at(-1).at) : "",
   }
 }
 
@@ -117,12 +118,7 @@ const onBoard = () => { const id = B.current(); return id !== "all" && views.som
 const viewOn = () => views.find((v) => v.id === onBoard()) ?? null
 /** how the board that's on works: its workflow (what New project on it runs), else one it's narrowed to */
 const workflowOn = () => { const v = viewOn(); return v ? (v.workflow ?? (v.tags.workflows.length === 1 ? v.tags.workflows[0] : null)) : null }
-/** what a board shows (id: a board's, a workflow's, or null for All projects) */
-function listOf(id) {
-  if (!id) return projects
-  const v = views.find((x) => x.id === id)
-  return v ? projects.filter(V.matcher(v.tags)) : projects
-}
+const listOf = (id) => V.listOf(id, projects, views)
 function boardChip(p) { const b = boards.find((x) => x.id === p.from); return b ? `<span class="b-chip" title="${esc(b.name)}">${B.boardIcon(b, 13)}</span>` : "" }
 const mine = () => listOf(onBoard())
 
@@ -139,29 +135,20 @@ function drawTitle() {
   dropdown(t.querySelector("#board-pick"), boardMenu)
   BL.wireToggle(t.querySelector("#bl-tog"), root.parentElement)
 }
-function boardMenu() {
-  const on = onBoard()
-  const v = viewOn(), b = v ? null : boards.find((x) => x.id === on)
-  return [
-    { label: "All projects", icon: B.boardIcon(null, 15), checked: !on, onSelect: () => switchBoard("all") },
-    ...views.map((x) => ({ label: x.name, icon: V.boardIconHtml(x, { boards, agents }, 15), checked: x.id === on, onSelect: () => switchBoard(x.id) })),
-    "-",
-    { label: "New board…", icon: "plus", onSelect: newView },
-    ...(v ? ["-", { label: "Edit board…", icon: "edit", onSelect: () => editView(v) }, { label: "Delete board…", danger: true, onSelect: async () => { if (await V.deleteBoard(v)) { await afterBoard("deleted") } } }] : []),
-  ]
-}
-async function afterBoard(what) { boards = (await B.load(true)).boards; views = (await V.load(true)).views; if (what === "deleted" && !views.some((x) => x.id === B.current())) B.setCurrent("all"); render() }
+const boardMenu = () => V.boardMenu({ views, boards, agents, current: onBoard(), switchBoard, newView, editView, afterBoard })
+async function afterBoard(what) { boards = (await B.load(true)).boards; views = (await V.load(true)).views; if (what === "deleted" && !views.some((x) => x.id === B.current())) B.setCurrent("all"); render(); if (moreProjects) await load() }
 /** a board row's ⋯ in the list: Edit and Delete for any board, on or not */
-function viewMenu(id, at) { const v = views.find((x) => x.id === id); if (!v) return; openMenu([{ label: "Edit board…", icon: "edit", onSelect: () => editView(v) }, "-", { label: "Delete board…", danger: true, onSelect: async () => { if (await V.deleteBoard(v)) await afterBoard("deleted") } }], at, { keyboard: true }) }
+function viewMenu(id, at) { const v = views.find((x) => x.id === id); if (!v) return; openMenu(V.viewActions(v, editView, afterBoard), at, { keyboard: true }) }
 async function newView() { const v = await V.editBoard(null, { boards, agents }); if (v) { views = (await V.load(true)).views; switchBoard(v.id) } }
 async function editView(v) { if (await V.editBoard(v, { boards, agents })) await afterBoard() }
-function switchBoard(id) { B.setCurrent(id); panel.close(); render() }
+function switchBoard(id) { B.setCurrent(id); panel.close(); render(); if (moreProjects) load() }
 
 /** New project: this board's workflow's form; on All projects, the pick of workflow first. One sheet from the pick to
  *  the start (newproject.js); there's no project without a workflow */
 export async function newOnBoard() {
   const on = boards.find((x) => x.id === workflowOn())
-  const p = on ? await projectOn(on, "") : await startProject()
+  const tags = viewOn()?.tags.project_tags
+  const p = on ? await projectOn(on, "", { tags }) : await startProject({ tags })
   if (!p) return
   await load()
   open(p.id)
@@ -296,6 +283,7 @@ function take(j, c, w) {
   views = w.views
   agents = c.agents ?? agents
   projects = j.data || []
+  moreProjects = !!j.has_more
   dataWs = state.ws
 }
 /** read it all again and draw what's different. The board is drawn as soon as the projects are in; each working
@@ -307,6 +295,7 @@ async function load({ light = false } = {}) {
   let got
   try {
     got = await Promise.all([ST.load("projects", { force: true }), kb || B.load().catch(() => ({ boards, agents })), kv || V.load().catch(() => ({ views }))])
+    if (mine === loadSeq && ws === state.ws) got[0] = await V.pageFor(got[0], got[2].views, B.current())
   } catch (err) {
     // the read failed. With nothing to show, the board says so and offers to ask again; with what was read before on
     // screen, a word once (not on the 20 s look at running work), and the next read mends it
@@ -679,6 +668,7 @@ function projectItems(p, inReview = false, demo = false) {
     { label: "Stop", hidden: demo || !["working", "queued", "needs_you", "needs_info"].includes(p.status), onSelect: () => stop(p) },
     "-",
     { label: "Rename…", icon: "rename", hidden: demo, onSelect: () => rename(p) },
+    { label: "Edit tags…", icon: "edit", hidden: demo, onSelect: async () => { if (await V.editTags(p)) await load() } },
     { label: "Change who signs off…", hidden: demo, onSelect: () => signOff(p) },
     "-",
     { label: "Copy", icon: "copy", items: [

@@ -52,14 +52,14 @@ async function syncInto(library, syncs) {
 }
 const syncsOf = (d) => (d?.syncs ?? []).filter((y) => y.on).map((y) => y.place)
 
-export function newProject({ prefill = "" } = {}) {
+export function newProject({ prefill = "", tags } = {}) {
   return flow(async () => {
     const { boards } = await B.load()
     // Ideate is always offered, first (Shane, 11-24): an ideation session, placed by its agent
     const b = await pickBoard(boards)
     if (!b) return null
     if (b === CHAT) return void (location.hash = `#/chats/new?ask=${encodeURIComponent(CHAT_ASK + (prefill ? `${prefill} ` : ""))}`)
-    return b === IDEATE ? ideate(prefill) : projectOn(b, prefill)
+    return b === IDEATE ? ideate(prefill, tags) : projectOn(b, prefill, { tags })
   })
 }
 
@@ -92,9 +92,9 @@ async function pickWorkflow() {
 
 /** a project on a workflow: its lead question big, then its brief (its File or Document question, or one of its own
  *  when it has none), then the questions it needs, then the optional ones as tokens */
-export function projectOn(b, prefill = "", { form = false, campaign = null } = {}) {
+export function projectOn(b, prefill = "", { form = false, campaign = null, tags } = {}) {
   // Ideate on: New project is an ideation session, the brief talked through on a page of its own; the form is for when there's no voice here
-  if (b.voice && !form) return voiceFirst(b, prefill)
+  if (b.voice && !form) return voiceFirst(b, prefill, tags)
   return flow(async () => {
     const sources = F.sourcesOf(b)
     const ag = (await B.load().catch(() => ({ agents: [] }))).agents?.find((a) => a.id === b.agent)
@@ -162,7 +162,7 @@ export function projectOn(b, prefill = "", { form = false, campaign = null } = {
         // a folder synced now is part of its footage: the sync is made first, so the project is pointed at its folder
         const synced = await syncInto(v.library, v.syncs)
         const footage = [...v.footage, ...synced]
-        const p = await api(`/v1/triggers/${b.id}/fire`, { method: "POST", body: JSON.stringify({ values, ...(v.who.assignee ? { assignee: v.who.assignee } : {}), ...(v.who.loop.length ? { loop: v.who.loop } : {}), ...(v.attachments.length ? { attachments: v.attachments } : {}), ...(footage.length ? { footage } : {}) }) })
+        const p = await api(`/v1/triggers/${b.id}/fire`, { method: "POST", body: JSON.stringify({ values, tags, ...(v.who.assignee ? { assignee: v.who.assignee } : {}), ...(v.who.loop.length ? { loop: v.who.loop } : {}), ...(v.attachments.length ? { attachments: v.attachments } : {}), ...(footage.length ? { footage } : {}) }) })
         toast(`Added to ${b.name}`)
         if (B.current() !== "all") B.setCurrent(b.id)
         return p
@@ -175,11 +175,11 @@ export function projectOn(b, prefill = "", { form = false, campaign = null } = {
 /** Ideate, from the + or New project: an ideation session on no workflow (voicebox.js), whose agent decides where it
  *  goes (Shane, 11-24: "have the agent assume what project to put it in, maybe create a workflow, or create a board for
  *  it if needed"). Each one starts fresh; a past one comes back from the composer's Past sessions. */
-export async function ideate(prefill = "") {
+export async function ideate(prefill = "", tags) {
   const vb = await import("/voicebox.js")
   const keep = await keepFor(null)
   release()
-  return startFrom(vb, await vb.openVoicebox({ board: null, prefill, keep, resolveWorkflow }))
+  return startFrom(vb, await vb.openVoicebox({ board: null, prefill, keep, resolveWorkflow }), tags)
 }
 
 /** a workflow's form, as the composer takes it, by its id */
@@ -197,7 +197,7 @@ async function follow(r) {
   return api(`/v1/projects/${r.project.id}/fork`, { method: "POST", body: JSON.stringify({ ...(r.title ? { title: r.title } : {}), note: `${r.markdown}${files}`.slice(0, 4000) }) }).catch(() => null)
 }
 
-async function startFrom(vb, r) {
+async function startFrom(vb, r, tags) {
   if (!r) return null
   const pl = r.placement
   let p, where = "To do", on = null
@@ -228,7 +228,7 @@ async function startFrom(vb, r) {
         // a project it names but couldn't follow (still working) is named in the brief
         values[vb.briefKey(wf.fields ?? []) ?? "brief"] = r.project ? `For the project "${r.project.name}" (${r.project.id}).\n\n${r.markdown}` : r.markdown
       }
-      p = await api(`/v1/triggers/${wf.id}/fire`, { method: "POST", body: JSON.stringify({ values, ...(r.attachments.length ? { attachments: r.attachments } : {}) }) })
+      p = await api(`/v1/triggers/${wf.id}/fire`, { method: "POST", body: JSON.stringify({ values, tags, ...(r.attachments.length ? { attachments: r.attachments } : {}) }) })
       where = wf.name
       on = wf.id
     }
@@ -249,13 +249,13 @@ async function startFrom(vb, r) {
 }
 
 /** an ideation session on a workflow (voicebox.js): any sheet goes, the composer takes the page, and what it submits starts the project */
-async function voiceFirst(b, prefill) {
+async function voiceFirst(b, prefill, tags) {
   const vb = await import("/voicebox.js")
   const on = vb.rehearsing() || (await api("/v1/voicebox").then((j) => !!j.available).catch(() => false))
-  if (!on) return projectOn(b, prefill, { form: true })
+  if (!on) return projectOn(b, prefill, { form: true, tags })
   const keep = await keepFor(b.client)
   release()
-  return startFrom(vb, await vb.openVoicebox({ board: b, prefill, keep, resolveWorkflow }))
+  return startFrom(vb, await vb.openVoicebox({ board: b, prefill, keep, resolveWorkflow }), tags)
 }
 
 /** the headline: what's typed big */

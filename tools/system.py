@@ -14,7 +14,7 @@
                                    each by build (raea's main; a box's build with no farm, a farm no box runs), the
                                    platform's API, dashboard and site (their raea.pin against raea's main, their own
                                    commit against the platform's main), the raea app installed
-                                   here (against the latest release). Findings print as tools/check prints them;
+                                   here (against the latest Mac app). Findings print as tools/check prints them;
                                    exit 1 when a service lacks a commit merged over a day ago or names none
   tools/system.sh list [open|fixed|unprobed]   the register's rows, briefly
   tools/system.sh files            the hand-written code files the census counts, a path a line (tools/dupes.sh's)
@@ -315,6 +315,13 @@ MODAL = {"ingest": "https://raea--raea-ingest-api.us-east.modal.run/healthz",
 LATE = 24  # hours a merged commit may wait for its deploy; older than that and a service behind it has drifted
 
 
+def latest_mac():
+    """The download route selects the latest release with a desktop app. Read its redirect without fetching the zip."""
+    url = out("curl", "-fsS", "-I", "--max-time", "30", "-o", os.devnull, "-w", "%{redirect_url}", "https://raea.io/download/mac")
+    tag = re.search(r"/releases/download/v([^/]+)/", url or "")
+    return tag[1] if tag else None
+
+
 def drift():
     """Every service's commit against main. A finding per service that is behind: an error when the oldest commit it
     lacks merged more than LATE hours ago (or it says no commit), a note while a deploy is only due. Exit 1 on errors."""
@@ -420,12 +427,11 @@ def drift():
     plist = pathlib.Path("/Applications/raea.app/Contents/Info.plist")
     if plist.exists():
         have = plistlib.loads(plist.read_bytes()).get("CFBundleShortVersionString", "?")
-        try:
-            latest = urllib.request.urlopen("https://github.com/shinyobjectz/raea/releases/latest", timeout=30).geturl().rsplit("/v", 1)[-1]
-        except OSError:
-            latest = have
-        if have != latest:
-            say("warn", f"the raea app installed here is {have}; the latest release is {latest}")
+        latest = latest_mac()
+        if not latest:
+            say("note", "the Mac download did not identify an app version")
+        elif have != latest:
+            say("warn", f"the raea app installed here is {have}. The Mac download offers {latest}")
         else:
             print(f"ok    raea app {have}")
         # the raea commit its app was packaged from (raea-platform tools/raea-app/tree.sh writes raea.pin there); an app

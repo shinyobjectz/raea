@@ -128,7 +128,7 @@ def _http(method: str, url: str, body=None, json_body=None, timeout=600) -> dict
         return json.loads(r.read() or b"{}")
 
 
-@app.function(cpu=8, memory=8192, secrets=[secret], timeout=3600, max_containers=12, scaledown_window=60)
+@app.function(cpu=4, memory=4096, secrets=[secret], timeout=3600, max_containers=12, scaledown_window=20)
 def proxy_job(url: str, put: str, ticket: str) -> dict:
     import hashlib
     import urllib.error

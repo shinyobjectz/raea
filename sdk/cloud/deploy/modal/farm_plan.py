@@ -174,7 +174,8 @@ def runs(first, last, k, warm=0):
 # "cpu" is a container with no GPU (farm.py's raea_cpu_run), for a video with no 3D in it: on 60 frames of a 1080x1920
 # ad cut from 4K footage a T4 container took 11.1 s with 2.5 cores busy and 8 cores alone took 13.9 s with 4.7 busy
 # (11-30), the same picture at SSIM 0.9999, for about half the price a frame.
-RESERVED = {"raea": (2, 8), "blender": (4, 16), "cpu": (4, 8)}
+# A portrait part peaked at 1.9 GiB in the renderer. Leave room for helpers and let larger cuts burst.
+RESERVED = {"raea": (2, 8), "blender": (4, 16), "cpu": (4, 4)}
 CPU = "CPU"  # a container with no GPU, as a run's kind
 # 3D is drawn by the farm's NVIDIA GPUs only with a raea whose shared device goes without INDIRECT_FIRST_INSTANCE on
 # NVIDIA (engine/gpu/device features_for, 12-07): with it, driver 620.70.06 drew depth wrong on every GPU Modal has (T4 to

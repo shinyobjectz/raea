@@ -189,10 +189,10 @@ server_image = indexer_image_for(None)
 
 # one file indexed as a job (ingest/cloud-cli.ts), for a file of any length: raea cloud submits it through
 # the API's POST /v1/index-jobs and collects it with GET /v1/index-jobs/ID on its next alarm (index-run.ts)
-# 2 cores and 8 GiB reserved (4 and 16 until 11-29): a 52 s clip measured 1.9 cores busy and 4.9 GB across its
+# 2 cores and 6 GiB reserved: a 52 s clip measured 1.9 cores busy and 4.9 GB across its
 # processes, and from 11-17 to 11-29 the app's CPU and memory cost more than its GPU. A job that takes more is billed
 # for what it takes: these are floors, with no limit set
-@app.function(image=indexer_image, gpu=GPU, cpu=2, memory=8192, secrets=[secret, groq_secret], timeout=3600, max_containers=12, scaledown_window=120)
+@app.function(image=indexer_image, gpu=GPU, cpu=2, memory=6144, secrets=[secret, groq_secret], timeout=3600, max_containers=12, scaledown_window=30)
 def index_job(url: str, name: str, kind: str) -> dict:
     import json
     import subprocess as sp
@@ -214,7 +214,7 @@ def index_job(url: str, name: str, kind: str) -> dict:
 RUN_JOB = "const { runJob } = await import('/app/job.mjs'); const { api, job } = JSON.parse(process.argv[1]); const r = await runJob(api, job, (s) => console.log(s)); process.exit(r.ok ? 0 : 1)"
 
 
-@app.function(image=indexer_image, gpu=GPU, cpu=2, memory=8192, secrets=[groq_secret], timeout=3600, max_containers=12, scaledown_window=120)
+@app.function(image=indexer_image, gpu=GPU, cpu=2, memory=6144, secrets=[groq_secret], timeout=3600, max_containers=12, scaledown_window=30)
 def library_job(api: str, job: dict) -> int:
     import json
     import subprocess as sp
@@ -223,7 +223,7 @@ def library_job(api: str, job: dict) -> int:
 
 
 # The query server always uses the CPU image.
-@app.function(image=server_image, cpu=4, memory=12288, secrets=[secret, groq_secret], timeout=3600, scaledown_window=300)
+@app.function(image=server_image, cpu=2, memory=8192, secrets=[secret, groq_secret], timeout=3600, scaledown_window=120)
 @modal.concurrent(max_inputs=4)
 @modal.web_server(8080, startup_timeout=180)
 def indexer():

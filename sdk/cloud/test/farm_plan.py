@@ -392,13 +392,13 @@ ok("the bill: each container from its boot or the job's start to its last run, p
 b = fp.Bill()
 b.add({"task": "g", "kind": "T4", "boot": b.t0, "end": b.t0 + 15, "cores": 1.0})
 b.add({"task": "c1", "kind": "CPU", "boot": b.t0, "end": b.t0 + 95, "cores": 7.0})
-want = fp.prices.cost("T4", 2, 8, 15 + fp.BOOT + fp.SCALEDOWN) + fp.prices.cost("CPU", 7.0, 8, 95 + fp.BOOT + fp.PART_SCALEDOWN)
+want = fp.prices.cost("T4", 2, 8, 15 + fp.BOOT + fp.SCALEDOWN) + fp.prices.cost("CPU", 7.0, 4, 95 + fp.BOOT + fp.PART_SCALEDOWN)
 assert f"1 GPU and 1 CPU containers up {20 + 95 + fp.BOOT + fp.PART_SCALEDOWN} s in all, {fp.SCALEDOWN + fp.PART_SCALEDOWN} s of it idle after their last run; at most 7.0 of 4 cores busy" in b.line() and abs(b.usd() - want) < 1e-9, (b.line(), want)
 ok("the bill prices a container with no GPU as one, the cores a run kept busy above what it reserves, and each one's idle time after its last run")
-# what Modal bills a 2D cut's parts: 32 containers, each 20 s of frames, at 4 cores and 8 GiB
+# what Modal bills a 2D cut's parts: 32 containers, each 20 s of frames, at 4 cores and 4 GiB
 b = fp.Bill()
 [b.add({"task": f"p{i}", "kind": "CPU", "boot": b.t0, "end": b.t0 + 20}) for i in range(32)]
-assert abs(b.usd() - 32 * fp.prices.cost("CPU", 4, 8, 20 + fp.BOOT + fp.PART_SCALEDOWN)) < 1e-9 and fp.PART_SCALEDOWN <= 30, b.line()
+assert abs(b.usd() - 32 * fp.prices.cost("CPU", 4, 4, 20 + fp.BOOT + fp.PART_SCALEDOWN)) < 1e-9 and fp.PART_SCALEDOWN <= 30, b.line()
 ok("a cut's 32 parts are billed their frames, boot and idle tail, and the tail is at most 30 s each")
 # and its coordinator, booted for it 2 s before the job began, with the 4 spare ones Modal keeps up beside it
 parts = b.usd()

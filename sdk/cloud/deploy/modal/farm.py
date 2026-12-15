@@ -438,12 +438,10 @@ class Log:
 # how long a GPU, and a job's part with no GPU, stay up after their last run: farm_plan's, which its Bill prices
 SCALEDOWN = planner().SCALEDOWN
 PART_SCALEDOWN = planner().PART_SCALEDOWN
-# the farm's other containers with no GPU (the coordinator, a job's packing and removal, the floor, the scenes) stay up
-# this long: an agent renders its cuts one after another and each again after an edit, and at 2 s every render's
-# containers started cold, about 20 s of a 54 s draw (12-01). 180 since 12-03: an agent renders all its cuts at once,
-# then each one its fix touched a minute or two later, and every one of those started cold at 60 (Shane: "no workflow
-# should take more than 20 minutes"). 300 since 12-06: an agent's passes over its cuts came about four minutes apart
-CPU_SCALEDOWN = 300
+# Keep one minute for adjacent edits. Only the packer needs to wait for a whole render:
+# coordinate warms it before drawing starts, when it has less competition for a container.
+CPU_SCALEDOWN = 60
+PACK_SCALEDOWN = 300
 
 
 def on(gpus, job):
@@ -975,10 +973,9 @@ COORD_CPU = float(os.environ.get("RAEA_FARM_COORD_CPU", "8"))
 COORD_GIB = 8
 
 
-# spare coordinators kept warm while any job runs, and each kept up a while after its job: a job's coordinator otherwise
-# starts cold behind the hundreds of part containers a round's cuts ask for (12-07, round 57: of 15 jobs, 7 heard
-# their coordinator's first line 15-222 s after the farm took them, the others in under 1 s)
-COORD_BUFFER = int(os.environ.get("RAEA_FARM_COORD_BUFFER", "4"))
+# One spare to admit the next job behind a burst of render parts. Extra spares reserve
+# full coordinator cores and memory even when a single job is running.
+COORD_BUFFER = int(os.environ.get("RAEA_FARM_COORD_BUFFER", "1"))
 
 
 @app.function(cpu=COORD_CPU, memory=COORD_GIB * 1024, volumes={ROOT: vol}, timeout=24 * 3600, secrets=[secret], buffer_containers=COORD_BUFFER, scaledown_window=CPU_SCALEDOWN)
@@ -1024,7 +1021,7 @@ def coordinate(id: str, args: list[str], opts: dict):
         log(f"raea farm: the job's start took {sum(d):.0f} s: reloading {d[0]:.1f} s, its media {d[1]:.1f} s (CPU {c_start[1] - c_start[0]:.1f} s), saving {d[2]:.1f} s, listing its files {d[3]:.1f} s")
     # a container to pack its files warmed now, in the background: the box asks for them as the job ends, and a pack_out
     # started cold then held a cut's files 23 s (12-08, round 81: packed 1.5 s after the end on a warm one). It stays up
-    # CPU_SCALEDOWN after, longer than a job takes, at about half a cent of idle container a job
+    # PACK_SCALEDOWN after, so it can still take the completed video
     threading.Thread(target=warm_pack, daemon=True).start()
     try:
         # a video's frames' keys (farm_keys.py): its runs kept by them under the raea that drew them (a release's
@@ -1202,7 +1199,7 @@ SCENE_PART = 2
 # time: its reload has nothing open to wait for. In the API they waited behind its gate, which holds a reload until no
 # upload is in the volume: with six runs sending folders a finished cut waited up to 100 s, a 503, and again (12-07,
 # round 54: client D's cuts ended at 88-173 s and their files reached the box at 122-217 s)
-@app.function(image=SMALL, cpu=2, memory=4096, volumes={ROOT: vol}, timeout=300, max_containers=CPUS, scaledown_window=CPU_SCALEDOWN)
+@app.function(image=SMALL, cpu=1, memory=1024, volumes={ROOT: vol}, timeout=300, max_containers=CPUS, scaledown_window=PACK_SCALEDOWN)
 def pack_out(id: str, pack: list[str], asked: float = 0.0):
     """the job's packed files in 8 MB pieces, as the API sends them on: whole, one 100 MB cut took 4 s more to come back
     from here than to pack (12-08). Packed to a file first, so a tar that fails says so before the first piece. With no
@@ -1242,14 +1239,13 @@ def warm_pack():
         pass
 
 
-@app.function(image=SMALL, cpu=1, memory=1024, volumes={ROOT: vol}, timeout=300, max_containers=CPUS, scaledown_window=CPU_SCALEDOWN)
+@app.function(image=SMALL, cpu=0.25, memory=512, volumes={ROOT: vol}, timeout=300, max_containers=CPUS, scaledown_window=SCALEDOWN)
 def drop_job(id: str):
     vol.reload()
     shutil.rmtree(f"{JOBS}/{id}", ignore_errors=True)
     vol.commit()
 
 
-# kept up as the CPU runs are (CPU_SCALEDOWN): a round checks its cuts minutes apart, and each check met cold ones
 @app.function(cpu=2, memory=4096, timeout=600, max_containers=CPUS, scaledown_window=CPU_SCALEDOWN)
 def scene_run(frames: list[str]) -> list:
     return read_scenes(frames)

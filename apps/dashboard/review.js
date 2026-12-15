@@ -33,7 +33,7 @@ import { mountWorking } from "/working.js"
 import { plainEvent } from "/plain.js"
 import { openCompare } from "/compare.js"
 import * as PUB from "/publishcard.js"
-import { deliveryOf, partsOf, titlesOf } from "/deliver.js"
+import { canBrowseCanvas, deliveryOf, partsOf, titlesOf } from "/deliver.js"
 import { openCanvas } from "/canvas.js"
 import { kindBadge, startCover, thumbImg } from "/thumbs.js"
 import * as SH from "/share.js"
@@ -639,15 +639,14 @@ function stage() {
  *  working, i want to see the working preview of what its working on as the primary view then if i want to see the
  *  canvas thats secondary") */
 const atWork = () => S?.p?.status === "working" || S?.p?.status === "queued"
-/** the view switcher, the same wherever it shows: a word and an icon each (11-30, Shane: "these tabs use a word and
- *  icon"): Working while the agent works, the Canvas (every ad, by concept), Exports. One ad isn't a tab of its own:
- *  an ad opens from the canvas, and its arrows move between them. In the files bar, floating over a stage with none,
- *  and in the canvas's corner, at the same place. A client's link has none of them */
+/** Shared video boards get the canvas control without team actions. */
 const vbtn = (cls, on, icon, word, title) => `<button class="rv-view ${cls}" aria-pressed="${on}" title="${title}">${glyph(icon, 15)}<span>${word}</span></button>`
 function viewSwitch() {
-  if (S.ctx.guest) return ""
+  if (!canBrowseCanvas(S)) return ""
+  const canvas = vbtn("rv-cvtog", S.layer === "canvas", "canvas", "Canvas", "Canvas (G): every ad it's delivering, by concept, latest first")
+  if (S.ctx.guest) return `<div class="rv-views" role="group" aria-label="View">${canvas}</div>`
   const work = atWork() ? vbtn("rv-wktog", !S.layer && !S.adOpen, "activity", "Working", "Working: what the agent is doing now, live") : ""
-  return `<div class="rv-views" role="group" aria-label="View">${work}${vbtn("rv-cvtog", S.layer === "canvas", "canvas", "Canvas", "Canvas (G): every ad it's delivering, by concept, latest first")}${vbtn("rv-exptog", S.layer === "exports", "download", "Exports", "Exports: what it delivered, to download")}</div>`
+  return `<div class="rv-views" role="group" aria-label="View">${work}${canvas}${vbtn("rv-exptog", S.layer === "exports", "download", "Exports", "Exports: what it delivered, to download")}</div>`
 }
 /** each switcher's pressed button, after the view or the canvas changed */
 function syncViews() {
@@ -2081,21 +2080,16 @@ async function canvasSend(text, notes = []) {
     return true
   } catch (e) { toast(`Couldn't send them: ${e.message}`); return false }
 }
-/** a stop that showed only pictures (a still, a sheet; no cut to play) is reviewed on the canvas, its first picture
- *  open large with the marking tools, on the team's review and on a client's link alike (11-26, Shane: "if I am
- *  responding to a picture ... it should be on the canvas and it should have review toolbar"); once per stop, so Esc
- *  or the button closes it for good */
 const stillsOnly = (s) => s.p.status === "needs_you" && s.files?.length === 0 && !ownView() && s.docs?.length > 0 && s.docs.every((d) => d.kind === "image")
-/** the level a project opens at: always its canvas (11-30, Shane: "always go to the canvas, then the brief is a card on
- *  the canvas, not brief or project or edit automatically"). One ad, the brief, the agent at work and the desktop's own
- *  view are each a click from it, never where it lands by itself. The round it shows is the current one, or the one whose
- *  card was clicked in a feed (ctx.report, canvasModel). Only a project with nothing to lay out yet (no ad, no brief)
- *  stays on its stage. Once per stop, so Esc or the switcher moves on from it for good */
+/** Open once per round. A direct file link and a still without a brief start on the file itself. */
 async function openLevel() {
-  if (!S || S.files === null || S.autoCanvas || S.offCanvas || S.ctx.guest) return
-  // opened on one of its files (a chat's tile of it): the canvas, that file large
+  if (!S || S.files === null || S.autoCanvas || S.offCanvas || !canBrowseCanvas(S)) return
   if (S.ctx.open) { S.autoCanvas = true; return void toggleCanvas({ open: S.ctx.open }) }
-  if (stillsOnly(S)) return canvasForStills()
+  if (stillsOnly(S)) {
+    S.autoCanvas = true
+    const first = groupsOf(S.docs.map((d) => ({ name: decodeURIComponent(fileKey(d.url).split("/").pop() || "") })))[0]
+    return void toggleCanvas(stopBrief(S.p) ? {} : { open: S.docs[first?.latest.items[0] ?? 0].url })
+  }
   if (atWork()) return void (S.autoCanvas = true)
   const s = S
   const m = await canvasModel()
@@ -2103,23 +2097,12 @@ async function openLevel() {
   S.autoCanvas = true
   if (m.head.ads >= 1 || stopBrief(s.p)) toggleCanvas()
 }
-function canvasForStills() {
-  if (!S || S.autoCanvas || S.offCanvas || !(stillsOnly(S) || boarded(S))) return
-  S.autoCanvas = true
-  // the first ad's latest version, not its v1 (11-28, Shane: "all projects default to showing the v1")
-  const first = () => { const g = groupsOf(S.docs.map((d) => ({ name: decodeURIComponent(fileKey(d.url).split("/").pop() || "") })))[0]; return S.docs[g?.latest.items[0] ?? 0].url }
-  // (with a brief, the overview: the brief's card and every still, 11-30)
-  toggleCanvas(stillsOnly(S) && !stopBrief(S.p) ? { open: first() } : {})
-}
-/** a project its agent laid out on a board (a stop's groups, board.ts) opens on it (Shane 11-28: "a project opens on a
- *  React Flow board of its files, with the agent's plain-language labels"); the viewer is a click away */
-const boarded = (s) => !s.ctx.guest && !ownView() && (s.p.reports ?? []).some((r) => r.board?.groups?.length)
 const toggleCanvas = (opt) => toggleLayer("canvas", opt)
 /** all its ads are on show (the canvas), not one: the side's comment box gives way to opening an ad */
 const atAll = () => !!S?.offCanvas && S.layer === "canvas"
 /** the review's level, for its styles (review.css [data-level]) and the side's words */
 /** one ad open of a project with several (Esc's own rule): back goes up to all of them, the project's canvas */
-const inOneOfMany = () => !!S && !S.ctx.guest && !S.offCanvas && !(atWork() && !S.adOpen) && ((S.model?.head.ads ?? 0) >= 1 || (S.groups?.length ?? 0) > 1 || !!stopBrief(S.p))
+const inOneOfMany = () => !!S && canBrowseCanvas(S) && !S.offCanvas && !(atWork() && !S.adOpen) && ((S.model?.head.ads ?? 0) >= 1 || (S.groups?.length ?? 0) > 1 || !!stopBrief(S.p))
 /** the ad open, in a few words for the trail: its concept and tags (deliver.js), and its version */
 function adCrumb() {
   try {
@@ -2321,7 +2304,7 @@ async function loadFiles(s, fresh = false) {
   // The level it opens at is known before anything is drawn (11-30: it drew the player, or the agent at work, and a
   // moment later put all its ads over it: three pages for one click). The model the canvas draws is made here, so the
   // draw below and the canvas over it land in the same frame.
-  if (!s.autoCanvas && !s.offCanvas && !s.ctx.guest && !stillsOnly(s)) await canvasModel().catch(() => null)
+  if (!s.autoCanvas && !s.offCanvas && canBrowseCanvas(s) && !stillsOnly(s)) await canvasModel().catch(() => null)
   if (S !== s) return
   redraw()
   pullLink(s)
@@ -2494,10 +2477,11 @@ function onKey(e) {
     if (S.gameAt != null && gamesAt().length > 1) return stepGame("all")
     if (S.mk && (S.mk.draft.marks.length || S.mk.draft.pin)) { S.mk.clearDraft(); drawDraft(); return }
     if (S.mk && S.mk.tool !== "comment") return setTool("comment")
-    if (document.fullscreenElement || S.ctx.guest) return
+    if (document.fullscreenElement) return
     // one ad, or the brief: up to the canvas they were opened from
     if (inOneOfMany()) return toggleCanvas()
-    return closeReview()
+    if (!S.ctx.guest) return closeReview()
+    return
   }
   if (!typing && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z" && S.mk) { e.preventDefault(); S.mk.undo(); return }
   if (typing || e.metaKey || e.ctrlKey || e.altKey) return
@@ -2510,7 +2494,7 @@ function onKey(e) {
     Enter: () => S.mk && (S.mk.draft.marks.length || S.mk.draft.pin) && S.el.querySelector("#rv-text")?.focus(),
     p: () => S.mk && setTool("pen"), a: () => S.mk && setTool("arrow"), b: () => S.mk && setTool("box"),
     "[": () => stepAd(-1), "]": () => stepAd(1),
-    g: () => !S.ctx.guest && toggleCanvas(),
+    g: () => canBrowseCanvas(S) && toggleCanvas(),
     h: () => toggleComments(),
     n: () => {}, "/": () => {}, // the board's own keys wait until it's back
   }[k] ?? (/^[1-9]$/.test(k) ? () => pick(Number(k) - 1) : null)

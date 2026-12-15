@@ -148,3 +148,13 @@ test("a playable is an ad, played on the canvas; its network packages are folded
   const both = deliveryOf({ rounds: [{ step: "Final", files: [{ src: "a", name: "hollowbrisk_soothe_main_v1_9x16.mp4", kind: "video" }, { src: "b", name: "hollowbrisk_soothe_play_v1_9x16.html", kind: "playable" }] }] })
   expect(both.head.ads).toBe(2)
 })
+
+test("a shared video canvas follows the current round and leaves single cuts in the player", async () => {
+  const { canBrowseCanvas } = await import("../deliver.js")
+  const review = { ctx: { guest: true }, p: { status: "needs_you", reports: [{ board }] }, files: r2 }
+  expect(canBrowseCanvas(review)).toBe(true)
+  expect(canBrowseCanvas({ ...review, files: [r2[0]] })).toBe(false)
+  expect(canBrowseCanvas({ ...review, p: { ...review.p, reports: [{ board }, {}] } })).toBe(false)
+  expect(canBrowseCanvas({ ...review, p: { ...review.p, status: "done" } })).toBe(false)
+  expect(canBrowseCanvas({ ...review, ctx: {}, files: [] })).toBe(true)
+})

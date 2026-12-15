@@ -214,3 +214,7 @@ export function titlesOf(names) {
   for (const c of d.concepts) for (const a of c.ads) for (const f of a.files) by.set(f.src, [c.title, a.title].filter(Boolean).join(" · "))
   return names.map((n, j) => by.get(`#${j}`) ?? extless(n))
 }
+
+/** A shared link can browse the layout of its current video set. Other guests stay in the player. */
+export const canBrowseCanvas = ({ ctx, p, files }) =>
+  !ctx.guest || (p.status === "needs_you" && files?.length > 1 && !!p.reports?.at(-1)?.board?.groups?.length)

@@ -8,6 +8,7 @@ import { esc, api, panel, setTitleCount } from "/app.js"
 import * as B from "/boards.js"
 import * as F from "/flow.js"
 import * as WP from "/wfpage.js"
+import { campaigns } from "/campaigns.js"
 import agentsPage from "/agents.js"
 
 let root = null
@@ -81,6 +82,7 @@ function render() {
   const agentCount = flows[0]?.agents.length ?? agentsKnown
   const tabs = `<div class="wfl-tabs" role="tablist" aria-label="Workflows and their agents">
     <button type="button" role="tab" data-tab="workflows" aria-selected="${tab === "workflows"}">Workflows<span class="n">${flows.length || ""}</span></button>
+    <button type="button" role="tab" data-tab="campaigns" aria-selected="${tab === "campaigns"}">Campaigns</button>
     <button type="button" role="tab" data-tab="agents" aria-selected="${tab === "agents"}">Agents<span class="n">${agentCount || ""}</span></button></div>`
   if (tab === "agents") {
     // the tabs once, then agents.js keeps its own cards under them
@@ -93,6 +95,12 @@ function render() {
     return
   }
   if (agentsEl) { agentsPage.unmount(); agentsEl = null }
+  if (tab === "campaigns") {
+    if (root.querySelector(".wfl-campaigns")) return
+    root.innerHTML = `<div class="wfl">${tabs}<div class="wfl-campaigns"></div></div>`
+    wireTabs()
+    return campaigns(root.querySelector(".wfl-campaigns"), flows)
+  }
   setTitleCount(flows.length)
   root.innerHTML = `<div class="wfl">${tabs}
     ${flows.length
@@ -103,7 +111,7 @@ function render() {
   wireTabs()
 }
 let agentsKnown = 0
-const wireTabs = () => root.querySelectorAll(".wfl-tabs [data-tab]").forEach((b) => (b.onclick = () => (location.hash = b.dataset.tab === "agents" ? "#/workflows/agents" : "#/workflows")))
+const wireTabs = () => root.querySelectorAll(".wfl-tabs [data-tab]").forEach((b) => (b.onclick = () => (location.hash = b.dataset.tab === "workflows" ? "#/workflows" : `#/workflows/${b.dataset.tab}`)))
 
 async function load() {
   const [c, p] = await Promise.all([B.load(true), api("/v1/projects?limit=100").catch(() => ({ data: [] }))])
@@ -116,7 +124,7 @@ async function load() {
     const mine = projects.filter((x) => x.from === b.id)
     return { b, a, agents: c.agents, steps: flow.steps, questions: flow.questions ?? [], projects: mine.length, waiting: mine.filter((x) => x.status === "needs_you" || x.status === "needs_info").length }
   }).filter(Boolean)
-  render()
+  return render()
 }
 
 async function make() {
@@ -128,8 +136,9 @@ const open = (f) => { if (f) location.hash = `#/workflows/${encodeURIComponent(f
 const idOf = (arg) => (arg ? decodeURIComponent(String(arg).split("?")[0]) : "")
 function showPage(el, arg) {
   const id = idOf(arg)
-  tab = id === "agents" ? "agents" : "workflows"
-  if (id && id !== "agents") { if (agentsEl) { agentsPage.unmount(); agentsEl = null } return WP.mountPage(el, id, { edit: /[?&]edit\b/.test(location.hash) }) }
+  root.querySelector(".wfl-campaigns")?.remove()
+  tab = ["agents", "campaigns"].includes(id) ? id : "workflows"
+  if (id && tab === "workflows") { if (agentsEl) { agentsPage.unmount(); agentsEl = null } return WP.mountPage(el, id, { edit: /[?&]edit\b/.test(location.hash) }) }
   WP.unmountPage()
   loading = load().catch((e) => toast(`Couldn't load workflows: ${e.message}`))
 }

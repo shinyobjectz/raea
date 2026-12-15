@@ -195,6 +195,8 @@ export const API = {
     "POST /v1/folders/:folder/arrangement/dismiss": json(),
   },
   libraries: {
+    "GET /v1/apps/campaigns": get(),
+    "POST /v1/apps/campaigns": json(),
     "GET /v1/libraries": list(),
     "POST /v1/libraries": json(),
     "GET /v1/libraries/:library": get(),

@@ -76,6 +76,7 @@ export function drawSwipe(host, g, o = {}) {
   const head = () => `<header class="sg-head">
       <div class="sg-t"><a class="sg-back" href="#/libraries" aria-label="Libraries">Libraries</a><h1>${esc(g.title)}</h1>
         <p>${m ? `${plural(m.n, noun)} from ${plural(used.length, "account")}` : `${plural(g.items.length, noun)}, still being read`} · ${g.kind === "ads" ? "each ad by how long it ran against its own brand's other ads" : "each post against its own account's usual, a week old or more"} · pulled ${esc(ago(pulledOf(g)))}${stale(pulledOf(g)) ? " (refreshed when an agent next uses it)" : ""}${added.length ? ` · ${esc(addedSaid(added))}, not counted` : ""}</p></div>
+      ${g.client ? `<a class="sg-back" href="#/workflows/campaigns?graph=${encodeURIComponent(g.id)}">Testing matrices</a>` : ""}
       <div class="sg-seg" role="tablist"><button type="button" role="tab" data-view="map" aria-selected="${view === "map"}">What works</button><button type="button" role="tab" data-view="meaning" aria-selected="${view === "meaning"}">By meaning</button>${o.brands ? `<button type="button" role="tab" data-view="brands" aria-selected="${view === "brands"}">Brands</button>` : ""}</div>
     </header>
     ${o.add ? `<div class="sg-tools">${o.add ? `<button type="button" class="sg-addb" data-adding aria-expanded="${adding}">Add a post</button>` : ""}${o.note ? `<span class="sg-up-s">${esc(o.note)}</span>` : ""}</div>` : ""}

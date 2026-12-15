@@ -92,13 +92,18 @@ async function pickWorkflow() {
 
 /** a project on a workflow: its lead question big, then its brief (its File or Document question, or one of its own
  *  when it has none), then the questions it needs, then the optional ones as tokens */
-export function projectOn(b, prefill = "", { form = false } = {}) {
+export function projectOn(b, prefill = "", { form = false, campaign = null } = {}) {
   // Ideate on: New project is an ideation session, the brief talked through on a page of its own; the form is for when there's no voice here
   if (b.voice && !form) return voiceFirst(b, prefill)
   return flow(async () => {
     const sources = F.sourcesOf(b)
     const ag = (await B.load().catch(() => ({ agents: [] }))).agents?.find((a) => a.id === b.agent)
     const keep = await keepFor(b.client)
+    if (campaign) {
+      if (!keep.libraries.some((l) => l.id === campaign.library)) { toast("The campaign’s library is unavailable"); return null }
+      keep.library = campaign.library
+      keep.folders = {}
+    }
     const lead = b.fields.find((f) => f.type === "long" || f.type === "text" || !f.type)
     const doc = b.fields.find((f) => f.type === "document" || f.type === "file")
     const rest = b.fields.filter((f) => f !== lead && f !== doc)
@@ -116,7 +121,7 @@ export function projectOn(b, prefill = "", { form = false } = {}) {
           xs.push([lead, x])
           body.append(top(x.el))
         }
-        const brief = briefField({ label: doc?.label ?? "Brief", required: !!doc?.required, hint: doc?.hint ?? "", write: !doc || doc.type === "document", value: p.__brief, keep })
+        const brief = briefField({ label: doc?.label ?? "Brief", required: !!doc?.required, hint: doc?.hint ?? "", write: !doc || doc.type === "document", value: p.__brief ?? campaign, keep })
         if (doc) xs.push([doc, brief])
         body.append(brief.el)
         // a needed question starts empty (nothing is picked for you); the rest wait in the tokens

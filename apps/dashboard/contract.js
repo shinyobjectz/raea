@@ -126,6 +126,8 @@ export const ROUTES = [
   ["POST","/v1/folders","library","json"],
   ["POST","/v1/folders/:folder/arrangement/accept","library","json"],
   ["POST","/v1/folders/:folder/arrangement/dismiss","library","json"],
+  ["GET","/v1/apps/campaigns","libraries","json"],
+  ["POST","/v1/apps/campaigns","libraries","json"],
   ["GET","/v1/libraries","libraries","list"],
   ["POST","/v1/libraries","libraries","json"],
   ["GET","/v1/libraries/:library","libraries","json"],

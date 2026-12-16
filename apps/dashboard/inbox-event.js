@@ -1,3 +1,4 @@
+import { statusWord } from "./status.js"
 import { informational, previewable } from "./project-groups.js"
 
 // A report can predate the project's latest output. Never borrow a different round's media.
@@ -33,8 +34,8 @@ export function inboxEvent(e) {
     }
     case "working": return { title: step || "Work in progress" }
     case "sent": return { title: "Changes requested", detail: summary }
-    case "failed": return { title: "Run failed", detail }
-    case "stopped": return { title: "Run stopped", detail }
+    case "failed":
+    case "stopped": return { title: statusWord(e.kind), detail }
     case "alert": return { title: e.id?.startsWith("needs_info:") ? "More information needed" : "Attention needed", detail }
     case "drafts": return { title: "Drafts ready for approval", detail, action: "Review drafts" }
     case "delivered": return { title: "Delivery completed", detail, action: "Open delivery" }

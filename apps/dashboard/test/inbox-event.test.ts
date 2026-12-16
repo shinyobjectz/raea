@@ -1,3 +1,4 @@
+import { STATUS } from "../status.js"
 import { expect, test } from "bun:test"
 import { chatState, eventMedia, inboxEvent } from "../inbox-event.js"
 import { inboxGroups } from "../project-groups.js"
@@ -29,4 +30,8 @@ test("an old chat waiting to retry is history, a live one comes first, and a que
   expect(chatState(chat, 11000)).toBe("previous")
   expect(chatState(chat, 9000)).toBe("working")
   expect(chatState({ ...chat, status: "completed", waiting: "reply" }, 11000)).toBe("you")
+})
+
+test("status labels stay consistent between project cards and timed events", () => {
+  for (const kind of ["failed", "stopped"]) expect(inboxEvent({ kind, text: "Run ended" })).toEqual({ title: STATUS[kind], detail: "Run ended" })
 })

@@ -22,7 +22,6 @@ let pages = [], next = null, moreBusy = false
 const opened = new Set() // cards whose earlier rounds are open in place
 let showHidden = false // what's been removed from the Inbox, shown again (faded) until it's turned off
 let clientOn = null // one client's entries only ("none": no client's); null: every client's
-// what it shows is picked from the filter beside the search (app.js drawFilter; Shane, 11-23: not a switch on the page)
 let q = "", sel = -1, sig = ""
 let scrollAt = 0, scrollWs = "" // where the page was scrolled to when it was left, to come back to
 let sessions = [], sessionsAt = 0, sessionsSig = "", liveTick = 0
@@ -33,9 +32,7 @@ function recall() {
   clientOn = null
 }
 
-// what you've seen (apps/dashboard/docs/home.feature HM6): kept on the server for you, each card at its time, so the app and the browser
-// agree and a stop that comes again (another version: its time moves) is new again. A card drawn in the Inbox while
-// the window is in front is seen; the number on the rail is what waits on you, and what's unseen only makes it stand out
+// Read receipts belong to a workspace, entry and update time. The rail counts pending work.
 const sawHere = new Map() // id -> at, sent and not yet read back
 const isSeen = (e) => !!e.seen || sawHere.get(state.ws + ":" + e.id) === e.at
 const unseen = (list) => list.filter((e) => e.band === "waiting" && !e.hidden && !isSeen(e)).length
@@ -86,7 +83,6 @@ const agentOf = (e) => agents.find((a) => a.id === e.agent)
 const clientOf = (e) => clients.find((c) => c.id === e.client)?.name
 const clientFor = (e) => clients.find((c) => c.id === e.client) ?? null
 const BIG = new Set(["check", "drafts", "failed", "stopped", "comments", "alert"])
-// notes sent (11-28): the card stays, quiet, until the next version or Remove
 const isBig = (e) => (e.open && BIG.has(e.kind)) || e.kind === "delivered" || e.kind === "sent" || e.kind === "round"
 const { picModel, clientModel } = FC
 const whoHtml = (look, poster) => (poster ? B.posterIcon(poster, 13) : look !== undefined ? B.headIcon(look, 13) : "")
@@ -168,7 +164,6 @@ function earlierModel(x) {
   const { title, detail } = inboxEvent(x)
   return { text: [title, detail].filter(Boolean).join(" · "), at: x.at, report: x.kind === "round" ? x.report : undefined }
 }
-/** what a card folds (bands.ts fold): "3 earlier rounds · 2 comments", opened in place */
 function foldModel(e) {
   const es = e.earlier ?? []
   if (!es.length) return null
@@ -331,8 +326,6 @@ function sessionModel(s) {
   const said = subject(s.said).startsWith(title) ? s.name : subject(s.said).slice(0, 200)
   return { key: `sx:${s.key}`, sx: s.key, mark: live ? "live" : s.state === "you" ? "session-you" : "session", age: ageClass(s.at).trim(), session: { title, href: s.href, icon: sessionIcon(s), said, word, at: s.at, hint: `${s.name}${s.folder ? ` in ${s.folder}` : ""}: ${title}` } }
 }
-/** a session the timeline already shows by its project's own entries (Shane 11-30: "we duplicate agent cards we only
- *  need the ones in the timeline"): its row is left out, running or stopped */
 function inFeed(s) {
   if (s.fromFeed) return true
   return !!s.project && entries.some((e) => e.project === s.project)

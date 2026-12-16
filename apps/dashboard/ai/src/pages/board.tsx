@@ -1,5 +1,5 @@
 // Projects share one model, card and action target across overview and draggable Kanban.
-import { flushSync } from "react-dom"
+import { createPortal, flushSync } from "react-dom"
 import { createRoot, type Root } from "react-dom/client"
 import { ChevronRight, Columns3, List, Plus, Users } from "lucide-react"
 import { cn } from "cn"
@@ -20,9 +20,9 @@ export interface ProjectCard {
   group?: { open: boolean; label: string }; files?: number; pics?: string; line?: Line | null; who?: string; waits?: Waits | null
   steps: { n: number; passed: number; done: boolean; now: boolean }; chip?: string; when: string
 }
-export interface Column { count: number; id: Col; name: string; cards: ProjectCard[]; empty?: string; say?: string; add?: { title: string; hint: string } | null; stopped?: { count: number; open: boolean; cards: ProjectCard[] } | null }
-export interface Model { more: boolean; testing: boolean; kanban: boolean; columns: Column[] }
-export interface On { history(): void; layout(kanban: boolean): void; group(id: string): void; drop(id: string, to: "done" | "working"): void; stopped(open: boolean): void }
+export interface Column { count: number; id: Col; name: string; cards: ProjectCard[]; empty?: string; say?: string; stopped?: { count: number; open: boolean; cards: ProjectCard[] } | null }
+export interface Model { actions: Element; searching: boolean; more: boolean; testing: boolean; kanban: boolean; columns: Column[] }
+export interface On { create(): void; history(): void; layout(kanban: boolean): void; group(id: string): void; drop(id: string, to: "done" | "working"): void; stopped(open: boolean): void }
 
 type Variant = "info-light" | "secondary" | "destructive-light" | "outline" | "success-light"
 /** a project's state as c-kanban-1's priority badge, in ReUI's status colours; what it waits on you for says its step */
@@ -116,15 +116,6 @@ function ColumnView({ c, on }: { c: Column; on: On }) {
         </CardHeader>
         <CardContent className="min-h-0 flex-1 overflow-y-auto px-3 pt-1 pb-4">
           <KanbanColumnContent value={c.id} className="flex min-h-full flex-col gap-2.5 p-1">
-            {c.add ? (
-              <Button type="button" variant="outline" className="new-card h-auto w-full justify-start gap-2.5 border-dashed px-3 py-2.5 text-left whitespace-normal shadow-none dark:bg-transparent dark:hover:bg-accent" data-new="">
-                <Plus />
-                <span className="flex min-w-0 flex-col">
-                  <span className="text-sm font-medium">{c.add.title}</span>
-                  {c.add.hint ? <span className="line-clamp-2 text-xs font-normal text-muted-foreground">{c.add.hint}</span> : null}
-                </span>
-              </Button>
-            ) : null}
             {c.cards.map((p) => <Item key={p.id} p={p} on={on} drag />)}
             {c.say ? <p className="mx-2 mt-40 text-center text-sm text-muted-foreground">{c.say}</p> : c.empty && !c.cards.length ? <p className="py-6 text-center text-sm text-muted-foreground">{c.empty}</p> : null}
             <Stopped stopped={c.stopped} on={on} />
@@ -169,21 +160,22 @@ function Board({ m, on }: { m: Model; on: On }) {
   const todo = m.columns.find(c => c.id === "todo")
   const order = ["you", "working", "todo", "done"]
   const sections = m.columns.filter(c => c.count).sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
+  const label = m.testing ? "New test" : "New project"
   return <div className="ai-root pj-work">
-    <div className="pj-controls">
-      <div role="group" aria-label="Layout" className="ms-auto">
+    {createPortal(<div className="ai-root pj-controls">
+      <div role="group" aria-label="Layout">
         <Button variant="ghost" size="icon-sm" aria-pressed={!m.kanban} title="Overview" aria-label="Overview" onClick={() => on.layout(false)}><List /></Button>
         <Button variant="ghost" size="icon-sm" aria-pressed={m.kanban} title="Board" aria-label="Board" onClick={() => on.layout(true)}><Columns3 /></Button>
       </div>
-      {todo?.add && !m.kanban ? <Button data-new="" size="sm"><Plus />{todo.add.title}</Button> : null}
-    </div>
+      <Button data-new="" size="sm" aria-label={label} title={label} onClick={on.create}><Plus /><span>{label}</span></Button>
+    </div>, m.actions)}
     {m.kanban ? <div className="pj-lanes"><Columns m={m} on={on} /></div> :
       <div className="pj-overview">
         {sections.map(c => <section key={c.id} data-col={c.id}>
           <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold">{c.name}<Badge variant="outline">{c.count}</Badge></h2>
           <div className="pj-cards">{c.cards.map(p => <Item p={p} key={p.id} on={on} />)}</div>
         </section>)}
-        {!sections.length ? <p className="py-10 text-center text-sm text-muted-foreground">{!todo?.add ? "No matches" : m.testing ? "Start a private test to try a workflow here." : "No active projects on this board."}</p> : null}
+        {!sections.length ? <p className="py-10 text-center text-sm text-muted-foreground">{m.searching ? "No matches" : m.testing ? "Start a private test to try a workflow here." : "No active projects on this board."}</p> : null}
         <Stopped stopped={todo?.stopped} on={on} />
         {m.more ? <Button variant="ghost" size="sm" className="mt-3 text-muted-foreground" onClick={on.history}>Load older projects</Button> : null}
       </div>}

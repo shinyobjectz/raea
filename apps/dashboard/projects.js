@@ -159,6 +159,7 @@ let BV = null, bvLoad = null
 const boardView = () => (bvLoad ??= import("/vendor/ai-pages/board.js").then((m) => (BV = m)))
 const viewEl = () => root?.querySelector(":scope > .kb-view")
 const onBoardView = {
+  create: newOnBoard,
   drop(id, to) { const p = projects.find((x) => x.id === id); if (p) to === "done" ? approveDrop(p) : sendBack(p) },
   history() { historyOpen = true; load() },
   layout(on) {
@@ -198,12 +199,11 @@ function render() {
       return { ...cardOf(p, p.id === best), group: fold && { open: fold.open, label: groupLabel(fold) } }
     })
   }
-  BV.draw(viewEl(), { testing: testing(), kanban, more: moreProjects && !matches, columns: Object.entries(COL_NAME).map(([k, name]) => {
+  BV.draw(viewEl(), { actions: $("#actions"), searching: !!matches, testing: testing(), kanban, more: moreProjects && !matches, columns: Object.entries(COL_NAME).map(([k, name]) => {
     const list = by[k]
-    const add = k === "todo" && !matches ? { title: testing() ? "New test" : "New project", hint: workflowOn() ? "Asks this workflow's questions" : "" } : null
     return {
-      id: k, name, add, count: list.length, cards: cards(list),
-      ...(list.length ? {} : k === "todo" && none ? { say: "A project starts here and moves across as its agent works" } : add ? {} : { empty: matches ? "No matches" : EMPTY[k] }),
+      id: k, name, count: list.length, cards: cards(list),
+      ...(list.length ? {} : k === "todo" && none ? { say: "A project starts here and moves across as its agent works" } : { empty: matches ? "No matches" : EMPTY[k] }),
       stopped: k === "todo" && by.stopped.length ? { open: stoppedOpen || !!matches, count: by.stopped.length, cards: stoppedOpen || matches ? cards(by.stopped) : [] } : null,
     }
   }) }, onBoardView)
@@ -700,7 +700,6 @@ export default {
     matches = null
     want = arg
     wireCards()
-    root.addEventListener("click", (e) => { if (e.target.closest("[data-new]")) newOnBoard() })
     // what's known is on screen at once (and a project named in the address opens from it); the read then mends it
     if (drawKnown() && want) { const a = want; want = null; open(a) }
     load()

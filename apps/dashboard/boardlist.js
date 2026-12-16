@@ -77,9 +77,8 @@ function fitGhosts(root) {
   const cols = root?.querySelectorAll(".pj-col")
   if (!layer || cols?.length < 2) return
   const box = root.getBoundingClientRect(), a = cols[0].getBoundingClientRect(), b = cols[1].getBoundingClientRect()
-  const made = cols[0].querySelector(".new-card")?.getBoundingClientRect()
   layer.style.setProperty("--x", `${a.left - box.left + root.scrollLeft + 8}px`)
   layer.style.setProperty("--w", `${a.width - 16}px`)
   layer.style.setProperty("--step", `${b.left - a.left}px`)
-  layer.style.setProperty("--y", `${(made ? made.bottom : a.top + 90) - box.top + 10}px`)
+  layer.style.setProperty("--y", `${(a.top + 90) - box.top + 10}px`)
 }

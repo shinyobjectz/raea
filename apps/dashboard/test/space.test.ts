@@ -55,3 +55,14 @@ test("media titles wrap to keep the variant suffix visible",async()=>{
   expect(css).not.toMatch(/\.sp-grid b\s*\{[^}]*line-clamp/)
   expect(css).toMatch(/\.sp-grid b\s*\{[^}]*overflow-wrap:anywhere/)
 })
+import { connectedSession } from "../inbox-event.js"
+test("Activity only adds live jobs and available chat sessions alongside the project feed",()=>{
+  const done = {status:"completed",updated_at:2}
+  expect(connectedSession({...done,archived:true},1000)).toBe(false)
+  expect(connectedSession({...done,via:"project",waiting:"checkpoint"},1000)).toBe(false)
+  expect(connectedSession({...done,project:{id:"p"},waiting:"checkpoint"},1000)).toBe(false)
+  expect(connectedSession({...done,via:"project",status:"in_progress"},1000)).toBe(true)
+  expect(connectedSession({...done,via:"chat"},1000)).toBe(true)
+  expect(connectedSession({...done,via:"chat"},3000)).toBe(false)
+  expect(connectedSession({...done,via:"chat",waiting:true},3000)).toBe(true)
+})

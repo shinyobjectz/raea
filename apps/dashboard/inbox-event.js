@@ -48,3 +48,10 @@ export function inboxEvent(e) {
     default: return { title: "Project updated", detail }
   }
 }
+
+// Project checkpoints belong to the project feed, where clearing an entry takes effect.
+export function connectedSession(s, since) {
+  if (s.archived) return false
+  if (s.status === "in_progress") return true
+  return !s.project && s.via !== "project" && (!!s.waiting || s.updated_at * 1000 > since)
+}

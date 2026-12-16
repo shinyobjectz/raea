@@ -1,4 +1,4 @@
-import { chatState } from "/inbox-event.js"
+import { chatState, connectedSession } from "/inbox-event.js"
 // Connected sessions (Shane 11-28: "connected agent sessions at the top of the inbox by default: the in-app agent
 // sessions plus outside ones like Claude Code"), and what reaches a session that has closed ("notes reach closed
 // sessions ... if the session is gone, it asks 'Move this into raea?' with 'Don't ask again'; sessions that only ran
@@ -38,7 +38,7 @@ export async function connected(entries = []) {
     host({}).then((j) => j?.sessions ?? null).catch(() => null),
   ])
   const app = chats
-    .filter((s) => s.status === "in_progress" || s.waiting || now - s.updated_at * 1000 < DAY)
+    .filter((s) => connectedSession(s, now - DAY))
     .map((s) => ({
       key: `${s.bot}~${s.id}`, where: "app", name: s.bot_name || "Agent", agent: s.agent ?? null,
       title: s.project?.title || s.title || "A chat", state: chatState(s, now - DAY),

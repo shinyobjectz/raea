@@ -349,3 +349,4 @@ B193	-	fixed	On phones the comment list takes almost the whole width of the revi
 B194	-	fixed	A client-specific start from a shared workflow fails before sending the form.	The UI contract lacked the POST variant of the project list path.	bun test ./apps/dashboard/test/space.test.ts
 B195	-	fixed	The space list uses no waiting markers for real inbox rows.	The list expected an unread flag instead of the saved seen state.	bun test ./apps/dashboard/test/space.test.ts
 B196	-	fixed	Adjacent variants look identical on a small screen.	The two-line preview label hides the distinguishing end of the file name.	bun test ./apps/dashboard/test/space.test.ts
+B197	-	fixed	Activity brings archived chats and cleared projects back as recent conversations.	Connected sessions ignored archive state and repeated workflow checkpoints outside the project feed.	bun test ./apps/dashboard/test/space.test.ts

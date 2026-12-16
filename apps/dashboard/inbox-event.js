@@ -52,6 +52,6 @@ export function inboxEvent(e) {
 // Project checkpoints belong to the project feed, where clearing an entry takes effect.
 export function connectedSession(s, since) {
   if (s.archived) return false
-  if (s.status === "in_progress") return true
+  if (s.status === "in_progress") return s.via !== "project" || !!s.project || chatState(s, since) === "working"
   return !s.project && s.via !== "project" && (!!s.waiting || s.updated_at * 1000 > since)
 }

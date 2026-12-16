@@ -7,7 +7,7 @@ import { reviewIn } from "/projects.js"
 import { closeReview } from "/review.js"
 import { conversation, startForm } from "/space-chat.js"
 import { threadURL, documentPage } from "/space-document.js"
-import { inSpace, projectRef } from "/space-model.js"
+import { inSpace, projectRef, unreadHere } from "/space-model.js"
 import { configure, skill, create, updateSpace, spaceClient } from "/space-settings.js"
 import { panel, summary } from "/space-panels.js"
 
@@ -37,7 +37,7 @@ function rail(ctx) {
     const p=s.items[0]
     const info = s.turn && latest(s)===s.turn.at ? s.turn.text : p ? summary(ctx,p) : s.forms.map(w=>w.name).join(" · ") || s.primary.name
     const title = esc(s.name)
-    const unread = ctx.events.some(e=>!e.hidden && e.unread && s.items.some(p=>p.id===e.project))
+    const unread = unreadHere(s.items,ctx.waitingEvents)
     return `<a data-room="${esc(s.id)}" aria-label="${title}" href="${threadURL(s)}" ${space===s?'aria-current="page"':""}>
       ${avatar(s,46)}<div><strong>${s.mine.pinned ? icon("pin",12):""}${title}</strong><p>${esc(info)}</p></div><time>${when(latest(s))}</time>${unread?'<i aria-label="Unread"></i>':""}</a>`
   }
@@ -145,7 +145,7 @@ async function show(ctx,arg) {
   close(ctx)
   const [id,pid] = (arg || "").split("~")
   const available = rooms.filter(x=>!x.mine.hidden)
-  const space = id ? byId(available,id) : available.find(s=>s.mine.pinned) || available.sort((a,b)=>latest(b)-latest(a))[0]
+  const space = id ? byId(available,id) : available.find(s=>s.mine.pinned) || available.sort((a,b)=>latest(b)-latest(a) || Number(!!b.primary.primary)-Number(!!a.primary.primary))[0]
   ctx.space=space
   ctx.project=null
   rail(ctx)
@@ -177,6 +177,7 @@ async function read(ctx,full) {
   if (!ctx.alive()) return
   ctx.all = projects.data.sort((a,b)=>b.updated_at-a.updated_at)
   ctx.events = [...home.waiting,...home.working,...home.feed]
+  ctx.waitingEvents=home.waiting
   ctx.waiting=home.counts?.waiting ?? home.waiting.length
   for (const s of ctx.rooms) s.items=inSpace(s,ctx.all)
   if (!full && ctx.loaded) {

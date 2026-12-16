@@ -33,3 +33,25 @@ test("narrow space reviews stack notes below the selected media", async () => {
   expect(css).toMatch(/@container.*[\s\S]*\.cv-fbody\s*\{[^}]*flex-direction:\s*column/)
   expect(css).toMatch(/\.cv-list\s*\{[^}]*width:\s*100%/)
 })
+import { listed } from "../contract.js"
+test("the transport allows both form starts and space edits with their actual methods", () => {
+  for (const client of ["c",null]) expect(listed("POST", formRoute({id:"flow"},client).path)).toBeTruthy()
+  for (const [method, path] of [["PUT","/v1/boards/spaces"],["PUT","/v1/boards/spaces/p"],["POST","/v1/skills"],["PATCH","/v1/skills/k"],["PATCH","/v1/boards/b"]]) expect(listed(method,path)).toBeTruthy()
+})
+import { unreadHere, suggestedForm } from "../space-model.js"
+test("pending read state belongs to visible waiting entries in this space", () => {
+  const e = {project:"one"}
+  expect(unreadHere([project],[e])).toBe(true)
+  expect(unreadHere([project],[{...e,hidden:true},{...e,seen:true},{project:"other"}])).toBe(false)
+})
+test("a named workflow is an optional form, ambiguous names stay in chat", () => {
+  const form = {id:"f", name:"Make selects"}
+  expect(suggestedForm([form],"Can we make selects?")).toBe(form)
+  expect(suggestedForm([form,{...form,id:"g"}],"Make selects")).toBeNull()
+  expect(suggestedForm([form],"Status?")).toBeNull()
+})
+test("media titles wrap to keep the variant suffix visible",async()=>{
+  const css = await Bun.file(new URL("../spaces.css", import.meta.url)).text()
+  expect(css).not.toMatch(/\.sp-grid b\s*\{[^}]*line-clamp/)
+  expect(css).toMatch(/\.sp-grid b\s*\{[^}]*overflow-wrap:anywhere/)
+})

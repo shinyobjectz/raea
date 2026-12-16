@@ -38,3 +38,13 @@ export function sections(files, board) {
   if (left.size) groups.push({title:groups.length ? "More results" : "", files:[...left]})
   return groups
 }
+
+export const unreadHere = (projects, waiting) => waiting.some(e =>
+  !e.hidden && !e.seen && projects.some(p => p.id === e.project))
+
+// Suggest a specific form only when the person names it. The message is still theirs to send.
+export function suggestedForm(forms, draft) {
+  const text = draft.trim().toLowerCase()
+  const found = forms.filter(w => w.name && text.includes(w.name.toLowerCase()))
+  return found.length === 1 ? found[0] : null
+}

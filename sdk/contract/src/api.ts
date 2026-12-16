@@ -124,6 +124,7 @@ export const API = {
   },
   projects: {
     "GET /v1/projects": list(),
+    "POST /v1/projects": json(),
     "POST /v1/projects/clear": json(),
     "GET /v1/projects/:project": get(),
     "PATCH /v1/projects/:project": json(),

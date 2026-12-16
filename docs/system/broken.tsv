@@ -346,3 +346,6 @@ B190	-	fixed	An old background retry can appear under Working now indefinitely.	
 B191	-	fixed	Inbox and board activity use different failure and stop labels from Projects.	The event headline hardcodes two project statuses instead of reading the shared status vocabulary.	bun test ./apps/dashboard/test/inbox-event.test.ts -t 'status labels'
 B192	-	fixed	A project has no overview separate from reports and no way to see them alongside a space chat.	Project links leave the conversation for a review.	bun test ./apps/dashboard/test/space.test.ts
 B193	-	fixed	On phones the comment list takes almost the whole width of the review.	A fixed comment column and header squeeze the media.	bun test ./apps/dashboard/test/space.test.ts
+B194	-	fixed	A client-specific start from a shared workflow fails before sending the form.	The UI contract lacked the POST variant of the project list path.	bun test ./apps/dashboard/test/space.test.ts
+B195	-	fixed	The space list uses no waiting markers for real inbox rows.	The list expected an unread flag instead of the saved seen state.	bun test ./apps/dashboard/test/space.test.ts
+B196	-	fixed	Adjacent variants look identical on a small screen.	The two-line preview label hides the distinguishing end of the file name.	bun test ./apps/dashboard/test/space.test.ts

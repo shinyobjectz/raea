@@ -42,10 +42,10 @@
 .sp-list div,.sp-project div {min-width:0;flex:1}
 .sp-list strong {display:block;margin-right:48px;font-weight:570;font-size:15px}
 .sp-list time {position:absolute;right:13px;top:15px}
-.sp-list p,.sp-project p,.sp-grid b {overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}
+.sp-list p,.sp-project p {overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}
 .sp-list p,.sp-project p {margin-top:2px;font-size:13px;color:var(--muted)}
 .sp-list [aria-current] :is(time,p) {color:#ffffffe0}
-.sp-list i {width:7px;height:7px;border-radius:50%;position:absolute;left:3px;background:var(--blue)}
+.sp-list i {width:7px;height:7px;border-radius:50%;position:absolute;left:3px;background:var(--blue);box-shadow:0 0 0 1px var(--paper)}
 .sp-search,.sp-side input {display:flex;background:var(--fill);border-radius:20px;align-items:center;gap:5px;height:34px;margin:2px 5px 10px;padding:0 11px;color:var(--muted)}
 .sp-search input {flex:1;color:var(--ink)}
 .sp-search:focus-within,.sp-side input:focus,.sp-write>div:focus-within {box-shadow:0 0 0 2px color-mix(in srgb,var(--blue) 43%,transparent)}
@@ -87,6 +87,7 @@
 .sp-welcome p {max-width:32ch}
 .sp-welcome button {background:var(--soft);padding:10px 15px;border-radius:17px}
 .sp-foot {padding-top:10px;padding-bottom:max(20px,env(safe-area-inset-bottom))}
+.sp-suggest {color:var(--blue);margin:0 0 8px 48px;font-size:13px}
 .sp-files {display:flex;gap:10px;flex-wrap:wrap}
 .sp-files button {max-width:100%;overflow-wrap:anywhere;font-size:12px;margin-bottom:8px}
 .sp-write {align-items:flex-end}
@@ -131,7 +132,7 @@
 .sp-grid button>span {position:relative;display:inline-flex;max-width:100%;overflow:hidden;border-radius:10px}
 .sp-grid :is(img,video) {height:auto;width:auto;max-width:100%;max-height:min(430px,55vh);object-fit:contain;border-radius:10px}
 .sp-grid svg {position:absolute;bottom:9px;left:9px;box-sizing:content-box;padding:7px;color:white;background:#1117;backdrop-filter:blur(10px);border-radius:50%}
-.sp-grid b {font-size:12px;font-weight:540;text-align:left;max-width:100%}
+.sp-grid b {overflow-wrap:anywhere;font-size:12px;font-weight:540;text-align:left;max-width:100%}
 .sp-artifact .sp-grid button {flex:1 1 40%}
 .sp-artifact .sp-grid :is(img,video) {max-height:min(37vh,313px)}
 @media (max-width:1100px) {

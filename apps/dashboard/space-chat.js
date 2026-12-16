@@ -3,7 +3,7 @@ import { dropdown, icon, toast } from "/ui.js"
 import { thread, upload } from "/chats.js"
 import { projectOn } from "/newproject.js"
 import { eventMedia, inboxEvent } from "/inbox-event.js"
-import { timeline, projectRef } from "/space-model.js"
+import { timeline, projectRef, suggestedForm } from "/space-model.js"
 import { gallery, threadURL, reviewURL } from "/space-document.js"
 import { spaceClient } from "/space-settings.js"
 
@@ -61,7 +61,7 @@ export function conversation(host,ctx) {
     </header>
     <div class="sp-stream" role="log" aria-label="Conversation"></div>
     <div class="sp-foot">
-    <div class="sp-files"></div>
+    <div class="sp-files"></div><button type="button" class="sp-suggest" hidden></button>
     <form class="sp-write">
       <button type="button" title="Attach or start a workflow" aria-label="Attach or start a workflow">${icon("plus",20)}</button>
       <div><textarea aria-label="Message" rows="1" placeholder="Message ${esc(s.name)}"></textarea>
@@ -74,7 +74,14 @@ export function conversation(host,ctx) {
   const key = JSON.stringify(["compose",ctx.ws,ctx.viewer,s.id])
   let selected = [], uploading = false, loading = !!s.mine.session, turns = [], watching = false, last = null
   try { area.value = sessionStorage.getItem(key) || "" } catch { area.value = "" }
+  const suggest = host.querySelector(".sp-suggest")
   const ready = () => {
+    const named = suggestedForm(s.forms,area.value)
+    suggest.hidden = !named
+    if (named) {
+      suggest.innerHTML = `${icon("workflow",15)} Open ${esc(named.name)} form with this draft`
+      suggest.onclick = ()=>startForm(ctx,named,area.value).catch(e=>toast(e.message))
+    }
     const busy = chat.running()
     send.innerHTML = icon(busy ? "stop" : "arrow-up",18)
     send.title = busy ? "Stop" : "Send message"

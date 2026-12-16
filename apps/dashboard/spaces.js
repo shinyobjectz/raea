@@ -1,0 +1,266 @@
+import { api, state, esc, DESKTOP, LOCAL } from "/base.js"
+import { wsItems, wsMark, clientMark, signOut, visit, loadWsLogos } from "/app.js"
+import { icon, dropdown, toast, choose } from "/ui.js"
+import { load as workflows } from "/boards.js"
+import { load as boards } from "/views.js"
+import { reviewIn } from "/projects.js"
+import { closeReview } from "/review.js"
+import { conversation, startForm } from "/space-chat.js"
+import { threadURL, documentPage } from "/space-document.js"
+import { inSpace, projectRef } from "/space-model.js"
+import { configure, skill, create, updateSpace, spaceClient } from "/space-settings.js"
+import { panel, summary } from "/space-panels.js"
+
+export async function spaceHome() {
+  const ws = state.ws
+  const home = !LOCAL && !DESKTOP && await api("/v1/boards/spaces", {ws}).catch(() => null)
+  if (state.ws !== ws) return false
+  const enabled = !!home?.enabled
+  document.querySelector('[data-view="spaces"]').hidden = !enabled
+  return enabled
+}
+let current
+const error = e => toast(e.message)
+const byId = (a,id) => a.find(x => x.id===id)
+const when = ms => !ms ? "" : new Date(ms).toLocaleDateString([], {month:"short",day:"numeric"})
+function avatar(s,size) {
+  if (s.client) return `<span class="sp-avatar">${clientMark(s.client,size)}</span>`
+  return `<span class="sp-avatar sp-general" style="width:${size}px;height:${size}px"><span class="sp-eyes"></span></span>`
+}
+const latest = s => Math.max(s.items[0]?.updated_at || 0,s.turn?.at || 0)
+function rail(ctx) {
+  if (!ctx.alive()) return
+  const {root,rooms,space} = ctx
+  const query=root.querySelector(".sp-search input").value.trim().toLowerCase()
+  const list=root.querySelector(".sp-list")
+  const row = s=>{
+    const p=s.items[0]
+    const info = s.turn && latest(s)===s.turn.at ? s.turn.text : p ? summary(ctx,p) : s.forms.map(w=>w.name).join(" · ") || s.primary.name
+    const title = esc(s.name)
+    const unread = ctx.events.some(e=>!e.hidden && e.unread && s.items.some(p=>p.id===e.project))
+    return `<a data-room="${esc(s.id)}" aria-label="${title}" href="${threadURL(s)}" ${space===s?'aria-current="page"':""}>
+      ${avatar(s,46)}<div><strong>${s.mine.pinned ? icon("pin",12):""}${title}</strong><p>${esc(info)}</p></div><time>${when(latest(s))}</time>${unread?'<i aria-label="Unread"></i>':""}</a>`
+  }
+  const visible = rooms.filter(s=>!s.mine.hidden).sort((a,b)=>Number(!!b.mine.pinned)-Number(!!a.mine.pinned)||latest(b)-latest(a))
+  const results = query ? visible.flatMap(s=>s.items.filter(p=>[p.title,p.id,...(p.tags||[])].join(" ").toLowerCase().includes(query))
+    .map(p=>`<a href="${threadURL(s,p)}">${icon("folder")}<div><strong>${esc(p.title)}</strong><p>${esc(s.name)}</p></div></a>`)) : []
+  const html = visible.filter(s=>[s.name,s.primary.name,...s.flows.map(w=>w.name)].join(" ").toLowerCase().includes(query)).map(row).join("") + results.join("")
+  list.innerHTML = (html || '<p class="sp-empty">No spaces found</p>') + (rooms.some(s=>s.mine.hidden)?'<button data-hidden>Hidden spaces</button>':"")
+  root.querySelector(".sp-count").textContent = ctx.waiting || ""
+}
+
+function frame(ctx) {
+  const {root,ws} = ctx
+  const name=byId(state.workspaces,ws)?.name || ws
+  root.innerHTML = `<div class="sp-layout">
+    <nav class="sp-nav" aria-label="Spaces"><div class="sp-bar">
+      <button data-ws>${wsMark(name,ws,31)}<strong>${esc(name)}</strong>${icon("chev",12)}</button>
+      <button title="New" aria-label="New" data-create>${icon("plus",19)}</button></div>
+    <label class="sp-search">${icon("search",16)}<input type="search" placeholder="Search" aria-label="Search spaces and projects"></label>
+    <div class="sp-list"></div>
+    <div class="sp-bottom"><button data-library>${icon("layers",18)} Library</button>
+      <a href="#/inbox">${icon("inbox")} Activity <b class="sp-count"></b></a>
+      <a href="#/settings" aria-label="Settings">${icon("gear",20)}</a></div></nav>
+    <div class="sp-main"></div><div role="complementary" class="sp-side" hidden></div></div>`
+  const q = selector=>root.querySelector(selector)
+  dropdown(q("[data-ws]"),()=>[...wsItems(),"-",
+    {label:"All projects",icon:"board",onSelect:()=>visit("#/projects")},
+    {label:"Chat history",icon:"chat",onSelect:()=>visit("#/chat")},
+    {label:"Settings",icon:"gear",onSelect:()=>visit("#/settings")},
+    {label:"Sign out",icon:"logout",onSelect:signOut}])
+  dropdown(q("[data-library]"),()=>[
+    ["libraries","Library","layers"],["settings/clients","Clients and brand kits","palette"],["workflows","Workflows","workflow"],
+    ["workflows/agents","Agents","user"],["workflows/campaigns","App kits and campaigns","board"],["plugins","Connections","plug"],
+  ].map(([path,label,ic])=>({label,icon:ic,onSelect:()=>visit("#/"+path)})).concat([
+    {label:"Skills",icon:"layers",onSelect:()=>pickSkill(ctx)},
+  ]))
+  q(".sp-search input").oninput = ()=>rail(ctx)
+  root.onclick = e=>act(ctx,e.target).catch(error)
+  rail(ctx)
+}
+async function pickSkill(ctx) {
+  const id = await choose({title:"Skills",options:[...ctx.skills.map(k=>({value:k.id,label:k.name,hint:k.description,icon:icon("layers")})),{value:"new",icon:icon("plus"),label:"New skill"}]})
+  if (id && ctx.alive()) await skill(ctx,byId(ctx.skills,id))
+}
+async function act(ctx,target) {
+  const s=ctx.space
+  const b=target.closest("button")
+  if (!b || b.closest(".sp-review")) return
+  const d=b.dataset
+  if ("create" in d) return create(ctx)
+  if ("refresh" in d) return ctx.reload()
+  if ("hidden" in d) {
+    const id = await choose({title:"Restore a space",options:ctx.rooms.filter(x=>x.mine.hidden).map(x=>({value:x.id,label:x.name}))})
+    if (id && ctx.alive()) await toggle(ctx,byId(ctx.rooms,id),"hidden")
+    return
+  }
+  if (!s) return
+  if ("list" in d) return visit("#/spaces")
+  if ("close" in d) return panel(ctx,null)
+  for (const k of ["info","projects"]) if (k in d) return panel(ctx,ctx.side===k ? null : k)
+  if ("pin" in d) return toggle(ctx,s,"pinned")
+  if ("edit" in d) return configure(ctx,s)
+  if ("reset" in d) {await ctx.preference(s,{bot:null,session:null});return ctx.reload(s.id)}
+  if ("skill" in d) return skill(ctx,byId(ctx.skills,d.skill))
+  if ("start" in d) {
+    if (!s.forms.length) return toast("Add a workflow with a form in Edit space.")
+    const id = s.forms.length===1 ? s.forms[0].id : await choose({title:"Start in "+s.name,options:s.forms.map(w=>({value:w.id,icon:icon("workflow"),label:w.name}))})
+    if (id && ctx.alive()) return startForm(ctx,byId(s.forms,id))
+  }
+  if (d.flow) return startForm(ctx,byId(s.forms,d.flow))
+  if ("cut" in d && ctx.project) return ctx.review(ctx.project,ctx.files[d.cut].url)
+}
+
+async function toggle(ctx,s,key) {
+  await ctx.preference(s,{[key]:!s.mine[key]})
+  if (!ctx.alive()) return
+  rail(ctx)
+  if (key==="hidden" && (s===ctx.space || !ctx.space)) visit("#/spaces")
+  else if (ctx.side==="info") panel(ctx,"info")
+}
+function menu(t) {
+  const ctx=current, id=t.closest("[data-room]")?.dataset.room
+  const s=id && byId(ctx.rooms,id)
+  if (!s) return null
+  return [
+    {label:s.mine.pinned?"Unpin":"Pin",icon:s.mine.pinned?"pinoff":"pin",onSelect:()=>toggle(ctx,s,"pinned").catch(()=>{})},
+    {label:"Edit space",icon:"edit",hidden:!ctx.admin,onSelect:()=>configure(ctx,s).catch(error)},
+    {label:"Hide for me",icon:"archive",onSelect:()=>toggle(ctx,s,"hidden").catch(()=>{})},
+  ]
+}
+
+function close(ctx) {
+  ctx.chat?.close()
+  ctx.chat = null
+  ctx.cleanup?.()
+  ctx.cleanup = null
+  if (ctx.reviewHost) { closeReview({quiet:true}); ctx.reviewHost.remove();ctx.reviewHost=null }
+}
+
+async function show(ctx,arg) {
+  if (!ctx.alive()) return
+  ctx.arg = arg
+  if (!ctx.loaded) return
+  const {rooms,root} = ctx
+  close(ctx)
+  const [id,pid] = (arg || "").split("~")
+  const available = rooms.filter(x=>!x.mine.hidden)
+  const space = id ? byId(available,id) : available.find(s=>s.mine.pinned) || available.sort((a,b)=>latest(b)-latest(a))[0]
+  ctx.space=space
+  ctx.project=null
+  rail(ctx)
+  const main = root.querySelector(".sp-main")
+  const host=document.createElement("div")
+  host.className="sp-host"
+  main.replaceChildren(host)
+  root.querySelector(".sp-layout").classList.toggle("sp-back",!id || !space)
+  panel(ctx,null)
+  if (!space) {
+    host.innerHTML = `<div class="sp-welcome"><h2>${id?"Space unavailable":"Spaces"}</h2><button data-create>${icon("plus")} New</button><a href="#/inbox">Activity</a></div>`
+    return
+  }
+  if (pid) {
+    const p=projectRef(pid,space.items)
+    if (!p) { host.innerHTML=`<p class="sp-empty">This project is outside the space. <a href="${threadURL(space)}">Back</a></p>`;return }
+    ctx.project=p
+    host.innerHTML='<p class="sp-empty">Opening overview…</p>'
+    try {
+      const dispose=await documentPage(host,ctx,p)
+      if (host.isConnected) ctx.cleanup=dispose
+      else dispose?.()
+    } catch(e) { host.innerHTML=`<p class="sp-empty">${esc(e.message)} <button data-refresh>Try again</button></p>` }
+  } else ctx.chat = conversation(host,ctx)
+}
+async function read(ctx,full) {
+  const {ws}=ctx
+  const [projects,home] = await Promise.all([api("/v1/projects?active=1",{ws}),api("/v1/inbox?for=me",{ws})])
+  if (!ctx.alive()) return
+  ctx.all = projects.data.sort((a,b)=>b.updated_at-a.updated_at)
+  ctx.events = [...home.waiting,...home.working,...home.feed]
+  ctx.waiting=home.counts?.waiting ?? home.waiting.length
+  for (const s of ctx.rooms) s.items=inSpace(s,ctx.all)
+  if (!full && ctx.loaded) {
+    rail(ctx)
+    ctx.chat?.draw()
+    if (ctx.side==="projects" && !ctx.root.querySelector(".sp-side input")?.value) panel(ctx,"projects")
+  }
+}
+async function load(ctx) {
+  const {ws}=ctx
+  const [config,views,flows,skills,profiles,settings] = await Promise.all([
+    api("/v1/boards/spaces",{ws}),boards(true),workflows(true),api("/v1/skills",{ws}),
+    api("/v1/apps/campaigns",{ws}).catch(()=>({})),api("/v1/settings",{ws}),read(ctx,true),loadWsLogos([ws]),
+  ])
+  if (!ctx.alive()) return
+  const viewer = state.me?.email || settings.you?.email || "key"
+  Object.assign(ctx,flows,{viewer,clients:views.clients,admin:["owner","admin"].includes(settings.you?.role),profiles:profiles.profiles || [],skills:skills.data})
+  ctx.rooms = config.spaces.flatMap(binding=>{
+    const board = byId(views.views,binding.id),primary=byId(ctx.agents,binding.agent)
+    if (!board || !primary) return []
+    const s={...board,...binding,primary,client:byId(ctx.clients,spaceClient(board))}
+    s.flows=ctx.boards.filter(w=>s.workflows.includes(w.id))
+    s.forms=s.flows.filter(w=>w.kind==="form" && !w.paused)
+    s.items=inSpace(s,ctx.all)
+    return [s]
+  })
+  ctx.loaded=true
+  frame(ctx)
+  await show(ctx,ctx.arg)
+}
+function mount(root,arg) {
+  document.body.classList.add("space-home")
+  const ws=state.ws
+  const ctx=current={root,arg,rooms:[],ws,avatar,
+    alive:()=>current===ctx && state.ws===ws && root.isConnected,
+    reload(id){
+      if (!ctx.alive()) return
+      if (id && ctx.arg!==id) history.replaceState(history.state,"","#/spaces/"+id)
+      close(ctx)
+      mount(root,id || ctx.arg)
+    },
+    async refresh() {
+      if (ctx.alive() && ctx.loaded) await read(ctx,false).catch(error)
+    },
+    async created(p){
+      if (!ctx.alive()) return
+      await ctx.refresh()
+      const match=[ctx.space,...ctx.rooms].find(s=>s && !s.mine.hidden && byId(s.items,p.id))
+      visit(match?threadURL(match):"#/projects/"+p.id)
+      if (match) panel(ctx,"projects")
+    },
+    preference(s,patch) {
+      const commit=async()=>{
+        s.mine=await updateSpace(ws,{id:s.id,version:s.mine.version,mine:{...s.mine,...patch}})
+      }
+      const request=(s.pending||Promise.resolve()).then(commit)
+      s.pending=request.catch(error)
+      return request
+    },
+    preview(s,text,at) {
+      if (s.turn?.at===at) return
+      s.turn={text,at}
+      rail(ctx)
+    },
+    async review(p,url){
+      if (!ctx.alive() || ctx.reviewHost) return
+      const h=ctx.reviewHost=document.createElement("div")
+      h.className="sp-review"
+      root.querySelector(".sp-main").append(h)
+      const onClose=()=>{h.remove();ctx.reviewHost=null;ctx.refresh()}
+      if (!await reviewIn(h,p.id,{open:url,onClose}).catch(()=>false)) {onClose();toast("Could not open the review.")}
+    },
+  }
+  root.innerHTML='<p class="sp-empty">Loading spaces…</p>'
+  load(ctx).catch(e=>{
+    if (!ctx.alive()) return
+    root.innerHTML=`<p class="sp-empty">${esc(e.message)} <button data-refresh>Try again</button> · <a href="#/inbox">Activity</a></p>`
+    root.onclick=()=>ctx.reload()
+  })
+}
+export default {
+  title:"Spaces",head:false,mount,menu,
+  open:arg=>show(current,arg).catch(error),
+  busy:()=>current?.all?.some(p=>["working","queued"].includes(p.status)),
+  refresh:()=>current?.refresh(),
+  unmount(){if(current)close(current);current=null;document.body.classList.remove("space-home")},
+}

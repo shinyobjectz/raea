@@ -588,7 +588,7 @@ async function loopOf(p, at = document.activeElement) {
 /* ---------- clearing: off the board, kept (search finds it; it's back when its status moves) ---------- */
 
 /** off the board: cleared while at the status it has now (account.ts POST /v1/projects/clear) */
-const cleared = (p) => !!p.cleared && p.cleared.status === p.status
+import { cleared } from "/space-model.js"
 /** projects taken off the board, or put back (on false); at once, mended if the server refuses */
 async function clearProjects(list, on = true) {
   if (!list.length) return

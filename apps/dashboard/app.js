@@ -153,9 +153,8 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape" && panel.id
 
 /* ---------- pages ---------- */
 
-// forms: the old address of Triggers, kept so links to it still open
-// connections is Plugins (#/plugins, plugins.js); raea.app puts its own in its place (desktop.js)
-const PAGES = { inbox, projects, agents, workflows, triggers: forms, forms, libraries, publish, chats, admin, settings, link: linkapp, swipe, connections: plugins }
+import spaces, {spaceHome} from "/spaces.js"
+const PAGES = { spaces, inbox, projects, agents, workflows, triggers: forms, forms, libraries, publish, chats, admin, settings, link: linkapp, swipe, connections: plugins }
 let current = null, currentName = ""
 
 /** where you are, in the rail */
@@ -460,8 +459,8 @@ export async function switchTo(id) {
   projects.closeOver()
   current?.unmount?.()
   current = null
-  visit(`#/${name}`)
-  loadSettings()
+  const enabled = await spaceHome()
+  if (state.ws === id) { loadSettings(); visit(name === "spaces" && !enabled ? "#/inbox" : `#/${name}`) }
 }
 /** the rail's staff-only Admin, and the page title's workspace (the switcher itself is at the top of Settings) */
 function drawWs() {
@@ -550,6 +549,7 @@ async function start() {
   loadWsLogos(state.workspaces.map((w) => w.id))
   drawWs()
   const settled = loadSettings()
+  if (await spaceHome() && (!location.hash || location.hash === "#/")) history.replaceState(history.state, "", "#/spaces")
   route()
   if (current !== inbox) inboxBadge()
   settled.then(welcome)

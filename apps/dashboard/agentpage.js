@@ -87,7 +87,7 @@ const ENGINES = [
   ["codex-acp", "Codex", "openai", "OpenAI's coding agent, on the workspace's ChatGPT plan or OpenAI key"],
 ]
 const isGemini = (m) => /^gemini(-|$)/.test(m ?? ""), isGpt = (m) => /^(gpt|codex)(-|$)/.test(m ?? "")
-const engineOf = (e) => ENGINES.find(([id]) => id === (e ?? null)) ?? ENGINES[0]
+export const engineOf = (e) => ENGINES.find(([id]) => id === (e ?? null)) ?? ENGINES[0]
 /** what Claude Code offers on any Claude sign-in, by family (the box's agent picks the newest of each) */
 const CLAUDE_MODELS = [["claude-opus", "Claude Opus"], ["claude-sonnet", "Claude Sonnet"], ["claude-haiku", "Claude Haiku"]]
 const ENGINE_PROVIDER = { "claude-acp": "claude", "antigravity-acp": "google", "codex-acp": "openai" }

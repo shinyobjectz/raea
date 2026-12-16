@@ -165,5 +165,5 @@ export async function campaigns(el, flows) {
     if (body.locations) body.locations = locations(body.locations)
     save(f.dataset.action, f, body).catch(fail)
   }
-  await load()
+  await load(new URLSearchParams(location.hash.split("?")[1]).get("profile"))
 }

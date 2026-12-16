@@ -1987,14 +1987,14 @@ function open(arg) {
  *  signed in, is kept with its agent's sessions and opens on the Chats page too.
  *    thread(el, { bot, id, agent, onChange, rehearse }) -> { ask(text, files) -> the agent's last words, load(), stop(), ref(), running(), close() }
  *  (files: [{id, name}] from upload(), put in the chat's folder as media/NAME) */
-export function thread(el, { bot = null, id = null, agent = null, onChange = null, rehearse = false } = {}) {
+export function thread(el, { bot = null, id = null, agent = null, onChange = null, rehearse = false, render = null } = {}) {
   style()
-  loadAi()
+  if (!render) loadAi()
   const v = { bot, id, turns: [], stream: null, raf: 0, shut: false }
   const live = (t) => t.status === "in_progress" || t.status === "queued"
   let host = null // where the library draws, once it's here
   function draw() {
-    if (v.shut) return
+    if (v.shut || render) return v.shut ? undefined : render(v.turns)
     if (ai) {
       if (!host?.isConnected) { el.innerHTML = ""; host = document.createElement("div"); host.className = "cs-turns"; el.append(host) }
       ai.thread(host, { turns: v.turns.map(turnView) })

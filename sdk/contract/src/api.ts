@@ -170,6 +170,10 @@ export const API = {
   boards: {
     "GET /v1/boards": list(),
     "POST /v1/boards": json(),
+    "GET /v1/boards/spaces": get(),
+    "PUT /v1/boards/spaces": json("conflict"),
+    "GET /v1/boards/spaces/:project": get("not_found"),
+    "PUT /v1/boards/spaces/:project": json("conflict"),
     "PATCH /v1/boards/:board": json(),
     "DELETE /v1/boards/:board": json(),
   },
@@ -247,6 +251,7 @@ export const API = {
   },
   skills: {
     "GET /v1/skills": list(),
+    "POST /v1/skills": json(),
     "PATCH /v1/skills/:skill": json(),
     "POST /v1/skills/import": json<Json, Json | Upload>(),
   },

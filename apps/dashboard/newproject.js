@@ -10,6 +10,7 @@
 //   newProject({ prefill })   picks the workflow (or Ideate), then asks its questions
 //   projectOn(b, prefill)     the same, on one workflow (boards.js fillIn)
 // Each resolves the project, or null.
+import { formRoute } from "/space-model.js"
 import { flow, step, choose, field, release } from "/sheet.js"
 import { toast, icon } from "/ui.js"
 import { api, esc, state } from "/app.js"
@@ -95,14 +96,14 @@ async function pickWorkflow() {
 
 /** a project on a workflow: its lead question big, then its brief (its File or Document question, or one of its own
  *  when it has none), then the questions it needs, then the optional ones as tokens */
-export function projectOn(b, prefill = "", { form = false, campaign = null, tags, test = false } = {}) {
+export function projectOn(b, prefill = "", { form = false, campaign = null, tags, test = false, client = null } = {}) {
   // Ideate on: New project is an ideation session, the brief talked through on a page of its own; the form is for when there's no voice here
   const ws = state.ws
   if (b.voice && !form && !test) return voiceFirst(b, prefill, tags)
   return flow(async () => {
     const sources = F.sourcesOf(b)
     const ag = (await B.load().catch(() => ({ agents: [] }))).agents?.find((a) => a.id === b.agent)
-    const keep = await keepFor(b.client)
+    const keep = await keepFor(client || b.client)
     if (campaign) {
       if (!keep.libraries.some((l) => l.id === campaign.library)) { toast("The campaign’s library is unavailable"); return null }
       keep.library = campaign.library
@@ -173,7 +174,8 @@ export function projectOn(b, prefill = "", { form = false, campaign = null, tags
         const synced = v.test ? [] : await syncInto(v.library, v.syncs)
         checkWorkspace(ws, state.ws)
         const footage = [...v.footage, ...synced]
-        const p = await api(`/v1/triggers/${b.id}/fire`, { method: "POST", body: JSON.stringify({ values, tags, ...(v.test ? { mode: "test" } : {}), ...(campaign ? { plan: campaign.id } : {}), ...(v.who.assignee ? { assignee: v.who.assignee } : {}), ...(v.who.loop.length ? { loop: v.who.loop } : {}), ...(v.attachments.length ? { attachments: v.attachments } : {}), ...(footage.length ? { footage } : {}) }) })
+        const route = formRoute(b, client)
+        const p = await api(route.path, { method: "POST", body: JSON.stringify({ ...route.fields, values, tags, ...(v.test ? { mode: "test" } : {}), ...(campaign ? { plan: campaign.id } : {}), ...(v.who.assignee ? { assignee: v.who.assignee } : {}), ...(v.who.loop.length ? { loop: v.who.loop } : {}), ...(v.attachments.length ? { attachments: v.attachments } : {}), ...(footage.length ? { footage } : {}) }) })
         if (p.mode === "test") {
           toast("Private test started")
           return onProjectBoard(p, test) ? p : null

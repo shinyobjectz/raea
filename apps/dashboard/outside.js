@@ -1,3 +1,4 @@
+import { chatState } from "/inbox-event.js"
 // Connected sessions (Shane 11-28: "connected agent sessions at the top of the inbox by default: the in-app agent
 // sessions plus outside ones like Claude Code"), and what reaches a session that has closed ("notes reach closed
 // sessions ... if the session is gone, it asks 'Move this into raea?' with 'Don't ask again'; sessions that only ran
@@ -40,7 +41,7 @@ export async function connected(entries = []) {
     .filter((s) => s.status === "in_progress" || s.waiting || now - s.updated_at * 1000 < DAY)
     .map((s) => ({
       key: `${s.bot}~${s.id}`, where: "app", name: s.bot_name || "Agent", agent: s.agent ?? null,
-      title: s.project?.title || s.title || "A chat", state: s.status === "in_progress" ? "working" : s.waiting ? "you" : "idle",
+      title: s.project?.title || s.title || "A chat", state: chatState(s, now - DAY),
       said: (s.last?.answer || s.last?.asked || "").trim(), at: s.updated_at * 1000, href: `#/chats/${s.bot}~${s.id}`, project: s.project?.id ?? null,
     }))
   // the desktop sees its open sessions themselves; raea cloud only what they posted
@@ -51,7 +52,7 @@ export async function connected(entries = []) {
         said: (o.doing || o.said || "").trim(), at: Date.parse(o.updated) || now, href: `#/chats/outside~${o.id}`, folder: folderName(o.cwd),
       }))
     : postersOf(entries, now)
-  const rank = { working: 0, you: 1, idle: 2 }
+  const rank = { working: 0, you: 1, idle: 2, previous: 2 }
   return [...out, ...app].sort((a, b) => rank[a.state] - rank[b.state] || b.at - a.at).slice(0, 12)
 }
 const folderName = (cwd) => String(cwd ?? "").split(/[\\/]/).filter(Boolean).pop() ?? ""

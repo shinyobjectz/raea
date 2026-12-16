@@ -1,20 +1,11 @@
+import { eventMedia, inboxEvent } from "/inbox-event.js"
 import { activityGroups } from "/project-groups.js"
-// The open board's feed (11-23, Shane: "for each board when open, a feed sidebar on the right that can expand out for
-// that board"; later: "in the layout header ... with a notification badge when something is done"; then "it's supposed
-// to be like in the feed on the desktop app", not "a bunch of random notifications"). A button in the header (Projects
-// only) opens a full-height sidebar beside the page: the board's work, newest first, as the Inbox draws it (12-04,
-// Shane: ReUI across both pages and their components): ReUI's Timeline (vendor/ai-pages/timeline.js), a day at a time,
-// each entry a Frame or one line. Each file an agent's step named is a card of it, titled by what the step said
-// before the path ("D: upgrade draft"), scrubbed under the pointer; each project's newest stop (needs you, delivered,
-// stopped) is a card of its files, or one line when it has none. A step that made nothing isn't shown. A card opens
-// its project. The button's badge counts stops since the feed was last open on that board (localStorage
-// feed.seen:<workspace>:<board>). Open or not is kept per browser (projects.feed); on a phone it opens over the page.
+// Board activity also includes named files from the project's own events.
 import { skeleton } from "/thumbs.js"
 import { icon } from "/ui.js"
-import { esc, api, state } from "/app.js"
+import { esc, api, state, visit } from "/app.js"
 import * as FC from "/feedcard.js"
 import * as ST from "/store.js"
-import { visit } from "/app.js"
 
 const KEY = "projects.feed"
 const expanded = new Set()
@@ -147,12 +138,8 @@ function fetchInbox(redraw) {
 
 /** a line as words: no markdown marks, no table rows */
 const plain = (t) => String(t ?? "").split("\n").filter((l) => !/^\s*\|/.test(l)).join(" ").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/[*_`#>]+/g, "").replace(/\s+/g, " ").trim()
-// a stop's look: its tone and word
-const STOP = { check: ["you", "Waiting"], drafts: ["you", "Drafts to approve"], comments: ["you", "New comments"], alert: ["you", "Needs you"], failed: ["bad", "Failed"], stopped: ["bad", "Stopped"], delivered: ["ok", "Delivered"] }
-// a step an agent writes is shown only when it made something: the feed is the work, not the log (Shane 11-23: "just a
-// bunch of random notifications")
-/** a note's label: what it says before the file's path ("D: upgrade draft (FE36 candy levels): out/deliver/…mp4"),
- *  else the file's name */
+const STOP = { check: "you", drafts: "you", comments: "you", alert: "you", failed: "bad", stopped: "bad", delivered: "ok" }
+// A step that names a file can also appear at its own event time.
 const labelOf = (text, file) => {
   const t = plain(text), i = t.search(/[\w./-]*\.(?:mp4|mov|webm|m4v|png|jpe?g|gif|webp)\b/i)
   const l = (i > 0 ? t.slice(0, i) : "").replace(/[\s:;,–—-]+$/, "").trim()
@@ -162,7 +149,7 @@ const secsOf = (text) => { const m = String(text ?? "").match(/\((\d+(?:\.\d+)?)
 
 /** an entry as the Inbox's ReUI timeline draws it (ai/src/pages/timeline.tsx): a stop or what was made, with its
  *  pictures, is a Frame; what has nothing to look at is one line */
-const cardOf = (o) => ({ card: { title: o.title, word: o.word ?? "", tone: o.tone ?? "", at: o.at, version: o.version, open: !!o.open, pics: (o.pics ?? []).map((x) => FC.picModel(FC.pic(x))), client: FC.clientModel(o.client), tags: (o.tags ?? []).filter(Boolean), acts: [] } })
+const cardOf = (o) => ({ card: { title: o.title, project: o.project, line: o.line, at: o.at, version: o.version, pics: (o.pics ?? []).map((x) => FC.picModel(FC.pic(x))), client: FC.clientModel(o.client), tags: (o.tags ?? []).filter(Boolean), acts: [] } })
 const rowOf = (o) => ({ row: { title: o.title, chip: o.chip, word: o.word, tone: o.tone ?? "", at: o.at, client: FC.clientModel(o.client), who: o.who ?? "" } })
 /** an entry's indicator, by its tone (timeline.tsx MARK) */
 const MARK = { you: "you", ok: "ok", bad: "bad", run: "live" }
@@ -182,18 +169,13 @@ function rowsOf(projects, made) {
     // the same moment twice within ten minutes (an approval said by the agent and by the person) shows once
     const said = new Set()
     const once = (kind, t) => { const k = `${kind === "check" || kind === "checkpoint" ? "you" : kind === "delivered" ? "delivered" : kind}|${Math.floor(t / 600000)}`; if (said.has(k)) return false; said.add(k); return true }
-    // its stops, from the inbox: the files they name, else what was delivered, else its latest
-    // only where it is now: its newest stop (an older one was answered or passed)
+    // Only the newest stop and its own files.
     for (const e of entries.filter((x) => x.project === p.id && STOP[x.kind]).sort((a, b) => b.at - a.at).slice(0, 1)) {
-      const [tone, word] = STOP[e.kind]
-      const own = (e.media?.length ? e.media : (e.files ?? []).filter((f) => f.url)).filter((m) => m.type === "video" || m.type === "image").map(FC.pic)
-      const said = FC.pickNamed(`${e.summary ?? ""} ${e.step ?? ""} ${e.text ?? ""}`, items)
-      const lib = said.length ? said : items.filter((i) => i.kind === "delivery").length ? items.filter((i) => i.kind === "delivery") : items.filter((i) => i.type === "video").slice(0, 8)
-      const pics = FC.distinct([...own, ...lib.map(FC.pic)])
-      // nothing to look at: one line, as the app's thin rows
+      const tone = STOP[e.kind], { title, detail } = inboxEvent(e)
+      const pics = FC.distinct(eventMedia(e).map(FC.pic))
       const it = pics.length
-        ? cardOf({ title: name, word, tone, at: e.at, open: e.open && tone === "you", pics, client, tags: [agent, FC.shapeOf(pics[0]?.name), pics.length > 1 ? `${pics.length} files` : ""] })
-        : rowOf({ title: name, chip: word, word: plain(e.step || e.text), tone, at: e.at, client, who: agent?.html })
+        ? cardOf({ title, project: name, line: detail, at: e.at, pics, client, tags: [agent] })
+        : rowOf({ title, word: [name, detail].filter(Boolean).join(" · "), at: e.at, client, who: agent?.html })
       if (once(e.kind, e.at)) rows.push({ at: e.at, news: true, tone, p: p.id, ...it })
     }
     const stopped = new Set(entries.filter((x) => x.project === p.id).map((x) => x.kind))
@@ -208,13 +190,13 @@ function rowsOf(projects, made) {
       } else if (v.kind === "delivered" && !stopped.size && once("delivered", v.at)) {
         const pics = items.filter((i) => i.kind === "delivery")
         rows.push({ at: v.at, news: true, tone: "ok", p: p.id, ...(pics.length
-          ? cardOf({ title: name, word: "Delivered", tone: "ok", at: v.at, pics, client, tags: [agent, pics.length > 1 ? `${pics.length} files` : ""] })
-          : rowOf({ title: name, chip: "Delivered", tone: "ok", at: v.at, client, who: agent?.html })) })
+          ? cardOf({ title: "Delivery completed", project: name, at: v.at, pics, client, tags: [agent, pics.length > 1 ? `${pics.length} files` : ""] })
+          : rowOf({ title: "Delivery completed", word: name, at: v.at, client, who: agent?.html })) })
       }
     }
     // what it made that no step named: one card of its latest
     const rest = items.filter((i) => !shown.has(i.id) && i.kind !== "delivery")
-    if (rest.length && !rows.some((r) => r.p === p.id)) rows.push({ at: rest[0].created_at ?? p.updated_at, tone: "", p: p.id, ...cardOf({ title: name, word: "Made", at: rest[0].created_at ?? p.updated_at, pics: rest, client, tags: [agent, `${rest.length} file${rest.length === 1 ? "" : "s"}`] }) })
+    if (rest.length && !rows.some((r) => r.p === p.id)) rows.push({ at: rest[0].created_at ?? p.updated_at, tone: "", p: p.id, ...cardOf({ title: "Files created", project: name, at: rest[0].created_at ?? p.updated_at, pics: rest, client, tags: [agent, `${rest.length} file${rest.length === 1 ? "" : "s"}`] }) })
   }
   return rows.sort((a, b) => b.at - a.at).slice(0, 80)
 }

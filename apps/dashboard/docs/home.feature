@@ -83,10 +83,12 @@ Feature: The homepage says what waits on me, what is running and what is new, an
     @done
     Scenario: HM4a. What waits on me, what is running, what is new
       When I open the homepage
-      Then "Waiting on you" lists the stops and failures that wait on me, newest first, and ends with "You're caught up"
+      Then "Needs your input" lists my decisions and failures, newest first
+      And each update leads with what happened and when, with its project and only its own previews
       And new comments wait on no one: they fold into their project's card
       And "Working now" is one live line per project or session at work
-      And "Since you looked" is one card per other project with something new in the last 30 days, newest first
+      And "Ready to review" holds the previews that only need a look
+      And "Recent activity" shows the latest event per other project in the last 30 days, newest first
       And no project is in two bands, or twice in one
       And there is no Needs you / Everything switch: the filter picks a client only
 
@@ -110,7 +112,8 @@ Feature: The homepage says what waits on me, what is running and what is new, an
 
     @done
     Scenario: HM5a. Each kind of card has one primary action
-      Then a stop's is Review, a look-only card's Got it, a failed one's Start it again, a delivered one's Open
+      Then each decision opens its review, a failure offers Try again, and a delivery offers Open delivery
+      And Open review on a preview leaves it pending until I choose Got it
       And no card shows more than two others; the rest are under More
       And a stop with nothing left to answer and its files on the card also offers Approve, sent only after 6 s with Undo
       And a card dragged to Done on the board is approved the same way, after 6 s with Undo (dashboard.feature DB4)
@@ -125,7 +128,7 @@ Feature: The homepage says what waits on me, what is running and what is new, an
 
     @done
     Scenario: HM6. The badge counts what waits on me
-      Then the rail's number is the Waiting on you band's count, 99+ past 99
+      Then the rail counts my pending decisions and previews, 99+ past 99
       And what I have seen is kept on the server, so the app and the browser agree
       And a stop or failure waiting on me is badged and told; a delivery or failure is told to the loop; comments and
         work in progress are never told

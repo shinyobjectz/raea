@@ -104,7 +104,7 @@ export const who = (look, name) => (name ? { html: `<span class="fc-who">${look 
  *  the card): the page decides that and passes approve. A choice's options are its action */
 export const CARD = {
   check: { primary: "review", others: ["approve", "chat"] },
-  fyi: { primary: "ack", others: ["chat"] },
+  fyi: { primary: "open", others: ["ack", "chat"] },
   choose: { primary: null, others: ["chat"] },
   drafts: { primary: "review", others: [] },
   failed: { primary: "again", others: ["fork"] },
@@ -118,17 +118,17 @@ export const ACT = {
   approve: { label: "Approve", icon: "check" },
   chat: { label: "Open in chat", icon: "chat" },
   ack: { label: "Got it" },
-  again: { label: "Start it again" },
+  again: { label: "Try again" },
   fork: { label: "Fork with changes", icon: "copy" },
   open: { label: "Open" },
   share: { label: "Copy review link", icon: "link" },
 }
 /** a card's actions from the table: its one primary in words, its others as icons (each said in its label), then More.
  *  `can(act)` leaves out what this card can't do */
-export function actsFor(kind, can = () => true) {
+export function actsFor(kind, can = () => true, action) {
   const c = CARD[kind]
   if (!c) return [{ act: "more", label: "More", icon: "more", aria: "More" }]
-  const main = c.primary && can(c.primary) ? [{ act: c.primary, label: ACT[c.primary].label, main: true }] : []
+  const main = c.primary && can(c.primary) ? [{ act: c.primary, label: action || ACT[c.primary].label, main: true }] : []
   const others = c.others.filter(can).slice(0, 2).map((a) => ({ act: a, label: ACT[a].label, icon: ACT[a].icon, aria: ACT[a].label }))
   return [...main, ...others, { act: "more", label: "More", icon: "more", aria: "More" }]
 }

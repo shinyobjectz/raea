@@ -1,3 +1,4 @@
+import { eventMedia, inboxEvent } from "/inbox-event.js"
 import { groupLabel, inboxGroups, informational, previewable } from "/project-groups.js"
 // The timeline draws the model from /v1/inbox. Selection, actions and read receipts all use
 // the same visible order. A disclosure only ever opens its own group.
@@ -7,18 +8,16 @@ import { empty } from "/empty.js"
 import { esc, api, setTitleCount, meta as searchMeta, drawFilter, state, visit } from "/app.js"
 import * as ST from "/store.js"
 import { setHtml } from "/keyed.js"
-import { STATUS, BASE } from "/base.js"
 import * as B from "/boards.js"
 import * as FC from "/feedcard.js"
-import { skeleton, thumbable, thumbImg } from "/thumbs.js"
+import { skeleton } from "/thumbs.js"
 import * as SL from "/sharelink.js"
 import { style as tokenLook } from "/tokens.js"
 
 let root = null
 let loading = null // mount's load(), which the rail's + waits for
 let entries = [], agents = [], clients = [], counts = { waiting: 0 }, hiddenN = 0
-// the homepage's bands (apps/dashboard/docs/home.feature HM4, bands.ts): each entry carries its band (waiting, working, feed) and each
-// project is one card. pages: the feed's cards read past the first page (Load more), kept across reads; next its cursor
+// Older feed pages stay open until their projects return on the first page.
 let pages = [], next = null, moreBusy = false
 const opened = new Set() // cards whose earlier rounds are open in place
 let showHidden = false // what's been removed from the Inbox, shown again (faded) until it's turned off
@@ -26,13 +25,7 @@ let clientOn = null // one client's entries only ("none": no client's); null: ev
 // what it shows is picked from the filter beside the search (app.js drawFilter; Shane, 11-23: not a switch on the page)
 let q = "", sel = -1, sig = ""
 let scrollAt = 0, scrollWs = "" // where the page was scrolled to when it was left, to come back to
-// the connected sessions (outside.js): the ones running now as thin rows at the top, the ones that stopped in the
-// timeline where they stopped (Shane 11-28: "show up in feed at the top if they are currently active as thin rows ...
-// and only if they are ACTUALLY running ... or where they stopped in the timeline"); never one whose project the
-// timeline already shows (11-30)
-let sessions = [], sessionsAt = 0, sessionsSig = "", pastSig = ""
-// the filter is kept per workspace on this device (Shane 11-28: "it defaults to the same filter settings every time. It
-// doesn't save whatever I had last"); only a workspace never filtered here starts on what needs you, if anything does
+let sessions = [], sessionsAt = 0, sessionsSig = "", liveTick = 0
 const FKEY = () => `ib-filter:${state.ws}`
 function keep() { try { localStorage.setItem(FKEY(), JSON.stringify({ client: clientOn })) } catch {} }
 function recall() {
@@ -95,40 +88,20 @@ const clientFor = (e) => clients.find((c) => c.id === e.client) ?? null
 const BIG = new Set(["check", "drafts", "failed", "stopped", "comments", "alert"])
 // notes sent (11-28): the card stays, quiet, until the next version or Remove
 const isBig = (e) => (e.open && BIG.has(e.kind)) || e.kind === "delivered" || e.kind === "sent" || e.kind === "round"
-const WORD = { check: ["you", null], drafts: ["you", "Approve the files"], comments: ["you", "New comments"], alert: ["you", "Look at this"], failed: ["bad", STATUS.failed], stopped: ["bad", STATUS.stopped], delivered: ["ok", "Delivered"], sent: ["run", "Notes sent"] }
-
-/** what an entry shows (feedcard.js): the files it names, else what its project made last; an entry's own shown files first */
-function picsOf(e, made) {
-  const own = (e.media?.length ? e.media : (e.files ?? []).filter((f) => f.url)).filter((m) => m.type === "video" || m.type === "image" || /\.(mp4|mov|webm|png|jpe?g|webp|gif)(\?|$)/i.test(m.url ?? "")).map(FC.pic)
-  const items = e.project ? made.get(e.project) ?? [] : []
-  const said = FC.pickNamed(`${e.summary ?? ""} ${e.step ?? ""} ${e.text ?? ""}`, items)
-  const theirs = (said.length ? said : items.filter((i) => i.type === "video").slice(0, 12)).map(FC.pic)
-  return FC.distinct([...own, ...theirs])
-}
-/** a picture as the timeline draws it (parts.tsx Pic): a video's light copy to scrub, its thumbnail; a picture's markup */
-// a picture and a client as the ReUI pages draw them (feedcard.js, shared with the board's Inbox panel)
 const { picModel, clientModel } = FC
-/** who made it, small: the tool that showed it, else its agent's head */
 const whoHtml = (look, poster) => (poster ? B.posterIcon(poster, 13) : look !== undefined ? B.headIcon(look, 13) : "")
-function cardModel(e, made) {
-  const a = agentOf(e), co = clientFor(e), cl = co?.logo ? "" : co?.name, n = e.comments?.count ?? 0
-  const [tone, w] = WORD[e.kind] ?? ["", ""]
-  const fyi = informational(e)
-  const word = fyi ? "" : e.kind === "check" || e.kind === "round" ? e.stage?.name || String(e.step || "").split(":")[0] || "Needs you" : w
-  const pics = picsOf(e, made)
-  // one line, only when there's nothing to look at
-  // notes sent: the notes, in a line, always (what it's working on)
-  const line = e.kind === "round" ? outcome(e) : e.kind === "sent" ? (e.summary ? `Your notes: ${e.summary.split("\n")[0].slice(0, 160)}` : "Working on your notes") : pics.length ? "" : String(e.text || e.step || "").split("\n")[0].replace(/[*_`#>]+/g, "").trim()
-  const shape = FC.shapeOf(pics[0]?.name), files = Math.max(pics.length, e.media?.length ?? 0)
-  // a stop says what it asks of you, once (11-30: its step said again under its stage, "Strategist review: Approve the
-  // plan" under "Strategist review"), and the brief's open count: "Approve the plan · 4 of 10 cuts · 4 to answer"
-  const ask = e.kind === "check" && !fyi ? askLine(e) : []
-  return { title: e.title, word, tone, at: e.at, client: clientModel(co), ...(e.kind === "check" || e.kind === "round" ? { round: e.version } : { version: e.version }), line: ask.length ? "" : line, ask, pics: pics.map(picModel), open: e.open && tone === "you",
-    // what it offers, from the card table (feedcard.js CARD, apps/dashboard/docs/home.feature HM5a): one thing to do and at most two
-    // others. Approve is offered only on a simple stop: nothing to answer, nothing short, its files on the card
-    acts: FC.actsFor(cardKind(e), (act) => canDo(e, act, pics)),
-    choose: e.intent === "choose" ? (e.options ?? []).map((o) => ({ label: o.label, recommended: !!o.recommended, pic: previewable(o.media?.[0]?.url) ? picModel(FC.pic(o.media[0])) : null })) : null,
-    tags: [e.poster ? FC.from(e.poster) : a && FC.who(a.look, a.name), cl, shape, files > 1 ? `${files} files` : "", n ? `${n} comment${n === 1 ? "" : "s"}` : ""].filter(Boolean) }
+function cardModel(e, pics) {
+  const a = agentOf(e), co = clientFor(e), n = e.comments?.count ?? 0
+  const { title, detail, action } = inboxEvent(e)
+  const round = e.kind !== "round" && e.version > 1 ? "Round " + e.version : ""
+  const nFiles = e.media?.length || e.files?.length || 0
+  const comments = n && e.kind !== "comments" ? n + (n === 1 ? " comment" : " comments") : ""
+  return {
+    title, project: e.title, at: e.at, client: clientModel(co), line: detail, pics: pics.map(picModel),
+    acts: FC.actsFor(cardKind(e), act => canDo(e, act, pics), action),
+    choose: e.intent === "choose" ? (e.options ?? []).map(o => ({ label: o.label, recommended: !!o.recommended, pic: previewable(o.media?.[0]?.url) ? picModel(FC.pic(o.media[0])) : null })) : null,
+    tags: [e.poster ? FC.from(e.poster) : a && FC.who(a.look, a.name), round, !informational(e) && nFiles > 1 && nFiles + " files", comments].filter(Boolean)
+  }
 }
 /** which row of the card table a card is (feedcard.js CARD) */
 const cardKind = (e) => (informational(e) ? "fyi" : e.kind === "check" && e.intent === "choose" ? "choose" : e.kind)
@@ -152,35 +125,13 @@ function decideLater(e, said, body) {
   going.set(e.id, t)
   toast(said, () => { clearTimeout(t); going.delete(e.id); el()?.classList.remove("going") })
 }
-/** what was said at a round already answered (an Inbox round card) */
-function outcome(e) {
-  const who = (e.by ?? []).map((b) => String(b).split("@")[0]).filter(Boolean).join(", ")
-  const note = String(e.note ?? "").split("\n").map((x) => x.replace(/[*_`#>]+/g, "").trim()).find(Boolean) ?? ""
-  if (e.answer === "approved") return `Approved${who ? ` by ${who}` : ""}`
-  if (e.answer === "seen") return "Seen"
-  return note ? `Sent back: ${note.slice(0, 160)}` : `Sent back${who ? ` by ${who}` : ""}`
-}
-/** a stop's ask as parts: its step's own words (past "Stage:"), then what the brief still needs (inbox.ts askOf) */
-function askLine(e) {
-  const step = String(e.step || "").replace(/^[^:]{1,60}:\s*/, "").trim()
-  const k = e.ask
-  // what to do, and one badge for the brief's questions waiting on an answer (11-30, Shane: "7 of 18 cuts · 1 to
-  // answer doesn't make any sense, it should just be a badge that says how many questions can be answered"); a cut
-  // count short of the brief is itself one of those questions (Accept N / Hold to M on the plan page)
-  const parts = [step || "Your sign-off"]
-  if (k?.open) parts.push({ text: `${k.open} question${k.open === 1 ? "" : "s"}`, tone: "badge" })
-  return parts
-}
 function rowModel(e) {
-  // a stop an agent is reviewing (apps/dashboard/docs/home.feature HM2b) is at work: the reviewer's face, and that it's reviewing
-  if (e.kind === "check" && e.open && e.on?.via === "agent") {
-    const r = agents.find((x) => x.id === e.on.id)
-    return { title: e.title, chip: "Reviewing", word: `${r?.name ?? e.on.name ?? "An agent"} · ${e.step ?? ""}`, tone: "run", at: e.at, who: whoHtml(r?.look ?? null), client: clientModel(clientFor(e)) }
-  }
-  const a = agentOf(e)
-  // its state is a chip at the row's end, one colour a state (12-01, Shane: "so hard to delineate at a glance"); the words beside it only add to it
-  const [chip, tone, st] = e.kind === "working" ? ["Working", "run", e.step || ""] : e.kind === "round" ? [`Round ${e.version ?? 1}`, "past", [e.stage?.name, outcome(e)].filter(Boolean).join(" · ")] : e.kind === "check" ? ["Answered", "past", ""] : ["", "", e.text || "Done"]
-  return { title: e.title, chip, word: st, tone, at: e.at, who: whoHtml(a?.look, e.poster), client: clientModel(clientFor(e)) }
+  const reviewer = e.kind === "check" && e.open && e.on?.via === "agent" && e.on
+  const a = reviewer ? agents.find(x => x.id === reviewer.id) : agentOf(e)
+  const event = inboxEvent(e)
+  const title = reviewer ? (a?.name || reviewer.name || "An agent") + " is reviewing" : event.title
+  const word = [e.title, reviewer ? e.step : event.detail].filter(Boolean).join(" · ")
+  return { title, word, at: e.at, who: whoHtml(a?.look, reviewer ? null : e.poster), client: clientModel(clientFor(e)) }
 }
 /** how old an entry is, for the timeline: fresh (under 18 h), then fainter, then faintest past three days */
 const ageClass = (at) => { const h = (Date.now() - (at || 0)) / 3_600_000; return h < 18 ? "" : h < 72 ? " aged" : " old" }
@@ -188,7 +139,12 @@ const kindClass = (e) => (e.kind === "round" ? "done" : e.kind === "delivered" ?
 
 /* ---------- the page ---------- */
 const expanded = new Set()
-const filtered = () => { return entries.filter((e) => (!clientOn || (clientOn === "none" ? !e.client : e.client === clientOn)) && (!q || `${e.title} ${e.step ?? ""} ${e.summary ?? ""} ${clientOf(e) ?? ""}`.toLowerCase().includes(q))) }
+const filtered = () => entries.filter(e => {
+  if (clientOn && (clientOn === "none" ? e.client : e.client !== clientOn)) return false
+  if (!q) return true
+  const { title, detail } = inboxEvent(e)
+  return [title, detail, e.title, e.step, e.summary, clientOf(e)].join(" ").toLowerCase().includes(q)
+})
 
 /** what the timeline's dot and line say an entry is (timeline.tsx MARK) */
 const present = () => inboxGroups(filtered(), expanded, FC.dayName, !!q)
@@ -201,16 +157,16 @@ function markOf(e) {
 }
 /** one entry as the timeline takes it: Working now is one line a project; the other bands a card when there's
  *  something to look at. Where it is in the list (data-i) and whether it's picked are the page's (move, keys) */
-function entryModel(e, made, at, folds) {
+function entryModel(e, at, folds) {
   const group = folds.get(e.id)
-  const more = group && { open: group.open, label: groupLabel(group) }
-  const card = e.band !== "working" && isBig(e) && (e.kind !== "round" || picsOf(e, made).length)
-  return { key: `e:${e.id}`, id: e.id, i: at.get(e.id), selected: at.get(e.id) === sel, more, mark: markOf(e), age: e.band === "feed" ? ageClass(e.at).trim() : "", hidden: !!e.hidden, ...(card ? { card: cardModel(e, made) } : { row: rowModel(e) }), fold: foldModel(e) }
+  const more = group && { open: group.open, label: groupLabel(group, "related update") }
+  const pics = FC.distinct(eventMedia(e).map(FC.pic))
+  const card = e.band !== "working" && isBig(e) && (e.kind !== "round" || pics.length)
+  return { key: `e:${e.id}`, id: e.id, i: at.get(e.id), selected: at.get(e.id) === sel, more, mark: markOf(e), age: e.band === "feed" ? ageClass(e.at).trim() : "", hidden: !!e.hidden, ...(card ? { card: cardModel(e, pics) } : { row: rowModel(e) }), fold: foldModel(e) }
 }
-/** one thing a card folds, in a line: what it was and when, not the project's name again */
 function earlierModel(x) {
-  const what = x.kind === "round" ? [`Round ${x.version ?? 1}`, outcome(x)] : x.kind === "comments" ? [`${x.comments?.count ?? 0} comment${x.comments?.count === 1 ? "" : "s"}`] : x.kind === "sent" ? ["Notes sent", x.summary] : [WORD[x.kind]?.[1] ?? x.kind, x.text]
-  return { text: what.filter(Boolean).join(" · "), at: x.at }
+  const { title, detail } = inboxEvent(x)
+  return { text: [title, detail].filter(Boolean).join(" · "), at: x.at, report: x.kind === "round" ? x.report : undefined }
 }
 /** what a card folds (bands.ts fold): "3 earlier rounds · 2 comments", opened in place */
 function foldModel(e) {
@@ -225,12 +181,9 @@ function render() {
   if (!root) return
   if (!TL) { view().then(() => render(), (err) => { if (root && !bandsEl()) root.innerHTML = empty({ art: "inbox", title: "Couldn't load the inbox", line: err.message }) }); return }
   const { visible: list, folds, attention, updates } = present()
-  const made = FC.outputs(() => root && render())
   setTitleCount(counts.waiting || 0)
   drawBadge()
-  // The page's frame is made once, and the timeline draws only what reads differently (React, by each entry's key):
-  // a card that reads as it did keeps its pictures and its place under the pointer (11-30: "it keeps loading unloading")
-  // what's read now, kept where it is when the draw puts something above it (hold)
+  // Preserve the scroll anchor when new events arrive.
   held = root.scrollTop > HOLD_PX ? anchorOf() : null
   let box = root.querySelector(":scope > .ib")
   if (!box) {
@@ -241,19 +194,20 @@ function render() {
     })
   }
   const of = (k) => list.filter((e) => e.band === k)
-  const all = !list.length && !sessions.some((s) => s.state === "working") && !pastSessions().length
+  const connected = sessions.filter(s => !inFeed(s) && sessionShown(s))
+  const all = !list.length && !connected.length
   const at = new Map(list.map((e, n) => [e.id, n]))
   // Since you looked: by day, a stopped session in before the first card older than it
   const rows = of("feed").map((e) => ({ e }))
-  for (const x of pastSessions()) { const k = rows.findIndex((r) => (r.e?.at ?? r.s.at) < x.at); rows.splice(k < 0 ? rows.length : k, 0, { s: x }) }
+  for (const x of connected.filter(s => s.state !== "working")) { const k = rows.findIndex((r) => (r.e?.at ?? r.s.at) < x.at); rows.splice(k < 0 ? rows.length : k, 0, { s: x }) }
   const days = []
-  for (const r of rows) { const d = FC.dayName(r.e?.at ?? r.s.at); if (days.at(-1)?.name !== d) days.push({ name: d, items: [] }); days.at(-1).items.push(r.s ? sessionModel(r.s) : entryModel(r.e, made, at, folds)) }
+  for (const r of rows) { const d = FC.dayName(r.e?.at ?? r.s.at); if (days.at(-1)?.name !== d) days.push({ name: d, items: [] }); days.at(-1).items.push(r.s ? sessionModel(r.s) : entryModel(r.e, at, folds)) }
   const waiting = of("waiting"), working = of("working")
-  const live = sessions.filter((s) => s.state === "working" && !inFeed(s) && sessionShown(s)).map(sessionModel)
+  const live = connected.filter(s => s.state === "working").map(sessionModel)
   TL.draw(box.querySelector(".ib-bands"), { bands: [
-    { key: "waiting", name: "Needs your input", hidden: all || !attention, items: waiting.filter(e => !informational(e)).map(e => entryModel(e, made, at, folds)) },
-    { key: "updates", name: "For review", hidden: all || !updates, count: updates, items: waiting.filter(informational).map(e => entryModel(e, made, at, folds)) },
-    { key: "working", name: "Working now", hidden: all || (!working.length && !live.length), live, items: working.map((e) => entryModel(e, made, at, folds)) },
+    { key: "waiting", name: "Needs your input", hidden: all || !attention, items: waiting.filter(e => !informational(e)).map(e => entryModel(e, at, folds)) },
+    { key: "working", name: "Working now", hidden: all || (!working.length && !live.length), live, items: working.map((e) => entryModel(e, at, folds)) },
+    { key: "updates", name: "Ready to review", hidden: all || !updates, count: updates, items: waiting.filter(informational).map(e => entryModel(e, at, folds)) },
     { key: "feed", name: "Recent activity", hidden: all || !rows.length, days, more: next ? { busy: moreBusy } : null, end: rows.length ? "That's the last 30 days" : "" },
   ] })
   // its place in its band for screen readers
@@ -371,11 +325,11 @@ function sessionIcon(s) {
 /** a session as a thin row: running ones say what they're doing; stopped ones when they stopped, and whether they wait on you */
 function sessionModel(s) {
   const live = s.state === "working"
-  const word = live ? "Working" : s.state === "you" ? "Needs you" : "Stopped"
-  const said = (s.said ?? "").replace(/\s+/g, " ").trim().slice(0, 200)
-  // a team project's session is titled "A project from your team: <its name>": the name is what tells them apart
-  const title = String(s.title ?? "").replace(/^A project from your team:\s*/i, "")
-  return { key: `sx:${s.key}`, sx: s.key, mark: live ? "live" : s.state === "you" ? "session-you" : "session", age: ageClass(s.at).trim(), session: { title, href: s.href, icon: sessionIcon(s), said, word, ...(live ? {} : { at: s.at }), hint: `${s.name}${s.folder ? ` in ${s.folder}` : ""}: ${title}` } }
+  const word = live ? "Working" : s.state === "you" ? "Needs you" : s.state === "previous" ? "Last update" : "Stopped"
+  const subject = text => String(text ?? "").replace(/^A project from your team:\s*/i, "").trim().split("\n")[0]
+  const title = subject(s.title) || s.name
+  const said = subject(s.said).startsWith(title) ? s.name : subject(s.said).slice(0, 200)
+  return { key: `sx:${s.key}`, sx: s.key, mark: live ? "live" : s.state === "you" ? "session-you" : "session", age: ageClass(s.at).trim(), session: { title, href: s.href, icon: sessionIcon(s), said, word, at: s.at, hint: `${s.name}${s.folder ? ` in ${s.folder}` : ""}: ${title}` } }
 }
 /** a session the timeline already shows by its project's own entries (Shane 11-30: "we duplicate agent cards we only
  *  need the ones in the timeline"): its row is left out, running or stopped */
@@ -384,30 +338,21 @@ function inFeed(s) {
   return !!s.project && entries.some((e) => e.project === s.project)
 }
 const sessionShown = (s) => !clientOn && (!q || `${s.title} ${s.name} ${s.folder ?? ""} ${s.said ?? ""}`.toLowerCase().includes(q))
-/** the stopped sessions that go in the timeline: not one the feed already shows by its project's entries (raea cloud's
- *  outside sessions are only known by what they posted) */
-function pastSessions() {
-  return sessions.filter((s) => s.state !== "working" && !inFeed(s) && sessionShown(s))
-}
-/** live: only the running rows at the top are drawn again (the page's clock, below); the timeline waits for a refresh */
-async function loadSessions(force = false, live = false) {
+async function loadSessions(force = false) {
   if (!force && Date.now() - sessionsAt < 15e3) return
-  sessionsAt = Date.now()
+  const ws = state.ws, started = Date.now()
+  sessionsAt = started
   const list = await OS.connected(entries).catch(() => sessions)
+  if (!root || ws !== state.ws || started !== sessionsAt) return
   const next = JSON.stringify(list)
   if (next === sessionsSig) return
-  sessions = list, sessionsSig = next
-  // the timeline is drawn again only when a session stopped, started or moved in it; a running one's line changes in place
-  const past = JSON.stringify(pastSessions().map((x) => [x.key, x.state, x.at]))
-  if (past !== pastSig && !live) pastSig = past
+  sessions = list
+  sessionsSig = next
   render()
 }
-// what's running stays live with no timed refresh of the page (Shane 11-28: the 8 s refresh redrew everything): only
-// the running sessions' rows, in place
-let liveTick = 0
+
 let offStore = null
 function setClient(v) { clientOn = v; sel = -1; keep(); render() }
-/** the filter's menu: whose (apps/dashboard/docs/home.feature HM4a: the bands say what's whose, so there's no Needs you / Everything) */
 function filterItems() {
   const has = new Set(entries.map((e) => e.client ?? "none"))
   const cs = clients.filter((c) => has.has(c.id))
@@ -423,8 +368,7 @@ function drawBadge() {
   if (!r) return
   let b = r.querySelector(".r-n")
   if (!b) { b = document.createElement("b"); b.className = "r-n"; r.append(b) }
-  // the number is what waits on you (apps/dashboard/docs/home.feature HM6): the Waiting on you band's count, as the server counts it, the
-  // same on every device. What's new here since you last looked only makes it stand out
+  // Pending count and unread state are independent.
   const n = counts.waiting ?? entries.filter((e) => e.band === "waiting" && !e.hidden).length
   b.textContent = n > 99 ? "99+" : String(n || "")
   b.hidden = !n
@@ -469,8 +413,6 @@ async function openChatFor(e) {
 }
 /** Got it: a card to look at (its poster is told), or one that says something happened (failed, stopped, new comments,
  *  an alert): it no longer needs you. Not a stop that wants a decision */
-// Got it is for what only tells you something (an FYI, a comment, an alert). A project that failed or stopped by itself
-// still needs you: it leaves when it is started again, or by Remove, so the Inbox and the board keep the same count
 const canGotIt = (e) => e.open && !e.hidden && (e.kind !== "check" || e.intent === "fyi") && !["drafts", "failed", "stopped"].includes(e.kind)
 const gotIt = (e) => (e.kind === "check" ? ackEntry(e) : clearEntry(e))
 async function clearEntry(e) {
@@ -480,8 +422,6 @@ function menuFor(e) {
   const p = { id: e.project ?? e.id, title: e.title, review_url: e.review_url }
   return [
     { label: e.kind === "check" ? (e.intent === "fyi" ? "Look at it" : "Review it") : "Open", icon: "panel", onSelect: () => openEntry(e) },
-    // two verbs take a card away (11-28): Got it (done with this: it no longer needs you) and Remove (off the Inbox,
-    // with Undo). A stop that wants a decision has neither Got it: it's reviewed
     { label: "Got it", icon: "check", hidden: !canGotIt(e), onSelect: () => gotIt(e) },
     { label: "Open in chat", icon: "chat", hidden: !e.project, onSelect: () => openChatFor(e) },
     "-",
@@ -545,7 +485,7 @@ function take(ib, a = agents, c = clients) {
   const here = new Set(first.map((e) => e.project ?? e.id))
   pages = pages.filter((e) => !here.has(e.project ?? e.id))
   const list = [...first, ...pages]
-  const sigNext = JSON.stringify([list.map((e) => [e.id, e.band, e.at, e.open, !!e.hidden, e.title, e.intent, e.agent, e.client, e.kind, e.step ?? "", e.comments?.count ?? 0, e.earlier?.length ?? 0]), a.map((x) => [x.id, x.name]), c.map((x) => [x.id, x.name])])
+  const sigNext = JSON.stringify([list.map((e) => [e.id, e.band, e.at, e.open, !!e.hidden, e.title, e.intent, e.agent, e.client, e.kind, e.step, e.summary, e.text, e.ask, e.comments, e.version, e.answer, e.earlier?.length, e.media?.length, e.files?.length]), a.map((x) => [x.id, x.name]), c.map((x) => [x.id, x.name])])
   entries = list
   counts = ib.counts ?? { waiting: ib.waiting.length }
   if (!pages.length) next = ib.next
@@ -585,7 +525,6 @@ async function forkFrom(e) {
 }
 function onKey(e) {
   if (!root || e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.("input, textarea, select, [contenteditable]:not([contenteditable=false])") || document.querySelector("dialog[open], .ui-menu, .rv")) return
-  // a card's small actions (Got it, More) are spans in a button: Enter and Space press them
   const act = e.target.closest?.("[data-act]")
   if (!act && e.target.matches?.(".ib-open") && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); e.target.click(); return }
   if (act && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); act.click(); return }
@@ -605,7 +544,7 @@ export default {
     style()
     view().catch(() => {})
     root = el
-    q = ""; sel = -1; sig = ""; sessionsAt = 0; sessionsSig = ""; pastSig = ""; pages = []; next = null
+    q = ""; sel = -1; sig = ""; sessions = []; sessionsAt = 0; sessionsSig = ""; pages = []; next = null
     expanded.clear(); opened.clear()
     recall()
     drawn = null; newN = 0; held = null; tokenLook()
@@ -628,6 +567,11 @@ export default {
         sel = -1
         return void render()
       }
+      if (act === "round") {
+        const round = e.earlier?.find(r => r.kind === "round" && r.project === e.project && r.report === Number(ev.target.closest("[data-act]").dataset.report))
+        if (round) openEntry(round)
+        return
+      }
       if (act === "fold") { ev.stopPropagation(); opened.has(e.id) ? opened.delete(e.id) : opened.add(e.id); sig = ""; return void render() }
       if (act) { ev.stopPropagation(); return void (act === "ack" ? gotIt(e) : openChatFor(e)) }
       if (ev.target.closest(".ib-open")) openEntry(e)
@@ -635,7 +579,7 @@ export default {
     contextMenu(el, (t) => { const x = t.closest(".ib-e"); return x ? menuFor(shown()[Number(x.dataset.i)]) : feedItems() })
     document.addEventListener("keydown", onKey)
     clearInterval(liveTick)
-    liveTick = setInterval(() => { if (root && !document.hidden) loadSessions(true, true).catch(() => {}) }, 15e3)
+    liveTick = setInterval(() => { if (root && !document.hidden) loadSessions(true).catch(() => {}) }, 15e3)
     // what's known is on screen at once (a page come back to shows as it was), then it's read again and mended
     const have = ST.cached(feedKey())
     if (have) take(have, B.known()?.agents ?? agents, ST.cached("clients")?.data ?? clients)

@@ -60,14 +60,15 @@ export function projectGroups(list, expanded, searching = false) {
 
 export const informational = e => e.kind === "check" && e.intent === "fyi"
 export function inboxGroups(entries, expanded, day, searching = false) {
-  const attention = [], updates = [], rest = []
+  const attention = [], working = [], updates = [], rest = []
   for (const e of entries) {
-    if (e.band !== "waiting") rest.push(e)
+    if (e.band === "working") working.push(e)
+    else if (e.band !== "waiting") rest.push(e)
     else if (informational(e)) updates.push(e)
     else attention.push(e)
   }
   // Keep all decisions, failures, active runs, and conversations visible. Historical groups stay on their day.
-  const result = group([...attention, ...updates, ...rest], e => {
+  const result = group([...attention, ...working, ...updates, ...rest], e => {
     if (searching || e.hidden || !e.project || e.comments?.count) return null
     if (e.band === "waiting" && informational(e)) return series(e, [e.band, e.client, e.step])
     if (e.band === "feed" && !e.open && e.kind === "delivered") return series(e, [e.band, e.client, day(e.at)])
@@ -76,8 +77,8 @@ export function inboxGroups(entries, expanded, day, searching = false) {
   return { ...result, attention: attention.length, updates: updates.length }
 }
 
-export function groupLabel(fold) {
-  const item = fold.related ? "related project" : "other attempt"
+export function groupLabel(fold, related = "related project") {
+  const item = fold.related ? related : "other attempt"
   return (fold.open ? "Hide " : "Show ") + fold.count + " " + item + (fold.count === 1 ? "" : "s")
 }
 

@@ -1,15 +1,4 @@
-// The Inbox as ReUI's Timeline, in ReUI's own look (12-04, Shane: "fully embody for both pages the reui component
-// library"): each band (Waiting on you, Working now, Since you looked, a Timeline a day) is c-timeline-6, the activity
-// feed. An entry's indicator is a round icon that says what it is:
-//   you       waiting on you: filled, ringed while it's unseen; a ring-less muted one once seen
-//   live      working: a spinner, ringed
-//   done      answered, past: a muted check
-//   ok / bad  delivered: a filled check; stopped or failed: a red cross
-//   session   work outside raea: a terminal
-// then its title and its state as a Badge (TimelineHeader), and under it what it asks as a Frame (a stop) or one line of
-// who and what (a row). Older ones fade (aged past 18 h, old past three days). inbox.js builds the model and listens:
-//   draw(el, model)   draws it, at once (the page reads the result in the same turn)
-//   unmount(el)
+// The Inbox and the board feed share the timeline. Each entry retains its action target and event time.
 import type { ReactNode } from "react"
 import { flushSync } from "react-dom"
 import { createRoot, type Root } from "react-dom/client"
@@ -19,10 +8,10 @@ import { Timeline, TimelineContent, TimelineHeader, TimelineIndicator, TimelineI
 import { Badge } from "@/components/reui/badge"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
-import { CardFrame, ClientLogo, Html, ago, toneOf, type CardModel, type RowModel } from "./parts"
+import { CardFrame, ClientLogo, Html, EventTime, toneOf, type CardModel, type RowModel } from "./parts"
 
 export type Mark = "you" | "seen" | "live" | "done" | "ok" | "bad" | "session" | "session-you"
-export interface Fold { label: string; open: boolean; earlier: { text: string; at: number }[] }
+export interface Fold { label: string; open: boolean; earlier: { text: string; at: number; report?: number }[] }
 export interface Session { title: string; href: string; icon: string; said?: string; word: string; at?: number; hint: string }
 export interface Entry {
   key: string; mark: Mark; age?: "" | "aged" | "old"
@@ -56,7 +45,7 @@ function Head({ title, word, tone, at, live }: { title: string; word?: string; t
       <div className="flex min-w-0 items-center gap-2">
         <TimelineTitle className="ib-title min-w-0 line-clamp-2 text-sm font-semibold">{title}</TimelineTitle>
         {word ? <Badge variant={toneOf(tone)} size="sm" className="h-auto max-w-[45%] whitespace-normal">{live ? <Spinner className="size-2.5" /> : null}{word}</Badge> : null}
-        {at ? <time className="ms-auto flex-none text-xs text-muted-foreground tabular-nums">{ago(at)}</time> : null}
+        <EventTime at={at} />
       </div>
     </TimelineHeader>
   )
@@ -70,7 +59,11 @@ function FoldOf({ f }: { f: Fold }) {
       </Button>
       {f.open ? (
         <ol className="ib-earlier mt-1 flex flex-col gap-1.5 border-s-2 ps-3 text-xs text-muted-foreground">
-          {f.earlier.map((x, i) => <li key={i} className="flex gap-2.5"><span className="min-w-0 flex-1 truncate">{x.text}</span><time className="tabular-nums">{ago(x.at)}</time></li>)}
+          {f.earlier.map((x, i) => <li key={i} className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+            {x.report == null ? <span className="min-w-0 flex-1">{x.text}</span> :
+              <button type="button" className="min-w-0 flex-1 cursor-pointer text-start hover:underline" data-act="round" data-report={x.report}>{x.text}</button>}
+            <EventTime at={x.at} />
+          </li>)}
         </ol>
       ) : null}
     </>

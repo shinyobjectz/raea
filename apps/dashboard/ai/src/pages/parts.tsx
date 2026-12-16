@@ -11,9 +11,11 @@ export const Html = memo(function Html({ html, className }: { html: string; clas
   return <span className={cn("contents", className)} dangerouslySetInnerHTML={{ __html: html }} />
 }, (a, b) => a.html === b.html && a.className === b.className)
 
-export const ago = (ms: number) => {
-  const s = (Date.now() - ms) / 1000
-  return s < 60 ? "now" : s < 3600 ? `${Math.round(s / 60)}m ago` : s < 86400 ? `${Math.round(s / 3600)}h ago` : `${Math.round(s / 86400)}d ago`
+const stamp = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })
+export function EventTime({ at }: { at?: number }) {
+  if (!at || !Number.isFinite(at)) return null
+  const date = new Date(at)
+  return <time className="ms-auto flex-none whitespace-nowrap text-xs text-muted-foreground tabular-nums" dateTime={date.toISOString()} title={date.toLocaleString()}>{stamp.format(date)}</time>
 }
 
 export interface Client { name?: string; logo?: string | null }
@@ -69,6 +71,7 @@ export function Acts({ acts }: { acts: Act[] }) {
     <span className="ib-acts flex flex-none items-center gap-1">
       {acts.map((a) => a.main
         ? <Button key={a.act} type="button" size="xs" className="ib-act main" data-act={a.act}>{a.label}</Button>
+        : a.act === "ack" ? <Button key={a.act} type="button" variant="ghost" size="xs" data-act={a.act}>{a.label}</Button>
         : <Button key={a.act} type="button" size="icon-xs" variant="ghost" className="ib-act ic text-muted-foreground" data-act={a.act} aria-label={a.label} title={a.label}>{ICON[a.icon ?? "more"] ?? ICON.more}</Button>)}
     </span>
   )
@@ -82,10 +85,9 @@ export const TONE: Record<string, Variant> = { you: "secondary", bad: "destructi
 export const toneOf = (t?: string): Variant => TONE[t ?? ""] ?? "secondary"
 
 export type Tag = string | { text?: string; title?: string; html?: string }
-export type AskPart = string | { text: string; tone?: string }
 export interface CardModel {
-  title: string; word?: string; tone?: Tone; at?: number; round?: number; version?: number; line?: string; ask?: AskPart[]
-  pics: Pic[]; tags: Tag[]; acts: Act[]; open?: boolean; client?: Client | null
+  title: string; project?: string; at?: number; version?: number; line?: string
+  pics: Pic[]; tags: Tag[]; acts: Act[]; client?: Client | null
   choose?: { label: string; recommended: boolean; pic?: Pic | null }[] | null
 }
 const tagOf = (t: Tag, i: number) => typeof t === "string"
@@ -98,30 +100,19 @@ const Dotted = ({ children, className }: { children: ReactNode[]; className?: st
 )
 
 export function CardFrame({ c }: { c: CardModel }) {
-  const asked = (c.ask ?? []).filter((x) => x && (typeof x === "string" ? x : x.text))
-  const text = asked.filter((x) => typeof x === "string" || x.tone !== "badge")
-  const marks = asked.filter((x): x is { text: string; tone?: string } => typeof x !== "string" && x.tone === "badge")
-  const said = text.length > 1 || (text.length === 1 && text[0] !== c.word) ? text.slice(text[0] === c.word ? 1 : 0) : c.line ? [c.line] : []
-  const meta = c.tags.filter(Boolean)
-  const ask = said.length || marks.length ? (
-    <p className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-foreground">
-      {said.map((x, i) => typeof x === "string" ? <span key={i}>{x}</span> : <span key={i} className={x.tone === "you" ? "font-medium" : ""}>{x.text}</span>)}
-      {marks.map((x, i) => <Badge key={`m${i}`} variant="primary-light" size="sm">{x.text}</Badge>)}
-    </p>
-  ) : null
   return (
     <div className="ib-frame" data-slot="frame">
       <div className="ib-summary">
-        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-          <ClientLogo client={c.client} />
-          <Dotted>{[c.client?.logo && c.client.name ? <span key="c">{c.client.name}</span> : null, ...meta.map(tagOf), c.round && c.round > 1 ? "Round " + c.round : c.version && c.version > 1 ? "v" + c.version : null]}</Dotted>
-          {c.at ? <time className="ms-auto whitespace-nowrap tabular-nums">{ago(c.at)}</time> : null}
+        <div className="ib-meta flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+          <ClientLogo client={c.client} className="size-4" />
+          <Dotted>{[c.client?.name, ...c.tags.map(tagOf), c.version && c.version > 1 ? "v" + c.version : null]}</Dotted>
+          <EventTime at={c.at} />
         </div>
-        <h3 className="ib-title text-base leading-snug font-semibold">{c.title}</h3>
-        {c.word || ask ? <div className="flex flex-wrap items-center gap-2">
-          {c.word ? <Badge variant={toneOf(c.tone)} size="sm" className="max-w-full h-auto whitespace-normal">{c.word}</Badge> : null}
-          {ask}
-        </div> : null}
+        <div className="flex min-w-0 flex-col gap-1">
+          <h3 className="ib-title text-base leading-snug font-semibold">{c.title}</h3>
+          {c.project ? <p className="ib-project text-sm text-muted-foreground">{c.project}</p> : null}
+        </div>
+        {c.line && c.line !== c.title && c.line !== c.project ? <p className="ib-detail line-clamp-2 text-sm leading-snug" title={c.line}>{c.line}</p> : null}
         {c.acts.length ? <div className="mt-1 flex items-center"><Acts acts={c.acts} /></div> : null}
       </div>
       {c.choose ? (

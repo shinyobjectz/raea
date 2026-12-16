@@ -1,12 +1,6 @@
-// Inbox: the homepage. One stream, newest first, on a time rail, as the raea app's feed is (apps/app src/feed: a
-// centred column of cards, a rail down the left with a dot for each card and each day's name where it starts). The rail
-// and the cards are ReUI's Timeline and its primitives (12-04, Shane), drawn by vendor/ai-pages/timeline.js
-// (ai/src/pages/timeline.tsx) from the model this page builds; this page keeps what's read and what a click does. From
-// GET /v1/inbox (src/harness/inbox.ts). What needs you, and what was delivered, is the feed's card (feedcard.js, the
-// app's card: Shane 11-23 "preview scrub thumbnails, tags info, less text"): the stop it's at, the files it showed or
-// its project made, scrubbed under the pointer, and tags; a click opens its review page. What's working or done is
-// one line. That's all of it:
-// a card is clicked to open, J and K move, Enter opens, right-click has the rest.
+import { groupLabel, inboxGroups, informational, previewable } from "/project-groups.js"
+// The timeline draws the model from /v1/inbox. Selection, actions and read receipts all use
+// the same visible order. A disclosure only ever opens its own group.
 import { contextMenu, openMenu, toast, copy, icon, claudeLogo, geminiLogo } from "/ui.js"
 import * as OS from "/outside.js"
 import { empty } from "/empty.js"
@@ -40,30 +34,29 @@ let sessions = [], sessionsAt = 0, sessionsSig = "", pastSig = ""
 // the filter is kept per workspace on this device (Shane 11-28: "it defaults to the same filter settings every time. It
 // doesn't save whatever I had last"); only a workspace never filtered here starts on what needs you, if anything does
 const FKEY = () => `ib-filter:${state.ws}`
-let kept = false
-function keep() { kept = true; try { localStorage.setItem(FKEY(), JSON.stringify({ client: clientOn })) } catch {} }
+function keep() { try { localStorage.setItem(FKEY(), JSON.stringify({ client: clientOn })) } catch {} }
 function recall() {
-  try { const v = JSON.parse(localStorage.getItem(FKEY()) || "null"); if (v) { clientOn = v.client ?? null; kept = true; return } } catch {}
-  clientOn = null; kept = false
+  try { const v = JSON.parse(localStorage.getItem(FKEY()) || "null"); if (v) { clientOn = v.client ?? null; return } } catch {}
+  clientOn = null
 }
 
 // what you've seen (apps/dashboard/docs/home.feature HM6): kept on the server for you, each card at its time, so the app and the browser
 // agree and a stop that comes again (another version: its time moves) is new again. A card drawn in the Inbox while
 // the window is in front is seen; the number on the rail is what waits on you, and what's unseen only makes it stand out
 const sawHere = new Map() // id -> at, sent and not yet read back
-const isSeen = (e) => !!e.seen || sawHere.get(e.id) === e.at
+const isSeen = (e) => !!e.seen || sawHere.get(state.ws + ":" + e.id) === e.at
 const unseen = (list) => list.filter((e) => e.band === "waiting" && !e.hidden && !isSeen(e)).length
 function see(list) {
   if (document.hidden) return
-  const fresh = list.filter((e) => !isSeen(e))
+  const ws = state.ws, fresh = list.filter((e) => !isSeen(e)).slice(0, 500)
   if (!fresh.length) return
-  for (const e of fresh) sawHere.set(e.id, e.at)
-  api("/v1/inbox/seen", { method: "POST", body: JSON.stringify({ ids: fresh.slice(0, 500).map((e) => [e.id, e.at]) }) }).catch(() => { for (const e of fresh) sawHere.delete(e.id) })
+  for (const e of fresh) sawHere.set(ws + ":" + e.id, e.at)
+  api("/v1/inbox/seen", { method: "POST", body: JSON.stringify({ ids: fresh.map((e) => [e.id, e.at]) }) }).catch(() => { for (const e of fresh) sawHere.delete(ws + ":" + e.id) })
   drawBadge()
 }
 
 const CSS = `
-.ib { max-width: 760px; margin: 0 auto; padding: 4px 24px 64px; }
+.ib { max-width: 912px; margin: 0 auto; padding: 4px 24px 64px; }
 .ib-e.going { opacity: .45; pointer-events: none; transition: opacity .2s; }
 .ib-pill { position: sticky; top: 12px; z-index: 5; display: flex; align-items: center; gap: 6px; margin: 0 auto -32px; height: 32px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--brand-fill, #141416); color: var(--on-brand, #fff); font: 600 12.5px/1 inherit; cursor: pointer; box-shadow: 0 4px 14px rgb(0 0 0 / .16); }
 .ib-pill[hidden] { display: none; }
@@ -76,7 +69,7 @@ const CSS = `
 .ib-keys dt { margin: 0; text-align: right; }
 .ib-keys dd { margin: 0; font-size: 13.5px; }
 .ib-keys kbd { display: inline-block; min-width: 22px; padding: 3px 7px; border-radius: 6px; background: color-mix(in srgb, var(--ink) 7%, transparent); font: 600 12px/1.2 ui-monospace, monospace; text-align: center; }
-.ib-sk { max-width: 760px; margin: 24px auto; padding: 0 20px; }
+.ib-sk { max-width: 912px; margin: 24px auto; padding: 0 20px; }
 .ib-empty { margin: 48px auto; max-width: 420px; text-align: center; color: var(--ink-3); line-height: 1.55; }
 .ib-empty b { display: block; color: var(--ink); font-size: 15px; margin-bottom: 4px; }
 [data-band="feed"] .ib-e { content-visibility: auto; contain-intrinsic-size: auto 96px; }
@@ -95,17 +88,6 @@ const bandsEl = () => root?.querySelector(":scope > .ib > .ib-bands")
 /** the timeline let go of before what holds it is written over (a failed read's message, another page) */
 function dropView() { const el = bandsEl(); if (el && TL) TL.unmount(el) }
 
-/* ---------- time ---------- */
-const ago = (ms) => { const s = (Date.now() - ms) / 1000; return s < 60 ? "now" : s < 3600 ? `${Math.round(s / 60)}m` : s < 86400 ? `${Math.round(s / 3600)}h` : `${Math.round(s / 86400)}d` }
-function dayName(ms) {
-  const d = new Date(ms), t = new Date(), y = new Date(Date.now() - 86400_000)
-  const same = (a, b) => a.toDateString() === b.toDateString()
-  if (same(d, t)) return "Today"
-  if (same(d, y)) return "Yesterday"
-  if (Date.now() - ms < 6 * 86400_000) return d.toLocaleDateString(undefined, { weekday: "long" })
-  return d.toLocaleDateString(undefined, { month: "short", day: "numeric" })
-}
-
 /* ---------- one entry ---------- */
 const agentOf = (e) => agents.find((a) => a.id === e.agent)
 const clientOf = (e) => clients.find((c) => c.id === e.client)?.name
@@ -121,9 +103,7 @@ function picsOf(e, made) {
   const items = e.project ? made.get(e.project) ?? [] : []
   const said = FC.pickNamed(`${e.summary ?? ""} ${e.step ?? ""} ${e.text ?? ""}`, items)
   const theirs = (said.length ? said : items.filter((i) => i.type === "video").slice(0, 12)).map(FC.pic)
-  // one file's links differ by their signatures (its own link and its library item's)
-  const seen = new Set(), file = (x) => x.url.split("?")[0]
-  return [...own, ...theirs].filter((x) => x.url && !seen.has(file(x)) && seen.add(file(x)))
+  return FC.distinct([...own, ...theirs])
 }
 /** a picture as the timeline draws it (parts.tsx Pic): a video's light copy to scrub, its thumbnail; a picture's markup */
 // a picture and a client as the ReUI pages draw them (feedcard.js, shared with the board's Inbox panel)
@@ -133,13 +113,13 @@ const whoHtml = (look, poster) => (poster ? B.posterIcon(poster, 13) : look !== 
 function cardModel(e, made) {
   const a = agentOf(e), co = clientFor(e), cl = co?.logo ? "" : co?.name, n = e.comments?.count ?? 0
   const [tone, w] = WORD[e.kind] ?? ["", ""]
-  const fyi = e.kind === "check" && e.intent === "fyi"
-  const word = fyi ? "To look at" : e.kind === "check" || e.kind === "round" ? e.stage?.name || String(e.step || "").split(":")[0] || "Needs you" : w
+  const fyi = informational(e)
+  const word = fyi ? "" : e.kind === "check" || e.kind === "round" ? e.stage?.name || String(e.step || "").split(":")[0] || "Needs you" : w
   const pics = picsOf(e, made)
   // one line, only when there's nothing to look at
   // notes sent: the notes, in a line, always (what it's working on)
   const line = e.kind === "round" ? outcome(e) : e.kind === "sent" ? (e.summary ? `Your notes: ${e.summary.split("\n")[0].slice(0, 160)}` : "Working on your notes") : pics.length ? "" : String(e.text || e.step || "").split("\n")[0].replace(/[*_`#>]+/g, "").trim()
-  const shape = FC.shapeOf(pics[0]?.name)
+  const shape = FC.shapeOf(pics[0]?.name), files = Math.max(pics.length, e.media?.length ?? 0)
   // a stop says what it asks of you, once (11-30: its step said again under its stage, "Strategist review: Approve the
   // plan" under "Strategist review"), and the brief's open count: "Approve the plan · 4 of 10 cuts · 4 to answer"
   const ask = e.kind === "check" && !fyi ? askLine(e) : []
@@ -147,13 +127,13 @@ function cardModel(e, made) {
     // what it offers, from the card table (feedcard.js CARD, apps/dashboard/docs/home.feature HM5a): one thing to do and at most two
     // others. Approve is offered only on a simple stop: nothing to answer, nothing short, its files on the card
     acts: FC.actsFor(cardKind(e), (act) => canDo(e, act, pics)),
-    choose: e.intent === "choose" ? (e.options ?? []).map((o) => ({ label: o.label, recommended: !!o.recommended, pic: o.media?.[0] ? picModel(FC.pic(o.media[0])) : null })) : null,
-    tags: [e.poster ? FC.from(e.poster) : a && FC.who(a.look, a.name), cl, shape, pics.length > 1 ? `${pics.length} files` : "", n ? `${n} comment${n === 1 ? "" : "s"}` : ""].filter(Boolean) }
+    choose: e.intent === "choose" ? (e.options ?? []).map((o) => ({ label: o.label, recommended: !!o.recommended, pic: previewable(o.media?.[0]?.url) ? picModel(FC.pic(o.media[0])) : null })) : null,
+    tags: [e.poster ? FC.from(e.poster) : a && FC.who(a.look, a.name), cl, shape, files > 1 ? `${files} files` : "", n ? `${n} comment${n === 1 ? "" : "s"}` : ""].filter(Boolean) }
 }
 /** which row of the card table a card is (feedcard.js CARD) */
-const cardKind = (e) => (e.kind === "check" && e.intent === "fyi" ? "fyi" : e.kind === "check" && e.intent === "choose" ? "choose" : e.kind)
+const cardKind = (e) => (informational(e) ? "fyi" : e.kind === "check" && e.intent === "choose" ? "choose" : e.kind)
 function canDo(e, act, pics = []) {
-  if (act === "approve") return e.kind === "check" && !e.intent && !e.ask?.open && !e.ask?.countShort && !e.ask?.short && pics.length > 0
+  if (act === "approve") return e.kind === "check" && !e.intent && !e.ask?.open && !e.ask?.countShort && !e.ask?.short && pics.some(p => previewable(p.url)) && !e.media?.some(p => !previewable(p.url))
   if (act === "ack") return e.kind === "check" ? e.intent === "fyi" : canGotIt(e)
   if (act === "again" || act === "fork") return !!e.project && e.open
   if (act === "chat" || act === "share") return !!e.project
@@ -207,9 +187,12 @@ const ageClass = (at) => { const h = (Date.now() - (at || 0)) / 3_600_000; retur
 const kindClass = (e) => (e.kind === "round" ? "done" : e.kind === "delivered" ? "ok" : e.kind === "sent" ? "live" : isBig(e) ? "you" : e.kind === "working" ? "live" : "done")
 
 /* ---------- the page ---------- */
-const shown = () => { return entries.filter((e) => (!clientOn || (clientOn === "none" ? !e.client : e.client === clientOn)) && (!q || `${e.title} ${e.step ?? ""} ${e.summary ?? ""} ${clientOf(e) ?? ""}`.toLowerCase().includes(q))) }
+const expanded = new Set()
+const filtered = () => { return entries.filter((e) => (!clientOn || (clientOn === "none" ? !e.client : e.client === clientOn)) && (!q || `${e.title} ${e.step ?? ""} ${e.summary ?? ""} ${clientOf(e) ?? ""}`.toLowerCase().includes(q))) }
 
 /** what the timeline's dot and line say an entry is (timeline.tsx MARK) */
+const present = () => inboxGroups(filtered(), expanded, FC.dayName, !!q)
+const shown = () => present().visible
 function markOf(e) {
   if (e.band === "working") return "live"
   if (e.kind === "failed" || e.kind === "stopped") return "bad"
@@ -218,9 +201,11 @@ function markOf(e) {
 }
 /** one entry as the timeline takes it: Working now is one line a project; the other bands a card when there's
  *  something to look at. Where it is in the list (data-i) and whether it's picked are the page's (move, keys) */
-function entryModel(e, made, at) {
+function entryModel(e, made, at, folds) {
+  const group = folds.get(e.id)
+  const more = group && { open: group.open, label: groupLabel(group) }
   const card = e.band !== "working" && isBig(e) && (e.kind !== "round" || picsOf(e, made).length)
-  return { key: `e:${e.id}`, id: e.id, i: at.get(e.id), selected: at.get(e.id) === sel, mark: markOf(e), age: ageClass(e.at).trim(), hidden: !!e.hidden, ...(card ? { card: cardModel(e, made) } : { row: rowModel(e) }), fold: foldModel(e) }
+  return { key: `e:${e.id}`, id: e.id, i: at.get(e.id), selected: at.get(e.id) === sel, more, mark: markOf(e), age: e.band === "feed" ? ageClass(e.at).trim() : "", hidden: !!e.hidden, ...(card ? { card: cardModel(e, made) } : { row: rowModel(e) }), fold: foldModel(e) }
 }
 /** one thing a card folds, in a line: what it was and when, not the project's name again */
 function earlierModel(x) {
@@ -236,11 +221,10 @@ function foldModel(e) {
   const label = [rounds && `${rounds} earlier round${rounds === 1 ? "" : "s"}`, comments && `${comments} comment${comments === 1 ? "" : "s"}`].filter(Boolean).join(" · ") || `${es.length} earlier`
   return { label, open: opened.has(e.id), earlier: opened.has(e.id) ? es.map(earlierModel) : [] }
 }
-const BANDS = [["waiting", "Waiting on you"], ["working", "Working now"], ["feed", "Since you looked"]]
 function render() {
   if (!root) return
   if (!TL) { view().then(() => render(), (err) => { if (root && !bandsEl()) root.innerHTML = empty({ art: "inbox", title: "Couldn't load the inbox", line: err.message }) }); return }
-  const list = shown()
+  const { visible: list, folds, attention, updates } = present()
   const made = FC.outputs(() => root && render())
   setTitleCount(counts.waiting || 0)
   drawBadge()
@@ -263,17 +247,19 @@ function render() {
   const rows = of("feed").map((e) => ({ e }))
   for (const x of pastSessions()) { const k = rows.findIndex((r) => (r.e?.at ?? r.s.at) < x.at); rows.splice(k < 0 ? rows.length : k, 0, { s: x }) }
   const days = []
-  for (const r of rows) { const d = dayName(r.e?.at ?? r.s.at); if (days.at(-1)?.name !== d) days.push({ name: d, items: [] }); days.at(-1).items.push(r.s ? sessionModel(r.s) : entryModel(r.e, made, at)) }
+  for (const r of rows) { const d = FC.dayName(r.e?.at ?? r.s.at); if (days.at(-1)?.name !== d) days.push({ name: d, items: [] }); days.at(-1).items.push(r.s ? sessionModel(r.s) : entryModel(r.e, made, at, folds)) }
   const waiting = of("waiting"), working = of("working")
   const live = sessions.filter((s) => s.state === "working" && !inFeed(s) && sessionShown(s)).map(sessionModel)
   TL.draw(box.querySelector(".ib-bands"), { bands: [
-    { key: "waiting", name: "Waiting on you", hidden: all, items: waiting.map((e) => entryModel(e, made, at)), end: waiting.length ? "You're caught up" : q || clientOn ? "Nothing waits on you here" : "Nothing waits on you" },
-    { key: "working", name: "Working now", hidden: all || (!working.length && !live.length), live, items: working.map((e) => entryModel(e, made, at)) },
-    { key: "feed", name: "Since you looked", hidden: all || !rows.length, days, more: next ? { busy: moreBusy } : null, end: rows.length ? "That's the last 30 days" : "" },
+    { key: "waiting", name: "Needs your input", hidden: all || !attention, items: waiting.filter(e => !informational(e)).map(e => entryModel(e, made, at, folds)) },
+    { key: "updates", name: "For review", hidden: all || !updates, count: updates, items: waiting.filter(informational).map(e => entryModel(e, made, at, folds)) },
+    { key: "working", name: "Working now", hidden: all || (!working.length && !live.length), live, items: working.map((e) => entryModel(e, made, at, folds)) },
+    { key: "feed", name: "Recent activity", hidden: all || !rows.length, days, more: next ? { busy: moreBusy } : null, end: rows.length ? "That's the last 30 days" : "" },
   ] })
   // its place in its band for screen readers
-  for (const [k] of BANDS) {
-    const arts = [...box.querySelectorAll(`[data-band="${k}"] .ib-e`)]
+  for (const band of box.querySelectorAll("[data-band]")) {
+    const k = band.dataset.band
+    const arts = [...band.querySelectorAll(".ib-e")]
     arts.forEach((x, i) => { x.setAttribute("aria-posinset", String(i + 1)); x.setAttribute("aria-setsize", String(k === "feed" && next ? -1 : arts.length)) })
   }
   // nothing at all: a clean inbox, and the few setup steps a new workspace has left (12-10, Shane: the empty inbox has
@@ -514,7 +500,7 @@ function menuFor(e) {
 }
 /** the feed's own: read, cleared, hidden shown, refreshed (the filter's menu and a right-click on the page) */
 function feedItems() {
-  const doneShown = shown().filter((e) => !e.open && !e.hidden), anyShown = shown().filter((e) => !e.hidden)
+  const doneShown = filtered().filter((e) => !e.open && !e.hidden), anyShown = filtered().filter((e) => !e.hidden)
   return [
     { label: anyShown.length ? `Clear the whole inbox (${anyShown.length})` : "Clear the whole inbox", icon: "archive", disabled: !anyShown.length, onSelect: clearInbox },
     { label: doneShown.length ? `Remove what doesn't need you (${doneShown.length})` : "Remove what doesn't need you", icon: "x", disabled: !doneShown.length, onSelect: clearFeed },
@@ -559,7 +545,7 @@ function take(ib, a = agents, c = clients) {
   const here = new Set(first.map((e) => e.project ?? e.id))
   pages = pages.filter((e) => !here.has(e.project ?? e.id))
   const list = [...first, ...pages]
-  const sigNext = JSON.stringify([list.map((e) => [e.id, e.band, e.at, e.open, !!e.hidden, e.kind, e.step ?? "", e.comments?.count ?? 0, e.earlier?.length ?? 0]), a.map((x) => [x.id, x.name]), c.map((x) => [x.id, x.name])])
+  const sigNext = JSON.stringify([list.map((e) => [e.id, e.band, e.at, e.open, !!e.hidden, e.title, e.intent, e.agent, e.client, e.kind, e.step ?? "", e.comments?.count ?? 0, e.earlier?.length ?? 0]), a.map((x) => [x.id, x.name]), c.map((x) => [x.id, x.name])])
   entries = list
   counts = ib.counts ?? { waiting: ib.waiting.length }
   if (!pages.length) next = ib.next
@@ -601,6 +587,7 @@ function onKey(e) {
   if (!root || e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.("input, textarea, select, [contenteditable]:not([contenteditable=false])") || document.querySelector("dialog[open], .ui-menu, .rv")) return
   // a card's small actions (Got it, More) are spans in a button: Enter and Space press them
   const act = e.target.closest?.("[data-act]")
+  if (!act && e.target.matches?.(".ib-open") && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); e.target.click(); return }
   if (act && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); act.click(); return }
   const at = sel >= 0 ? shown()[sel] : null
   if (e.key === "j") move(1)
@@ -619,6 +606,7 @@ export default {
     view().catch(() => {})
     root = el
     q = ""; sel = -1; sig = ""; sessionsAt = 0; sessionsSig = ""; pastSig = ""; pages = []; next = null
+    expanded.clear(); opened.clear()
     recall()
     drawn = null; newN = 0; held = null; tokenLook()
     el.addEventListener("scroll", () => { if (newN && el.scrollTop < HOLD_PX) { newN = 0; drawPill() } }, { passive: true })
@@ -634,6 +622,12 @@ export default {
       if (act === "approve") { ev.stopPropagation(); return void decideLater(e, `Approving “${e.title}”`, { approve: true, note: "" }) }
       if (act === "choose") { ev.stopPropagation(); const i = Number(ev.target.closest("[data-act]").dataset.i); return void decideLater(e, `Chose “${e.options?.[i]?.label ?? ""}”`, { choice: i }) }
       if (act === "share") { ev.stopPropagation(); return void SL.copyLink({ id: e.project, title: e.title, review_url: e.review_url }) }
+      if (act === "group") {
+        ev.stopPropagation()
+        expanded.has(e.id) ? expanded.delete(e.id) : expanded.add(e.id)
+        sel = -1
+        return void render()
+      }
       if (act === "fold") { ev.stopPropagation(); opened.has(e.id) ? opened.delete(e.id) : opened.add(e.id); sig = ""; return void render() }
       if (act) { ev.stopPropagation(); return void (act === "ack" ? gotIt(e) : openChatFor(e)) }
       if (ev.target.closest(".ib-open")) openEntry(e)

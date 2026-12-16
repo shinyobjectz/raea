@@ -11,7 +11,7 @@ const DARK = "@media (prefers-color-scheme: dark)";
 /** the palette's own variables, by hand: the dashboard's :root */
 const VARS = {
     "--page": "#141416", "--card": "#1f1f22", "--col": "#1a1a1d", "--rail": "#101012", "--ink": "#f2f1ee", "--ink-2": "#c4c3c0", "--ink-3": "#98979c", "--ink-4": "#8a898e",
-    "--line": "#323236", "--line-2": "#45454a", "--accent-ink": "#ff9a72", "--accent-soft": "#3a2219", "--brand": "#f2f1ee", "--brand-fill": "#f2f1ee", "--on-brand": "#141416", "--brand-ink": "#f2f1ee",
+    "--line": "#323236", "--line-2": "#45454a", "--accent-ink": "#f2f1ee", "--accent-soft": "#323236", "--brand": "#f2f1ee", "--brand-fill": "#f2f1ee", "--on-brand": "#141416", "--brand-ink": "#f2f1ee",
     "--ok": "#5fc994", "--ok-soft": "#16301f", "--bad": "#ff8a7a", "--bad-soft": "#3b1c19", "--warn": "#f0b44c",
     "--shadow": "0 1px 2px rgba(0,0,0,.3), 0 8px 20px -12px rgba(0,0,0,.6)", "--shadow-pop": "0 0 0 1px rgba(255,255,255,.08), 0 24px 48px -16px rgba(0,0,0,.8)",
 };

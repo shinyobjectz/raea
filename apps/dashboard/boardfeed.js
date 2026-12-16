@@ -1,3 +1,4 @@
+import { activityGroups } from "/project-groups.js"
 // The open board's feed (11-23, Shane: "for each board when open, a feed sidebar on the right that can expand out for
 // that board"; later: "in the layout header ... with a notification badge when something is done"; then "it's supposed
 // to be like in the feed on the desktop app", not "a bunch of random notifications"). A button in the header (Projects
@@ -16,6 +17,8 @@ import * as ST from "/store.js"
 import { visit } from "/app.js"
 
 const KEY = "projects.feed"
+const expanded = new Set()
+let scope = null
 const shown = () => localStorage.getItem(KEY) === "1"
 let last = null
 
@@ -47,7 +50,17 @@ function parts() {
     aside.style.width = `${widthOf()}px`
     aside.prepend(handle())
     // a card of a round opens the project at that round (11-30, Shane), any other at its current one
-    aside.addEventListener("click", (ev) => { const r = ev.target.closest("[data-p]"); if (r) visit(`#/projects/${r.dataset.p}${r.dataset.r ? `?report=${r.dataset.r}` : ""}`) })
+    aside.addEventListener("click", ev => {
+      const target = ev.target.closest("[data-p]")?.dataset
+      if (!target) return
+      if (ev.target.closest('[data-act="group"]')) {
+        expanded.has(target.p) ? expanded.delete(target.p) : expanded.add(target.p)
+        if (last) draw(last)
+      } else visit("#/projects/" + target.p + (target.r ? "?report=" + target.r : ""))
+    })
+    aside.addEventListener("keydown", e => {
+      if (e.target.matches(".ib-open") && ["Enter", " "].includes(e.key)) { e.preventDefault(); e.target.click() }
+    })
     document.querySelector(".app")?.after(aside)
   }
 }
@@ -132,7 +145,6 @@ function fetchInbox(redraw) {
   }
 }
 
-const dayOf = (ms) => { const d = new Date(ms), t = new Date(); const k = (x) => x.toDateString(); if (k(d) === k(t)) return "Today"; t.setDate(t.getDate() - 1); if (k(d) === k(t)) return "Yesterday"; return d.toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" }) }
 /** a line as words: no markdown marks, no table rows */
 const plain = (t) => String(t ?? "").split("\n").filter((l) => !/^\s*\|/.test(l)).join(" ").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/[*_`#>]+/g, "").replace(/\s+/g, " ").trim()
 // a stop's look: its tone and word
@@ -177,7 +189,7 @@ function rowsOf(projects, made) {
       const own = (e.media?.length ? e.media : (e.files ?? []).filter((f) => f.url)).filter((m) => m.type === "video" || m.type === "image").map(FC.pic)
       const said = FC.pickNamed(`${e.summary ?? ""} ${e.step ?? ""} ${e.text ?? ""}`, items)
       const lib = said.length ? said : items.filter((i) => i.kind === "delivery").length ? items.filter((i) => i.kind === "delivery") : items.filter((i) => i.type === "video").slice(0, 8)
-      const pics = [...own, ...lib.map(FC.pic)]
+      const pics = FC.distinct([...own, ...lib.map(FC.pic)])
       // nothing to look at: one line, as the app's thin rows
       const it = pics.length
         ? cardOf({ title: name, word, tone, at: e.at, open: e.open && tone === "you", pics, client, tags: [agent, FC.shapeOf(pics[0]?.name), pics.length > 1 ? `${pics.length} files` : ""] })
@@ -209,6 +221,7 @@ function rowsOf(projects, made) {
 
 /** the feed for the board that's open: `id` ("all", a board's or a workflow's), its `title`, the `projects` it shows */
 export function draw({ id, title, projects }) {
+  if (scope !== seenKey(id)) { scope = seenKey(id); expanded.clear() }
   last = { id, title, projects }
   place()
   const redraw = () => last && draw(last)
@@ -222,7 +235,7 @@ export function draw({ id, title, projects }) {
   let seen = Number(localStorage.getItem(seenKey(id)) || 0)
   if (!seen && newest) { seen = newest; localStorage.setItem(seenKey(id), String(seen)) }
   if (open && newest > seen) { seen = newest; localStorage.setItem(seenKey(id), String(seen)) }
-  const news = rows.filter((r) => r.news && r.at > seen).length
+  const news = new Set(rows.filter(r => r.news && r.at > seen).map(r => r.p)).size
   const badge = btn.querySelector(".bf-badge")
   badge.hidden = !news
   badge.textContent = news > 99 ? "99+" : String(news)
@@ -241,12 +254,12 @@ export function draw({ id, title, projects }) {
   let box = list.querySelector(":scope > .bf-tl")
   if (!box) { list.innerHTML = `<div class="bf-tl"></div>`; delete list.dataset.html; box = list.firstElementChild }
   const days = [], keys = new Set()
-  for (const r of rows) {
+  for (const r of activityGroups(rows, expanded, projects)) {
     let key = `${r.p}:${r.at}:${r.card ? "c" : "r"}`
     while (keys.has(key)) key += "'"
     keys.add(key)
-    const entry = { key, mark: MARK[r.tone] ?? "done", p: r.p, r: r.r, card: r.card, row: r.row }
-    const d = dayOf(r.at), at = days.at(-1)
+    const entry = { key, more: r.more, mark: MARK[r.tone] ?? "done", p: r.p, r: r.r, card: r.card, row: r.row }
+    const d = FC.dayName(r.at), at = days.at(-1)
     if (at?.name === d) at.items.push(entry)
     else days.push({ name: d, items: [entry] })
   }
@@ -260,45 +273,3 @@ export function draw({ id, title, projects }) {
 let TL = null, tlLoad = null
 const view = () => (tlLoad ??= import("/vendor/ai-pages/timeline.js").then((m) => (TL = m)))
 function dropView(list) { const box = list.querySelector(":scope > .bf-tl"); if (box && TL) TL.unmount(box) }
-
-if (!document.getElementById("bf-css")) {
-  const s = document.createElement("style")
-  s.id = "bf-css"
-  s.textContent = `
-.bf { --ink-4: #a3a2a8; position: relative; display: none; flex: none; width: 360px; max-width: 70vw; height: 100%; flex-direction: column; min-height: 0; border-left: 1px solid var(--line); background: var(--page, #f9f7f3); }
-.bf.on { display: flex; animation: bf-in .2s var(--ease, ease-out); }
-.bf-grip { position: absolute; z-index: 5; left: -4px; top: 0; bottom: 0; width: 8px; cursor: col-resize; touch-action: none; outline: none; }
-.bf-grip::after { content: ""; position: absolute; left: 3px; top: 0; bottom: 0; width: 2px; background: transparent; transition: background .15s; }
-.bf-grip:hover::after, .bf-grip:focus-visible::after, .bf-dragging .bf-grip::after { background: var(--ink-3, #75747b); }
-.bf-grip::before { content: ""; position: absolute; left: 2px; top: 50%; width: 4px; height: 32px; margin-top: -16px; border-radius: 2px; background: var(--line-2, #d6d4ce); opacity: 0; transition: opacity .15s; }
-.bf:hover .bf-grip::before { opacity: 1; }
-.bf-dragging .bf-grip::before { opacity: 0; }
-.bf-dragging, .bf-dragging * { cursor: col-resize !important; user-select: none !important; }
-.bf-dragging iframe, .bf-dragging video { pointer-events: none; }
-.bf-ico { display: grid; place-items: center; }
-/* a wide feed squeezes the header: the board's name keeps its one line, and the search gives way */
-#title { flex-shrink: 0; max-width: 40vw; }
-.board-pick { max-width: 100%; }
-.board-pick > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-@keyframes bf-in { from { opacity: 0; transform: translateX(8px); } }
-.bf-btn { position: relative; width: 40px; height: 40px; border: 0; border-radius: 12px; background: rgba(20,20,22,.045); color: var(--ink-3); display: grid; place-items: center; transition: background .2s, color .2s; }
-.bf-btn[hidden] { display: none; }
-.bf-btn:hover, .bf-btn[aria-expanded="true"] { background: rgba(20,20,22,.08); color: var(--ink); }
-.bf-btn.has { color: var(--ink); }
-.bf-btn .bf-badge { position: absolute; top: -4px; right: -4px; box-shadow: 0 0 0 2px var(--page, #f9f7f3); }
-.bf-x-btn { width: 32px; height: 32px; border: 0; border-radius: 9px; background: none; color: var(--ink-3); display: grid; place-items: center; }
-.bf-x-btn:hover { background: rgba(20,20,22,.06); color: var(--ink); }
-.bf-badge { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--ink, #141416); color: #fff; font-size: 10.5px; font-weight: 700; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; }
-.bf-head { display: flex; align-items: center; gap: 8px; height: 70px; flex: none; padding: 0 12px 0 18px; font-size: 13px; }
-.bf-head b { font-weight: 600; }
-.bf-on { flex: 1; min-width: 0; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.bf-list { flex: 1; overflow-y: auto; padding: 0 14px 14px 14px; position: relative; }
-.bf { --fc-h: 300px; }
-.bf-none { margin: 10px 0; font-size: 12.5px; color: var(--ink-3); line-height: 1.5; }
-/* an entry opens its project; the Inbox's More menu isn't offered here */
-.bf .ib-more { display: none; }
-.bf-tl { padding-top: 4px; }
-@media (max-width: 760px) { .bf.on { position: fixed; inset: 0; width: auto !important; max-width: none; z-index: 60; border: 0; } .bf-grip { display: none; } }
-`
-  document.head.append(s)
-}

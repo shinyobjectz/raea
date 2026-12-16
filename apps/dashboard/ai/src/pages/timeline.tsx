@@ -29,9 +29,10 @@ export interface Entry {
   id?: string; i?: number; selected?: boolean; hidden?: boolean; sx?: string
   /** the board's Inbox panel (boardfeed.js): the project an entry opens, and the round it was shown in */
   p?: string; r?: string
+  more?: { open: boolean; label: string }
   card?: CardModel; row?: RowModel; session?: Session; fold?: Fold | null
 }
-export interface Band { key: string; name: string; hidden: boolean; items?: Entry[]; days?: { name: string; items: Entry[] }[]; live?: Entry[]; end?: string; more?: { busy: boolean } | null }
+export interface Band { count?: number; key: string; name: string; hidden: boolean; items?: Entry[]; days?: { name: string; items: Entry[] }[]; live?: Entry[]; end?: string; more?: { busy: boolean } | null }
 export interface Model { bands: Band[] }
 
 const ICON = "size-3.5"
@@ -45,7 +46,7 @@ const MARK: Record<Mark, { cls: string; icon: ReactNode }> = {
   session: { cls: "bg-muted text-muted-foreground", icon: <SquareTerminal className={ICON} /> },
   "session-you": { cls: "bg-primary text-primary-foreground", icon: <SquareTerminal className={ICON} /> },
 }
-const AGE = { "": "", aged: "opacity-85", old: "opacity-65" }
+const AGE = { "": "", aged: "", old: "text-muted-foreground" }
 const SESSION_TONE: Record<string, string> = { Working: "run", "Needs you": "you" }
 
 /** an entry's title line: its name, its state as ReUI's badge, when */
@@ -53,8 +54,8 @@ function Head({ title, word, tone, at, live }: { title: string; word?: string; t
   return (
     <TimelineHeader>
       <div className="flex min-w-0 items-center gap-2">
-        <TimelineTitle className="ib-title min-w-0 truncate text-sm font-semibold">{title}</TimelineTitle>
-        {word ? <Badge variant={toneOf(tone)} size="sm" className="flex-none">{live ? <Spinner className="size-2.5" /> : null}{word}</Badge> : null}
+        <TimelineTitle className="ib-title min-w-0 line-clamp-2 text-sm font-semibold">{title}</TimelineTitle>
+        {word ? <Badge variant={toneOf(tone)} size="sm" className="h-auto max-w-[45%] whitespace-normal">{live ? <Spinner className="size-2.5" /> : null}{word}</Badge> : null}
         {at ? <time className="ms-auto flex-none text-xs text-muted-foreground tabular-nums">{ago(at)}</time> : null}
       </div>
     </TimelineHeader>
@@ -90,14 +91,13 @@ function Item({ e, last, step }: { e: Entry; last: boolean; step: number }) {
       data-r={e.r}
       role={e.session ? undefined : "article"}
       aria-selected={e.session ? undefined : !!e.selected}
-      className={cn(e.session ? "ib-x" : "ib-e", "group-data-[orientation=vertical]/timeline:ms-10", e.card ? "group-data-[orientation=vertical]/timeline:not-last:pb-8" : "group-data-[orientation=vertical]/timeline:not-last:pb-5", e.hidden && "opacity-45 hover:opacity-80")}
+      className={cn(e.session ? "ib-x" : "ib-e", "group-data-[orientation=vertical]/timeline:ms-10", e.card ? "group-data-[orientation=vertical]/timeline:not-last:pb-4" : "group-data-[orientation=vertical]/timeline:not-last:pb-5", e.hidden && "opacity-45 hover:opacity-80")}
     >
       <TimelineIndicator className={cn("flex size-6 items-center justify-center border-none group-data-[orientation=vertical]/timeline:-left-7", m.cls, age)}>{m.icon}</TimelineIndicator>
       {last ? null : <TimelineSeparator className={cn("group-data-[orientation=vertical]/timeline:-left-7 group-data-[orientation=vertical]/timeline:h-[calc(100%-1.5rem-0.25rem)] group-data-[orientation=vertical]/timeline:translate-y-7", age)} />}
       {e.card ? (
         <div role="button" tabIndex={0} className={cn("ib-open min-w-0 cursor-pointer rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring/50 [[aria-selected=true]>&_[data-slot=frame]]:ring-2 [[aria-selected=true]>&_[data-slot=frame]]:ring-foreground/25", age)}>
-          <Head title={e.card.title} word={e.card.word} tone={e.card.tone} at={e.card.at} />
-          <TimelineContent className="mt-2 text-foreground"><CardFrame c={e.card} /></TimelineContent>
+          <TimelineContent className="text-foreground"><CardFrame c={e.card} /></TimelineContent>
         </div>
       ) : e.row ? (
         <>
@@ -120,6 +120,11 @@ function Item({ e, last, step }: { e: Entry; last: boolean; step: number }) {
           </TimelineContent>
         </a>
       ) : null}
+      {e.more ? (
+        <Button type="button" variant="ghost" size="sm" data-act="group" aria-expanded={e.more.open} className="mt-1 self-start text-muted-foreground">
+          <ChevronRight className={cn(e.more.open && "rotate-90")} />{e.more.label}
+        </Button>
+      ) : null}
       {e.fold ? <FoldOf f={e.fold} /> : null}
     </TimelineItem>
   )
@@ -134,7 +139,7 @@ function List({ items, label }: { items: Entry[]; label: string }) {
 }
 
 function BandOf({ b }: { b: Band }) {
-  const n = (b.items?.length ?? 0) + (b.live?.length ?? 0)
+  const n = b.count ?? (b.items?.length ?? 0) + (b.live?.length ?? 0)
   return (
     <section className="ib-band mb-10" data-band={b.key} hidden={b.hidden} aria-labelledby={b.name ? `ib-h-${b.key}` : undefined}>
       {b.name ? (

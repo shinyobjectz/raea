@@ -1,15 +1,7 @@
-// The Projects board as ReUI's Kanban, in ReUI's own look (12-04, Shane: "fully embody for both pages the reui
-// component library"; c-kanban-1): four columns, To do, Working, Waiting and Done, each a Card with its count as an
-// outline Badge; each project a Card with its state as a Badge, who it waits on and when; the stopped ones a
-// Collapsible at the foot of To do; a dashed placeholder where a card is dragged. Moving a project is the decision
-// (projects.js): only a card that waits on you moves, and only to Done (it's approved) or Working (it's sent back), so
-// the board takes no move itself (Kanban's onMove): the page decides and reads the board again. projects.js builds
-// the model and listens for clicks on .pj-card[data-id] and [data-new]:
-//   draw(el, model, on)   draws it, at once
-//   unmount(el)
+// Projects share one model, card and action target across overview and draggable Kanban.
 import { flushSync } from "react-dom"
 import { createRoot, type Root } from "react-dom/client"
-import { ChevronRight, Plus, Users } from "lucide-react"
+import { ChevronRight, Columns3, List, Plus, Users } from "lucide-react"
 import { cn } from "cn"
 import { Kanban, KanbanBoard, KanbanColumn, KanbanColumnContent, KanbanItem, KanbanItemHandle, KanbanOverlay, type KanbanMoveEvent } from "@/components/reui/kanban"
 import { Badge } from "@/components/reui/badge"
@@ -25,24 +17,24 @@ export interface Line { kind: "working" | "queued" | "needs_info" | "failed" | "
 export interface Waits { kind: "team" | "agent" | "you" | "person"; name?: string; hint: string; html?: string; letter?: string }
 export interface ProjectCard {
   id: string; title: string; top?: boolean; selected?: boolean; moves: boolean
-  pics?: string; line?: Line | null; who?: string; waits?: Waits | null
+  group?: { open: boolean; label: string }; files?: number; pics?: string; line?: Line | null; who?: string; waits?: Waits | null
   steps: { n: number; passed: number; done: boolean; now: boolean }; chip?: string; when: string
 }
-export interface Column { id: Col; name: string; cards: ProjectCard[]; empty?: string; say?: string; add?: { hint: string } | null; stopped?: { open: boolean; cards: ProjectCard[] } | null }
-export interface Model { columns: Column[] }
-export interface On { drop(id: string, to: "done" | "working"): void; stopped(open: boolean): void }
+export interface Column { count: number; id: Col; name: string; cards: ProjectCard[]; empty?: string; say?: string; add?: { hint: string } | null; stopped?: { count: number; open: boolean; cards: ProjectCard[] } | null }
+export interface Model { more: boolean; testing: boolean; kanban: boolean; columns: Column[] }
+export interface On { history(): void; layout(kanban: boolean): void; testing(test: boolean): void; group(id: string): void; drop(id: string, to: "done" | "working"): void; stopped(open: boolean): void }
 
-type Variant = "info-light" | "secondary" | "warning-light" | "destructive-light" | "outline" | "success-light"
+type Variant = "info-light" | "secondary" | "destructive-light" | "outline" | "success-light"
 /** a project's state as c-kanban-1's priority badge, in ReUI's status colours; what it waits on you for says its step */
 const STATE: Record<Line["kind"], [Variant, string]> = {
-  working: ["info-light", "Working"], queued: ["secondary", "Queued"], needs_info: ["warning-light", "Needs a brief"],
-  failed: ["destructive-light", "Failed"], stopped: ["outline", "Stopped"], needs_you: ["warning-light", ""], done: ["success-light", "Delivered"],
+  working: ["info-light", "Working"], queued: ["secondary", "Queued"], needs_info: ["secondary", "Needs a brief"],
+  failed: ["destructive-light", "Failed"], stopped: ["outline", "Stopped"], needs_you: ["secondary", ""], done: ["success-light", "Delivered"],
 }
 /** the badge's word, and the line under the title when it says more than the badge */
 function stateOf(l?: Line | null): { variant: Variant; word: string; detail: string } | null {
   if (!l) return null
   const [variant, word] = STATE[l.kind]
-  if (l.kind === "needs_you") return { variant, word: l.text || "Needs you", detail: "" }
+  if (l.kind === "needs_you") return { variant, word: l.text.split(": ")[0] || "Needs you", detail: l.text.split(": ").slice(1).join(": ") }
   const same = !l.text || l.text.replace(/…$/, "") === word || l.text === "Start it again" && l.kind === "stopped"
   return { variant, word, detail: same ? "" : l.text }
 }
@@ -64,24 +56,25 @@ function ProjectCardView({ p }: { p: ProjectCard }) {
   const st = stateOf(p.line)
   return (
     <Card data-id={p.id} tabIndex={0} aria-selected={!!p.selected} className={cn("pj-card cursor-pointer outline-none hover:ring-foreground/20 focus-visible:ring-2 focus-visible:ring-ring/50 aria-selected:ring-2 aria-selected:ring-foreground/40", p.top && "ring-primary/30")}>
-      <CardContent className="space-y-2.5">
-        <div className="flex items-center justify-between gap-2">
-          <span className="line-clamp-1 text-sm font-medium">{p.title}</span>
-          {st ? (
-            <Badge variant={st.variant} className="pointer-events-none h-5 shrink-0 rounded-sm px-1.5 text-xs">
-              {p.line?.kind === "working" ? <Spinner className="size-2.5" /> : null}{st.word}
-            </Badge>
-          ) : null}
-        </div>
-        {st?.detail ? <p className="line-clamp-2 text-xs text-muted-foreground">{st.detail}</p> : null}
-        {p.pics ? <Html html={p.pics} className="[&>.thumb]:flex [&>.thumb]:aspect-[16/10] [&>.thumb]:gap-0.5 [&>.thumb]:overflow-hidden [&>.thumb]:rounded-md [&>.thumb]:bg-muted [&_:is(video,img)]:pointer-events-none [&_:is(video,img)]:h-full [&_:is(video,img)]:min-w-0 [&_:is(video,img)]:flex-1 [&_:is(video,img)]:object-cover" /> : null}
-        <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-          <span className="flex min-w-0 items-center gap-1.5">
+      <CardContent className="pj-body">
+        <div className="pj-description">
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            {st ? (
+              <Badge variant={st.variant} size="sm" className="h-auto min-w-0 whitespace-normal">
+                {p.line?.kind === "working" ? <Spinner className="size-2.5" /> : null}{st.word}
+              </Badge>
+            ) : null}
+            {p.when ? <time className="ms-auto whitespace-nowrap tabular-nums">{p.when}</time> : null}
+          </div>
+          <h3 className="text-[15px] leading-snug font-semibold">{p.title}</h3>
+          {st?.detail ? <p className="line-clamp-2 text-xs text-muted-foreground">{st.detail}</p> : null}
+          <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
             {p.waits ? <WaitsOn w={p.waits} /> : p.who ? <Html html={p.who} /> : null}
             {p.chip ? <Html html={p.chip} /> : null}
-          </span>
-          {p.when ? <time className="text-[10px] whitespace-nowrap tabular-nums">{p.when}</time> : null}
+            {p.files ? <span>{p.files} {p.files === 1 ? "file" : "files"}</span> : null}
+          </div>
         </div>
+        {p.pics ? <div className="pj-preview"><Html html={p.pics} /></div> : null}
       </CardContent>
     </Card>
   )
@@ -89,8 +82,26 @@ function ProjectCardView({ p }: { p: ProjectCard }) {
 
 /** a card that waits on you is a KanbanItem, the whole card its handle; the rest aren't sortable at all (a disabled
  *  sortable wraps its card in role=button aria-disabled, and the card reads as a dead control) */
-function Item({ p }: { p: ProjectCard }) {
-  return p.moves ? <KanbanItem value={p.id}><KanbanItemHandle><ProjectCardView p={p} /></KanbanItemHandle></KanbanItem> : <ProjectCardView p={p} />
+function Item({ p, on, drag = false }: { p: ProjectCard; on: On; drag?: boolean }) {
+  return <div className="pj-item min-w-0">
+    {drag && p.moves ? <KanbanItem value={p.id}><KanbanItemHandle><ProjectCardView p={p} /></KanbanItemHandle></KanbanItem> : <ProjectCardView p={p} />}
+    {p.group ? <Button type="button" variant="ghost" size="sm" className="mt-1 text-muted-foreground" aria-expanded={p.group.open} onClick={() => on.group(p.id)}>
+      <ChevronRight className={cn(p.group.open && "rotate-90")} />{p.group.label}
+    </Button> : null}
+  </div>
+}
+
+function Stopped({ stopped, on }: { stopped: Column["stopped"]; on: On }) {
+  return stopped ? (
+    <Collapsible open={stopped.open} onOpenChange={on.stopped} className="kb-stopped group/collapsible">
+      <CollapsibleTrigger render={<Button type="button" variant="ghost" size="sm" className="gap-2 text-muted-foreground" />}>
+        <ChevronRight className="transition-transform group-data-open/collapsible:rotate-90" />Stopped<Badge variant="outline">{stopped.count}</Badge>
+      </CollapsibleTrigger>
+      <CollapsibleContent className="pj-cards pt-2.5">
+        {stopped.cards.map(p => <Item key={p.id} p={p} on={on} />)}
+      </CollapsibleContent>
+    </Collapsible>
+  ) : null
 }
 
 function ColumnView({ c, on }: { c: Column; on: On }) {
@@ -100,7 +111,7 @@ function ColumnView({ c, on }: { c: Column; on: On }) {
         <CardHeader className="pj-col-head flex items-center justify-between pb-3">
           <div className="flex items-center gap-2.5">
             <span className="text-sm font-semibold">{c.name}</span>
-            <Badge variant="outline">{c.cards.length}</Badge>
+            <Badge variant="outline">{c.count}</Badge>
           </div>
         </CardHeader>
         <CardContent className="min-h-0 flex-1 overflow-y-auto px-3 pt-1 pb-4">
@@ -114,18 +125,9 @@ function ColumnView({ c, on }: { c: Column; on: On }) {
                 </span>
               </Button>
             ) : null}
-            {c.cards.map((p) => <Item key={p.id} p={p} />)}
+            {c.cards.map((p) => <Item key={p.id} p={p} on={on} drag />)}
             {c.say ? <p className="mx-2 mt-40 text-center text-sm text-muted-foreground">{c.say}</p> : c.empty && !c.cards.length ? <p className="py-6 text-center text-sm text-muted-foreground">{c.empty}</p> : null}
-            {c.stopped?.cards.length ? (
-              <Collapsible open={c.stopped.open} onOpenChange={on.stopped} className="kb-stopped group/collapsible">
-                <CollapsibleTrigger render={<Button type="button" variant="ghost" size="sm" className="w-full justify-start gap-1.5 text-muted-foreground" />}>
-                  <ChevronRight className="transition-transform duration-200 group-data-open/collapsible:rotate-90" />Stopped<Badge variant="outline" className="ms-auto">{c.stopped.cards.length}</Badge>
-                </CollapsibleTrigger>
-                <CollapsibleContent className="flex flex-col gap-2.5 pt-2.5">
-                  {c.stopped.cards.map((p) => <ProjectCardView key={p.id} p={p} />)}
-                </CollapsibleContent>
-              </Collapsible>
-            ) : null}
+            <Stopped stopped={c.stopped} on={on} />
           </KanbanColumnContent>
         </CardContent>
       </Card>
@@ -134,7 +136,7 @@ function ColumnView({ c, on }: { c: Column; on: On }) {
 }
 
 const noop = () => {}
-function Board({ m, on }: { m: Model; on: On }) {
+function Columns({ m, on }: { m: Model; on: On }) {
   const value = Object.fromEntries(m.columns.map((c) => [c.id, c.cards.filter((p) => p.moves)])) as Record<string, ProjectCard[]>
   const byId = new Map(m.columns.flatMap((c) => c.cards.map((p) => [p.id, p] as const)))
   // what a screen reader hears, in the board's words: the project's name and the column's, never an id
@@ -161,6 +163,34 @@ function Board({ m, on }: { m: Model; on: On }) {
       <KanbanOverlay className="rounded-xl border-2 border-dashed bg-muted/10" />
     </Kanban>
   )
+}
+
+function Board({ m, on }: { m: Model; on: On }) {
+  const todo = m.columns.find(c => c.id === "todo")
+  const order = ["you", "working", "todo", "done"]
+  const sections = m.columns.filter(c => c.count).sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
+  return <div className="ai-root pj-work">
+    <div className="pj-controls">
+      <div role="group" aria-label="Project type">
+        {["Projects", "Tests"].map((label, i) => <Button key={label} variant="ghost" size="sm" aria-pressed={m.testing === !!i} onClick={() => { if (m.testing !== !!i) on.testing(!!i) }}>{label}</Button>)}
+      </div>
+      <div role="group" aria-label="Layout" className="ms-auto">
+        <Button variant="ghost" size="icon-sm" aria-pressed={!m.kanban} title="Overview" aria-label="Overview" onClick={() => on.layout(false)}><List /></Button>
+        <Button variant="ghost" size="icon-sm" aria-pressed={m.kanban} title="Board" aria-label="Board" onClick={() => on.layout(true)}><Columns3 /></Button>
+      </div>
+      {todo?.add && !m.kanban ? <Button data-new="" size="sm"><Plus />{m.testing ? "New test" : "New project"}</Button> : null}
+    </div>
+    {m.kanban ? <div className="pj-lanes"><Columns m={m} on={on} /></div> :
+      <div className="pj-overview">
+        {sections.map(c => <section key={c.id} data-col={c.id}>
+          <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold">{c.name}<Badge variant="outline">{c.count}</Badge></h2>
+          <div className="pj-cards">{c.cards.map(p => <Item p={p} key={p.id} on={on} />)}</div>
+        </section>)}
+        {!sections.length ? <p className="py-10 text-center text-sm text-muted-foreground">{!todo?.add ? "No matches" : m.testing ? "Start a private test to try a workflow here." : "No active projects on this board."}</p> : null}
+        <Stopped stopped={todo?.stopped} on={on} />
+        {m.more ? <Button variant="ghost" size="sm" className="mt-3 text-muted-foreground" onClick={on.history}>Load older projects</Button> : null}
+      </div>}
+  </div>
 }
 
 const roots = new WeakMap<Element, Root>()

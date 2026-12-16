@@ -1,3 +1,4 @@
+import { groupLabel, projectGroups, previewable } from "/project-groups.js"
 // Projects: the board. Four columns, every project state lands in one; Needs you is the only place a person acts.
 // Moving a project is the decision (Needs you -> Done approves, -> Working sends it back); a card opens into its
 // review (review.js), a page of its own where a person sends edits or approves. The board is ReUI's Kanban and its
@@ -30,6 +31,10 @@ import { openMedia } from "/chats.js"
 // (11-28: it had no column, so stopping a project took it off the board)
 const COL = STATUS_GROUP
 let stoppedOpen = false
+const expanded = new Set()
+let kanban = false, historyOpen = false
+const layoutKey = () => "projects.kanban:" + state.ws
+function resetGroups() { expanded.clear(); stoppedOpen = false; historyOpen = false }
 const groupOf = boardGroup
 const COL_NAME = { todo: "To do", working: "Working", you: "Waiting", done: "Done" }
 const EMPTY = { todo: "Nothing waiting", working: "No agent at work", you: "Nothing needs you", done: "Nothing delivered yet" }
@@ -37,7 +42,7 @@ const EMPTY = { todo: "Nothing waiting", working: "No agent at work", you: "Noth
 let root = null
 let testsIn = null
 const testing = () => testsIn != null && testsIn === state.ws
-const showTests = (on) => { testsIn = on ? state.ws : null; matches = null; projects = []; render(); load() }
+const showTests = (on) => { resetGroups(); testsIn = on ? state.ws : null; matches = null; projects = []; render(); load() }
 let projects = []
 let moreProjects = false
 let boards = [] // the workspace's workflows (boards.js)
@@ -67,7 +72,7 @@ function lineOf(p) {
   if (p.status === "needs_info") return { kind: "needs_info", text: "Needs a brief" }
   if (p.status === "failed") return { kind: "failed", text: whyShort(p.error) || "Start it again" }
   if (p.status === "stopped") return { kind: "stopped", text: "Start it again" }
-  if (p.status === "needs_you") return { kind: "needs_you", text: shortStep(p.waiting?.step) }
+  if (p.status === "needs_you") return { kind: "needs_you", text: p.private_review ? "Private review" : p.waiting?.decides === "ack" ? "For review" : shortStep(p.waiting?.step) }
   // a publishing workflow's Done says where its post stands (Published to..., Scheduled for...): publishcard.js
   if (p.status === "done" || p.status === "delivered") return { kind: "done", text: PUB.words(p) || lastNote(p) || "Delivered" }
   return null
@@ -107,11 +112,14 @@ function kind(u) {
 }
 /** one project as the board draws it (board.tsx ProjectCard): only one that waits on you moves */
 function cardOf(p, top) {
-  const pics = p.status === "needs_you" ? videos(p).filter((u) => ["video", "image"].includes(kind(u))).slice(0, 3) : []
+  const media = ST.cached("home")?.waiting?.find(e => e.project === p.id)?.media ?? []
+  const type = u => media.find(m => m.url?.split("?")[0] === u.split("?")[0])?.type ?? kind(u)
+  const files = p.status === "needs_you" ? videos(p) : []
+  const pics = files.filter(previewable).slice(0, 6).filter(u => ["video", "image"].includes(type(u))).slice(0, 3)
   const n = (p.steps?.length ?? 0) + 1
   return {
     id: p.id, title: clean(p.title), top, selected: reviewing() === p.id, moves: p.status === "needs_you" && !p.private_review,
-    pics: pics.length ? `<div class="thumb">${pics.map((u) => (kind(u) === "image" ? (thumbable(u) ? thumbImg(u) : `<img src="${esc(small(u, "thumb"))}" alt="" loading="lazy">`) : still(u, 1.2))).join("")}</div>` : "",
+    files: files.length, pics: pics.length ? `<div class="pj-strip">${pics.map((u) => `<span>${type(u) === "image" ? (thumbable(u) ? thumbImg(u) : `<img src="${esc(small(u, "thumb"))}" alt="" loading="lazy">`) : still(u, 1.2)}</span>`).join("")}</div>` : "",
     line: lineOf(p), who: whoHtml(p), waits: waitsOf(p),
     steps: { n, passed: p.passed ?? 0, done: p.status === "done" || p.status === "delivered", now: p.status === "needs_you" },
     chip: (workflowOn() ? "" : boardChip(p)) + V.tagChip(p.tags), when: p.events?.length ? ago(p.events.at(-1).at) : "",
@@ -130,7 +138,7 @@ function drawTitle() {
   const t = $("#title")
   if (!root || !t) return
   const v = viewOn(), b = v ? null : boards.find((x) => x.id === onBoard())
-  const n = mine().length
+  const n = mine().filter(p => groupOf(p) !== "stopped" && !cleared(p)).length
   // written only when it reads differently: a draw that changed nothing leaves the picker (and a menu open from it) be
   const html = `${BL.toggleHtml()}<button class="board-pick" id="board-pick" aria-haspopup="menu" title="Switch board"><span class="bp-ic">${v ? V.boardIconHtml(v, { boards, agents }, 18) : B.boardIcon(b, 16)}</span><span>${testing() ? "Tests · " : ""}${esc(v ? v.name : b ? b.name : "All projects")}</span>${n ? `<small>${n}</small>` : ""}<svg width="10" height="6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>`
   if (t.querySelector("#board-pick") && t.__html === html) return
@@ -145,7 +153,7 @@ async function afterBoard(what) { boards = (await B.load(true)).boards; views = 
 function viewMenu(id, at) { const v = views.find((x) => x.id === id); if (!v) return; openMenu(V.viewActions(v, editView, afterBoard), at, { keyboard: true }) }
 async function newView() { const v = await V.editBoard(null, { boards, agents }); if (v) { views = (await V.load(true)).views; switchBoard(v.id) } }
 async function editView(v) { if (await V.editBoard(v, { boards, agents })) await afterBoard() }
-function switchBoard(id) { B.setCurrent(id); panel.close(); render(); if (moreProjects) load() }
+function switchBoard(id) { resetGroups(); B.setCurrent(id); panel.close(); render(); if (moreProjects) load() }
 
 /** New project: this board's workflow's form; on All projects, the pick of workflow first. One sheet from the pick to
  *  the start (newproject.js); there's no project without a workflow */
@@ -166,6 +174,14 @@ const viewEl = () => root?.querySelector(":scope > .kb-view")
 /** what the board does with a move and with its folded group (board.tsx On) */
 const onBoardView = {
   drop(id, to) { const p = projects.find((x) => x.id === id); if (p) to === "done" ? approveDrop(p) : sendBack(p) },
+  testing: showTests,
+  history() { historyOpen = true; load() },
+  layout(on) {
+    kanban = on
+    try { localStorage.setItem(layoutKey(), String(on)) } catch { toast("Layout changed for this visit only") }
+    render()
+  },
+  group(id) { expanded.has(id) ? expanded.delete(id) : expanded.add(id); render() },
   stopped(open) { if (!matches) stoppedOpen = open; render() },
 }
 
@@ -177,68 +193,36 @@ function render() {
   if (!BV) { boardView().then(() => render(), (err) => { if (root) failed(err) }); return }
   drawTitle()
   BL.drawList(root.parentElement.querySelector(".bl"), { views, boards, agents, current: onBoard(), countOf: (id) => listOf(id).length, onPick: switchBoard, onNew: newView, onMore: viewMenu })
-  BF.draw({ id: onBoard() ?? "all", title: viewOn()?.name ?? boards.find((x) => x.id === onBoard())?.name ?? "All projects", projects: mine() })
+  BF.draw({ id: (testing() ? "test:" : "") + (onBoard() ?? "all"), title: viewOn()?.name ?? boards.find((x) => x.id === onBoard())?.name ?? "All projects", projects: mine() })
   const by = { todo: [], working: [], you: [], done: [], stopped: [] }
   const all = mine()
   const shown = matches ? all.filter((p) => matches.has(p.id)) : all.filter((p) => !cleared(p))
   for (const p of shown) by[groupOf(p)].push(p)
+  if (!matches) by.you.sort((a, b) => Number(a.waiting?.decides === "ack") - Number(b.waiting?.decides === "ack"))
   if (matches) for (const k in by) by[k].sort((a, b) => matches.get(b.id) - matches.get(a.id))
   const best = matches && shown.length ? [...shown].sort((a, b) => matches.get(b.id) - matches.get(a.id))[0].id : null
   const none = !all.some((p) => !cleared(p)) && !matches
-  BV.draw(viewEl(), { columns: Object.entries(COL_NAME).map(([k, name]) => {
+  function cards(list) {
+    const { visible, folds } = projectGroups(list, expanded, !!matches)
+    return visible.map(p => {
+      const fold = folds.get(p.id)
+      return { ...cardOf(p, p.id === best), group: fold && { open: fold.open, label: groupLabel(fold) } }
+    })
+  }
+  BV.draw(viewEl(), { testing: testing(), kanban, more: moreProjects && !matches, columns: Object.entries(COL_NAME).map(([k, name]) => {
     const list = by[k]
     // To do opens with a new project's card (11-23: no "New project" in the header); a board with nothing on it shows
     // how a project moves across it; the folded Stopped group keeps its place at the foot of To do, and opens by itself
     // when a search finds something in it
     const add = k === "todo" && !matches ? { hint: workflowOn() ? "Asks this workflow's questions" : "" } : null
     return {
-      id: k, name, add, cards: list.map((p) => cardOf(p, p.id === best)),
+      id: k, name, add, count: list.length, cards: cards(list),
       ...(list.length ? {} : k === "todo" && none ? { say: "A project starts here and moves across as its agent works" } : add ? {} : { empty: matches ? "No matches" : EMPTY[k] }),
-      stopped: k === "todo" && by.stopped.length ? { open: stoppedOpen || !!matches, cards: by.stopped.map((p) => cardOf(p, p.id === best)) } : null,
+      stopped: k === "todo" && by.stopped.length ? { open: stoppedOpen || !!matches, count: by.stopped.length, cards: stoppedOpen || matches ? cards(by.stopped) : [] } : null,
     }
   }) }, onBoardView)
-  ghosts(none)
+  BL.ghosts(root.querySelector(".pj-lanes"), kanban && none)
 }
-
-/* ---------- an empty board: two projects looping across its real columns (11-23, Shane: "a couple cards moving across
-   the kanban, simple but makes it clear"). Laid over the board, measured from its columns, and gone with the first
-   real project. ---------- */
-let ghostFit = null
-function ghosts(on) {
-  const layer = root?.querySelector(".kb-ghosts")
-  if (!on) { layer?.remove(); ghostFit?.disconnect(); ghostFit = null; return }
-  if (!layer) {
-    root.insertAdjacentHTML("beforeend", `<div class="kb-ghosts" aria-hidden="true">${["a", "b"].map((k) => `<span class="kb-ghost ${k}"><b></b><i></i><i></i><em></em></span>`).join("")}</div>`)
-    ghostFit = new ResizeObserver(() => fitGhosts())
-    ghostFit.observe(root)
-  }
-  fitGhosts()
-}
-function fitGhosts() {
-  const layer = root?.querySelector(".kb-ghosts")
-  const cols = root?.querySelectorAll(".pj-col")
-  if (!layer || cols?.length < 2) return
-  const box = root.getBoundingClientRect(), a = cols[0].getBoundingClientRect(), b = cols[1].getBoundingClientRect()
-  const made = cols[0].querySelector(".new-card")?.getBoundingClientRect()
-  layer.style.setProperty("--x", `${a.left - box.left + root.scrollLeft + 8}px`)
-  layer.style.setProperty("--w", `${a.width - 16}px`)
-  layer.style.setProperty("--step", `${b.left - a.left}px`)
-  layer.style.setProperty("--y", `${(made ? made.bottom : a.top + 90) - box.top + 10}px`)
-}
-if (!document.getElementById("kb-ghost-css")) document.head.insertAdjacentHTML("beforeend", `<style id="kb-ghost-css">
-.board { position: relative; }
-.kb-ghosts { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
-.kb-ghost { position: absolute; left: var(--x); top: var(--y); width: var(--w); height: 64px; box-sizing: border-box; padding: 14px 14px; border-radius: 12px; background: var(--card); box-shadow: 0 0 0 1px var(--line), 0 10px 22px -16px rgba(20,20,22,.45); display: flex; flex-direction: column; gap: 8px; animation: kb-go 7.2s cubic-bezier(.65,0,.35,1) infinite both; }
-.kb-ghost.b { top: calc(var(--y) + 76px); animation-delay: -3.6s; }
-.kb-ghost i { display: block; height: 6px; border-radius: 3px; background: var(--line); width: 58%; } .kb-ghost i + i { width: 34%; }
-.kb-ghost b { position: absolute; right: 14px; top: 14px; width: 8px; height: 8px; border-radius: 50%; animation: kb-dot 7.2s steps(1, end) infinite both; animation-delay: inherit; }
-.kb-ghost em { position: absolute; right: 12px; bottom: 12px; width: 18px; height: 18px; border-radius: 50%; background: var(--ink-2); opacity: 0; animation: kb-done 7.2s ease infinite both; animation-delay: inherit; }
-.kb-ghost em::after { content: ""; position: absolute; left: 6px; top: 4px; width: 4px; height: 7px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
-@keyframes kb-go { 0% { opacity: 0; transform: translateY(8px); } 5%, 18% { opacity: 1; transform: none; } 28%, 42% { transform: translateX(var(--step)); } 52%, 66% { transform: translateX(calc(var(--step) * 2)); } 76%, 93% { opacity: 1; transform: translateX(calc(var(--step) * 3)); } 100% { opacity: 0; transform: translateX(calc(var(--step) * 3)); } }
-@keyframes kb-dot { 0% { background: var(--line-2); } 26% { background: var(--ink); } 50% { background: var(--accent); } 74% { background: transparent; } }
-@keyframes kb-done { 0%, 76% { opacity: 0; transform: scale(.6); } 80%, 93% { opacity: 1; transform: none; } 100% { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .kb-ghost { animation: none; } .kb-ghost.b { transform: translateX(calc(var(--step) * 2)); } .kb-ghost b { animation: none; background: var(--ink); } .kb-ghost.b b { background: var(--accent); } .kb-ghost em { display: none; } }
-</style>`)
 
 /** each working project's line; resolves whether any of them reads differently now */
 async function refreshLive() {
@@ -300,7 +284,7 @@ async function load({ light = false } = {}) {
   let got
   try {
     got = await Promise.all([ST.load(projectKey(testing()), { force: true }), kb || B.load().catch(() => ({ boards, agents })), kv || V.load().catch(() => ({ views }))])
-    if (mine === loadSeq && ws === state.ws) got[0] = await V.pageFor(got[0], got[2].views, B.current(), testing())
+    if (mine === loadSeq && ws === state.ws) got[0] = await V.pageFor(got[0], got[2].views, B.current(), testing(), historyOpen)
   } catch (err) {
     // the read failed. With nothing to show, the board says so and offers to ask again; with what was read before on
     // screen, a word once (not on the 20 s look at running work), and the next read mends it
@@ -718,6 +702,8 @@ export default {
   actions: () => [],
   mount(el, arg) {
     root = el
+    resetGroups()
+    try { kanban = localStorage.getItem(layoutKey()) === "true" } catch { kanban = false }
     if (!document.querySelector('link[href="/vendor/ai/ai.css"]')) document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: "/vendor/ai/ai.css" }))
     boardView().catch(() => {})
     el.innerHTML = BL.wrapHtml(`<div class="board"><div class="kb-view"></div></div>`)
@@ -730,7 +716,7 @@ export default {
     if (drawKnown() && want) { const a = want; want = null; open(a) }
     load()
   },
-  unmount() { opening++; want = null; loadSeq++; closeReview({ quiet: true }); ghostFit?.disconnect(); ghostFit = null; const v = viewEl(); if (v && BV) BV.unmount(v); root = null; matches = null },
+  unmount() { opening++; want = null; loadSeq++; closeReview({ quiet: true }); BL.ghosts(null, false); const v = viewEl(); if (v && BV) BV.unmount(v); root = null; matches = null },
   open(arg) { if (arg) open(arg); else closeReview() },
   /** a project opened while another page is the one shown (app.js route): its review covers that page */
   over(arg) {

@@ -5,6 +5,7 @@
 // non-empty tag lists matches, so several boards can sit on one workflow. A board also has its workflow (Shane, 11-23:
 // "boards and workflows are different: workflows are how a board works"): what New project on it runs. That's not a
 // filter, and workflows aren't in the Projects picker.
+import { boardGroup } from "/status.js"
 import { api, esc, state } from "/app.js"
 import { checkTestApi, checkWorkspace, requireProjectInput, filesByVersion } from "/project-mode.js"
 import { boardFilters, matcher, pickedFilters, tagDelta, tagField } from "/project-tags.js"
@@ -68,13 +69,28 @@ export function boardIconHtml(v, ctx = {}, size = 16) {
   return viewIcon(size)
 }
 
-/** A saved board can match projects older than the workspace's first page. */
-export async function pageFor(page, views, current, testing) {
+/** Older decisions and running work must survive a page of recent history. Read the small
+ * index first, then only the statuses with missing work. A full history read is opt-in. */
+export async function pageFor(page, views, current, testing, history) {
   if (testing) checkTestApi(page)
-  if (!page.has_more || !views.some(v => v.id === current)) return page
-  const extra = await api(`/v1/projects?board=${encodeURIComponent(current)}&limit=100${testing ? "&mode=test" : ""}`)
-  const recent = new Set(page.data.map(p => p.id))
-  return { ...page, data: [...page.data, ...extra.data.filter(p => !recent.has(p.id))] }
+  if (!page.has_more) return page
+  const ws = state.ws, mode = testing ? "&mode=test" : ""
+  const get = async query => {
+    checkWorkspace(ws, state.ws)
+    const result = await api("/v1/projects" + (query || mode ? "?" + (query + mode).replace(/^&/, "") : ""))
+    if (testing) checkTestApi(result)
+    return result
+  }
+  if (history) { const full = await get(""); full.data.sort((a, b) => b.updated_at - a.updated_at); return full }
+  const recent = new Map(page.data.map(p => [p.id, p]))
+  const queries = views.some(v => v.id === current) ? ["board=" + encodeURIComponent(current) + "&limit=100"] : []
+  const refs = await get("view=refs")
+  const missing = refs.data.filter(p => !recent.has(p.id) && p.status !== "stopped" && boardGroup(p) !== "done")
+  for (const status of new Set(missing.map(p => p.status))) queries.push("status=" + encodeURIComponent(status))
+  for (const extra of await Promise.all(queries.map(get))) {
+    for (const p of extra.data) if (!recent.has(p.id)) recent.set(p.id, p)
+  }
+  return { ...page, data: [...recent.values()].sort((a, b) => b.updated_at - a.updated_at), has_more: refs.data.some(p => !recent.has(p.id)) }
 }
 
 export function listOf(id, projects, views) {

@@ -58,36 +58,28 @@ export function drawList(nav, { views = [], boards, agents = [], current, countO
   }
 }
 
-if (!document.getElementById("bl-css")) {
-  const s = document.createElement("style")
-  s.id = "bl-css"
-  s.textContent = `
-.pj { height: 100%; display: flex; min-height: 0; }
-.pj > .board { flex: 1; min-width: 0; }
-.bl { display: none; flex: none; width: 216px; padding: 2px 0 24px 24px; overflow-y: auto; flex-direction: column; gap: 2px; }
-.pj.bl-on .bl { display: flex; }
-.bl-r { display: flex; align-items: center; gap: 9px; width: 100%; border: 0; background: none; padding: 7px 10px; border-radius: 8px; font: inherit; font-size: 13.5px; color: var(--ink-2, var(--ink)); text-align: left; }
-.bl-r:hover { background: rgba(20,20,22,.05); }
-.bl-rw { position: relative; }
-.bl-more { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; border: 0; border-radius: 6px; background: none; color: var(--ink-3); display: grid; place-items: center; opacity: 0; transition: opacity .12s; }
-.bl-rw:hover .bl-more, .bl-more:focus-visible, .bl-more[aria-expanded="true"] { opacity: 1; }
-.bl-rw:hover .bl-n { visibility: hidden; }
-.bl-more:hover { background: rgba(20,20,22,.08); color: var(--ink); }
-.bl-ic img, .bl-ic .bv-emoji { display: block; }
-.bl-r[aria-current="true"] { background: var(--card); box-shadow: var(--shadow); color: var(--ink); font-weight: 500; }
-.bl-ic { display: inline-flex; color: var(--ink-3); flex: none; }
-.bl-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bl-n { flex: none; font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
-.bl-h { display: flex; align-items: center; justify-content: space-between; margin: 14px 0 2px; padding: 0 6px 0 10px; height: 24px; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-3); }
-.bl-new { width: 22px; height: 22px; border: 0; border-radius: 6px; background: none; color: var(--ink-3); display: grid; place-items: center; }
-.bl-new:hover { background: rgba(20,20,22,.06); color: var(--ink); }
-.bl-hint .bl-name { color: var(--ink-3); }
-.bl-tog { display: inline-grid; place-items: center; width: 30px; height: 30px; margin: 0 2px 0 -8px; border: 0; border-radius: 8px; background: none; color: var(--ink-3); vertical-align: middle; }
-.bl-tog:hover { background: rgba(20,20,22,.05); color: var(--ink); }
-.bl-tog[aria-expanded="true"] { color: var(--ink); }
-.bl-tog + .board-pick { margin-left: 0; }
-/* a phone has the picker alone: the list would take half the screen */
-@media (max-width: 760px) { .bl, .bl-tog { display: none !important; } }
-`
-  document.head.append(s)
+/* ---------- an empty board: two projects looping across its real columns (11-23, Shane: "a couple cards moving across
+   the kanban, simple but makes it clear"). Laid over the board, measured from its columns, and gone with the first
+   real project. ---------- */
+let ghostFit = null
+export function ghosts(root, on) {
+  const layer = root?.querySelector(".kb-ghosts")
+  if (!on) { layer?.remove(); ghostFit?.disconnect(); ghostFit = null; return }
+  if (!layer) {
+    root.insertAdjacentHTML("beforeend", `<div class="kb-ghosts" aria-hidden="true">${["a", "b"].map((k) => `<span class="kb-ghost ${k}"><b></b><i></i><i></i><em></em></span>`).join("")}</div>`)
+    ghostFit = new ResizeObserver(() => fitGhosts(root))
+    ghostFit.observe(root)
+  }
+  fitGhosts(root)
+}
+function fitGhosts(root) {
+  const layer = root?.querySelector(".kb-ghosts")
+  const cols = root?.querySelectorAll(".pj-col")
+  if (!layer || cols?.length < 2) return
+  const box = root.getBoundingClientRect(), a = cols[0].getBoundingClientRect(), b = cols[1].getBoundingClientRect()
+  const made = cols[0].querySelector(".new-card")?.getBoundingClientRect()
+  layer.style.setProperty("--x", `${a.left - box.left + root.scrollLeft + 8}px`)
+  layer.style.setProperty("--w", `${a.width - 16}px`)
+  layer.style.setProperty("--step", `${b.left - a.left}px`)
+  layer.style.setProperty("--y", `${(made ? made.bottom : a.top + 90) - box.top + 10}px`)
 }

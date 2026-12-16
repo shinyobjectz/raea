@@ -108,13 +108,11 @@ export function viewActions(v, edit, after) {
 export function boardMenu({ views, boards, agents, testing, showTests, current, switchBoard, newView, editView, afterBoard }) {
   const v = views.find(x => x.id === current)
   return [
-    { label: "Production", checked: !testing, onSelect: () => showTests(false) },
-    { label: "Tests", checked: testing, onSelect: () => showTests(true) },
-    "-",
     { label: "All projects", icon: boardIcon(null, 15), checked: !current, onSelect: () => switchBoard("all") },
     ...views.map(x => ({ label: x.name, icon: boardIconHtml(x, { boards, agents }, 15), checked: x.id === current, onSelect: () => switchBoard(x.id) })),
     "-",
     { label: "New board…", icon: "plus", onSelect: newView },
+    { label: testing ? "Back to projects" : "View private tests", onSelect: () => showTests(!testing) },
     ...(v ? ["-", ...viewActions(v, editView, afterBoard)] : []),
   ]
 }

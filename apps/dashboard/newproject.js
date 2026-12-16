@@ -13,7 +13,7 @@
 import { flow, step, choose, field, release } from "/sheet.js"
 import { toast, icon } from "/ui.js"
 import { api, esc, state } from "/app.js"
-import { checkTestApi, checkWorkspace, requireProjectInput, testOption } from "/project-mode.js"
+import { checkTestApi, checkWorkspace, onProjectBoard, requireProjectInput, testOption } from "/project-mode.js"
 import * as B from "/boards.js"
 import * as F from "/flow.js"
 import { briefField } from "/brief.js"
@@ -174,6 +174,10 @@ export function projectOn(b, prefill = "", { form = false, campaign = null, tags
         checkWorkspace(ws, state.ws)
         const footage = [...v.footage, ...synced]
         const p = await api(`/v1/triggers/${b.id}/fire`, { method: "POST", body: JSON.stringify({ values, tags, ...(v.test ? { mode: "test" } : {}), ...(campaign ? { plan: campaign.id } : {}), ...(v.who.assignee ? { assignee: v.who.assignee } : {}), ...(v.who.loop.length ? { loop: v.who.loop } : {}), ...(v.attachments.length ? { attachments: v.attachments } : {}), ...(footage.length ? { footage } : {}) }) })
+        if (p.mode === "test") {
+          toast("Private test started")
+          return onProjectBoard(p, test) ? p : null
+        }
         toast(`Added to ${b.name}`)
         if (!tags?.length && B.current() !== "all") B.setCurrent(b.id)
         return p

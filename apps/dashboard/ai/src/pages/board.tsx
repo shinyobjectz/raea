@@ -20,9 +20,9 @@ export interface ProjectCard {
   group?: { open: boolean; label: string }; files?: number; pics?: string; line?: Line | null; who?: string; waits?: Waits | null
   steps: { n: number; passed: number; done: boolean; now: boolean }; chip?: string; when: string
 }
-export interface Column { count: number; id: Col; name: string; cards: ProjectCard[]; empty?: string; say?: string; add?: { hint: string } | null; stopped?: { count: number; open: boolean; cards: ProjectCard[] } | null }
+export interface Column { count: number; id: Col; name: string; cards: ProjectCard[]; empty?: string; say?: string; add?: { title: string; hint: string } | null; stopped?: { count: number; open: boolean; cards: ProjectCard[] } | null }
 export interface Model { more: boolean; testing: boolean; kanban: boolean; columns: Column[] }
-export interface On { history(): void; layout(kanban: boolean): void; testing(test: boolean): void; group(id: string): void; drop(id: string, to: "done" | "working"): void; stopped(open: boolean): void }
+export interface On { history(): void; layout(kanban: boolean): void; group(id: string): void; drop(id: string, to: "done" | "working"): void; stopped(open: boolean): void }
 
 type Variant = "info-light" | "secondary" | "destructive-light" | "outline" | "success-light"
 /** a project's state as c-kanban-1's priority badge, in ReUI's status colours; what it waits on you for says its step */
@@ -120,7 +120,7 @@ function ColumnView({ c, on }: { c: Column; on: On }) {
               <Button type="button" variant="outline" className="new-card h-auto w-full justify-start gap-2.5 border-dashed px-3 py-2.5 text-left whitespace-normal shadow-none dark:bg-transparent dark:hover:bg-accent" data-new="">
                 <Plus />
                 <span className="flex min-w-0 flex-col">
-                  <span className="text-sm font-medium">New project</span>
+                  <span className="text-sm font-medium">{c.add.title}</span>
                   {c.add.hint ? <span className="line-clamp-2 text-xs font-normal text-muted-foreground">{c.add.hint}</span> : null}
                 </span>
               </Button>
@@ -171,14 +171,11 @@ function Board({ m, on }: { m: Model; on: On }) {
   const sections = m.columns.filter(c => c.count).sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
   return <div className="ai-root pj-work">
     <div className="pj-controls">
-      <div role="group" aria-label="Project type">
-        {["Projects", "Tests"].map((label, i) => <Button key={label} variant="ghost" size="sm" aria-pressed={m.testing === !!i} onClick={() => { if (m.testing !== !!i) on.testing(!!i) }}>{label}</Button>)}
-      </div>
       <div role="group" aria-label="Layout" className="ms-auto">
         <Button variant="ghost" size="icon-sm" aria-pressed={!m.kanban} title="Overview" aria-label="Overview" onClick={() => on.layout(false)}><List /></Button>
         <Button variant="ghost" size="icon-sm" aria-pressed={m.kanban} title="Board" aria-label="Board" onClick={() => on.layout(true)}><Columns3 /></Button>
       </div>
-      {todo?.add && !m.kanban ? <Button data-new="" size="sm"><Plus />{m.testing ? "New test" : "New project"}</Button> : null}
+      {todo?.add && !m.kanban ? <Button data-new="" size="sm"><Plus />{todo.add.title}</Button> : null}
     </div>
     {m.kanban ? <div className="pj-lanes"><Columns m={m} on={on} /></div> :
       <div className="pj-overview">

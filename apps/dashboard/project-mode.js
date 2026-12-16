@@ -1,6 +1,7 @@
 // Board mode is a view of one workspace. The server owns project mode even after a rename, fork or tag edit.
 export const projectKey = (testing) => testing ? "/v1/projects?mode=test&limit=100" : "projects"
-export const filterProjects = (projects, testing) => projects.filter(p => testing ? p.mode === "test" : !p.mode)
+export const onProjectBoard = (p, testing = false) => testing ? p.mode === "test" : !p.mode
+export const filterProjects = (projects, testing) => projects.filter(p => onProjectBoard(p, testing))
 // Form validation stays on the open sheet so a failed submit keeps the draft.
 export function requireProjectInput(ok, message) {
   if (!ok) throw new Error(message)

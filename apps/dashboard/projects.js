@@ -1,20 +1,16 @@
 import { groupLabel, projectGroups, previewable } from "/project-groups.js"
-// Projects: the board. Four columns, every project state lands in one; Needs you is the only place a person acts.
-// Moving a project is the decision (Needs you -> Done approves, -> Working sends it back); a card opens into its
-// review (review.js), a page of its own where a person sends edits or approves. The board is ReUI's Kanban and its
-// cards shadcn's (12-04, Shane), drawn by vendor/ai-pages/board.js (ai/src/pages/board.tsx) from the model this page
-// builds; this page keeps what's read and what a click or a move does.
+// Overview and Kanban share the same projects. A move out of Waiting is a decision.
 import * as OS from "/outside.js"
 import { ask, form, toast, copy, dropdown, openMenu, icon } from "/ui.js"
 import { empty } from "/empty.js"
 import { $, esc, ago, api, panel, runSearch, visit, leave, setDocTitle, state } from "/app.js"
 import * as ST from "/store.js"
-import { DESKTOP, STATUS, STATUS_GROUP, boardGroup, request } from "/base.js"
+import { DESKTOP, STATUS, boardGroup, request } from "/base.js"
 import * as B from "/boards.js"
 import * as BL from "/boardlist.js"
 import * as BF from "/boardfeed.js"
 import * as V from "/views.js"
-import { projectKey, filterProjects, savePrivateZip } from "/project-mode.js"
+import { projectKey, filterProjects, onProjectBoard, savePrivateZip } from "/project-mode.js"
 import { newProject as startProject, projectOn } from "/newproject.js"
 import { portrait } from "/portraits.js"
 import { small, still } from "/feedcard.js"
@@ -27,9 +23,6 @@ import { openReview, updateReview, closeReview, reviewing, reviewMenu, kindOf, k
 import { showFiles } from "/sessionfiles.js"
 import { openMedia } from "/chats.js"
 
-// which column a status falls in (base.js STATUS_GROUP): a stopped project is a folded group at the foot of To do
-// (11-28: it had no column, so stopping a project took it off the board)
-const COL = STATUS_GROUP
 let stoppedOpen = false
 const expanded = new Set()
 let kanban = false, historyOpen = false
@@ -40,7 +33,8 @@ const COL_NAME = { todo: "To do", working: "Working", you: "Waiting", done: "Don
 const EMPTY = { todo: "Nothing waiting", working: "No agent at work", you: "Nothing needs you", done: "Nothing delivered yet" }
 
 let root = null
-let testsIn = null
+// Only the board menu selects tests. A direct link can review one without listing its siblings.
+let testsIn = null, linked = null
 const testing = () => testsIn != null && testsIn === state.ws
 const showTests = (on) => { resetGroups(); testsIn = on ? state.ws : null; matches = null; projects = []; render(); load() }
 let projects = []
@@ -64,8 +58,6 @@ const trello = (p) => { const l = (p.links || []).find((x) => x.startsWith("trel
 
 /** a failure's first sentence, short enough for a card */
 const whyShort = (e) => { const s = String(e || "").replace(/^(Gemini|Claude|Codex|OpenCode)\s*:\s*/i, "").split(/(?<=[.!?])\s/)[0].replace(/\.$/, "").trim(); return s.length > 90 ? `${s.slice(0, 88)}…` : s }
-/** what it's at, in a line (board.tsx Line): a dot coloured only when it needs you; failed and stopped wear a tag
- *  (12-02, Shane: "a failed tag on project cards") with why */
 function lineOf(p) {
   if (p.status === "working") return { kind: "working", text: live.get(p.id) || "Working…" }
   if (p.status === "queued") return { kind: "queued", text: "Waiting for the agent" }
@@ -77,9 +69,7 @@ function lineOf(p) {
   if (p.status === "done" || p.status === "delivered") return { kind: "done", text: PUB.words(p) || lastNote(p) || "Delivered" }
   return null
 }
-/** who's on it: the project's agent, else its board's; its portrait, named on hover */
-/** who a waiting project waits on (apps/dashboard/docs/home.feature HM4d: the board is everyone's, each waiting card with its face): an
- *  agent's portrait, a person's initial, You */
+/** The board shows everyone, including work waiting on another owner. */
 function waitsOf(p) {
   if (boardGroup(p) !== "you") return null
   const on = p.waiting?.on !== undefined ? p.waiting.on : p.assignee
@@ -101,8 +91,7 @@ const asked = new Set()
 let asking = [], askRun = null
 function kind(u) {
   const key = u.split("?")[0]
-  // one draw when every answer of a batch is in (11-30: each answer drew the whole board again, so a board with eight
-  // files to ask about rebuilt its title twelve times and its columns six)
+  // Refresh once per batch of file headers.
   if (!kindNow(u) && !asked.has(key)) {
     asked.add(key)
     asking.push(kindOf(u).catch(() => null))
@@ -155,14 +144,12 @@ async function newView() { const v = await V.editBoard(null, { boards, agents })
 async function editView(v) { if (await V.editBoard(v, { boards, agents })) await afterBoard() }
 function switchBoard(id) { resetGroups(); B.setCurrent(id); panel.close(); render(); if (moreProjects) load() }
 
-/** New project: this board's workflow's form; on All projects, the pick of workflow first. One sheet from the pick to
- *  the start (newproject.js); there's no project without a workflow */
 export async function newOnBoard() {
   const on = boards.find((x) => x.id === workflowOn())
   const options = { tags: viewOn()?.tags.project_tags, test: testing() }
   const p = on ? await projectOn(on, "", options) : await startProject(options)
   if (!p) return
-  testsIn = p.mode === "test" ? state.ws : null
+  if (!p.mode) testsIn = null
   await load()
   open(p.id)
 }
@@ -171,10 +158,8 @@ export async function newOnBoard() {
 let BV = null, bvLoad = null
 const boardView = () => (bvLoad ??= import("/vendor/ai-pages/board.js").then((m) => (BV = m)))
 const viewEl = () => root?.querySelector(":scope > .kb-view")
-/** what the board does with a move and with its folded group (board.tsx On) */
 const onBoardView = {
   drop(id, to) { const p = projects.find((x) => x.id === id); if (p) to === "done" ? approveDrop(p) : sendBack(p) },
-  testing: showTests,
   history() { historyOpen = true; load() },
   layout(on) {
     kanban = on
@@ -185,9 +170,13 @@ const onBoardView = {
   stopped(open) { if (!matches) stoppedOpen = open; render() },
 }
 
+function reviewedProject() {
+  const id = reviewing()
+  return id && (linked?.id === id ? linked : projects.find(p => p.id === id))
+}
+const running = p => ["working", "queued"].includes(p?.status)
 function render() {
-  // the project that's open hears of its new state whether or not the board is the page under it
-  const open = reviewing() && projects.find((p) => p.id === reviewing())
+  const open = reviewedProject()
   if (open) updateReview(open, live.get(open.id))
   if (!root) return
   if (!BV) { boardView().then(() => render(), (err) => { if (root) failed(err) }); return }
@@ -211,10 +200,7 @@ function render() {
   }
   BV.draw(viewEl(), { testing: testing(), kanban, more: moreProjects && !matches, columns: Object.entries(COL_NAME).map(([k, name]) => {
     const list = by[k]
-    // To do opens with a new project's card (11-23: no "New project" in the header); a board with nothing on it shows
-    // how a project moves across it; the folded Stopped group keeps its place at the foot of To do, and opens by itself
-    // when a search finds something in it
-    const add = k === "todo" && !matches ? { hint: workflowOn() ? "Asks this workflow's questions" : "" } : null
+    const add = k === "todo" && !matches ? { title: testing() ? "New test" : "New project", hint: workflowOn() ? "Asks this workflow's questions" : "" } : null
     return {
       id: k, name, add, count: list.length, cards: cards(list),
       ...(list.length ? {} : k === "todo" && none ? { say: "A project starts here and moves across as its agent works" } : add ? {} : { empty: matches ? "No matches" : EMPTY[k] }),
@@ -227,7 +213,8 @@ function render() {
 /** each working project's line; resolves whether any of them reads differently now */
 async function refreshLive() {
   let changed = false
-  await Promise.all(projects.filter((p) => p.status === "working" && p.bot && p.responses?.length).map(async (p) => {
+  const active = linked ? [...projects, linked] : projects
+  await Promise.all(active.filter((p) => p.status === "working" && p.bot && p.responses?.length).map(async (p) => {
     const t = await liveOf(p)
     if (t && live.get(p.id) !== t) { live.set(p.id, t); changed = true }
   }))
@@ -275,19 +262,14 @@ function take(j, c, w) {
   moreProjects = !!j.has_more
   dataWs = state.ws
 }
-/** read it all again and draw what's different. The board is drawn as soon as the projects are in; each working
- *  project's line (one request each) follows, where before the whole board waited for the slowest of them */
 async function load({ light = false } = {}) {
   const mine = ++loadSeq, ws = state.ws
-  // light (the 20 s look at running work): only the projects are read; boards and views are as they were
   const kb = light && B.known(), kv = light && V.known()
   let got
   try {
     got = await Promise.all([ST.load(projectKey(testing()), { force: true }), kb || B.load().catch(() => ({ boards, agents })), kv || V.load().catch(() => ({ views }))])
     if (mine === loadSeq && ws === state.ws) got[0] = await V.pageFor(got[0], got[2].views, B.current(), testing(), historyOpen)
   } catch (err) {
-    // the read failed. With nothing to show, the board says so and offers to ask again; with what was read before on
-    // screen, a word once (not on the 20 s look at running work), and the next read mends it
     if (mine !== loadSeq || ws !== state.ws) return
     // a project was waiting on this read to open: it's read by itself, so its address still opens it; when that fails
     // too, a word, and back to the page it was opened from (11-30: the address stayed on a project that never drew)
@@ -296,7 +278,7 @@ async function load({ light = false } = {}) {
       want = null
       const one = await fetchOne(id)
       if (mine !== loadSeq || ws !== state.ws) return
-      if (one) { projects = [one]; dataWs = state.ws; partial = true; open(arg) }
+      if (one) { projects = []; dataWs = state.ws; partial = true; open(arg, null, one) }
       else { toast(`Couldn't open that project: ${err.message}`); if (location.hash.startsWith("#/projects/")) leave(from === "inbox" ? "#/inbox" : "#/projects") }
     }
     if (root && (dataWs !== state.ws || partial)) failed(err)
@@ -304,6 +286,12 @@ async function load({ light = false } = {}) {
     return
   }
   const [j, c, w] = got
+  const previous = linked
+  if (previous && ws === dataWs && previous.id === reviewing()) {
+    const fresh = await fetchOne(previous.id)
+    if (mine !== loadSeq || ws !== state.ws) return
+    if (fresh && linked === previous) linked = fresh
+  }
   partial = false
   root?.parentElement?.querySelector(".pj-fail")?.remove()
   // a newer read, another workspace: this one is no longer what's wanted
@@ -448,7 +436,7 @@ function parseArg(arg) {
 }
 const sameHash = (a, b) => { try { return decodeURIComponent(a) === decodeURIComponent(b) } catch { return a === b } }
 let opening = 0 // only the newest open is drawn
-async function open(arg, card = null) {
+async function open(arg, card = null, fetched = null) {
   const { id, demo, from, share, report } = parseArg(arg)
   const mine = ++opening
   const hash = `#/projects/${arg}`
@@ -459,14 +447,14 @@ async function open(arg, card = null) {
     // not read yet: it opens when the read lands
     if (dataWs !== state.ws) { want = arg; if (!root) load(); return }
     // read, and not among them (older than the newest hundred, or gone)
-    real = await fetchOne(id)
+    real = fetched ?? await fetchOne(id)
     if (mine !== opening) return
     if (!real) { toast("That project isn't here any more"); if (location.hash === hash) leave(from === "inbox" ? "#/inbox" : "#/projects"); return }
-    if ((real.mode === "test") !== testing()) showTests(real.mode === "test")
-    projects = [...projects, real]
+    if (onProjectBoard(real, testing())) projects = [...projects, real]
   }
   const p = demo ? await demoOf(real, demo) : real
   if (mine !== opening || !sameHash(location.hash, hash)) return
+  linked = onProjectBoard(real, testing()) ? null : real
   setDocTitle(clean(p.title))
   const b = boards.find((x) => x.id === p.from)
   openReview({
@@ -483,6 +471,7 @@ async function open(arg, card = null) {
       : actsOf(p),
     onClose: (decided) => {
       opening++
+      linked = null
       setDocTitle()
       // back to the page it opened over: the entry under it, or its parent's address in its place (app.js leave).
       // Not when the address has already moved (Back, the rail): that is what closed it
@@ -716,7 +705,13 @@ export default {
     if (drawKnown() && want) { const a = want; want = null; open(a) }
     load()
   },
-  unmount() { opening++; want = null; loadSeq++; closeReview({ quiet: true }); BL.ghosts(null, false); const v = viewEl(); if (v && BV) BV.unmount(v); root = null; matches = null },
+  unmount() {
+    opening++; want = null; loadSeq++; linked = null; testsIn = null; projects = []; dataWs = null
+    closeReview({ quiet: true }); BL.ghosts(null, false)
+    const v = viewEl()
+    if (v && BV) BV.unmount(v)
+    root = null; matches = null
+  },
   open(arg) { if (arg) open(arg); else closeReview() },
   /** a project opened while another page is the one shown (app.js route): its review covers that page */
   over(arg) {
@@ -729,7 +724,7 @@ export default {
   closeOver() { opening++; want = null; if (!root) closeReview({ quiet: true }) },
   reviewOpen: () => !!reviewing(),
   /** something of this workspace's is running where it can be seen: the board, or the project that's open */
-  busy: () => dataWs === state.ws && (root ? projects.some((p) => p.status === "working" || p.status === "queued") : ["working", "queued"].includes(projects.find((p) => p.id === reviewing())?.status)),
+  busy: () => dataWs === state.ws && (running(reviewedProject()) || !!root && projects.some(running)),
   refresh: (o) => load(o),
   search(q, meta) {
     clearTimeout(timer)

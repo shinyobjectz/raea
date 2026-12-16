@@ -1,10 +1,13 @@
 import { expect, test } from "bun:test"
-import { projectKey, filterProjects, checkTestApi, filesByVersion } from "../project-mode.js"
+import { onProjectBoard, projectKey, filterProjects, checkTestApi, filesByVersion } from "../project-mode.js"
 
 test("work and tests use separate caches and filter both fresh and stale responses", () => {
   expect(projectKey(false)).toBe("projects")
   expect(projectKey(true)).toContain("mode=test")
   const work = { id: "work", tags: ["Test"] }, trial = { id: "test", mode: "test" }
+  expect(onProjectBoard(trial)).toBe(false)
+  expect(onProjectBoard(trial, true)).toBe(true)
+  expect(onProjectBoard(work)).toBe(true)
   expect(filterProjects([work, trial], true)).toEqual([trial])
   expect(filterProjects([work, trial], false)).toEqual([work])
   expect(() => checkTestApi({ data: [] })).toThrow()

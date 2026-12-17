@@ -392,3 +392,4 @@ B236	-	fixed	Writing depends on a manual save and a new comment can miss unsaved
 B237	-	fixed	The project header duplicates actions, and insertion has no position beside a block.	The permanent formatting bar and modal insertion command ignore the hovered block.	bun test ./apps/dashboard/test/project-writing.test.ts
 B238	-	fixed	A writing project cannot keep additional identities or workflows for reference.	The book reader discards references apart from the original project binding.	bun test ./apps/dashboard/test/project-writing.test.ts
 B239	-	fixed	Starting a project from a space requires opening a project list first.	The space header has a browse button without a direct create action.	bun test ./apps/dashboard/test/project-writing.test.ts
+B240	-	fixed	Opening review from a final block can autosave an empty line.	The editor appends its typing line on the first selection transaction.	bun test ./apps/dashboard/test/project-writing.test.ts -t "trailing paragraph"

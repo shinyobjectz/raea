@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test"
 import { readFileSync } from "node:fs"
 import { page, serialize } from "../document/model.js"
-import { textBlock } from "../document/inline.js"
+import { editorDoc, textBlock } from "../document/inline.js"
 import { writing } from "../document/save.js"
 
 const source=(name:string)=>readFileSync(import.meta.dir+"/../"+name+".js","utf8")
@@ -53,6 +53,14 @@ test("a book accepts only unique workspace reference IDs and retains older pages
   expect(JSON.parse(serialize({...makeBook(),connections:links})).connections).toEqual(links)
   for(const workflows of [["x","x"],["../other"],["https://example.org"],"f"])
     expect(()=>serialize({...makeBook(),connections:{...links,workflows}})).toThrow()
+})
+test("the trailing paragraph exists before a selection without editing the saved page",()=>{
+  const doc={type:"doc",content:[{type:"projectBlock",attrs:{kind:"results",id:"cuts"}}]}
+  const mounted=editorDoc(doc)
+  expect(doc.content).toHaveLength(1)
+  expect(mounted.content).toEqual([...doc.content,{type:"paragraph"}])
+  expect(editorDoc(mounted)).toBe(mounted)
+  expect(source("document/index")).toContain("content:editorDoc(s.page.doc)")
 })
 test("inline text choices survive the shared document parser and the toolbar stays contextual",()=>{
   const b=makeBook()

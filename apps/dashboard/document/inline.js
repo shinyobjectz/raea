@@ -1,5 +1,10 @@
 import { available, components, paragraph } from "./model.js"
 
+// Give StarterKit its typing line at mount. Otherwise the first click can append it and trigger a save.
+export function editorDoc(doc){
+  return doc.content.at(-1)?.type==="paragraph"?doc:{...doc,content:[...doc.content,paragraph()]}
+}
+
 const textBlocks=[
   ["text","Text","Aa"],["heading","Heading","H1"],["subheading","Subheading","H2"],
   ["bulletList","Bullet list","•"],["orderedList","Numbered list","1."],["blockquote","Quote","“"],

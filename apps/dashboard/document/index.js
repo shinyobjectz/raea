@@ -2,7 +2,7 @@
 import { id, page, embed, marker, components, readBook, requirements, directions, resultLocation } from "./model.js"
 import { writing } from "./save.js"
 import { connections } from "./info.js"
-import { inlineTools } from "./inline.js"
+import { editorDoc, inlineTools } from "./inline.js"
 import { content } from "./content.js"
 import { blockViews } from "./blocks.js"
 import { conversation } from "./conversation.js"
@@ -90,7 +90,7 @@ export function mountDocument(host, io, saved) {
     outline();s.chat.sync()
     $(".pd-sub").textContent=s.page.id==="overview"&&title==="Overview"?"":title
     s.editor=new tt.Editor({
-      element:$(".sp-editor"),content:s.page.doc,
+      element:$(".sp-editor"),content:editorDoc(s.page.doc),
       extensions:[tt.StarterKit.configure({heading:{levels:[1,2,3]},link:false,codeBlock:false,horizontalRule:false}),
         tt.Placeholder.configure({placeholder:"Write, or type / for blocks"}),s.views.extension],
       editorProps:{attributes:{"aria-label":title,spellcheck:"true"},

@@ -15,10 +15,10 @@ export function conversation(s){
   const canArtifact=available(components,s.enabled).includes("artifact")
   const wave='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 10v4m4.5-8v12M12 3v18m4.5-14v10M21 10v4"/></svg>'
   dock.innerHTML=`<div class="pd-chat" hidden>
-    <div class="pd-between"><span class="pd-voice"></span><strong>Project chat</strong><span class="pd-chat-page"></span>
+    <div class="pd-between"><strong>Project chat</strong><span class="pd-chat-page"></span>
       ${btn("fold",icon("close"),"","Minimize conversation")}</div>
     <div class="pd-turns" role="log"></div><div class="pd-target" hidden></div></div>
-    <div class="pd-line">${btn("ideas",icon("chat",19),"","Conversation history")}
+    <div class="pd-line">${btn("ideas",s.assistant(""),"","Conversation history")}
       <textarea rows="1" class="pd-ask" aria-label="Project message" placeholder="Ask about this project…"></textarea>
       ${btn("voice",wave,"","Start voice chat")}${btn("ask",icon("arrow",19),"","Send")}
       ${btn("stop",icon("stop"),"","Stop response")}</div>`
@@ -37,10 +37,10 @@ export function conversation(s){
     button("voice").setAttribute("aria-label",button("voice").title)
     button("ideas").setAttribute("aria-expanded",String(!chat.hidden))
     const activity=working?"thinking":state
-    const voice=$(".pd-voice"),next=recording?activity:""
-    if(voice.dataset.state!==next){
-      voice.dataset.state=next
-      voice.innerHTML=recording?s.assistant(activity):""
+    const mark=button("ideas"),next=recording?activity:chat.hidden&&working?"thinking":""
+    if((mark.dataset.state||"")!==next){
+      mark.dataset.state=next
+      mark.innerHTML=s.assistant(next)
     }
     $(".pd-chat-page").textContent=recording?({connecting:"Connecting…",listening:"Listening",speaking:"Speaking",muted:"Muted",thinking:"Thinking…"})[activity]||"":s.page?.title||""
     input.style.height="auto";input.style.height=input.scrollHeight+"px"

@@ -31,7 +31,7 @@ test("streamed text updates the bubble independently of the conversation and its
   expect(chat).toMatch(/setHtml\(stream,/)
 })
 
-test("project voice uses one live mark, releases it on fold and ignores late microphone events",async()=>{
+test("the project composer avatar carries voice activity, returns to still on fold and ignores late microphone events",async()=>{
   const nodes=new Map()
   const node=(key:string)=>{
     if(!nodes.has(key))nodes.set(key,{hidden:true,value:"",style:{},dataset:{},focus(){},querySelector:node,setAttribute(){}})
@@ -44,21 +44,21 @@ test("project voice uses one live mark, releases it on fold and ignores late mic
     dictate:(send:typeof heard,onState:typeof status)=>{heard=send;status=onState},
     ask:()=>new Promise<string>(resolve=>{finish=resolve}),speak(){},stopVoice(){}})
   await actions.voice()
-  const voice=node(".pd-voice"), log=node(".pd-turns")
+  const mark=node('[data-pd="ideas"]'), log=node(".pd-turns")
   status!("listening")
-  expect(voice.innerHTML).toContain('activity="listening"')
+  expect(mark.innerHTML).toContain('activity="listening"')
   heard!("Draft a title")
-  expect(voice.innerHTML).toContain('activity="thinking"')
+  expect(mark.innerHTML).toContain('activity="thinking"')
   expect(log.innerHTML).not.toContain("activity=")
   finish!("Cloud Atlas")
   await Promise.resolve()
   status!("speaking")
-  expect(voice.innerHTML).toContain('activity="speaking"')
+  expect(mark.innerHTML).toContain('activity="speaking"')
   expect(log.innerHTML).toContain("Cloud Atlas")
   expect(log.innerHTML).not.toContain("activity=")
   actions.fold()
   status!("listening")
-  expect(voice.innerHTML).toBe("")
+  expect(mark.innerHTML).toBe(assistant(null,32))
 })
 
 test("space identity stays separate from the assistant in the conversation",()=>{

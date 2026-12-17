@@ -145,7 +145,6 @@
 .pd-chat .pd-between strong {font-size:15px;white-space:nowrap}
 .pd-chat-page {font-size:13px;color:var(--muted);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;margin-right:auto}
 .pd-turns {overflow:auto;overscroll-behavior:contain;font-size:15px;line-height:1.5;border-bottom:1px solid var(--border);padding-bottom:12px;overflow-wrap:anywhere}
-.pd-voice:empty {display:none}
 .pd-answer {display:flex;align-items:flex-start;gap:8px}
 .pd-answer>div {min-width:0}
 .pd-answer small {align-self:center}
@@ -155,7 +154,6 @@
 .pd-target span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;color:var(--muted)}
 .pd-talk button:not(.pd-link) {border-radius:50%;width:36px;height:36px;flex:none;justify-content:center}
 .pd .pd-line .pd-ask {flex:1;resize:none;font-size:16px;line-height:22px;max-height:100px;min-height:24px;outline:none;padding:1px 0;box-sizing:border-box}
-.pd-line [data-pd=ideas] {color:var(--muted)}
 .pd-line [data-pd=voice],.pd-line [data-pd=stop] {background:light-dark(#202124,#f1f2f3);color:var(--paper)}
 .pd-line [data-pd=voice][aria-pressed=true],.pd-line [data-pd=ask],.pd-line button:not([data-pd=ideas]):hover {color:#fff;background:var(--selected)}
 .pd-line [data-pd=ask] svg {transform:rotate(-90deg)}

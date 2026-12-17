@@ -160,7 +160,7 @@
   .sp-format select {margin:0}
   .sp-side {width:100%}
 }
-.sp-review {container-type:inline-size}
+.sp-review {container:review / inline-size}
 @container (max-width:680px) { .sp-review .rv.rv-docked .rv-title .rv-pill {display:none} }
 .sp-review .rv.rv-docked .rv-back {display:inline-flex;color:var(--blue)}
 .sp-review .rv.rv-docked .rv-title {flex-wrap:nowrap}
@@ -349,14 +349,49 @@
 
 .sp-review .rv.rv-docked #rv-add {width:auto;padding:0 12px;border-radius:16px;font-size:13px}
 .sp-review .rv.rv-docked #rv-edits {background:var(--ink);color:var(--paper);border:0}
-@container (min-width:850px) {
-  .sp-review .rv.rv-docked .rv-main:has(#rv-compose) {display:grid;grid-template-columns:minmax(0,1fr) 340px;overflow:hidden;padding-bottom:10px}
-  .sp-review .rv.rv-docked .rv-main:has(#rv-compose) .rv-stage {height:auto;min-height:0}
-  .sp-review .rv.rv-docked .rv-side:has(#rv-compose) {min-height:0;margin-top:0}
-  .sp-review .rv.rv-docked .rv-side:has(#rv-compose) .rv-scroll {overflow-y:auto;padding:8px}
-  .sp-review .rv.rv-docked .rv-side:has(#rv-compose) .rv-foot {position:static;padding:8px}
+@container review (min-width:720px) {
+  .sp-review .rv.rv-docked .rv-main:has(.rv-player, #rv-compose) {display:grid;grid-template-columns:minmax(0,1fr) clamp(292px,32cqw,378px);overflow:hidden;padding-bottom:10px}
+  .sp-review .rv.rv-docked .rv-main:has(.rv-player, #rv-compose) .rv-stage {height:auto;min-height:0}
+  .sp-review .rv.rv-docked .rv-side:is(:has(#rv-compose),:has(.rv-fyi)) {min-height:0;margin-top:0}
+  .sp-review .rv.rv-docked .rv-side:is(:has(#rv-compose),:has(.rv-fyi)) .rv-scroll {overflow-y:auto;padding:8px}
+  .sp-review .rv.rv-docked .rv-side:is(:has(#rv-compose),:has(.rv-fyi)) .rv-foot {position:static;padding:8px}
 }
-@container (max-width:849px) {
-  .sp-review .rv.rv-docked .rv-main:has(#rv-compose) .rv-stage {height:min(53dvh,520px)}
-  .sp-review .rv.rv-docked .rv-side:has(#rv-compose) .rv-foot {z-index:4}
+@container review (max-width:719px) {
+  .sp-review .rv.rv-docked .rv-main:has(.rv-player, #rv-compose) .rv-stage {height:min(53dvh,520px)}
+  .sp-review .rv.rv-docked .rv-side:is(:has(#rv-compose),:has(.rv-fyi)) .rv-foot {z-index:4}
+}
+
+.sp-layout .sp-frame {position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:13px;background:var(--soft);max-width:100%;font-size:13px}
+.sp-layout .sp-frame :is(img,video) {display:block;min-height:86px;width:100%;height:auto;max-width:100%;object-fit:contain}
+.sp-layout .sp-frame :is(.sp-badge,.sp-ratio),.sp-layout .sp-frame>svg {position:absolute;top:7px;left:7px;padding:3px 6px;background:#101116b8;color:white;backdrop-filter:blur(9px);border-radius:7px;font:550 11px/1.25 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;letter-spacing:0}
+.sp-layout .sp-frame .sp-ratio {left:auto;right:7px}
+.sp-ratio:empty {display:none}
+.sp-layout .sp-frame>svg {inset:50% auto auto 50%;transform:translate(-50%,-50%);box-sizing:content-box;border-radius:50%;padding:8px;background:#1011168a}
+.sp-caption {position:absolute;bottom:0;left:0;right:0;padding:26px 10px 9px;color:#fff;background:linear-gradient(transparent,#000c);font-size:13px;line-height:1.25;font-weight:560;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;text-align:left}
+.sp-chips {display:flex;flex-wrap:wrap;gap:4px;text-align:left}
+.sp-chips>span {font-size:12px;line-height:1.4;letter-spacing:0;font-weight:500;color:var(--muted);background:var(--soft);padding:3px 7px;border-radius:6px}
+.sp-attachment {background:var(--soft);padding:15px 10px;display:grid;gap:8px;border-radius:12px;overflow-wrap:anywhere;font-size:13px}
+
+.sp-review .rv.rv-docked .rv-files {grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:10px 12px 2px}
+.sp-review .rv.rv-docked .rv-fleft:empty,.sp-review .rv.rv-docked .rv-keys {display:none}
+.sp-review .rv.rv-docked .rv-fmid {align-items:start}
+.sp-review .rv.rv-docked .rv-fright {white-space:nowrap}
+.sp-review .rv.rv-docked .rv-adtags {max-width:100%;justify-content:start;flex-wrap:nowrap}
+.sp-review .rv.rv-docked .rv-adtitle {min-width:0;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+.sp-review .rv.rv-docked .rv-side:has(.rv-fyi) {min-height:0;margin:0}
+.sp-review .rv.rv-docked .rv-main:has(.rv-fyi):has(.rv-player) {display:flex;flex-direction:column}
+.sp-review .rv.rv-docked .rv-main:has(.rv-fyi) .rv-stage {flex:1;min-height:0}
+.sp-review .rv.rv-docked .rv-side:has(.rv-fyi) .rv-scroll:empty {display:none}
+@container review (max-width:1010px){
+  .sp-review .rv.rv-docked .rv-fright .rv-gen {padding:0 9px}
+  .sp-review .rv.rv-docked .rv-fright .rv-gen span {display:none}
+}
+@container review (max-width:719px){
+  .sp-review .rv.rv-docked .rv-main:has(.rv-player):not(:has(.rv-fyi)) {display:block;overflow:auto}
+  .sp-review .rv.rv-docked .rv-side:has(#rv-compose) {min-height:auto;margin-top:6px}
+  .sp-review .rv.rv-docked .rv-side:has(#rv-compose) .rv-scroll {overflow:visible;padding:4px}
+  .sp-review .rv.rv-docked .rv-side:has(#rv-compose) .rv-foot {position:sticky;bottom:0;background:var(--page)}
+  .sp-review .rv.rv-docked .rv-main:has(.rv-player) .rv-stage {height:clamp(292px,59dvh,630px)}
+  .sp-review .rv.rv-docked .rv-fname {gap:5px}
+  .sp-review .rv.rv-docked .rv-adtags .rv-adtitle~.rv-adtitle {display:none}
 }

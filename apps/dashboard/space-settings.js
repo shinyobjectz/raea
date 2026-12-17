@@ -3,8 +3,8 @@ import { form, icon, choose, toast } from "/ui.js"
 import { tagField } from "/project-tags.js"
 import * as B from "/boards.js"
 import * as V from "/views.js"
-import { defaultWorker,identityKit } from "./space-model.js"
-import { newProject } from "/newproject.js"
+import { defaultWorker,identityKit,inSpace,projectPath,threadURL } from "./space-model.js"
+import { projectOn } from "/newproject.js"
 
 const option = item => ({value:item.id,label:item.name})
 const save = (ws,path,method,body) => api(path,{ws,method,body:JSON.stringify(body)})
@@ -21,13 +21,13 @@ export function usedSkills(ctx,s) {
 }
 
 export async function skill(ctx, item) {
-  const {ws,agents,triggers} = ctx
-  const users = item ? agents.filter(a => a.skills.includes(item.id)).map(a => a.name) : []
+  const {ws,triggers} = ctx
+  const users = item ? ctx.rooms.filter(s=>s.primary.skills.includes(item.id)).map(s=>s.name) : []
   const flows = item ? triggers.filter(t => t.skill===item.id).map(t => t.name) : []
   const changed = await form({
     title:item ? "Edit skill" : "New skill", size:"wide",
     body: users.length || flows.length ? "Used by " + [...users,...flows].join(", ") + ". Changes apply to future work." :
-      "Write reusable instructions. Attach this skill to an agent for its work or select it in a workflow.",
+      "Write reusable instructions for your spaces and workflows.",
     fields:[
       {key:"name",type:"line",label:"Name",required:true,value:item?.name},
       {key:"description",type:"text",required:false,label:"When to use it",value:item?.description},
@@ -108,8 +108,7 @@ export async function create(ctx,kind) {
     return
   }
   if (kind!=="project") return createTool(ctx,kind+"s")
-  const p = await newProject()
-  if (p && !p.mode && state.ws===ctx.ws) await ctx.created(p)
+  return startProject(ctx)
 }
 
 export function createIdentity(ctx){
@@ -125,4 +124,41 @@ export function createIdentity(ctx){
       return save(ctx.ws,"/v1/clients","POST",{name:v.name,kit:identityKit(v.source,v.about)})
     },
   })
+}
+
+export async function startProject(ctx,room=null) {
+  const forms=room?room.forms:ctx.boards.filter(b=>b.kind==="form"&&!b.paused)
+  const id=await choose({title:room?"Start in "+room.name:"New project",options:[
+    {value:"blank",label:"Blank document",icon:icon("file"),hint:"Write or talk through an idea"},
+    ...forms.map(w=>({value:w.id,icon:icon("workflow"),label:w.name})),
+  ]})
+  if(!id||!ctx.alive())return
+  const client=room?spaceClient(room):null,tags=room?.tags.project_tags
+  if(id!=="blank"){
+    const p=await projectOn(forms.find(w=>w.id===id),"",{form:true,client,tags})
+    if(p&&!p.mode&&ctx.alive())await ctx.created(p)
+    return
+  }
+  return blankDocument(ctx,room)
+}
+
+export async function blankDocument(ctx,room){
+  const client=room?spaceClient(room):null,tags=room?.tags.project_tags
+  const p=await form({title:"Blank document",ok:"Create",fields:[
+    {key:"title",label:"Project title",type:"line",required:true},
+  ],submit:({title})=>{
+    const worker=defaultWorker(ctx.agents,room?.tags.clients,room?.agent)
+    if(!worker)throw Error("Choose a default connection in Settings.")
+    return save(ctx.ws,"/v1/projects","POST",{document:true,title,client,tags,agent:worker.id})
+  }})
+  if(!p||!ctx.alive())return
+  if(room&&!inSpace(room,[p]).length&&ctx.admin){
+    const {purpose,isolated,components,agent,workflows,include,version}=room
+    try{
+      const linked=await updateSpace(ctx.ws,{id:room.id,purpose,isolated,components,agent,workflows,include:[...include,p.id],version})
+      Object.assign(room,linked)
+    }catch{toast("Document created. It’s in Projects. Add it to this space from Edit space.")}
+  }
+  await ctx.refresh()
+  if(ctx.alive())location.hash=room&&inSpace(room,[p]).length?threadURL(room,p):projectPath(ctx.rooms,p.id)
 }

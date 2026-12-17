@@ -12,7 +12,7 @@ import { closeReview } from "/review.js"
 import { conversation, startForm } from "/space-chat.js"
 import { threadURL, documentPage } from "/space-document.js"
 import { inSpace, projectRef, unreadHere } from "/space-model.js"
-import { configure, skill, create, updateSpace, spaceClient } from "/space-settings.js"
+import { configure, skill, create, updateSpace, spaceClient, startProject, blankDocument } from "/space-settings.js"
 import { workspacePage } from "/workspace.js"
 import { panel, summary } from "/space-panels.js"
 
@@ -102,11 +102,7 @@ async function act(ctx,target) {
   if ("edit" in d) return configure(ctx,s)
   if ("reset" in d) {await ctx.preference(s,{bot:null,session:null});return ctx.reload(s.id)}
   if ("skill" in d) return skill(ctx,byId(ctx.skills,d.skill))
-  if ("start" in d) {
-    if (!s.forms.length) return toast("Add a workflow with a form in Edit space.")
-    const id = s.forms.length===1 ? s.forms[0].id : await choose({title:"Start in "+s.name,options:s.forms.map(w=>({value:w.id,icon:icon("workflow"),label:w.name}))})
-    if (id && ctx.alive()) return startForm(ctx,byId(s.forms,id))
-  }
+  if ("start" in d) return startProject(ctx,s)
   if (d.flow) return startForm(ctx,byId(s.forms,d.flow))
 }
 
@@ -266,6 +262,7 @@ function mount(root,arg,initial) {
       if (ctx.alive() && ctx.loaded) await read(ctx,false).catch(error)
     },
     newProject:()=>create(ctx,"project"),
+    draft:()=>blankDocument(ctx,ctx.space),
     toggle:(s,key)=>toggle(ctx,s,key),
     removeRoom(s) {
       ctx.rooms=ctx.rooms.filter(x=>x!==s)

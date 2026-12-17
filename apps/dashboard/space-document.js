@@ -4,17 +4,34 @@ import { icon, toast } from "/ui.js"
 import { thumbImg } from "/thumbs.js"
 import { eventMedia } from "./inbox-event.js"
 import { previewable } from "./project-groups.js"
-import { currentVersions, versionKey } from "/deliver.js"
+import { currentVersions, versionKey, aspect, cutMeta, groupMeta } from "/deliver.js"
 import { fileKey } from "/notes.js"
-import { thread } from "/chats.js"
+import { thread, replyText } from "/chats.js"
 import { stageRevision } from "/review.js"
 import { projectPath, sections, contextFor } from "./space-model.js"
 
-import { threadURL } from "./space-model.js"
+import { threadURL, libraryURL } from "./space-model.js"
 import { more, bindMenu, projectActions } from "/space-actions.js"
 export { threadURL }
 export const reviewURL = p => "#/review/" + p.id
-const label = (file, i) => (file.name || "Result " + (i+1)).replace(/\.[a-z0-9]{2,5}$/i, "").replace(/_/g," ")
+// Use decoded dimensions when available. A thumbnail can differ by one pixel from the original ratio.
+function dimensions({target}){
+  const frame=target.closest?.(".sp-frame")
+  if(!frame)return
+  const ratio=aspect(target.videoWidth||target.naturalWidth,target.videoHeight||target.naturalHeight)
+  if(ratio)frame.querySelector(".sp-ratio").textContent=ratio
+}
+document.addEventListener("load",dimensions,true)
+document.addEventListener("loadedmetadata",dimensions,true)
+const chips=tags=>tags.length?`<span class="sp-chips">${tags.map(t=>`<span>${esc(t)}</span>`).join("")}</span>`:""
+function media(f,n,shared=[]){
+  const {name,badge,ratio,tags}=cutMeta(f)
+  const video=f.type==="video"||/\.(mov|mp4|m4v|webm)(\?|$)/i.test(f.url||f.src)
+  if(f.tag&&!video&&f.type!=="image")return `<span class="sp-attachment">${icon("file",22)}${esc(f.name)}</span>${chips(tags)}`
+  return `<span class="sp-frame" title="${esc(f.name)}">
+    ${preview(f)}<span class="sp-badge">${esc(badge)}</span><span class="sp-ratio">${esc(ratio)}</span>
+    ${video?icon("play",17):""}<span class="sp-caption">${esc(name||"Result "+(n+1))}</span></span>${chips(tags.filter(t=>!shared.includes(t)))}`
+}
 export function preview(file) {
   if (!file) return icon("folder", 22)
   const video = file.type === "video" || /\.(mov|mp4|m4v|webm)(\?|$)/i.test(file.url)
@@ -31,8 +48,7 @@ export function output(p, events) {
   return {report,files:currentVersions(files)}
 }
 export function gallery(files, indices) {
-  return indices.map(i => `<button type="button" data-cut="${i}" title="${esc(label(files[i],i))}">
-    <span>${preview(files[i])}${icon("play",17)}</span><b>${esc(label(files[i],i))}</b></button>`).join("")
+  return indices.map(i=>`<button type="button" data-cut="${i}" title="${esc(files[i].name)}">${media(files[i],i)}</button>`).join("")
 }
 
 // Dashboard base. The document brick receives capabilities, never credentials or transport internals.
@@ -64,7 +80,7 @@ export async function documentPage(host,ctx,project) {
     if(session)post(`/v1/voicebox/sessions/${session.id}/end`,{heard_seconds}).catch(e=>toast(e.message))
     session=null
   }
-  const dictate=async receive=>{
+  const dictate=async (receive,onState)=>{
     const turn=++voiceTurn
     const {voice:connect}=await import("/voicelive.js")
     if(!current()||turn!==voiceTurn)return
@@ -75,7 +91,7 @@ export async function documentPage(host,ctx,project) {
       const token=()=>post(`/v1/voicebox/sessions/${opened.id}/token`)
       const config=await token()
       if(!current()||session!==opened)return
-      voice=connect({config,refresh:token,onTurn:words=>{if(current()&&session===opened)receive(words)}})
+      voice=connect({config,refresh:token,onState,onTurn:words=>{if(current()&&session===opened)receive(words)}})
       await voice.start()
     }catch(e){if(turn===voiceTurn)stopVoice();throw e}
   }
@@ -86,6 +102,34 @@ export async function documentPage(host,ctx,project) {
     stageRevision(project,[original,proposal].filter(Boolean).join("\n\n"))
     toast("Added to the review draft. Review before sending.")
   }:null
+  const storageKey="overview:"+JSON.stringify([ws,viewer,project.id])
+  const key=storageKey+":chat"
+  let loading
+  const restore=async notify=>{
+    if(chat)return loading
+    let saved
+    try{saved=JSON.parse(localStorage.getItem(key))}catch{toast("Could not recover the previous conversation.")}
+    const resume=saved?.bot&&saved?.id
+    let replay=!!resume
+    chat=thread(null,{bot:resume?saved.bot:null,id:resume?saved.id:null,agent:space?.agent||project.agent,render:turns=>{
+      if(!current())return
+      const ref=chat?.ref()
+      if(ref?.bot&&!saved?.bot)try{
+        localStorage.setItem(key,JSON.stringify(ref));saved=ref
+      }catch{saved=ref;toast("Chat history is unavailable after refresh.")}
+      if(!replay)return
+      notify(turns.map(t=>({asked:t.asked,answer:replyText(t),running:["queued","in_progress"].includes(t.status),
+        error:t.status==="failed"?"Message failed.":t.status==="cancelled"?"Stopped.":""})))
+      replay=chat.running()
+    }})
+    if(resume)loading=chat.load().catch(e=>{
+      chat.close();chat=null;loading=null
+      if(e.status!==404)throw e
+      localStorage.removeItem(key)
+      return restore(notify)
+    })
+    return loading
+  }
   const cleanup=mountDocument(host,{
     enabled:space?.components,project,report,refs,tt,load,put,icon,esc,toast,sections,preview,stage,
     back:backLink(space?threadURL(space):"#/activity/projects",space?.name||"Projects"),
@@ -94,30 +138,45 @@ export async function documentPage(host,ctx,project) {
       const source=fileKey(f.url||f.src),position=positions.get(source)??(positions.size?-1:i)
       return {...f,position,aliases:aliases.get(versionKey(f)),id:source.match(/file-[a-z0-9]+/i)?.[0]||"r"+(report?.at??0)+"-"+i}
     }),
-    storageKey:"overview:"+JSON.stringify([ws,viewer,project.id]),
+    storageKey,media,chips,groupMeta,meta:cutMeta,restore,
     openFile:f=>ctx.review(project,f.url||f.src),
     resources:async()=>{
-      const list=(await api(`/v1/library?project=${project.id}`,{ws})).data
+      const [sources,all]=await Promise.all([api(`/v1/library?project=${project.id}`,{ws}),api("/v1/libraries",{ws}).catch(()=>null)])
+      const list=sources.data
+      const workflow=ctx.triggers.find(t=>t.id===project.from)
+      const linked=new Set([...list.map(i=>i.library),...workflow?.libraries||[],...project.libraries||[]])
+      const libraries=(all?.data||[]).filter(l=>linked.has(l.id)).map(l=>({...l,url:libraryURL(l.id)}))
       const used=new Set(files.map(f=>fileKey(f.url||f.src)))
+      for(const ids of aliases.values())for(const key of ids)used.add(key)
       const resources=[]
       for(const item of [...list,...(project.attachments||[])]){
         const url=item.src||item.url
-        if(!previewable(url)||used.has(fileKey(url)))continue
+        if(!previewable(url)||used.has(item.file)||used.has(fileKey(url)))continue
         used.add(fileKey(url))
-        resources.push({name:item.name||"Source file",type:item.type,url,src:item.proxy_src||url,tag:item.kind||"Attachment"})
+        resources.push({name:item.name||"Source file",type:item.type,url,src:item.proxy_src||url,tag:item.kind||"Attachment",tags:item.tags,role:item.role})
       }
-      return resources
+      return {items:resources,libraries}
+    },
+    upload:async file=>{
+      const body=new FormData()
+      body.append("project",project.id);body.append("file",file)
+      const item=await api("/v1/library/upload",{ws,method:"POST",body})
+      if(item.project!==project.id)throw Error("File saved to Library. Project attachment unavailable.")
     },
     graphs:async()=>{
       refs.swipe??=(await api("/v1/swipe",{ws})).data.map(x=>({id:x.id,title:x.title||x.name||x.id,url:"#/library/research/"+encodeURIComponent(x.id)}))
     },
-    dictate,stopVoice,listening:()=>!!session,
+    dictate,stopVoice,speak:text=>{
+      const words=text.replace(/```[\s\S]*?```/g,"").trim()
+      if(words&&!/^\s*</.test(words)){voice?.say(words);voice?.end()}
+    },
     ask:async text=>{
       if(!current())return
-      chat??=thread(null,{agent:space?.agent||project.agent,render:()=>{}})
+      await loading
+      if(!current()||!chat)return
       return chat.ask([text,contextFor(space,ctx.clients)].filter(Boolean).join("\n\n"))
     },
-    stop:()=>chat?.stop(),
+    stop:()=>{voice?.stop();return chat?.stop()},
     resetAgent:()=>{chat?.close();chat=null},
   },saved)
   bindMenu(host.querySelector(".sp-bar"),()=>projectActions(ctx,project,"document"))

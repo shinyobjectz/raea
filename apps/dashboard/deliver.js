@@ -259,4 +259,57 @@ export function currentVersions(files) {
   }
   return out
 }
+// Only restore prior versions of a named cut actually present in this review.
+export function cutHistory(files,earlier){
+  const current=currentVersions(files)
+  const latest=new Map(current.map(f=>[versionKey(f),partsOf(f.name).v]))
+  const seen=new Set(current.map(f=>f.src))
+  return current.concat([...files,...earlier].filter(f=>{
+    const k=versionKey(f)
+    if(!k||!latest.has(k)||seen.has(f.src)||partsOf(f.name).v>=latest.get(k))return false
+    seen.add(f.src)
+    return true
+  }))
+}
 export const feedbackCount=(ctx,edits,notes)=>ctx.workspaceReview&&!ctx.guest?edits+notes:0
+
+// The original filename remains the search and download key. These are display labels only.
+export function aspect(w,h) {
+  if(!(w>0&&h>0))return ""
+  for(const [a,b] of [[1,1],[9,16],[16,9],[4,5],[5,4],[2,3],[3,2],[3,4],[4,3],[21,9],[9,21]]){
+    if(Math.abs(w*b/(h*a)-1)<.006)return a+":"+b
+  }
+  let x=w,y=h
+  while(y)[x,y]=[y,x%y]
+  return w/x+":"+h/x
+}
+export function cutMeta(file){
+  const {words,size,v,finish}=partsOf(file.name)
+  const [w,h]=size.split(/[×:]/).map(Number)
+  const role=String(file.role||"").toLowerCase()
+  const tags=(file.tags||[]).map(t=>t?.tag||t).filter(t=>typeof t==="string")
+  let badge=role==="inspiration"?"Example":role==="final"||finish==="final"?"Final":""
+  const title=[]
+  const matrix=/^d\d+$/i.test(words[0])&&/^\d+$/.test(words[1])&&words.length>3
+  if(matrix)tags.push(words[0].toUpperCase())
+  for(let i=matrix?2:0;i<words.length;i++){
+    const word=words[i], pair=word+(words[i+1]||"")
+    if(/^(example|reference|rough|draft|preview)$/i.test(word)){
+      badge=tagOf(word.toLowerCase())
+      if(/^roughcut$/i.test(pair))i++
+    }else if(/^(win|loss)$/i.test(word))tags.push(tagOf(word.toLowerCase()))
+    else if(matrix&&/^[hc]\d+$/i.test(word))tags.push((/^h/i.test(word)?"Hero":"Cutdown")+" · "+word.slice(1)+"s")
+    else if(SERIES.test(word))tags.push(tagOf(word))
+    else if(SERIES.test(pair)){tags.push(tagOf(pair));i++}
+    else title.push(word.replace(/([a-z])([A-Z])/g,"$1 $2"))
+  }
+  const name=title.join(" ")||tags.shift()||""
+  return {name,badge:badge||(v?"V"+v:file.tag?"Source":finish==="export"?"Export":"Cut"),
+    ratio:aspect(file.width,file.height)||aspect(w,h),tags:[...new Set(tags)]}
+}
+export function groupMeta(title,rows,labels=[]){
+  const tags=Array.isArray(labels)?labels.filter(t=>typeof t==="string"):[]
+  const name=title.replace(/^(D\d+)\s*[·–—]\s*/i,(_,id)=>{tags.push(id);return ""}).replace(/(?:^|\s)#([\p{L}\p{N}_-]+)/gu,(_,tag)=>{tags.push(tag.replaceAll("_"," "));return ""}).trim()
+  for(const tag of rows[0]?.tags||[])if(rows.every(f=>f.tags.includes(tag)))tags.push(tag)
+  return {name:name||title,tags:[...new Set(tags)]}
+}

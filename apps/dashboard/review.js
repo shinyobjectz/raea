@@ -31,10 +31,10 @@ import { checkRows, questionsBlock, wireQuestions } from "/stepform.js"
 import { createMarkup, COLORS } from "/markup.js"
 import { mountWorking } from "/working.js"
 import { plainEvent } from "/plain.js"
-import { requestedCut, galleryFirst, reviewSections } from "/review-entry.js"
+import { requestedCut, galleryFirst, reviewSections, dockStyles } from "/review-entry.js"
 import { openCompare } from "/compare.js"
 import * as PUB from "/publishcard.js"
-import { currentVersions, feedbackCount, canBrowseCanvas, informationalOnly, showPrivateStop, videoSet, deliveryOf } from "/deliver.js"
+import { cutHistory, cutMeta, feedbackCount, canBrowseCanvas, informationalOnly, showPrivateStop, videoSet, deliveryOf } from "/deliver.js"
 import { openCanvas } from "/canvas.js"
 import { kindBadge, startCover, thumbImg } from "/thumbs.js"
 import * as SH from "/share.js"
@@ -61,7 +61,7 @@ const chatDocs = () => (S.docs ?? []).filter((d) => (d.kind === "text" || d.kind
 /** a cut, a still or a sound in view: commented on as before (Frame.io's way), the chat a tab beside the comments */
 const hasMedia = () => !!S.files?.length || (S.docs ?? []).some((d) => d.kind === "image" || d.kind === "audio")
 /** a stop the team decides, with what it showed loaded: never a client's link, a look-only stop or the demo */
-const chatAt = () => !!S && !S.ctx.guest && !S.demo && S.p.status === "needs_you" && S.p.waiting?.decides !== "ack" && !ownView() && S.files !== null && Array.isArray(S.docs)
+const chatAt = () => !!S && !S.ctx.workspaceReview && !S.ctx.guest && !S.demo && S.p.status === "needs_you" && S.p.waiting?.decides !== "ack" && !ownView() && S.files !== null && Array.isArray(S.docs)
 /** only a document or a playable in view: the side panel is the chat, with the decision at its foot */
 const chatOnly = () => chatAt() && !hasMedia() && chatDocs().length > 0
 /** media in view: Comments and Chat, as tabs */
@@ -574,7 +574,7 @@ function stage() {
   if (done(p) && S.deliverables?.length && !files.length) return `${switchBar()}${gridHtml()}`
   // at work, the live view comes first, over the last round's cuts (11-30, Shane); an ad opened from the canvas plays
   // in its place until Working is picked again
-  if (atWork() && !S.adOpen && !(S.ctx.guest && !S.ctx.work)) return `${switchBar()}<div class="wk-host" id="wk-host"></div>`
+  if (atWork() && !S.adOpen && !(S.ctx.workspaceReview && files.length) && !(S.ctx.guest && !S.ctx.work)) return `${switchBar()}<div class="wk-host" id="wk-host"></div>`
   // 11-23, Shane: which ad or version is picked sits above the picture, a grid of them is one click away (a card opens
   // it here), and the markup tools sit under the timeline
   if (files.length && S.view === "grid") return `${filesBar()}${gridHtml(gridList())}`
@@ -583,7 +583,7 @@ function stage() {
     <div class="rv-under">
       <span class="rv-uleft">${p.status === "working" ? `<span class="rv-tag">Latest render</span>` : ""}<button type="button" class="rv-cmpbtn" id="rv-cmp" hidden title="Compare it with another version, side by side or with a wipe">${glyph("compare", 15)}<span>Compare</span></button></span>
       ${p.status === "needs_you" ? toolbar() : "<span></span>"}
-      <span class="rv-keys"><kbd>Space</kbd> play · <kbd>J</kbd><kbd>L</kbd> 2 s · <kbd>←</kbd><kbd>→</kbd> frame · <kbd>F</kbd> full${S.ctx.guest ? "" : " · <kbd>G</kbd> all ads"}</span>
+      <span class="rv-keys"><kbd>Space</kbd> play · <kbd>J</kbd><kbd>L</kbd> 2 s · <kbd>←</kbd><kbd>→</kbd> frame · <kbd>F</kbd> full${S.ctx.guest || S.ctx.workspaceReview ? "" : " · <kbd>G</kbd> all ads"}</span>
     </div>`
   // the agent at work, live, with a box for notes and files and a way to stop it (working.js, mounted by redraw)
   // a client's link shows the work only when the team has turned that on for it (guest.js ctx.work); else where it'll stop
@@ -644,7 +644,7 @@ function filesBar() {
   return `<div class="rv-files">
       <div class="rv-fleft">${views}</div>
       <div class="rv-fmid"><span class="rv-fname" id="rv-fname">${grid ? `<b>${(() => { const n = groupsOf(files).length; return n === files.length ? `All ${n}` : `${n} ads` })()}</b><small>Pick one to review it</small>` : ""}</span>${files.length > 1 && !grid ? `<div class="rv-strip" role="tablist" aria-label="Its versions and sizes" id="rv-strip">${stripHtml()}</div>` : ""}</div>
-      <span class="rv-fright">${grid ? "" : fileBtn()}${editable(S.p) ? generalBtn() : ""}</span>
+      <span class="rv-fright">${grid ? "" : fileBtn()}${editable(S.p) && !informationalOnly(S.p,S.ctx) ? generalBtn() : ""}</span>
     </div>`
 }
 /** the file on show's own doors (media.js): Export…, Share…, Show in Finder on raea.app; Download, Share… in a browser.
@@ -660,7 +660,10 @@ function fileMenu(b) {
   openMenu(mediaItems(hit, { x: r.left + r.width / 2, y: r.bottom }), { x: r.left, y: r.bottom + 6 })
 }
 /** the notes for the whole project: a button at the stage's top right, a plain page to write them on */
-const everyName = () => (S.files?.length > 1 ? `all ${S.files.length} files` : "the whole project")
+const everyName = () => {
+  const n=S.ctx.workspaceReview?S.groups?.length:S.files?.length
+  return n>1?`all ${n} files`:"the whole project"
+}
 function generalBtn() {
   const has = !!S.store?.general.trim()
   return `<button class="rv-gen${has ? " has" : ""}" id="rv-gen" title="Edits for ${everyName()}: they go with every file, and count as edits">${glyph("note", 15)}<span>Edits for all</span>${has ? "<i></i>" : ""}</button>`
@@ -766,7 +769,7 @@ function toolbar() {
 /** a message from the agent in the thread: who, where it is, and what it says */
 function agentMsg(head, body) {
   const { p, ctx } = S
-  if (ctx.guest) return `<article class="rv-msg"><div class="rv-who"><b>${esc(head)}</b></div><div class="rv-body">${body}</div></article>`
+  if (ctx.guest || ctx.workspaceReview) return `<article class="rv-msg"><div class="rv-who"><b>${esc(head)}</b></div><div class="rv-body">${body}</div></article>`
   return `<article class="rv-msg"><div class="rv-who">${agentFace(ctx.agent, 22)}<b>${esc(ctx.agent?.name ?? "The agent")}</b><span>${esc(head)}</span>${stepDots(p)}</div><div class="rv-body">${body}</div></article>`
 }
 /** what raea checked: one line, its rows on a click */
@@ -803,7 +806,7 @@ function side() {
     const said = proseOf(p.result)
     const n = S.deliverables?.length ?? 0
     h += PUB.doneHtml(p)
-    h += agentMsg("Delivered", `${said ? summaryBlock(said) : ""}${n ? `<p class="rv-quiet">${n} file${n === 1 ? "" : "s"} delivered${S.places?.length ? ". Where they went is under ⓘ" : ""}.</p>` : ""}`)
+    if (!ctx.workspaceReview || !hasMedia()) h += agentMsg("Delivered", `${said ? summaryBlock(said) : ""}${n ? `<p class="rv-quiet">${n} file${n === 1 ? "" : "s"} delivered${S.places?.length ? ". Where they went is under ⓘ" : ""}.</p>` : ""}`)
     h += linkBlock()
     // the comments written on it, as at a stop: Send opens it again with them
     if (editable(p)) h += `${generalCard()}<ol class="rv-cmts" id="rv-list"></ol>`
@@ -814,7 +817,8 @@ function side() {
   h += `</div>`
   // shown only to be looked at (Shane 11-28: "some things I'm not approving, I'm just acknowledging"): a small Got it,
   // and the chat for anything to say back; no Approve, no notes
-  if (informationalOnly(p, S.ctx)) h += `<footer class="rv-foot rv-fyi"><p class="rv-quiet">${esc(name)} shared this for you to look at. Nothing to approve.</p><div class="rv-fyirow">${S.ctx.act?.openChat ? `<button class="rv-chatlink" id="rv-chat" title="Talk it over with ${esc(name)}">${glyph("chat", 14)}<span>Open in chat</span></button>` : ""}<span class="rv-grow"></span><button class="rv-got" id="rv-got" title="Tell ${esc(name)} you've seen it">${glyph("check", 14)}<span>Got it</span></button></div></footer>`
+  if (informationalOnly(p, S.ctx) && ctx.workspaceReview) h += `<footer class="rv-foot rv-fyi"><button class="rv-got" id="rv-got">${glyph("check",14)}<span>Got it</span></button></footer>`
+  else if (informationalOnly(p, S.ctx)) h += `<footer class="rv-foot rv-fyi"><p class="rv-quiet">${esc(name)} shared this for you to look at. Nothing to approve.</p><div class="rv-fyirow">${S.ctx.act?.openChat ? `<button class="rv-chatlink" id="rv-chat" title="Talk it over with ${esc(name)}">${glyph("chat", 14)}<span>Open in chat</span></button>` : ""}<span class="rv-grow"></span><button class="rv-got" id="rv-got" title="Tell ${esc(name)} you've seen it">${glyph("check", 14)}<span>Got it</span></button></div></footer>`
   else if (editable(p)) h += `<footer class="rv-foot${done(p) ? " rv-afterfoot" : ""}">
       ${PUB.atPublish(p) ? PUB.panelHtml(p) : ""}
       <div class="rv-allrow"><button type="button" class="rv-gen" id="rv-allgen" title="Edits that go with every ad">${glyph("note", 15)}<span>Edits for all</span></button></div>
@@ -1168,7 +1172,9 @@ const VARIATION = /^(hook|alt|angle|take|var|variant|option|opt|cut|edit|look|co
  *  it is among the ads */
 function adLabel(f, g, size, many) {
   const parts = S.adParts?.get(fileKey(S.files[g.versions[g.versions.length - 1].items[0]]?.src ?? "")) ?? null
-  const words = parts ? parts.tags : [g.name]
+  const meta=S.ctx.workspaceReview?cutMeta(f):null
+  const words = meta?[meta.name||"Cut",...meta.tags.filter(t=>!/^D\d+$/.test(t))]:parts ? parts.tags : [g.name]
+  if(meta)size=meta.ratio||size
   const tags = words.map((w) => VARIATION.test(w)
     ? `<span class="rv-chip var" title="The variation">${esc(w)}</span>`
     : `<b class="rv-adtitle" title="${esc(f.name)}">${esc(w)}</b>`).join("")
@@ -1176,12 +1182,13 @@ function adLabel(f, g, size, many) {
   const v = g.cur?.v
   const ver = many
     ? `<button class="rv-chip ver${latest ? "" : " old"}" id="rv-ver" aria-haspopup="menu" title="Version ${v} of ${g.versions.length}: pick another">v${v}${latest ? "" : " · older"}${icon("chev", 10)}</button>`
+    : meta ? (meta.badge==="Cut"?"":`<span class="rv-chip ver">${esc(meta.badge)}</span>`)
     : v ? `<span class="rv-chip ver" title="Version ${v}">v${v}</span>` : ""
   // its size, unless the strip under it already shows its sizes as thumbnails
   const sizes = new Set((g.cur?.items ?? []).map((j) => g.label(j)).filter(Boolean)).size
   const sz = size && sizes < 2 ? `<span class="rv-chip size" title="Size">${esc(size)}</span>` : ""
   const gi = S.groups.indexOf(g), G = S.groups.length
-  return `<span class="rv-adname">${parts?.concept ? `<small class="rv-concept">${esc(parts.concept)}</small>` : ""}<span class="rv-adtags">${tags}${ver}${sz}${G > 1 ? `<small class="rv-adof">${gi + 1} of ${G}</small>` : ""}</span></span>`
+  return `<span class="rv-adname">${!meta && parts?.concept ? `<small class="rv-concept">${esc(parts.concept)}</small>` : ""}<span class="rv-adtags">${tags}${ver}${sz}${G > 1 ? `<small class="rv-adof">${gi + 1} of ${G}</small>` : ""}</span></span>`
 }
 
 /** show file i in the player */
@@ -1201,8 +1208,8 @@ function pick(i, first = false) {
   const strip = S.el.querySelector("#rv-strip")
   if (strip && !strip.querySelector(`.rv-thumb[data-i="${i}"]`)) { strip.innerHTML = stripHtml(); wireStrip() }
   const size = g.label(i), many = g.versions.length > 1
-  S.el.querySelector("#rv-fname").innerHTML = G > 1 || many || size
-    ? `${G > 1 ? `<button class="rv-gnav" data-gnav="-1" aria-label="The ad before" title="The ad before ([)" ${gi === 0 ? "disabled" : ""}>${icon("chev", 13)}</button>` : ""}${adLabel(f, g, size, many)}${G > 1 ? `<button class="rv-gnav next" data-gnav="1" aria-label="The next ad" title="The next ad (])" ${gi === G - 1 ? "disabled" : ""}>${icon("chev", 13)}</button>` : ""}`
+  S.el.querySelector("#rv-fname").innerHTML = S.ctx.workspaceReview || G > 1 || many || size
+    ? `${G > 1 ? `<button class="rv-gnav" data-gnav="-1" aria-label="Previous cut" title="Previous cut ([)" ${gi === 0 ? "disabled" : ""}>${icon("chev", 13)}</button>` : ""}${adLabel(f, g, size, many)}${G > 1 ? `<button class="rv-gnav next" data-gnav="1" aria-label="Next cut" title="Next cut (])" ${gi === G - 1 ? "disabled" : ""}>${icon("chev", 13)}</button>` : ""}`
     : `<span class="rv-adname"><b class="rv-adtitle" title="${esc(f.name)}">${esc(f.name)}</b></span>`
   S.el.querySelectorAll("[data-gnav]").forEach((b) => (b.onclick = () => stepAd(Number(b.dataset.gnav))))
   syncBack()
@@ -1716,7 +1723,7 @@ function drawNotes(fresh) {
       ${(mine || n.guest) && !done ? `${n.pending ? "" : `<button class="rv-ed" aria-label="Change the words" title="Change the words">${glyph("pen", 13)}</button>`}<button class="rv-x" aria-label="Delete this comment" title="Delete">${glyph("x", 14)}</button>` : ""}</li>`
   }
   const gone = threads ? ordered(S.store.resolved ?? [], S.files || []) : []
-  list.innerHTML = (notes.map((n, k) => item(n, k)).join("") + (gone.length ? `<li class="rv-gone"><details><summary>${gone.length} resolved</summary><ol class="rv-cmts">${gone.map((n, k) => item(n, k, true)).join("")}</ol></details></li>` : "")) || `<li class="rv-none">${S.ctx.guest && S.files?.length ? (S.view === "grid" ? "Open a cut to leave feedback." : "Comments are visible to everyone with the link.") : S.p.private_review ? "Leave feedback on a specific moment or add edits for the whole test." : atAll() && !(S.model?.head.ads) && stopBrief(S.p) ? `Open the brief to read it and answer its questions.` : atAll() ? `Open an ad to comment on it: a frame, a region, a moment. Edits for all go with every ad. With nothing to change, approve them all.` : S.files?.length ? `Click the picture to comment there, or mark it up with the tools under it. Mark each comment an edit (it has to be done) or a note (just saying). ${S.ctx.guest ? "Everyone with this link sees them. " : ""}Edits go back to ${esc(S.ctx.agent?.name ?? "the agent")}; with only notes, you can approve.` : S.docs?.length ? "Comment on any part of it, or write below." : "Say what should change, or approve it."}</li>`
+  list.innerHTML = (notes.map((n, k) => item(n, k)).join("") + (gone.length ? `<li class="rv-gone"><details><summary>${gone.length} resolved</summary><ol class="rv-cmts">${gone.map((n, k) => item(n, k, true)).join("")}</ol></details></li>` : "")) || `<li class="rv-none">${S.ctx.workspaceReview && S.files?.length ? "Select a moment to leave a comment." : S.ctx.guest && S.files?.length ? (S.view === "grid" ? "Open a cut to leave feedback." : "Comments are visible to everyone with the link.") : S.p.private_review ? "Leave feedback on a specific moment or add edits for the whole test." : atAll() && !(S.model?.head.ads) && stopBrief(S.p) ? `Open the brief to read it and answer its questions.` : atAll() ? `Open an ad to comment on it: a frame, a region, a moment. Edits for all go with every ad. With nothing to change, approve them all.` : S.files?.length ? `Click the picture to comment there, or mark it up with the tools under it. Mark each comment an edit (it has to be done) or a note (just saying). ${S.ctx.guest ? "Everyone with this link sees them. " : ""}Edits go back to ${esc(S.ctx.agent?.name ?? "the agent")}; with only notes, you can approve.` : S.docs?.length ? "Comment on any part of it, or write below." : "Say what should change, or approve it."}</li>`
   S.el.querySelectorAll(".rv-thumb").forEach((b) => {
     const c = notes.filter((n) => n.file === S.files[Number(b.dataset.i)].key).length
     const badge = b.querySelector("b")
@@ -1797,7 +1804,7 @@ function drawHint() {
   const asked = !edits && !notes ? openAsked(S.p.waiting?.document) : 0
   if (asked) {
     hint.hidden = false
-    hint.textContent = `${asked === 1 ? "1 question in the plan is" : `${asked} questions in the plan are`} still open. Approving takes the agent's default for ${asked === 1 ? "it" : "each"}; comment on any you want decided.`
+    hint.textContent = `${asked === 1 ? "1 question in the plan is" : `${asked} questions in the plan are`} still open. Approving uses the suggested answer for ${asked === 1 ? "it" : "each"}; comment on any you want decided.`
     return wireDecision(btns)
   }
   hint.textContent = edits ? (S.store.threads ? `${act} comes back once nothing's left to change: mark your edits as notes, or resolve the ones that are done.` : `${act} comes back once nothing's left to change. Mark an edit as a note to ${act.toLowerCase()} with it.`) : notes ? "Notes go with the approval: nothing has to change for them." : ""
@@ -1871,7 +1878,7 @@ async function decide(approve) {
   if (!demo && !S.ctx.guest && !p.mode) tellTagged(p, S.store.notes)
   const n = ordered(S.store.notes, S.files || []).length + (S.store.general.trim() ? 1 : 0)
   if (!demo) { S.store.clear(); S.ask?.clear(); clearBriefAnswers() }
-  toast(demo ? "Demo: nothing was sent" : approve ? (pub ? (posting.at ? `Scheduled: ${clean(p.title)}` : `Published: ${clean(p.title)}`) : `Approved: ${clean(p.title)}`) : `Sent back to ${S.ctx.agent?.name ?? "the agent"} with ${n} note${n === 1 ? "" : "s"}`)
+  toast(demo ? "Demo: nothing was sent" : approve ? (pub ? (posting.at ? `Scheduled: ${clean(p.title)}` : `Published: ${clean(p.title)}`) : `Approved: ${clean(p.title)}`) : S.ctx.workspaceReview ? "Feedback sent" : `Sent back to ${S.ctx.agent?.name ?? "the agent"} with ${n} note${n === 1 ? "" : "s"}`)
   // a client's link stays open: it shows what happens next (guest.js reads the link again)
   if (S.ctx.guest) { S.busy = false; S.el.classList.remove("deciding"); S.el.querySelector(".rv-moment")?.remove(); return S.ctx.onDecided?.(approve) }
   closeReview({ decided: !demo })
@@ -1914,7 +1921,8 @@ function sendMoment() {
     const r = li.getBoundingClientRect()
     li.animate([{ transform: "none", opacity: 1 }, { transform: `translate(${br.left + br.width / 2 - r.left - r.width / 2}px, ${br.top - r.top}px) scale(.3)`, opacity: 0 }], { duration: 420, delay: i * 45, easing: "cubic-bezier(.5,0,.75,0)", fill: "forwards" })
   })
-  setTimeout(() => { btn.classList.add("sent"); btn.innerHTML = `${glyph("check", 16)}<span>Sent to ${esc(S.ctx.agent?.name ?? "the agent")}</span>` }, reduce.matches ? 0 : 380 + lis.length * 45)
+  const receipt=S.ctx.workspaceReview?"Feedback sent":"Sent to "+esc(S.ctx.agent?.name ?? "the agent")
+  setTimeout(() => { btn.classList.add("sent"); btn.innerHTML = `${glyph("check", 16)}<span>${receipt}</span>` }, reduce.matches ? 0 : 380 + lis.length * 45)
   return new Promise((r) => setTimeout(r, reduce.matches ? 500 : 900 + lis.length * 45))
 }
 
@@ -1927,34 +1935,6 @@ function cardRect(host, card) {
   return `inset(${c.top - h.top}px ${h.right - c.right}px ${h.bottom - c.bottom}px ${c.left - h.left}px round 10px)`
 }
 
-/** a docked review is drawn as on a narrow window, whatever the window's width: review.css's narrow rules (its
- *  max-width media blocks) copied once under .rv-docked, so the two never drift apart */
-let docked = false
-function dockStyles() {
-  if (docked) return
-  const sheet = [...document.styleSheets].find((s) => /\/review\.css(\?|$)/.test(s.href ?? ""))
-  let rules
-  try { rules = sheet?.cssRules } catch { return }
-  if (!rules) return
-  docked = true
-  const out = []
-  const under = (sel) => sel.split(",").map((x) => x.trim()).filter(Boolean).flatMap((x) => [`.rv-docked ${x}`, ...(/^[.[:#]/.test(x) ? [`.rv-docked${x}`] : [])]).join(", ")
-  for (const m of rules) {
-    if (!(m instanceof CSSMediaRule) || !/max-width:\s*(900|760)px/.test(m.conditionText ?? m.media?.mediaText ?? "")) continue
-    for (const x of m.cssRules) if (x instanceof CSSStyleRule) out.push(`${under(x.selectorText)} { ${x.style.cssText} }`)
-  }
-  const el = document.createElement("style")
-  el.dataset.rvDocked = ""
-  // the panel has its own close: no Back, no crumb to the page it isn't over
-  el.textContent = `${out.join("\n")}
-.rv.rv-docked { position: absolute; inset: 0; z-index: 1; }
-.rv-docked .rv-back, .rv-docked #rv-crumb-from, .rv-docked #rv-crumb-from + .rv-sep { display: none; }
-.rv-docked .rv-top { padding-left: 14px; }
-/* the canvas takes the stage's place, not the whole column: the thread, its comments and the decisions stay under it */
-.rv.rv-docked .rv-main:has(> .rv-canvas) { position: relative; }
-.rv.rv-docked .rv-canvas { position: absolute; inset: 0 12px auto; height: min(64vh, 620px); border-radius: 14px; }`
-  document.head.append(el)
-}
 
 export function openReview(ctx) {
   if (S && S.p.id === ctx.p.id && S.demo === ctx.demo && S.el.isConnected && (S.ctx.host ?? null) === (ctx.host ?? null) && !ctx.open) return updateReview(ctx.p, ctx.live)
@@ -1968,6 +1948,7 @@ export function openReview(ctx) {
   host.insertAdjacentHTML("beforeend", frame())
   S.el = host.lastElementChild
   S.el.classList.toggle("rv-docked", !!ctx.host)
+  S.el.classList.toggle("rv-compact", !!ctx.host && !ctx.workspaceReview)
   S.el.classList.toggle("rv-nocmts", !commentsShown())
   // comments on the picture shown or hidden, wherever its toggle is (the markup toolbar, the canvas's large view)
   S.el.addEventListener("click", (e) => { if (e.target.closest(".rv-cmtvis")) toggleComments() })
@@ -2306,9 +2287,15 @@ async function loadFiles(s, fresh = false) {
   s.items = items
   if (s.ctx.workspaceReview) {
     if (done(s.p)) s.files=all.filter((f,i)=>kinds[i]==="video")
-    s.files=currentVersions(s.files)
+    const inReports=new Set((s.p.reports||[]).flatMap(r=>r.links||[]).map(fileId).filter(Boolean))
+    const prior=items.filter(i=>inReports.has(i.file)&&i.type==="video"&&i.src)
+      .map(i=>({src:i.src,key:fileKey(i.src),name:i.name,bytes:i.bytes||0}))
+    s.files=cutHistory(s.files,prior)
     const index=requestedCut(s.files,s.ctx.open,fileKey)
-    if(index>=0){s.idx=index;s.opened=true;s.adOpen=true}
+    if(index>=0){
+      const g=groupsOf(s.files).find(g=>versionAt(g,index))
+      s.idx=g?.latest.items[0]??index;s.opened=true;s.adOpen=true
+    }
   }
   if (galleryFirst(s)) { s.view = "grid"; s.fromCards = true; s.autoCanvas = true }
   // The level it opens at is known before anything is drawn (11-30: it drew the player, or the agent at work, and a
@@ -2336,7 +2323,7 @@ function linkBlock() {
   const cs = S.linkCmts || []
   if (!cs.length) return ""
   const name = S.ctx.agent?.name ?? "the agent"
-  return `<section class="rv-linkc"><h4>From the review link <small>${cs.length}</small></h4><ol>${cs.map((c) => `<li><b>${esc(String(c.name || "A reviewer"))} <small>guest</small></b>${typeof c.t === "number" ? `<span>${fmt(c.t)}</span>` : ""}<p>${esc(String(c.body))}</p></li>`).join("")}</ol>${S.ctx.act.reopen ? `<p class="rv-quiet">Reopen it and they go to ${esc(name)} as edits, with yours.</p>` : ""}</section>`
+  return `<section class="rv-linkc"><h4>From the review link <small>${cs.length}</small></h4><ol>${cs.map((c) => `<li><b>${esc(String(c.name || "A reviewer"))} <small>guest</small></b>${typeof c.t === "number" ? `<span>${fmt(c.t)}</span>` : ""}<p>${esc(String(c.body))}</p></li>`).join("")}</ol>${S.ctx.act.reopen ? `<p class="rv-quiet">Reopen it to include these edits with yours.</p>` : ""}</section>`
 }
 
 /** what's typed in the page's box moves to the box it has once it's drawn again: a note started while the agent works

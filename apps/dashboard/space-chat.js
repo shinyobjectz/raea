@@ -1,6 +1,6 @@
 import { esc, md, statusWord } from "/base.js"
 import { dropdown, icon, toast } from "/ui.js"
-import { thread, upload } from "/chats.js"
+import { thread, upload, replyText } from "/chats.js"
 import { projectOn } from "/newproject.js"
 import { eventMedia, inboxEvent } from "/inbox-event.js"
 import { timeline, projectRef, suggestedForm, contextFor } from "/space-model.js"
@@ -10,7 +10,7 @@ import { spaceClient } from "/space-settings.js"
 
 const hour = at => new Date(at).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})
 const date = at => new Date(at).toLocaleDateString([], {month:"short",day:"numeric"})
-export const replyText = t => (t.output || []).filter(i=>i.type==="message").flatMap(i=>(i.content||[]).map(c=>c.text)).join("\n").trim()
+export {replyText}
 const wordsOnly=text=>(text||"").replace(/\n\n\[Space context\] \{[^\n]+\}$/,"")
 const eyes = '<span class="sp-eyes" aria-hidden="true"></span>'
 const link = (ctx,p) => `<a class="sp-mention" data-project="${esc(p.id)}" title="${esc(p.title)}" href="${threadURL(ctx.space,p)}">${icon("folder",13)} ${esc(p.title)}</a>`
@@ -146,6 +146,7 @@ export function conversation(host,ctx,prefill) {
   files.onclick = e=>{const b=e.target.closest("button");if(b){selected.splice(+b.dataset.remove,1);attach()}}
   dropdown(form.firstElementChild,()=>[
     {label:"Attach files",icon:"upload",onSelect:()=>input.click()},
+    {label:"Blank document",icon:"file",onSelect:ctx.draft},
     s.items.length && {label:"Mention a project",icon:"folder",items:s.items.map(p=>({label:p.title,hint:p.id,onSelect:()=>{
       area.setRangeText("@"+p.id+" ",area.selectionStart,area.selectionEnd,"end"); ready();area.focus()
     }}))},

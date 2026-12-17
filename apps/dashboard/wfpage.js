@@ -73,11 +73,10 @@ function lineHtml({ t, questions, steps, agents, a }) {
         <p>${esc(what)} · ${esc(by)}${s.stop ? ` · the ${esc(STOPS[s.stop]?.name ?? s.stop)} stop` : ""}</p>
         ${s.questions?.length ? `<ul class="wfp-qs">${s.questions.map((q) => `<li><span>${esc(q.label)}</span><small>${esc(fieldKind(q))}${q.required ? "" : " · optional"}</small></li>`).join("")}</ul>` : ""}</div></li>`
     }
-    const ag = agents.find((x) => x.id === s.agent) ?? a
-    return `<li class="wfp-node wfp-agent"><span class="wfp-dot">${ag ? B.headIcon(ag.look, 15) : icon("sparkles", 15)}</span><div class="wfp-card"><div class="wfp-ch"><b>${esc(s.name || "Makes it")}</b><span class="wfp-tag">${esc(ag?.name ?? "The agent")}</span></div>
+    return `<li class="wfp-node wfp-agent"><span class="wfp-dot">${icon("workflow",15)}</span><div class="wfp-card"><div class="wfp-ch"><b>${esc(s.name || "Makes it")}</b><span class="wfp-tag">Automatic</span></div>
       ${s.makes ? `<p>${esc(s.makes)}</p>` : ""}
       ${s.checks?.length ? `<div class="wfp-checks">${s.checks.map((c) => `<span>${icon("check", 12)}${esc(c)}</span>`).join("")}</div>` : ""}
-      ${s.checks?.length ? `<small class="wfp-quiet">${s.onFail === "stop" ? "A failed check stops for a person" : "A failed check goes back to the agent to fix"}</small>` : ""}</div></li>`
+      ${s.checks?.length ? `<small class="wfp-quiet">${s.onFail === "stop" ? "A failed check stops for a person" : "A failed check repeats this step to fix"}</small>` : ""}</div></li>`
   }
   return `<ol class="wfp-line">
     <li class="wfp-node wfp-start"><span class="wfp-dot">${t.kind === "form" ? icon("form", 15) : B.boardIcon({ kind: t.kind, app: t.watch?.app }, 15)}</span><div class="wfp-card"><div class="wfp-ch"><b>Starts from</b><span class="wfp-tag">${esc(KIND[t.kind] ?? t.kind)}</span></div><p>${esc(startLine(t))}</p>${t.kind === "schedule" && t.note ? `<p class="wfp-quiet">Each time it's given: ${esc(t.note)}</p>` : ""}</div></li>
@@ -216,7 +215,6 @@ function sideHtml() {
       ${projects.length ? `<div class="wfp-plist">${projects.slice(0, 6).map((p) => `<a href="#/projects/${esc(p.id)}"><span>${esc(String(p.title).replace(/^Game:\s*/i, ""))}</span><small>${esc(STATUS[p.status] ?? p.status)}</small></a>`).join("")}</div>` : `<p class="wfp-quiet">None yet.</p>`}
       <button class="wfp-ghost" id="wfp-start">${icon("plus", 14)}New project on it</button></section>
     <section class="wfp-box"><h3>Details</h3><dl class="wfp-dl">
-      <dt>Who works it</dt><dd>${a ? `${B.headIcon(a.look, 14)} ${esc(a.name)}` : "No agent"}</dd>
       <dt>Signs off</dt><dd>${esc(who(t))}</dd>
       <dt>At once</dt><dd>${t.at_once ? `Up to ${plural(t.at_once, "project")}` : "No limit"}</dd>
       ${t.voice ? `<dt>Ideate</dt><dd>New project starts as an ideation session</dd>` : ""}
@@ -349,7 +347,6 @@ function startCardHtml() {
       ${t.kind === "board" && T ? field(`${esc(T.name)} ${esc(T.levels?.[0]?.toLowerCase() ?? "list")}`, `<input id="wfs-where" value="${esc(t.watch?.where ?? "")}">`) : ""}
       ${t.kind === "board" && T ? field(`Start when a ${esc(T.item)}`, sel("wfs-signal", T.signals.map(([id, label]) => ({ value: id, label })), (T.signals.find(([, , sig, fld]) => t.watch?.signal === sig && (t.watch?.field || "") === (fld || "")) ?? T.signals[0])[0])) : ""}
       ${t.kind === "board" && T ? field("Is", `<input id="wfs-value" value="${esc(t.watch?.value ?? "")}">`) : ""}
-      ${(S.agents?.length ?? 0) > 1 ? field("Who works it", sel("wfs-agent", S.agents.map((x) => ({ value: x.id, label: x.name, icon: B.headIcon(x.look, 14) })), t.agent)) : ""}
       ${field("Who", `<span id="wfs-who"></span>`)}
       ${field("At once", sel("wfs-atonce", [0, 1, 2, 3, 5, 10, 20].map((n) => ({ value: String(n), label: n ? `Up to ${n} at a time` : "No limit" })), String(t.at_once ?? 0)))}
       ${field("Libraries", `<span id="wfs-libs"></span>`)}
@@ -370,8 +367,6 @@ function startExtra() {
     if (S.who.assignee !== was.assignee) out.assignee = S.who.assignee
     if (JSON.stringify(S.who.loop) !== JSON.stringify(was.loop)) out.loop = S.who.loop
   }
-  const ag = v("#wfs-agent")
-  if (ag && ag !== t.agent) out.agent = ag
   const n = Number(v("#wfs-atonce") ?? t.at_once ?? 0) || null
   if (n !== (t.at_once ?? null)) out.at_once = n
   const cl = v("#wfs-client")

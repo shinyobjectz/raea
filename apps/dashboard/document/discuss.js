@@ -1,10 +1,10 @@
-import { id, restoreThread, textOf } from "./model.js"
+import { id, restoreThread } from "./model.js"
 
 export function discussion(s) {
   const {host,esc,btn,icon}=s
   const margin=host.querySelector(".pd-margin")
   const float=host.querySelector(".pd-float")
-  let anchor, thread, quote, pane, loading=false, serial=0, task="", answer="", question="", ideaTarget
+  let anchor, thread, quote, pane, serial=0
   const pending=new Map()
   function count(){
     const n=s.threads.filter(t=>!t.done).length
@@ -12,12 +12,12 @@ export function discussion(s) {
   }
   function close(){
     serial++;margin.hidden=true;panel(null)
-    s.stopVoice()
     host.querySelector(".pd-active")?.classList.remove("pd-active")
   }
   function panel(type,title,body){
     pane=type
     if(!type){margin.replaceChildren();return}
+    s.content.close();s.chat.fold()
     margin.hidden=false
     margin.innerHTML=`<div class="pd-between"><strong>${esc(title)}</strong>${btn("hide",icon("close"),"","Close")}</div>${body}`
   }
@@ -93,7 +93,7 @@ export function discussion(s) {
       ${t?.done?"":`<textarea aria-label="Comment" rows="3" placeholder="${t?"Reply…":"Comment…"}"></textarea>
        <div class="pd-between"><small>Workspace only</small>${btn("post",t?"Reply":"Comment","pd-primary")}</div>`}
       ${t?`<div class="pd-between">${btn("resolve",t.done?"Reopen":"Resolve","pd-link")}
-       ${!t.done&&found?btn("propose","Ask agent","pd-link"):""}</div>`:""}
+       ${!t.done&&found?btn("propose","Discuss in project chat","pd-link"):""}</div>`:""}
       ${btn("notes","All comments","pd-link")}`)
     const box=margin.querySelector("textarea")
     if(box){
@@ -115,68 +115,12 @@ export function discussion(s) {
     count();pending.delete(t?.id||JSON.stringify(a))
     if(pane==="thread"&&anchor===a)show(entry)
   }
-  function ideas(fromNote=false){
-    if(loading&&(fromNote||ideaTarget?.page!==s.page.id))return s.toast("A draft is in progress on "+ideaTarget.label+".")
-    if(fromNote){
-      task=thread.messages.map(m=>m.text).join("\n");ideaTarget={...anchor}
-      question="Suggest a revision based on this discussion.";answer=""
-    }else if(!loading&&ideaTarget?.page!==s.page.id){
-      task="";answer="";ideaTarget=null;question=""
-    }
-    ideaTarget??={page:s.page.id,label:s.page.title,block:"page"}
-    const context=ideaTarget
-    panel("idea","Ideate",`${label(context)}
-      ${task?`<blockquote>${esc(task)}</blockquote>`:""}
-      ${answer?`<label>Draft<textarea class="pd-answer" rows="7">${esc(answer)}</textarea></label>
-       <div class="pd-actions">${btn("insertDraft","Insert writing","pd-link")}
-       ${btn("draftArtifact","As artifact","pd-link")}
-       ${s.stage?btn("stage","Suggest to reviewer","pd-link"):""}</div>`:""}
-      <textarea rows="4" class="pd-ask" aria-label="Ask the project agent" placeholder="Talk through an idea or ask for a draft…">${esc(question)}</textarea>
-      <div class="pd-between">${btn("voice",s.listening()?"Stop mic":"Dictate","pd-link")}
-      ${btn(loading?"stop":"ask",loading?"Stop":"Ask agent","pd-primary")}</div>
-      <small>Uses this project’s pages and the selected discussion. Insert only what you want to keep.</small>
-      ${!loading&&(answer||task)?btn("fresh","New conversation","pd-link"):""}`)
-    margin.querySelector(".pd-ask").oninput=e=>question=e.target.value
-    const draft=margin.querySelector(".pd-answer")
-    if(draft)draft.oninput=e=>answer=e.target.value
-  }
-  async function ask(){
-    if(loading||!question.trim())return
-    const context=[s.page,...s.book.pages.filter(p=>p!==s.page)].map(p=>p.title+"\n"+textOf(p.doc,s.views.describe)).join("\n\n").slice(0,22000)
-    const prompt=[s.project.title,context,task,ideaTarget?.quote,question].filter(Boolean).join("\n\n")
-    const page=s.page.id,submitted=question
-    loading=true;ideas()
-    try{
-      const response=await s.ask(prompt)
-      if(!response)throw Error("No draft returned. Try again.")
-      answer=response;if(question===submitted)question=""
-    }finally{
-      loading=false
-      if(host.isConnected&&pane==="idea"&&s.page.id===page)ideas()
-    }
-  }
   count()
   return {close,start,count,dispose(){close();host.ownerDocument?.removeEventListener("selectionchange",selection)},actions:{
     notes:list,note:start,hide:close,thread:key=>show(s.threads.find(t=>t.id===key)),post:()=>post(false),resolve:()=>post(true),
-    propose:()=>ideas(true),ideas:()=>ideas(),ask,stop:s.stop,
-    fresh:()=>{s.resetAgent();answer=question=task="";ideaTarget=null;ideas()},
-    voice:async()=>{
-      if(s.listening())s.stopVoice()
-      else await s.dictate(words=>{
-        const el=margin.querySelector(".pd-ask")
-        if(!el)return
-        question=(question+" "+words).trim();el.value=question
-      })
-      if(pane==="idea")ideas()
-    },
-    draftArtifact:()=>s.content.edit("html",null,answer.replace(/^```(?:html)?\s*|\s*```$/gi,"")),
-    insertDraft:()=>{
-      if(answer.trim())s.editor.chain().focus().insertContentAt(s.editor.state.selection.to,answer.split("\n").map(text=>text?{type:"paragraph",content:[{type:"text",text}]}:{type:"paragraph"})).run()
-      close()
-    },
-    stage:()=>s.modal("Suggest a change",`<p>This adds an edit to your private review draft. It leaves the signed brief unchanged. You decide when to send it.</p>
-      ${ideaTarget?.quote?`<blockquote>${esc(ideaTarget.quote)}</blockquote>`:""}<p>${esc(answer)}</p>`,"Add to review draft",()=>{
-      s.stage(ideaTarget?.quote,answer).catch(e=>s.toast(e.message))
-    })
+    propose:()=>{
+      const task=thread.messages.map(m=>m.text).join("\n")
+      close();s.chat.prompt("Suggest a revision based on this discussion.",{...anchor,task})
+    }
   }}
 }

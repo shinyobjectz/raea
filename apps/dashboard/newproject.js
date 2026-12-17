@@ -102,7 +102,6 @@ export function projectOn(b, prefill = "", { form = false, campaign = null, tags
   if (b.voice && !form && !test) return voiceFirst(b, prefill, tags)
   return flow(async () => {
     const sources = F.sourcesOf(b)
-    const ag = (await B.load().catch(() => ({ agents: [] }))).agents?.find((a) => a.id === b.agent)
     const keep = await keepFor(client || b.client)
     if (campaign) {
       if (!keep.libraries.some((l) => l.id === campaign.library)) { toast("The campaign’s library is unavailable"); return null }
@@ -115,7 +114,7 @@ export function projectOn(b, prefill = "", { form = false, campaign = null, tags
     const needed = rest.filter((f) => f.required), quiet = rest.filter((f) => !f.required)
     const v = await step({
       title: "New project", label: `New project on ${b.name}`, ok: "Start project", size: "wide",
-      kicker: `${B.boardIcon(b, 14)}<b>${esc(b.name)}</b>${ag ? `<span class="np-ag" title="${esc(ag.name)}">${B.headIcon(ag.look, 14)}</span>` : ""}`,
+      kicker: `${B.boardIcon(b, 14)}<b>${esc(b.name)}</b>`,
       build(body, ctx) {
         style()
         const p = ctx.prior?.draft ?? {}
@@ -292,6 +291,5 @@ function style() {
 .np-top .sh-f.need .sh-hero { font: 450 17px/1.5 var(--sans); letter-spacing: -.008em; color: var(--ink-2, #44434a); }
 .np-top .sh-f.need .sh-hero::placeholder { color: #b4b3b8; }
 .np-top .sh-f.lead .sh-hero { font: 600 24px/1.3 var(--sans); letter-spacing: -.02em; }
-.np-ag { display: inline-flex; margin-left: 2px; padding-left: 7px; border-left: 1px solid color-mix(in srgb, var(--brand) 22%, transparent); }
 </style>`)
 }

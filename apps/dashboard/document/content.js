@@ -6,6 +6,10 @@ export function isolatedPage(source){
   return '<!doctype html><meta charset="utf-8"><meta name="referrer" content="no-referrer">'+
     `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; form-action 'none'; base-uri 'none'; frame-src 'none'">`+source
 }
+export function matches(file,query){
+  const text=[file.name,file.title,file.type,file.tag,file.kind,file.badge,file.ratio,...file.tags||[]].join(" ").toLocaleLowerCase()
+  return query.trim().toLocaleLowerCase().split(/\s+/).every(word=>text.includes(word))
+}
 export function content(s){
   const {esc,icon,btn,modal,files}=s
   const slot=s.host.querySelector(".pd-content")
@@ -15,27 +19,74 @@ export function content(s){
     s.returnFocus?.focus({preventScroll:true})
   }
   function open(title,body,tools=""){
+    s.chat.fold()
     if(slot.hidden)s.returnFocus=document.activeElement
     s.host.classList.add("pd-open");slot.hidden=false
     slot.innerHTML=`<div class="sp-bar">${btn("exit",icon("back")+" Document")}<strong class="sp-flex">${esc(title)}</strong>${tools}</div>${body}`
     slot.querySelector("button").focus()
   }
-  let resources=[]
-  function tile(f,key,n) {
-    const image=!f.tag||["image","video"].includes(f.type)
-    return btn(key,`<span>${image?s.preview(f):icon("file",35)}</span><b>${esc(f.name||"File "+(n+1))}</b><small>${esc(f.tag||"Result")}</small>`,"pd-tile")
+  const shelf=s.host.querySelector(".pd-shelf")
+  let resources=[],libraries=[],search="",epoch=0,busy=false
+  function close(){
+    shelf.hidden=true
+    epoch++
+    shelf.replaceChildren()
+    s.host.querySelector('[data-pd="all"]').setAttribute("aria-expanded","false")
   }
-  async function all(){
-    open("Content",`<div class="pd-album">${s.book.artifacts.map(s.views.card).join("")}
-      <div class="pd-cuts">${files.map((f,n)=>tile(f,"file:"+n,n)).join("")}</div><small>Loading source files…</small></div>`)
-    const el=slot.querySelector(".pd-album>small")
+  function upload(){
+    if(busy)return
+    const picker=document.createElement("input")
+    picker.type="file";picker.multiple=true
+    picker.onchange=async()=>{
+      if(busy||!picker.files.length)return
+      busy=true
+      try{
+        for(const file of picker.files){
+          if(!s.host.isConnected)return
+          s.toast("Uploading "+file.name)
+          await s.upload(file)
+        }
+        search="";s.toast("Added to this project.")
+      }catch(e){s.toast(e.message)}
+      finally{
+        busy=false
+        if(s.host.isConnected&&!shelf.hidden)await all(true)
+      }
+    }
+    picker.click()
+  }
+  async function all(refresh=false){
+    if(!slot.hidden){back();if(!shelf.hidden)return}
+    if(!refresh&&!shelf.hidden)return close()
+    const which=++epoch
+    shelf.hidden=false
+    s.host.querySelector('[data-pd="all"]').setAttribute("aria-expanded","true")
+    shelf.innerHTML=`<div class="pd-between"><strong>Content</strong>
+      ${btn("upload",icon("plus")+" Upload","pd-link") }${btn("closeShelf",icon("close"),"","Close content")}</div>
+      <input type="search" aria-label="Find project content" placeholder="Search files and tags" value="${esc(search)}">
+      <div class="pd-libraries"></div><div class="pd-album"></div><small role="status">Loading sources…</small>`
+    const results=shelf.querySelector(".pd-album"),input=shelf.querySelector("input")
+    const status=shelf.querySelector("[role=status]")
+    function draw(){
+      const cards=s.book.artifacts.filter(x=>matches(x,search)).map(s.views.card).join("")
+      const tiles=(list,action)=>list.map((f,n)=>{
+        const meta=s.meta(f)
+        if(!matches({...f,...meta,title:f.name},search))return ""
+        return btn(action+":"+n,s.media(f,n),"pd-tile",f.name)
+      }).join("")
+      const entries=tiles(files,"file")+tiles(resources,"resource")
+      results.innerHTML=cards+(entries?`<div class="pd-cuts">${entries}</div>`:"")||`<small>${search?"No matching content.":"No files yet."}</small>`
+    }
+    draw()
+    input.oninput=()=>{search=input.value;draw()}
     try{
       const data=await s.resources()
-      if(!el.isConnected)return
-      resources=data
-      if(!data.length)el.textContent=files.length||s.book.artifacts.length?"":"No project content yet."
-      else el.outerHTML=`<h2>Sources and other files</h2><div class="pd-cuts">${data.map((x,n)=>tile(x,"resource:"+n,n)).join("")}</div>`
-    }catch(e){el.textContent="Source files unavailable. "+e.message}
+      if(!results.isConnected||which!==epoch)return
+      resources=data.items;libraries=data.libraries
+      shelf.querySelector(".pd-libraries").innerHTML=libraries.map(l=>`<a href="${esc(l.url)}">${icon("folder",15)}${esc(l.name)}</a>`).join("")
+      status.textContent=""
+      draw()
+    }catch(e){status.textContent="Source files unavailable. "+e.message}
   }
   function resource(n){
     const f=resources[n], src=esc(f.src)
@@ -71,7 +122,7 @@ export function content(s){
   }
   function collect(group){
     const chosen=new Set(group?.files.map(k=>files.find(f=>f.aliases?.has(k))?.id||k))
-    const box=modal(group?"Edit group":"Group of cuts",`<label>Group name<input name="title" required maxlength="180" value="${esc(group?.title)}"></label>
+    const box=modal(group?"Edit group":"Group of cuts",`<label>Group name<input placeholder="Friday shoots #Hook_A #Snow" name="title" required maxlength="180" value="${esc(group?.title)}"></label>
       <label>Description<textarea name="description" maxlength="2000">${esc(group?.description)}</textarea></label>
       <input type="search" placeholder="Find by file name" aria-label="Find by file name">
       <div class="pd-options">${files.map((f,n)=>`<label><input type="checkbox" value="${esc(f.id)}" ${chosen.has(f.id)?"checked":""}>${esc(f.name||"File "+(n+1))}</label>`).join("")}</div>`,"Save group",data=>{
@@ -95,5 +146,5 @@ export function content(s){
     }
     s.insert(k)
   }
-  return {view,all,back,edit,collect,add,resource}
+  return {view,all,back,edit,collect,add,resource,upload,close}
 }

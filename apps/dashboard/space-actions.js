@@ -77,7 +77,7 @@ export function projectActions(ctx,p,where="") {
   }
   return [
     {...go("Open project","folder",projectPath(ctx.rooms,p.id)),hidden:where==="document"},
-    {...go("Open review","layers","#/review/"+p.id),hidden:where==="review"},
+    {...go("Open review","layers","#/review/"+p.id),hidden:where==="review"||p.status==="draft"},
     "-",
     action("New project…","plus",()=>ctx.newProject(),{hidden:!!where}),
     action("Rename project…","rename",async()=>{

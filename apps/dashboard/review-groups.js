@@ -1,4 +1,4 @@
-import { partsOf, titlesOf } from "/deliver.js"
+import { partsOf, titlesOf, versionKey } from "/deliver.js"
 import { fileKey } from "/notes.js"
 
 /** an ad, in its versions and sizes (11-23, Shane: "versions aren't stacked, they are replaced, and only variations
@@ -8,25 +8,15 @@ import { fileKey } from "/notes.js"
  *  (Spirequell's masters matched their v1 frame for frame), so it's that file's master, not a tile of its own.
  *  -> [{ key, name, versions: [{ v, items: [index…] (one per size), master: {index: masterIndex} }] (oldest first),
  *       cur (the version on show), items (cur's), label(index) (its size, when the version has several) }] */
-const FINISH = new Set(["master", "final", "hq", "lq", "proxy", "export"])
 function variantOf(name) {
-  const base = name.replace(/\.[a-z0-9]{2,4}$/i, "")
-  const keep = []
-  let v = 1, size = "", finish = ""
-  for (const w of base.split(/[-_ .]+/)) {
-    const lw = w.toLowerCase()
-    let m
-    if ((m = /^(\d{1,4})x(\d{1,4})$/.exec(lw))) { size = Number(m[1]) <= 32 && Number(m[2]) <= 32 ? `${m[1]}:${m[2]}` : `${m[1]}×${m[2]}`; continue }
-    if ((m = /^v(\d{1,3})$/.exec(lw))) { v = Number(m[1]); continue }
-    if (FINISH.has(lw)) { finish = lw; continue }
-    keep.push(w)
-  }
-  return { key: keep.join("-").toLowerCase() || base.toLowerCase(), v, finish, size }
+  const {words,v,size,finish}=partsOf(name)
+  return {key:words.join("-").toLowerCase()||name.toLowerCase(),v:v||1,size,finish}
 }
 export function reviewGroups(ds, selection) {
   const by = new Map()
   ds.forEach((d, i) => {
     const x = variantOf(d.name || "")
+    if(selection?.ctx?.workspaceReview)x.key=versionKey(d)||"item-"+i
     if (!by.has(x.key)) by.set(x.key, { key: x.key, vs: new Map() })
     const vs = by.get(x.key).vs
     if (!vs.has(x.v)) vs.set(x.v, new Map())

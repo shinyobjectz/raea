@@ -2,6 +2,7 @@
 import { id, page, embed, marker, components, available, serialize, readBook, requirements, directions } from "./model.js"
 import { content } from "./content.js"
 import { blockViews } from "./blocks.js"
+import { conversation } from "./conversation.js"
 import { discussion } from "./discuss.js"
 
 export const componentChoices=()=>Object.entries(components).map(([value,label])=>({value,label}))
@@ -13,15 +14,15 @@ export function mountDocument(host, io, saved) {
   try {draft=JSON.parse(sessionStorage.getItem(storageKey))}
   catch {toast("Could not recover a local draft.")}
   const s={...io,host,btn,threads:saved.threads||[],brief:requirements(project),groups:directions(report,files,io.sections),
-    version:draft?.version??saved.version,book:readBook(draft??saved),dirty:!!draft,busy:false}
+    version:draft?.version??saved.version,book:readBook(draft??saved,project.status==="draft"),dirty:!!draft,busy:false}
   const layout=`<div class="sp-bar pd-bar">${io.back}
-    <div class="sp-flex">${btn("pages","Pages","pd-pages")}</div>
+    <div class="sp-flex">${btn("pages",icon("panel",18),"pd-pages","Pages")}</div>
     ${btn("all",icon("folder")+"<span>Content</span>","","Project content")}
-    ${btn("ideas",icon("edit")+"<span>Ideate</span>","","Ideate")}
     ${btn("notes",icon("chat")+'<b class="pd-count"></b>',"","Comments")}
-    <a href="${esc(io.review)}">Review</a>
+    ${files.length||project.status==="needs_you"?`<a href="${esc(io.review)}">Review</a>`:""}
     ${btn("save","Save","sp-save pd-primary")}${io.more}</div>
-    <div class="pd-body"><div class="sp-paper"><article>
+    <div class="pd-body"><nav class="pd-outline" aria-label="Pages"></nav>
+    <div class="pd-desk"><div class="sp-paper"><article>
     <h1>${esc(project.title)}</h1>
     <div class="pd-sub"></div><div role="status" class="pd-status"></div>
     <div class="sp-format">
@@ -29,9 +30,10 @@ export function mountDocument(host, io, saved) {
       ${[["undo",icon("undo")],["redo",icon("again")],["toggleHeading","H"],["toggleBold","<b>B</b>"],
       ["toggleItalic","<i>I</i>"],["toggleBulletList","• ≡"],["toggleOrderedList","1 ≡"],["toggleBlockquote","❞"]]
       .map(([k,v])=>btn("format:"+k,v,"",k.replace("toggle",""))).join("")}
-      ${btn("history","History","pd-link")}
     </div><div class="sp-editor"></div></article></div>
-    <div class="pd-margin" role="complementary" aria-label="Project discussion" hidden></div></div>
+    <section class="pd-talk" aria-label="Project conversation"></section></div>
+    <div role="complementary" class="pd-shelf" aria-label="Project content" hidden></div>
+    <div role="complementary" class="pd-margin" aria-label="Project comments" hidden></div></div>
     <div class="pd-content" hidden></div><div class="pd-float" hidden>${btn("note:quote",icon("chat")+" Comment")}</div>
     <dialog class="pd-dialog"></dialog>`
   host.classList.add("pd");host.innerHTML=layout
@@ -86,7 +88,7 @@ export function mountDocument(host, io, saved) {
     const v=await s.load("?book&version="+n)
     if(!host.isConnected||at!==JSON.stringify(s.book)||s.busy||!modal.open)return
     modal.close();s.notes.close()
-    s.book=readBook(v);latest=s.version=v.latest;s.threads=v.threads||[];s.notes.count()
+    s.book=readBook(v,project.status==="draft");latest=s.version=v.latest;s.threads=v.threads||[];s.notes.count()
     s.switchTo(s.book.pages[0])
     if(v.version!==latest)s.changed()
     else{s.dirty=false;sessionStorage.removeItem(storageKey);status()}
@@ -97,24 +99,53 @@ export function mountDocument(host, io, saved) {
   s.mount=()=>{
     s.editor?.destroy()
     const title=s.page.title
-    $(".pd-pages").innerHTML=`<span>${esc(title)}</span>${icon("chev",13)}`
+    outline();s.chat.sync()
     $(".pd-sub").textContent=s.page.id==="overview"&&title==="Overview"?"":title
     s.editor=new tt.Editor({
       element:$(".sp-editor"),content:s.page.doc,
       extensions:[tt.StarterKit.configure({heading:{levels:[1,2,3]},link:false,codeBlock:false,horizontalRule:false}),
         tt.Placeholder.configure({placeholder:"Write the idea here…"}),s.views.extension],
-      editorProps:{attributes:{"aria-label":title,spellcheck:"true"}},
+      editorProps:{attributes:{"aria-label":title,spellcheck:"true"},
+        handleKeyDown(view,e){
+          if(e.key!=="/"||e.isComposing||e.metaKey||e.ctrlKey||e.altKey)return false
+          const pos=view.state.selection.$from
+          if(pos.parent.content.size||!view.state.selection.empty)return false
+          add();return true
+        }},
       onUpdate({editor}){s.page.doc=editor.getJSON();s.changed()},
     })
   }
   s.switchTo=p=>{
-    s.page=p;s.mount();$(".sp-paper").scrollTop=0
+    s.page=p;s.mount();$(".sp-paper").scrollTop=0;host.classList.remove("pd-show-pages")
     try{sessionStorage.setItem(storageKey+":page",p.id)}catch{toast("Could not remember this page.")}
   }
+  function outline(){
+    const nav=$(".pd-outline"),scroll=nav.querySelector(".pd-page-list")?.scrollTop||0
+    nav.innerHTML=`<div class="pd-between"><strong>Pages</strong>${btn("pages",icon("close"),"","Close pages")}</div>
+      <div class="pd-page-list">${s.book.pages.map(p=>`<div ${p===s.page?'aria-current="page"':""}>
+        ${btn("page:"+p.id,icon("file",15)+"<span>"+esc(p.title)+"</span>","",p.title)}
+        ${p===s.page?btn("manage",icon("more"),"","Page options"):""}</div>`).join("")}
+      ${btn("new",icon("plus")+" New page","pd-link")}</div>
+      ${btn("history",icon("clock")+" History","pd-history")}`
+    nav.querySelector(".pd-page-list").scrollTop=scroll
+    const list=nav.querySelector(".pd-page-list"),current=list.querySelector("[aria-current]")
+    if(current.offsetTop<list.scrollTop||current.offsetTop+current.offsetHeight>list.scrollTop+list.clientHeight)
+      list.scrollTop=current.offsetTop
+  }
   function pages(){
-    s.modal("Pages",s.book.pages.map(p=>btn("page:"+p.id,esc(p.title)+(p===s.page?icon("check"):""),"pd-entry")).join("")+
-      btn("new",icon("plus")+" New page","pd-link")+btn("rename","Rename","pd-link")+
-      (s.book.pages.length>1?btn("drop","Remove page","pd-link"):""))
+    if(host.clientWidth>840)host.classList.toggle("pd-no-pages")
+    else {s.content.close();s.notes.close();host.classList.toggle("pd-show-pages")}
+  }
+  function manage(){
+    const index=s.book.pages.indexOf(s.page)
+    s.modal(s.page.title,btn("rename","Rename","pd-entry")+
+      (index?btn("earlier","Move up","pd-entry"):"")+
+      (index<s.book.pages.length-1?btn("later","Move down","pd-entry"):"")+
+      (s.book.pages.length>1?btn("drop","Remove page","pd-entry"):""))
+  }
+  function move(delta){
+    const pages=s.book.pages,i=pages.indexOf(s.page)
+    pages.splice(i,1);pages.splice(i+delta,0,s.page);modal.close();outline();s.changed()
   }
   function name(rename){
     s.modal(rename?"Rename page":"New page",`<label>Page title<input maxlength="120" name="title" value="${rename?esc(s.page.title):""}" required></label>`,
@@ -144,9 +175,10 @@ export function mountDocument(host, io, saved) {
   }
   function add(){
     const keys=available(components,io.enabled)
-    s.modal("Insert",keys.filter(k=>k!=="collection"||files.length).map(k=>btn("addBlock:"+k,components[k],"pd-entry")).join("")+
+    s.modal("Insert",btn("requestBlock",icon("chat")+" Ask for a block","pd-entry")+keys.filter(k=>k!=="collection"||files.length).map(k=>btn("addBlock:"+k,components[k],"pd-entry")).join("")+
       s.book.artifacts.map(x=>btn("reuse:"+x.id,"Link "+esc(x.title),"pd-entry")).join(""))
   }
+  s.chat=conversation(s)
   s.notes=discussion(s)
   const asset=k=>s.book.artifacts.find(x=>x.id===k)
   function artifactNote(k){
@@ -156,7 +188,9 @@ export function mountDocument(host, io, saved) {
     s.notes.start(p.doc.content.find(n=>n.attrs?.ref===k).attrs.id)
   }
   const actions={
-    ...s.notes.actions,save,history,version,add,pages,new:()=>name(false),rename:()=>name(true),
+    ...s.notes.actions,...s.chat.actions,save,history,version,add,pages,manage:()=>manage(),earlier:()=>move(-1),later:()=>move(1),
+    requestBlock:()=>{modal.close();s.chat.prompt("Create a draft for this page: ")},
+    new:()=>name(false),rename:()=>name(true),
     page:k=>{modal.close();s.notes.close();s.switchTo(s.book.pages.find(p=>p.id===k))},
     drop:()=>{if(confirm("Remove this page? Content and comments will remain.")){
       modal.close();s.notes.close();s.book.pages=s.book.pages.filter(p=>p!==s.page);s.switchTo(s.book.pages[0]);s.changed()
@@ -166,7 +200,9 @@ export function mountDocument(host, io, saved) {
       if(key==="toggleHeading")chain.toggleHeading({level:2}).run()
       else chain[key]().run()
     },
-    resource:s.content.resource,file:n=>s.openFile(files[n]),all:()=>{s.notes.close();s.content.all()},exit:s.content.back,
+    resource:s.content.resource,file:n=>{s.chat.fold();s.openFile(files[n])},
+    all:()=>{s.notes.close();s.chat.fold();host.classList.remove("pd-show-pages");return s.content.all()},
+    closeShelf:s.content.close,upload:s.content.upload,exit:s.content.back,
     cancel:()=>modal.close(),remove:k=>{if(confirm("Remove this block from the page? Its source will stay intact."))changeBlock(k)},
     modify:k=>s.content.collect(s.find(k)),reuse:k=>{modal.close();s.insert("artifact",{ref:k})},
     artifact:k=>{s.notes.close();s.content.view(asset(k))},artifactNote,
@@ -177,7 +213,7 @@ export function mountDocument(host, io, saved) {
     const b=e.target.closest("[data-pd]")
     if(!b||b.disabled)return
     const [key,arg]=b.dataset.pd.split(":")
-    b.disabled=true
+    if(key!=="voice")b.disabled=true
     try{await actions[key](arg)}
     catch(err){toast(err.status===409?"This changed. Refresh the discussion or save your page.":err.message)}
     finally{if(key!=="save")b.disabled=false}
@@ -190,5 +226,5 @@ export function mountDocument(host, io, saved) {
   if(s.dirty)s.changed()
   else status()
   if(s.book.pages.some(p=>p.doc.content.some(n=>n.attrs?.kind==="swipe")))s.graphs().then(()=>{if(host.isConnected)s.mount()}).catch(e=>toast(e.message))
-  return ()=>{s.notes.dispose();s.editor.destroy();s.resetAgent();host.removeEventListener("click",click)}
+  return ()=>{s.chat.dispose();s.notes.dispose();s.editor.destroy();s.resetAgent();host.removeEventListener("click",click)}
 }

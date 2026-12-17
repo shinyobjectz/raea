@@ -117,3 +117,4 @@ export function identityKit(source,about="") {
   }
   return {...result,site:host}
 }
+export const libraryURL=id=>"#/library/assets/"+encodeURIComponent(id)

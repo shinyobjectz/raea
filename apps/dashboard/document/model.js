@@ -10,8 +10,9 @@ export const serialize=book=>{
   return value
 }
 // Legacy overviews have no block IDs. Give their two live sections deterministic anchors even before the first save.
-export function readBook(snapshot) {
+export function readBook(snapshot,blank=false) {
   if(snapshot.book)return structuredClone(snapshot.book)
+  if(blank&&!snapshot.doc)return {pages:[{...page("Overview"),id:"overview"}],artifacts:[]}
   const content=[...(snapshot.doc?.content||[paragraph()]),embed("brief",{id:"brief"}),embed("results",{id:"results"})]
   return {pages:[{id:"overview",title:"Overview",doc:{type:"doc",content}}],artifacts:[]}
 }
@@ -39,7 +40,7 @@ export function directions(report,files,sections) {
     const topic=groups.find(x=>x.title===g.title)
     const key=g.title.split(" · ")[0]
     const line=key && lines.find(l=>l.startsWith(key+" · "))
-    return {...g,title:g.title||"Results",detail:topic?.description||line?.slice(key.length+3)||""}
+    return {...g,tags:topic?.tags||[],title:g.title||"Results",detail:topic?.description||line?.slice(key.length+3)||""}
   })
 }
 export const cutLabel=(file,n)=>String(file.name||"Result "+(n+1)).replace(/\.[a-z0-9]{2,5}$/i,"").replace(/_/g," ")

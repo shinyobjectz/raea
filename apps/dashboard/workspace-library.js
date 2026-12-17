@@ -6,7 +6,7 @@ import { visit } from "/app.js"
 import { choose, form, icon, toast } from "/ui.js"
 import { pickSync, playUrl, preview, synced } from "/libraries.js"
 
-const libraryURL=id=>"#/library/assets/"+encodeURIComponent(id)
+import { libraryURL } from "./space-model.js"
 const external=url=>/^https?:\/\//i.test(url||"")?url:""
 const cover=i=>i.type==="video" && !i.thumb_src && !i.proxy_src && !i.file ? icon("play",27):preview(i)
 function album(ctx,l) {

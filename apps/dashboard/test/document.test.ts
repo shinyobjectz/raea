@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test"
 import { readdirSync, readFileSync } from "node:fs"
 import { components, directions, embed, page, readBook, requirements, restoreThread, serialize, textOf } from "../document/model.js"
-import { discussion } from "../document/discuss.js"
+import { conversation } from "../document/conversation.js"
 import { isolatedPage } from "../document/content.js"
 import { requestedCut, sections } from "../review-entry.js"
 import { canBrowseCanvas } from "../deliver.js"
@@ -59,20 +59,27 @@ test("only the host reaches the transport and only the HTML viewer executes an a
 })
 
 
-test("direct ideation keeps the response on its page and never inserts it for the writer",async()=>{
-  const input={oninput:(_:unknown)=>{}}
-  const margin={innerHTML:"",querySelector:(selector:string)=>selector===".pd-ask"?input:null}
-  const current=page("Notes")
-  const host={isConnected:true,querySelector:()=>margin}
-  const scope={host,threads:[],project:{title:"Sample"},page:current,book:{pages:[current]},views:{},
-    icon:String,esc:String,btn:String,listening:()=>false,ask:async()=>"Opening line"}
-  const {actions}=discussion(scope)
+test("project conversation follows page changes without inserting an answer or editing the book",async()=>{
+  const nodes=new Map()
+  const node=(key:string)=>{
+    if(!nodes.has(key))nodes.set(key,{hidden:true,value:"",style:{},focus(){},querySelector:node,setAttribute(){}})
+    return nodes.get(key)
+  }
+  const current=page("Notes"),other=page("Storyboard")
+  const book={pages:[current,other]},original=JSON.stringify(book),sent:string[]=[]
+  const scope={host:node("host"),project:{title:"Sample"},page:current,book,views:{},
+    icon:String,esc:String,btn:String,stopVoice(){},ask:async(text:string)=>{sent.push(text);return "Opening line"}}
+  const {actions}=conversation(scope)
   actions.ideas()
-  input.oninput({target:{value:"Draft an opening"}})
+  node(".pd-ask").value="Draft an opening"
   await actions.ask()
-  expect(margin.innerHTML).toContain("Opening line")
-  expect(JSON.stringify(current)).not.toContain("Opening line")
-  scope.page=page("Other")
+  expect(node(".pd-turns").innerHTML).toContain("Opening line")
+  actions.fold()
+  scope.page=other
   actions.ideas()
-  expect(margin.innerHTML).not.toContain("Opening line")
+  expect(node(".pd-turns").innerHTML).toContain("Opening line")
+  node(".pd-ask").value="Another take"
+  await actions.ask()
+  expect(sent[1]).toContain('[Project page] "Storyboard"')
+  expect(JSON.stringify(book)).toBe(original)
 })

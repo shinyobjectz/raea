@@ -1987,6 +1987,7 @@ function open(arg) {
  *  signed in, is kept with its agent's sessions and opens on the Chats page too.
  *    thread(el, { bot, id, agent, onChange, rehearse }) -> { ask(text, files) -> the agent's last words, load(), stop(), ref(), running(), close() }
  *  (files: [{id, name}] from upload(), put in the chat's folder as media/NAME) */
+export const replyText = t => (t.output || []).filter(i=>i.type==="message").flatMap(i=>(i.content||[]).map(c=>c.text)).join("\n").trim()
 export function thread(el, { bot = null, id = null, agent = null, onChange = null, rehearse = false, render = null } = {}) {
   style()
   if (!render) loadAi()
@@ -2008,7 +2009,6 @@ export function thread(el, { bot = null, id = null, agent = null, onChange = nul
   }
   const redraw = () => { if (!v.raf) v.raf = requestAnimationFrame(() => { v.raf = 0; draw() }) }
   if (!ai) aiReady.add(redraw)
-  const said = (t) => (t.output ?? []).filter((o) => o?.type === "message").flatMap((o) => (o.content ?? []).map((c) => c.text ?? "")).join("\n").trim()
   async function follow(t, path, init) {
     v.stream?.abort()
     const ac = new AbortController()
@@ -2048,7 +2048,7 @@ export function thread(el, { bot = null, id = null, agent = null, onChange = nul
       if (live(t)) t.status = "cancelled"
       draw()
     }
-    return said(t)
+    return replyText(t)
   }
   /** rehearsal: a turn with nothing behind it, shaped as the API's */
   async function pretend(t) {
@@ -2061,7 +2061,7 @@ export function thread(el, { bot = null, id = null, agent = null, onChange = nul
     t.output.push({ type: "message", content: [{ type: "output_text", text: `Done (a rehearsal: nothing was changed). You asked: ${t.asked}` }] })
     t.status = "completed"
     draw()
-    return said(t)
+    return replyText(t)
   }
   return {
     /** a message to the agent: the chat's first, or one more (a running turn is stopped first, as on the Chats page) */

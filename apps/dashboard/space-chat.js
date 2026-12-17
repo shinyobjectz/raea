@@ -3,14 +3,15 @@ import { dropdown, icon, toast } from "/ui.js"
 import { thread, upload } from "/chats.js"
 import { projectOn } from "/newproject.js"
 import { eventMedia, inboxEvent } from "/inbox-event.js"
-import { timeline, projectRef, suggestedForm } from "/space-model.js"
+import { timeline, projectRef, suggestedForm, contextFor } from "/space-model.js"
 import { bindMenu, projectActions, spaceActions } from "/space-actions.js"
-import { gallery, threadURL, reviewURL } from "/space-document.js"
+import { gallery, threadURL, output } from "/space-document.js"
 import { spaceClient } from "/space-settings.js"
 
 const hour = at => new Date(at).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})
 const date = at => new Date(at).toLocaleDateString([], {month:"short",day:"numeric"})
 export const replyText = t => (t.output || []).filter(i=>i.type==="message").flatMap(i=>(i.content||[]).map(c=>c.text)).join("\n").trim()
+const wordsOnly=text=>(text||"").replace(/\n\n\[Space context\] \{[^\n]+\}$/,"")
 const eyes = '<span class="sp-eyes" aria-hidden="true"></span>'
 const link = (ctx,p) => `<a class="sp-mention" data-project="${esc(p.id)}" title="${esc(p.title)}" href="${threadURL(ctx.space,p)}">${icon("folder",13)} ${esc(p.title)}</a>`
 function message(ctx,t,at) {
@@ -21,8 +22,8 @@ function message(ctx,t,at) {
   const running = ["queued","in_progress"].includes(t.status)
   const reply = replyText(t), failed = t.status==="failed"
   const status = failed ? t.error?.message || (typeof t.error==="string" ? t.error : "Message failed") : t.status==="cancelled" ? "Stopped" : ""
-  return `<section class="sp-sent"><small>You · ${hour(at)}</small><div class="sp-bubble">${body(t.asked || "")}</div></section>
-    <section class="sp-reply">${eyes}<div><small>${esc(ctx.space.primary.name)} · ${hour(at)}</small>
+  return `<section class="sp-sent"><small>You · ${hour(at)}</small><div class="sp-bubble">${body(wordsOnly(t.asked))}</div></section>
+    <section class="sp-reply">${eyes}<div><small>${esc(ctx.space.name)} · ${hour(at)}</small>
       ${reply ? `<div class="sp-bubble">${body(reply)}</div>` : ""}
       ${running ? '<small role="status">Working…</small>' : ""}
       ${status ? `<small role="alert">${esc(status)}</small><button data-retry>Copy to composer</button>` : ""}
@@ -31,7 +32,7 @@ function message(ctx,t,at) {
 
 function update(ctx,p,e,at) {
   const event = e ? inboxEvent(e) : {title:statusWord(p.status)}
-  const files = e ? eventMedia(e) : []
+  const files = e && eventMedia(e).length ? output(p,ctx.events).files : []
   const reason = e?.intent === "fyi" ? "For review" : event.title
   const author = p.poster || p.agent_name || ctx.agents.find(a=>a.id===p.agent)?.name || ctx.space.name
   return `<section class="sp-reply" data-project="${esc(p.id)}">${eyes}<div>
@@ -40,10 +41,7 @@ function update(ctx,p,e,at) {
     ${files.length ? `<div class="sp-artifact">
       <small>${icon("layers",14)} ${files.length} ${files.length===1?"file":"files"} <b>${esc(reason)}</b></small>
       <div class="sp-grid">${gallery(files,files.slice(0,2).map((_,i)=>i))}</div>
-      <a href="${threadURL(ctx.space,p)}">${icon("board",15)} ${files.length>2 ? "Explore all " + files.length : "View results"}</a>
     </div>` : ""}
-    <a class="sp-action" href="${reviewURL(p)}">${esc(event.action || reason)} ${icon("chev",13)}</a>
-    ${e?.summary && e.summary !== event.detail ? `<details><summary>Original report</summary>${md(e.summary)}</details>` : ""}
     </div></section>`
 }
 
@@ -98,7 +96,6 @@ export function conversation(host,ctx,prefill) {
   const draw = () => {
     if (!host.isConnected) return
     const bottom = log.scrollHeight - log.clientHeight - log.scrollTop < 80
-    const opened = new Set([...log.querySelectorAll("details[open]")].map(x=>x.closest("section").dataset.project))
     let prev = ""
     const rows = timeline(s.items,ctx.events,turns)
     const html = rows.map(({at,project,event,turn},i)=>{
@@ -106,7 +103,7 @@ export function conversation(host,ctx,prefill) {
       prev = day
       return separator + `<div data-row="${i}">${turn ? message(ctx,turn,at) : update(ctx,project,event,at)}</div>`
     }).join("") || `<div class="sp-welcome">${ctx.avatar(s,66)}<h2>${esc(s.name)}</h2>
-      <p>${loading ? "Loading conversation…" : "Ask "+esc(s.primary.name)+" a question or start with a brief."}</p>
+      <p>${loading ? "Loading conversation…" : esc(s.purpose||"What would you like to work on here?")}</p>
       ${s.forms.map(w=>`<button data-flow="${esc(w.id)}">${icon("workflow",18)} ${esc(w.name)}</button>`).join("")}</div>`
     if (html !== last) {
       last = html
@@ -115,13 +112,15 @@ export function conversation(host,ctx,prefill) {
         const p=s.items.find(x=>x.id===row.dataset.project)
         if (p) bindMenu(row,()=>projectActions(ctx,p))
       }
-      for (const d of log.querySelectorAll("details")) d.open = opened.has(d.closest("section").dataset.project)
       if (bottom) log.scrollTop = log.scrollHeight
       log.onclick = e=>{
         const row = rows[e.target.closest("[data-row]")?.dataset.row]
-        if (e.target.closest("[data-retry]") && row) {area.value = row.turn.asked; ready(); area.focus()}
+        if (e.target.closest("[data-retry]") && row) {area.value = wordsOnly(row.turn.asked); ready(); area.focus()}
         const cut = e.target.closest("[data-cut]")
-        if (cut && row?.event) ctx.review(row.project,eventMedia(row.event)[cut.dataset.cut]?.url)
+        if (cut && row?.event) {
+          const file=output(row.project,ctx.events).files[cut.dataset.cut]
+          if(file)ctx.review(row.project,file.url||file.src)
+        }
       }
     }
     const ref = chat.ref()
@@ -130,7 +129,7 @@ export function conversation(host,ctx,prefill) {
       ctx.preference(s,{bot:ref.bot,session:ref.id}).catch(()=> { watching=false })
     }
     const t = turns.at(-1)
-    if (t) ctx.preview(s,t.asked,t.at)
+    if (t) ctx.preview(s,wordsOnly(t.asked),t.at)
     ready()
   }
   const chat = thread(log,{agent:s.agent,bot:s.mine.bot,id:s.mine.session,render:items=>{
@@ -173,7 +172,7 @@ export function conversation(host,ctx,prefill) {
       area.value = ""
       selected = []
       attach()
-      chat.ask(value,uploads).then(()=>ctx.refresh())
+      chat.ask(value+"\n\n[Space context] "+contextFor(s,ctx.clients),uploads).then(()=>ctx.refresh())
     } catch(e) { toast(e.message) } finally { area.readOnly = false; uploading = false; ready() }
   }
   draw()

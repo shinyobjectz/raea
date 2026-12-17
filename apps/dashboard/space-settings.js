@@ -3,7 +3,7 @@ import { form, icon, choose, toast } from "/ui.js"
 import { tagField } from "/project-tags.js"
 import * as B from "/boards.js"
 import * as V from "/views.js"
-import { newAgent } from "/agents.js"
+import { defaultWorker,identityKit } from "./space-model.js"
 import { newProject } from "/newproject.js"
 
 const option = item => ({value:item.id,label:item.name})
@@ -52,28 +52,33 @@ export async function configure(ctx, room = null) {
   let id = room?.id
   const result = await form({
     title:room ? "Edit space" : "New space", size:"wide",
-    body:"Conversations use the primary agent. Forms run their own workflows. Project filters can overlap.",
+    body:room?"Changes apply to future messages.":"Start with a name. You can add the rest as you go.",
     fields:[
       {key:"name",type:"line",label:"Name",required:true,value:room?.name},
-      {key:"clients",type:"multi",label:"Clients",value:room?.tags.clients ?? [],options:clients.map(option),placeholder:"All clients"},
-      tagField(room?.tags.project_tags ?? [],known,true),
-      room?.include?.length && {key:"include",type:"multi",label:"Always include these projects",value:room.include,
-        options:room.include.map(id=>({value:id,label:ctx.all.find(p=>p.id===id)?.title||id}))},
-      {key:"agent",type:"select",label:"Primary agent",options:agents.map(option),required:true,value:room?.agent || agents.find(a=>a.primary)?.id},
-      {key:"components",type:"multi",label:"Document inserts",placeholder:"All components",value:room?.components||[],options:componentChoices()},
-      {key:"workflows",type:"multi",label:"Available workflows",value:room?.workflows || [],options:boards.map(w=>({...option(w),icon:icon("workflow")}))},
+      {key:"purpose",type:"text",required:false,label:"What is this space for?",placeholder:"An idea, a goal or a way of working",value:room?.purpose||""},
+      {key:"clients",type:"multi",label:"Identities",value:room?.tags.clients ?? [],options:clients.map(option),placeholder:"Optional"},
+      {key:"workflows",type:"multi",label:"Workflows",value:room?.workflows || [],options:boards.map(w=>({...option(w),icon:icon("workflow")})),placeholder:"Optional"},
+      room && {key:"include",type:"multi",label:"Include projects",value:room.include,
+        options:[...new Set([...room.include,...ctx.all.filter(p=>!p.mode).map(p=>p.id)])].map(id=>({value:id,label:ctx.all.find(p=>p.id===id)?.title||id}))},
+      room && tagField(room.tags.project_tags ?? [],known,true),
+      room && {key:"components",type:"multi",label:"Document inserts",placeholder:"All components",value:room.components||[],options:componentChoices()},
     ],
     submit:async v=>{
       const allowed = a => a && (!a.client || (v.clients.length===1 && a.client===v.clients[0]))
-      if (!allowed(agents.find(a=>a.id===v.agent)) || v.workflows.some(k=>!allowed(boards.find(w=>w.id===k)))) throw Error("Choose a shared agent and workflows or match their client.")
+      const worker=defaultWorker(agents,v.clients,room?.agent)
+      if(!worker)throw Error("This workspace needs a default connection in Settings.")
+      if (v.workflows.some(k=>!allowed(boards.find(w=>w.id===k)))) throw Error("Choose a workflow available to these identities.")
+      if((v.purpose||"").length>2000)throw Error("Keep the purpose under 2,000 characters.")
       const tags = {...(room?.tags || {}),clients:v.clients,project_tags:v.project_tags}
       if ((v.include||[]).some(id=>!allowed(ctx.all.find(p=>p.id===id) || {client:room.tags.clients[0]})))
         throw Error("Remove projects from the previous client before changing clients.")
+      const filtered=Object.values(tags).some(xs=>xs?.length)
+      const isolated=!filtered&&(!room||room.isolated||Object.values(room.tags).some(xs=>xs?.length))
       const body = {name:v.name,tags}
       const b = await save(ws,id ? `/v1/boards/${id}` : "/v1/boards",id?"PATCH":"POST",body)
       id = b.id
       V.forget()
-      return updateSpace(ws,{id,components:v.components||[],agent:v.agent,workflows:v.workflows,include:v.include || room?.include || [],version:room?.version || 0})
+      return updateSpace(ws,{id,purpose:(v.purpose||"").trim(),isolated,components:v.components||[],agent:worker.id,workflows:v.workflows,include:v.include || room?.include || [],version:room?.version || 0})
     },
   })
   if (result && state.ws===ws) await ctx.reload(id)
@@ -81,7 +86,7 @@ export async function configure(ctx, room = null) {
 
 export async function createTool(ctx,key) {
   if (key==="skills") return skill(ctx)
-  const made=await (key==="agents" ? newAgent() : B.newBoard())
+  const made=await B.newBoard()
   if (!made || !ctx.alive()) return
   const data=await B.load()
   if (ctx.alive()) Object.assign(ctx,data)
@@ -89,15 +94,35 @@ export async function createTool(ctx,key) {
 
 export async function create(ctx,kind) {
   kind ??= await choose({title:"New",options:[
-    ["space","Space","chat","Bring projects and an agent together"],
+    ["space","Space","chat","Start with an idea"],
     ["project","Project","folder","Start with a workflow or an idea"],
     ["workflow","Workflow","workflow","Define a form and the steps that follow"],
     ["skill","Skill","layers","Write reusable instructions"],
-    ["agent","Agent","user","Choose a role, tools and skills"],
+    ["identity","Identity","user","A brand, person, app, product or channel"],
   ].filter(([value])=>ctx.admin||value==="project").map(([value,label,i,hint])=>({value,label,icon:icon(i,19),hint}))})
   if (!kind || state.ws!==ctx.ws) return
   if (kind==="space") return configure(ctx)
+  if (kind==="identity") {
+    const client=await createIdentity(ctx)
+    if(client&&ctx.alive()){await ctx.reload();location.hash="#/library/clients/"+encodeURIComponent(client.id)}
+    return
+  }
   if (kind!=="project") return createTool(ctx,kind+"s")
   const p = await newProject()
   if (p && !p.mode && state.ws===ctx.ws) await ctx.created(p)
+}
+
+export function createIdentity(ctx){
+  return form({
+    title:"New identity",ok:"Create",
+    fields:[
+      {key:"name",type:"line",label:"Name",required:true,placeholder:"A person, product, brand or place"},
+      {key:"source",type:"line",required:false,label:"Source",placeholder:"Website, app listing or YouTube channel"},
+      {key:"about",type:"text",required:false,label:"About",placeholder:"What makes it distinct?"},
+    ],
+    submit:v=>{
+      if(v.about.length>600)throw Error("Use up to 600 characters in About.")
+      return save(ctx.ws,"/v1/clients","POST",{name:v.name,kit:identityKit(v.source,v.about)})
+    },
+  })
 }

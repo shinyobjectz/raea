@@ -8,7 +8,7 @@ const ready = { id: "a", kind: "check", band: "waiting", intent: "fyi", media: [
 
 test("the same project can ask for a decision, show a cut, or record an answer", () => {
   const sign = { ...ready, intent: undefined, stage: { name: "Client sign-off" }, ask: { open: 2, countShort: true, count: "1 of 10 planned" } }
-  expect(inboxEvent(sign)).toMatchObject({ title: "2 questions before client sign-off", detail: "1 of 10 planned cuts", action: "Review questions" })
+  expect(inboxEvent(sign)).toMatchObject({ title: "2 questions before client sign-off", detail: "1 of 10 planned cuts" })
   expect(inboxEvent(ready)).toMatchObject({ title: "2 videos ready for review", detail: ready.summary })
   expect(inboxEvent({ ...ready, kind: "round", version: 2, answer: "changes", note: "Hold the last frame" }).detail).toContain("Hold the last frame")
   expect(inboxEvent({ ...ready, kind: "round", answer: "approved", by: ["Ada@example.org"] }).detail).toBe("Approved by Ada")

@@ -1,6 +1,5 @@
 import { esc, statusWord } from "/base.js"
 import { icon } from "/ui.js"
-import { engineOf } from "/agentpage.js"
 import { projectGroups,groupLabel } from "/project-groups.js"
 import { inboxEvent } from "/inbox-event.js"
 import { preview,output,threadURL } from "/space-document.js"
@@ -16,12 +15,12 @@ function info(ctx) {
     <button data-pin title="${s.mine.pinned?"Unpin":"Pin"}">${icon(s.mine.pinned?"pinoff":"pin")}</button>${more(s.name)}</div>
     ${ctx.admin ? row("data-edit","edit","Edit space") : ""}
     ${row("data-projects","folder","Projects",s.items.length)}
-    <h4>Primary agent</h4>${go("agents/"+a.id,"user",a.name,engineOf(a.engine)[1])}
+    ${s.purpose?`<p>${esc(s.purpose)}</p>`:""}
+    ${s.tags.clients.length?`<h4>Identities</h4>${ctx.clients.filter(c=>s.tags.clients.includes(c.id)).map(c=>go("library/clients/"+c.id,"palette",c.name)).join("")}`:""}
     ${s.mine.session ? go("chats/"+s.mine.bot+"~"+s.mine.session,"chat","Open full conversation")+row("data-reset","plus","Start a new conversation") : ""}
     <h4>Skills</h4>${usedSkills(ctx,s).map(k=>row('data-skill="'+esc(k.id)+'"',"layers",k.name,a.skills.includes(k.id)?"":"Workflow")).join("") || "<p>No skills attached</p>"}
     <h4>Workflows</h4>${s.flows.map(w=>go("workflows/"+w.id,"workflow",w.name,w.paused?"Paused":"")).join("") || "<p>No workflows attached</p>"}
-    ${profiles.length ? `<h4>App kits</h4>${profiles.map(p=>go("workflows/campaigns?profile="+encodeURIComponent(p.id),"layers",p.name,p.count+" items")).join("")}` :
-      s.client ? `<h4>Client</h4>${go("settings/client-"+s.client.id,"palette","Brand kit")}` : ""}
+    ${profiles.length ? `<h4>App kits</h4>${profiles.map(p=>go("workflows/campaigns?profile="+encodeURIComponent(p.id),"layers",p.name,p.count+" items")).join("")}` : ""}
     </div>`
 }
 

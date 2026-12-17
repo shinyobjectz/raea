@@ -34,7 +34,7 @@ import { plainEvent } from "/plain.js"
 import { requestedCut, galleryFirst, reviewSections } from "/review-entry.js"
 import { openCompare } from "/compare.js"
 import * as PUB from "/publishcard.js"
-import { canBrowseCanvas, informationalOnly, showPrivateStop, videoSet, deliveryOf } from "/deliver.js"
+import { currentVersions, feedbackCount, canBrowseCanvas, informationalOnly, showPrivateStop, videoSet, deliveryOf } from "/deliver.js"
 import { openCanvas } from "/canvas.js"
 import { kindBadge, startCover, thumbImg } from "/thumbs.js"
 import * as SH from "/share.js"
@@ -786,7 +786,8 @@ function side() {
     // (11-30, Shane: "remove all the cruft in the right side panel, nobody is going to read all that"): the brief and
     // what raea checked against it are the brief's own page (a card on the canvas), never repeated here
     const brief = !!stopBrief(p)
-    h += agentMsg(p.waiting?.step || "Your turn", `${p.waiting?.summary ? summaryBlock(p.waiting.summary, brief) : ""}${brief ? "" : checksLine(p)}${questionsBlock(p, stopKey())}`)
+    if (ctx.workspaceReview && hasMedia()) h += questionsBlock(p, stopKey())
+    else h += agentMsg(p.waiting?.step || "Your turn", `${p.waiting?.summary ? summaryBlock(p.waiting.summary, brief) : ""}${brief ? "" : checksLine(p)}${questionsBlock(p, stopKey())}`)
     if (!informationalOnly(p, ctx)) h += `${generalCard()}<ol class="rv-cmts" id="rv-list"></ol>`
   } else if (p.status === "working" || p.status === "queued") {
     const next = p.steps?.[p.passed]
@@ -1294,6 +1295,7 @@ function wireNotes() {
   }
   text.addEventListener("input", drawDiscard)
   q("#rv-cx").onclick = discardDraft
+  if(S.ctx.workspaceReview) q("#rv-add").textContent="Add"
   q("#rv-add").onclick = addNote
   q("#rv-at").onclick = () => { S.whole = !S.whole; drawDraft(); text.focus() }
   q("#rv-list").addEventListener("click", (e) => {
@@ -1768,6 +1770,13 @@ function drawHint() {
   const edits = all.filter((n) => n.kind !== "note").length + (S.store.general.trim() ? 1 : 0)
   const notes = all.filter((n) => n.kind === "note").length
   const name = esc(S.ctx.agent?.name ?? "the agent")
+  const batch=feedbackCount(S.ctx,edits,notes)
+  if(batch) {
+    btns.innerHTML=`<button type="button" class="rv-edits ready" id="rv-edits">${glyph("send",16)}<span>Send feedback (${batch})</span></button>`
+    hint.hidden=false
+    hint.textContent=done(S.p)?"Reopens the project with all your comments.":"Sends all your comments together for revision."
+    return wireDecision(btns)
+  }
   if (done(S.p)) {
     // delivered: nothing to approve; Send shows once a comment is written, and opens it again with them
     const n = edits + notes
@@ -1805,6 +1814,11 @@ const openAsked = (doc) => String(doc || "").split("\n").filter((l) => /\[\s*(to
 
 async function decide(approve) {
   if (S.busy || (approve && S.p.private_review)) return
+  if (S.ctx.workspaceReview && S.el.querySelector("#rv-text")?.value.trim()) {
+    await addNote()
+    toast("Comment added. Check your feedback before sending.")
+    return
+  }
   const want = approve ? S.ask?.missing() ?? [] : []
   if (want.length) {
     S.ask.flag(want[0])
@@ -1813,7 +1827,7 @@ async function decide(approve) {
   }
   if (approve && S.pub && !S.pub.ready()) return void toast(S.pub.why())
   const briefSaid = briefAnswers()
-  if (!approve && !ordered(S.store.notes, S.files || []).some((n) => n.kind !== "note" || done(S.p)) && !S.store.general.trim() && !Object.keys(briefSaid).length) {
+  if (!approve && !ordered(S.store.notes, S.files || []).some((n) => n.kind !== "note" || done(S.p) || feedbackCount(S.ctx,0,1)) && !S.store.general.trim() && !Object.keys(briefSaid).length) {
     const c = S.el.querySelector("#rv-compose")
     c.classList.remove("shake"); void c.offsetWidth; c.classList.add("shake")
     toast("Add a comment first: click the picture, or write one below")
@@ -2292,6 +2306,7 @@ async function loadFiles(s, fresh = false) {
   s.items = items
   if (s.ctx.workspaceReview) {
     if (done(s.p)) s.files=all.filter((f,i)=>kinds[i]==="video")
+    s.files=currentVersions(s.files)
     const index=requestedCut(s.files,s.ctx.open,fileKey)
     if(index>=0){s.idx=index;s.opened=true;s.adOpen=true}
   }

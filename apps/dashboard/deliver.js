@@ -242,3 +242,21 @@ export function showPrivateStop(project, buttons, hint) {
 
 /** Hide both the composer and its thread list only on a team acknowledgement. */
 export const informationalOnly = (p, ctx) => p.status === "needs_you" && p.waiting?.decides === "ack" && !ctx.guest && !p.private_review
+
+// Only explicit version markers can collapse cuts. Keep aspect ratios and unversioned variants distinct.
+export function versionKey(file) {
+  const {words,v,size}=partsOf(file.name)
+  return v&&words.length?JSON.stringify([words.map(w=>w.toLowerCase()),size,file.name.split(".").at(-1).toLowerCase()]):null
+}
+export function currentVersions(files) {
+  const slots=new Map(),out=[]
+  for(const file of files) {
+    const key=versionKey(file)
+    if(!key){out.push(file);continue}
+    const at=slots.get(key)
+    if(at===undefined){slots.set(key,out.length);out.push(file)}
+    else if(partsOf(out[at].name).v<partsOf(file.name).v)out[at]=file
+  }
+  return out
+}
+export const feedbackCount=(ctx,edits,notes)=>ctx.workspaceReview&&!ctx.guest?edits+notes:0

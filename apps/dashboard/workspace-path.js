@@ -1,5 +1,5 @@
 export const sections = {
-  clients:["Client kits","user"], campaigns:["App kits","layers"], workflows:["Workflows","workflow"],
+  clients:["Identities","user"], campaigns:["App kits","layers"], workflows:["Workflows","workflow"],
   skills:["Skills","file"], agents:["Agents","bot"], research:["Swipe graphs","search"], effects:["Effects","play"],
 }
 export const preferences = {

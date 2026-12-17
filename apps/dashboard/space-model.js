@@ -1,7 +1,7 @@
 import { matcher } from "./project-tags.js"
 
 export function inSpace(space, list) {
-  const matches = matcher(space.tags)
+  const matches = space.isolated ? p=>!!p.from && space.workflows?.includes(p.from) : matcher(space.tags)
   return list.filter(p => !p.mode && !cleared(p) &&
     (matches(p) || space.include.includes(p.id) && (!p.client || space.tags.clients.includes(p.client))))
 }
@@ -79,4 +79,41 @@ export function recentWork(ctx,graphs) {
     ...ctx.triggers.map(item=>({kind:"workflows",item,at:item.last_fired_at})),
     ...graphs.map(item=>({kind:"research",item,at:item.updated})),
   ].filter(x=>x.at && (x.kind!=="research" || x.item.posts || x.item.added?.ours || x.item.added?.found)).sort((a,b)=>b.at-a.at).slice(0,4)
+}
+
+// Existing coworkers keep their runtime. New spaces inherit the workspace default within the selected identities.
+export function defaultWorker(list,clients=[],keep) {
+  const allowed=a=>!a.client||clients.length===1&&clients[0]===a.client
+  const choices=list.filter(allowed)
+  return choices.find(a=>a.id===keep)||choices.find(a=>a.primary&&!a.client)||choices.find(a=>!a.client)||choices[0]
+}
+
+export function contextFor(s,clients) {
+  if(!s)return ""
+  const identities=clients.filter(c=>s.tags.clients.includes(c.id)).map(c=>({id:c.id,name:c.name,about:c.kit?.about}))
+  return JSON.stringify({space:s.name,purpose:s.purpose||undefined,identities,
+    workflows:s.flows?.map(w=>({id:w.id,name:w.name})),projects:s.items?.slice(0,30).map(p=>({id:p.id,title:p.title}))})
+}
+
+// The kit already stores website, app and creator evidence separately. A listing is never a logo or a domain.
+export function identityKit(source,about="") {
+  const result={about:about.trim()}
+  const text=source.trim()
+  if(!text)return result
+  const bad=()=>{throw Error("Use a website, app listing or YouTube channel link.")}
+  let u
+  try{u=new URL(/^https?:\/\//i.test(text)?text:"https://"+text)}catch{return bad()}
+  const host=u.hostname.toLowerCase().replace(/^www\./,"")
+  if(!host.includes(".")||u.username||u.password||u.port||u.protocol!=="https:"&&u.protocol!=="http:")return bad()
+  if(["play.google.com","apps.apple.com"].includes(host)){
+    if(host==="play.google.com"?u.pathname!=="/store/apps/details"||!u.searchParams.get("id"):!u.pathname.match(/\/id\d+/))return bad()
+    u.protocol="https:"
+    return {...result,listing:u.href}
+  }
+  if(/(^|\.)youtube\.com$/.test(host)||host==="youtu.be"){
+    const name=u.pathname.match(/^\/(@[^/]+|channel\/[\w-]+|c\/[^/]+|user\/[^/]+)\/?$/)?.[1]
+    if(!name||host==="youtu.be"||name.length>80)return bad()
+    return {...result,accounts:{youtube:name}}
+  }
+  return {...result,site:host}
 }

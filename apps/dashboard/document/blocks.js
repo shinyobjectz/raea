@@ -33,7 +33,7 @@ export function blockViews(s) {
     brief:()=>`<div class="pd-source"><b>${icon("link",14)} ${esc(brief.source)}</b>${rules()}</div>`,
     results:()=>groups.length?groups.map(g=>group(g.title,g.detail,g.files)).join(""):"<small>Results will appear here.</small>",
     collection:a=>{
-      const indices=a.files.map(k=>files.findIndex(f=>f.id===k)).filter(n=>n>=0)
+      const indices=[...new Set(a.files.map(k=>files.findIndex(f=>f.id===k||f.aliases?.has(k))).filter(n=>n>=0))]
       return group(a.title,a.description,indices,a.files.length-indices.length)
     },
     project:reference,swipe:reference,

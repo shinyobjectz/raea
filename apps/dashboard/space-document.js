@@ -4,10 +4,11 @@ import { icon, toast } from "/ui.js"
 import { thumbImg } from "/thumbs.js"
 import { eventMedia } from "./inbox-event.js"
 import { previewable } from "./project-groups.js"
+import { currentVersions, versionKey } from "/deliver.js"
 import { fileKey } from "/notes.js"
 import { thread } from "/chats.js"
 import { stageRevision } from "/review.js"
-import { projectPath, sections } from "./space-model.js"
+import { projectPath, sections, contextFor } from "./space-model.js"
 
 import { threadURL } from "./space-model.js"
 import { more, bindMenu, projectActions } from "/space-actions.js"
@@ -24,10 +25,10 @@ export function output(p, events) {
   const report = p.reports?.at(-1) || p.waiting
   const event = events.find(e => e.project === p.id && e.kind === "check" && !e.hidden && (!report?.at || e.at === report.at))
   const files = event ? eventMedia(event) : []
-  if (!files.length) for (const link of report?.links ?? []) {
-    if (typeof link === "string") files.push(...eventMedia({files:[{url:link}]}))
+  if (!files.length) for (const [n,link] of (report?.links ?? []).entries()) {
+    if (typeof link === "string") files.push(...eventMedia({files:[{url:link,name:report.names?.[n]}]}))
   }
-  return {report,files}
+  return {report,files:currentVersions(files)}
 }
 export function gallery(files, indices) {
   return indices.map(i => `<button type="button" data-cut="${i}" title="${esc(label(files[i],i))}">
@@ -43,6 +44,14 @@ export async function documentPage(host,ctx,project) {
   const [{mountDocument},tt,saved]=await Promise.all([import("/document.js"),import("/vendor/tiptap.js"),load("?book")])
   if(!host.isConnected)return
   const {report,files}=output(project,ctx.events)
+  const aliases=new Map()
+  for(const round of project.reports||[])for(const [i,url] of (round.links||[]).entries()){
+    const key=versionKey({name:round.names?.[i]})
+    const id=fileKey(url).match(/file-[a-z0-9]+/i)?.[0]
+    if(!key||!id)continue
+    if(!aliases.has(key))aliases.set(key,new Set())
+    aliases.get(key).add(id)
+  }
   const positions=new Map((report?.links||[]).map((link,i)=>[fileKey(link),i]))
   const refs={project:ctx.all.filter(p=>p.id!==project.id&&!p.mode).map(p=>({id:p.id,title:p.title,url:projectPath(ctx.rooms,p.id)}))}
   let chat,voice,session,disposed=false,voiceTurn=0
@@ -83,7 +92,7 @@ export async function documentPage(host,ctx,project) {
     review:reviewURL(project),more:more(project.title),
     files:files.map((f,i)=>{
       const source=fileKey(f.url||f.src),position=positions.get(source)??(positions.size?-1:i)
-      return {...f,position,id:source.match(/file-[a-z0-9]+/i)?.[0]||"r"+(report?.at??0)+"-"+i}
+      return {...f,position,aliases:aliases.get(versionKey(f)),id:source.match(/file-[a-z0-9]+/i)?.[0]||"r"+(report?.at??0)+"-"+i}
     }),
     storageKey:"overview:"+JSON.stringify([ws,viewer,project.id]),
     openFile:f=>ctx.review(project,f.url||f.src),
@@ -106,7 +115,7 @@ export async function documentPage(host,ctx,project) {
     ask:async text=>{
       if(!current())return
       chat??=thread(null,{agent:space?.agent||project.agent,render:()=>{}})
-      return chat.ask(text)
+      return chat.ask([text,contextFor(space,ctx.clients)].filter(Boolean).join("\n\n"))
     },
     stop:()=>chat?.stop(),
     resetAgent:()=>{chat?.close();chat=null},

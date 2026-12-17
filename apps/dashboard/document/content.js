@@ -70,7 +70,7 @@ export function content(s){
     })
   }
   function collect(group){
-    const chosen=new Set(group?.files)
+    const chosen=new Set(group?.files.map(k=>files.find(f=>f.aliases?.has(k))?.id||k))
     const box=modal(group?"Edit group":"Group of cuts",`<label>Group name<input name="title" required maxlength="180" value="${esc(group?.title)}"></label>
       <label>Description<textarea name="description" maxlength="2000">${esc(group?.description)}</textarea></label>
       <input type="search" placeholder="Find by file name" aria-label="Find by file name">

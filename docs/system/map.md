@@ -92,6 +92,19 @@ Each top folder holds one kind of thing. `tools/layers.sh` fails a project whose
 | `examples/` | small projects that show one feature each | anything raea itself imports (B112: the app host still does) |
 | `LICENSES/` | written by `tools/licenses.sh`, never by hand: the licence files of the crates.io crates the plugin catalog builds in, which the release ships; vendor/ keeps its own | a licence of raea's own |
 
+### Spaces and identities
+
+The dashboard's `space-model.js` resolves project membership and the default runtime. The space binding in
+raea-platform owns its optional purpose, explicit project selection and workflow choices. Older saved board filters
+retain their matching rules. A new empty space starts with no projects. A match controls what appears in the space.
+The workspace Account still checks access.
+
+Use the existing client ID for an identity. The kit holds its site, app listing or channel. The listing identifies
+an app. Its logo and art come from its own files or captures. Website enrichment is a separate action.
+Workflows keep their steps and skill references. A space's purpose gives context to new messages and project ideas.
+Changes to guidance or workflow steps remain explicit edits. Check these boundaries with
+`bun test ./apps/dashboard/test/desk.test.ts` and the platform space tests.
+
 ### Project documents
 
 Start with the consuming project's `moon.yml`. Follow its `dependsOn` edges to the brick that already owns the

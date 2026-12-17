@@ -624,9 +624,12 @@ function clientPage(id) {
   const k = c.kit ?? {}, me = admin()
   const sw = (k.colors ?? []).map((h) => `<button type="button" class="cl-sw" ${me ? `data-cl-color="${esc(h)}" title="${esc(h)}: click to remove"` : `title="${esc(h)}"`} style="--c:${esc(h)}" aria-label="${esc(h)}"></button>`).join("")
   const contacts = k.contacts ?? []
-  return `<div class="cl-head">${clientMark(c, 56)}<div class="cl-who"><b>${esc(c.name)}</b><span>${k.site ? `<a href="https://${esc(k.site)}" target="_blank" rel="noopener">${esc(k.site)}</a>` : "No site yet"}</span></div>
-    ${me ? `<button type="button" class="change key" data-cl-fill title="Its logo, colours, what it does and its contact address, from its brand on the web (context.dev)">${icon("sparkles", 14)} Fill in from the web${data.plan && !PAID.includes(data.plan) ? planChip("Pro") : ""}</button>` : ""}</div>
-  <section class="set-group"><h3 class="set-gh">Brand</h3>${set([
+  const channel=k.accounts?.youtube
+  const source=k.listing||channel||k.site
+  return `<div class="cl-head">${clientMark(c, 56)}<div class="cl-who"><b>${esc(c.name)}</b><span>${k.listing ? "App" : channel ? "YouTube" : k.site ? `<a href="https://${esc(k.site)}" target="_blank" rel="noopener">${esc(k.site)}</a>` : "Identity"}</span></div>
+    ${me && k.site && !k.listing && !channel ? `<button type="button" class="change key" data-cl-fill title="Its logo, colours, what it does and its contact address, from its brand on the web (context.dev)">${icon("sparkles", 14)} Fill in from the web${data.plan && !PAID.includes(data.plan) ? planChip("Pro") : ""}</button>` : ""}</div>
+  <section class="set-group"><h3 class="set-gh">Identity kit</h3>${set([
+    k.listing ? row({ic:icon("link"),title:"App listing",sub:esc(source),q:"app"}) : channel ? row({ic:icon("link"),title:"Channel",sub:esc(channel),q:"channel"}) : "",
     row({ ic: c.logo ? `<img class="cl-logo" src="${esc(logoSrc(c.logo))}" alt="">` : icon("image"), title: "Logo", sub: k.logo ? "Set for this client" : c.logo ? "From its site" : "None yet", right: me ? `<button class="change" data-cl="logo">Change</button>` : "", q: "logo" }),
     row({ ic: icon("globe"), title: "Site", sub: me ? `<span class="inl" data-edit="cl-site" title="Change">${k.site ? esc(k.site) : "<em>Add its site</em>"}</span>` : esc(k.site || "None"), q: "site web domain" }),
     row({ ic: icon("palette"), title: "Colours", sub: `<span class="cl-sws">${sw || (me ? "" : "<em>None yet</em>")}${me ? `<label class="cl-add" title="Add a colour"><input type="color" data-cl-newcolor value="#f0612e" aria-label="Add a colour">${icon("plus", 12)}</label>` : ""}</span>`, q: "colours colors palette" }),

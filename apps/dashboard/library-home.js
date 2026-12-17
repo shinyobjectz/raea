@@ -14,7 +14,7 @@ export function category(kind) {
 }
 export function browse(row,lists) {
   return `<section class="sw-group"><h2>Browse</h2><div class="sw-browse">${
-    Object.entries(categories).map(([k,[name]])=>row(name,"",k==="projects"?"#/activity/projects":"#/library/"+k,category(k),lists[k]?.length??"")).join("")
+    Object.entries(categories).filter(([k])=>k!=="agents").map(([k,[name]])=>row(name,"",k==="projects"?"#/activity/projects":"#/library/"+k,category(k),lists[k]?.length??"")).join("")
   }</div></section>`
 }
 function media(ctx,p) {

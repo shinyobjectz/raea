@@ -346,3 +346,17 @@
 }
 .sp-list [data-hidden] {display:flex;justify-content:center;width:100%;color:var(--blue);padding:12px;border-radius:12px}
 .sp-list [data-hidden]:hover {background:var(--fill)}
+
+.sp-review .rv.rv-docked #rv-add {width:auto;padding:0 12px;border-radius:16px;font-size:13px}
+.sp-review .rv.rv-docked #rv-edits {background:var(--ink);color:var(--paper);border:0}
+@container (min-width:850px) {
+  .sp-review .rv.rv-docked .rv-main:has(#rv-compose) {display:grid;grid-template-columns:minmax(0,1fr) 340px;overflow:hidden;padding-bottom:10px}
+  .sp-review .rv.rv-docked .rv-main:has(#rv-compose) .rv-stage {height:auto;min-height:0}
+  .sp-review .rv.rv-docked .rv-side:has(#rv-compose) {min-height:0;margin-top:0}
+  .sp-review .rv.rv-docked .rv-side:has(#rv-compose) .rv-scroll {overflow-y:auto;padding:8px}
+  .sp-review .rv.rv-docked .rv-side:has(#rv-compose) .rv-foot {position:static;padding:8px}
+}
+@container (max-width:849px) {
+  .sp-review .rv.rv-docked .rv-main:has(#rv-compose) .rv-stage {height:min(53dvh,520px)}
+  .sp-review .rv.rv-docked .rv-side:has(#rv-compose) .rv-foot {z-index:4}
+}

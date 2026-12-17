@@ -28,7 +28,7 @@ export function inboxEvent(e) {
         const noun = items.every(m => m.type === "video") ? "video" : "file"
         return { title: items.length ? count(items.length, noun) + " ready for review" : "Update ready for review", detail: short || summary, action: "Open review" }
       }
-      if (ask?.open) return { title: count(ask.open, "question") + " before " + (stage?.toLowerCase() || "approval"), detail: short || step, action: "Review questions" }
+      if (ask?.open) return { title: count(ask.open, "question") + " before " + (stage?.toLowerCase() || "approval"), detail: short || step }
       const title = stage === "Delivery" ? "Delivery approval requested" : stage ? stage + " requested" : "Review requested"
       return { title, detail: short || (step && step !== stage && !/^(Look|Approve before it delivers)$/i.test(step) ? step : summary) }
     }

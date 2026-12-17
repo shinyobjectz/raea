@@ -1,3 +1,4 @@
+import { defaultWorker } from "/space-model.js"
 // Boards: each board is one of the workspace's forms (a web form, or a list in Trello, Asana, Linear or Jira), and its
 // projects are the ones that form started. New project on a board is that board's form, filled in here; the same form
 // is what a client fills in at its link, or what a card brings in from the tool. A board's form is the start of its
@@ -104,17 +105,18 @@ async function makeBoard() {
     return b || null
   }
   const { agents } = await load(true)
+  const worker=defaultWorker(agents)
+  if(!worker)return toast("Set up a workspace connection in Settings first.")
   const v = await form({
     title: "Name the workflow",
     fields: [
       { key: "name", label: "Name", type: "line", placeholder: "Creator ads", required: true },
-      { key: "agent", label: "Who works it", type: "choice", options: agents.map((a) => ({ value: a.id, label: a.name, icon: headIcon(a.look, 15) })), value: (agents.find((a) => !a.primary) ?? agents[0])?.id },
     ],
     ok: "Make it",
   })
   if (!v) return null
   try {
-    const t = await api(`/v1/agents/${v.agent}/triggers`, { method: "POST", body: JSON.stringify({ kind: "form", name: v.name }) })
+    const t = await api(`/v1/agents/${worker.id}/triggers`, { method: "POST", body: JSON.stringify({ kind: "form", name: v.name }) })
     forget()
     const { boards } = await load(true)
     const b = boards.find((x) => x.id === t.id)

@@ -7,12 +7,12 @@ import { wrap, bindMenu, bindRows, projectActions, chatActions } from "/space-ac
 import { icon, toast } from "/ui.js"
 import { threadURL, preview } from "/space-document.js"
 import { eventMedia, inboxEvent } from "/inbox-event.js"
-import { skill, createTool } from "/space-settings.js"
+import { skill, createIdentity, createTool } from "/space-settings.js"
 import { replyText } from "/space-chat.js"
 import { thread } from "/chats.js"
 import * as agents from "/agentpage.js"
 import * as workflows from "/wfpage.js"
-import settings, { addClient, mountSection } from "/settings.js"
+import settings, { mountSection } from "/settings.js"
 import { campaigns } from "/campaigns.js"
 import { effectsPage, effectsSearch, wireEffects } from "/effects.js"
 import { showGraph } from "/swipegraph.js"
@@ -196,13 +196,13 @@ async function library(page,ctx,key,id,params) {
   }
   const add=async()=>{
     if (key!=="clients") return createTool(ctx,key)
-    const client=await addClient()
+    const client=await createIdentity(ctx)
     if (open() && client) {
       ctx.clients.push(client)
       visit("#/library/clients/"+encodeURIComponent(client.id))
     }
   }
-  const action={clients:"New client",agents:"New agent",workflows:"New workflow",skills:"New skill"}[key]
+  const action={clients:"New identity",workflows:"New workflow",skills:"New skill"}[key]
   head(title,"library","Library",action,ctx.admin && action && add)
   if(key==="campaigns") {
     const body=tool()

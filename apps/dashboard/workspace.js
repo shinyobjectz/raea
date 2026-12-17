@@ -2,7 +2,9 @@ import { backLink } from "/space-navigation.js"
 import { sections, preferences } from "/workspace-path.js"
 import { api, esc, state, statusWord } from "/base.js"
 import { clientMark, leave, setDocTitle, visit } from "/app.js"
-import { dropdown, icon, toast } from "/ui.js"
+import { projectPath, cleared } from "./space-model.js"
+import { wrap, bindMenu, bindRows, projectActions, chatActions } from "/space-actions.js"
+import { icon, toast } from "/ui.js"
 import { threadURL, preview } from "/space-document.js"
 import { eventMedia, inboxEvent } from "/inbox-event.js"
 import { skill, createTool } from "/space-settings.js"
@@ -14,6 +16,8 @@ import settings, { addClient, mountSection } from "/settings.js"
 import { campaigns } from "/campaigns.js"
 import { effectsPage, effectsSearch, wireEffects } from "/effects.js"
 import { showGraph } from "/swipegraph.js"
+import { resourceActions, resourceRemoval } from "/library-actions.js"
+import { browse, category } from "/library-home.js"
 import { collections } from "/workspace-library.js"
 import plugins from "/plugins.js"
 import sharing, { shareSomething } from "/publish.js"
@@ -31,10 +35,10 @@ const group = (title,body,action="")=>body?`<section class="sw-group"><h2>${esc(
 const empty = (text="Nothing here yet")=>`<p class="sp-empty">${esc(text)}</p>`
 const filter = (el,q)=>{
   const term=q.trim().toLowerCase()
-  for(const item of el.querySelectorAll(".sw-row,.sw-album")) item.hidden=!item.textContent.toLowerCase().includes(term)
-  for(const section of el.querySelectorAll(".sw-group")) section.hidden=!section.querySelector(".sw-row:not([hidden]),.sw-album:not([hidden])")
+  for(const item of el.querySelectorAll(".sw-row,.sw-album,.sw-recent")) item.hidden=!item.textContent.toLowerCase().includes(term)
+  for(const section of el.querySelectorAll(".sw-group")) section.hidden=!section.querySelector(".sw-row:not([hidden]),.sw-album:not([hidden]),.sw-recent:not([hidden])")
   el.querySelector(".sw-none")?.remove()
-  if(term && !el.querySelector(".sw-row:not([hidden]),.sw-album:not([hidden])")) el.insertAdjacentHTML("beforeend",'<p class="sp-empty sw-none">No matches</p>')
+  if(term && !el.querySelector(".sw-row:not([hidden]),.sw-album:not([hidden]),.sw-recent:not([hidden])")) el.insertAdjacentHTML("beforeend",'<p class="sp-empty sw-none">No matches</p>')
 }
 function page(host,ctx) {
   host.innerHTML=`<div class="sp-bar sw-header"><h1></h1><div class="sp-flex"></div><button hidden></button></div>
@@ -77,29 +81,42 @@ function page(host,ctx) {
 function projectRow(ctx,p) {
   const s=ctx.rooms.find(x=>!x.mine.hidden && byId(x.items,p.id))
   const e=ctx.events.find(x=>x.project===p.id && !x.hidden)
-  return row(p.title,[s?.name,statusWord(p.status)].filter(Boolean).join(" · "),s?threadURL(s,p):"#/review/"+p.id,
-    `<i class="sw-thumb">${preview(e && eventMedia(e)[0])}</i>`,date(p.updated_at))
+  return wrap(p,row(p.title,[s?.name,statusWord(p.status)].filter(Boolean).join(" · "),projectPath(ctx.rooms,p.id),
+    `<i class="sw-thumb">${preview(e && eventMedia(e)[0])}</i>`,date(p.updated_at)))
 }
 
 async function activity(page,ctx,key,id,params) {
   const {el,head,search,open,read}=page
+  const archive=params.has("archived")
+  function historyLink(title) {
+    const q=new URLSearchParams(params)
+    if(archive) q.delete("archived")
+    else q.set("archived","1")
+    return `<div class="sw-scope"><a href="#/activity/${key}${q.size?"?"+esc(q.toString()):""}">${icon(archive?"back":"archive",16)} ${archive?title:"Archived"}</a></div>`
+  }
   if (key==="projects") {
     const client=params.get("client")
     const name=byId(ctx.clients,client)?.name
-    head(name?name+" projects":"Projects","activity","Activity")
-    el.innerHTML=ctx.all.filter(p=>!client || p.client===client).map(p=>projectRow(ctx,p)).join("") || empty("No active projects")
+    head(archive?"Archived projects":name?name+" projects":"Projects","activity","Activity","New project",()=>ctx.newProject())
+    const projects=archive?(await read("/v1/projects")).data.filter(cleared):ctx.all
+    if(!open()) return
+    el.innerHTML=historyLink("Active projects")+(projects.filter(p=>!client || p.client===client).map(p=>projectRow(ctx,p)).join("") || empty(archive?"No archived projects":"No active projects"))
+    bindRows(el,projects,p=>projectActions(ctx,p))
     return search("Search projects")
   }
   if (key==="chats") {
-    head("Chat history",id?"activity/chats":"activity",id?"History":"Activity")
-    const chats=(await read("/v1/chats?limit=200")).data.filter(x=>!x.archived && !x.project)
+    head(archive?"Archived chats":"Chat history",id?"activity/chats":"activity",id?"History":"Activity")
+    const chats=(await read("/v1/chats?limit=200")).data.filter(x=>!x.project)
     if(!open()) return
     const ref=x=>x.bot+"~"+x.id
     if (!id) {
-      el.innerHTML=chats.map(x=>{
-        const room=ctx.rooms.find(s=>!s.mine.hidden && s.mine.session===x.id && s.mine.bot===x.bot)
-        return row(x.title||x.last?.asked||"Chat",x.bot_name,room?threadURL(room):"#/activity/chats/"+encodeURIComponent(ref(x)),icon("chat"),date(x.updated_at))
-      }).join("")||empty("No chat history")
+      const rows=chats.filter(x=>!!x.archived===archive).map(x=>{
+        const room=ctx.rooms.find(s=>s.mine.session===x.id && s.mine.bot===x.bot)
+        const url=room && !room.mine.hidden && !archive ? threadURL(room) : "#/activity/chats/"+encodeURIComponent(ref(x))
+        return {id:ref(x),title:x.title||x.last?.asked||"Chat",x,room,url}
+      })
+      el.innerHTML=historyLink("Chat history")+(rows.map(r=>wrap(r,row(r.title,r.x.bot_name,r.url,icon("chat"),date(r.x.updated_at)))).join("")||empty(archive?"No archived chats":"No chat history"))
+      bindRows(el,rows,r=>chatActions(ctx,r.x,r.url,r.room))
       return search("Search chats")
     }
     const chat=chats.find(x=>ref(x)===id)
@@ -119,9 +136,9 @@ async function activity(page,ctx,key,id,params) {
     return items.map(e=>{
       const item=inboxEvent(e),p=byId(ctx.all,e.project)
       const name=p?.title||e.title
-      const link=row(item.title,[name,item.detail].filter(Boolean).join(" · "),e.project?"#/review/"+e.project+"?from=inbox":"#/activity/projects",
+      const link=row(item.title,[name,item.detail].filter(Boolean).join(" · "),e.project?projectPath(ctx.rooms,e.project):"#/activity/projects",
         `<i class="sw-thumb">${preview(eventMedia(e)[0])}</i>`,date(e.at))
-      return `<div class="sw-notice${pending(e)&&!e.seen?" unread":""}">${link}<button data-notice="${events.indexOf(e)}" aria-label="Actions for ${esc(item.title)}">${icon("more")}</button></div>`
+      return `<div class="sw-notice${pending(e)&&!e.seen?" unread":""}">${link}<button class="sw-more" data-notice="${events.indexOf(e)}" aria-label="Actions for ${esc(item.title)}">${icon("more")}</button></div>`
     }).join("")
   }
   el.innerHTML=group("Needs you",list(events.filter(pending)))+group("Workspace",
@@ -139,9 +156,11 @@ async function activity(page,ctx,key,id,params) {
         if(kind==="hide"&&!undo) toast("Removed from Activity",()=>change("hide",true))
       } catch(e) { if(open()) toast(e.message) }
     }
-    dropdown(button,()=>[
-      {label:"Mark as read",hidden:!pending(event)||event.seen,onSelect:()=>change("seen")},
-      {label:"Remove from Activity",onSelect:()=>change("hide")},
+    const project=byId(ctx.all,event.project)
+    bindMenu(button.parentElement,()=>[
+      ...(project?[...projectActions(ctx,project),"-"]:[]),
+      {label:"Mark as read",icon:"check",hidden:!pending(event)||event.seen,onSelect:()=>change("seen")},
+      {label:"Dismiss notification",icon:"close",onSelect:()=>change("hide")},
     ])
   }
   search("Search activity")
@@ -159,21 +178,21 @@ async function library(page,ctx,key,id,params) {
   if (!open()) return
   const lists={clients:ctx.clients,agents:ctx.agents,workflows:ctx.boards,skills:ctx.skills,campaigns:ctx.profiles}
   if(!key || key==="assets") {
-    const recent=group("Recent projects",ctx.all.slice(0,3).map(p=>projectRow(ctx,p)).join(""),'<a href="#/activity/projects">See all</a>')
-    const browse=group("Browse",`<div class="sw-browse">${Object.entries(sections).map(([k,[name,mark]])=>row(name,"","#/library/"+k,icon(mark,19),lists[k]?.length??"")).join("")}</div>`)
-    return collections(page,ctx,id,params,browse+recent)
+    return collections(page,ctx,id,params,graphs=>browse(row,{...lists,research:graphs,projects:ctx.all}))
   }
-  const [title,mark]=Object.hasOwn(sections,key)?sections[key]:["Library","layers"]
+  const [title]=Object.hasOwn(sections,key)?sections[key]:["Library","layers"]
   const base="library/"+key
   const editor={agents,workflows}[key]
   if(id && (editor?.mountPage || key==="clients")) {
-    head(byId(lists[key],id)?.name || title,base,title)
+    const item=byId(lists[key],id)
+    const removal=item && resourceRemoval(ctx,key,item,"#/"+base)
+    head(item?.name || title,base,title)
     if(key==="clients") {
       ctx.cleanup=()=>settings.unmount()
-      return mountSection(tool(),"client-"+id)
+      return mountSection(tool(),"client-"+id,removal)
     }
     ctx.cleanup=editor.unmountPage
-    return editor.mountPage(tool(),id,{edit:params.has("edit"),back:backLink("#/"+base,title)})
+    return editor.mountPage(tool(),id,{removal,edit:params.has("edit"),back:backLink("#/"+base,title)})
   }
   const add=async()=>{
     if (key!=="clients") return createTool(ctx,key)
@@ -208,8 +227,9 @@ async function library(page,ctx,key,id,params) {
   if(!open()) return
   const items=lists[key]
   if(!Array.isArray(items)) return void(el.innerHTML=empty("Section unavailable"))
-  el.innerHTML=items.map((x,n)=>row(x.name||x.title||x.id,x.description||x.about||x.kind,
-    key==="skills"?n:"#/"+base+"/"+encodeURIComponent(x.id),key==="clients"?clientMark(x,32):icon(mark,19),x.paused?"Paused":"")).join("")||empty()
+  el.innerHTML=items.map((x,n)=>wrap(x,row(x.name||x.title||x.id,x.description||x.about||x.kind,
+    key==="skills"?n:"#/"+base+"/"+encodeURIComponent(x.id),key==="clients"?clientMark(x,32):category(key),x.paused?"Paused":""))).join("")||empty()
+  bindRows(el,items,(x,r)=>resourceActions(ctx,key,x,r.querySelector("a")?.hash,action && ctx.admin && add))
   if(key==="skills") el.onclick=e=>{
     const pick=e.target.closest("[data-pick]")
     if(pick) skill(ctx,items[Number(pick.dataset.pick)]).catch(err=>toast(err.message))

@@ -291,7 +291,7 @@ function wire() {
     "-",
     { label: S.t.paused ? "Turn it on" : "Pause it", icon: S.t.paused ? "play" : "pause", onSelect: () => setPaused(!S.t.paused) },
     "-",
-    { label: "Delete workflow…", danger: true, onSelect: async () => { if (await B.deleteBoard(S.b)) location.hash = "#/workflows" } },
+    S.removal || { label: "Delete workflow…", danger: true, onSelect: async () => { if (await B.deleteBoard(S.b)) location.hash = "#/workflows" } },
   ], { align: "end" })
 }
 
@@ -449,10 +449,10 @@ async function reload(mode) {
 
 /* ---------- mount ---------- */
 
-export async function mountPage(el, id, { edit = false, back } = {}) {
+export async function mountPage(el, id, { edit = false, back, removal } = {}) {
   style()
   unmountPage()
-  S = { el, id, back, mode: edit ? "edit" : "view", ver: null, close: null }
+  S = { el, id, back, removal, mode: edit ? "edit" : "view", ver: null, close: null }
   el.innerHTML = `<div class="wfp"><div class="wfp-loading">Opening the workflow…</div></div>`
   // (the accounts a Publish delivery names, read beside the workflow so its line can say them)
   const accts = readAccounts().catch(() => {})

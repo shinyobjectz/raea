@@ -490,7 +490,7 @@ const actsOf = (p, ws = state.ws) => ({
 /** a project's review docked in `host` (12-03, Shane: a chat's deliverables "to view and examine in chat and even leave feedback on like we do from inbox or within a project", the canvas "in a side window on the right"): the same
  *  review, comments, approve and canvas as from the Inbox, opened at `open` (one of its links) when that's given.
  */
-export async function reviewIn(host, id, { open: at, onClose, back="Chat", workspaceReview=false } = {}) {
+export async function reviewIn(host, id, { open: at, onClose, back="Chat", workspaceReview=false, workspaceItems } = {}) {
   const p = (dataWs === state.ws && projects.find((x) => x.id === id)) || (await fetchOne(id))
   if (!p || !host.isConnected) return false
   const c = B.known() || (await B.load().catch(() => null)) || { boards, agents }
@@ -502,7 +502,7 @@ export async function reviewIn(host, id, { open: at, onClose, back="Chat", works
     board: (c.boards ?? boards).find((x) => x.id === p.from),
     agent: p.poster ? { id: null, name: p.poster, poster: true } : ags.find((x) => x.id === p.agent),
     live: live.get(p.id) || "",
-    items: () => projectItems(p, true, false),
+    items: () => projectItems(p,true,false,workspaceItems?.(p)),
     act: actsOf(p),
     // decided: the board and the Inbox both moved
     onClose: (decided) => { if (decided) { load(); ST.load("inbox", { force: true }).catch(() => {}) } onClose?.(decided) },
@@ -631,7 +631,7 @@ async function workingFolder(p) {
   showFiles(v, (path) => openMedia(v, path))
 }
 
-function projectItems(p, inReview = false, demo = false) {
+function projectItems(p, inReview = false, demo = false, workspaceItems) {
   const you = p.status === "needs_you", files = videos(p)
   return [
     { label: "Open", kbd: "↵", hidden: inReview, onSelect: () => open(p.id) },
@@ -650,8 +650,8 @@ function projectItems(p, inReview = false, demo = false) {
     { label: "Fork as a new project…", icon: "copy", hidden: demo || !["done", "delivered", "failed", "stopped"].includes(p.status), onSelect: () => fork(p) },
     { label: "Stop", hidden: demo || !["working", "queued", "needs_you", "needs_info"].includes(p.status), onSelect: () => stop(p) },
     "-",
-    { label: "Rename…", icon: "rename", hidden: demo, onSelect: () => rename(p) },
-    { label: "Edit tags…", icon: "edit", hidden: demo, onSelect: async () => { if (await V.editTags(p)) await load() } },
+    ...(workspaceItems || [{ label: "Rename…", icon:"rename", hidden:demo, onSelect:()=>rename(p) },
+      { label:"Edit tags…", icon:"edit", hidden:demo, onSelect:async()=>{ if(await V.editTags(p)) await load() } }]),
     { label: "Change who signs off…", hidden: demo || !!p.mode, onSelect: () => signOff(p) },
     "-",
     { label: "Copy", icon: "copy", items: [
@@ -666,7 +666,7 @@ function projectItems(p, inReview = false, demo = false) {
     "-",
     { label: "Clear from the board", icon: "archive", hidden: demo || inReview || cleared(p) || ["working", "queued"].includes(p.status), onSelect: () => clearProjects([p]) },
     { label: "Put back on the board", icon: "undo", hidden: demo || inReview || !cleared(p), onSelect: () => clearProjects([p], false) },
-    { label: "Delete…", danger: true, hidden: demo, onSelect: () => remove(p) },
+    { label: "Delete…", danger: true, hidden: demo || !!workspaceItems, onSelect: () => remove(p) },
   ]
 }
 

@@ -1,7 +1,9 @@
+import { actionsFor, wrap, bindRows, spaceActions, projectActions } from "/space-actions.js"
+import { projectPath } from "./space-model.js"
 import { backLink, follow, remember, spacesList } from "/space-navigation.js"
 import { fileKey } from "/notes.js"
 import { api, state, esc } from "/base.js"
-import { panel as appPanel, setDocTitle, wsItems, wsMark, clientMark, signOut, visit, loadWsLogos, brand, welcome } from "/app.js"
+import { panel as appPanel, setDocTitle, wsItems, wsMark, clientMark, signOut, visit, loadWsLogos, brand, welcome, leave } from "/app.js"
 import { icon, dropdown, toast, choose } from "/ui.js"
 import { load as workflows } from "/boards.js"
 import { load as boards } from "/views.js"
@@ -33,15 +35,17 @@ function rail(ctx) {
     const info = s.turn && latest(s)===s.turn.at ? s.turn.text : p ? summary(ctx,p) : s.forms.map(w=>w.name).join(" · ") || s.primary.name
     const title = esc(s.name)
     const unread = unreadHere(s.items,ctx.waitingEvents)
-    return `<a data-room="${esc(s.id)}" aria-label="${title}" href="${threadURL(s)}" ${space===s?'aria-current="page"':""}>
-      ${avatar(s,46)}<div><strong>${s.mine.pinned ? icon("pin",12):""}${title}</strong><p>${esc(info)}</p></div><time>${when(latest(s))}</time>${unread?'<i aria-label="Unread"></i>':""}</a>`
+    return wrap(s,`<a data-room="${esc(s.id)}" aria-label="${title}" href="${threadURL(s)}" ${space===s?'aria-current="page"':""}>
+      ${avatar(s,46)}<div><strong>${s.mine.pinned ? icon("pin",12):""}${title}</strong><p>${esc(info)}</p></div><time>${when(latest(s))}</time>${unread?'<i aria-label="Unread"></i>':""}</a>`,"space")
   }
   const visible = rooms.filter(s=>!s.mine.hidden).sort((a,b)=>Number(!!b.mine.pinned)-Number(!!a.mine.pinned)||latest(b)-latest(a))
   const seen = new Set()
   const results = query ? visible.flatMap(s=>s.items.filter(p=>!seen.has(p.id) && seen.add(p.id)).filter(p=>[p.title,p.id,...(p.tags||[])].join(" ").toLowerCase().includes(query))
-    .map(p=>`<a href="${threadURL(s,p)}">${icon("folder")}<div><strong>${esc(p.title)}</strong><p>${esc(s.name)}</p></div></a>`)) : []
+    .map(p=>wrap(p,`<a href="${threadURL(s,p)}">${icon("folder")}<div><strong>${esc(p.title)}</strong><p>${esc(s.name)}</p></div></a>`,"project"))) : []
   const html = visible.filter(s=>[s.name,s.primary.name,...s.flows.map(w=>w.name)].join(" ").toLowerCase().includes(query)).map(row).join("") + results.join("")
   list.innerHTML = (html || '<p class="sp-empty">No spaces found</p>') + (rooms.some(s=>s.mine.hidden)?'<button data-hidden>Hidden spaces</button>':"")
+  bindRows(list,visible,s=>spaceActions(ctx,s),"space")
+  bindRows(list,ctx.all,p=>projectActions(ctx,p),"project")
   root.querySelector(".sp-count").textContent = ctx.waiting || ""
 }
 
@@ -89,6 +93,7 @@ async function act(ctx,target) {
     if (id && ctx.alive()) await toggle(ctx,byId(ctx.rooms,id),"hidden")
     return
   }
+  if ("cut" in d && ctx.project) return ctx.review(ctx.project,ctx.files[d.cut].url)
   if (!s) return
   if ("list" in d) return spacesList()
   if ("close" in d) return panel(ctx,null)
@@ -103,27 +108,16 @@ async function act(ctx,target) {
     if (id && ctx.alive()) return startForm(ctx,byId(s.forms,id))
   }
   if (d.flow) return startForm(ctx,byId(s.forms,d.flow))
-  if ("cut" in d && ctx.project) return ctx.review(ctx.project,ctx.files[d.cut].url)
 }
 
 async function toggle(ctx,s,key) {
   await ctx.preference(s,{[key]:!s.mine[key]})
   if (!ctx.alive()) return
   rail(ctx)
-  if (key==="hidden" && (s===ctx.space || !ctx.space)) visit("#/spaces")
+  if (key==="hidden" && s.mine.hidden && s===ctx.space) leave("#/spaces",false)
+  else if (key==="hidden" && !s.mine.hidden && !ctx.space && ctx.arg.startsWith("spaces")) visit(threadURL(s))
   else if (ctx.side==="info") panel(ctx,"info")
 }
-function menu(t) {
-  const ctx=current, id=t.closest("[data-room]")?.dataset.room
-  const s=id && byId(ctx.rooms,id)
-  if (!s) return null
-  return [
-    {label:s.mine.pinned?"Unpin":"Pin",icon:s.mine.pinned?"pinoff":"pin",onSelect:()=>toggle(ctx,s,"pinned").catch(()=>{})},
-    {label:"Edit space",icon:"edit",hidden:!ctx.admin,onSelect:()=>configure(ctx,s).catch(error)},
-    {label:"Hide for me",icon:"archive",onSelect:()=>toggle(ctx,s,"hidden").catch(()=>{})},
-  ]
-}
-
 function close(ctx) {
   appPanel.close()
   ctx.chat?.close()
@@ -182,23 +176,25 @@ async function paint(ctx,arg) {
     else a.removeAttribute("aria-current")
   }
   panel(ctx,null)
-  if (section!=="spaces") {
+  const standalone=section==="activity" && address==="projects" && path.split("/")[2]
+  if (!standalone && section!=="spaces") {
     host.classList.add("sp-work")
     return workspacePage(host,ctx,arg)
   }
   setDocTitle(space?.name||"Spaces")
-  if (!space) {
+  if (!space && !standalone) {
     host.innerHTML = `<div class="sp-welcome"><h2>${id?"Space unavailable":"Spaces"}</h2><button data-create>${icon("plus")} New</button><a href="#/activity">Activity</a></div>`
     return
   }
-  if (pid) {
-    const p=projectRef(pid,space.items)
-    host.innerHTML=`<div class="sp-bar">${backLink(threadURL(space),space.name)}<strong>Project</strong></div><div class="sw-pending" role="status" aria-label="Opening project"></div>`
+  if (pid || standalone) {
+    host.innerHTML=`<div class="sp-bar">${standalone?backLink("#/activity/projects","Projects"):backLink(threadURL(space),space.name)}<strong>Project</strong></div><div class="sw-pending" role="status" aria-label="Opening project"></div>`
     const message=host.lastElementChild
-    if (!p) { message.outerHTML='<p class="sp-empty">This project is outside the space.</p>';return }
-    ctx.project=p
-    setDocTitle(p.title)
     try {
+      const p=standalone ? projectRef(standalone,ctx.all) || (/^t-[\w-]+$/.test(standalone) && await api(`/v1/projects/${standalone}`,{ws:ctx.ws})) : projectRef(pid,space.items)
+      if (!host.isConnected) return
+      if (!p || p.mode) throw Error(standalone?"Project unavailable":"This project is outside the space.")
+      ctx.project=p
+      setDocTitle(p.title)
       const dispose=await documentPage(host,ctx,p)
       if (host.isConnected) ctx.cleanup=dispose
       else dispose?.()
@@ -269,11 +265,29 @@ function mount(root,arg,initial) {
     async refresh() {
       if (ctx.alive() && ctx.loaded) await read(ctx,false).catch(error)
     },
+    newProject:()=>create(ctx,"project"),
+    toggle:(s,key)=>toggle(ctx,s,key),
+    removeRoom(s) {
+      ctx.rooms=ctx.rooms.filter(x=>x!==s)
+      rail(ctx)
+      if (s===ctx.space) leave("#/spaces",false)
+    },
+    redraw:()=>show(ctx,ctx.arg),
+    async changed(p,removed=false) {
+      await ctx.refresh()
+      if (!ctx.alive()) return
+      if (ctx.project?.id===p.id || ctx.reviewHost) {
+        if (removed) return leave("#/activity/projects",false)
+        if(ctx.space && !byId(ctx.space.items,p.id)) return leave(projectPath(ctx.rooms,p.id),false)
+      }
+      if (!ctx.chat) await ctx.redraw()
+      else if (ctx.side==="projects") ctx.root.querySelector(".sp-side input")?.dispatchEvent(new Event("input"))
+    },
     async created(p){
       if (!ctx.alive()) return
       await ctx.refresh()
       const match=[ctx.space,...ctx.rooms].find(s=>s && !s.mine.hidden && byId(s.items,p.id))
-      visit(match?threadURL(match):"#/projects/"+p.id)
+      visit(match?threadURL(match):projectPath(ctx.rooms,p.id))
       if (match) panel(ctx,"projects")
     },
     preference(s,patch) {
@@ -302,7 +316,7 @@ function mount(root,arg,initial) {
         ctx.refresh()
         after?.()
       }
-      if (!await reviewIn(h,p.id,{open:url,onClose,workspaceReview:true}).catch(()=>false) && ctx.reviewHost===h) {
+      if (!await reviewIn(h,p.id,{open:url,onClose,workspaceReview:true,workspaceItems:p=>projectActions(ctx,p,"review")}).catch(()=>false) && ctx.reviewHost===h) {
         ctx.reviewHost=null
         h.remove()
         throw Error("Could not open the review.")
@@ -318,7 +332,7 @@ function mount(root,arg,initial) {
   })
 }
 export default {
-  title:"Spaces",head:false,mount,menu,
+  title:"Spaces",head:false,mount,menu:actionsFor,
   open:arg=>show(current,arg).catch(error),
   busy:()=>current?.all?.some(p=>["working","queued"].includes(p.status)),
   refresh:()=>current?.refresh(),

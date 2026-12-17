@@ -282,7 +282,7 @@ function wire() {
     { label: "Make it the default", icon: "star", hidden: a.primary, onSelect: () => patch({ primary: true }, `${a.name} is the default`) },
     { label: "Duplicate", icon: "copy", onSelect: async () => { try { const n = await api(`/v1/agents/${a.id}/duplicate`, { method: "POST", body: "{}" }); B.forget(); toast("Duplicated"); location.hash = `#/agents/${n.id}` } catch (e) { toast(`Couldn't: ${e.message}`) } } },
     "-",
-    { label: "Delete…", danger: true, disabled: a.primary, onSelect: async () => {
+    S.removal || { label: "Delete…", danger: true, disabled: a.primary, onSelect: async () => {
       if (!(await ask({ title: `Delete ${a.name}?`, body: "Its workflows stop starting projects. Projects it finished stay.", ok: "Delete", danger: true }))) return
       try { await api(`/v1/agents/${a.id}`, { method: "DELETE" }); B.forget(); toast("Deleted"); location.hash = "#/agents" } catch (e) { toast(`Couldn't: ${e.message}`) }
     } },
@@ -541,9 +541,9 @@ async function connectApp(slug) {
 
 /* ---------- mounting ---------- */
 
-export async function mountPage(el, id, { back } = {}) {
+export async function mountPage(el, id, { back, removal } = {}) {
   style()
-  S = { el, id, back }
+  S = { el, id, back, removal }
   el.innerHTML = `<div class="agp"><div class="agp-loading">Opening…</div></div>`
   let got = null
   try { got = await load(id) } catch (e) { el.innerHTML = `<div class="agp"><p class="agp-loading">Couldn't open it: ${esc(e.message)}</p></div>`; return }

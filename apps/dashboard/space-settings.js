@@ -30,9 +30,9 @@ export async function skill(ctx, item) {
       "Write reusable instructions. Attach this skill to an agent for its work or select it in a workflow.",
     fields:[
       {key:"name",type:"line",label:"Name",required:true,value:item?.name},
-      {key:"description",type:"text",label:"When to use it",value:item?.description},
+      {key:"description",type:"text",required:false,label:"When to use it",value:item?.description},
       {key:"instructions",type:"text",tall:true,label:"Instructions",required:true,value:item?.instructions},
-      {key:"output",type:"text",label:"Expected result",value:item?.output},
+      {key:"output",type:"text",required:false,label:"Expected result",value:item?.output},
       !item && {key:"client",type:"select",label:"Available to",options:[{value:"",label:"Whole workspace"},...ctx.clients.map(option)],value:""},
     ],
     submit:async v=>{
@@ -56,6 +56,8 @@ export async function configure(ctx, room = null) {
       {key:"name",type:"line",label:"Name",required:true,value:room?.name},
       {key:"clients",type:"multi",label:"Clients",value:room?.tags.clients ?? [],options:clients.map(option),placeholder:"All clients"},
       tagField(room?.tags.project_tags ?? [],known,true),
+      room?.include?.length && {key:"include",type:"multi",label:"Always include these projects",value:room.include,
+        options:room.include.map(id=>({value:id,label:ctx.all.find(p=>p.id===id)?.title||id}))},
       {key:"agent",type:"select",label:"Primary agent",options:agents.map(option),required:true,value:room?.agent || agents.find(a=>a.primary)?.id},
       {key:"workflows",type:"multi",label:"Available workflows",value:room?.workflows || [],options:boards.map(w=>({...option(w),icon:icon("workflow")}))},
     ],
@@ -63,11 +65,13 @@ export async function configure(ctx, room = null) {
       const allowed = a => a && (!a.client || (v.clients.length===1 && a.client===v.clients[0]))
       if (!allowed(agents.find(a=>a.id===v.agent)) || v.workflows.some(k=>!allowed(boards.find(w=>w.id===k)))) throw Error("Choose a shared agent and workflows or match their client.")
       const tags = {...(room?.tags || {}),clients:v.clients,project_tags:v.project_tags}
+      if ((v.include||[]).some(id=>!allowed(ctx.all.find(p=>p.id===id) || {client:room.tags.clients[0]})))
+        throw Error("Remove projects from the previous client before changing clients.")
       const body = {name:v.name,tags}
       const b = await save(ws,id ? `/v1/boards/${id}` : "/v1/boards",id?"PATCH":"POST",body)
       id = b.id
       V.forget()
-      return updateSpace(ws,{id,agent:v.agent,workflows:v.workflows,include:room?.include || [],version:room?.version || 0})
+      return updateSpace(ws,{id,agent:v.agent,workflows:v.workflows,include:v.include || room?.include || [],version:room?.version || 0})
     },
   })
   if (result && state.ws===ws) await ctx.reload(id)
@@ -81,14 +85,14 @@ export async function createTool(ctx,key) {
   if (ctx.alive()) Object.assign(ctx,data)
 }
 
-export async function create(ctx) {
-  const kind = await choose({title:"New",options:[
+export async function create(ctx,kind) {
+  kind ??= await choose({title:"New",options:[
     ["space","Space","chat","Bring projects and an agent together"],
     ["project","Project","folder","Start with a workflow or an idea"],
     ["workflow","Workflow","workflow","Define a form and the steps that follow"],
     ["skill","Skill","layers","Write reusable instructions"],
     ["agent","Agent","user","Choose a role, tools and skills"],
-  ].map(([value,label,i,hint])=>({value,label,icon:icon(i,19),hint}))})
+  ].filter(([value])=>ctx.admin||value==="project").map(([value,label,i,hint])=>({value,label,icon:icon(i,19),hint}))})
   if (!kind || state.ws!==ctx.ws) return
   if (kind==="space") return configure(ctx)
   if (kind!=="project") return createTool(ctx,kind+"s")

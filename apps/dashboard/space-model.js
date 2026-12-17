@@ -40,3 +40,43 @@ export function suggestedForm(forms, draft) {
   const found = forms.filter(w => w.name && text.includes(w.name.toLowerCase()))
   return found.length === 1 ? found[0] : null
 }
+
+export const threadURL = (space, project) => "#/spaces/" + space.id + (project ? "~" + project.id : "")
+export function projectPath(rooms,id) {
+  const room = rooms.find(s => !s.mine.hidden && projectRef(id,s.items))
+  return room ? threadURL(room,{id}) : "#/activity/projects/"+encodeURIComponent(id)
+}
+
+// A space can overlap other spaces. Removing a required binding would invalidate the entire view.
+export function deletionReason(ctx,kind,item) {
+  if (!ctx.admin) return "Admins only"
+  const {id}=item
+  const room=ctx.rooms.find(s=>({
+    agents:s.agent===id, workflows:s.workflows.includes(id), projects:s.include.includes(id),
+    clients:s.tags?.clients.includes(id),
+  })[kind])
+  if(room) return "Used by "+room.name
+  if(kind==="projects" && ["working","queued"].includes(item.status)) return "Stop the run first"
+  if(kind==="agents") {
+    if(item.primary) return "Default agent"
+    if(ctx.triggers.some(w=>w.agent===id)) return "Used by a workflow"
+  }
+  if(kind==="libraries") {
+    if(id==="lb-main") return "Default library"
+    if(item.sources?.length) return "Disconnect sources first"
+    if(Object.values(item.related||{}).some(ids=>ids?.length)) return "Linked library"
+    if(ctx.profiles?.some(p=>p.library===id)) return "Used by an app kit"
+    if(item.agents?.length || ctx.triggers.some(w=>w.libraries?.includes(id))) return "In use"
+  }
+  if(kind==="folders" && item.source) return "Synced folder"
+  if(kind==="skills" && (ctx.agents.some(a=>a.skills.includes(id)) || ctx.triggers.some(w=>w.skill===id))) return "In use"
+  return ""
+}
+
+export function recentWork(ctx,graphs) {
+  return [
+    ...ctx.all.map(item=>({kind:"projects",item,at:item.updated_at})),
+    ...ctx.triggers.map(item=>({kind:"workflows",item,at:item.last_fired_at})),
+    ...graphs.map(item=>({kind:"research",item,at:item.updated})),
+  ].filter(x=>x.at && (x.kind!=="research" || x.item.posts || x.item.added?.ours || x.item.added?.found)).sort((a,b)=>b.at-a.at).slice(0,4)
+}

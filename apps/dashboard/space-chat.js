@@ -4,6 +4,7 @@ import { thread, upload } from "/chats.js"
 import { projectOn } from "/newproject.js"
 import { eventMedia, inboxEvent } from "/inbox-event.js"
 import { timeline, projectRef, suggestedForm } from "/space-model.js"
+import { bindMenu, projectActions, spaceActions } from "/space-actions.js"
 import { gallery, threadURL, reviewURL } from "/space-document.js"
 import { spaceClient } from "/space-settings.js"
 
@@ -11,7 +12,7 @@ const hour = at => new Date(at).toLocaleTimeString([], {hour:"numeric",minute:"2
 const date = at => new Date(at).toLocaleDateString([], {month:"short",day:"numeric"})
 export const replyText = t => (t.output || []).filter(i=>i.type==="message").flatMap(i=>(i.content||[]).map(c=>c.text)).join("\n").trim()
 const eyes = '<span class="sp-eyes" aria-hidden="true"></span>'
-const link = (ctx,p) => `<a class="sp-mention" title="${esc(p.title)}" href="${threadURL(ctx.space,p)}">${icon("folder",13)} ${esc(p.title)}</a>`
+const link = (ctx,p) => `<a class="sp-mention" data-project="${esc(p.id)}" title="${esc(p.title)}" href="${threadURL(ctx.space,p)}">${icon("folder",13)} ${esc(p.title)}</a>`
 function message(ctx,t,at) {
   const body = v => md(v).replace(/(?:@|#\/projects\/)?\bt-[a-z0-9_-]+\b/gi, match=>{
     const p = projectRef(match.slice(match.indexOf("t-")),ctx.space.items)
@@ -68,6 +69,7 @@ export function conversation(host,ctx,prefill) {
       <button type="submit" title="Send message" aria-label="Send message">${icon("arrow-up",18)}</button></div>
       <input type="file" multiple hidden>
     </form></div>`
+  bindMenu(host.querySelector(".sp-top"),()=>spaceActions(ctx,s))
   const log = host.querySelector(".sp-stream"), form = host.querySelector("form")
   const area = form.querySelector("textarea"), send = form.querySelector('[type="submit"]'), input = form.querySelector("input")
   const files = host.querySelector(".sp-files")
@@ -109,6 +111,10 @@ export function conversation(host,ctx,prefill) {
     if (html !== last) {
       last = html
       log.innerHTML = html
+      for(const row of log.querySelectorAll("[data-project]")) {
+        const p=s.items.find(x=>x.id===row.dataset.project)
+        if (p) bindMenu(row,()=>projectActions(ctx,p))
+      }
       for (const d of log.querySelectorAll("details")) d.open = opened.has(d.closest("section").dataset.project)
       if (bottom) log.scrollTop = log.scrollHeight
       log.onclick = e=>{

@@ -957,7 +957,9 @@ function wire() {
       const v = await form({ title: `Deliveries for ${cl.name}`, fields: clientFields(cl).slice(1), ok: "Save" })
       if (v) act(() => api(`/v1/clients/${cl.id}`, { method: "PATCH", body: JSON.stringify({ email: v.email || null, deliver: v.app ? { app: v.app, path: v.path ?? "" } : null }) }), "Saved")
     })
-    on("[data-cl=remove]", async () => {
+    const remove=root.querySelector("[data-cl=remove]"), option=root.clientRemoval
+    if(remove && option) {remove.disabled=!!option.disabled;remove.textContent=option.kbd||"Delete";remove.onclick=option.onSelect}
+    else on("[data-cl=remove]", async () => {
       if (!(await ask({ title: `Remove ${cl.name}?`, body: "Its files, forms and apps move to the workspace. Nothing is deleted with it.", ok: "Remove", danger: true }))) return
       await act(() => api(`/v1/clients/${cl.id}`, { method: "DELETE" }), "Removed")
       location.hash = "#/settings/clients"
@@ -1023,12 +1025,10 @@ function scrollToSec(id) {
 }
 
 // Settings opened from Spaces owns just the requested form.
-export function mountSection(el, key) {
-  root = el
-  filter = ""
+export function mountSection(el, key, removal) {
+  root = el; filter = ""; root.clientRemoval=removal
   view = key.startsWith("client-") || ["paid-tools","method"].includes(key) ? key : null
-  const section = document.createElement("section")
-  section.dataset.sec = key
+  const section = document.createElement("section"); section.dataset.sec = key
   el.className = "sp-tool settings"
   el.replaceChildren(section)
   wsBody = { [view ? "detail" : key === "invite" ? "people" : key]: section }

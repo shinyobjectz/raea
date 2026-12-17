@@ -463,7 +463,7 @@ async function drawMe(email) {
 const RAIL = { inbox: "Inbox", projects: "Projects", chat: "Chat", workflows: "Workflows", libraries: "Libraries", publish: "Share", connections: "Plugins", admin: "Admin", settings: "Settings" }
 const RAIL_ICON = { connections: "plug", inbox: "inbox", projects: "board", agents: "bot", chat: "chat", workflows: "workflow", triggers: "webhook", libraries: "layers", publish: "share", chats: "chat", admin: "key", settings: "gear" }
 // a picture's or a video's own rows first, on every right-click over one (media.js): Show in Finder, Share…, Export…
-menuFirst((t, e) => mediaItems(mediaAt(t, e), { x: e?.clientX ?? 0, y: e?.clientY ?? 0 }))
+menuFirst((t, e) => t.closest?.(".sw-actions,.sw-notice,.sp-contact,.sp-top") ? null : mediaItems(mediaAt(t, e), { x: e?.clientX ?? 0, y: e?.clientY ?? 0 }))
 contextMenu(document.body, (t, e) => {
   // a page's own menu (the Inbox's on a card) was opened on the way up: this one would draw over it
   if (e?.defaultPrevented || t.closest(".ui-menu, dialog, .search")) return null

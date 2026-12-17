@@ -4,6 +4,7 @@ import { engineOf } from "/agentpage.js"
 import { projectGroups,groupLabel } from "/project-groups.js"
 import { inboxEvent } from "/inbox-event.js"
 import { preview,output,threadURL } from "/space-document.js"
+import { wrap, bindRows, bindMenu, more, projectActions, spaceActions } from "/space-actions.js"
 import { usedSkills } from "/space-settings.js"
 
 const row = (attr,ic,label,value="") => `<button ${attr}>${icon(ic,17)}<span>${esc(label)}</span><small>${esc(value)}</small>${icon("chev",13)}</button>`
@@ -12,7 +13,7 @@ function info(ctx) {
   const s=ctx.space, a=s.primary
   const profiles = ctx.profiles.filter(p=>p.client===s.client?.id)
   return `<div class="sp-tools"><div class="sp-contact">${ctx.avatar(s,53)}<strong>${esc(s.name)}</strong>
-    <button data-pin title="${s.mine.pinned?"Unpin":"Pin"}">${icon(s.mine.pinned?"pinoff":"pin")}</button></div>
+    <button data-pin title="${s.mine.pinned?"Unpin":"Pin"}">${icon(s.mine.pinned?"pinoff":"pin")}</button>${more(s.name)}</div>
     ${ctx.admin ? row("data-edit","edit","Edit space") : ""}
     ${row("data-projects","folder","Projects",s.items.length)}
     <h4>Primary agent</h4>${go("agents/"+a.id,"user",a.name,engineOf(a.engine)[1])}
@@ -38,10 +39,10 @@ function projects(ctx,query,expanded) {
     const group = folds.get(p.id)
     const {files,report} = output(p,ctx.events)
     const status = report?.intent==="fyi" ? "For review" : statusWord(p.status)
-    return `<a class="sp-project" href="${threadURL(ctx.space,p)}">
+    return wrap(p,`<a class="sp-project" href="${threadURL(ctx.space,p)}">
       <span>${preview(files[0])}</span>
       <div><small>${esc(status)}</small><strong>${esc(p.title)}</strong><p>${esc(summary(ctx,p))}</p></div>
-      ${icon("chev",14)}</a>${group?`<button data-expand="${esc(p.id)}">${esc(groupLabel(group))}</button>`:""}`
+      </a>`,"project")+`${group?`<button data-expand="${esc(p.id)}">${esc(groupLabel(group))}</button>`:""}`
   }).join("") || `<p class="sp-empty">${query?"No matching projects":"No open projects"}</p>`
 }
 
@@ -64,9 +65,16 @@ export function panel(ctx,kind) {
       if (ctx.alive() && message.isConnected) panel(ctx,kind)
     }).catch(e=>{message.textContent=e.message})
   }
-  if (!list) return
+  if (!list) {
+    const room=ctx.space
+    bindMenu(el.querySelector(".sp-contact"),()=>spaceActions(ctx,room))
+    return
+  }
   const input = el.querySelector("input"), found = el.querySelector(".sp-found"), expanded = new Set()
-  const draw = ()=>{found.innerHTML=projects(ctx,input.value.trim().toLowerCase(),expanded)}
+  const draw = ()=>{
+    found.innerHTML=projects(ctx,input.value.trim().toLowerCase(),expanded)
+    bindRows(found,ctx.space.items,p=>projectActions(ctx,p),"project")
+  }
   input.oninput = draw
   found.onclick = e=>{
     const id=e.target.closest("[data-expand]")?.dataset.expand

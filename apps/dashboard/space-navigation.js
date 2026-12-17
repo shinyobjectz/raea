@@ -34,7 +34,7 @@ export function remember(ctx,arg,panel) {
     const stream=find(".sp-stream")
     positions.set(ctx.position,{
       room:ctx.space?.id,side:ctx.side,project:find(".sp-side input")?.value,
-      query:find(".sw-scroll .sp-search input")?.value,
+      query:find(".sp-work .sp-search input")?.value,
       top:find(".sw-scroll,.sp-paper")?.scrollTop,
       sideTop:find(".sp-tools,.sp-found")?.scrollTop,
       chat:stream && stream.scrollHeight-stream.clientHeight-stream.scrollTop,
@@ -48,7 +48,7 @@ export function remember(ctx,arg,panel) {
   return ()=>{
     if (!ctx.alive() || key!==ctx.position || at.room!==ctx.space?.id) return
     if (at.side && ctx.chat) panel(ctx,at.side)
-    for (const [selector,value] of [[".sp-side input",at.project],[".sw-scroll .sp-search input",at.query]]) {
+    for (const [selector,value] of [[".sp-side input",at.project],[".sp-work .sp-search input",at.query]]) {
       const input=find(selector)
       if (!value || !input || input.value===value) continue
       input.value=value

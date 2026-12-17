@@ -156,6 +156,9 @@ async function activity(page,ctx,key,id) {
 
 async function library(page,ctx,key,id,params) {
   const {el,head,search,tool,open,read}=page
+  if (key==="skills") await ctx.loadSkills()
+  if (!key || key==="assets" || key==="campaigns") await ctx.loadKits()
+  if (!open()) return
   const lists={clients:ctx.clients,agents:ctx.agents,workflows:ctx.boards,skills:ctx.skills,campaigns:ctx.profiles}
   if(!key || key==="assets") {
     const recent=group("Recent projects",ctx.all.slice(0,3).map(p=>projectRow(ctx,p)).join(""),'<a href="#/activity/projects">See all</a>')

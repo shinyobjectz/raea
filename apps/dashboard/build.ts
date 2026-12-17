@@ -8,6 +8,7 @@ import { $ } from "bun"
 // the dark twins of the page's own stylesheets, so a dark system's first paint is dark (scheme.js turns the modules')
 import { darken } from "./dark.js"
 import { effectsCatalog } from "./effectscatalog"
+import { browserPage } from "./browser-build"
 import { withCapabilities } from "./capabilities"
 
 const here = import.meta.dir
@@ -43,13 +44,13 @@ cpSync(`${here}/vendor`, `${out}/vendor`, { recursive: true })
 writeFileSync(`${out}/effectscatalog.js`, effectsCatalog(here))
 for (const f of ["details.css", "review.css", "editor.css"]) writeFileSync(`${out}/${f}`, darken(readFileSync(`${here}/${f}`, "utf8")))
 {
-  const page = readFileSync(`${here}/index.html`, "utf8")
+  const page = await browserPage(out, readFileSync(`${here}/index.html`, "utf8"))
   const a = page.indexOf("<style>") + "<style>".length, b = page.indexOf("</style>", a)
   writeFileSync(`${out}/index.html`, withCapabilities(page.slice(0, a - 1) + " data-dark>" + darken(page.slice(a, b)) + page.slice(b)))
 }
 
 // no caching of the page itself, so a deploy shows at once; and the dashboard is never framed by another site
-writeFileSync(`${out}/_headers`, "/\n  Cache-Control: no-cache\n  X-Frame-Options: DENY\n  Referrer-Policy: strict-origin-when-cross-origin\n/*.js\n  Cache-Control: no-cache\n")
+writeFileSync(`${out}/_headers`, "/\n  Cache-Control: no-cache\n  X-Frame-Options: DENY\n  Referrer-Policy: strict-origin-when-cross-origin\n/boot/*\n  Cache-Control: public, max-age=31536000, immutable\n")
 // which code this is, as the API says it at /v1/health: this repo's commit and raea's (deploy.sh sets both), and when it was built
 writeFileSync(`${out}/version.json`, JSON.stringify({ service: "raea-cloud-app", commit: process.env.DEPLOY_COMMIT ?? "", pin: process.env.RAEA_PIN ?? "", at: new Date().toISOString() }))
 console.log(`built ${readdirSync(out).length} entries into ${out}`)

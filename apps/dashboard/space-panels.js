@@ -53,10 +53,17 @@ export function panel(ctx,kind) {
   for (const b of head?.querySelectorAll("button") || []) b.setAttribute("aria-expanded",String(kind==="info" && b.hasAttribute("data-info") || kind==="projects" && b.hasAttribute("data-projects")))
   if (!kind) return
   const list = kind==="projects"
+  const pending = !list && (!ctx.skills || !ctx.profiles)
   el.innerHTML = `<div class="sp-bar"><strong class="sp-flex">${list?"Projects":"Space info"}</strong>
     ${list?'<button data-start title="New project">'+icon("plus",18)+'</button>':""}
     <button data-close aria-label="Close panel">${icon("close",18)}</button></div>
-    ${list?'<input type="search" aria-label="Find a project" placeholder="Find a project"><div class="sp-found"></div>':info(ctx)}`
+    ${list?'<input type="search" aria-label="Find a project" placeholder="Find a project"><div class="sp-found"></div>':pending?'<p class="sp-empty">Loading…</p>':info(ctx)}`
+  if (pending) {
+    const message = el.querySelector(".sp-empty")
+    Promise.all([ctx.loadSkills(),ctx.loadKits()]).then(()=>{
+      if (ctx.alive() && message.isConnected) panel(ctx,kind)
+    }).catch(e=>{message.textContent=e.message})
+  }
   if (!list) return
   const input = el.querySelector("input"), found = el.querySelector(".sp-found"), expanded = new Set()
   const draw = ()=>{found.innerHTML=projects(ctx,input.value.trim().toLowerCase(),expanded)}

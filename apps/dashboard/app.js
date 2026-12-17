@@ -96,7 +96,8 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape" && panel.id
 /* ---------- pages ---------- */
 
 import { workspacePath } from "/workspace-path.js"
-import spaces, {spaceHome} from "/spaces.js"
+import spaces from "/spaces.js"
+import { firstOpen, opening, homeFor } from "/startup.js"
 const PAGES = { spaces, inbox, projects, agents, workflows, triggers: forms, forms, libraries, publish, chats, admin, settings, link: linkapp, swipe, connections: plugins }
 let current = null, currentName = ""
 
@@ -412,7 +413,6 @@ export async function switchTo(id) {
   workspaceMode = null
   state.ws = id
   localStorage.setItem("board-ws", id)
-  drawWs()
   const name = currentName
   projects.closeOver()
   current?.unmount?.()
@@ -420,20 +420,19 @@ export async function switchTo(id) {
   $("#view").replaceChildren()
   try {
     if (await selectHome(id)) {
-      loadSettings()
+      if (!workspaceMode) loadSettings()
       visit(workspaceMode ? "#/spaces" : name === "spaces" ? "#/inbox" : `#/${name}`)
     }
   } catch(e) { if (state.ws === id) startupError(e) }
 }
-/** the rail's staff-only Admin, and the page title's workspace (the switcher itself is at the top of Settings) */
-function drawWs() {
-  // Admin is the avatar's menu (11-23), shown to staff there
-}
-export { wsItems, wsMark }
+export { wsItems, wsMark, brand, welcome }
 async function loadSettings() {
-  ;[state.settings, state.clients] = await Promise.all([api("/v1/settings").catch(() => null), ST.load("clients", { maxAge: 30_000 }).then((j) => j.data ?? [], () => []), loadWsLogos([state.ws])])
+  const ws = state.ws
+  const [settings, clients] = await Promise.all([api("/v1/settings").catch(() => null), ST.load("clients", { maxAge: 30_000 }).then((j) => j.data ?? [], () => []), loadWsLogos([state.ws])])
+  if (ws !== state.ws) return
+  Object.assign(state, {settings, clients})
   brand()
-  const email = state.settings?.you?.email
+  const email = settings?.you?.email
   drawMe(email)
   return state.settings
 }
@@ -489,9 +488,10 @@ contextMenu(document.body, (t, e) => {
 
 /* ---------- start ---------- */
 
-async function selectHome(ws) {
-  const config = await spaceHome()
+async function selectHome(ws, prepared = homeFor(ws)) {
+  const config = await prepared
   if (ws !== state.ws) return false
+  document.querySelector('[data-view="spaces"]').hidden = !config?.enabled
   workspaceMode = !!config?.enabled
   firstConfig = workspaceMode ? config : null
   return true
@@ -501,16 +501,18 @@ function startupError(e) {
   $("#view").innerHTML = `<div class="opening" role="alert">Could not open the workspace. ${esc(e.message)}<button>Try again</button></div>`
   $("#view button").onclick = () => location.reload()
 }
-async function start() {
-  // who's signed in, unless a key signs the requests: the cookie's, or raea.app's session (its Authorization header)
-  if (!LOCAL && !/^Bearer /.test(authHeader())) {
-    const s = await request("/auth/session").then((r) => (r.ok ? r.json() : null)).catch(() => null)
-    // raea.app's session for this workspace no longer works (left it, expired): forgotten, and on to another or its sign-in
-    if (!s?.email && DESKTOP?.signOut) return DESKTOP.signOut(state.ws).then((id) => { state.ws = id || ""; if (id) localStorage.setItem("board-ws", id); return start() })
-    if (!s?.email) return signInScreen()
-    state.me = s
-    if (!state.ws) state.ws = s.workspace?.id ?? ""
+async function start(pending = firstOpen) {
+  const ready = await pending
+  if (ready?.error) throw ready.error
+  if (!ready) {
+    if (DESKTOP?.signOut) return DESKTOP.signOut(state.ws).then((id) => { state.ws = id || ""; if (id) localStorage.setItem("board-ws", id); return start(opening()) })
+    return signInScreen()
   }
+  const { me, ws, directory, home } = ready
+  if (me) state.me = me
+  state.staff = !!(directory.staff || me?.staff)
+  state.workspaces = directory.data || []
+  state.ws = ws
   // back from connecting an app (Composio, harness/composio.ts): say how it went, then tidy the address
   const back = new URLSearchParams(location.search)
   const named = (slug) => ({ googledrive: "Google Drive" })[slug] ?? (slug ? slug[0].toUpperCase() + slug.slice(1) : "The app")
@@ -518,17 +520,13 @@ async function start() {
     toast(back.has("connected") ? `${named(back.get("connected"))} is connected` : back.has("connect_failed") ? `${named(back.get("connect_failed"))} wasn't connected: try again, or sign in with another account` : "That connect link was already used")
     history.replaceState(null, "", location.pathname + location.hash)
   }
-  const j = await api("/v1/workspaces")
-  state.staff = !!(j.staff || state.me?.staff)
-  state.workspaces = j.data || []
-  if (!state.ws) state.ws = j.current || state.workspaces[0]?.id
-  loadWsLogos(state.workspaces.map((w) => w.id))
-  drawWs()
-  const settled = loadSettings()
-  if (!await selectHome(state.ws)) return
+  if (!await selectHome(ws, home)) return
+  if (!workspaceMode) {
+    loadWsLogos(state.workspaces.map(w => w.id))
+    loadSettings().then(welcome)
+  }
   route()
   if (current !== inbox && current !== spaces) inboxBadge()
-  settled.then(welcome)
 }
 
 /** just joined (auth.ts /auth/accept lands here with ?welcome=1): where they are, as what, and what to do first; an
@@ -560,7 +558,7 @@ else {
   // Plugins above the avatar, where raea.app has it (12-02, Shane): the workspace's apps and ad and social accounts
   $("#me-btn").insertAdjacentHTML("beforebegin", `<a class="r-item" href="#/plugins" data-view="connections" data-testid="rail-plugins"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 7V3M15 7V3M7 7h10v4a5 5 0 0 1-10 0V7zM12 16v5"/></svg>Plugins</a>`)
 }
-start().catch(startupError)
+start().catch(e => e.status === 401 ? signInScreen() : startupError(e))
 // No timed refresh (Shane 11-28: "stop the cloud pages from being on a timed refresh, it gets really annoying"): it
 // redrew the page under you every 8 s. A page is fetched again when you come back to it after a while away, or from
 // Refresh in its menu; what is running keeps itself live (a working project, a chat's turn). The Inbox's number in the

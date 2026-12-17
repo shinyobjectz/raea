@@ -1,5 +1,5 @@
-import { api, state, esc, DESKTOP, LOCAL } from "/base.js"
-import { panel as appPanel, setDocTitle, wsItems, wsMark, clientMark, signOut, visit, loadWsLogos } from "/app.js"
+import { api, state, esc } from "/base.js"
+import { panel as appPanel, setDocTitle, wsItems, wsMark, clientMark, signOut, visit, loadWsLogos, brand, welcome } from "/app.js"
 import { icon, dropdown, toast, choose } from "/ui.js"
 import { load as workflows } from "/boards.js"
 import { load as boards } from "/views.js"
@@ -12,14 +12,6 @@ import { configure, skill, create, updateSpace, spaceClient } from "/space-setti
 import { workspacePage } from "/workspace.js"
 import { panel, summary } from "/space-panels.js"
 
-export async function spaceHome() {
-  const ws = state.ws
-  const home = !LOCAL && !DESKTOP && await api("/v1/boards/spaces", {ws})
-  if (state.ws !== ws) return false
-  const enabled = !!home?.enabled
-  document.querySelector('[data-view="spaces"]').hidden = !enabled
-  return home
-}
 let current
 const error = e => toast(e.message)
 const byId = (a,id) => a.find(x => x.id===id)
@@ -65,6 +57,12 @@ function frame(ctx) {
       <a href="#/settings" aria-label="Settings">${icon("gear",20)}</a></div></nav>
     <div class="sp-main"></div><div role="complementary" class="sp-side" hidden></div></div>`
   const q = selector=>root.querySelector(selector)
+  loadWsLogos([ws]).then(()=>{
+    if (!ctx.alive()) return
+    q("[data-ws]").firstElementChild.outerHTML=wsMark(name,ws,31)
+    brand()
+    loadWsLogos(state.workspaces.map(w=>w.id))
+  })
   dropdown(q("[data-ws]"),()=>[...wsItems(),"-",
     {label:"All projects",icon:"board",onSelect:()=>visit("#/activity/projects")},
     {label:"Chat history",icon:"chat",onSelect:()=>visit("#/activity/chats")},
@@ -196,13 +194,14 @@ async function read(ctx,full) {
 }
 async function load(ctx,initial) {
   const {ws}=ctx
-  const [config,views,flows,skills,profiles,settings] = await Promise.all([
-    initial ?? api("/v1/boards/spaces",{ws}),boards(true),workflows(true),api("/v1/skills",{ws}),
-    api("/v1/apps/campaigns",{ws}).catch(()=>({})),api("/v1/settings",{ws}),read(ctx,true),loadWsLogos([ws]),
+  const [config,views,flows,settings] = await Promise.all([
+    initial ?? api("/v1/boards/spaces",{ws}),boards(true),workflows(true),
+    api("/v1/settings",{ws}),read(ctx,true),
   ])
   if (!ctx.alive()) return
   const viewer = state.me?.email || settings.you?.email || "key"
-  Object.assign(ctx,flows,{viewer,clients:views.clients,admin:["owner","admin"].includes(settings.you?.role),profiles:profiles.profiles || [],skills:skills.data})
+  Object.assign(ctx,flows,{viewer,clients:views.clients,admin:["owner","admin"].includes(settings.you?.role)})
+  Object.assign(state,{settings,clients:views.clients})
   ctx.rooms = config.spaces.flatMap(binding=>{
     const board = byId(views.views,binding.id),primary=byId(ctx.agents,binding.agent)
     if (!board || !primary) return []
@@ -214,12 +213,21 @@ async function load(ctx,initial) {
   })
   ctx.loaded=true
   frame(ctx)
+  welcome()
   await show(ctx,ctx.arg)
 }
 function mount(root,arg,initial) {
   document.body.classList.add("space-home")
   const ws=state.ws
+  // These lists belong to Space info and Library. Share a pending read within this mount only.
+  let skills,profiles
   const ctx=current={root,arg,rooms:[],ws,avatar,
+    loadSkills() {
+      return skills ??= api("/v1/skills",{ws}).then(j=>ctx.skills=j.data).catch(e=>{skills=null;throw e})
+    },
+    loadKits() {
+      return profiles ??= api("/v1/apps/campaigns",{ws}).then(j=>ctx.profiles=j.profiles || []).catch(()=>{profiles=null;ctx.profiles=[]})
+    },
     alive:()=>current===ctx && state.ws===ws && root.isConnected,
     reload(id){
       if (!ctx.alive()) return

@@ -73,3 +73,10 @@ test("opening history loads the thread and cancelled creation leaves the current
   expect(creation).not.toContain("await B.newBoard(); return ctx.reload()")
   expect(await source("space-chat.js")).toContain("s.attachments=selected")
 })
+
+test("Ideate can call the prompt renderer after mounting its composer",async()=>{
+  const ideate=await source("voicebox.js")
+  expect(ideate).toContain('import { say } from "/prompts.js"')
+  expect(ideate).not.toMatch(/\b(?:const|let|var|function)\s+say\b/)
+  expect(ideate).toContain('say("ideate.heard.started"')
+})

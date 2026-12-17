@@ -1297,28 +1297,28 @@ export function openVoicebox({ board, prefill = "", keep = null, resolveWorkflow
     turn(t)
   }
   // the composer: Enter sends, Shift+Enter is a new line, and the box grows with what's typed (to six lines)
-  const say = $(".vb-say")
-  const fit = () => { say.style.height = "auto"; say.style.height = `${Math.min(say.scrollHeight, 148)}px`; $(".vb-send").disabled = !say.value.trim() }
-  say.addEventListener("input", fit)
+  const composerInput = $(".vb-say")
+  const fit = () => { composerInput.style.height = "auto"; composerInput.style.height = `${Math.min(composerInput.scrollHeight, 148)}px`; $(".vb-send").disabled = !composerInput.value.trim() }
+  composerInput.addEventListener("input", fit)
   // an @ typed at a word's start opens the list of what this can be for, filtered by what follows it; one chosen
   // takes the @word out of what's typed
-  const atWord = () => /(^|\s)@([^\s@]{0,40})$/.exec(say.value.slice(0, say.selectionStart ?? say.value.length))
-  say.addEventListener("input", () => {
+  const atWord = () => /(^|\s)@([^\s@]{0,40})$/.exec(composerInput.value.slice(0, composerInput.selectionStart ?? composerInput.value.length))
+  composerInput.addEventListener("input", () => {
     const m = atWord()
     if (!m) return void (pick.el && pick.onPick && pick.close())
     if (pick.el && pick.onPick) return pick.filter(m[2])
     pick.open($(".vb-bar"), m[2]).then(() => {})
-    pick.onPick = () => { const now = atWord(); if (!now) return; const end = say.selectionStart ?? say.value.length, start = end - now[2].length - 1; say.value = say.value.slice(0, start) + say.value.slice(end); say.setSelectionRange(start, start); fit() }
+    pick.onPick = () => { const now = atWord(); if (!now) return; const end = composerInput.selectionStart ?? composerInput.value.length, start = end - now[2].length - 1; composerInput.value = composerInput.value.slice(0, start) + composerInput.value.slice(end); composerInput.setSelectionRange(start, start); fit() }
   })
-  say.addEventListener("keydown", (e) => {
+  composerInput.addEventListener("keydown", (e) => {
     if (pick.el && pick.onPick && pick.key(e)) return void e.preventDefault()
     if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $(".vb-bar").requestSubmit() }
   })
   $(".vb-bar").onsubmit = (e) => {
     e.preventDefault()
-    const t = say.value.trim()
+    const t = composerInput.value.trim()
     if (!t) return
-    say.value = ""
+    composerInput.value = ""
     fit()
     heard(t)
   }

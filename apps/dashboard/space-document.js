@@ -2,7 +2,7 @@ import { backLink } from "/space-navigation.js"
 import { api, esc, state } from "/base.js"
 import { icon, toast } from "/ui.js"
 import { thumbImg } from "/thumbs.js"
-import { eventMedia } from "./inbox-event.js"
+import { eventMedia, mediaKind } from "./inbox-event.js"
 import { previewable } from "./project-groups.js"
 import { currentVersions, versionKey, aspect, cutMeta, groupMeta } from "/deliver.js"
 import { fileKey } from "/notes.js"
@@ -26,7 +26,7 @@ document.addEventListener("loadedmetadata",dimensions,true)
 const chips=tags=>tags.length?`<span class="sp-chips">${tags.map(t=>`<span>${esc(t)}</span>`).join("")}</span>`:""
 function media(f,n,shared=[]){
   const {name,badge,ratio,tags}=cutMeta(f)
-  const video=f.type==="video"||/\.(mov|mp4|m4v|webm)(\?|$)/i.test(f.url||f.src)
+  const video=mediaKind(f)==="video"
   if(f.tag&&!video&&f.type!=="image")return `<span class="sp-attachment">${icon("file",22)}${esc(f.name)}</span>${chips(tags)}`
   return `<span class="sp-frame" title="${esc(f.name)}">
     ${preview(f)}<span class="sp-badge">${esc(badge)}</span><span class="sp-ratio">${esc(ratio)}</span>
@@ -34,7 +34,7 @@ function media(f,n,shared=[]){
 }
 export function preview(file) {
   if (!file) return icon("folder", 22)
-  const video = file.type === "video" || /\.(mov|mp4|m4v|webm)(\?|$)/i.test(file.url)
+  const video=mediaKind(file)==="video"
   return thumbImg(file.src || file.url, video ? "video" : "image")
 }
 

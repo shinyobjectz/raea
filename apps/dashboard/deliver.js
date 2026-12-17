@@ -28,6 +28,7 @@
 // a name's parts: its words (its tags), version, size (9:16, or 1080×1920) and finish; `tagged` when it's named by the
 // convention (underscores). mewlington_grandma_hook2_v2_9x16.mp4 is grandma, hook2 (after its client), v2, 9:16
 const FINISH = new Set(["master", "final", "hq", "lq", "proxy", "export", "sheet", "contact", "contactsheet", "thumb", "poster"])
+export const kindByName = (n) => (/\.(mp4|mov|webm|m4v)$/i.test(n) ? "video" : /\.(png|jpe?g|webp|gif|avif)$/i.test(n) ? "image" : /\.html?$/i.test(n) ? "playable" : "file")
 export function partsOf(name) {
   const base = String(name || "").replace(/\.[a-z0-9]{2,4}$/i, "")
   const words = []

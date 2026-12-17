@@ -3,7 +3,10 @@ import { informational, previewable } from "./project-groups.js"
 
 // A report can predate the project's latest output. Never borrow a different round's media.
 const files = e => e.media?.length ? e.media : e.files ?? []
-export const eventMedia = e => files(e).filter(m => previewable(m.src || m.url) && (["video", "image"].includes(m.type) || /\.(mp4|mov|m4v|webm|png|jpe?g|webp|gif)(\?|$)/i.test(m.url)))
+import { kindByName } from "./deliver.js"
+export const mediaKind=m=>["video","image"].includes(m.type)?m.type:
+  kindByName(m.name)!=="file"?kindByName(m.name):kindByName(String(m.src||m.url).split(/[?#]/)[0])
+export const eventMedia=e=>files(e).filter(m=>previewable(m.src||m.url)&&["video","image"].includes(mediaKind(m)))
 // A cloud chat kept for retry also reports in_progress. Only a recent turn belongs in Working now.
 export function chatState(s, since) {
   if (s.status === "in_progress") return s.updated_at * 1000 >= since ? "working" : "previous"

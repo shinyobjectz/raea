@@ -34,7 +34,7 @@ import { plainEvent } from "/plain.js"
 import { requestedCut, galleryFirst, reviewSections, dockStyles } from "/review-entry.js"
 import { openCompare } from "/compare.js"
 import * as PUB from "/publishcard.js"
-import { cutHistory, cutMeta, feedbackCount, canBrowseCanvas, informationalOnly, showPrivateStop, videoSet, deliveryOf } from "/deliver.js"
+import { kindByName, cutHistory, cutMeta, feedbackCount, canBrowseCanvas, informationalOnly, showPrivateStop, videoSet, deliveryOf } from "/deliver.js"
 import { openCanvas } from "/canvas.js"
 import { kindBadge, startCover, thumbImg } from "/thumbs.js"
 import * as SH from "/share.js"
@@ -181,7 +181,6 @@ const missingOf = (p) => (p.events || []).filter((e) => /^Needs info:/i.test(e.t
 /* ---------- a delivered project: its deliverables in a grid (11-23, Shane: "if delivered and done, the review page
    should be a grid of the final deliverables with the ability to download them all") ---------- */
 const DL_SVG = (n = 15) => `<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>`
-const kindByName = (n) => (/\.(mp4|mov|webm|m4v)$/i.test(n) ? "video" : /\.(png|jpe?g|webp|gif|avif)$/i.test(n) ? "image" : /\.html?$/i.test(n) ? "playable" : "file")
 /** a playable's network packages (`raea playable`: NAME-applovin.html, NAME-google.zip …) go under it, not beside it */
 const NET = /^(.*)-(applovin|unity|google|meta|moloco|mintegral|tiktok|liftoff)\.(html?|zip)$/i
 /** what every network takes at most (raea integrations/playable's cap) */

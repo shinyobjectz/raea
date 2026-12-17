@@ -52,3 +52,10 @@ test("a document draft starts blank and a saved draft keeps the author's pages",
   expect(read("space-settings")).toContain("document:true")
   expect(read("wfpage")).not.toContain("wfs-agent")
 })
+
+import { eventMedia } from "../inbox-event.js"
+test("a report can identify an opaque signed file without an inbox event",()=>{
+  const url="https://example.org/f/test/file-123?sig=test"
+  const files=[{url,name:"Intro_v3_9x16.mp4"},{url,name:"brief.md"},{url:"javascript:void(0)",name:"clip.mp4"}]
+  expect(eventMedia({files}).map(f=>f.name)).toEqual(["Intro_v3_9x16.mp4"])
+})

@@ -142,7 +142,7 @@ Bun.serve({
     // the API's logo route (the studio's logos for tools Composio has no SVG for)
     if (url.pathname.startsWith("/logo/")) { const r = await fetch(`${API}${url.pathname}`); return new Response(r.body, { status: r.status, headers: { "content-type": r.headers.get("content-type") ?? "image/png", "cache-control": "max-age=86400" } }) }
     if (url.pathname === "/effectscatalog.js") return new Response(effectsCatalog(here), { headers: { "content-type": "text/javascript", "cache-control": "no-store" } })
-    if (/^\/[a-z-]+\.js$/.test(url.pathname)) return new Response(Bun.file(`${here}${url.pathname}`), { headers: { "content-type": "text/javascript", "cache-control": "no-store" } })
+    if (url.pathname === "/assistant/index.js" || /^\/[a-z-]+\.js$/.test(url.pathname)) return new Response(Bun.file(`${here}${url.pathname}`), { headers: { "content-type": "text/javascript", "cache-control": "no-store" } })
     // the pages' own stylesheets (review.css, details.css), beside index.html's shell styles
     if (/^\/[a-z-]+\.css$/.test(url.pathname)) return new Response(Bun.file(`${here}${url.pathname}`), { headers: { "content-type": "text/css", "cache-control": "no-store" } })
     if (url.pathname.startsWith("/fonts/")) return new Response(Bun.file(`${here}/shared${url.pathname.replace(/\.\./g, "")}`))

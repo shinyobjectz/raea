@@ -145,6 +145,10 @@
 .pd-chat .pd-between strong {font-size:15px;white-space:nowrap}
 .pd-chat-page {font-size:13px;color:var(--muted);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;margin-right:auto}
 .pd-turns {overflow:auto;overscroll-behavior:contain;font-size:15px;line-height:1.5;border-bottom:1px solid var(--border);padding-bottom:12px;overflow-wrap:anywhere}
+.pd-voice:empty {display:none}
+.pd-answer {display:flex;align-items:flex-start;gap:8px}
+.pd-answer>div {min-width:0}
+.pd-answer small {align-self:center}
 .pd-turns p {white-space:pre-wrap;user-select:text}
 .pd-question {border-radius:17px 17px 4px 17px;background:var(--soft);margin:12px 0 12px auto;padding:8px 14px;width:fit-content;max-width:90%}
 .pd-target,.pd-line {display:flex;align-items:center;gap:6px;padding:8px}

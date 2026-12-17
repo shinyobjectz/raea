@@ -329,6 +329,7 @@ function mount(root,arg,initial) {
   })
 }
 export default {
+  activeSpace:()=>current?.space,
   title:"Spaces",head:false,mount,menu:actionsFor,
   open:arg=>show(current,arg).catch(error),
   busy:()=>current?.all?.some(p=>["working","queued"].includes(p.status)),

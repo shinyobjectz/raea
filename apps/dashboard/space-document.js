@@ -1,3 +1,4 @@
+import { assistant, spaceColor, pending } from "/assistant/index.js"
 import { backLink } from "/space-navigation.js"
 import { api, esc, state } from "/base.js"
 import { icon, toast } from "/ui.js"
@@ -118,7 +119,7 @@ export async function documentPage(host,ctx,project) {
         localStorage.setItem(key,JSON.stringify(ref));saved=ref
       }catch{saved=ref;toast("Chat history is unavailable after refresh.")}
       if(!replay)return
-      notify(turns.map(t=>({asked:t.asked,answer:replyText(t),running:["queued","in_progress"].includes(t.status),
+      notify(turns.map(t=>({asked:t.asked,answer:replyText(t),running:pending(t),
         error:t.status==="failed"?"Message failed.":t.status==="cancelled"?"Stopped.":""})))
       replay=chat.running()
     }})
@@ -139,6 +140,7 @@ export async function documentPage(host,ctx,project) {
       return {...f,position,aliases:aliases.get(versionKey(f)),id:source.match(/file-[a-z0-9]+/i)?.[0]||"r"+(report?.at??0)+"-"+i}
     }),
     storageKey,media,chips,groupMeta,meta:cutMeta,restore,
+    assistant:activity=>assistant(spaceColor(space),32,activity),
     openFile:f=>ctx.review(project,f.url||f.src),
     resources:async()=>{
       const [sources,all]=await Promise.all([api(`/v1/library?project=${project.id}`,{ws}),api("/v1/libraries",{ws}).catch(()=>null)])

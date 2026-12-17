@@ -24,21 +24,8 @@ export const faceURL = (look) => (look?.style && look?.seed ? `${api()}/avatar/$
  *  agent keeps it on every page; the hues are saturated and far apart so two agents differ at 13 px on light and dark
  *  alike, with the headphones a shade of the same hue. An agent with no look yet is vermilion. Its 10x12 grid is drawn
  *  at a whole number of half pixels per cell (crisp on a 2x screen), centred in the size x size box left for it. */
-export const COLOURS = [
-  ["#f0612e", "#b8431b", "#8c3010"], // vermilion
-  ["#3b82e0", "#2a5fa8", "#1d4378"], // blue
-  ["#3fa66a", "#2c7a4c", "#1d5534"], // green
-  ["#8b5cf6", "#6439c4", "#47268f"], // violet
-  ["#e8b51f", "#a87f0e", "#7a5c08"], // gold
-  ["#e05a9b", "#a83c6f", "#7a2a50"], // pink
-  ["#14a3a3", "#0d7676", "#085454"], // teal
-]
-const hash = (s) => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0 }
-/** an agent's colour: from its look's seed, else its old finish and gear (looks from before faces), else vermilion */
-export const colourOf = (look) => {
-  const id = look?.seed || (look?.finish ? `${look.finish}.${look.gear ?? ""}` : "")
-  return id ? COLOURS[hash(id) % COLOURS.length] : COLOURS[0]
-}
+import { colourOf } from "/assistant/index.js"
+export { COLOURS, colourOf } from "/assistant/index.js"
 export function face(look, size = 18) {
   const u = Math.max(1, Math.round((size / 12) * 2) / 2)
   const w = u * 10, h = u * 12

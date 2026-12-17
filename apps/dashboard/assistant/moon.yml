@@ -1,0 +1,4 @@
+id: "dashboard-assistant"
+language: "javascript"
+layer: "library"
+tags: [apps, brick, public]

@@ -24,6 +24,13 @@
 .sp-eyes {flex:none;height:30px;width:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;gap:3px;background:#292932;box-shadow:inset 0 0 0 1px #ffffff29}
 .sp-eyes:after,.sp-eyes:before {content:"";height:9px;width:4px;background:#fff;border-radius:10px}
 .sp-general .sp-eyes {transform:scale(1.3);background:none;box-shadow:none}
+.sp-stream raea-assistant {margin:0 -3px}
+.sp-stream [data-stream]:empty {display:none}
+@media (prefers-reduced-motion:no-preference) {
+  .sp-stream .sp-awaiting,.sp-reply:has([data-stream]:empty)>div>small:first-child,
+  .pd-answer[role=status] small {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .sp-stream .sp-reply:has([data-stream]:empty) raea-assistant {transform:scale(1.25);margin-block:5px}
+}
 .sp-nav,.sp-host,.sp-side {display:flex;flex-direction:column;min-height:0;height:100%}
 .sp-nav {flex:none;width:clamp(265px,24vw,348px);border-right:1px solid var(--border);background:var(--soft);padding:0 10px}
 .sp-bar,.sp-bottom,.sp-contact,.sp-format,.sp-write {display:flex;align-items:center;gap:12px}
@@ -223,6 +230,7 @@
 .sw-sources summary {cursor:pointer;color:var(--blue)}
 .sw-sources p,.sw-turn p {padding-top:10px}
 .sw-turn {line-height:1.55}
+.sw-turn p {display:flex;align-items:flex-start;gap:8px}
 .sp-work .sp-tool {max-width:100%;--accent:var(--blue);--brand-fill:var(--selected);--on-brand:white}
 .sp-work:has(.agp-top,.wfp-top)>.sw-header,.sp-tool .sg-t>:is(.sg-back,h1) {display:none}
 .sp-work:has(.agp-top,.wfp-top) .sw-scroll>main {padding-top:0}

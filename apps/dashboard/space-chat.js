@@ -1,3 +1,5 @@
+import { assistant, spaceColor, replyActivity } from "/assistant/index.js"
+import { setHtml } from "/keyed.js"
 import { esc, md, statusWord } from "/base.js"
 import { dropdown, icon, toast } from "/ui.js"
 import { thread, upload, replyText } from "/chats.js"
@@ -12,20 +14,21 @@ const hour = at => new Date(at).toLocaleTimeString([], {hour:"numeric",minute:"2
 const date = at => new Date(at).toLocaleDateString([], {month:"short",day:"numeric"})
 export {replyText}
 const wordsOnly=text=>(text||"").replace(/\n\n\[Space context\] \{[^\n]+\}$/,"")
-const eyes = '<span class="sp-eyes" aria-hidden="true"></span>'
 const link = (ctx,p) => `<a class="sp-mention" data-project="${esc(p.id)}" title="${esc(p.title)}" href="${threadURL(ctx.space,p)}">${icon("folder",13)} ${esc(p.title)}</a>`
-function message(ctx,t,at) {
-  const body = v => md(v).replace(/(?:@|#\/projects\/)?\bt-[a-z0-9_-]+\b/gi, match=>{
+function body(ctx,v) {
+  return md(v).replace(/(?:@|#\/projects\/)?\bt-[a-z0-9_-]+\b/gi, match=>{
     const p = projectRef(match.slice(match.indexOf("t-")),ctx.space.items)
     return p ? link(ctx,p) : match
   })
-  const running = ["queued","in_progress"].includes(t.status)
-  const reply = replyText(t), failed = t.status==="failed"
+}
+function message(ctx,t,at,current) {
+  const activity = current && replyActivity(t)
+  const reply = !activity && replyText(t), failed = t.status==="failed"
   const status = failed ? t.error?.message || (typeof t.error==="string" ? t.error : "Message failed") : t.status==="cancelled" ? "Stopped" : ""
-  return `<section class="sp-sent"><small>You · ${hour(at)}</small><div class="sp-bubble">${body(wordsOnly(t.asked))}</div></section>
-    <section class="sp-reply">${eyes}<div><small>${esc(ctx.space.name)} · ${hour(at)}</small>
-      ${reply ? `<div class="sp-bubble">${body(reply)}</div>` : ""}
-      ${running ? '<small role="status">Working…</small>' : ""}
+  return `<section class="sp-sent"><small>You · ${hour(at)}</small><div class="sp-bubble">${body(ctx,wordsOnly(t.asked))}</div></section>
+    <section class="sp-reply">${assistant(spaceColor(ctx.space),36,activity)}<div><small>${esc(ctx.space.name)} · ${hour(at)}</small>
+      ${activity ? '<div class="sp-bubble" data-stream></div>' : reply ? `<div class="sp-bubble">${body(ctx,reply)}</div>` : ""}
+      ${activity ? '<small class="sp-awaiting" role="status">Working…</small>' : ""}
       ${status ? `<small role="alert">${esc(status)}</small><button data-retry>Copy to composer</button>` : ""}
     </div></section>`
 }
@@ -35,7 +38,7 @@ function update(ctx,p,e,at) {
   const files = e && eventMedia(e).length ? output(p,ctx.events).files : []
   const reason = e?.intent === "fyi" ? "For review" : event.title
   const author = p.poster || p.agent_name || ctx.agents.find(a=>a.id===p.agent)?.name || ctx.space.name
-  return `<section class="sp-reply" data-project="${esc(p.id)}">${eyes}<div>
+  return `<section class="sp-reply" data-project="${esc(p.id)}">${assistant(spaceColor(ctx.space))}<div>
     <small>${esc(author)} ${link(ctx,p)} ${hour(at)}</small>
     <div class="sp-bubble">${esc(event.detail || event.title)}</div>
     ${files.length ? `<div class="sp-artifact">
@@ -101,14 +104,20 @@ export function conversation(host,ctx,prefill) {
     const html = rows.map(({at,project,event,turn},i)=>{
       const day = date(at), separator = day===prev ? "" : `<time>${day}</time>`
       prev = day
-      return separator + `<div data-row="${i}">${turn ? message(ctx,turn,at) : update(ctx,project,event,at)}</div>`
+      return separator + `<div data-row="${i}">${turn ? message(ctx,turn,at,turn===turns.at(-1)) : update(ctx,project,event,at)}</div>`
     }).join("") || `<div class="sp-welcome">${ctx.avatar(s,66)}<h2>${esc(s.name)}</h2>
       <p>${loading ? "Loading conversation…" : esc(s.purpose||"What would you like to work on here?")}</p>
       ${s.forms.map(w=>`<button data-flow="${esc(w.id)}">${icon("workflow",18)} ${esc(w.name)}</button>`).join("")}</div>`
-    if (html !== last) {
+    const changed = html !== last
+    if (changed) {
       last = html
       log.innerHTML = html
-      for(const row of log.querySelectorAll("[data-project]")) {
+    }
+    // Keep the live avatar and earlier messages mounted as more words arrive.
+    const stream = log.querySelector("[data-stream]")
+    const wrote = stream && setHtml(stream,body(ctx,replyText(turns.at(-1))))
+    if (changed || wrote) {
+      for(const row of (changed ? log : stream).querySelectorAll("[data-project]")) {
         const p=s.items.find(x=>x.id===row.dataset.project)
         if (p) bindMenu(row,()=>projectActions(ctx,p))
       }

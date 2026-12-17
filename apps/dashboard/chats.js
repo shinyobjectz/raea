@@ -1,14 +1,12 @@
-// Agents (Shane, 11-24: "combining agents and chats because ultimately it's the same: click into an agent to chat, and
-// see sessions sorted by agents in the left panel"). Was Chats (11-23): every agent session in the workspace.
+// Agent sessions in the workspace.
 //   #/agents, #/chats    a new chat with the default agent
 //   #/chats/@<agent>     a new chat with that agent (its row in the sidebar; its page is #/agents/<agent>, the gear)
-//   #/chats (or /new)    a new workspace chat: the composer in the middle; the agent works as you, with your role. Beside
-//                        it a sidebar (folds away) of the workspace's agents, each with its sessions under it (each
-//                        folds), what's working or needs you first, then the latest
+//   #/chats (or /new)    a new workspace chat with a sidebar of sessions
 //   #/chats/<bot>~<id>   one session: its turns (what was asked, what the agent said, thought and did), live while a
 //                        turn runs (watched over the API's SSE, the agent's ACP updates as Responses events), and a
 //                        composer to ask again, or to stop the running turn and say something instead
 // The API is /v1/chats (harness/chats-route.ts). Members see their own chats; admins every session.
+import { assistant, assistantTag, pending, replyActivity } from "/assistant/index.js"
 import { request, fetchUrl } from "/base.js"
 import { skeleton } from "/thumbs.js"
 import { icon, toast, contextMenu } from "/ui.js"
@@ -1235,10 +1233,10 @@ function drawTurns(v, turns) {
     stick = true
   }
   if (slot !== turnsHost) slot.replaceWith(turnsHost)
-  const running = !!(v.data?.running || turns.some((t) => t.status === "in_progress" || t.status === "queued"))
+  const running = !!(v.data?.running || turns.some(pending))
   const q = queueOf(v)
   ai.thread(turnsHost, {
-    turns: turns.map(turnView),
+    turns: turns.map((t,i)=>({...turnView(t,i),avatar:{tag:assistantTag,activity:t===turns.at(-1)?replyActivity(t):""}})),
     title: titleOf(turns[0]?.asked?.split("\n")[0]) || "The chat",
     queue: [...q],
     onQueue: (next) => { q.splice(0, q.length, ...next); saveQueues(); drawSession() },
@@ -1314,7 +1312,7 @@ function researchOf(parts) {
 }
 
 function turnView(t, ti) {
-  const live = t.status === "in_progress" || t.status === "queued"
+  const live = pending(t)
   const parts = (t.output ?? []).filter(shown)
   let next = [], ask = null
   const segs = segments(parts).map((s) => {
@@ -1343,8 +1341,8 @@ function turnView(t, ti) {
  *  since nothing in a browser opens file:// on a Sprite */
 const links = (text) => text.replace(/\[([^\]\n]+)\]\(file:\/\/[^)\s]+\)/g, (_, w) => (w.startsWith("`") ? w : `\`${w}\``))
 
-function turnHtml(t, ti) {
-  const live = t.status === "in_progress" || t.status === "queued"
+function turnHtml(t, ti, turns) {
+  const live = pending(t)
   const parts = (t.output ?? []).filter(shown)
   const body = segments(parts).map((s) => (s.kind === "run" ? runHtml(s.parts, `${ti}.r${s.index}`, live && s.index + s.parts.length >= parts.length - 1) : partHtml(s.part, `${ti}.${s.index}`, live && s.index === parts.length - 1))).join("")
   const last = parts.at(-1)
@@ -1354,10 +1352,12 @@ function turnHtml(t, ti) {
     : t.status === "cancelled" ? `<div class="cs-end">${icon("stop", 13)}Stopped</div>`
     : t.incomplete ? `<div class="cs-end">${icon("stop", 13)}Cut short: ${esc(t.incomplete.replace(/_/g, " "))}</div>` : ""
   const meta = [t.who ? t.who.split("@")[0] : "", t.created_at ? ago(t.created_at * 1000) : ""].filter(Boolean).join(" · ")
-  const gl = goalLine(t.asked)
-  if (gl) return `<div class="cs-goal-line">${esc(gl)}</div>${body || end ? `<div class="cs-agent">${body}${end}</div>` : ""}`
+  const gl = goalLine(t.asked), mark = turns ? assistant(null,32,t===turns.at(-1)?replyActivity(t):"") : ""
+  const content = body || end ? `<div class="cs-agent">${body}${end}</div>` : ""
+  const reply = mark && content ? `<div style="display:flex;gap:10px">${mark}${content}</div>` : content
+  if (gl) return `<div class="cs-goal-line">${esc(gl)}</div>${reply}`
   return `${t.asked ? `<div class="cs-you"><div class="b">${esc(t.asked)}</div>${meta ? `<span class="m">${esc(meta)}</span>` : ""}</div>` : ""}
-    ${body || end ? `<div class="cs-agent">${body}${end}</div>` : ""}`
+    ${reply}`
 }
 
 /** the composer: the box, and under it what it's sent as (`tools`) and the send button; while a turn runs and the box
@@ -1572,7 +1572,7 @@ function drawSession() {
     if (!lib) shell.querySelector("header.cs-head").outerHTML = plainHead
   } else main.innerHTML = `<div class="cs${goalOf(v) ? " has-goal" : ""}${spendNear() ? " has-spend" : ""}">
     ${lib ? `<header class="cs-head cs-head-lib"><span class="cs-head-slot"></span></header>` : plainHead}
-    <div class="cs-log"><div class="cs-turns">${ai ? "" : d.turns.map((t, i) => turnHtml(t, i)).join("") + queueOf(v).map((q, i) => queuedHtml(q, i)).join("")}</div></div>
+    <div class="cs-log"><div class="cs-turns">${ai ? "" : d.turns.map(turnHtml).join("") + queueOf(v).map((q, i) => queuedHtml(q, i)).join("")}</div></div>
     <div class="cs-dock">${spendNear() ? `<div class="cs-spend"></div>` : ""}${ai?.composer ? "" : goalHtml(goalOf(v))}${composerHtml({ placeholder: running ? "Write the next message: it's sent when this turn ends…" : general ? "Ask for anything, or /goal and what must be true…" : `Write to ${who}`, tools, hint: running ? "Waits for this turn; Send now on it stops the turn" : via === "project" ? "Asks on a branch beside the project" : "" })}</div></div>`
   if (!same) { const el = main.querySelector(":scope > .cs"); built.set(el, ai?.thread && ai?.composer ? `lib:${lib}` : "plain"); shellOf.set(el, v) }
   if (ai) drawTurns(v, d.turns)
@@ -1692,7 +1692,7 @@ function drawOutside() {
       ${s.project ? `<a class="cs-tag" href="#/projects/${esc(s.project.id)}?from=inbox">${icon("panel", 13)}What it showed</a>` : ""}
       ${live && !s.open ? `<button type="button" class="cs-tag" data-move>${icon("arrow", 13)}${moved ? "Moved into raea" : "Move into raea"}</button>` : ""}
     </header>
-    <div class="cs-log"><div class="cs-turns">${v.turns.length ? v.turns.map((t, i) => turnHtml(t, i)).join("") : `<p class="cx-none">Nothing said in it yet.</p>`}</div></div>
+    <div class="cs-log"><div class="cs-turns">${v.turns.length ? v.turns.map(turnHtml).join("") : `<p class="cx-none">Nothing said in it yet.</p>`}</div></div>
     ${live ? `<div class="cs-dock">${composerHtml({ placeholder: s.open ? `Write to ${name}: it reads it at its next step` : `Write to ${name}: it reads it when it starts again`, hint: s.open ? "Goes to its inbox; raea's hook hands it over" : "It's closed: this waits in its inbox" })}</div>` : `<div class="cs-dock"><p class="cx-none">${esc(name)} ran on another computer: open raea there to follow it and write to it.</p></div>`}
   </div>`
   main.querySelectorAll("details[data-k]").forEach((e) => { if (opened.has(e.dataset.k)) e.open = true })
@@ -1992,7 +1992,7 @@ export function thread(el, { bot = null, id = null, agent = null, onChange = nul
   style()
   if (!render) loadAi()
   const v = { bot, id, turns: [], stream: null, raf: 0, shut: false }
-  const live = (t) => t.status === "in_progress" || t.status === "queued"
+  const live = pending
   let host = null // where the library draws, once it's here
   function draw() {
     if (v.shut || render) return v.shut ? undefined : render(v.turns)

@@ -62,13 +62,13 @@ test("only the host reaches the transport and only the HTML viewer executes an a
 test("project conversation follows page changes without inserting an answer or editing the book",async()=>{
   const nodes=new Map()
   const node=(key:string)=>{
-    if(!nodes.has(key))nodes.set(key,{hidden:true,value:"",style:{},focus(){},querySelector:node,setAttribute(){}})
+    if(!nodes.has(key))nodes.set(key,{hidden:true,value:"",style:{},dataset:{},focus(){},querySelector:node,setAttribute(){}})
     return nodes.get(key)
   }
   const current=page("Notes"),other=page("Storyboard")
   const book={pages:[current,other]},original=JSON.stringify(book),sent:string[]=[]
   const scope={host:node("host"),project:{title:"Sample"},page:current,book,views:{},
-    icon:String,esc:String,btn:String,stopVoice(){},ask:async(text:string)=>{sent.push(text);return "Opening line"}}
+    icon:String,esc:String,btn:String,assistant:()=>"",stopVoice(){},ask:async(text:string)=>{sent.push(text);return "Opening line"}}
   const {actions}=conversation(scope)
   actions.ideas()
   node(".pd-ask").value="Draft an opening"

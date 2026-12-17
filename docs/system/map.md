@@ -80,7 +80,7 @@ Each top folder holds one kind of thing. `tools/layers.sh` fails a project whose
 
 | Folder | Holds | Never |
 |---|---|---|
-| `apps/` | the programs people run (projects) and their entry points (bases: CLI verbs, host shells); a brick only as a part of the one project folder it sits in, used by nothing outside it (the dashboard's `ai/`, `document/` and `deck/`: slices of the one app, as Feature-Sliced Design keeps a feature, not packages) | a brick another folder uses |
+| `apps/` | the programs people run (projects) and their entry points (bases: CLI verbs, host shells); a brick only as a part of the one project folder it sits in, used by nothing outside it (the dashboard's `ai/`, `assistant/`, `document/` and `deck/`: slices of the one app, as Feature-Sliced Design keeps a feature, not packages) | a brick another folder uses |
 | `engine/` | the Rust engine's bricks by layer (`core`, `io`, `gpu`, `systems`, `runtime`; the layer is the folder's), and the sandbox's WASI tools (`runtime/sandbox/rtools`: a module the sandbox brick runs, not a program a person or service runs) | a base; a program people run or a service deploys (its page host and its web and shape wasm are `apps/`); TypeScript packages |
 | `sdk/` | the TypeScript packages (`@raea/*`), their bases (`sdk/shell`, `sdk/web`), the cloud's deploy (`sdk/cloud`) | Rust crates |
 | `integrations/` | `<name>/`: one outside tool or engine's whole connection (Rust, TypeScript, skill, spec), one copy each | a second copy of an integration anywhere |
@@ -93,6 +93,12 @@ Each top folder holds one kind of thing. `tools/layers.sh` fails a project whose
 | `LICENSES/` | written by `tools/licenses.sh`, never by hand: the licence files of the crates.io crates the plugin catalog builds in, which the release ships; vendor/ keeps its own | a licence of raea's own |
 
 ### Spaces and identities
+
+The `dashboard-assistant` brick in `apps/dashboard/assistant/index.js` draws the shared assistant and selects the
+space color. Spaces, chat history and Ideate use its public entry. The dashboard passes it into project conversations
+through the document host and supplies the ordinary chat turn's avatar to the AI kit. Only the visible, current
+interaction can animate. The space list, header, welcome and info panel keep the space logo or its default icon
+from `spaces.js`. Check with `bun test ./apps/dashboard/test/assistant.test.ts`.
 
 The dashboard's `space-model.js` resolves project membership and the default runtime. The space binding in
 raea-platform owns its optional purpose, explicit project selection and workflow choices. Older saved board filters

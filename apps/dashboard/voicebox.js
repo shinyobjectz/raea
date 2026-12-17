@@ -1,9 +1,5 @@
-// Ideate (Shane, 11-24; built as "Voice Boxing", the API's name for it): an ideation session, a full-page composer where a voice agent helps the person put a project's brief together
-// by talking it through: it asks for the spark, offers directions, finds examples out in the wild (into the brief's References, each opened there to watch and comment on), writes the brief as
-// they go, and storyboards it. It opens from the +'s Ideate, and as New project on a workflow with Ideate on (newproject.js).
-// The page holds only the goal, the brief and the conversation (Shane: "sleek, high end, clean and minimalist … only
-// focusing on the conversation and brief and goal at hand"): no panels, no transcript, no form. What the conversation
-// needs rises over the brief and goes when it's answered: choices, or one question (swipe.js), which is
+// Ideate. The voice and the brief share the stage. The conversation can raise
+// choices or one question (swipe.js), which is
 // also how the workflow's own questions get asked, spoken by the agent or by Submit when something is still missing.
 // Answers sit under the title as small tokens; tapping one asks it again.
 //
@@ -39,6 +35,8 @@ import { blockStack, answerText, BLOCKS_CSS } from "/vbblocks.js"
 import { api, state, esc } from "/app.js"
 import { toast, icon } from "/ui.js"
 import { toolStack, askCard } from "/vbtools.js"
+import { assistant, spaceColor } from "/assistant/index.js"
+import spaces from "/spaces.js"
 import { voiceThread } from "/vbvoice.js"
 import { sound } from "/vbsound.js"
 import { taskBadge, scratchPad } from "/vbtasks.js"
@@ -146,6 +144,7 @@ export function openVoicebox({ board, prefill = "", keep = null, resolveWorkflow
   style()
   // opened on no workflow (Ideate from the +): its agent places it (the place tool), and a workflow it places it on
   // brings its questions; placement is what Submit starts it on (newproject.js ideate)
+  const color = spaceColor(spaces.activeSpace())
   const open = !board
   let placement = null, placedOn = null
   let fields = board?.fields ?? []
@@ -201,7 +200,7 @@ export function openVoicebox({ board, prefill = "", keep = null, resolveWorkflow
       <p class="vb-hello" aria-hidden="true">What should we make?</p>
       <p class="vb-cap" aria-live="polite"></p>
       <div class="vb-plan" hidden role="status"></div>
-      <div class="vb-thread" aria-hidden="true"></div>
+      <div class="vb-thread" aria-hidden="true">${assistant(color,54)}</div>
       <div class="vb-call">
         <div class="vb-barwrap"><form class="vb-bar">
           <textarea class="vb-say" rows="1" autofocus placeholder="${ASK}" aria-label="Type or talk" autocomplete="off"></textarea>
@@ -859,9 +858,9 @@ export function openVoicebox({ board, prefill = "", keep = null, resolveWorkflow
   d.addEventListener("pointerdown", () => snd.prime(), { once: true })
   const tools = toolStack($(".vb-tools"))
   // rehearsal only: a test sets the light's state and level, as a live voice would
-  if (rehearsing()) document.addEventListener("vb-test-state", (e) => { light.state(e.detail.st); light.level(e.detail.lv, e.detail.lv) })
+  if (rehearsing()) document.addEventListener("vb-test-state", (e) => { setState(e.detail.st); light.level(e.detail.lv, e.detail.lv) })
   // the question is asked above the thread (or by the agent): the hint under it only says how to answer
-  const setState = (s) => { d.dataset.state = s; $(".vb-say").placeholder = s === "muted" && micHeld ? "The mic is paused while it plays. Type, or pause it to talk" : STATE[s] === ASK ? "Talk, or just start typing" : STATE[s] ?? ""; light.state(s) }
+  const setState = (s) => { d.dataset.state = s; $(".vb-say").placeholder = s === "muted" && micHeld ? "The mic is paused while it plays. Type, or pause it to talk" : STATE[s] === ASK ? "Talk, or just start typing" : STATE[s] ?? ""; light.state(s); $(".vb-thread").firstElementChild.setAttribute("activity",s) }
 
   let session = null, live = null, running = null, overlay = null, ready = false, turns = 0
   /** a reference open to watch ({ id, title, site, url, at, playing }), and whether the player paused the microphone
@@ -1650,7 +1649,7 @@ export function openVoicebox({ board, prefill = "", keep = null, resolveWorkflow
         return note ? [{ who: "note", t: note[1] }] : [{ who: "you", t }]
       })
       const ol = scriptEl.querySelector(".vb-lines")
-      ol.innerHTML = ls.map((l) => `<li data-who="${l.who}"><small>${l.who === "you" ? "You" : l.who === "agent" ? esc(brainName()) : "Note"}</small>${esc(l.t)}</li>`).join("")
+      ol.innerHTML = ls.map((l) => `<li data-who="${l.who}">${l.who==="agent"?assistant(color,28):""}<small>${l.who === "you" ? "You" : l.who === "agent" ? esc(brainName()) : "Note"}</small>${esc(l.t)}</li>`).join("")
       ol.hidden = !ls.length
       scriptEl.querySelector(".vb-none").hidden = !!ls.length
       ol.scrollTop = ol.scrollHeight
@@ -2579,7 +2578,8 @@ const ROOM_CSS = `
 .vb.bare.musing .vb-dock { bottom: 0; transform: none; gap: 10px; }
 .vb.bare.musing .vb-hello { display: none !important; }
 .vb-thread { position: relative; width: min(460px, 70vw); height: 46px; flex: none; pointer-events: none !important; transition: width .9s cubic-bezier(.16,1,.3,1), height .9s cubic-bezier(.16,1,.3,1); }
-.vb-thread-c { position: absolute; left: 0; }
+.vb-thread-c { position: absolute; left: 0; mask-image:linear-gradient(to right,black 30%,transparent 44% 56%,black 70%); }
+.vb-thread raea-assistant {position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)} .vb:not(.bare) .vb-thread raea-assistant {transform:translate(-50%,-50%) scale(.59)}
 .vb:not(.bare) .vb-thread { width: min(300px, 50vw); height: 22px; }
 /* with a view up: the words, the thread and what they type sit in the band under the stage; the agent's steps sit
    in the corner under the views, so they never push the words onto the stage */

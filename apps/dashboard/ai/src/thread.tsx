@@ -1,7 +1,7 @@
 // A session's turns, drawn with the dashboard's own AI kit (src/kit). The dashboard's chat (board-simple/chats.js) keeps the
 // session, its streams, its goal and its queue, and says what each tool call was in plain words; this draws what it
 // hands over (TurnView), so the Agents page, Chat and Ideate's thread are one thread.
-import { Fragment, useLayoutEffect, useRef, useState } from "react"
+import { createElement, Fragment, useLayoutEffect, useRef, useState } from "react"
 import { Markdown } from "@/components/ai/markdown"
 import { CitedAnswer, PictureGrid, PlanGate, ResearchCard, ScheduleCard, WorkflowList } from "@/kit/cards"
 import { TableResult } from "@/kit/results"
@@ -46,6 +46,7 @@ export type SegView =
 /** a swipe graph a run made or read, as kept now: opened beside the chat (chats.js dock) */
 export interface GraphView { id: string; title: string; line: string; stage?: string }
 export interface TurnView {
+  avatar?: { tag: string; activity: string }
   k: string
   asked: string
   /** the names of the files that came with it */
@@ -272,26 +273,30 @@ function Turn({ t, onRetry, onContinue, onSchedule, onWorkflow, onDecide, notify
         </div>
       ) : null}
       {t.segs.length || t.working || t.end ? (
-        <div className="group/turn flex min-w-0 flex-col gap-3" data-testid="chat-agent">
-          {t.segs.map((s) => <Seg key={s.k} s={s} onSchedule={onSchedule} onWorkflow={onWorkflow} onDecide={onDecide} onGraph={onGraph} />)}
-          {t.working ? <Thinking working label={t.working.replace(/…$/, "")} /> : null}
-          {t.end ? (
-            <div data-testid="chat-end">
-              {failedAt(t) ? (
-                // a turn that failed part-way through its work: which steps were done and which it stopped at
-                <div data-testid="chat-recovery"><Recovery title="This reply failed" steps={failedAt(t)!} onRestart={onRetry ? () => onRetry(t) : undefined} /></div>
-              ) : (
-                <StoppedLine reason={t.end.reason} error={t.end.bad ? t.end.text : undefined} onContinue={onContinue ? () => onContinue(t) : undefined} />
-              )}
-            </div>
-          ) : null}
-          {/* kept through the turn's end, which is when it speaks; out of sight once it has */}
-          {notify !== undefined ? <div className={t.live ? "" : "hidden"}><NotifyWhenDone state={t.live ? "running" : t.end?.bad ? "failed" : "done"} title={notify || "The chat"} summary={t.said.slice(0, 140)} storageKey="raea.chat.notify" /></div> : null}
-          {onAsk && !t.live && t.ask ? (
-            <div data-testid="chat-ask"><Question title="A choice to make" question={t.ask.question} options={t.ask.options} onSubmit={onAsk} /></div>
-          ) : null}
-          {onAsk && !t.live && !t.ask && t.next?.length ? <div data-testid="chat-next"><FollowUps suggestions={t.next} onSelect={onAsk} /></div> : null}
-          {!t.live && t.said ? <ReplyActions text={t.said} onRetry={onRetry && t.asked && !t.goal ? () => onRetry(t) : undefined} /> : null}
+        <div className="flex items-start gap-2">
+          {t.avatar && createElement(t.avatar.tag, { activity: t.avatar.activity, size: 32, "aria-hidden": true })}
+          <div className="group/turn flex min-w-0 flex-1 flex-col gap-3" data-testid="chat-agent">
+            {t.segs.map((s) => <Seg key={s.k} s={s} onSchedule={onSchedule} onWorkflow={onWorkflow} onDecide={onDecide} onGraph={onGraph} />)}
+            {t.working && t.avatar ? <span role="status" className="motion-safe:sr-only">{t.working}…</span>
+              : t.working ? <Thinking working label={t.working.replace(/…$/, "")} /> : null}
+            {t.end ? (
+              <div data-testid="chat-end">
+                {failedAt(t) ? (
+                  // a turn that failed part-way through its work: which steps were done and which it stopped at
+                  <div data-testid="chat-recovery"><Recovery title="This reply failed" steps={failedAt(t)!} onRestart={onRetry ? () => onRetry(t) : undefined} /></div>
+                ) : (
+                  <StoppedLine reason={t.end.reason} error={t.end.bad ? t.end.text : undefined} onContinue={onContinue ? () => onContinue(t) : undefined} />
+                )}
+              </div>
+            ) : null}
+            {/* kept through the turn's end, which is when it speaks; out of sight once it has */}
+            {notify !== undefined ? <div className={t.live ? "" : "hidden"}><NotifyWhenDone state={t.live ? "running" : t.end?.bad ? "failed" : "done"} title={notify || "The chat"} summary={t.said.slice(0, 140)} storageKey="raea.chat.notify" /></div> : null}
+            {onAsk && !t.live && t.ask ? (
+              <div data-testid="chat-ask"><Question title="A choice to make" question={t.ask.question} options={t.ask.options} onSubmit={onAsk} /></div>
+            ) : null}
+            {onAsk && !t.live && !t.ask && t.next?.length ? <div data-testid="chat-next"><FollowUps suggestions={t.next} onSelect={onAsk} /></div> : null}
+            {!t.live && t.said ? <ReplyActions text={t.said} onRetry={onRetry && t.asked && !t.goal ? () => onRetry(t) : undefined} /> : null}
+          </div>
         </div>
       ) : null}
     </div>

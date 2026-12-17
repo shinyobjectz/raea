@@ -31,6 +31,8 @@ writeFileSync(out+"/document.js", await documentBundle())
 const skip = new Set(["server.ts", "build.ts", "wrangler.jsonc", "guest.js"]) // guest.js is a review link's (guest-build.ts)
 for (const f of readdirSync(here)) if (/\.(html|js|css|svg|png)$/.test(f) && !skip.has(f)) cpSync(`${here}/${f}`, `${out}/${f}`)
 
+cpSync(here+"/assistant/index.js",out+"/assistant/index.js")
+
 // shared with the site (shared/), at the dev server's paths
 const shared: [string, string][] = [
   ["studio/page.js", "studio/page.js"], ["studio/apps.js", "studio/apps.js"], ["studio/heads.js", "heads.js"],

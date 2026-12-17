@@ -15,7 +15,7 @@ export function conversation(s){
   const canArtifact=available(components,s.enabled).includes("artifact")
   const wave='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 10v4m4.5-8v12M12 3v18m4.5-14v10M21 10v4"/></svg>'
   dock.innerHTML=`<div class="pd-chat" hidden>
-    <div class="pd-between"><strong>Project chat</strong><span class="pd-chat-page"></span>
+    <div class="pd-between"><span class="pd-voice"></span><strong>Project chat</strong><span class="pd-chat-page"></span>
       ${btn("fold",icon("close"),"","Minimize conversation")}</div>
     <div class="pd-turns" role="log"></div><div class="pd-target" hidden></div></div>
     <div class="pd-line">${btn("ideas",icon("chat",19),"","Conversation history")}
@@ -36,7 +36,13 @@ export function conversation(s){
     button("voice").title=recording?"End voice chat":"Start voice chat"
     button("voice").setAttribute("aria-label",button("voice").title)
     button("ideas").setAttribute("aria-expanded",String(!chat.hidden))
-    $(".pd-chat-page").textContent=recording?state:s.page?.title||""
+    const activity=working?"thinking":state
+    const voice=$(".pd-voice"),next=recording?activity:""
+    if(voice.dataset.state!==next){
+      voice.dataset.state=next
+      voice.innerHTML=recording?s.assistant(activity):""
+    }
+    $(".pd-chat-page").textContent=recording?({connecting:"Connecting…",listening:"Listening",speaking:"Speaking",muted:"Muted",thinking:"Thinking…"})[activity]||"":s.page?.title||""
     input.style.height="auto";input.style.height=input.scrollHeight+"px"
     if(remember)try{if(input.value)sessionStorage.setItem(draftKey,input.value);else sessionStorage.removeItem(draftKey)}
     catch{remember=false;s.toast("Your unsent message will be lost on refresh.")}
@@ -44,11 +50,11 @@ export function conversation(s){
   const draw=()=>{
     const stick=log.scrollTop+log.clientHeight>=log.scrollHeight-36
     const entries=turns.map(({asked,answer,error,page},i)=>`<div class="pd-question"><small>${esc(page)}</small><p>${esc(asked)}</p></div>
-      ${answer?`<div class="pd-answer"><p>${esc(answer)}</p>${i===turns.length-1&&!working?`<div class="pd-actions">
+      ${answer?`<div class="pd-answer">${s.assistant(working&&!recording&&i===turns.length-1?"replying":"")}<div><p>${esc(answer)}</p>${i===turns.length-1&&!working?`<div class="pd-actions">
       ${btn("insertDraft","Insert text","pd-link")}${canArtifact?btn("draftArtifact","As artifact","pd-link"):""}
-      ${s.stage?btn("stage","Suggest edit","pd-link"):""}</div>`:""}</div>`:""}
+      ${s.stage?btn("stage","Suggest edit","pd-link"):""}</div>`:""}</div></div>`:""}
       ${error?`<div role="alert">${esc(error)} ${btn("retry:"+i,"Copy to composer","pd-link")}</div>`:""}`)
-    log.innerHTML=entries.join("")+(working?"<small>Thinking…</small>":"")||"<small>Talk through an idea or ask for a draft using this project’s pages.</small>"
+    log.innerHTML=entries.join("")+(working&&!recording&&!turns.at(-1)?.answer?`<div class="pd-answer" role="status">${s.assistant("thinking")}<small>Thinking…</small></div>`:"")||"<small>Talk through an idea or ask for a draft using this project’s pages.</small>"
     if(stick)log.scrollTop=log.scrollHeight
     target.hidden=!context
     target.innerHTML=context?`<span>${esc(context.quote||context.task)}</span>${btn("detach",icon("close"),"","Remove context")}`:""
@@ -62,7 +68,7 @@ export function conversation(s){
     const restored=s.restore?.(updates=>{
       if(disposed)return
       turns=updates.map(t=>({...turnText(t.asked),answer:t.answer,error:t.error}))
-      working=updates.some(t=>t.running)
+      working=!!updates.at(-1)?.running
       draw()
     })
     if(restored){
@@ -73,7 +79,7 @@ export function conversation(s){
   const mute=()=>{
     recording=false;session++;s.stopVoice()
     if(queued){input.value=[input.value,queued].filter(Boolean).join("\n");queued=""}
-    sync()
+    draw()
   }
   const fold=()=>{chat.hidden=true;mute()}
   const prompt=(question,selection=null)=>{
@@ -114,13 +120,13 @@ export function conversation(s){
   const voice=async()=>{
     if(recording)return mute()
     open()
-    recording=true;state="Connecting…";sync()
+    recording=true;state="connecting";draw()
     const call=++session
     try{
       await s.dictate(words=>{if(recording&&session===call)void send(words)},status=>{
         if(session!==call)return
         if(status==="error"){mute();s.toast("Voice disconnected. Try again.");return}
-        state=({connecting:"Connecting…",listening:"Listening",speaking:"Speaking",muted:"Muted"})[status]||""
+        state=status
         sync()
       })
     }catch(e){if(call===session){mute();throw e}}

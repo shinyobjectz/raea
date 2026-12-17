@@ -1,3 +1,4 @@
+import { assistant, spaceColor } from "/assistant/index.js"
 import { backLink } from "/space-navigation.js"
 import { sections, preferences } from "/workspace-path.js"
 import { api, esc, state, statusWord } from "/base.js"
@@ -108,10 +109,11 @@ async function activity(page,ctx,key,id,params) {
     head(archive?"Archived chats":"Chat history",id?"activity/chats":"activity",id?"History":"Activity")
     const chats=(await read("/v1/chats?limit=200")).data.filter(x=>!x.project)
     if(!open()) return
+    const roomFor=x=>ctx.rooms.find(s=>s.mine.session===x.id && s.mine.bot===x.bot)
     const ref=x=>x.bot+"~"+x.id
     if (!id) {
       const rows=chats.filter(x=>!!x.archived===archive).map(x=>{
-        const room=ctx.rooms.find(s=>s.mine.session===x.id && s.mine.bot===x.bot)
+        const room=roomFor(x)
         const url=room && !room.mine.hidden && !archive ? threadURL(room) : "#/activity/chats/"+encodeURIComponent(ref(x))
         return {id:ref(x),title:x.title||x.last?.asked||"Chat",x,room,url}
       })
@@ -122,8 +124,9 @@ async function activity(page,ctx,key,id,params) {
     const chat=chats.find(x=>ref(x)===id)
     if (!chat) return void(el.innerHTML=empty("Chat unavailable"))
     head(chat.title||chat.bot_name||"Conversation","activity/chats","Chat history")
+    const still=assistant(spaceColor(roomFor(chat)),30)
     const session=thread(el,{bot:chat.bot,id:chat.id,render:turns=>{
-      el.innerHTML=turns.map(t=>`<article class="sw-turn"><strong>${esc(t.asked)}</strong><p>${esc(replyText(t))}</p></article>`).join("")||empty()
+      el.innerHTML=turns.map(t=>`<article class="sw-turn"><strong>${esc(t.asked)}</strong><p>${still}<span>${esc(replyText(t))}</span></p></article>`).join("")||empty()
     }})
     ctx.cleanup=()=>session.close()
     return session.load()

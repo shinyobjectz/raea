@@ -11,6 +11,7 @@ import { eventMedia, inboxEvent } from "/inbox-event.js"
 import { skill, createIdentity, createTool } from "/space-settings.js"
 import { replyText } from "/space-chat.js"
 import { thread } from "/chats.js"
+import { mdx } from "/chat-markdown.js"
 import * as agents from "/agentpage.js"
 import * as workflows from "/wfpage.js"
 import settings, { mountSection } from "/settings.js"
@@ -126,7 +127,7 @@ async function activity(page,ctx,key,id,params) {
     head(chat.title||chat.bot_name||"Conversation","activity/chats","Chat history")
     const still=assistant(spaceColor(roomFor(chat)),30)
     const session=thread(el,{bot:chat.bot,id:chat.id,render:turns=>{
-      el.innerHTML=turns.map(t=>`<article class="sw-turn"><strong>${esc(t.asked)}</strong><p>${still}<span>${esc(replyText(t))}</span></p></article>`).join("")||empty()
+      el.innerHTML=turns.map(t=>`<article class="sw-turn"><strong>${esc(t.asked)}</strong><div>${still}<div class="md">${mdx(replyText(t))}</div></div></article>`).join("")||empty()
     }})
     ctx.cleanup=()=>session.close()
     return session.load()

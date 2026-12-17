@@ -68,7 +68,7 @@ test("project conversation follows page changes without inserting an answer or e
   const current=page("Notes"),other=page("Storyboard")
   const book={pages:[current,other]},original=JSON.stringify(book),sent:string[]=[]
   const scope={host:node("host"),project:{title:"Sample"},page:current,book,views:{},
-    icon:String,esc:String,btn:String,assistant:()=>"",stopVoice(){},ask:async(text:string)=>{sent.push(text);return "Opening line"}}
+    icon:String,esc:String,btn:String,markdown:String,assistant:()=>"",stopVoice(){},ask:async(text:string)=>{sent.push(text);return "Opening line"}}
   const {actions}=conversation(scope)
   actions.ideas()
   node(".pd-ask").value="Draft an opening"

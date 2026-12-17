@@ -8,6 +8,7 @@ import { previewable } from "./project-groups.js"
 import { currentVersions, referencedCuts, versionKey, aspect, cutMeta, groupMeta } from "/deliver.js"
 import { fileKey } from "/notes.js"
 import { thread, replyText } from "/chats.js"
+import { mdx } from "/chat-markdown.js"
 import { stageRevision } from "/review.js"
 import { projectPath, sections, contextFor } from "./space-model.js"
 
@@ -108,22 +109,29 @@ export async function documentPage(host,ctx,project,resultId) {
   }:null
   const storageKey="overview:"+JSON.stringify([ws,viewer,project.id])
   const key=storageKey+":chat"
-  let loading
+  const failure=t=>({failed:"Message failed.",cancelled:"Stopped.",incomplete:"Reply interrupted."})[t?.status]
+  let loading,progress,fault
   const restore=async notify=>{
     if(chat)return loading
     let saved
     try{saved=JSON.parse(localStorage.getItem(key))}catch{toast("Could not recover the previous conversation.")}
     const resume=saved?.bot&&saved?.id
     let replay=!!resume
-    chat=thread(null,{bot:resume?saved.bot:null,id:resume?saved.id:null,agent:space?.agent||project.agent,render:turns=>{
+    chat=thread(null,{surface:"project",answer:()=>host.querySelector(".pd-turns > .pd-answer:last-child .md"),
+      bot:resume?saved.bot:null,id:resume?saved.id:null,agent:space?.agent||project.agent,render:turns=>{
       if(!current())return
       const ref=chat?.ref()
       if(ref?.bot&&!saved?.bot)try{
         localStorage.setItem(key,JSON.stringify(ref));saved=ref
       }catch{saved=ref;toast("Chat history is unavailable after refresh.")}
-      if(!replay)return
+      if(!replay){
+        const last=turns.at(-1)
+        fault=failure(last)
+        if(progress&&pending(last))progress(replyText(last))
+        return
+      }
       notify(turns.map(t=>({asked:t.asked,answer:replyText(t),running:pending(t),
-        error:t.status==="failed"?"Message failed.":t.status==="cancelled"?"Stopped.":""})))
+        error:failure(t)})))
       replay=chat.running()
     }})
     if(resume)loading=chat.load().catch(e=>{
@@ -149,7 +157,7 @@ export async function documentPage(host,ctx,project,resultId) {
       return {...f,position,aliases:aliases.get(versionKey(f)),id:source.match(/file-[a-z0-9]+/i)?.[0]||"r"+(report?.at??0)+"-"+i}
     }),
     storageKey,media,chips,groupMeta,meta:cutMeta,restore,
-    assistant:activity=>assistant(spaceColor(space),32,activity),
+    markdown:mdx,assistant:activity=>assistant(spaceColor(space),32,activity),
     openFile:f=>ctx.review(project,f.url||f.src),
     resources:async()=>{
       const [sources,all]=await Promise.all([api(`/v1/library?project=${project.id}`,{ws}),api("/v1/libraries",{ws}).catch(()=>null)])
@@ -181,11 +189,16 @@ export async function documentPage(host,ctx,project,resultId) {
       const words=text.replace(/```[\s\S]*?```/g,"").trim()
       if(words&&!/^\s*</.test(words)){voice?.say(words);voice?.end()}
     },
-    ask:async text=>{
+    ask:async (text,update,mode)=>{
       if(!current())return
       await loading
       if(!current()||!chat)return
-      return chat.ask([text,contextFor(space,ctx.clients)].filter(Boolean).join("\n\n"))
+      progress=update
+      try{
+        const answer=await chat.ask([text,contextFor(space,ctx.clients)].filter(Boolean).join("\n\n"),[],mode)
+        if(fault)throw Error(fault)
+        return answer
+      }finally{progress=null}
     },
     stop:()=>{voice?.stop();return chat?.stop()},
     resetAgent:()=>{chat?.close();chat=null},

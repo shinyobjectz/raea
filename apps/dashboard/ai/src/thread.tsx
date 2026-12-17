@@ -275,7 +275,7 @@ function Turn({ t, onRetry, onContinue, onSchedule, onWorkflow, onDecide, notify
       {t.segs.length || t.working || t.end ? (
         <div className="flex items-start gap-2">
           {t.avatar && createElement(t.avatar.tag, { activity: t.avatar.activity, size: 32, "aria-hidden": true })}
-          <div className="group/turn flex min-w-0 flex-1 flex-col gap-3" data-testid="chat-agent">
+          <div className="group/turn flex min-w-0 flex-1 flex-col gap-3" data-testid="chat-agent" data-turn={t.k}>
             {t.segs.map((s) => <Seg key={s.k} s={s} onSchedule={onSchedule} onWorkflow={onWorkflow} onDecide={onDecide} onGraph={onGraph} />)}
             {t.working && t.avatar ? <span role="status" className="motion-safe:sr-only">{t.working}…</span>
               : t.working ? <Thinking working label={t.working.replace(/…$/, "")} /> : null}

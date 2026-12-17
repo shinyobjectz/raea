@@ -3,6 +3,7 @@ import { setHtml } from "/keyed.js"
 import { esc, md, statusWord } from "/base.js"
 import { dropdown, icon, toast } from "/ui.js"
 import { thread, upload, replyText } from "/chats.js"
+import { mdx } from "/chat-markdown.js"
 import { projectOn } from "/newproject.js"
 import { eventMedia, mediaCount, inboxEvent } from "/inbox-event.js"
 import { timeline, projectRef, suggestedForm, contextFor } from "/space-model.js"
@@ -15,8 +16,10 @@ const date = at => new Date(at).toLocaleDateString([], {month:"short",day:"numer
 export {replyText}
 const wordsOnly=text=>(text||"").replace(/\n\n\[Space context\] \{[^\n]+\}$/,"")
 const link = (ctx,p) => `<a class="sp-mention" data-project="${esc(p.id)}" title="${esc(p.title)}" href="${threadURL(ctx.space,p)}">${icon("folder",13)} ${esc(p.title)}</a>`
-function body(ctx,v) {
-  return md(v).replace(/(?:@|#\/projects\/)?\bt-[a-z0-9_-]+\b/gi, match=>{
+function body(ctx,v,format=mdx) {
+  // Resolve project mentions only in prose. Preserve existing links, tag attributes and code.
+  return format(v).replace(/<a\b[^>]*>.*?<\/a>|<code>[\s\S]*?<\/code>|<[^>]+>|(?:@|#\/projects\/)?\bt-[a-z0-9_-]+\b/gi, match=>{
+    if(match.startsWith("<"))return match
     const p = projectRef(match.slice(match.indexOf("t-")),ctx.space.items)
     return p ? link(ctx,p) : match
   })
@@ -25,9 +28,9 @@ function message(ctx,t,at,current) {
   const activity = current && replyActivity(t)
   const reply = !activity && replyText(t), failed = t.status==="failed"
   const status = failed ? t.error?.message || (typeof t.error==="string" ? t.error : "Message failed") : t.status==="cancelled" ? "Stopped" : ""
-  return `<section class="sp-sent"><small>You · ${hour(at)}</small><div class="sp-bubble">${body(ctx,wordsOnly(t.asked))}</div></section>
-    <section class="sp-reply">${assistant(spaceColor(ctx.space),36,activity)}<div><small>${esc(ctx.space.name)} · ${hour(at)}</small>
-      ${activity ? '<div class="sp-bubble" data-stream></div>' : reply ? `<div class="sp-bubble">${body(ctx,reply)}</div>` : ""}
+  return `<section class="sp-sent"><small>You · ${hour(at)}</small><div class="sp-bubble">${body(ctx,wordsOnly(t.asked),md)}</div></section>
+    <section class="sp-reply"${current?" data-current":""}>${assistant(spaceColor(ctx.space),36,activity)}<div><small>${esc(ctx.space.name)} · ${hour(at)}</small>
+      ${activity ? '<div class="sp-bubble md" data-stream></div>' : reply ? `<div class="sp-bubble md">${body(ctx,reply)}</div>` : ""}
       ${activity ? '<small class="sp-awaiting" role="status">Working…</small>' : ""}
       ${status ? `<small role="alert">${esc(status)}</small><button data-retry>Copy to composer</button>` : ""}
     </div></section>`
@@ -148,7 +151,7 @@ export function conversation(host,ctx,prefill) {
     if (t) ctx.preview(s,wordsOnly(t.asked),t.at)
     ready()
   }
-  const chat = thread(log,{agent:s.agent,bot:s.mine.bot,id:s.mine.session,render:items=>{
+  const chat = thread(log,{surface:"space",answer:()=>log.querySelector("[data-current] .sp-bubble"),agent:s.agent,bot:s.mine.bot,id:s.mine.session,render:items=>{
     turns = items
     for (const t of turns) t.at ??= t.created_at ? t.created_at * 1000 : Date.now()
     draw()

@@ -22,15 +22,16 @@ export function mountDocument(host, io, saved) {
     <div class="sp-flex">${btn("pages",icon("panel",18),"pd-pages","Pages")}</div>
     ${btn("comments",icon("chat",18)+'<b class="pd-count"></b>',"","Comments")}
     ${btn("all",icon("folder",19),"","Project assets")}
-    ${btn("info",icon("info",18),"","Project info")}</div>
+    ${btn("info",icon("info",18),"","Project info")}
+    ${btn("ideas",s.assistant("")+"<span>Chat</span>","pd-chat-toggle","Project chat")}</div>
     <div class="pd-body"><nav class="pd-outline" aria-label="Pages"></nav>
     <div class="pd-desk"><div class="sp-paper"><article>
     <h1>${esc(project.title)}</h1>
     <div class="pd-sub"></div><div role="status" class="pd-status"></div>
     <div class="sp-editor"></div>
     ${btn("add",icon("plus",17),"pd-add","Add a block")}
-    </article></div>
-    <section class="pd-talk" aria-label="Project conversation"></section></div>
+    </article></div></div>
+    <section class="pd-talk" aria-label="Project conversation" hidden></section>
     <div role="complementary" class="pd-shelf" aria-label="Project content" hidden></div>
     <div role="complementary" class="pd-margin" aria-label="Project comments" hidden></div></div>
     <div class="pd-content" hidden></div>
@@ -123,8 +124,11 @@ export function mountDocument(host, io, saved) {
       list.scrollTop=current.offsetTop
   }
   function pages(){
-    if(host.clientWidth>840)host.classList.toggle("pd-no-pages")
-    else {s.content.close();s.notes.close();host.classList.toggle("pd-show-pages")}
+    if(host.clientWidth>840){
+      if(host.clientWidth<=1040&&host.querySelector(".pd-body > :not([hidden]):is(.pd-talk,.pd-margin,.pd-shelf)")){
+        s.chat.fold();s.content.close();s.notes.close();host.classList.remove("pd-no-pages")
+      }else host.classList.toggle("pd-no-pages")
+    }else {s.chat.fold();s.content.close();s.notes.close();host.classList.toggle("pd-show-pages")}
   }
   function manage(){
     const index=s.book.pages.indexOf(s.page)

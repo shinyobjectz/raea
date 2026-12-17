@@ -240,9 +240,11 @@
 .sw-asset>div {display:flex;gap:24px}
 .sw-sources,.sw-about,.sw-turn {margin:0 0 24px;overflow-wrap:anywhere;white-space:pre-wrap}
 .sw-sources summary {cursor:pointer;color:var(--blue)}
-.sw-sources p,.sw-turn p {padding-top:10px}
+.sw-sources p,.sw-turn>div {padding-top:10px}
 .sw-turn {line-height:1.55}
-.sw-turn p {display:flex;align-items:flex-start;gap:8px}
+.sw-turn>div {display:flex;align-items:flex-start;gap:8px;white-space:normal}
+.sw-turn .md {min-width:0}
+.sw-turn .md a,.sp-bubble.md a:not(.sp-mention) {display:inline;color:var(--blue)}
 .sp-work .sp-tool {max-width:100%;--accent:var(--blue);--brand-fill:var(--selected);--on-brand:white}
 .sp-work:has(.agp-top,.wfp-top)>.sw-header,.sp-tool .sg-t>:is(.sg-back,h1) {display:none}
 .sp-work:has(.agp-top,.wfp-top) .sw-scroll>main {padding-top:0}

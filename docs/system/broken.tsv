@@ -393,3 +393,6 @@ B237	-	fixed	The project header duplicates actions, and insertion has no positio
 B238	-	fixed	A writing project cannot keep additional identities or workflows for reference.	The book reader discards references apart from the original project binding.	bun test ./apps/dashboard/test/project-writing.test.ts
 B239	-	fixed	Starting a project from a space requires opening a project list first.	The space header has a browse button without a direct create action.	bun test ./apps/dashboard/test/project-writing.test.ts
 B240	-	fixed	Opening review from a final block can autosave an empty line.	The editor appends its typing line on the first selection transaction.	bun test ./apps/dashboard/test/project-writing.test.ts -t "trailing paragraph"
+B241	-	fixed	Project chat hides the streamed reply until the whole turn has finished.	The project host only forwards the restored session and the document waits for the final answer.	bun test ./apps/dashboard/test/project-chat.test.ts
+B242	-	fixed	Project replies show literal Markdown.	Project chat escapes the whole answer instead of using the host's chat renderer.	bun test ./apps/dashboard/test/project-chat.test.ts
+B243	-	fixed	The floating project composer covers the editor and project results.	Chat sits over the page even when the conversation is closed.	bun test ./apps/dashboard/test/project-chat.test.ts

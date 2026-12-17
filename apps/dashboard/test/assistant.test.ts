@@ -40,11 +40,11 @@ test("the project composer avatar carries voice activity, returns to still on fo
   let heard:(s:string)=>void, status:(s:string)=>void, finish:(s:string)=>void
   const current=page("Ideas")
   const {actions}=conversation({host:node("host"),project:{title:"Sample"},page:current,book:{pages:[current]},views:{},
-    icon:String,esc:String,btn:String,assistant:(activity:string)=>assistant(null,32,activity),
+    icon:String,esc:String,btn:String,markdown:String,assistant:(activity:string)=>assistant(null,32,activity),
     dictate:(send:typeof heard,onState:typeof status)=>{heard=send;status=onState},
     ask:()=>new Promise<string>(resolve=>{finish=resolve}),speak(){},stopVoice(){}})
   await actions.voice()
-  const mark=node('[data-pd="ideas"]'), log=node(".pd-turns")
+  const mark=node(".pd-face"), log=node(".pd-turns")
   status!("listening")
   expect(mark.innerHTML).toContain('activity="listening"')
   heard!("Draft a title")
@@ -70,5 +70,5 @@ test("space identity stays separate from the assistant in the conversation",()=>
   expect(chat).toMatch(/data-info[^>]*>\$\{ctx\.avatar\(/)
   expect(chat).toMatch(/class="sp-welcome">\$\{ctx\.avatar\(/)
   expect(source("space-panels")).toMatch(/class="sp-contact">\$\{ctx\.avatar\(/)
-  expect(chat).toMatch(/class="sp-reply">\$\{assistant\(/)
+  expect(chat).toMatch(/class="sp-reply"[^>]*>\$\{assistant\(/)
 })

@@ -10,20 +10,21 @@ export function turnText(input=""){
 
 // Keep chat turns separate from both page revisions and collaborative margin notes.
 export function conversation(s){
-  const {host,esc,icon,btn}=s
+  const {host,esc,icon,btn,markdown}=s
   const dock=host.querySelector(".pd-talk")
   const canArtifact=available(components,s.enabled).includes("artifact")
   const wave='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 10v4m4.5-8v12M12 3v18m4.5-14v10M21 10v4"/></svg>'
-  dock.innerHTML=`<div class="pd-chat" hidden>
+  const toggle=host.querySelector('[data-pd="ideas"]')
+  dock.innerHTML=`<div class="pd-chat">
     <div class="pd-between"><strong>Project chat</strong><span class="pd-chat-page"></span>
-      ${btn("fold",icon("close"),"","Minimize conversation")}</div>
+      ${btn("fold",icon("close"),"","Close project chat")}</div>
     <div class="pd-turns" role="log"></div><div class="pd-target" hidden></div></div>
-    <div class="pd-line">${btn("ideas",s.assistant(""),"","Conversation history")}
+    <div class="pd-line"><span class="pd-face">${s.assistant("")}</span>
       <textarea rows="1" class="pd-ask" aria-label="Project message" placeholder="Ask about this project…"></textarea>
       ${btn("voice",wave,"","Start voice chat")}${btn("ask",icon("arrow",19),"","Send")}
       ${btn("stop",icon("stop"),"","Stop response")}</div>`
   const $=q=>dock.querySelector(q)
-  const chat=$(".pd-chat"),input=$(".pd-ask"),log=$(".pd-turns"),target=$(".pd-target")
+  const input=$(".pd-ask"),log=$(".pd-turns"),target=$(".pd-target")
   const button=k=>$('[data-pd="'+k+'"]')
   let turns=[],working=false,recording=false,state="",context=null,queued="",disposed=false,session=0
   const draftKey=s.storageKey+":message"
@@ -35,45 +36,60 @@ export function conversation(s){
     button("voice").setAttribute("aria-pressed",String(recording))
     button("voice").title=recording?"End voice chat":"Start voice chat"
     button("voice").setAttribute("aria-label",button("voice").title)
-    button("ideas").setAttribute("aria-expanded",String(!chat.hidden))
+    toggle.setAttribute("aria-expanded",String(!dock.hidden))
     const activity=working?"thinking":state
-    const mark=button("ideas"),next=recording?activity:chat.hidden&&working?"thinking":""
-    if((mark.dataset.state||"")!==next){
-      mark.dataset.state=next
-      mark.innerHTML=s.assistant(next)
+    const mark=(el,next,label="")=>{
+      if((el.dataset.state||"")===next)return
+      el.dataset.state=next
+      el.innerHTML=s.assistant(next)+label
     }
+    mark(toggle,dock.hidden&&working?(turns.at(-1)?.answer?"replying":"thinking"):"","<span>Chat</span>")
+    mark($(".pd-face"),recording?activity:"")
     $(".pd-chat-page").textContent=recording?({connecting:"Connecting…",listening:"Listening",speaking:"Speaking",muted:"Muted",thinking:"Thinking…"})[activity]||"":s.page?.title||""
-    input.style.height="auto";input.style.height=input.scrollHeight+"px"
+    if(!dock.hidden){input.style.height="auto";input.style.height=input.scrollHeight+"px"}
     if(remember)try{if(input.value)sessionStorage.setItem(draftKey,input.value);else sessionStorage.removeItem(draftKey)}
     catch{remember=false;s.toast("Your unsent message will be lost on refresh.")}
   }
   const draw=()=>{
     const stick=log.scrollTop+log.clientHeight>=log.scrollHeight-36
     const entries=turns.map(({asked,answer,error,page},i)=>`<div class="pd-question"><small>${esc(page)}</small><p>${esc(asked)}</p></div>
-      ${answer?`<div class="pd-answer">${s.assistant(working&&!recording&&i===turns.length-1?"replying":"")}<div><p>${esc(answer)}</p>${i===turns.length-1&&!working?`<div class="pd-actions">
+      ${answer?`<div class="pd-answer">${s.assistant(!dock.hidden&&working&&!recording&&i===turns.length-1?"replying":"")}<div><div class="md">${markdown(answer)}</div>${i===turns.length-1&&!working&&!error?`<div class="pd-actions">
       ${btn("insertDraft","Insert text","pd-link")}${canArtifact?btn("draftArtifact","As artifact","pd-link"):""}
       ${s.stage?btn("stage","Suggest edit","pd-link"):""}</div>`:""}</div></div>`:""}
       ${error?`<div role="alert">${esc(error)} ${btn("retry:"+i,"Copy to composer","pd-link")}</div>`:""}`)
-    log.innerHTML=entries.join("")+(working&&!recording&&!turns.at(-1)?.answer?`<div class="pd-answer" role="status">${s.assistant("thinking")}<small>Thinking…</small></div>`:"")||"<small>Talk through an idea or ask for a draft using this project’s pages.</small>"
+    log.innerHTML=entries.join("")+(!dock.hidden&&working&&!recording&&!turns.at(-1)?.answer?`<div class="pd-answer" role="status">${s.assistant("thinking")}<small>Thinking…</small></div>`:"")||"<small>Talk through an idea or ask for a draft using this project’s pages.</small>"
     if(stick)log.scrollTop=log.scrollHeight
     target.hidden=!context
     target.innerHTML=context?`<span>${esc(context.quote||context.task)}</span>${btn("detach",icon("close"),"","Remove context")}`:""
     sync()
   }
+  const update=(turn,text)=>{
+    if(disposed||turn!==turns.at(-1)||!text||text===turn.answer)return
+    const body=turn.answer&&log.querySelector(".pd-answer:last-child .md")
+    turn.answer=text
+    if(dock.hidden)return sync()
+    if(!body)return draw()
+    const stick=log.scrollTop+log.clientHeight>=log.scrollHeight-36
+    body.innerHTML=markdown(text)
+    if(stick)log.scrollTop=log.scrollHeight
+  }
   const open=()=>{
-    if(!chat.hidden)return
-    chat.hidden=false
+    if(!dock.hidden)return
+    s.notes?.close();s.content?.close();host.classList?.remove("pd-show-pages")
+    dock.hidden=false
     draw()
     log.scrollTop=log.scrollHeight
     const restored=s.restore?.(updates=>{
       if(disposed)return
+      const latest=updates.at(-1)
+      if(working&&latest?.running&&turns.length===updates.length)return update(turns.at(-1),latest.answer)
       turns=updates.map(t=>({...turnText(t.asked),answer:t.answer,error:t.error}))
       working=!!updates.at(-1)?.running
       draw()
     })
     if(restored){
-      input.readOnly=true
-      restored.catch(e=>s.toast(e.message)).finally(()=>{input.readOnly=false})
+      input.readOnly=button("voice").disabled=true
+      restored.catch(e=>s.toast(e.message)).finally(()=>{input.readOnly=button("voice").disabled=false})
     }
   }
   const mute=()=>{
@@ -81,7 +97,12 @@ export function conversation(s){
     if(queued){input.value=[input.value,queued].filter(Boolean).join("\n");queued=""}
     draw()
   }
-  const fold=()=>{chat.hidden=true;mute()}
+  const fold=()=>{
+    if(dock.hidden)return
+    const returnFocus=dock.contains?.(host.ownerDocument?.activeElement)
+    dock.hidden=true;mute()
+    if(returnFocus)toggle.focus()
+  }
   const prompt=(question,selection=null)=>{
     if(input.value.trim()&&question)return open(),s.toast("Finish your current message first.")
     context=selection
@@ -91,7 +112,7 @@ export function conversation(s){
   const send=async (words=null)=>{
     open()
     const asked=(words??input.value).trim()
-    if(!asked)return
+    if(!asked||input.readOnly)return
     if(working){
       if(words)queued=(queued+" "+words).trim()
       return
@@ -99,13 +120,17 @@ export function conversation(s){
     const fromSpeech=words!==null,call=session
     const scope=fromSpeech?null:context
     const page=s.page.title
-    const pages=[s.page,...s.book.pages.filter(p=>p!==s.page)].map(p=>p.title+"\n"+textOf(p.doc,s.views.describe)).join("\n\n").slice(0,22000)
+    let pages=""
+    for(const p of [s.page,...s.book.pages.filter(p=>p!==s.page)]){
+      pages+=(pages?"\n\n":"")+p.title+"\n"+textOf(p.doc,s.views.describe)
+      if(pages.length>=22000){pages=pages.slice(0,22000);break}
+    }
     const details=[s.project.title,s.project.id,s.context?.(),scope?.quote,scope?.task,pages].filter(Boolean).join("\n\n")
     const turn={asked,page,quote:scope?.quote}
     if(!fromSpeech){input.value="";context=null}
     turns.push(turn);working=true;draw();log.scrollTop=log.scrollHeight
     try{
-      turn.answer=await s.ask(turnInput(asked,page,details))
+      turn.answer=await s.ask(turnInput(asked,page,details),text=>update(turn,text),fromSpeech?"voice":"text")
       if(!turn.answer)turn.error="No reply received."
       else if(recording&&session===call&&!queued)s.speak(turn.answer)
     }catch(e){turn.error=e.message}
@@ -133,18 +158,17 @@ export function conversation(s){
   }
   input.onfocus=open;input.oninput=sync
   dock.onkeydown=e=>{
-    if(e.key==="Escape"){e.preventDefault();fold();input.blur()}
+    if(e.key==="Escape"){e.preventDefault();fold()}
     if(e.target===input&&e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();void send()}
   }
   const last=()=>turns.at(-1)
   return {fold,prompt,sync,dispose(){disposed=true;mute()},actions:{
-    ideas:()=>{if(!chat.hidden)return fold();open();input.focus()},fold,ask:()=>send(),voice,
+    ideas:()=>{if(!dock.hidden)return fold();open();input.focus()},fold,ask:()=>send(),voice,
     stop:()=>{queued="";return s.stop()},detach:()=>{context=null;draw()},
     retry:i=>prompt(turns[i].asked),
     draftArtifact:()=>s.content.edit("html",null,last().answer.replace(/^```(?:html)?\s*|\s*```$/gi,"")),
     insertDraft:()=>{
-      const paragraphs=last().answer.split("\n").map(text=>text?{type:"paragraph",content:[{type:"text",text}]}:{type:"paragraph"})
-      s.editor.chain().focus().insertContentAt(s.editor.state.selection.to,paragraphs).run()
+      s.editor.chain().focus().insertContentAt(s.editor.state.selection.to,markdown(last().answer)).run()
       fold()
     },
     stage:()=>{

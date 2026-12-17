@@ -1,5 +1,6 @@
 // The project-local brick. All transport, editor, voice and agent capabilities come from the host.
 import { id, page, embed, marker, components, readBook, requirements, directions, resultLocation } from "./model.js"
+import { prose, stored } from "./prose.js"
 import { writing } from "./save.js"
 import { connections } from "./info.js"
 import { editorDoc, inlineTools } from "./inline.js"
@@ -19,21 +20,22 @@ export function mountDocument(host, io, saved) {
   const s={...io,host,btn,threads:saved.threads||[],brief:requirements(project),groups:directions(report,files,io.sections),
     version:draft?.version??saved.version,book:readBook(draft??saved,project.status==="draft"),dirty:!!draft,busy:false}
   const layout=`<div class="sp-bar pd-bar">${io.back}
-    <div class="sp-flex">${btn("pages",icon("panel",18),"pd-pages","Pages")}</div>
-    ${btn("comments",icon("chat",18)+'<b class="pd-count"></b>',"","Comments")}
+    <div class="sp-flex pd-page-controls">${btn("pages",icon("panel",18),"pd-pages","Hide pages")}
+      ${btn("picker","<span></span>"+icon("chev",13),"pd-picker","Switch page")}</div>
     ${btn("all",icon("folder",19),"","Project assets")}
     ${btn("info",icon("info",18),"","Project info")}
     ${btn("ideas",s.assistant("")+"<span>Chat</span>","pd-chat-toggle","Project chat")}</div>
     <div class="pd-body"><nav class="pd-outline" aria-label="Pages"></nav>
     <div class="pd-desk"><div class="sp-paper"><article>
-    <h1>${esc(project.title)}</h1>
+    <div class="pd-title"><h1>${esc(project.title)}</h1>${btn("note:page",icon("chat",17),"pd-page-note","Comment on this page")}</div>
     <div class="pd-sub"></div><div role="status" class="pd-status"></div>
     <div class="sp-editor"></div>
     ${btn("add",icon("plus",17),"pd-add","Add a block")}
+    <div class="pd-pins"></div>
+    <section class="pd-note" role="dialog" aria-label="Comment" hidden></section>
     </article></div></div>
     <section class="pd-talk" aria-label="Project conversation" hidden></section>
-    <div role="complementary" class="pd-shelf" aria-label="Project content" hidden></div>
-    <div role="complementary" class="pd-margin" aria-label="Project comments" hidden></div></div>
+    <div role="complementary" class="pd-shelf" aria-label="Project content" hidden></div></div>
     <div class="pd-content" hidden></div>
     <div class="pd-palette" hidden></div>
     <div class="pd-float" hidden>
@@ -81,6 +83,8 @@ export function mountDocument(host, io, saved) {
     s.switchTo(s.book.pages[0])
     if(v.version!==v.latest)s.changed()
   }
+  const kit=tt.StarterKit.configure({heading:{levels:[1,2,3]},link:false,codeBlock:false,horizontalRule:false})
+  s.prose=prose(s,kit)
   const inline=inlineTools(s)
   s.views=blockViews(s)
   s.content=content(s)
@@ -91,20 +95,21 @@ export function mountDocument(host, io, saved) {
     outline();s.chat.sync()
     $(".pd-sub").textContent=s.page.id==="overview"&&title==="Overview"?"":title
     s.editor=new tt.Editor({
-      element:$(".sp-editor"),content:editorDoc(s.page.doc),
-      extensions:[tt.StarterKit.configure({heading:{levels:[1,2,3]},link:false,codeBlock:false,horizontalRule:false}),
+      element:$(".sp-editor"),content:s.prose.project(editorDoc(s.page.doc)),
+      extensions:[kit,s.prose.extension,
         tt.Placeholder.configure({placeholder:"Write, or type / for blocks"}),s.views.extension],
-      editorProps:{attributes:{"aria-label":title,spellcheck:"true"},
+      editorProps:{handlePaste:s.prose.paste,attributes:{"aria-label":title,spellcheck:"true"},
         handleKeyDown(view,e){
           if(e.key!=="/"||e.isComposing||e.metaKey||e.ctrlKey||e.altKey)return false
           const pos=view.state.selection.$from
           if(pos.parent.content.size||!view.state.selection.empty)return false
           return inline.slash(view)
         }},
-      onUpdate({editor}){s.page.doc=editor.getJSON();s.changed();inline.cursor(editor)},
+      onUpdate({editor}){s.page.doc=stored(editor.getJSON());s.changed();s.notes.refresh();inline.cursor(editor)},
       onSelectionUpdate:({editor})=>inline.cursor(editor),
       onFocus:({editor})=>inline.cursor(editor),
     })
+    s.notes.refresh()
   }
   s.switchTo=p=>{
     s.page=p;s.mount();$(".sp-paper").scrollTop=0;host.classList.remove("pd-show-pages")
@@ -112,27 +117,44 @@ export function mountDocument(host, io, saved) {
   }
   function outline(){
     const nav=$(".pd-outline"),scroll=nav.querySelector(".pd-page-list")?.scrollTop||0
+    $(".pd-picker span").textContent=s.page.title
+    $(".pd-picker").title="Switch page · "+s.page.title
+    $(".pd-picker").setAttribute("aria-label",$(".pd-picker").title)
     nav.innerHTML=`
       <div class="pd-page-list">${s.book.pages.map(p=>`<div ${p===s.page?'aria-current="page"':""}>
         ${btn("page:"+p.id,icon("file",15)+"<span>"+esc(p.title)+"</span>","",p.title)}
         ${p===s.page?btn("manage",icon("more"),"","Page options"):""}</div>`).join("")}
       ${btn("new",icon("plus")+" New page","pd-link")}</div>
       `
+    s.notes.refresh()
     nav.querySelector(".pd-page-list").scrollTop=scroll
     const list=nav.querySelector(".pd-page-list"),current=list.querySelector("[aria-current]")
     if(current.offsetTop<list.scrollTop||current.offsetTop+current.offsetHeight>list.scrollTop+list.clientHeight)
       list.scrollTop=current.offsetTop
   }
   function pages(){
-    if(host.clientWidth>840){
-      if(host.clientWidth<=1040&&host.querySelector(".pd-body > :not([hidden]):is(.pd-talk,.pd-margin,.pd-shelf)")){
-        s.chat.fold();s.content.close();s.notes.close();host.classList.remove("pd-no-pages")
-      }else host.classList.toggle("pd-no-pages")
-    }else {s.chat.fold();s.content.close();s.notes.close();host.classList.toggle("pd-show-pages")}
+    host.classList.remove("pd-show-pages")
+    if(host.clientWidth<=1040&&host.querySelector(".pd-body > :not([hidden]):is(.pd-talk,.pd-shelf)")){
+      s.chat.fold();s.content.close();host.classList.remove("pd-no-pages")
+    }else host.classList.toggle("pd-no-pages")
+    const name=host.classList.contains("pd-no-pages")?"Show pages":"Hide pages"
+    $(".pd-pages").title=name;$(".pd-pages").setAttribute("aria-label",name)
   }
+  function picker(){
+    s.chat.fold();s.content.close();s.notes.close()
+    host.classList.toggle("pd-show-pages")
+    if(host.classList.contains("pd-show-pages"))outline()
+  }
+  const hidePages=()=>host.classList.remove("pd-show-pages")
+  const dismiss=e=>{
+    if(e.key==="Escape")hidePages()
+    if(e.type==="pointerdown"&&!e.target.closest(".pd-outline,.pd-page-controls,.pd-dialog"))hidePages()
+  }
+  host.addEventListener("pointerdown",dismiss,true)
+  host.addEventListener("keydown",dismiss)
   function manage(){
     const index=s.book.pages.indexOf(s.page)
-    s.modal(s.page.title,btn("rename","Rename","pd-entry")+
+    s.modal(s.page.title,btn("rename","Rename","pd-entry")+s.notes.options()+
       (index?btn("earlier","Move up","pd-entry"):"")+
       (index<s.book.pages.length-1?btn("later","Move down","pd-entry"):"")+
       (s.book.pages.length>1?btn("drop","Remove page","pd-entry"):""))
@@ -173,7 +195,7 @@ export function mountDocument(host, io, saved) {
   }
   const actions={
     ...s.notes.actions,...s.chat.actions,...connections(s),...inline.actions,history,version,pages,
-    retrySave:s.writing.flush,comments:()=>$(".pd-margin").hidden?s.notes.actions.notes():s.notes.close(),manage:()=>manage(),earlier:()=>move(-1),later:()=>move(1),
+    retrySave:s.writing.flush,picker,manage:()=>manage(),earlier:()=>move(-1),later:()=>move(1),
     new:()=>name(false),rename:()=>name(true),
     page:k=>{modal.close();s.notes.close();s.switchTo(s.book.pages.find(p=>p.id===k))},
     drop:()=>{if(confirm("Remove this page? Content and comments will remain.")){
@@ -210,5 +232,5 @@ export function mountDocument(host, io, saved) {
   const landing=destination&&s.views.reveal(destination)
   s.writing.status()
   if(s.book.pages.some(p=>p.doc.content.some(n=>n.attrs?.kind==="swipe")))s.graphs().then(()=>{if(host.isConnected)s.views.refreshSwipes()}).catch(e=>toast(e.message))
-  return ()=>{s.writing.leave();inline.dispose();landing?.disconnect();s.chat.dispose();s.notes.dispose();s.editor.destroy();s.resetAgent();host.removeEventListener("click",click)}
+  return ()=>{host.removeEventListener("pointerdown",dismiss,true);host.removeEventListener("keydown",dismiss);s.writing.leave();inline.dispose();landing?.disconnect();s.chat.dispose();s.notes.dispose();s.editor.destroy();s.resetAgent();host.removeEventListener("click",click)}
 }

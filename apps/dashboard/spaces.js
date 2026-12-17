@@ -64,7 +64,7 @@ function frame(ctx) {
     <div class="sp-main"></div><div role="complementary" class="sp-side" hidden></div></div>`
   const q = selector=>root.querySelector(selector)
   loadWsLogos([ws]).then(()=>{
-    if (!ctx.alive()) return
+    if (!ctx.alive()||!q("[data-ws]")?.firstElementChild) return
     q("[data-ws]").firstElementChild.outerHTML=wsMark(name,ws,31)
     brand()
     loadWsLogos(state.workspaces.map(w=>w.id))
@@ -184,7 +184,7 @@ async function paint(ctx,arg,restoring) {
   }
   if (pid || standalone) {
     host.innerHTML=`<div class="sp-bar">${standalone?backLink("#/activity/projects","Projects"):backLink(threadURL(space),space.name)}<strong>Project</strong></div><div class="sw-pending" role="status" aria-label="Opening project"></div>`
-    const message=host.lastElementChild
+    const back=host.firstElementChild
     try {
       const p=standalone ? projectRef(standalone,ctx.all) || (/^t-[\w-]+$/.test(standalone) && await api(`/v1/projects/${standalone}`,{ws:ctx.ws})) : projectRef(pid,space.items)
       if (!host.isConnected) return
@@ -194,7 +194,13 @@ async function paint(ctx,arg,restoring) {
       const dispose=await documentPage(host,ctx,p,restoring?null:new URLSearchParams(query).get("results"))
       if (host.isConnected) ctx.cleanup=dispose
       else dispose?.()
-    } catch(e) { message.outerHTML=`<p class="sp-empty">${esc(e.message)} <button data-refresh>Try again</button></p>` }
+    } catch(e) {
+      if(!host.isConnected)return
+      host.classList.remove("pd")
+      host.replaceChildren(back)
+      host.insertAdjacentHTML("beforeend",`<p class="sp-empty" role="alert">${esc(e.message)} <button data-refresh>Try again</button></p>`)
+      host.querySelector("[data-refresh]").onclick=()=>ctx.reload()
+    }
   } else {
     ctx.chat = conversation(host,ctx,ctx.prefill)
     ctx.prefill=null

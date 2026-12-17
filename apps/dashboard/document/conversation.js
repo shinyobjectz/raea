@@ -168,13 +168,13 @@ export function conversation(s){
     retry:i=>prompt(turns[i].asked),
     draftArtifact:()=>s.content.edit("html",null,last().answer.replace(/^```(?:html)?\s*|\s*```$/gi,"")),
     insertDraft:()=>{
-      s.editor.chain().focus().insertContentAt(s.editor.state.selection.to,markdown(last().answer)).run()
+      s.prose.insert(last().answer)
       fold()
     },
     stage:()=>{
       const t=last()
       s.modal("Suggest a change",`<p>Add this edit to your private review draft? You decide when to send it.</p>
-        ${t.quote?`<blockquote>${esc(t.quote)}</blockquote>`:""}<p>${esc(t.answer)}</p>`,"Add to review draft",()=>{
+        ${t.quote?`<blockquote>${esc(t.quote)}</blockquote>`:""}<div class="pd-prose">${markdown(t.answer)}</div>`,"Add to review draft",()=>{
         s.stage(t.quote,t.answer).catch(e=>s.toast(e.message))
       })
     }

@@ -2,12 +2,18 @@ import { components, marker, tabulate, collectionIndices } from "./model.js"
 
 export function blockViews(s) {
   const {esc,btn,icon,files,brief,groups,preview}=s
+  function summary(text){
+    const root=document.createElement("div")
+    root.innerHTML=s.markdown(text)
+    for(const el of root.querySelectorAll("a"))el.replaceWith(...el.childNodes)
+    return root.innerHTML
+  }
   const item=(n,tags)=>btn("file:"+n,s.media(files[n],n,tags),"pd-file",files[n].name)
   const group=(title,detail,indices,missing=0,labels=[])=>{
     const {name,tags}=s.groupMeta(title,indices.map(i=>s.meta(files[i])),labels)
     const distinct=indices.slice(0,3)
     const strip=distinct.map(n=>preview(files[n])).join("")
-    const info=`<span>${s.chips(tags)}<b>${esc(name)}</b>${detail?`<span>${esc(detail)}</span>`:""}
+    const info=`<span>${s.chips(tags)}<b>${esc(name)}</b>${detail?`<span class="pd-detail">${summary(detail)}</span>`:""}
       <small>${indices.length} ${indices.length===1?"file":"files"}${missing?" · "+missing+" from an earlier round":""}</small></span>`
     if(indices.length===1&&!missing)return btn("file:"+indices[0],`${info}${s.media(files[indices[0]],indices[0],tags)}`,"pd-single",files[indices[0]].name)
     return `<details class="pd-set"><summary><span class="pd-stack">${strip}</span>${info}${icon("chev")}</summary>
@@ -22,7 +28,7 @@ export function blockViews(s) {
   }
   const rules=()=>{
     if(!brief.rows.length)return "<small>No brief requirements yet.</small>"
-    const row=r=>`<div class="pd-rule">${r.key==="input"?"":"<small>"+esc(r.label)+"</small>"}<span>${esc(r.text)}</span></div>`
+    const row=r=>`<div class="pd-rule">${r.key==="input"?"":"<small>"+esc(r.label)+"</small>"}<div class="pd-prose">${s.markdown(r.text)}</div></div>`
     const [first,...rest]=brief.rows
     const long=first.text.length>380
     const tail=long?brief.rows:rest
@@ -70,7 +76,13 @@ export function blockViews(s) {
     const block=s.host.querySelector(".pd-block[data-block="+CSS.escape(destination.block)+"]")
     const group=block?.querySelectorAll(".pd-set,.pd-single")[destination.group]
     if(group?.matches("details"))group.open=true
-    const item=s.reveal.length===1&&group?.querySelector('[data-pd="file:'+s.reveal[0]+'"]')
+    function summary(text){
+    const root=document.createElement("div")
+    root.innerHTML=s.markdown(text)
+    for(const el of root.querySelectorAll("a"))el.replaceWith(...el.childNodes)
+    return root.innerHTML
+  }
+  const item=s.reveal.length===1&&group?.querySelector('[data-pd="file:'+s.reveal[0]+'"]')
     const paper=s.host.querySelector(".sp-paper"),anchor=item||group||block
     if(anchor){
       // A short page may only become scrollable when the video decodes. Yield as soon as the reader moves.

@@ -127,6 +127,9 @@ brick within that application. A contract shared by separate applications belong
 
 Project info reads tags and the original identity and workflow from the project. Additional identities and workflows
 are references in the revisioned book, resolved against the current workspace. Linking one supplies context only.
+The host supplies the shared Markdown renderer. The document brick maps supported text to editor nodes and
+keeps richer Markdown in the original paragraphs. Margin markers follow the page, block and unique quote of
+each thread. They never enter saved text. Check with `bun test ./apps/dashboard/test/page-margin.test.ts`.
 The document brick queues writes on an editing pause and flushes before posting a new anchored comment.
 The current revision remains the write precondition. Check with `bun test ./apps/dashboard/test/project-writing.test.ts`.
 

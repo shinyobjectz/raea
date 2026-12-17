@@ -396,3 +396,7 @@ B240	-	fixed	Opening review from a final block can autosave an empty line.	The e
 B241	-	fixed	Project chat hides the streamed reply until the whole turn has finished.	The project host only forwards the restored session and the document waits for the final answer.	bun test ./apps/dashboard/test/project-chat.test.ts
 B242	-	fixed	Project replies show literal Markdown.	Project chat escapes the whole answer instead of using the host's chat renderer.	bun test ./apps/dashboard/test/project-chat.test.ts
 B243	-	fixed	The floating project composer covers the editor and project results.	Chat sits over the page even when the conversation is closed.	bun test ./apps/dashboard/test/project-chat.test.ts
+B244	-	fixed	Markdown in the brief and saved plain paragraphs displays its syntax.	The document bypasses the host renderer.	bun test ./apps/dashboard/test/page-margin.test.ts
+B245	-	fixed	Comments detach from the selected text in a project-level list.	The discussion opens a full panel without a marker at each target.	bun test ./apps/dashboard/test/page-margin.test.ts
+B246	-	fixed	Hiding the page navigation leaves no visible current-page control.	The toggle only hides the outline.	bun test ./apps/dashboard/test/page-margin.test.ts
+B247	-	fixed	A failed document mount can replace the original error with a detached-node error.	The route writes into a loading node after the editor has replaced it.	bun test ./apps/dashboard/test/page-margin.test.ts -t "failed mount"

@@ -60,7 +60,7 @@ test("the trailing paragraph exists before a selection without editing the saved
   expect(doc.content).toHaveLength(1)
   expect(mounted.content).toEqual([...doc.content,{type:"paragraph"}])
   expect(editorDoc(mounted)).toBe(mounted)
-  expect(source("document/index")).toContain("content:editorDoc(s.page.doc)")
+  expect(source("document/index")).toContain("editorDoc(s.page.doc)")
 })
 test("inline text choices survive the shared document parser and the toolbar stays contextual",()=>{
   const b=makeBook()

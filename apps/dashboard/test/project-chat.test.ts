@@ -19,7 +19,7 @@ function setup(){
   const chat=conversation({host:node("host"),project:{title:"Notes"},page:current,book:{pages:[current]},views:{},
     icon:String,esc:String,btn:String,assistant:String,markdown:mdx,stopVoice(){},
     ask:(_text:string,update:typeof reply)=>new Promise<string>(resolve=>{reply=update;finish=resolve})})
-  return {chat,node,send(){
+  return {chat,node,current,send(){
     chat.actions.ideas()
     node(".pd-ask").value="Which opening?"
     const done=chat.actions.ask()
@@ -33,13 +33,38 @@ test("the first formatted words appear before the agent finishes and survive clo
   reply("**Morning**")
   const log=node(".pd-turns")
   expect(log.innerHTML).toContain("<strong>Morning</strong>")
-  chat.actions.fold()
+  chat.fold()
   expect(node(".pd-talk").hidden).toBe(true)
   finish("**Morning** light")
   await done
   chat.actions.ideas()
   expect(log.innerHTML).toContain("<strong>Morning</strong> light")
   expect(node(".pd-talk").hidden).toBe(false)
+})
+test("one chat control opens and closes the conversation without another heading",async()=>{
+  const {chat,node,current,send}=setup()
+  const toggle=node('[data-pd="ideas"]'),dock=node(".pd-talk"),log=node(".pd-turns")
+  const first=send()
+  expect(dock.innerHTML).not.toMatch(/pd-between|pd-chat-page|Project chat|fold/)
+  expect(toggle.title).toBe("Close project chat")
+  first.finish("One")
+  await first.done
+  chat.actions.ideas()
+  expect(dock.hidden).toBe(true)
+  expect(toggle.title).toBe("Project chat")
+  const next=send()
+  next.finish("Two")
+  await next.done
+  expect(log.innerHTML).not.toContain("<small>Overview")
+  current.title="Script"
+  chat.actions.ideas()
+  const third=send()
+  third.finish("Three")
+  await third.done
+  expect(log.innerHTML).toContain("<small>Script</small>")
+  expect(log.innerHTML.match(/<small>Overview/g)).toHaveLength(1)
+  dock.onkeydown({key:"Escape",preventDefault(){}})
+  expect(dock.hidden).toBe(true)
 })
 test("project chat and editor share the row with the other project panels",()=>{
   const source=readFileSync(import.meta.dir+"/../document/index.js","utf8")

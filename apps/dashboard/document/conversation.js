@@ -15,10 +15,9 @@ export function conversation(s){
   const canArtifact=available(components,s.enabled).includes("artifact")
   const wave='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 10v4m4.5-8v12M12 3v18m4.5-14v10M21 10v4"/></svg>'
   const toggle=host.querySelector('[data-pd="ideas"]')
-  dock.innerHTML=`<div class="pd-chat">
-    <div class="pd-between"><strong>Project chat</strong><span class="pd-chat-page"></span>
-      ${btn("fold",icon("close"),"","Close project chat")}</div>
-    <div class="pd-turns" role="log"></div><div class="pd-target" hidden></div></div>
+  dock.innerHTML=`<div class="pd-turns" role="log"></div>
+    <div class="pd-target" hidden></div>
+    <small class="pd-voice-state" role="status"></small>
     <div class="pd-line"><span class="pd-face">${s.assistant("")}</span>
       <textarea rows="1" class="pd-ask" aria-label="Project message" placeholder="Ask about this project…"></textarea>
       ${btn("voice",wave,"","Start voice chat")}${btn("ask",icon("arrow",19),"","Send")}
@@ -41,23 +40,26 @@ export function conversation(s){
     const mark=(el,next,label="")=>{
       if((el.dataset.state||"")===next)return
       el.dataset.state=next
-      el.innerHTML=s.assistant(next)+label
+      el.innerHTML=(next==="open"?icon("close",18):s.assistant(next))+label
     }
-    mark(toggle,dock.hidden&&working?(turns.at(-1)?.answer?"replying":"thinking"):"","<span>Chat</span>")
+    toggle.title=dock.hidden?"Project chat":"Close project chat"
+    toggle.setAttribute("aria-label",toggle.title)
+    mark(toggle,!dock.hidden?"open":working?(turns.at(-1)?.answer?"replying":"thinking"):"","<span>Chat</span>")
     mark($(".pd-face"),recording?activity:"")
-    $(".pd-chat-page").textContent=recording?({connecting:"Connecting…",listening:"Listening",speaking:"Speaking",muted:"Muted",thinking:"Thinking…"})[activity]||"":s.page?.title||""
+    $(".pd-voice-state").textContent=recording?({connecting:"Connecting…",listening:"Listening",speaking:"Speaking",muted:"Muted",thinking:"Thinking…"})[activity]||"":""
     if(!dock.hidden){input.style.height="auto";input.style.height=input.scrollHeight+"px"}
     if(remember)try{if(input.value)sessionStorage.setItem(draftKey,input.value);else sessionStorage.removeItem(draftKey)}
     catch{remember=false;s.toast("Your unsent message will be lost on refresh.")}
   }
   const draw=()=>{
     const stick=log.scrollTop+log.clientHeight>=log.scrollHeight-36
-    const entries=turns.map(({asked,answer,error,page},i)=>`<div class="pd-question"><small>${esc(page)}</small><p>${esc(asked)}</p></div>
+    const acrossPages=turns.some(t=>t.page!==turns[0].page)
+    const entries=turns.map(({asked,answer,error,page},i)=>`<div class="pd-question" title="${esc(page)}">${acrossPages&&page&&page!==turns[i-1]?.page?`<small>${esc(page)}</small>`:""}<p>${esc(asked)}</p></div>
       ${answer?`<div class="pd-answer">${s.assistant(!dock.hidden&&working&&!recording&&i===turns.length-1?"replying":"")}<div><div class="md">${markdown(answer)}</div>${i===turns.length-1&&!working&&!error?`<div class="pd-actions">
       ${btn("insertDraft","Insert text","pd-link")}${canArtifact?btn("draftArtifact","As artifact","pd-link"):""}
       ${s.stage?btn("stage","Suggest edit","pd-link"):""}</div>`:""}</div></div>`:""}
       ${error?`<div role="alert">${esc(error)} ${btn("retry:"+i,"Copy to composer","pd-link")}</div>`:""}`)
-    log.innerHTML=entries.join("")+(!dock.hidden&&working&&!recording&&!turns.at(-1)?.answer?`<div class="pd-answer" role="status">${s.assistant("thinking")}<small>Thinking…</small></div>`:"")||"<small>Talk through an idea or ask for a draft using this project’s pages.</small>"
+    log.innerHTML=entries.join("")+(!dock.hidden&&working&&!recording&&!turns.at(-1)?.answer?`<div class="pd-answer" role="status">${s.assistant("thinking")}<small>Thinking…</small></div>`:"")
     if(stick)log.scrollTop=log.scrollHeight
     target.hidden=!context
     target.innerHTML=context?`<span>${esc(context.quote||context.task)}</span>${btn("detach",icon("close"),"","Remove context")}`:""

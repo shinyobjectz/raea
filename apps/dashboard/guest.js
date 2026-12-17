@@ -87,7 +87,7 @@ function welcome() {
   const vid = !pic ? items.find((i) => i.type === "video" && i.src) ?? null : null
   const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c])
   const title = String(state.view?.title ?? state.project?.title ?? "Review").replace(/\s+/g, " ").trim()
-  app.innerHTML = `<div class="gw">
+  app.innerHTML = `<div class="gw rg-welcome">
     <div class="gw-back">${pic ? `<img src="${esc(pic.src)}" alt="">` : vid ? `<video src="${esc(vid.src)}#t=1" muted preload="metadata" playsinline></video>` : ""}</div>
     <form class="gw-card" autocomplete="on">
       <div class="gw-head">${ctx.head || ""}</div>
@@ -95,8 +95,8 @@ function welcome() {
       <h1 class="gw-title">${esc(title)}</h1>
       <label class="gw-label" for="gw-name">Your name</label>
       <input class="gw-input" id="gw-name" name="name" autocomplete="name" placeholder="Alex Rivera" maxlength="80" required>
-      <button class="gw-go" type="submit">Start reviewing</button>
-      <small class="gw-note">It goes with your comments, so everyone with this link knows who said what. Kept in this browser.</small>
+      <button class="gw-go" type="submit">Open review</button>
+      <small class="gw-note">Your name appears with your comments. This browser will remember it.</small>
     </form>
   </div>`
   const input = app.querySelector("#gw-name")

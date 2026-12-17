@@ -49,7 +49,7 @@ const clientIcon = (c, size = 16) => img(c?.logo, size) || icon("briefcase", siz
 
 async function load(id) {
   const [c, p, k, cl, lb, ig, ca, sm] = await Promise.all([
-    B.load(true), api("/v1/projects?limit=200"), api("/v1/skills").catch(() => ({ data: [] })),
+    B.load(true), api(document.body.classList.contains("space-home") ? "/v1/projects?active=1" : "/v1/projects?limit=200"), api("/v1/skills").catch(() => ({ data: [] })),
     api("/v1/clients").catch(() => ({ data: [] })), api("/v1/libraries").catch(() => ({ data: [] })), api("/v1/integrations").catch(() => ({ data: [] })),
     api("/v1/composio/accounts").catch(() => ({ data: [] })),
     // the workspace's sign-ins and the models each offers (admins read it; anyone else gets the fixed list)

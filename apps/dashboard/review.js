@@ -31,9 +31,10 @@ import { checkRows, questionsBlock, wireQuestions } from "/stepform.js"
 import { createMarkup, COLORS } from "/markup.js"
 import { mountWorking } from "/working.js"
 import { plainEvent } from "/plain.js"
+import { galleryFirst, reviewSections } from "/review-entry.js"
 import { openCompare } from "/compare.js"
 import * as PUB from "/publishcard.js"
-import { canBrowseCanvas, informationalOnly, showPrivateStop, videoSet, deliveryOf, partsOf, titlesOf } from "/deliver.js"
+import { canBrowseCanvas, informationalOnly, showPrivateStop, videoSet, deliveryOf } from "/deliver.js"
 import { openCanvas } from "/canvas.js"
 import { kindBadge, startCover, thumbImg } from "/thumbs.js"
 import * as SH from "/share.js"
@@ -223,67 +224,8 @@ function deliverablesFor(p, items) {
   if (ds.length) return withPackages(ds.map((i) => ({ src: i.src, name: i.name, bytes: i.bytes || 0, kind: i.type === "video" || i.type === "image" ? i.type : kindByName(i.name) })))
   return filesFor(p, items).map((f) => ({ src: f.src, name: f.name, bytes: f.bytes, kind: "video" }))
 }
-/** an ad, in its versions and sizes (11-23, Shane: "versions aren't stacked, they are replaced, and only variations
- *  like aspect ratios show a stack. versioning is something to go back to"). A name with its sizes (9x16, 1080x1920),
- *  version (v2) and finish (master, final) taken out is its ad. An ad shows its latest version; older ones are picked
- *  from its version menu. A version's sizes are its stack. A master is the same cut as its version at a higher bitrate
- *  (Spirequell's masters matched their v1 frame for frame), so it's that file's master, not a tile of its own.
- *  -> [{ key, name, versions: [{ v, items: [index…] (one per size), master: {index: masterIndex} }] (oldest first),
- *       cur (the version on show), items (cur's), label(index) (its size, when the version has several) }] */
-const FINISH = new Set(["master", "final", "hq", "lq", "proxy", "export"])
-function variantOf(name) {
-  const base = name.replace(/\.[a-z0-9]{2,4}$/i, "")
-  const keep = []
-  let v = 1, size = "", finish = ""
-  for (const w of base.split(/[-_ .]+/)) {
-    const lw = w.toLowerCase()
-    let m
-    if ((m = /^(\d{1,4})x(\d{1,4})$/.exec(lw))) { size = Number(m[1]) <= 32 && Number(m[2]) <= 32 ? `${m[1]}:${m[2]}` : `${m[1]}×${m[2]}`; continue }
-    if ((m = /^v(\d{1,3})$/.exec(lw))) { v = Number(m[1]); continue }
-    if (FINISH.has(lw)) { finish = lw; continue }
-    keep.push(w)
-  }
-  return { key: keep.join("-").toLowerCase() || base.toLowerCase(), v, finish, size }
-}
-function groupsOf(ds) {
-  const by = new Map()
-  ds.forEach((d, i) => {
-    const x = variantOf(d.name || "")
-    if (!by.has(x.key)) by.set(x.key, { key: x.key, vs: new Map() })
-    const vs = by.get(x.key).vs
-    if (!vs.has(x.v)) vs.set(x.v, new Map())
-    const sizes = vs.get(x.v)
-    const at = sizes.get(x.size) ?? {}
-    if (x.finish) at.master = i
-    else at.plain = i
-    sizes.set(x.size, at)
-  })
-  const gs = [...by.values()].map((g) => ({
-    key: g.key,
-    versions: [...g.vs.entries()].sort((a, b) => a[0] - b[0]).map(([v, sizes]) => {
-      // the tallest first (9:16, then 1:1, then 16:9): an ad's main cut leads its stack
-      const tall = (sz) => { const m = /^(\d+)[:×](\d+)$/.exec(sz); return m ? Number(m[2]) / Number(m[1]) : 0 }
-      const rows = [...sizes.entries()].sort((a, b) => tall(b[0]) - tall(a[0]) || a[0].localeCompare(b[0]))
-      const items = rows.map(([, at]) => at.plain ?? at.master)
-      const master = Object.fromEntries(rows.filter(([, at]) => at.plain != null && at.master != null).map(([, at]) => [at.plain, at.master]))
-      const size = Object.fromEntries(rows.map(([sz, at]) => [at.plain ?? at.master, sz]))
-      return { v, items, master, size }
-    }),
-  }))
-  const short = shortNames(gs.map((g) => ({ name: g.key })))
-  // named by the convention (client_concept_variant_v#_size, raea check's naming pack): its tags, "Grandma · Hook 2"
-  const latest = gs.map((g) => ds[g.versions[g.versions.length - 1].items[0]]?.name || "")
-  const tags = titlesOf(latest)
-  gs.forEach((g, k) => {
-    g.name = S?.adNames?.get(fileKey(ds[g.versions[g.versions.length - 1].items[0]]?.src ?? "")) ?? (partsOf(latest[k]).tagged ? tags[k] : short[k])
-    const want = S?.vsel?.[g.key]
-    g.cur = g.versions.find((x) => x.v === want) ?? g.versions[g.versions.length - 1]
-    g.items = g.cur.items
-    g.label = (i) => { const ver = g.versions.find((x) => x.items.includes(i)); return ver && ver.items.length > 1 ? ver.size[i] || "" : "" }
-    g.latest = g.versions[g.versions.length - 1]
-  })
-  return gs
-}
+import { reviewGroups } from "/review-groups.js"
+const groupsOf = ds => reviewGroups(ds,S)
 /** the ad a file is in (any of its versions, its master too), and the version */
 const groupAt = (i) => S.groups?.find((g) => g.versions.some((x) => x.items.includes(i) || Object.values(x.master).includes(i)))
 const versionAt = (g, i) => g.versions.find((x) => x.items.includes(i) || Object.values(x.master).includes(i))
@@ -300,14 +242,6 @@ function poster(v, at = 1.2) {
   else v.addEventListener("loadedmetadata", go, { once: true })
 }
 
-/** the part of a name that tells it apart: what every deliverable's name shares at its start goes (up to a - or _) */
-function shortNames(ds) {
-  if (ds.length < 2) return ds.map((d) => d.name)
-  let pre = ds[0].name
-  for (const d of ds) while (pre && !d.name.startsWith(pre)) pre = pre.slice(0, -1)
-  const cut = Math.max(pre.lastIndexOf("-"), pre.lastIndexOf("_"), pre.lastIndexOf(" ")) + 1
-  return ds.map((d) => d.name.slice(cut) || d.name)
-}
 function gridHtml(ds = S.deliverables) {
   const notes = S.view === "grid" && S.store ? S.store.notes : []
   const gs = groupsOf(ds), batch = videoSet(S)
@@ -329,14 +263,23 @@ function gridHtml(ds = S.deliverables) {
       <figcaption><span class="rv-cname" title="${esc(d.name)}">${batch ? "" : kindBadge(d.kind, d.name)}${esc(g.name)}${size && from ? ` <small>${esc(size)}</small>` : ""}</span>${batch ? "" : `<small>${sizeOf(d.bytes)}</small>`}
         ${S.p.downloads === false ? "" : `<button class="rv-cdl" data-dl="${g.cur.master[i] ?? i}" title="Download ${esc(ds[g.cur.master[i] ?? i].name)}${g.cur.master[i] != null ? " (the master)" : ""}" aria-label="Download">${DL_SVG(15)}</button>`}</figcaption></figure>`
   }
-  return `<div class="rv-grid-wrap"><div class="rv-grid">${gs.map((g) => {
+  const stack = (g) => {
     if (g.items.length < 2) return card(g, g.items[0])
     if (S.fanned.has(g.key)) return g.items.map((i, k) => card(g, i, k, g.key)).join("")
     const top = ds[g.items[0]]
     return `<figure class="rv-card rv-stack" data-stack="${esc(g.key)}" data-k="s${esc(g.key)}" style="--n:${Math.min(g.items.length, 3)}">
       <button class="rv-cmedia" data-fan="${esc(g.key)}" title="${g.items.length} sizes of ${esc(g.name)}: open them" style="--ar:${top.kind === "video" || top.kind === "playable" ? "9/16" : "1/1"}">${media(top, count(g.items.map((i) => ds[i].key)))}${verTag(g)}<span class="rv-ccount">${glyph("layers", 12)}${g.items.length} sizes</span></button>
       <figcaption><span class="rv-cname">${esc(g.name)}</span><small>${esc(g.items.map((i) => g.label(i)).join(", "))}</small></figcaption></figure>`
-  }).join("")}</div></div>`
+  }
+  if (!S.ctx.guest) return `<div class="rv-grid-wrap"><div class="rv-grid">${gs.map(stack).join("")}</div></div>`
+  const groups = reviewSections(S.p.reports?.at(-1),ds,gs,fileKey)
+  const noun = ds.every(d=>d.kind==="video") ? "cut" : "file"
+  const heading = gs.length===1 ? "Review this "+noun : gs.length+" "+noun+"s"
+  const search = gs.length>5 ? `<input data-find-cut type="search" aria-label="Find a ${noun}" placeholder="Find a ${noun}" value="${esc(S.findCut||"")}">` : ""
+  const grid = groups.map(section=>`<section class="rg-group">${section.title?`<h3>${esc(section.title)}</h3>`:""}
+    <div class="rg-cards">${section.files.map(n=>stack(gs[n])).join("")}</div></section>`).join("")
+  return `<div class="rv-grid-wrap"><div class="rg-head"><h2>${heading}</h2>${search}</div>
+    <div class="rv-grid">${grid}<p hidden class="rg-empty">No matches</p></div></div>`
 }
 /** a file saved to the computer (files answer CORS, so it's fetched and handed over as a blob, with its own name) */
 async function saveAs(blob, name) {
@@ -409,7 +352,7 @@ async function downloadAll() {
 }
 /* one deliverable, big, over the page: arrows step through them */
 function lightbox(i) {
-  const ds = S.deliverables
+  const ds = S.deliverables, allowDownload = S.p.downloads !== false
   let at = i
   // a playable plays in a phone, either way up; what it tells the page (end, install) shows under it
   let land = false, events = []
@@ -419,14 +362,14 @@ function lightbox(i) {
     const d = ds[at]
     box.innerHTML = `<div class="rv-lbin" role="dialog" aria-modal="true" aria-label="${esc(d.name)}">
       <div class="rv-lbtop"><b>${esc(d.name)}</b><small>${at + 1} of ${ds.length}${d.bytes ? ` · ${sizeOf(d.bytes)}` : ""}</small><span class="rv-grow"></span>
-        <button class="rv-lbbtn" data-lb="dl">${DL_SVG(15)}<span>Download</span></button><button class="rv-lbbtn icon" data-lb="x" aria-label="Close (Esc)">${glyph("x", 16)}</button></div>
-      <div class="rv-lbmedia">${d.kind === "playable" ? playable(d) : d.kind === "video" ? `<video src="${esc(d.src)}" controls autoplay playsinline></video>` : d.kind === "image" ? `<img src="${esc(d.src)}" alt="">` : `<span class="rv-cfile big">${icon("file", 40)}<b>${esc(d.name)}</b></span>`}</div>
+        ${allowDownload ? `<button class="rv-lbbtn" data-lb="dl">${DL_SVG(15)}<span>Download</span></button>` : ""}<button class="rv-lbbtn icon" data-lb="x" aria-label="Close (Esc)">${glyph("x", 16)}</button></div>
+      <div class="rv-lbmedia">${d.kind === "playable" ? playable(d) : d.kind === "video" ? `<video src="${esc(d.src)}" controls autoplay playsinline ${allowDownload?"":`controlslist="nodownload"`}></video>` : d.kind === "image" ? `<img src="${esc(d.src)}" alt="">` : `<span class="rv-cfile big">${icon("file", 40)}<b>${esc(d.name)}</b></span>`}</div>
       ${ds.length > 1 ? `<button class="rv-lbnav prev" data-lb="prev" aria-label="Previous">${glyph("left", 20)}</button><button class="rv-lbnav next" data-lb="next" aria-label="Next">${glyph("right", 20)}</button>` : ""}</div>`
   }
   // what the page's preview build tells the review (raea integrations/playable/sdk/src/host/main.tsx), in the words shown
   const SAID = { ready: "ready", viewable: "viewable", hidden: "hidden", touch: "first touch", end: "end card", install: "store opened" }
   const said = () => (events.length ? events.map((e) => `<span class="rv-pev-${esc(e)}">${esc(SAID[e] ?? e)}</span>`).join("") : "<span>Nothing from the ad yet</span>")
-  const pkgs = (d) => (d.packages?.length ? `<div class="rv-ppk">${d.packages.map((p, i) => `<button class="rv-pkg${p.bytes > PLAY_CAP ? " over" : ""}" data-pkg="${i}" title="Download the ${esc(p.network)} package${p.bytes > PLAY_CAP ? ": over the networks' 5 MB" : ""}">${DL_SVG(12)}<span>${esc(p.network)}</span>${p.bytes ? `<small>${sizeOf(p.bytes)}</small>` : ""}</button>`).join("")}</div>` : "")
+  const pkgs = (d) => (allowDownload && d.packages?.length ? `<div class="rv-ppk">${d.packages.map((p, i) => `<button class="rv-pkg${p.bytes > PLAY_CAP ? " over" : ""}" data-pkg="${i}" title="Download the ${esc(p.network)} package${p.bytes > PLAY_CAP ? ": over the networks' 5 MB" : ""}">${DL_SVG(12)}<span>${esc(p.network)}</span>${p.bytes ? `<small>${sizeOf(p.bytes)}</small>` : ""}</button>`).join("")}</div>` : "")
   // the playable alone: a video delivered with it is its own deliverable (12-04, Shane: no side by side)
   const playable = (d) => `${phone(d)}${bar(d)}`
   const phone = (d) => `<div class="rv-phone${land ? " land" : ""}">${startCover(`<iframe src="${esc(playSrc(d.src))}" sandbox="allow-scripts" title="${esc(d.name)}" allow="autoplay"></iframe>`, d.src, d.name)}</div>`
@@ -447,10 +390,10 @@ function lightbox(i) {
   const key = (e) => { if (e.key === "Escape") { e.stopPropagation(); e.preventDefault(); close() } else if (e.key === "ArrowLeft") step(-1); else if (e.key === "ArrowRight") step(1) }
   box.addEventListener("click", (e) => {
     const pk = e.target.closest("[data-pkg]")
-    if (pk) return downloadOne(ds[at].packages[Number(pk.dataset.pkg)])
+    if (allowDownload && pk) return downloadOne(ds[at].packages[Number(pk.dataset.pkg)])
     const b = e.target.closest("[data-lb]")?.dataset.lb
     if (b === "x" || e.target === box) close()
-    else if (b === "dl") downloadOne(ds[at])
+    else if (allowDownload && b === "dl") downloadOne(ds[at])
     else if (b === "again") { events = []; draw() }
     else if (b === "turn") { land = !land; events = []; draw() }
     else if (b === "prev") step(-1)
@@ -463,6 +406,24 @@ function lightbox(i) {
 function wireGrid() {
   const g = S.el.querySelector(".rv-grid")
   if (!g) return
+  const search = g.parentElement.querySelector("[data-find-cut]")
+  if (search) {
+    search.oninput=()=>{
+      S.findCut=search.value
+      const term=search.value.trim().toLowerCase()
+      for (const section of g.querySelectorAll(".rg-group")) {
+        const group=section.querySelector("h3")?.textContent||""
+        for (const card of section.querySelectorAll(".rv-card")) {
+          const file=card.querySelector("[data-open]")?.dataset.open
+          const label=card.querySelector(".rv-cname")
+          card.hidden=![group,label.textContent,label.title,file!=null?gridList()[file]?.name:""].join(" ").toLowerCase().includes(term)
+        }
+        section.hidden=!section.querySelector(".rv-card:not([hidden])")
+      }
+      g.querySelector(".rg-empty").hidden=!!g.querySelector(".rg-group:not([hidden])")
+    }
+    search.oninput()
+  }
   g.querySelectorAll(".rv-card video").forEach((v) => {
     const card = v.closest(".rv-card")
     poster(v)
@@ -644,10 +605,11 @@ const atWork = () => S?.p?.status === "working" || S?.p?.status === "queued"
 /** Shared video boards get the canvas control without team actions. */
 const vbtn = (cls, on, icon, word, title) => `<button class="rv-view ${cls}" aria-pressed="${on}" title="${title}">${glyph(icon, 15)}<span>${word}</span></button>`
 function viewSwitch() {
+  if (S.ctx.guest && S.fromCards && !canBrowseCanvas(S)) return S.view==="grid"?"":'<button type="button" class="rg-back">Overview</button>'
   if (!canBrowseCanvas(S)) return ""
   const cards = videoSet(S) ? vbtn("rv-cards", !S.layer && (S.view === "grid" || done(S.p)), "grid", "Cards", "Current videos as cards") : ""
   const canvas = vbtn("rv-cvtog", S.layer === "canvas", "canvas", "Canvas", "Canvas (G): every ad it's delivering, by concept, latest first")
-  if (S.ctx.guest) return `<div class="rv-views" role="group" aria-label="View">${canvas}${cards}</div>`
+  if (S.ctx.guest) return `<div class="rv-views" role="group" aria-label="View">${vbtn("rv-cards",!S.layer && (S.view==="grid" || done(S.p)),"grid","Overview","Back to the overview")}${canvas}</div>`
   const work = atWork() ? vbtn("rv-wktog", !S.layer && !S.adOpen, "activity", "Working", "Working: what the agent is doing now, live") : ""
   return `<div class="rv-views" role="group" aria-label="View">${work}${canvas}${cards}${vbtn("rv-exptog", S.layer === "exports", "download", "Exports", "Exports: what it delivered, to download")}</div>`
 }
@@ -671,6 +633,7 @@ function switchBar() {
 function filesBar() {
   const { files } = S
   const grid = S.view === "grid"
+  if (grid && S.ctx.guest) return switchBar()
   const views = viewSwitch()
   return `<div class="rv-files">
       <div class="rv-fleft">${views}</div>
@@ -680,8 +643,9 @@ function filesBar() {
 }
 /** the file on show's own doors (media.js): Export…, Share…, Show in Finder on raea.app; Download, Share… in a browser.
  *  The same rows as a right-click on the picture (11-29, Shane: no share or export for a video once it's open) */
-const fileBtn = () => `<button class="rv-gen rv-fileact" id="rv-fileact" aria-haspopup="menu" title="Export or share this file">${glyph("download", 15)}<span>Export</span></button>`
+const fileBtn = () => S.p.downloads === false ? "" : `<button class="rv-gen rv-fileact" id="rv-fileact" aria-haspopup="menu" title="Export or share this file">${glyph("download", 15)}<span>Export</span></button>`
 function fileMenu(b) {
+  if (S.p.downloads === false) return
   const f = S.files?.[S.idx]
   if (!f) return
   const url = fullOf(new URL(f.src, location.href).href)
@@ -761,7 +725,7 @@ function gridList() {
 }
 /** one file large, or all of them in a grid (the side and its draft stay as they are) */
 function setView(v, i) {
-  if (!S?.files?.length || S.files.length < 2) return
+  if (!S?.files?.length || (S.files.length < 2 && !S.ctx.guest)) return
   if (v === "grid") { S.showBrief = false; S.fromCards = true }
   if (S.view === "grid" && v === "one") S.gridTop = S.el.querySelector(".rv-grid-wrap")?.scrollTop
   S.view = v
@@ -771,6 +735,11 @@ function setView(v, i) {
   st.classList.toggle("grid", v === "grid")
   wireStage()
   wireGrid()
+  if (S.ctx.guest) {
+    const main=S.el.querySelector(".rv-main")
+    if (main && v === "one") { S.galleryTop=main.scrollTop; main.scrollTop=0 }
+    else if (main && v === "grid") main.scrollTop=S.galleryTop||0
+  }
   if (v === "grid" && S.gridTop) st.querySelector(".rv-grid-wrap")?.scrollTo(0, S.gridTop)
   syncLevel()
 }
@@ -791,6 +760,7 @@ function toolbar() {
 /** a message from the agent in the thread: who, where it is, and what it says */
 function agentMsg(head, body) {
   const { p, ctx } = S
+  if (ctx.guest) return `<article class="rv-msg"><div class="rv-who"><b>${esc(head)}</b></div><div class="rv-body">${body}</div></article>`
   return `<article class="rv-msg"><div class="rv-who">${agentFace(ctx.agent, 22)}<b>${esc(ctx.agent?.name ?? "The agent")}</b><span>${esc(head)}</span>${stepDots(p)}</div><div class="rv-body">${body}</div></article>`
 }
 /** what raea checked: one line, its rows on a click */
@@ -1129,6 +1099,7 @@ function wireStage() {
   S.player = null
   // with no files bar above the picture, the Canvas toggle floats in the stage's corner
   const stage = q("#rv-stage")
+  q(".rg-back")?.addEventListener("click",()=>setView("grid"))
   if (!S.files?.length && stage && !stage.querySelector(".rv-views") && viewSwitch()) stage.insertAdjacentHTML("afterbegin", `<div class="rv-floatv">${viewSwitch()}</div>`)
   // (no player while the agent's live view has the stage)
   if (!S.files?.length || !q("#rv-player")) return
@@ -1737,7 +1708,7 @@ function drawNotes(fresh) {
       ${(mine || n.guest) && !done ? `${n.pending ? "" : `<button class="rv-ed" aria-label="Change the words" title="Change the words">${glyph("pen", 13)}</button>`}<button class="rv-x" aria-label="Delete this comment" title="Delete">${glyph("x", 14)}</button>` : ""}</li>`
   }
   const gone = threads ? ordered(S.store.resolved ?? [], S.files || []) : []
-  list.innerHTML = (notes.map((n, k) => item(n, k)).join("") + (gone.length ? `<li class="rv-gone"><details><summary>${gone.length} resolved</summary><ol class="rv-cmts">${gone.map((n, k) => item(n, k, true)).join("")}</ol></details></li>` : "")) || `<li class="rv-none">${S.p.private_review ? "Leave feedback on a specific moment or add edits for the whole test." : atAll() && !(S.model?.head.ads) && stopBrief(S.p) ? `Open the brief to read it and answer its questions.` : atAll() ? `Open an ad to comment on it: a frame, a region, a moment. Edits for all go with every ad. With nothing to change, approve them all.` : S.files?.length ? `Click the picture to comment there, or mark it up with the tools under it. Mark each comment an edit (it has to be done) or a note (just saying). ${S.ctx.guest ? "Everyone with this link sees them. " : ""}Edits go back to ${esc(S.ctx.agent?.name ?? "the agent")}; with only notes, you can approve.` : S.docs?.length ? "Comment on any part of it, or write below." : "Say what should change, or approve it."}</li>`
+  list.innerHTML = (notes.map((n, k) => item(n, k)).join("") + (gone.length ? `<li class="rv-gone"><details><summary>${gone.length} resolved</summary><ol class="rv-cmts">${gone.map((n, k) => item(n, k, true)).join("")}</ol></details></li>` : "")) || `<li class="rv-none">${S.ctx.guest && S.files?.length ? (S.view === "grid" ? "Open a cut to leave feedback." : "Comments are visible to everyone with the link.") : S.p.private_review ? "Leave feedback on a specific moment or add edits for the whole test." : atAll() && !(S.model?.head.ads) && stopBrief(S.p) ? `Open the brief to read it and answer its questions.` : atAll() ? `Open an ad to comment on it: a frame, a region, a moment. Edits for all go with every ad. With nothing to change, approve them all.` : S.files?.length ? `Click the picture to comment there, or mark it up with the tools under it. Mark each comment an edit (it has to be done) or a note (just saying). ${S.ctx.guest ? "Everyone with this link sees them. " : ""}Edits go back to ${esc(S.ctx.agent?.name ?? "the agent")}; with only notes, you can approve.` : S.docs?.length ? "Comment on any part of it, or write below." : "Say what should change, or approve it."}</li>`
   S.el.querySelectorAll(".rv-thumb").forEach((b) => {
     const c = notes.filter((n) => n.file === S.files[Number(b.dataset.i)].key).length
     const badge = b.querySelector("b")
@@ -2313,7 +2284,7 @@ async function loadFiles(s, fresh = false) {
   if (done(s.p) && !s.deliverables.length) s.files = all.filter((f, i) => kinds[i] === "video")
   s.places = done(s.p) ? placesFor(s.p, items) : []
   s.items = items
-  if (s.ctx.guest && videoSet(s) && !done(s.p) && !s.autoCanvas) { s.view = "grid"; s.fromCards = true }
+  if (galleryFirst(s)) { s.view = "grid"; s.fromCards = true; s.autoCanvas = true }
   // The level it opens at is known before anything is drawn (11-30: it drew the player, or the agent at work, and a
   // moment later put all its ads over it: three pages for one click). The model the canvas draws is made here, so the
   // draw below and the canvas over it land in the same frame.
@@ -2374,7 +2345,7 @@ function redraw() {
   const cuts = [...(S.p.reports || [])].reverse().flatMap((r) => (r.links || []).map((u, j) => ({ src: u, name: nameNow(u) || r.names?.[j] || "" })))
   if (wh) S.offWork = mountWorking(wh, { p: S.p, agent: S.ctx.agent, live: S.ctx.live, demo: S.demo, stop: () => S.ctx.act.stop?.(), guest: !!S.ctx.guest, source: S.ctx.work, cuts })
   st.classList.toggle("bare", S.files !== null && !S.files.length && !S.deliverables?.length && !["working", "queued"].includes(S.p.status))
-  st.classList.toggle("grid", !!(done(S.p) && S.deliverables?.length) || (S.view === "grid" && S.files?.length > 1))
+  st.classList.toggle("grid", !!(done(S.p) && S.deliverables?.length) || (S.view === "grid" && S.files?.length > 0))
   S.el.querySelector(".rv-side").innerHTML = side()
   const top = S.el.querySelector(".rv-top")
   top.outerHTML = frame().match(/<header class="rv-top">[\s\S]*?<\/header>/)[0]
@@ -2395,7 +2366,7 @@ export function updateReview(p, live) {
     S.files = null
     // a canvas opened for the last stop's stills goes with it; the next stop opens its own
     if (S.autoCanvas) { S.offCanvas?.(); S.offCanvas = null; S.layer = null; S.autoCanvas = false }
-    S.round = S.view = S.gridTop = S.fromCards = null
+    S.round = S.view = S.gridTop = S.fromCards = S.findCut = null
     S.model = null
     redraw()
     loadFiles(S, true)

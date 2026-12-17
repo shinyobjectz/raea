@@ -491,13 +491,14 @@ const actsOf = (p, ws = state.ws) => ({
  *  feedback on like we do from inbox or within a project", the canvas "in a side window on the right"): the same
  *  review, comments, approve and canvas as from the Inbox, opened at `open` (one of its links) when that's given.
  *  Resolves with whether it opened (a project that's gone doesn't) */
-export async function reviewIn(host, id, { open: at, onClose } = {}) {
+export async function reviewIn(host, id, { open: at, onClose, back="Chat" } = {}) {
   const p = (dataWs === state.ws && projects.find((x) => x.id === id)) || (await fetchOne(id))
   if (!p || !host.isConnected) return false
   const c = B.known() || (await B.load().catch(() => null)) || { boards, agents }
+  if (!host.isConnected) return false
   const ags = c.agents?.length ? c.agents : agents
   openReview({
-    p, host, open: at, from: null, back: "Chat",
+    p, host, open: at, from: null, back,
     board: (c.boards ?? boards).find((x) => x.id === p.from),
     agent: p.poster ? { id: null, name: p.poster, poster: true } : ags.find((x) => x.id === p.agent),
     live: live.get(p.id) || "",

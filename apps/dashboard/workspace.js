@@ -1,0 +1,242 @@
+// A workspace page always replaces the conversation. Only a project carries a space breadcrumb.
+import { api, esc, state, statusWord } from "/base.js"
+import { clientMark, leave, setDocTitle, visit } from "/app.js"
+import { dropdown, icon, toast } from "/ui.js"
+import { threadURL, preview } from "/space-document.js"
+import { eventMedia, inboxEvent } from "/inbox-event.js"
+import { skill } from "/space-settings.js"
+import { replyText } from "/space-chat.js"
+import { thread } from "/chats.js"
+import { newAgent } from "/agents.js"
+import { newBoard } from "/boards.js"
+import * as agents from "/agentpage.js"
+import * as workflows from "/wfpage.js"
+import settings, { addClient, mountSection } from "/settings.js"
+import { campaigns } from "/campaigns.js"
+import { effectsPage, effectsSearch, wireEffects } from "/effects.js"
+import { showGraph } from "/swipegraph.js"
+import { collections } from "/workspace-library.js"
+import plugins from "/plugins.js"
+import sharing, { shareSomething } from "/publish.js"
+import admin from "/admin.js"
+import link from "/linkapp.js"
+
+const byId = (items,id) => items.find(x=>x.id===id)
+const date = ms => ms ? new Date(ms).toLocaleString([], {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}) : ""
+const sections = {
+  clients:["Client kits","user"], campaigns:["App kits","layers"], workflows:["Workflows","workflow"],
+  skills:["Skills","file"], agents:["Agents","bot"], research:["Swipe graphs","search"], effects:["Effects","play"],
+}
+const preferences = {
+  account:["My account","user"], workspace:["Workspace","gear"], people:["People","user"],
+  models:["Models","bot"], apps:["Connected apps","link"], connections:["Plugins","plug"],
+  method:["How agents work","workflow"], "paid-tools":["Paid tools","layers"],
+}
+function row(name,sub,href,mark,tail="") {
+  const tag=typeof href==="string"?"a":"button"
+  const action=tag==="a"?`href="${esc(href)}"`:`data-pick="${href}"`
+  return `<${tag} class="sw-row" ${action}>${mark}<span><strong>${esc(name)}</strong>${sub?`<small>${esc(sub)}</small>`:""}</span><small>${esc(tail)}</small>${icon("chev",13)}</${tag}>`
+}
+const group = (title,body,action="")=>body?`<section class="sw-group"><h2>${esc(title)}${action}</h2>${body}</section>`:""
+const empty = (text="Nothing here yet")=>`<p class="sp-empty">${esc(text)}</p>`
+const filter = (el,q)=>{
+  const term=q.trim().toLowerCase()
+  for(const item of el.querySelectorAll(".sw-row,.sw-album")) item.hidden=!item.textContent.toLowerCase().includes(term)
+  for(const section of el.querySelectorAll(".sw-group")) section.hidden=!section.querySelector(".sw-row:not([hidden]),.sw-album:not([hidden])")
+  el.querySelector(".sw-none")?.remove()
+  if(term && !el.querySelector(".sw-row:not([hidden]),.sw-album:not([hidden])")) el.insertAdjacentHTML("beforeend",'<p class="sp-empty sw-none">No matches</p>')
+}
+function page(host,ctx) {
+  host.innerHTML=`<div class="sp-bar sw-header"><a class="sw-back" aria-label="Back">${icon("chev",16)}<span></span></a><h1></h1><div class="sp-flex"></div><button hidden></button></div>
+    <div class="sw-scroll"><main><label class="sp-search" hidden>${icon("search")}<input type="search"></label><div class="sw-body"></div></main></div>`
+  const el=host.querySelector(".sw-body"),back=host.querySelector(".sw-back"),action=host.querySelector(".sp-bar button"),input=host.querySelector("input")
+  el.innerHTML=empty("Loading…")
+  const open=()=>host.isConnected && ctx.alive()
+  function head(title,parent="",label="",name,run) {
+    if (!open()) return
+    setDocTitle(title)
+    host.querySelector("h1").textContent=title
+    back.href="#/"+(parent||"spaces")
+    back.classList.toggle("sw-mobile",!parent)
+    back.querySelector("span").textContent=label
+    action.hidden=!run
+    if(run) {
+      action.innerHTML=icon("plus",17)+esc(name)
+      action.onclick=()=>Promise.resolve().then(run).catch(e=>toast(e.message))
+    }
+  }
+  function search(label,fn=q=>filter(el,q)) {
+    input.parentElement.hidden=false
+    input.placeholder=label
+    input.setAttribute("aria-label",label)
+    input.oninput=()=>fn(input.value)
+  }
+  function tool() {
+    el.innerHTML='<div class="sp-tool"></div>'
+    return el.firstElementChild
+  }
+  const read=path=>api(path,{ws:ctx.ws})
+  function failure(e) {
+    if(!open()) return
+    el.innerHTML=empty(e.message||"Could not load this page")+'<button class="sp-action">Try again</button>'
+    el.querySelector("button").onclick=()=>ctx.reload()
+  }
+  return {el,head,search,tool,open,read,failure}
+}
+
+function projectRow(ctx,p) {
+  const s=ctx.rooms.find(x=>!x.mine.hidden && byId(x.items,p.id))
+  const e=ctx.events.find(x=>x.project===p.id && !x.hidden)
+  return row(p.title,[s?.name,statusWord(p.status)].filter(Boolean).join(" · "),s?threadURL(s,p):"#/review/"+p.id,
+    `<i class="sw-thumb">${preview(e && eventMedia(e)[0])}</i>`,date(p.updated_at))
+}
+
+async function activity(page,ctx,key,id) {
+  const {el,head,search,open,read}=page
+  if (key==="projects") {
+    head("Projects","activity","Activity")
+    el.innerHTML=ctx.all.map(p=>projectRow(ctx,p)).join("") || empty("No active projects")
+    return search("Search projects")
+  }
+  if (key==="chats") {
+    head("Chat history",id?"activity/chats":"activity",id?"History":"Activity")
+    const chats=(await read("/v1/chats?limit=200")).data.filter(x=>!x.archived && !x.project)
+    if(!open()) return
+    const ref=x=>x.bot+"~"+x.id
+    if (!id) {
+      el.innerHTML=chats.map(x=>{
+        const room=ctx.rooms.find(s=>!s.mine.hidden && s.mine.session===x.id && s.mine.bot===x.bot)
+        return row(x.title||x.last?.asked||"Chat",x.bot_name,room?threadURL(room):"#/activity/chats/"+encodeURIComponent(ref(x)),icon("chat"),date(x.updated_at))
+      }).join("")||empty("No chat history")
+      return search("Search chats")
+    }
+    const chat=chats.find(x=>ref(x)===id)
+    if (!chat) return void(el.innerHTML=empty("Chat unavailable"))
+    const session=thread(el,{bot:chat.bot,id:chat.id,render:turns=>{
+      el.innerHTML=turns.map(t=>`<article class="sw-turn"><strong>${esc(t.asked)}</strong><p>${esc(replyText(t))}</p></article>`).join("")||empty()
+    }})
+    ctx.cleanup=()=>session.close()
+    return
+  }
+  head("Activity")
+  const seen=new Set()
+  const events=ctx.events.filter(e=>!e.hidden && !seen.has(e.id) && seen.add(e.id))
+  const pending=e=>ctx.waitingEvents.includes(e)
+  function list(items) {
+    return items.map(e=>{
+      const item=inboxEvent(e),p=byId(ctx.all,e.project)
+      const name=p?.title||e.title
+      const link=row(item.title,[name,item.detail].filter(Boolean).join(" · "),e.project?"#/review/"+e.project+"?from=inbox":"#/activity/projects",
+        `<i class="sw-thumb">${preview(eventMedia(e)[0])}</i>`,date(e.at))
+      return `<div class="sw-notice${pending(e)&&!e.seen?" unread":""}">${link}<button data-notice="${events.indexOf(e)}" aria-label="Actions for ${esc(item.title)}">${icon("more")}</button></div>`
+    }).join("")
+  }
+  el.innerHTML=group("Needs you",list(events.filter(pending)))+group("Workspace",
+    row("Projects","","#/activity/projects",icon("folder"),ctx.all.length)+row("Chat history","","#/activity/chats",icon("chat"))+row("Shared links","","#/activity/sharing",icon("link")))+group("Recent",list(events.filter(e=>!pending(e))))
+  for(const button of el.querySelectorAll("[data-notice]")) {
+    const event=events[button.dataset.notice]
+    const change=async(kind,undo=false)=>{
+      if(!open()) return
+      try {
+        const body=kind==="seen"?{ids:[[event.id,event.at]]}:{ids:[event.id],undo}
+        await api(kind==="seen"?"/v1/inbox/seen":"/v1/inbox/hide",{ws:ctx.ws,method:"POST",body:JSON.stringify(body)})
+        if(!open()) return
+        await ctx.refresh()
+        if(open()) activity(page,ctx)
+        if(kind==="hide"&&!undo) toast("Removed from Activity",()=>change("hide",true))
+      } catch(e) { if(open()) toast(e.message) }
+    }
+    dropdown(button,()=>[
+      {label:"Mark as read",hidden:!pending(event)||event.seen,onSelect:()=>change("seen")},
+      {label:"Remove from Activity",onSelect:()=>change("hide")},
+    ])
+  }
+  search("Search activity")
+}
+
+async function library(page,ctx,key,id,params) {
+  const {el,head,search,tool,open,read}=page
+  const lists={clients:ctx.clients,agents:ctx.agents,workflows:ctx.boards,skills:ctx.skills,campaigns:ctx.profiles}
+  if(!key || key==="assets") {
+    const recent=group("Recent projects",ctx.all.slice(0,3).map(p=>projectRow(ctx,p)).join(""),'<a href="#/activity/projects">See all</a>')
+    const browse=group("Browse",`<div class="sw-browse">${Object.entries(sections).map(([k,[name,mark]])=>row(name,"","#/library/"+k,icon(mark,19),lists[k]?.length??"")).join("")}</div>`)
+    return collections(page,ctx,id,params,browse+recent)
+  }
+  const [title,mark]=Object.hasOwn(sections,key)?sections[key]:["Library","layers"]
+  const base="library/"+key
+  const editor={agents,workflows}[key]
+  if(id && (editor?.mountPage || key==="clients")) {
+    head(key==="clients" ? byId(lists[key],id)?.name || "Client kit" : key==="agents"?"Agent":"Workflow",base,title)
+    if(key==="clients") {
+      ctx.cleanup=()=>settings.unmount()
+      return mountSection(tool(),"client-"+id)
+    }
+    ctx.cleanup=editor.unmountPage
+    return editor.mountPage(tool(),id,{edit:params.has("edit")})
+  }
+  const add={clients:addClient,agents:newAgent,workflows:newBoard,skills:()=>skill(ctx)}[key]
+  head(title,"library","Library","New",ctx.admin && add && (async()=>{await add(); if(open() && key!=="skills") ctx.reload()}))
+  if(key==="campaigns") {
+    const body=tool()
+    body.classList.add("wfl-campaigns")
+    return campaigns(body,ctx.boards)
+  }
+  if(key==="effects") {
+    const body=tool()
+    const draw=q=>{effectsSearch(q);body.innerHTML=effectsPage();wireEffects(body,()=>draw(el.parentElement.querySelector("input").value))}
+    draw("")
+    return search("Search effects",draw)
+  }
+  if(key==="research") {
+    if(id) {
+      head(title,base,"Swipe graphs")
+      return showGraph(tool(),id,(path,init)=>api(path,{...init,ws:ctx.ws}))
+    }
+    lists.research=(await read("/v1/swipe")).data
+  }
+  if(!open()) return
+  const items=lists[key]
+  if(!Array.isArray(items)) return void(el.innerHTML=empty("Section unavailable"))
+  el.innerHTML=items.map((x,n)=>row(x.name||x.title||x.id,x.description||x.about||x.kind,
+    key==="skills"?n:"#/"+base+"/"+encodeURIComponent(x.id),key==="clients"?clientMark(x,32):icon(mark,19),x.paused?"Paused":"")).join("")||empty()
+  if(key==="skills") el.onclick=e=>{
+    const pick=e.target.closest("[data-pick]")
+    if(pick) skill(ctx,items[Number(pick.dataset.pick)]).catch(err=>toast(err.message))
+  }
+  search("Search "+title.toLowerCase())
+}
+
+async function workspace(page,ctx,arg) {
+  const {el,head,tool,search}=page
+  const [path,query]=arg.split(/\?(.*)/),params=new URLSearchParams(query)
+  const [section,key,id]=path.split("/").map(decodeURIComponent)
+  if(section==="review") {
+    const parent=params.get("from")==="inbox"?"activity":"activity/projects"
+    head("Review",parent,"Back")
+    el.innerHTML=empty("Opening review…")
+    if(!/^t-[\w-]+$/.test(key)) throw Error("Invalid project")
+    return ctx.review({id:key},params.get("open")||undefined,()=>{if(page.open()) leave("#/"+parent)})
+  }
+  if(section==="library") return library(page,ctx,key,id,params)
+  if(section==="activity" && key!=="sharing") return activity(page,ctx,key,id)
+  const options={...preferences,...(state.staff?{admin:["Administration","key"]}:{})}
+  const special={connections:plugins,link,sharing,admin}[key]
+  if(special?.mount && (key!=="admin"||state.staff) && (key==="sharing") === (section==="activity")) {
+    head(key==="sharing"?"Shared links":options[key]?.[0]||special.title,section,section==="activity"?"Activity":"Settings","Share",key==="sharing" && shareSomething)
+    if(special.search) search(special.placeholder||"Search",q=>special.search(q,()=>{}))
+    ctx.cleanup=()=>special.unmount?.()
+    return special.mount(tool(),key==="link"?query:id)
+  }
+  if(Object.hasOwn(preferences,key)||key==="invite") {
+    head(preferences[key]?.[0]||"People","settings","Settings")
+    ctx.cleanup=()=>settings.unmount()
+    return mountSection(tool(),key)
+  }
+  head("Settings")
+  el.innerHTML=Object.entries(options).map(([k,[name,mark]])=>row(name,"","#/settings/"+k,icon(mark,19))).join("")
+  search("Search settings")
+}
+export function workspacePage(host,ctx,arg) {
+  const view=page(host,ctx)
+  return workspace(view,ctx,arg).catch(view.failure)
+}

@@ -29,15 +29,7 @@ export function timeline(projects, events, turns) {
   return rows.sort((a,b) => a.at - b.at)
 }
 
-export function sections(files, board) {
-  const left = new Set(files.map((_,i) => i)), groups = []
-  for (const row of board?.groups ?? []) {
-    const indices = row.files.filter(i => left.delete(i))
-    if (indices.length) groups.push({title:row.title,files:indices})
-  }
-  if (left.size) groups.push({title:groups.length ? "More results" : "", files:[...left]})
-  return groups
-}
+export { sections } from "./review-entry.js"
 
 export const unreadHere = (projects, waiting) => waiting.some(e =>
   !e.hidden && !e.seen && projects.some(p => p.id === e.project))

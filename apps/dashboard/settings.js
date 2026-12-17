@@ -253,12 +253,15 @@ img.set-av { object-fit: cover; background: var(--col); }
 </style>`)
 
 async function load() {
+  const target = root, ws = state.ws
   const get = (p) => api(p).catch(() => null)
   const [me, s, usage, people, models, accounts, clients, agents] = await Promise.all([get("/v1/me"), get("/v1/settings"), get("/v1/settings/usage"), get("/v1/settings/people"), get("/v1/settings/models"), get("/v1/composio/accounts"), get("/v1/clients"), get("/v1/agents")])
+  if (target !== root || ws !== state.ws) return
   await loadWsLogos([state.ws, ...state.workspaces.map((w) => w.id)])
   await mePicture(me)
   // the plan, for the Pro and Studio group's note and Fill in from the web's chip (the API decides either way)
   const plan = desk() ? ((await DESKTOP.plan?.().catch(() => null))?.plan ?? null) : (s?.plan ?? null)
+  if (target !== root || ws !== state.ws) return
   data = { me, s, usage, plan, people: people?.data ?? [], models: models?.data ?? [], modelMonth: models?.month ?? null, accounts: accounts?.data ?? [], clients: clients?.data ?? [], agents: agents?.data ?? [] }
   state.settings = s
   state.clients = data.clients
@@ -279,34 +282,8 @@ const mePic = () => {
   return myPhoto.url ? `<img class="set-av" src="${esc(myPhoto.url)}" alt="" referrerpolicy="no-referrer">` : `<span class="set-av">${esc(((me?.name || me?.email || "·")[0] ?? "·").toUpperCase())}</span>`
 }
 
-/** a word or two changed where it's shown: Enter keeps it (Cmd+Enter in a paragraph), Esc puts it back, leaving keeps it */
-function editInPlace(el, { value, multiline = false, placeholder = "", save }) {
-  if (el.querySelector("input, textarea")) return
-  const f = document.createElement(multiline ? "textarea" : "input")
-  f.className = "inl-field" + (multiline ? " multi" : "")
-  f.value = value ?? ""
-  f.placeholder = placeholder
-  if (multiline) f.rows = Math.min(8, Math.max(3, (value ?? "").split("\n").length + 1))
-  const was = el.innerHTML
-  el.replaceChildren(f)
-  f.focus()
-  f.select?.()
-  let done = false
-  const finish = async (keep) => {
-    if (done) return
-    done = true
-    const v = f.value.trim()
-    if (!keep || v === (value ?? "").trim()) { el.innerHTML = was; return }
-    f.disabled = true
-    try { await save(v); await load() } catch (e) { toast(`Couldn't: ${e.message}`); el.innerHTML = was }
-  }
-  f.onkeydown = (e) => {
-    if (e.key === "Escape") { e.preventDefault(); finish(false) }
-    else if (e.key === "Enter" && (!multiline || e.metaKey || e.ctrlKey)) { e.preventDefault(); finish(true) }
-  }
-  f.onblur = () => finish(true)
-  f.onclick = (e) => e.stopPropagation()
-}
+import { editField } from "/settings-field.js"
+const editInPlace = (el, options) => editField(load, el, options)
 
 /* ---------- the page: the first view's sections, or one detail page ---------- */
 
@@ -632,7 +609,7 @@ const logoSrc = (u) => (u?.startsWith("/") ? BASE + u : u)
 // was no way to its work)
 let allProjects = null
 function clientProjects(id) {
-  if (!allProjects) { allProjects = "loading"; api("/v1/projects?limit=300").then((j) => (allProjects = j.data ?? []), () => (allProjects = [])).then(() => render()) }
+  if (!allProjects) { allProjects = "loading"; api(document.body.classList.contains("space-home") ? "/v1/projects?active=1" : "/v1/projects?limit=300").then((j) => (allProjects = j.data ?? []), () => (allProjects = [])).then(() => render()) }
   if (allProjects === "loading") return [row({ ic: icon("folder"), title: "Looking…" })]
   const list = allProjects.filter((p) => p.client === id).sort((a, b) => (b.updated_at ?? 0) - (a.updated_at ?? 0))
   if (!list.length) return [row({ ic: icon("folder"), title: "No projects yet", sub: "A project made for this client shows here" })]
@@ -1043,6 +1020,20 @@ function scrollToSec(id) {
   const stop = () => { ro.disconnect(); removeEventListener("wheel", stop, true); removeEventListener("keydown", stop, true); removeEventListener("pointerdown", stop, true) }
   addEventListener("wheel", stop, true); addEventListener("keydown", stop, true); addEventListener("pointerdown", stop, true)
   setTimeout(stop, 2000)
+}
+
+// Settings opened from Spaces owns just the requested form.
+export function mountSection(el, key) {
+  root = el
+  filter = ""
+  view = key.startsWith("client-") || ["paid-tools","method"].includes(key) ? key : null
+  const section = document.createElement("section")
+  section.dataset.sec = key
+  el.className = "sp-tool settings"
+  el.replaceChildren(section)
+  wsBody = { [view ? "detail" : key === "invite" ? "people" : key]: section }
+  loading = load().then(() => { if (key === "invite" && root === el) invite() })
+  return loading
 }
 
 export default {

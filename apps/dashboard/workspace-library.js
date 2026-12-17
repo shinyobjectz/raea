@@ -1,0 +1,135 @@
+import { api, esc } from "/base.js"
+import { clientMark, visit } from "/app.js"
+import { choose, form, icon, toast } from "/ui.js"
+import { pickSync, playUrl, preview, synced } from "/libraries.js"
+
+const libraryURL=id=>"#/library/assets/"+encodeURIComponent(id)
+const fields=[{key:"name",type:"line",label:"Name",required:true},{key:"about",type:"text",label:"Description"}]
+const external=url=>/^https?:\/\//i.test(url||"")?url:""
+const cover=i=>i.type==="video" && !i.thumb_src && !i.proxy_src && !i.file ? icon("play",27):preview(i)
+function album(ctx,l) {
+  const client=ctx.clients.find(x=>x.id===l.client)
+  const kits=ctx.profiles.filter(p=>p.library===l.id)
+  const mark=client?clientMark(client,43):icon("layers",29)
+  const count=Number(l.items)||0
+  return `<a class="sw-album" href="${libraryURL(l.id)}"><span class="sw-cover">${mark}</span>
+    <span><strong>${esc(l.name)}</strong><small>${esc(kits.length===1?kits[0].name+" · ":"")}${count.toLocaleString()} ${count===1?"item":"items"}</small></span></a>`
+}
+async function detail(page,i,parent,back,save) {
+  const {el,open,head}=page
+  head(i.name,parent,back)
+  let url=external(i.proxy_src||i.src||i.url)
+  if(synced(i) && ["image","audio","video"].includes(i.type)) url=external(await playUrl(i))
+  if(!open()) return
+  const src=esc(url)
+  const media=!url?"":i.type==="image"?`<img src="${src}" alt="${esc(i.name)}">`:["video","audio"].includes(i.type)?`<${i.type} src="${src}" controls playsinline preload="metadata"></${i.type}>`:""
+  el.innerHTML=`<article class="sw-asset">${media||icon("file",64)}<h2>${esc(i.name)}</h2>
+    <small>${esc([i.type,i.status,i.bytes?Math.ceil(i.bytes/1024).toLocaleString()+" KB":""].filter(Boolean).join(" · "))}</small>
+    <div>${src?`<a rel="noopener noreferrer" target="_blank" href="${src}">Open original ${icon("link")}</a>`:""}<button>Rename</button></div></article>`
+  el.querySelector("button").onclick=()=>form({title:"Rename file",fields:[{...fields[0],value:i.name}],submit:v=>save(`/v1/library/${i.id}`,v,"PATCH")}).then(r=>{if(r&&open())visit(location.hash)})
+}
+
+export async function collections(page,ctx,id,params,rest) {
+  const {el,read,head,search,open,failure}=page
+  const save=(path,body,method="POST")=>{
+    if(!open()) throw Error("Reopen this workspace to save.")
+    return api(path,{ws:ctx.ws,method,body:JSON.stringify(body)})
+  }
+  async function create() {
+    const l=await form({title:"New library",fields,submit:v=>save("/v1/libraries",v)})
+    if(l?.id&&open()) visit(libraryURL(l.id))
+  }
+  head("Library","","","New library",create)
+  const libs=(await read("/v1/libraries")).data
+  if(!open()) return
+  if(!id) {
+    el.innerHTML=`<section class="sw-group"><h2>Collections</h2><div class="sw-albums">${libs.map(l=>album(ctx,l)).join("")||'<small>No collections yet</small>'}</div></section>`+rest
+    return search("Search your library")
+  }
+  const l=libs.find(x=>x.id===id)
+  if(!l) throw Error("Collection unavailable")
+  const all=(await read("/v1/folders")).data.filter(f=>f.library===id)
+  const folder=params.get("folder")||null
+  const current=all.find(f=>f.id===folder)
+  if(folder&&!current) throw Error("Folder unavailable")
+  const parent=all.find(f=>f.id===current?.parent)
+  const title=current?.name||l.name
+  const url=f=>libraryURL(id)+(f?"?folder="+encodeURIComponent(f):"")
+  const here=url(folder)
+  async function add() {
+    const kind=await choose({title:"Add to "+title,options:[
+      {value:"upload",label:"Upload a file",icon:icon("file")},{value:"link",label:"Link",icon:icon("link")},{value:"folder",label:"Folder",icon:icon("folder")},
+      !folder&&{value:"sync",label:"Connect a source",icon:icon("plug")},
+    ].filter(Boolean)})
+    if(!kind||!open()) return
+    if(kind==="upload") {
+      const picker=document.createElement("input")
+      picker.type="file"
+      picker.onchange=async()=>{
+        const file=picker.files[0]
+        if(!file||!open()) return
+        const body=new FormData()
+        body.append("file",file)
+        body.append("library",id)
+        if(folder) body.append("folder",folder)
+        if(l.client) body.append("client",l.client)
+        try {
+          toast("Uploading "+file.name)
+          await api("/v1/library/upload",{ws:ctx.ws,method:"POST",body})
+          if(open()) ctx.reload()
+        } catch(e) { if(open()) toast(e.message) }
+      }
+      return picker.click()
+    }
+    if(kind==="sync") {
+      const source=await pickSync()
+      if(!source) return
+      await save(`/v1/libraries/${id}/sources`,source)
+    } else {
+      const link=kind==="link"
+      const result=await form({title:link?"New link":"New folder",fields:[fields[0],link&&{key:"url",type:"line",label:"URL",required:true}],submit:v=>{
+        if(link&&!external(v.url)) throw Error("Enter an http or https link.")
+        return link?save("/v1/library",{...v,library:id,folder,kind}):save("/v1/folders",folder?{parent:folder,name:v.name}:{library:id,name:v.name})
+      }})
+      if(!result) return
+    }
+    if(open()) ctx.reload()
+  }
+  const folders=all.filter(f=>(f.parent||null)===folder)
+  const sources=folder?[]:l.sources||[]
+  let request=0,timer
+  ctx.cleanup=()=>{clearTimeout(timer);request++}
+  async function draw(term,n) {
+    const q=term.trim()
+    const query=new URLSearchParams({library:id})
+    if(folder||!q) query.set("folder",folder||"none")
+    if(q) query.set("q",q)
+    const items=(await read("/v1/library?"+query)).data
+    if(!open()||n!==request) return
+    const file=params.get("file")
+    if(file) {
+      const i=items.find(x=>x.id===file)
+      if(!i) throw Error("File unavailable")
+      return detail(page,i,here.slice(2)+(q?(folder?"&":"?")+"q="+encodeURIComponent(q):""),title,save)
+    }
+    const directories=q?"":folders.map(f=>`<a class="sw-album" href="${url(f.id)}">${icon("folder",22)}<strong>${esc(f.name)}</strong></a>`).join("")
+    const fileURL=here+(folder?"&":"?")+(q?"q="+encodeURIComponent(q)+"&":"")+"file="
+    const tiles=items.map(i=>`<a class="sw-tile" href="${esc(fileURL+encodeURIComponent(i.id))}"><span>${cover(i)}</span><strong>${esc(i.name)}</strong><small>${esc(i.type)}</small></a>`).join("")
+    el.innerHTML=`${!q&&!folder&&l.about?`<p class="sw-about">${esc(l.about)}</p>`:""}
+      ${!q&&sources.length?`<details class="sw-sources"><summary>Sources · ${sources.length}</summary>${sources.map(s=>`<p>${esc([s.app,s.path,s.status].filter(Boolean).join(" · "))}</p>`).join("")}</details>`:""}
+      ${directories?`<div class="sw-albums">${directories}</div>`:""}<div class="sw-tiles">${tiles}</div>
+      ${directories||tiles?"":`<p class="sp-empty">${q?"No matches":"No files yet"}</p>`}
+      ${items.length>=500?'<p class="sp-empty">Showing 500 files. Search to narrow the results.</p>':""}`
+  }
+  if(!open()) return
+  head(title,folder?url(parent?.id).slice(2):"library",folder?parent?.name||l.name:"Library","Add",add)
+  if(!params.has("file")) {
+    search("Search files",term=>{
+      clearTimeout(timer)
+      const n=++request
+      timer=setTimeout(()=>draw(term,n).catch(e=>{if(open()&&n===request) toast(e.message)}),220)
+    })
+    el.parentElement.querySelector("input").value=params.get("q")||""
+  }
+  await draw(params.get("q")||"",++request).catch(failure)
+}

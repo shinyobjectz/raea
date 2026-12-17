@@ -153,14 +153,14 @@ function nameOf(i) {
 const driveThumb = (u) => { const m = /drive\.google\.com\/file\/d\/([\w-]+)/.exec(u); return m ? `https://drive.google.com/thumbnail?id=${m[1]}&sz=w480` : null }
 /** a synced file's item holds its page in the tool (a Drive file's /view), not the file: it plays from the link the
  *  API gets to the file itself (GET /v1/library/:id/play), asked for when it's opened and kept while it lasts */
-const synced = (i) => !!(i.source && i.ref && !i.file && !i.proxy_src)
+export const synced = (i) => !!(i.source && i.ref && !i.file && !i.proxy_src)
 const plays = new Map()
-function playUrl(i) {
-  const have = plays.get(i.id)
+export function playUrl(i) {
+  const key = state.ws + "/" + i.id, have = plays.get(key)
   if (have && Date.now() - have.at < 30 * 60_000) return have.got
   const got = api(`/v1/library/${i.id}/play`).then((r) => r.url)
-  plays.set(i.id, { at: Date.now(), got })
-  got.catch(() => plays.delete(i.id))
+  plays.set(key, { at: Date.now(), got })
+  got.catch(() => plays.delete(key))
   return got
 }
 /** an item's picture, video or sound, large: a synced one waits on its file (its picture meanwhile), then plays */
@@ -193,7 +193,7 @@ function fillMedia(root, after = () => {}) {
     })
   })
 }
-function preview(i) {
+export function preview(i) {
   const u = src(i)
   // a synced file's picture, kept by raea at sync (sync-run.ts keepThumbs): seen by anyone who can see the library
   if (i.thumb_src) return `<img src="${esc(i.thumb_src)}" alt="" loading="lazy">${i.type === "video" ? `<span class="lr-play" aria-hidden="true">${icon("play", 14)}</span>` : ""}${i.source ? hostChip(host(u)) : ""}`
@@ -470,9 +470,8 @@ async function moveTo(i) {
 }
 
 /** a sync into the library shown; from the rail's + (pick), which library is asked when there's more than one */
-export function addSync(o = {}) {
-  return flow(() => makeSync(o))
-}
+export function addSync(o = {}) { return flow(() => makeSync(o)) }
+export const pickSync = () => addSyncDialog({ apps: SYNCABLE, directions: DIR })
 async function makeSync({ pick = false } = {}) {
   let L = lib ?? libraries[0]
   if (pick && libraries.length > 1) {
@@ -484,7 +483,7 @@ async function makeSync({ pick = false } = {}) {
   }
   if (!L) return toast("Make a library first")
   // the place is picked from the tool's own list (syncadd.js), or typed for a tool raea can't list
-  const v = await addSyncDialog({ apps: SYNCABLE, directions: DIR })
+  const v = await pickSync()
   if (!v) return
   try { await api(`/v1/libraries/${L.id}/sources`, { method: "POST", body: JSON.stringify(v) }); toast("Sync added"); load() } catch (e) { toast(`Couldn't add it: ${e.message}`) }
 }

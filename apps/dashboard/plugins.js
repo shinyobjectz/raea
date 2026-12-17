@@ -128,6 +128,19 @@ function draw() {
   const on = (c) => cat === "all" || cat === c
   const rowOf = (c) => `<div class="plg-row" data-key="${esc(c.key)}">${c.ic}<div class="k"><b>${esc(c.name)}</b><span class="${c.ok ? "" : "warn"}">${esc(c.what)} · ${esc(c.client ? `for ${clientName(c.client)}` : "the workspace's")}${c.at ? ` · since ${new Date(c.at * (c.at < 1e12 ? 1000 : 1)).toLocaleDateString([], { month: "short", day: "numeric" })}` : ""}${c.ok ? "" : " · needs connecting again"}</span></div>${d.admin ? `<button type="button" data-act="disconnect">Disconnect</button>` : ""}</div>`
   const tile = (t, foot, footOn) => `<button type="button" class="plg-tile" data-tile="${esc(t.key)}"><span class="t">${t.ic}<b>${esc(t.name)}</b></span><p>${esc(t.about ?? "")}</p><span class="f${footOn ? " on" : ""}">${foot}</span></button>`
+  if (root.closest(".sp-work")) {
+    const option=(key,mark,label,caption)=>`<button class="sw-row" data-tile="${esc(key)}">${mark}<span><strong>${esc(label)}</strong><small>${esc(caption)}</small></span>${icon("plus",18)}</button>`
+    const active=shown.map(c=>`<div class="sw-row" data-key="${esc(c.key)}">${c.ic}<span><strong>${esc(c.name)}</strong>
+      <small>${esc([c.what,c.client?clientName(c.client):"Workspace",c.ok?"":"Reconnect"].filter(Boolean).join(" · "))}</small></span>
+      ${d.admin?'<button data-act="disconnect">Disconnect</button>':""}</div>`).join("")
+    const list=(title,body,more="")=>body?`<section class="sw-group"><h2>${title}</h2>${body}${more}</section>`:""
+    root.innerHTML=`<div class="sw-connections">${list("Connected",active,conns.length>FOLD?`<button data-act="all">${allConnected?"Show fewer":"Show all"}</button>`:"")}
+      ${list("Ads and social",zt.map(t=>option(t.key,t.ic,t.name,t.about)).join(""))}
+      ${list("Apps",apps.map(a=>option("cx:"+a.slug,appMark(a.logo),a.name,a.description)).join(""),d.next?'<button data-act="more">More apps</button>':"")}
+      ${tools.length?`<details><summary>Included tools · ${tools.length}</summary>${tools.map(t=>`<div class="sw-row"><span><strong>${esc(t.name)}</strong><small>${esc(t.what)}</small></span>${esc(t.price)}</div>`).join("")}</details>`:""}
+      ${active||zt.length||apps.length||tools.length?"":'<p class="sp-empty">No matching connections</p>'}</div>`
+    return
+  }
   root.innerHTML = `<div class="plg">
     <div class="plg-chips" role="group" aria-label="Show">${CATS.map(([k, l]) => `<button type="button" class="chip" data-cat="${k}" aria-pressed="${cat === k}">${l}</button>`).join("")}</div>
     ${conns.length && cat === "all" ? `<h2>Connected <small>${conns.length}</small></h2><div class="plg-rows">${shown.map(rowOf).join("")}</div>${conns.length > FOLD ? `<button type="button" class="plg-more" data-act="all">${allConnected ? "Show fewer" : `Show all ${conns.length}`}</button>` : ""}` : ""}
@@ -286,11 +299,12 @@ export default {
         if (a) return await connect({ kind: "composio", slug: a.slug, name: a.name, about: a.description })
       } catch (err) { toast(`Couldn't: ${err.message}`) }
     })
-    try { d = await load() } catch (e) { d = { clients: [], composio: [], zn: {}, znOn: false, platforms: { ads: [], posting: [] }, tools: [], apps: [], next: null, admin: false }; toast(`Couldn't read plugins: ${e.message}`) }
-    if (root === el) draw()
+    let result
+    try { result = await load() } catch (e) { result = { clients: [], composio: [], zn: {}, znOn: false, platforms: { ads: [], posting: [] }, tools: [], apps: [], next: null, admin: false }; toast(`Couldn't read plugins: ${e.message}`) }
+    if (root === el) { d=result; draw() }
   },
   open() { refresh() },
-  unmount() { root = null },
+  unmount() { root = null; seek++ },
   async search(text, meta) {
     q = text.trim().toLowerCase()
     draw()

@@ -180,6 +180,7 @@ function wire() {
   tips(goo)
 }
 addEventListener("keydown", (e) => {
+  if (document.body.matches("[data-opening],.space-home")) return
   if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === "k") { e.preventDefault(); openConsole() }
   if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === "j") { e.preventDefault(); location.hash = "#/chat" }
 })

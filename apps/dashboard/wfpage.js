@@ -1,3 +1,4 @@
+import { loadExtras } from "/workflow-extras.js"
 // A workflow's own page, #/workflows/<id> (11-23, Shane: "the workflow builder should be a full page editor, not a
 // sidebar: if I click a workflow show me the full page editor experience, then allow me to switch into edit mode with
 // versioning control"; and "triggers and New trigger obsolete: just part of building the flows").
@@ -51,7 +52,7 @@ async function load(id) {
     B.load(true),
     api(`/v1/triggers/${encodeURIComponent(id)}`),
     api(`/v1/triggers/${encodeURIComponent(id)}/versions`).then((r) => r.data ?? []).catch(() => []),
-    api("/v1/projects?limit=100").then((r) => r.data ?? []).catch(() => []),
+    api(document.body.classList.contains("space-home") ? "/v1/projects?active=1" : "/v1/projects?limit=100").then((r) => r.data ?? []).catch(() => []),
     api("/v1/clients").then((r) => r.data ?? []).catch(() => []),
     api("/v1/libraries").then((r) => r.data ?? []).catch(() => []),
   ])
@@ -247,7 +248,6 @@ function headHtml() {
     ${S.mode === "edit" ? `<span class="wfp-verlbl">Saving makes version ${(cur?.n ?? 0) + 1}</span>` : verBtn}
     <span class="wfp-grow"></span>${right}</header>`
 }
-
 function draw() {
   if (!S) return
   S.close?.()
@@ -261,8 +261,8 @@ function draw() {
     <div class="wfp-grid"><div class="wfp-main" id="wfp-main">${S.mode === "edit" ? `<div class="wfp-loading">Opening the editor…</div>` : lineHtml({ t, questions, steps, agents: S.agents, a: S.a })}${S.mode === "view" ? `<section class="wfp-box wfp-method"><h3>How it's worked</h3><div id="wfp-method"><p class="wfp-quiet">Reading…</p></div></section><section class="wfp-box wfp-notes"><h3>Notes</h3><div id="wfp-notes"><p class="wfp-quiet">Reading…</p></div></section>` : ""}</div>
     ${S.mode === "edit" ? "" : `<div class="wfp-side">${sideHtml()}</div>`}</div></div>`
   wire()
-  if (S.mode === "edit") openEditor(); else if (S.mode === "view") import("/methodedit.js").then((m) => m.workflowMethod(S.el.querySelector("#wfp-method"), S.id, () => { B.forget(); reload("view") })).catch(() => {}).then(() => import("/wfnotes.js")).then((m) => m.workflowNotes(S.el.querySelector("#wfp-notes"), S.id))
-  // the bar to ask the agent for a change (wfask.js): looking at it or editing it, never on an old version
+  if (S.mode === "edit") openEditor()
+  else if (S.mode === "view") loadExtras(S, () => { B.forget(); reload("view") })
   if (S.mode === "version") ASK.hide()
   else ASK.show({ el: S.el, id: S.id, name: S.t.name, empty: !(S.flow.steps ?? []).length, dirty: () => !!S?.dirty?.(), reload: () => (S ? reload(S.mode === "version" ? "view" : S.mode) : null) })
 }
@@ -298,7 +298,7 @@ function wire() {
 function setMode(mode) {
   S.mode = mode
   if (mode !== "version") S.ver = null
-  const want = `#/workflows/${encodeURIComponent(S.id)}${mode === "edit" ? "?edit" : ""}`
+  const want = `#/${location.hash.startsWith("#/library/") ? "library/" : ""}workflows/${encodeURIComponent(S.id)}${mode === "edit" ? "?edit" : ""}`
   if (location.hash !== want) history.replaceState(null, "", want)
   draw()
 }

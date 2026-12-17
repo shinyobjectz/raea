@@ -9,7 +9,7 @@ import { spaceClient } from "/space-settings.js"
 
 const hour = at => new Date(at).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})
 const date = at => new Date(at).toLocaleDateString([], {month:"short",day:"numeric"})
-const text = t => (t.output || []).filter(i=>i.type==="message").flatMap(i=>(i.content||[]).map(c=>c.text)).join("\n").trim()
+export const replyText = t => (t.output || []).filter(i=>i.type==="message").flatMap(i=>(i.content||[]).map(c=>c.text)).join("\n").trim()
 const eyes = '<span class="sp-eyes" aria-hidden="true"></span>'
 const link = (ctx,p) => `<a class="sp-mention" title="${esc(p.title)}" href="${threadURL(ctx.space,p)}">${icon("folder",13)} ${esc(p.title)}</a>`
 function message(ctx,t,at) {
@@ -18,7 +18,7 @@ function message(ctx,t,at) {
     return p ? link(ctx,p) : match
   })
   const running = ["queued","in_progress"].includes(t.status)
-  const reply = text(t), failed = t.status==="failed"
+  const reply = replyText(t), failed = t.status==="failed"
   const status = failed ? t.error?.message || (typeof t.error==="string" ? t.error : "Message failed") : t.status==="cancelled" ? "Stopped" : ""
   return `<section class="sp-sent"><small>You · ${hour(at)}</small><div class="sp-bubble">${body(t.asked || "")}</div></section>
     <section class="sp-reply">${eyes}<div><small>${esc(ctx.space.primary.name)} · ${hour(at)}</small>

@@ -29,65 +29,7 @@ export { $, esc, mac, ago, md, state, LOCAL, BASE, authHeader, api, has, useTran
 // a 401 anywhere puts up the sign-in
 onSignedOut(() => signInScreen())
 
-/** nobody signed in (app.raea.cloud): one card with two tabs, Desktop and Cloud, as raea.io's sign-in has
- *  (apps/site/src/account/signin.tsx), so someone at the wrong one can always get to the other (Shane, 11-23). Cloud is
- *  open here: Continue with Google, back here after. raea cloud is for Enterprise customers only, so anyone else is
- *  pointed at raea.cloud's form. Desktop: the raea app's account is raea.io's. */
-// raea's pixel cat, as raea.cloud's header draws it (site/index.html), for the lockup and the way to raea.io
-const CAT = (size) => `<svg width="${size}" height="${size}" viewBox="-1.5 0 32 32" aria-hidden="true" style="flex:none"><path fill="currentColor" fill-rule="evenodd" d="M6 0h3v2h-1v3h1v1h1v2h1v2h1v-4h1v-2h1v-1h3v1h1v2h4v-1h1v-1h3v7h1v7h-1v1h-1v1h1v2h1v2h1v2h1v2h-1v1h-2v-1h-2v-1h-1v-1h-1v-1h-3v1h-3v2h-1v3h-1v1h-3v-1h-1v-6h-1v-1h-2v-1h-1v1h-1v2h-1v2h-1v1h-2v-1h-1v-5h1v-3h1v-4h1v-2h1v-2h1v-1h1v-3h-1v-2h-1v-4h1v-1h1zM19 11h-1v3h1zM24 11h-1v3h1z"/></svg>`
-const GOOGLE = `<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>`
-function signInScreen() {
-  if (document.getElementById("signin")) return
-  const back = location.href
-  const go = "display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:11px 16px;border-radius:10px;background:var(--brand-fill,#141416);color:var(--on-brand,#fff);text-decoration:none;font:500 14px var(--sans)"
-  const head = "font:600 22px/1.2 var(--sans);margin:0 0 6px"
-  const sub = "margin:0;color:var(--ink-3,#75747b);font-size:14px"
-  document.body.insertAdjacentHTML("beforeend", `<div id="signin" style="position:fixed;inset:0;z-index:2000;display:grid;place-items:center;background:var(--page,#f9f7f3)">
-    <style>
-      #signin [role=tablist]{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:rgba(20,20,22,.06)}
-      #signin [role=tab]{all:unset;cursor:pointer;padding:6px 16px;border-radius:999px;font:500 13px/1.2 var(--sans);color:var(--ink-3,#75747b);transition:color .15s,background-color .15s}
-      #signin [role=tab]:hover{color:var(--ink,#141416)}
-      #signin [role=tab][aria-selected=true]{background:var(--card,#fff);color:var(--ink,#141416);box-shadow:0 1px 2px rgba(20,20,22,.14)}
-      #signin [role=tab]:focus-visible{outline:2px solid var(--brand,#141416);outline-offset:2px}
-      #signin [role=tabpanel]{display:flex;flex-direction:column;gap:18px;align-items:center;width:100%}
-      #signin [role=tabpanel][hidden]{display:none}
-      #signin a.go:hover{background:color-mix(in srgb,var(--brand-fill,#141416) 88%,#fff)!important}
-      #signin .note{margin:0;color:var(--ink-3,#75747b);font-size:13px;line-height:1.5}
-      #signin .note a{color:var(--ink,#141416);text-decoration:underline;text-underline-offset:3px}
-    </style>
-    <div style="width:min(360px,calc(100vw - 32px));text-align:center;display:flex;flex-direction:column;gap:22px;align-items:center">
-      <div style="display:inline-flex;align-items:center;gap:9px;color:var(--ink,#141416);font:560 22px/1 var(--sans);letter-spacing:-0.02em" aria-label="raea cloud">${CAT(28)}<span>raea</span><span style="font-weight:400;color:var(--ink-3,#75747b);margin-left:-3px">cloud</span></div>
-      <div role="tablist" aria-label="Sign in to">
-        <button type="button" role="tab" id="signin-tab-desktop" aria-selected="false" aria-controls="signin-desktop" tabindex="-1">Desktop</button>
-        <button type="button" role="tab" id="signin-tab-cloud" aria-selected="true" aria-controls="signin-cloud">Cloud</button>
-      </div>
-      <div role="tabpanel" id="signin-cloud" aria-labelledby="signin-tab-cloud">
-        <div><h1 style="${head}">Sign in to raea cloud</h1><p style="${sub}">Your company's workflows, agents and reviews, with your work Google account.</p></div>
-        <a class="go" href="${esc(`${BASE}/auth/login?via=google&return_to=${encodeURIComponent(back)}`)}" style="${go}">${GOOGLE}Continue with Google</a>
-        <p class="note">raea cloud is open to Enterprise customers. Not one yet? <a href="https://raea.cloud/#talk">Talk to us</a></p>
-      </div>
-      <div role="tabpanel" id="signin-desktop" aria-labelledby="signin-tab-desktop" hidden>
-        <div><h1 style="${head}">Sign in to raea</h1><p style="${sub}">The desktop app, your plan and your computers sign in on raea.io.</p></div>
-        <a class="go" href="https://raea.io/account/" style="${go}">${CAT(18)}Continue to raea.io</a>
-      </div>
-    </div></div>`)
-  const root = document.getElementById("signin")
-  const tabs = [...root.querySelectorAll("[role=tab]")]
-  const pick = (t) => tabs.forEach((x) => {
-    const on = x === t
-    x.setAttribute("aria-selected", String(on))
-    x.tabIndex = on ? 0 : -1
-    root.querySelector(`#${x.getAttribute("aria-controls")}`).hidden = !on
-  })
-  tabs.forEach((t) => t.addEventListener("click", () => pick(t)))
-  // the arrow keys move between the two, as tabs do
-  root.querySelector("[role=tablist]").addEventListener("keydown", (e) => {
-    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return
-    const t = tabs[(tabs.indexOf(document.activeElement) + 1) % tabs.length]
-    pick(t)
-    t.focus()
-  })
-}
+import { signInScreen } from "/sign-in.js"
 
 /** signing out: the API ends the session (and WorkOS's, when it says where) */
 export async function signOut() {
@@ -153,6 +95,7 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape" && panel.id
 
 /* ---------- pages ---------- */
 
+import { workspacePath } from "/workspace-path.js"
 import spaces, {spaceHome} from "/spaces.js"
 const PAGES = { spaces, inbox, projects, agents, workflows, triggers: forms, forms, libraries, publish, chats, admin, settings, link: linkapp, swipe, connections: plugins }
 let current = null, currentName = ""
@@ -217,8 +160,16 @@ function redirect(hash) {
   try { history.replaceState({ i: navI }, "", hash) } catch { location.replace(hash); return }
   moved()
 }
+let workspaceMode = null, firstConfig
 function route() {
+  if (workspaceMode === null) return
   stamp()
+  if (workspaceMode) {
+    const path = workspacePath(location.hash)
+    if (location.hash !== "#/"+path) history.replaceState(history.state,"","#/"+path)
+    if (current === spaces) return spaces.open(path)
+    return show("spaces",path)
+  }
   const [, said = "inbox", arg] = /^#\/([a-z]+)\/?([^/]*)/.exec(location.hash) ?? []
   // the address says what the rail says (11-28): Share is #/share, Plugins #/plugins, Agents #/agents. The old words
   // (#/publish, #/connections, #/chats) still open, and move the address to the new one
@@ -284,7 +235,12 @@ function show(name, arg) {
   const old = $("#view")
   const view = old.cloneNode(false)
   old.replaceWith(view)
-  page.mount(view, arg)
+  if (page === spaces) {
+    const config = firstConfig
+    firstConfig = null
+    spaces.mount(view, arg, config)
+  } else page.mount(view, arg)
+  delete document.body.dataset.opening
 }
 export function drawActions() {
   const box = $("#actions")
@@ -333,7 +289,7 @@ $("#q-kbd").textContent = mac ? "⌘K" : "Ctrl K"
 // the rail's keys all take ⌘ (Ctrl) and Shift: a bare letter reached them from a box that wasn't an input (11-26, Shane:
 // "sometimes im typing 'i' and it actually calls the ideation shortcut"), so none is a plain letter any more
 document.addEventListener("keydown", (e) => {
-  if (document.querySelector(".ui-menu, dialog[open]")) return
+  if (workspaceMode !== false || document.querySelector(".ui-menu, dialog[open]")) return
   const mod = (e.metaKey || e.ctrlKey) && !e.altKey, key = e.key.toLowerCase()
   if (mod && !e.shiftKey && key === "k") { e.preventDefault(); if (!$("#search").hidden) { $("#q").focus(); $("#q").select() } }
   // ⌘⇧N: New (the rail's +), ⌘⇧I: Ideate (the rail's spark, console.js); ⌘⇧K is the console's
@@ -452,6 +408,8 @@ dropdown($("#me-btn"), () => [
 ])
 export async function switchTo(id) {
   if (id === state.ws) return
+  document.body.dataset.opening = ""
+  workspaceMode = null
   state.ws = id
   localStorage.setItem("board-ws", id)
   drawWs()
@@ -459,8 +417,13 @@ export async function switchTo(id) {
   projects.closeOver()
   current?.unmount?.()
   current = null
-  const enabled = await spaceHome()
-  if (state.ws === id) { loadSettings(); visit(name === "spaces" && !enabled ? "#/inbox" : `#/${name}`) }
+  $("#view").replaceChildren()
+  try {
+    if (await selectHome(id)) {
+      loadSettings()
+      visit(workspaceMode ? "#/spaces" : name === "spaces" ? "#/inbox" : `#/${name}`)
+    }
+  } catch(e) { if (state.ws === id) startupError(e) }
 }
 /** the rail's staff-only Admin, and the page title's workspace (the switcher itself is at the top of Settings) */
 function drawWs() {
@@ -509,6 +472,7 @@ contextMenu(document.body, (t, e) => {
   if (r) return [{ label: `Open ${RAIL[r.dataset.view]}`, icon: RAIL_ICON[r.dataset.view], onSelect: () => (location.hash = hrefOf(r.dataset.view)) }, { label: "Open in a new tab", hidden: !!DESKTOP, onSelect: () => window.open(hrefOf(r.dataset.view), "_blank") }]
   if (t.closest("#plus")) return makeItems()
   if (t.closest("#panel")) return current?.panelMenu?.(t) ?? null
+  if (workspaceMode !== false) return current?.menu?.(t) ?? null
   const own = current?.menu?.(t)
   if (own) return own
   return [
@@ -525,6 +489,18 @@ contextMenu(document.body, (t, e) => {
 
 /* ---------- start ---------- */
 
+async function selectHome(ws) {
+  const config = await spaceHome()
+  if (ws !== state.ws) return false
+  workspaceMode = !!config?.enabled
+  firstConfig = workspaceMode ? config : null
+  return true
+}
+function startupError(e) {
+  if ($("#signin")) return
+  $("#view").innerHTML = `<div class="opening" role="alert">Could not open the workspace. ${esc(e.message)}<button>Try again</button></div>`
+  $("#view button").onclick = () => location.reload()
+}
 async function start() {
   // who's signed in, unless a key signs the requests: the cookie's, or raea.app's session (its Authorization header)
   if (!LOCAL && !/^Bearer /.test(authHeader())) {
@@ -549,9 +525,9 @@ async function start() {
   loadWsLogos(state.workspaces.map((w) => w.id))
   drawWs()
   const settled = loadSettings()
-  if (await spaceHome() && (!location.hash || location.hash === "#/")) history.replaceState(history.state, "", "#/spaces")
+  if (!await selectHome(state.ws)) return
   route()
-  if (current !== inbox) inboxBadge()
+  if (current !== inbox && current !== spaces) inboxBadge()
   settled.then(welcome)
 }
 
@@ -567,7 +543,7 @@ async function welcome() {
   const admin = (s?.you?.role ?? state.me?.role) === "admin"
   const ok = await ask({
     title: `Welcome to ${ws}`,
-    body: admin
+    body: workspaceMode ? "Open a space to start a conversation or find a project. The Library holds shared files, kits and workflows." : admin
       ? "You're an admin here. Inbox is what needs you; Projects and Libraries hold each client's work; Workflows are how work starts. Invite your team next: each gets an email and signs in with Google."
       : "You're in. Inbox is what needs you; Projects and Libraries hold each client's work.",
     ok: admin ? "Invite your team" : "Start",
@@ -584,7 +560,7 @@ else {
   // Plugins above the avatar, where raea.app has it (12-02, Shane): the workspace's apps and ad and social accounts
   $("#me-btn").insertAdjacentHTML("beforebegin", `<a class="r-item" href="#/plugins" data-view="connections" data-testid="rail-plugins"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 7V3M15 7V3M7 7h10v4a5 5 0 0 1-10 0V7zM12 16v5"/></svg>Plugins</a>`)
 }
-start().catch((e) => toast(e.message))
+start().catch(startupError)
 // No timed refresh (Shane 11-28: "stop the cloud pages from being on a timed refresh, it gets really annoying"): it
 // redrew the page under you every 8 s. A page is fetched again when you come back to it after a while away, or from
 // Refresh in its menu; what is running keeps itself live (a working project, a chat's turn). The Inbox's number in the
@@ -596,7 +572,7 @@ const again = (o) => { current?.refresh?.(o); if (current !== projects && projec
 const back = () => { if (document.hidden) return void (away = Date.now()); if (away && Date.now() - away > 60_000 && quiet()) again(); away = 0 }
 document.addEventListener("visibilitychange", back)
 // (not on the Inbox itself: the badge swaps its entries without drawing them, so a click would open the wrong card)
-setInterval(() => { if (!document.hidden && current !== inbox) inboxBadge() }, 30_000)
+setInterval(() => { if (!document.hidden && current !== inbox && current !== spaces) inboxBadge() }, 30_000)
 // What is running keeps itself live: while an agent is at work on something in view (a card on the board, a row of the
 // Inbox, the project that's open), its state is read again every 20 s, and a read that changed nothing draws nothing.
 // Without it (11-28 to 11-30) a project that reached its stop went on saying Working until you left the page and came

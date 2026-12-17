@@ -33,6 +33,13 @@ function render() {
   const t = data.totals, h = data.health
   const down = [...(h.box?.ok === false ? [`Agent box: ${h.box.note}`] : []), ...Object.entries(h.keys ?? {}).filter(([, ok]) => !ok).map(([k]) => `${k} key missing`), ...Object.entries(h.bindings ?? {}).filter(([, ok]) => !ok).map(([k]) => `${k} not bound`), ...(h.errors ?? []).map((e) => `${e.workspace}: ${e.error}`)]
   const rows = (data.workspaces ?? []).filter((w) => !q || `${w.name} ${w.id} ${w.plan ?? ""}`.toLowerCase().includes(q))
+  if (root.closest(".sp-work")) {
+    root.innerHTML=`<div class="sw-admin">${down.length?`<p>${esc(down.join(" · "))}</p>`:""}
+      <details><summary>Usage and service health</summary><p>${t.active_7d} active · ${t.projects_month} projects · ${money(t.charged_usd)} charged · ${t.failed_7d} failed · ${t.stuck} stuck</p>${evalsBlock(rows)}</details>
+      ${rows.map(w=>`<button class="sw-row" data-ws="${esc(w.id)}">${mark(w)}<span><strong>${esc(w.name)}</strong><small>${esc(w.id)}</small></span>${w.error?"Unreachable":esc(w.plan)}${icon("chev")}</button>`).join("")}
+      <button data-new>New workspace</button></div>`
+    return
+  }
   root.innerHTML = `<div class="page ad">
     <div class="ad-stats">
       <div><b>${t.workspaces}</b><span>Clients</span></div>
@@ -193,7 +200,7 @@ export default {
     if (!state.staff) return void (el.innerHTML = `<div class="page"><div class="empty">Admin is for raea's staff.</div></div>`)
     el.addEventListener("click", (e) => { if (e.target.closest("[data-new]")) return addClient(); const r = e.target.closest("[data-ws]"); if (r) show(r.dataset.ws) })
     contextMenu(el, (t) => { const r = t.closest("[data-ws]"); return r ? rowMenu(r.dataset.ws) : null })
-    load().then(() => { drawActions(); if (arg) show(arg) })
+    load().then(() => { if (root !== el) return; drawActions(); if (arg) show(arg) })
   },
   unmount() { root = null },
   search(text, meta) { q = text.toLowerCase(); render(); if (text) meta(`${(data?.workspaces ?? []).filter((w) => `${w.name} ${w.id}`.toLowerCase().includes(q)).length} found`) },

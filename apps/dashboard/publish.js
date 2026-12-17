@@ -19,7 +19,7 @@ let shareOff = null // the Share something panel, while it's open
 let connecting = null // the raea.io sign-in under way: {code, url, interval} | {error}
 /** Share something (sharesomething.js): over the list, opened from the page's button or the empty list's. Before the
  *  raea.io account is connected there's nothing it could send, so the button goes to the connect card */
-function shareSomething() {
+export function shareSomething() {
   if (shareOff) { shareOff(); shareOff = null; draw(); return }
   if (needsConnect()) { root?.querySelector(".pubs-connect button")?.focus(); return }
   const host = root?.querySelector(".pubs")
@@ -213,6 +213,23 @@ function draw() {
   }
   const whys = [data.why.links && show !== "post" ? data.why.links : "", data.why.posts && show !== "link" ? data.why.posts : ""].filter(Boolean)
   const any = data.rows.length > 0
+  if (root.closest(".sp-work")) {
+    const row = r=>{
+      const l=r.l
+      const facts=l ? [l.approved?"Approved":l.state,l.password?"Password protected":"",l.versions_count>1?l.versions_count+" versions":"",(l.views||0)+" views",(l.guest_comments||0)+" comments"]
+        : (r.p.targets||[]).map(t=>netName(t.network)+" · "+(STATUS[t.status]?.[0]||t.status))
+      const actions=l?.state==="live" && /^https:\/\//.test(l.url) ? '<button data-act="copy">Copy link</button><button data-act="open">Open</button>' : ""
+      const posts=(r.p?.targets||[]).filter(t=>/^https:\/\//.test(t.remote_url)).map(t=>`<a target="_blank" rel="noopener" href="${esc(t.remote_url)}">${esc(netName(t.network))}</a>`).join("")
+      return `<article class="sw-shared" data-id="${esc(r.id)}">
+        ${glyph(l?"link":"send",18)}<div><strong>${esc(titleOf(r))}</strong>
+        <small>${esc(facts.filter(Boolean).join(" · "))}</small></div><small>${esc(ago(r.at))}</small>
+        <footer>${actions}${posts}${r.project?`<a href="#/review/${esc(r.project.id)}">Project</a>`:""}</footer></article>`
+    }
+    root.innerHTML=`<div class="pubs sw-shares">${whys.map(w=>`<p>${esc(w)}</p>`).join("")}
+      ${groups.map(g=>`<section class="sw-group"><h2>${esc(g.day)}</h2>${g.rows.map(row).join("")}</section>`).join("")||`<p class="sp-empty">${q?"No matches":"No shared links or posts yet"}</p>`}</div>`
+    if (keep && shareOff) root.firstElementChild.prepend(keep)
+    return
+  }
   root.innerHTML = `<div class="pubs">
     ${any ? stats(data.rows) : ""}
     ${any ? `<div class="pubs-bar"><div class="pubs-segs" role="group" aria-label="Show">${seg("all", "Everything")}${seg("link", "Review links")}${seg("post", "Posts")}</div></div>` : ""}
@@ -247,8 +264,9 @@ export default {
       if (a.dataset.act === "copy") copy(row.l.url, "Review link copied")
       if (a.dataset.act === "open") window.open(row.l.url, "_blank", "noopener")
     })
-    try { data = await load() } catch (e) { data = { rows: [], why: { links: `Couldn't read what you've shared: ${e.message}` } } }
-    if (root === el) draw()
+    let result
+    try { result = await load() } catch (e) { result = { rows: [], why: { links: `Couldn't read what you've shared: ${e.message}` } } }
+    if (root === el) { data = result; draw() }
   },
   unmount() { shareOff?.(); connecting = null; root = null },
   search(text, meta) { q = text.toLowerCase(); draw(); if (text && data) meta(`${root?.querySelectorAll(".pubs-row").length ?? 0} found`) },

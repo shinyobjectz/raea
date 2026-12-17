@@ -1,5 +1,5 @@
 import { api, state, esc, DESKTOP, LOCAL } from "/base.js"
-import { wsItems, wsMark, clientMark, signOut, visit, loadWsLogos } from "/app.js"
+import { panel as appPanel, setDocTitle, wsItems, wsMark, clientMark, signOut, visit, loadWsLogos } from "/app.js"
 import { icon, dropdown, toast, choose } from "/ui.js"
 import { load as workflows } from "/boards.js"
 import { load as boards } from "/views.js"
@@ -9,15 +9,16 @@ import { conversation, startForm } from "/space-chat.js"
 import { threadURL, documentPage } from "/space-document.js"
 import { inSpace, projectRef, unreadHere } from "/space-model.js"
 import { configure, skill, create, updateSpace, spaceClient } from "/space-settings.js"
+import { workspacePage } from "/workspace.js"
 import { panel, summary } from "/space-panels.js"
 
 export async function spaceHome() {
   const ws = state.ws
-  const home = !LOCAL && !DESKTOP && await api("/v1/boards/spaces", {ws}).catch(() => null)
+  const home = !LOCAL && !DESKTOP && await api("/v1/boards/spaces", {ws})
   if (state.ws !== ws) return false
   const enabled = !!home?.enabled
   document.querySelector('[data-view="spaces"]').hidden = !enabled
-  return enabled
+  return home
 }
 let current
 const error = e => toast(e.message)
@@ -42,7 +43,8 @@ function rail(ctx) {
       ${avatar(s,46)}<div><strong>${s.mine.pinned ? icon("pin",12):""}${title}</strong><p>${esc(info)}</p></div><time>${when(latest(s))}</time>${unread?'<i aria-label="Unread"></i>':""}</a>`
   }
   const visible = rooms.filter(s=>!s.mine.hidden).sort((a,b)=>Number(!!b.mine.pinned)-Number(!!a.mine.pinned)||latest(b)-latest(a))
-  const results = query ? visible.flatMap(s=>s.items.filter(p=>[p.title,p.id,...(p.tags||[])].join(" ").toLowerCase().includes(query))
+  const seen = new Set()
+  const results = query ? visible.flatMap(s=>s.items.filter(p=>!seen.has(p.id) && seen.add(p.id)).filter(p=>[p.title,p.id,...(p.tags||[])].join(" ").toLowerCase().includes(query))
     .map(p=>`<a href="${threadURL(s,p)}">${icon("folder")}<div><strong>${esc(p.title)}</strong><p>${esc(s.name)}</p></div></a>`)) : []
   const html = visible.filter(s=>[s.name,s.primary.name,...s.flows.map(w=>w.name)].join(" ").toLowerCase().includes(query)).map(row).join("") + results.join("")
   list.innerHTML = (html || '<p class="sp-empty">No spaces found</p>') + (rooms.some(s=>s.mine.hidden)?'<button data-hidden>Hidden spaces</button>':"")
@@ -58,34 +60,24 @@ function frame(ctx) {
       <button title="New" aria-label="New" data-create>${icon("plus",19)}</button></div>
     <label class="sp-search">${icon("search",16)}<input type="search" placeholder="Search" aria-label="Search spaces and projects"></label>
     <div class="sp-list"></div>
-    <div class="sp-bottom"><button data-library>${icon("layers",18)} Library</button>
-      <a href="#/inbox">${icon("inbox")} Activity <b class="sp-count"></b></a>
+    <div class="sp-bottom"><a data-library href="#/library">${icon("layers",18)} Library</a>
+      <a href="#/activity">${icon("inbox")} Activity <b class="sp-count"></b></a>
       <a href="#/settings" aria-label="Settings">${icon("gear",20)}</a></div></nav>
     <div class="sp-main"></div><div role="complementary" class="sp-side" hidden></div></div>`
   const q = selector=>root.querySelector(selector)
   dropdown(q("[data-ws]"),()=>[...wsItems(),"-",
-    {label:"All projects",icon:"board",onSelect:()=>visit("#/projects")},
-    {label:"Chat history",icon:"chat",onSelect:()=>visit("#/chat")},
+    {label:"All projects",icon:"board",onSelect:()=>visit("#/activity/projects")},
+    {label:"Chat history",icon:"chat",onSelect:()=>visit("#/activity/chats")},
     {label:"Settings",icon:"gear",onSelect:()=>visit("#/settings")},
     {label:"Sign out",icon:"logout",onSelect:signOut}])
-  dropdown(q("[data-library]"),()=>[
-    ["libraries","Library","layers"],["settings/clients","Clients and brand kits","palette"],["workflows","Workflows","workflow"],
-    ["workflows/agents","Agents","user"],["workflows/campaigns","App kits and campaigns","board"],["plugins","Connections","plug"],
-  ].map(([path,label,ic])=>({label,icon:ic,onSelect:()=>visit("#/"+path)})).concat([
-    {label:"Skills",icon:"layers",onSelect:()=>pickSkill(ctx)},
-  ]))
   q(".sp-search input").oninput = ()=>rail(ctx)
   root.onclick = e=>act(ctx,e.target).catch(error)
   rail(ctx)
 }
-async function pickSkill(ctx) {
-  const id = await choose({title:"Skills",options:[...ctx.skills.map(k=>({value:k.id,label:k.name,hint:k.description,icon:icon("layers")})),{value:"new",icon:icon("plus"),label:"New skill"}]})
-  if (id && ctx.alive()) await skill(ctx,byId(ctx.skills,id))
-}
 async function act(ctx,target) {
   const s=ctx.space
   const b=target.closest("button")
-  if (!b || b.closest(".sp-review")) return
+  if (!b || b.closest(".sp-review,.sp-work")) return
   const d=b.dataset
   if ("create" in d) return create(ctx)
   if ("refresh" in d) return ctx.reload()
@@ -130,11 +122,17 @@ function menu(t) {
 }
 
 function close(ctx) {
+  appPanel.close()
   ctx.chat?.close()
   ctx.chat = null
   ctx.cleanup?.()
   ctx.cleanup = null
-  if (ctx.reviewHost) { closeReview({quiet:true}); ctx.reviewHost.remove();ctx.reviewHost=null }
+  if (ctx.reviewHost) {
+    const host=ctx.reviewHost
+    ctx.reviewHost=null
+    closeReview({quiet:true})
+    host.remove()
+  }
 }
 
 async function show(ctx,arg) {
@@ -143,20 +141,30 @@ async function show(ctx,arg) {
   if (!ctx.loaded) return
   const {rooms,root} = ctx
   close(ctx)
-  const [id,pid] = (arg || "").split("~")
+  const [section,address] = arg.split("/")
+  const [id,pid] = (address || "").split("?")[0].split("~")
   const available = rooms.filter(x=>!x.mine.hidden)
   const space = id ? byId(available,id) : available.find(s=>s.mine.pinned) || available.sort((a,b)=>latest(b)-latest(a) || Number(!!b.primary.primary)-Number(!!a.primary.primary))[0]
-  ctx.space=space
+  ctx.space=section==="spaces" ? space : null
   ctx.project=null
   rail(ctx)
   const main = root.querySelector(".sp-main")
   const host=document.createElement("div")
   host.className="sp-host"
   main.replaceChildren(host)
-  root.querySelector(".sp-layout").classList.toggle("sp-back",!id || !space)
+  root.querySelector(".sp-layout").classList.toggle("sp-back",section==="spaces" && (!id || !space))
+  for (const a of root.querySelectorAll(".sp-bottom a")) {
+    if (a.hash==="#/"+section) a.setAttribute("aria-current","page")
+    else a.removeAttribute("aria-current")
+  }
   panel(ctx,null)
+  if (section!=="spaces") {
+    host.classList.add("sp-work")
+    return workspacePage(host,ctx,arg)
+  }
+  setDocTitle(space?.name||"Spaces")
   if (!space) {
-    host.innerHTML = `<div class="sp-welcome"><h2>${id?"Space unavailable":"Spaces"}</h2><button data-create>${icon("plus")} New</button><a href="#/inbox">Activity</a></div>`
+    host.innerHTML = `<div class="sp-welcome"><h2>${id?"Space unavailable":"Spaces"}</h2><button data-create>${icon("plus")} New</button><a href="#/activity">Activity</a></div>`
     return
   }
   if (pid) {
@@ -186,10 +194,10 @@ async function read(ctx,full) {
     if (ctx.side==="projects" && !ctx.root.querySelector(".sp-side input")?.value) panel(ctx,"projects")
   }
 }
-async function load(ctx) {
+async function load(ctx,initial) {
   const {ws}=ctx
   const [config,views,flows,skills,profiles,settings] = await Promise.all([
-    api("/v1/boards/spaces",{ws}),boards(true),workflows(true),api("/v1/skills",{ws}),
+    initial ?? api("/v1/boards/spaces",{ws}),boards(true),workflows(true),api("/v1/skills",{ws}),
     api("/v1/apps/campaigns",{ws}).catch(()=>({})),api("/v1/settings",{ws}),read(ctx,true),loadWsLogos([ws]),
   ])
   if (!ctx.alive()) return
@@ -208,16 +216,16 @@ async function load(ctx) {
   frame(ctx)
   await show(ctx,ctx.arg)
 }
-function mount(root,arg) {
+function mount(root,arg,initial) {
   document.body.classList.add("space-home")
   const ws=state.ws
   const ctx=current={root,arg,rooms:[],ws,avatar,
     alive:()=>current===ctx && state.ws===ws && root.isConnected,
     reload(id){
       if (!ctx.alive()) return
-      if (id && ctx.arg!==id) history.replaceState(history.state,"","#/spaces/"+id)
+      if (id && ctx.arg!=="spaces/"+id) history.replaceState(history.state,"","#/spaces/"+id)
       close(ctx)
-      mount(root,id || ctx.arg)
+      mount(root,id ? "spaces/"+id : ctx.arg)
     },
     async refresh() {
       if (ctx.alive() && ctx.loaded) await read(ctx,false).catch(error)
@@ -242,19 +250,25 @@ function mount(root,arg) {
       s.turn={text,at}
       rail(ctx)
     },
-    async review(p,url){
+    async review(p,url,after){
       if (!ctx.alive() || ctx.reviewHost) return
       const h=ctx.reviewHost=document.createElement("div")
       h.className="sp-review"
       root.querySelector(".sp-main").append(h)
-      const onClose=()=>{h.remove();ctx.reviewHost=null;ctx.refresh()}
-      if (!await reviewIn(h,p.id,{open:url,onClose}).catch(()=>false)) {onClose();toast("Could not open the review.")}
+      const onClose=()=>{
+        if (ctx.reviewHost!==h) return
+        h.remove()
+        ctx.reviewHost=null
+        ctx.refresh()
+        after?.()
+      }
+      if (!await reviewIn(h,p.id,{open:url,onClose,back:after?"Back":ctx.project?"Project":"Chat"}).catch(()=>false)) {if(ctx.reviewHost===h){onClose();toast("Could not open the review.")}}
     },
   }
   root.innerHTML='<p class="sp-empty">Loading spaces…</p>'
-  load(ctx).catch(e=>{
+  load(ctx,initial).catch(e=>{
     if (!ctx.alive()) return
-    root.innerHTML=`<p class="sp-empty">${esc(e.message)} <button data-refresh>Try again</button> · <a href="#/inbox">Activity</a></p>`
+    root.innerHTML=`<p class="sp-empty">${esc(e.message)} <button data-refresh>Try again</button> · <a href="#/activity">Activity</a></p>`
     root.onclick=()=>ctx.reload()
   })
 }

@@ -923,3 +923,52 @@ button.rv-chip.ver:hover { background: rgba(255,255,255,.18); }
 .pl-go { position: relative; display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 24px 0 20px; border: 0; border-radius: 999px; background: #fff; color: #111; font: 700 16px/1 var(--sans, system-ui); cursor: pointer; box-shadow: 0 10px 30px rgba(0,0,0,.35); transition: transform .14s ease; }
 .pl-go:hover { transform: scale(1.05); }
 .pl-go svg { width: 14px; height: 14px; }
+
+/* Review links. The overview and focused player keep one comment store and one set of decisions. */
+body.guest:not(.branded),.space-home .sp-review {
+  --brand:light-dark(#0564bb,#75baff);--brand-fill:#0868c9;--on-brand:#fff;--brand-ink:var(--brand)
+}
+.guest .rg-welcome {overflow:auto;padding:max(24px,5vh) 24px;place-items:safe center}
+.rg-welcome .gw-back {position:fixed;opacity:.36}
+.rg-welcome .gw-card {border-radius:26px;padding:clamp(24px,5vw,42px);width:min(460px,100%);background:var(--card);box-shadow:0 12px 65px #0001;border:1px solid var(--line)}
+.rg-welcome .gw-title {font-size:clamp(23px,4vw,32px);margin:6px 0 32px;line-height:1.14;letter-spacing:-.035em;overflow-wrap:anywhere}
+.rg-welcome .gw-go {background:var(--brand-fill);color:var(--on-brand);font-weight:580;border-radius:14px}
+.rg-welcome .gw-note {line-height:1.5;font-size:12.5px}
+.guest .rv,.space-home .sp-review .rv {background:var(--card)}
+.guest .rv-top {padding:14px clamp(14px,2vw,28px);border-bottom:1px solid var(--line)}
+.guest .rv-title h1 {font-size:18px;letter-spacing:-.035em}
+.guest .rv-pill.you,.space-home .sp-review .rv-pill.you {background:var(--page);color:var(--ink-2)}
+.guest .rv-main {padding:0;gap:0}
+.guest .rv-side {padding:10px 14px;border-left:1px solid var(--line)}
+.guest .rv-stage {border-radius:0}
+.guest .rv-stage.grid {background:var(--card)}
+.guest .rv-grid-wrap {padding:0 clamp(16px,3vw,44px) 40px}
+.guest .rv-grid {display:block}
+.rg-head {display:flex;gap:15px;align-items:center;justify-content:space-between;margin:22px 0}
+.rg-head h2 {font-size:25px;letter-spacing:-.045em;color:var(--ink);margin:0}
+.rg-head input {font:inherit;min-width:0;width:min(210px,50%);padding:10px 15px;color:var(--ink);background:var(--page);border:1px solid var(--line);border-radius:24px}
+.rg-group {margin:0 0 28px}
+.rg-group h3 {margin:0 0 13px;font-size:16px;font-weight:590;letter-spacing:-.023em;overflow-wrap:anywhere}
+.rg-cards {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(156px,100%),1fr));gap:22px 16px}
+.rg-cards .rv-card[hidden] {display:none}
+.rg-group:only-of-type .rv-card:only-child {grid-column:1/-1;justify-self:center;width:min(100%,480px)}
+.rg-group:only-of-type .rv-card:only-child .rv-cmedia {max-height:54dvh}
+.guest .rg-cards .rv-cmedia {background:var(--page);border-radius:16px}
+.rg-cards .rv-cmedia :is(img,video) {object-fit:contain;min-height:0;max-height:inherit}
+.guest .rv-grid-wrap .rv-cname {font-size:13.5px;font-weight:540;display:block;overflow-wrap:anywhere}
+.guest .rv-cplay {background:rgba(15,15,17,.58);border:1px solid #ffffff40}
+.guest .rv-files:has(+.rv-grid-wrap) {display:flex;justify-content:flex-end;padding:16px clamp(16px,3vw,44px) 0}
+.guest .rv-files:has(+.rv-grid-wrap) .rv-fmid {display:none}
+.guest .rv-views .rv-view span {display:inline}
+.guest .rv-views .rv-view[aria-pressed=true] {color:var(--ink);background:var(--page)}
+.rg-back {background:var(--card);color:var(--ink);font:inherit;border:0;border-radius:12px;padding:9px 14px;cursor:pointer}
+@media(max-width:760px) {
+  .guest .rv-top {padding:12px}
+  .guest .rv-title h1 {font-size:16px}
+  .guest .rv-main {padding:0}
+  .guest .rv-main:has(.rv-grid-wrap):not(:has(.rv-canvas)) .rv-stage {height:auto;max-height:none}
+  .guest .rv-grid-wrap {overflow:visible;flex:auto;padding-bottom:0}
+  .guest .rv-side {border:0;border-top:1px solid var(--line);margin:0;padding:14px}
+  .rg-cards {grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px}
+  .rg-head h2 {font-size:22px}
+}

@@ -433,6 +433,8 @@ details.brief summary { cursor: pointer; font-size: 13px; font-weight: 500; colo
 .bf .ib-more { display: none; }
 .bf-tl { padding-top: 4px; }
 @media (max-width: 760px) { .bf.on { position: fixed; inset: 0; width: auto !important; max-width: none; z-index: 60; border: 0; } .bf-grip { display: none; } }
+body[data-opening] > .rail, body[data-opening] > .app > header { display: none !important }
+.opening { display:grid;place-content:center;height:100%;color:var(--ink-3);font-size:14px;text-align:center;gap:16px }
 </style>
 <link rel="stylesheet" href="/details.css">
 <link rel="stylesheet" href="/review.css">
@@ -440,7 +442,7 @@ details.brief summary { cursor: pointer; font-size: 13px; font-weight: 500; colo
 <link rel="stylesheet" href="/working.css">
 <link rel="stylesheet" href="/spaces.css">
 </head>
-<body>
+<body data-opening>
 <nav class="rail" aria-label="raea cloud">
   <button class="plus" id="plus" title="New" aria-label="New">
     <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 3.5v11M3.5 9h11" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
@@ -474,7 +476,7 @@ details.brief summary { cursor: pointer; font-size: 13px; font-weight: 500; colo
     </div>
     <div class="right" id="actions"></div>
   </header>
-  <main id="view"></main>
+  <main id="view"><div class="opening" role="status">Opening workspace…</div></main>
 </div>
 
 <div class="scrim" id="scrim"></div>

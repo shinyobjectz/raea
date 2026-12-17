@@ -111,3 +111,19 @@ test("speaking, its own voice in the microphone neither stops it nor answers it;
   expect(turns.at(-1)).toBe("I can also try it at night")
   v.close()
 })
+
+test("leaving during microphone permission releases a late stream before attaching it", async () => {
+  let stopped = 0, attached = false
+  g.window = { AudioContext: FakeAudio }
+  g.navigator = { mediaDevices: { getUserMedia: async () => ({ getTracks: () => [{ stop: () => stopped++ }] }) } }
+  g.WebSocket = FakeWs
+  g.AudioWorkletNode = class { port = {}; constructor() { attached = true }; connect() { return { connect() {} } } }
+  const v = voice({ config: { tts: { url: "wss://tts" }, stt: { url: "wss://stt" } } })
+  const starting = v.start()
+  v.close()
+  try {
+    await starting
+    expect(stopped).toBe(1)
+    expect(attached).toBe(false)
+  } finally { v.close() }
+})

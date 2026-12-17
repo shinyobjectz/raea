@@ -139,6 +139,7 @@ export function voice({ config, onTurn, onHearing, onBargeIn, onState, onLevel, 
     set("connecting")
     ac = new (window.AudioContext || window.webkitAudioContext)()
     if (ac.state === "suspended") await ac.resume().catch(() => {})
+    if (closed) return
     analyser = ac.createAnalyser()
     analyser.fftSize = 512
     analyser.connect(ac.destination)
@@ -146,12 +147,14 @@ export function voice({ config, onTurn, onHearing, onBargeIn, onState, onLevel, 
     try {
       mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } })
     } catch (e) {
+      if (closed) return
       set("error")
       throw Object.assign(new Error("The microphone isn't allowed here: allow it in the browser, or type instead"), { code: "mic" })
     }
+    if (closed) return releaseMic()
     const url = URL.createObjectURL(new Blob([WORKLET], { type: "application/javascript" }))
-    await ac.audioWorklet.addModule(url)
-    URL.revokeObjectURL(url)
+    try { await ac.audioWorklet.addModule(url) } finally { URL.revokeObjectURL(url) }
+    if (closed) return
     src = ac.createMediaStreamSource(mic)
     node = new AudioWorkletNode(ac, "vb-down")
     node.port.onmessage = (e) => {
@@ -334,13 +337,18 @@ export function voice({ config, onTurn, onHearing, onBargeIn, onState, onLevel, 
     }
   }
 
+  function releaseMic() {
+    mic?.getTracks().forEach((t) => t.stop())
+    mic = null
+  }
+
   function close() {
     closed = true
     clearInterval(levelTimer)
     stop()
     try { stt?.close() } catch {}
     try { tts?.close() } catch {}
-    mic?.getTracks().forEach((t) => t.stop())
+    releaseMic()
     try { node?.disconnect(); src?.disconnect() } catch {}
     ac?.close().catch(() => {})
     set("off")

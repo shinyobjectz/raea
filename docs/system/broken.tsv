@@ -374,3 +374,4 @@ B218	-	fixed	Library actions reach endpoints the dashboard transport refuses.	Th
 B219	-	fixed	A library cannot be renamed without writing a description.	The form requires every text field by default.	bun test ./apps/dashboard/test/workspace-actions.test.ts
 B220	-	fixed	The project overview repeats a grid of exports and loses the link to brief requirements.	Report groups have no descriptions and files open in the canvas.	bun test ./apps/dashboard/test/document.test.ts
 B221	-	fixed	A direct request in Ideate loses its answer before insertion.	Only discussions provide a page target when the panel redraws.	bun test ./apps/dashboard/test/document.test.ts
+B222	-	fixed	Leaving Ideate during the microphone prompt can leave a late stream active.	Voice startup resumes after close and attaches a microphone to a closed session.	bun test ./apps/dashboard/test/voice-echo.test.ts

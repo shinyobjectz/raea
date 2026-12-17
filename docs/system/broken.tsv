@@ -372,3 +372,5 @@ B216	-	fixed	Space and resource actions disappear on some rows or do not explain
 B217	-	fixed	Library lost preview covers and category colors.	The workspace index rendered generic links and empty logo tiles ahead of recent work.	bun test ./apps/dashboard/test/workspace-actions.test.ts
 B218	-	fixed	Library actions reach endpoints the dashboard transport refuses.	The UI contract omits file creation and folder, skill, graph and library mutations.	bun test ./apps/dashboard/test/workspace-actions.test.ts
 B219	-	fixed	A library cannot be renamed without writing a description.	The form requires every text field by default.	bun test ./apps/dashboard/test/workspace-actions.test.ts
+B220	-	fixed	The project overview repeats a grid of exports and loses the link to brief requirements.	Report groups have no descriptions and files open in the canvas.	bun test ./apps/dashboard/test/document.test.ts
+B221	-	fixed	A direct request in Ideate loses its answer before insertion.	Only discussions provide a page target when the panel redraws.	bun test ./apps/dashboard/test/document.test.ts

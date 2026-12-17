@@ -6,4 +6,4 @@ tags: [apps, project, public]
 # bundles, and the 3D scene (raea3d/) on raea's SDK, whose names it resolves by sdk/tsconfig.base.json; the effects
 # catalogue it shows is sdk/raea's (sdk/raea/library/components/catalog.json); its dev server embeds with the zoo's client
 # what its 3D scene's bundle reads, by the SDK's names (sdk-web is the player; the rest its components and their own)
-dependsOn: ["dashboard-ai", "dashboard-deck", "raea-zoo", "sdk-contract", "sdk-web", "sdk-raea", "sdk-render", "sdk-app", "sdk-audio", "sdk-math", "sdk-physics", "sdk-ui", "sdk-video", "sdk-playable"]
+dependsOn: ["dashboard-document", "dashboard-ai", "dashboard-deck", "raea-zoo", "sdk-contract", "sdk-web", "sdk-raea", "sdk-render", "sdk-app", "sdk-audio", "sdk-math", "sdk-physics", "sdk-ui", "sdk-video", "sdk-playable"]

@@ -8,6 +8,7 @@ import { $ } from "bun"
 // the dark twins of the page's own stylesheets, so a dark system's first paint is dark (scheme.js turns the modules')
 import { darken } from "./dark.js"
 import { effectsCatalog } from "./effectscatalog"
+import { documentBundle } from "./document-build"
 import { browserPage } from "./browser-build"
 import { withCapabilities } from "./capabilities"
 
@@ -26,6 +27,7 @@ rmSync(out, { recursive: true, force: true })
 mkdirSync(out, { recursive: true })
 
 // the page and its own modules and stylesheets (not the dev server, the build or its config)
+writeFileSync(out+"/document.js", await documentBundle())
 const skip = new Set(["server.ts", "build.ts", "wrangler.jsonc", "guest.js"]) // guest.js is a review link's (guest-build.ts)
 for (const f of readdirSync(here)) if (/\.(html|js|css|svg|png)$/.test(f) && !skip.has(f)) cpSync(`${here}/${f}`, `${out}/${f}`)
 

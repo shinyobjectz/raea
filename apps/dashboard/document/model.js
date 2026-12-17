@@ -1,0 +1,60 @@
+import { marker, components, tableRows, parseBook, bookLimit } from "../../../sdk/contract/src/document.ts"
+export { marker, components }
+export const id=()=>crypto.randomUUID()
+export const paragraph=()=>({type:"paragraph"})
+export const page=title=>({id:id(),title,doc:{type:"doc",content:[paragraph()]}})
+export const embed=(kind,attrs={})=>({type:marker,attrs:{kind,id:id(),...attrs}})
+export const serialize=book=>{
+  const value=JSON.stringify(parseBook(book,()=>{throw Error("Check the content and titles on each page.")}))
+  if (value.length>bookLimit-100) throw Error("This document is too large. Shorten a page or artifact before saving.")
+  return value
+}
+// Legacy overviews have no block IDs. Give their two live sections deterministic anchors even before the first save.
+export function readBook(snapshot) {
+  if(snapshot.book)return structuredClone(snapshot.book)
+  const content=[...(snapshot.doc?.content||[paragraph()]),embed("brief",{id:"brief"}),embed("results",{id:"results"})]
+  return {pages:[{id:"overview",title:"Overview",doc:{type:"doc",content}}],artifacts:[]}
+}
+export function requirements(p) {
+  const r=p.reports?.at(-1), card=r?.brief
+  const rows=[]
+  const add=(key,label,text)=>{if(typeof text==="string"&&text.trim())rows.push({key,label,text:text.trim()})}
+  if(card){
+    add("intent","Intent",card.logline)
+    for(const [key,label] of Object.entries({audience:"Audience",believe:"Takeaway",voice:"Voice",look:"Look",sound:"Sound"}))add(key,label,card.plan?.[key])
+    for(const rule of card.rows||[])add("row-"+rule.key,rule.group,rule.text)
+  }
+  if(!rows.length){
+    add("input","Request",p.input)
+    add("expected","Expected result",p.expected)
+  }
+  return {source:card&&rows.some(x=>x.key!=="input"&&x.key!=="expected")?"Brief":"Project request",rows,at:r?.at}
+}
+// Keep report positions intact. A non-video reference must not shift every following group.
+export function directions(report,files,sections) {
+  const positions=new Map(files.flatMap((f,i)=>f.position>=0?[[f.position,i]]:[]))
+  const groups=(report?.board?.groups||[]).map(g=>({...g,files:g.files.map(n=>positions.get(n)).filter(Number.isInteger)}))
+  const lines=(report?.summary||"").split("\n").map(line=>line.trim())
+  return sections(files,{groups}).map(g=>{
+    const topic=groups.find(x=>x.title===g.title)
+    const key=g.title.split(" · ")[0]
+    const line=key && lines.find(l=>l.startsWith(key+" · "))
+    return {...g,title:g.title||"Results",detail:topic?.description||line?.slice(key.length+3)||""}
+  })
+}
+export const cutLabel=(file,n)=>String(file.name||"Result "+(n+1)).replace(/\.[a-z0-9]{2,5}$/i,"").replace(/_/g," ")
+export function tabulate(source){
+  return tableRows(source,()=>{throw Error("Use up to 300 rows and 25 columns.")})
+}
+export function textOf(node,describe){
+  if(node.type===marker)return describe(node.attrs)
+  if(node.type==="hardBreak")return "\n"
+  return node.text??(node.content||[]).map(n=>textOf(n,describe)).join(["paragraph","heading"].includes(node.type)?"":"\n")
+}
+export const available=(registry,scope)=>Object.keys(registry).filter(k=>!scope||scope.includes(k))
+export function restoreThread(book,anchor){
+  const page=book.pages.find(p=>p.id===anchor.page)
+  if(!page)return null
+  if(anchor.block==="page")return page
+  return page.doc.content.some(n=>n.type===marker&&n.attrs.id===anchor.block)?page:null
+}

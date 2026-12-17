@@ -1,0 +1,5 @@
+id: "dashboard-document"
+language: "typescript"
+layer: "library"
+tags: [apps, brick, public]
+dependsOn: ["sdk-contract"]

@@ -47,6 +47,7 @@ export async function skill(ctx, item) {
 
 export async function configure(ctx, room = null) {
   const {ws,agents,boards,clients} = ctx
+  const {componentChoices}=await import("/document.js")
   const known = ctx.all.flatMap(p => p.tags || [])
   let id = room?.id
   const result = await form({
@@ -59,6 +60,7 @@ export async function configure(ctx, room = null) {
       room?.include?.length && {key:"include",type:"multi",label:"Always include these projects",value:room.include,
         options:room.include.map(id=>({value:id,label:ctx.all.find(p=>p.id===id)?.title||id}))},
       {key:"agent",type:"select",label:"Primary agent",options:agents.map(option),required:true,value:room?.agent || agents.find(a=>a.primary)?.id},
+      {key:"components",type:"multi",label:"Document inserts",placeholder:"All components",value:room?.components||[],options:componentChoices()},
       {key:"workflows",type:"multi",label:"Available workflows",value:room?.workflows || [],options:boards.map(w=>({...option(w),icon:icon("workflow")}))},
     ],
     submit:async v=>{
@@ -71,7 +73,7 @@ export async function configure(ctx, room = null) {
       const b = await save(ws,id ? `/v1/boards/${id}` : "/v1/boards",id?"PATCH":"POST",body)
       id = b.id
       V.forget()
-      return updateSpace(ws,{id,agent:v.agent,workflows:v.workflows,include:v.include || room?.include || [],version:room?.version || 0})
+      return updateSpace(ws,{id,components:v.components||[],agent:v.agent,workflows:v.workflows,include:v.include || room?.include || [],version:room?.version || 0})
     },
   })
   if (result && state.ws===ws) await ctx.reload(id)

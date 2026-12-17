@@ -31,7 +31,7 @@ import { checkRows, questionsBlock, wireQuestions } from "/stepform.js"
 import { createMarkup, COLORS } from "/markup.js"
 import { mountWorking } from "/working.js"
 import { plainEvent } from "/plain.js"
-import { galleryFirst, reviewSections } from "/review-entry.js"
+import { requestedCut, galleryFirst, reviewSections } from "/review-entry.js"
 import { openCompare } from "/compare.js"
 import * as PUB from "/publishcard.js"
 import { canBrowseCanvas, informationalOnly, showPrivateStop, videoSet, deliveryOf } from "/deliver.js"
@@ -121,7 +121,13 @@ let S = null // the open review
 // (a review docked beside a chat that's since been left is no longer open)
 export const reviewing = () => (S?.el?.isConnected ? S.p.id : null)
 /** the open stop's key: its notes and answers wait in this browser under it */
-const stopKey = () => `${S.p.id}:${S.p.waiting?.call_id ?? S.p.passed}${S.demo ? ":demo" : ""}`
+const reviewKey = (p,demo) => `${p.id}:${p.waiting?.call_id ?? p.passed}${demo ? ":demo" : ""}`
+const stopKey = () => reviewKey(S.p,S.demo)
+export function stageRevision(p,text) {
+  const store=noteStore(reviewKey(p))
+  store.general=[store.general.trim(),text.trim()].filter(Boolean).join("\n\n")
+  if(!noteStore(reviewKey(p)).general.endsWith(text.trim()))throw Error("Browser storage full. Save this note before leaving.")
+}
 /** the open stop's comments: kept in this browser until they're sent (the app), or the link's own (a guest's page) */
 const storeFor = (ctx, key) => (ctx.store ? ctx.store(key) : noteStore(key))
 
@@ -565,7 +571,7 @@ function stage() {
   // the view switch is above every stage (Shane 11-28: "if each is a view why can't I see them"): a delivered project's
   // grid and the desktop's own view had none, so One, Grid and Canvas vanished on a finished project
   if (ownView()) return `${switchBar()}<div class="rv-item" id="rv-item"></div>`
-  if (done(p) && S.deliverables?.length) return `${switchBar()}${gridHtml()}`
+  if (done(p) && S.deliverables?.length && !files.length) return `${switchBar()}${gridHtml()}`
   // at work, the live view comes first, over the last round's cuts (11-30, Shane); an ad opened from the canvas plays
   // in its place until Working is picked again
   if (atWork() && !S.adOpen && !(S.ctx.guest && !S.ctx.work)) return `${switchBar()}<div class="wk-host" id="wk-host"></div>`
@@ -1943,7 +1949,7 @@ export function openReview(ctx) {
   // a narrow window, and has the keys only while what's focused is in it
   const host = ctx.host ?? document.querySelector(".app")
   if (ctx.host) dockStyles()
-  const key = `${ctx.p.id}:${ctx.p.waiting?.call_id ?? ctx.p.passed}${ctx.demo ? ":demo" : ""}`
+  const key = reviewKey(ctx.p,ctx.demo)
   S = { p: ctx.p, ctx, demo: ctx.demo, files: null, places: [], idx: 0, store: editable(ctx.p, ctx) ? storeFor(ctx, key) : null, player: null, mk: null, sel: null, whole: false, uploads: new Set(), busy: false, el: null }
   host.insertAdjacentHTML("beforeend", frame())
   S.el = host.lastElementChild
@@ -2284,6 +2290,11 @@ async function loadFiles(s, fresh = false) {
   if (done(s.p) && !s.deliverables.length) s.files = all.filter((f, i) => kinds[i] === "video")
   s.places = done(s.p) ? placesFor(s.p, items) : []
   s.items = items
+  if (s.ctx.workspaceReview) {
+    if (done(s.p)) s.files=all.filter((f,i)=>kinds[i]==="video")
+    const index=requestedCut(s.files,s.ctx.open,fileKey)
+    if(index>=0){s.idx=index;s.opened=true;s.adOpen=true}
+  }
   if (galleryFirst(s)) { s.view = "grid"; s.fromCards = true; s.autoCanvas = true }
   // The level it opens at is known before anything is drawn (11-30: it drew the player, or the agent at work, and a
   // moment later put all its ads over it: three pages for one click). The model the canvas draws is made here, so the
@@ -2345,7 +2356,7 @@ function redraw() {
   const cuts = [...(S.p.reports || [])].reverse().flatMap((r) => (r.links || []).map((u, j) => ({ src: u, name: nameNow(u) || r.names?.[j] || "" })))
   if (wh) S.offWork = mountWorking(wh, { p: S.p, agent: S.ctx.agent, live: S.ctx.live, demo: S.demo, stop: () => S.ctx.act.stop?.(), guest: !!S.ctx.guest, source: S.ctx.work, cuts })
   st.classList.toggle("bare", S.files !== null && !S.files.length && !S.deliverables?.length && !["working", "queued"].includes(S.p.status))
-  st.classList.toggle("grid", !!(done(S.p) && S.deliverables?.length) || (S.view === "grid" && S.files?.length > 0))
+  st.classList.toggle("grid", !!(done(S.p) && S.deliverables?.length && !S.files?.length) || (S.view === "grid" && S.files?.length > 0))
   S.el.querySelector(".rv-side").innerHTML = side()
   const top = S.el.querySelector(".rv-top")
   top.outerHTML = frame().match(/<header class="rv-top">[\s\S]*?<\/header>/)[0]

@@ -229,7 +229,7 @@ export function videoSet({ p, files, deliverables }) {
   const member = available && !done && p.mode === "test" && p.private_review
   return { canvas: !done && !!round?.board?.groups?.length, count: cuts.length, zip, ...(member ? { privateZip: version } : {}) }
 }
-export const canBrowseCanvas = (s) => !s.ctx.guest || !!videoSet(s)
+export const canBrowseCanvas = (s) => !s.ctx.workspaceReview && (!s.ctx.guest || !!videoSet(s))
 
 /** A final test review has the same stopping point in chat and on the canvas. */
 export function showPrivateStop(project, buttons, hint) {

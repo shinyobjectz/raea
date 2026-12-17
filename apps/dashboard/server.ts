@@ -126,6 +126,7 @@ Bun.serve({
     if (url.pathname === "/") return new Response(withCapabilities(readFileSync(`${here}/index.html`, "utf8")), { headers: { "content-type": "text/html; charset=utf-8" } })
     // the studio's form editor (Tiptap), one copy in shared/ for the site too: page.js imports ../vendor/tiptap.js
     // and its tool list (apps.js: each tool's own words for its containers and the changes that start work)
+    if (url.pathname === "/document.js") return new Response(await (await import("./document-build")).documentBundle(), {headers:{"content-type":"text/javascript","cache-control":"no-store"}})
     if (url.pathname === "/studio/page.js" || url.pathname === "/studio/apps.js") return new Response(Bun.file(`${here}/shared${url.pathname}`), { headers: { "content-type": "text/javascript", "cache-control": "no-store" } })
     if (url.pathname === "/vendor/tiptap.js") return new Response(Bun.file(`${here}/shared/vendor/tiptap.js`), { headers: { "content-type": "text/javascript", "cache-control": "max-age=3600" } })
     // the React bundles (built into vendor/ by ai/, deck/ and raea3d/ build.ts; build.ts runs them)

@@ -19,6 +19,9 @@ export function reviewSections(report,files,stacks,key) {
     return url ? order.get(key(url)) : undefined
   })
 }
+export function requestedCut(files, target, key) {
+  return target ? files.findIndex(f=>key(f.src)===key(target)) : -1
+}
 export function galleryFirst(s) {
   return s.ctx.guest && s.p.status==="needs_you" && !!s.files?.length && !s.autoCanvas && !s.ctx.open
 }

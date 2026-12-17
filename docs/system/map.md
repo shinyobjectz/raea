@@ -80,7 +80,7 @@ Each top folder holds one kind of thing. `tools/layers.sh` fails a project whose
 
 | Folder | Holds | Never |
 |---|---|---|
-| `apps/` | the programs people run (projects) and their entry points (bases: CLI verbs, host shells); a brick only as a part of the one project folder it sits in, used by nothing outside it (the dashboard's `ai/` and `deck/`: slices of the one app, as Feature-Sliced Design keeps a feature, not packages) | a brick another folder uses |
+| `apps/` | the programs people run (projects) and their entry points (bases: CLI verbs, host shells); a brick only as a part of the one project folder it sits in, used by nothing outside it (the dashboard's `ai/`, `document/` and `deck/`: slices of the one app, as Feature-Sliced Design keeps a feature, not packages) | a brick another folder uses |
 | `engine/` | the Rust engine's bricks by layer (`core`, `io`, `gpu`, `systems`, `runtime`; the layer is the folder's), and the sandbox's WASI tools (`runtime/sandbox/rtools`: a module the sandbox brick runs, not a program a person or service runs) | a base; a program people run or a service deploys (its page host and its web and shape wasm are `apps/`); TypeScript packages |
 | `sdk/` | the TypeScript packages (`@raea/*`), their bases (`sdk/shell`, `sdk/web`), the cloud's deploy (`sdk/cloud`) | Rust crates |
 | `integrations/` | `<name>/`: one outside tool or engine's whole connection (Rust, TypeScript, skill, spec), one copy each | a second copy of an integration anywhere |
@@ -91,6 +91,26 @@ Each top folder holds one kind of thing. `tools/layers.sh` fails a project whose
 | `vendor/` | copies of third-party crates (`vendor.toml` says why each is here and what drops it), each with its licence | raea's own code |
 | `examples/` | small projects that show one feature each | anything raea itself imports (B112: the app host still does) |
 | `LICENSES/` | written by `tools/licenses.sh`, never by hand: the licence files of the crates.io crates the plugin catalog builds in, which the release ships; vendor/ keeps its own | a licence of raea's own |
+
+### Project documents
+
+Start with the consuming project's `moon.yml`. Follow its `dependsOn` edges to the brick that already owns the
+behavior. Add a dependency through its public entry. A new concept used only inside one application can be a
+brick within that application. A contract shared by separate applications belongs in the SDK.
+
+| Change | Owner | Check |
+|---|---|---|
+| What the work requires | The brief layer above. The platform's checked brief card is its projection at a review stop. A proposed change waits in the review draft. | An edit to the page cannot change the signed brief. |
+| Page data and supported block kinds | `sdk/contract/src/document.ts`. Use the same parser on each side of the boundary. | Round-trip an older document. Reject invalid references. |
+| Writing, linked text, groups, artifacts and discussion | The `dashboard-document` brick, entered through `apps/dashboard/document/index.js`. Only the dashboard host in `apps/dashboard/space-document.js` supplies transport, media, voice and chat. | `bun test ./apps/dashboard/test/document.test.ts` and the dashboard build. |
+| Revisions and discussion identity | The workspace Account in raea-platform, behind the existing project overview route. Document saves check the current revision. Each comment thread has its own revision. | The platform's document and space tests against the same pinned SDK. |
+| Individual cuts and review permissions | The existing dashboard review player. Internal document links target files. Shared reviews keep their own access and presentation. | Review entry and delivery tests, then a private workspace and a guest fixture. |
+
+For a new inline component, add a contract entry, input validation and a renderer. Keep references stable across
+renames. Use an isolated artifact for one project's executable content. It opens explicitly and has no workspace
+bridge. Never evaluate an artifact in the document. Check the failure path as well as the happy path. Include an
+old revision, a concurrent save, a narrow viewport and a return to the original page in a change to this flow.
+The normal gates and pin order below still apply. Record the commands and any missing coverage in the pull request.
 
 ### Crate names
 

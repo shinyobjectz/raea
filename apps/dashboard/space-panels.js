@@ -50,7 +50,7 @@ export function panel(ctx,kind) {
   el.hidden = !kind
   ctx.side = kind
   const head = ctx.root.querySelector(".sp-top")
-  for (const b of head?.querySelectorAll("button") || []) b.setAttribute("aria-expanded",String(kind==="info" && b.hasAttribute("data-info") || kind==="projects" && b.hasAttribute("data-projects")))
+  for (const b of head?.querySelectorAll("[data-info],[data-projects]") || []) b.setAttribute("aria-expanded",String(kind==="info" && b.hasAttribute("data-info") || kind==="projects" && b.hasAttribute("data-projects")))
   if (!kind) return el.replaceChildren()
   const list = kind==="projects"
   const pending = !list && (!ctx.skills || !ctx.profiles)

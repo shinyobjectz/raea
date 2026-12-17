@@ -125,6 +125,11 @@ brick within that application. A contract shared by separate applications belong
 | Revisions and discussion identity | The workspace Account in raea-platform, behind the existing project overview route. Document saves check the current revision. Each comment thread has its own revision. | The platform's document and space tests against the same pinned SDK. |
 | Individual cuts and review permissions | The existing dashboard review player. Internal document links target files. Shared reviews keep their own access and presentation. | Review entry and delivery tests, then a private workspace and a guest fixture. |
 
+Project info reads tags and the original identity and workflow from the project. Additional identities and workflows
+are references in the revisioned book, resolved against the current workspace. Linking one supplies context only.
+The document brick queues writes on an editing pause and flushes before posting a new anchored comment.
+The current revision remains the write precondition. Check with `bun test ./apps/dashboard/test/project-writing.test.ts`.
+
 For a new inline component, add a contract entry, input validation and a renderer. Keep references stable across
 renames. Use an isolated artifact for one project's executable content. It opens explicitly and has no workspace
 bridge. Never evaluate an artifact in the document. Check the failure path as well as the happy path. Include an

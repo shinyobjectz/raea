@@ -12,7 +12,7 @@ import { stageRevision } from "/review.js"
 import { projectPath, sections, contextFor } from "./space-model.js"
 
 import { threadURL, libraryURL } from "./space-model.js"
-import { more, bindMenu, projectActions } from "/space-actions.js"
+import { bindMenu, projectActions } from "/space-actions.js"
 export { threadURL }
 export const reviewURL = p => "#/review/" + p.id
 // Use decoded dimensions when available. A thumbnail can differ by one pixel from the original ratio.
@@ -138,7 +138,12 @@ export async function documentPage(host,ctx,project,resultId) {
     reveal:resultId==null?null:cardIndices(files,ctx.events.find(e=>e.id===resultId&&e.project===project.id&&!e.hidden)),
     enabled:space?.components,project,report,refs,tt,load,put,icon,esc,toast,sections,preview,stage,
     back:backLink(space?threadURL(space):"#/activity/projects",space?.name||"Projects"),
-    review:reviewURL(project),more:more(project.title),
+    review:reviewURL(project),projectMenu:projectActions(ctx,project,"document"),
+    rooms:ctx.rooms.filter(r=>!r.mine.hidden&&r.items.some(p=>p.id===project.id)).map(r=>({name:r.name,url:threadURL(r)})),
+    directory:{
+      identities:ctx.clients.map(c=>({id:c.id,name:c.name,url:"#/library/clients/"+encodeURIComponent(c.id)})),
+      workflows:ctx.boards.map(w=>({id:w.id,name:w.name,url:"#/workflows/"+encodeURIComponent(w.id)})),
+    },
     files:files.map((f,i)=>{
       const source=fileKey(f.url||f.src),position=positions.get(source)??(positions.size?-1:i)
       return {...f,position,aliases:aliases.get(versionKey(f)),id:source.match(/file-[a-z0-9]+/i)?.[0]||"r"+(report?.at??0)+"-"+i}

@@ -84,7 +84,7 @@ export function projectActions(ctx,p,where="") {
       const title=(await ask({title:"Rename project",input:"line",value:p.title,ok:"Rename"})||"").trim()
       if(title && title!==p.title) await update({title})
     }),
-    action("Edit tags…","edit",async()=>{if(await views.editTags(p)) await ctx.changed(p)}),
+    action("Edit tags…","edit",async()=>{if(await views.editTags(p)) await ctx.changed(p)},{key:"tags"}),
     "-",
     action(archived?"Restore project":"Archive project…",archived?"undo":"archive",archive,{disabled:busy,kbd:busy?"Run in progress":""}),
     removeAction(ctx,"projects",p,"Delete project","This permanently removes its files, feedback and review link for everyone. This cannot be undone.",path,()=>ctx.changed(p,true)),

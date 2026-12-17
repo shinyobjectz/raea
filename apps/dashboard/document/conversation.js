@@ -100,7 +100,7 @@ export function conversation(s){
     const scope=fromSpeech?null:context
     const page=s.page.title
     const pages=[s.page,...s.book.pages.filter(p=>p!==s.page)].map(p=>p.title+"\n"+textOf(p.doc,s.views.describe)).join("\n\n").slice(0,22000)
-    const details=[s.project.title,s.project.id,scope?.quote,scope?.task,pages].filter(Boolean).join("\n\n")
+    const details=[s.project.title,s.project.id,s.context?.(),scope?.quote,scope?.task,pages].filter(Boolean).join("\n\n")
     const turn={asked,page,quote:scope?.quote}
     if(!fromSpeech){input.value="";context=null}
     turns.push(turn);working=true;draw();log.scrollTop=log.scrollHeight

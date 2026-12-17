@@ -77,7 +77,7 @@ export function blockViews(s) {
       let top=paper.scrollTop
       const align=()=>{
         if(!anchor.isConnected||paper.scrollTop!==top)return landing.disconnect()
-        const shift=anchor.getBoundingClientRect().top-paper.getBoundingClientRect().top-s.host.querySelector(".sp-format").offsetHeight-12
+        const shift=anchor.getBoundingClientRect().top-paper.getBoundingClientRect().top-24
         paper.scrollTop+=shift
         if(Math.abs(paper.scrollTop-top-shift)<1)landing.disconnect()
         top=paper.scrollTop

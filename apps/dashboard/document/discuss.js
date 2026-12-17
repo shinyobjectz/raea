@@ -12,6 +12,7 @@ export function discussion(s) {
   }
   function close(){
     serial++;margin.hidden=true;panel(null)
+    host.querySelector('[data-pd="comments"]').setAttribute("aria-expanded","false")
     host.querySelector(".pd-active")?.classList.remove("pd-active")
   }
   function panel(type,title,body){
@@ -19,6 +20,7 @@ export function discussion(s) {
     if(!type){margin.replaceChildren();return}
     s.content.close();s.chat.fold()
     margin.hidden=false
+    host.querySelector('[data-pd="comments"]').setAttribute("aria-expanded","true")
     margin.innerHTML=`<div class="pd-between"><strong>${esc(title)}</strong>${btn("hide",icon("close"),"","Close")}</div>${body}`
   }
   const label=a=>`<small>${esc(a.label)}</small>${a.quote?`<blockquote>${esc(a.quote)}</blockquote>`:""}`
@@ -31,9 +33,10 @@ export function discussion(s) {
     const parent=(el.nodeType===3?el.parentElement:el).closest("[data-block]")
     quote={text:sel.toString().trim().slice(0,4000),block:parent?.dataset.block}
     const box=r.getBoundingClientRect(),frame=host.getBoundingClientRect()
-    float.style.left=Math.max(6,Math.min(frame.width-126,box.left-frame.left))+"px"
-    float.style.top=Math.max(6,box.top-frame.top-40)+"px"
     float.hidden=false
+    float.querySelectorAll("[data-pd^=format]").forEach(b=>b.hidden=!!parent)
+    float.style.left=Math.max(6,Math.min(frame.width-float.offsetWidth-6,box.left-frame.left))+"px"
+    float.style.top=(box.top-frame.top>46?box.top-frame.top-45:box.bottom-frame.top+5)+"px"
   }
   host.ownerDocument?.addEventListener("selectionchange",selection)
   host.querySelector(".sp-paper").onscroll=()=>float.hidden=true
@@ -107,7 +110,8 @@ export function discussion(s) {
     const t=thread,a=anchor,box=margin.querySelector("textarea")
     const text=box?.value.trim()
     if(!resolve&&!text)return box?.focus()
-    if(!t&&s.dirty)throw Error("Save your page before attaching a new comment.")
+    if(!t&&s.dirty&&!await s.writing.flush())throw Error("Resolve the document changes before attaching a comment.")
+    if(!host.isConnected||anchor!==a||(!t&&!margin.contains(box)))return
     const body={id:t?.id||id(),version:t?.version||0,revision:s.version,anchor:a,...resolve?{done:!t.done}:{text}}
     const saved=await s.put(body,"?discussion")
     const entry=saved.threads

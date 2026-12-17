@@ -29,6 +29,7 @@ export function content(s){
   let resources=[],libraries=[],search="",epoch=0,busy=false
   function close(){
     shelf.hidden=true
+    s.host.querySelector('[data-pd="info"]').setAttribute("aria-expanded","false")
     epoch++
     shelf.replaceChildren()
     s.host.querySelector('[data-pd="all"]').setAttribute("aria-expanded","false")
@@ -50,14 +51,15 @@ export function content(s){
       }catch(e){s.toast(e.message)}
       finally{
         busy=false
-        if(s.host.isConnected&&!shelf.hidden)await all(true)
+        if(s.host.isConnected&&shelf.querySelector(".pd-album"))await all(true)
       }
     }
     picker.click()
   }
   async function all(refresh=false){
     if(!slot.hidden){back();if(!shelf.hidden)return}
-    if(!refresh&&!shelf.hidden)return close()
+    if(!refresh&&!shelf.hidden&&shelf.querySelector(".pd-album"))return close()
+    close()
     const which=++epoch
     shelf.hidden=false
     s.host.querySelector('[data-pd="all"]').setAttribute("aria-expanded","true")

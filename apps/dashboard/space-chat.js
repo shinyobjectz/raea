@@ -63,7 +63,10 @@ export function conversation(host,ctx,prefill) {
   host.innerHTML = `<header class="sp-top">
     <button class="sp-mobile" data-list aria-label="Spaces">${icon("back",20)}</button>
     <button data-info title="Space info">${ctx.avatar(s,46)}<span>${esc(s.name)} ${icon("chev",12)}</span></button>
-    <button data-projects title="Projects" aria-label="Projects">${icon("folder",19)}<span>Projects</span></button>
+    <div class="sp-project-buttons" role="group" aria-label="Projects">
+      <button data-projects title="Projects" aria-label="Projects">${icon("folder",17)}<span>Projects</span></button>
+      <button data-start title="New project" aria-label="New project">${icon("plus",17)}</button>
+    </div>
     </header>
     <div class="sp-stream" role="log" aria-label="Conversation"></div>
     <div class="sp-foot">

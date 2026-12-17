@@ -55,7 +55,14 @@ export function parseBook(b: unknown, fail: () => never) {
     const doc = parseText(p.doc, fail, embeds,()=>--left>=0)
     return {id:unique(p.id),title:p.title,doc}
   })
-  return {pages,artifacts}
+  if(b.connections===undefined)return {pages,artifacts}
+  if(!recordOf(b.connections))return fail()
+  const refs=(value:unknown)=>{
+    if(!Array.isArray(value)||value.length>100||!value.every(validId)||new Set(value).size!==value.length)return fail()
+    return value
+  }
+  const connections={identities:refs(b.connections.identities),workflows:refs(b.connections.workflows)}
+  return {pages,artifacts,connections}
 }
 
 export function parseText(value:unknown, fail:()=>never, embeds?:(a:unknown)=>Data,room=()=>true) {

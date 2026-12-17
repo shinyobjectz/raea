@@ -249,6 +249,12 @@ export function versionKey(file) {
   const {words,v,size}=partsOf(file.name)
   return v&&words.length?JSON.stringify([words.map(w=>w.toLowerCase()),size,file.name.split(".").at(-1).toLowerCase()]):null
 }
+// Keep a message scoped to the files it mentioned, including newer revisions of the same format.
+export function referencedCuts(files,media,key) {
+  const path=f=>key(f.url||f.src)
+  const sources=new Set(media.map(path)),versions=new Set(media.map(versionKey).filter(Boolean))
+  return files.flatMap((f,i)=>sources.has(path(f))||versions.has(versionKey(f))?[i]:[])
+}
 export function currentVersions(files) {
   const slots=new Map(),out=[]
   for(const file of files) {

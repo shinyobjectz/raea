@@ -4,10 +4,10 @@ import { esc, md, statusWord } from "/base.js"
 import { dropdown, icon, toast } from "/ui.js"
 import { thread, upload, replyText } from "/chats.js"
 import { projectOn } from "/newproject.js"
-import { eventMedia, inboxEvent } from "/inbox-event.js"
+import { eventMedia, mediaCount, inboxEvent } from "/inbox-event.js"
 import { timeline, projectRef, suggestedForm, contextFor } from "/space-model.js"
 import { bindMenu, projectActions, spaceActions } from "/space-actions.js"
-import { gallery, threadURL, output } from "/space-document.js"
+import { gallery, threadURL, output, cardIndices } from "/space-document.js"
 import { spaceClient } from "/space-settings.js"
 
 const hour = at => new Date(at).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})
@@ -36,14 +36,18 @@ function message(ctx,t,at,current) {
 function update(ctx,p,e,at) {
   const event = e ? inboxEvent(e) : {title:statusWord(p.status)}
   const files = e && eventMedia(e).length ? output(p,ctx.events).files : []
+  const cuts = cardIndices(files,e)
   const reason = e?.intent === "fyi" ? "For review" : event.title
   const author = p.poster || p.agent_name || ctx.agents.find(a=>a.id===p.agent)?.name || ctx.space.name
   return `<section class="sp-reply" data-project="${esc(p.id)}">${assistant(spaceColor(ctx.space))}<div>
-    <small>${esc(author)} ${link(ctx,p)} ${hour(at)}</small>
+    <small>${esc(author)} ${cuts.length?"·":link(ctx,p)} ${hour(at)}</small>
     <div class="sp-bubble">${esc(event.detail || event.title)}</div>
-    ${files.length ? `<div class="sp-artifact">
-      <small>${icon("layers",14)} ${files.length} ${files.length===1?"file":"files"} <b>${esc(reason)}</b></small>
-      <div class="sp-grid">${gallery(files,files.slice(0,2).map((_,i)=>i))}</div>
+    ${cuts.length ? `<div class="sp-artifact">
+      <a class="sp-card-link" href="${threadURL(ctx.space,p)}?results=${encodeURIComponent(e.id)}" title="${esc(p.title)}">
+        ${icon("folder",18)}<span><strong>${esc(p.title)}</strong>
+        <small>${mediaCount(cuts.map(i=>files[i]))} · ${esc(reason)}</small></span>${icon("chev",15)}
+      </a>
+      <div class="sp-grid">${gallery(files,cuts.slice(0,2))}</div>
     </div>` : ""}
     </div></section>`
 }

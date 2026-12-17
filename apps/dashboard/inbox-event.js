@@ -14,6 +14,11 @@ export function chatState(s, since) {
 }
 
 const count = (n, noun) => n === 1 ? "1 " + noun : n + " " + noun + "s"
+export function mediaCount(items) {
+  const kinds = new Set(items.map(mediaKind))
+  const [kind] = kinds
+  return count(items.length, kinds.size === 1 && ["image","video"].includes(kind) ? kind : "file")
+}
 const line = s => String(s ?? "").trim().split("\n")[0].replace(/^[-*#> ]+|[*`]+/g, "").replace(/\s+/g, " ").trim()
 
 // The event's timestamp and project are separate from the change and the action it permits.
@@ -28,8 +33,7 @@ export function inboxEvent(e) {
       if (e.open === false) return { title: "Review closed", detail: stage }
       if (e.intent === "choose") return { title: "Choose an option", detail: summary || step }
       if (informational(e)) {
-        const noun = items.every(m => m.type === "video") ? "video" : "file"
-        return { title: items.length ? count(items.length, noun) + " ready for review" : "Update ready for review", detail: short || summary, action: "Open review" }
+        return { title: items.length ? mediaCount(items) + " ready for review" : "Update ready for review", detail: short || summary, action: "Open review" }
       }
       if (ask?.open) return { title: count(ask.open, "question") + " before " + (stage?.toLowerCase() || "approval"), detail: short || step }
       const title = stage === "Delivery" ? "Delivery approval requested" : stage ? stage + " requested" : "Review requested"

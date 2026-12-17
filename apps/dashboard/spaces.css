@@ -86,9 +86,12 @@
 .sp-stream details p {margin:8px 0}
 .sp-action {font-size:13px;margin:8px 0 0}
 .sp-artifact {max-width:410px;padding:13px;border:1px solid var(--border);border-radius:19px;box-shadow:0 2px 7px #00000009;margin-top:9px}
-.sp-artifact small {display:flex;align-items:center;gap:5px;margin-bottom:11px}
-.sp-artifact small b {margin-left:auto;font-weight:500}
-.sp-artifact a {font-size:13px;margin-top:12px}
+.sp-card-link {display:flex;align-items:center;gap:10px;min-height:46px;padding:5px 6px;margin:-5px -6px 7px;border-radius:11px}
+.sp-card-link:hover,.sp-card-link:focus-visible {background:var(--fill)}
+.sp-card-link>span {min-width:0;flex:1}
+.sp-card-link strong {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:14px;font-weight:590;line-height:1.28;color:var(--ink)}
+.sp-card-link small {font-weight:400;margin:2px 0 0}
+.sp-card-link>svg:last-child {color:var(--muted)}
 .sp-welcome,.sp-empty {display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;text-align:center;padding:36px 15px;color:var(--muted)}
 .sp-welcome {min-height:85%}
 .sp-welcome h2 {color:var(--ink);letter-spacing:-.045em}
@@ -142,6 +145,7 @@
 .sp-grid svg {position:absolute;bottom:9px;left:9px;box-sizing:content-box;padding:7px;color:white;background:#1117;backdrop-filter:blur(10px);border-radius:50%}
 .sp-grid b {overflow-wrap:anywhere;font-size:12px;font-weight:540;text-align:left;max-width:100%}
 .sp-artifact .sp-grid button {flex:1 1 40%}
+.sp-artifact .sp-grid button:only-child {align-items:center}
 .sp-artifact .sp-grid :is(img,video) {max-height:min(37vh,313px)}
 @media (max-width:1100px) {
   .sp-side {position:absolute;inset:0 0 0 auto;width:min(360px,100%);box-shadow:-15px 0 50px #0001}
@@ -371,6 +375,7 @@
 
 .sp-layout .sp-frame {position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:13px;background:var(--soft);max-width:100%;font-size:13px}
 .sp-layout .sp-frame :is(img,video) {display:block;min-height:86px;width:100%;height:auto;max-width:100%;object-fit:contain}
+.sp-layout .sp-frame>img.sk:not(.ld) {min-height:110px}
 .sp-layout .sp-frame :is(.sp-badge,.sp-ratio),.sp-layout .sp-frame>svg {position:absolute;top:7px;left:7px;padding:3px 6px;background:#101116b8;color:white;backdrop-filter:blur(9px);border-radius:7px;font:550 11px/1.25 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;letter-spacing:0}
 .sp-layout .sp-frame .sp-ratio {left:auto;right:7px}
 .sp-ratio:empty {display:none}

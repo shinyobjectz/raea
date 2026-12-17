@@ -5,7 +5,7 @@ import { icon, toast } from "/ui.js"
 import { thumbImg } from "/thumbs.js"
 import { eventMedia, mediaKind } from "./inbox-event.js"
 import { previewable } from "./project-groups.js"
-import { currentVersions, versionKey, aspect, cutMeta, groupMeta } from "/deliver.js"
+import { currentVersions, referencedCuts, versionKey, aspect, cutMeta, groupMeta } from "/deliver.js"
 import { fileKey } from "/notes.js"
 import { thread, replyText } from "/chats.js"
 import { stageRevision } from "/review.js"
@@ -48,12 +48,15 @@ export function output(p, events) {
   }
   return {report,files:currentVersions(files)}
 }
+export function cardIndices(files,event){
+  return event && files.length ? referencedCuts(files,eventMedia(event),fileKey) : []
+}
 export function gallery(files, indices) {
   return indices.map(i=>`<button type="button" data-cut="${i}" title="${esc(files[i].name)}">${media(files[i],i)}</button>`).join("")
 }
 
 // Dashboard base. The document brick receives capabilities, never credentials or transport internals.
-export async function documentPage(host,ctx,project) {
+export async function documentPage(host,ctx,project,resultId) {
   const {space,ws,viewer}=ctx
   const path=`/v1/boards/spaces/${project.id}`
   const load=query=>api(path+query,{ws})
@@ -132,6 +135,7 @@ export async function documentPage(host,ctx,project) {
     return loading
   }
   const cleanup=mountDocument(host,{
+    reveal:resultId==null?null:cardIndices(files,ctx.events.find(e=>e.id===resultId&&e.project===project.id&&!e.hidden)),
     enabled:space?.components,project,report,refs,tt,load,put,icon,esc,toast,sections,preview,stage,
     back:backLink(space?threadURL(space):"#/activity/projects",space?.name||"Projects"),
     review:reviewURL(project),more:more(project.title),

@@ -1,5 +1,5 @@
 // The project-local brick. All transport, editor, voice and agent capabilities come from the host.
-import { id, page, embed, marker, components, available, serialize, readBook, requirements, directions } from "./model.js"
+import { id, page, embed, marker, components, available, serialize, readBook, requirements, directions, resultLocation } from "./model.js"
 import { content } from "./content.js"
 import { blockViews } from "./blocks.js"
 import { conversation } from "./conversation.js"
@@ -222,9 +222,11 @@ export function mountDocument(host, io, saved) {
   $(".sp-format").onmousedown=e=>e.preventDefault()
   let target=draft?.page
   try{target??=sessionStorage.getItem(storageKey+":page")}catch{target=null}
-  s.switchTo(s.book.pages.find(p=>p.id===target)||s.book.pages[0])
+  const destination=io.reveal&&resultLocation(s.book.pages,files,s.groups,io.reveal)
+  s.switchTo(destination?.page||s.book.pages.find(p=>p.id===target)||s.book.pages[0])
+  const landing=destination&&s.views.reveal(destination)
   if(s.dirty)s.changed()
   else status()
-  if(s.book.pages.some(p=>p.doc.content.some(n=>n.attrs?.kind==="swipe")))s.graphs().then(()=>{if(host.isConnected)s.mount()}).catch(e=>toast(e.message))
-  return ()=>{s.chat.dispose();s.notes.dispose();s.editor.destroy();s.resetAgent();host.removeEventListener("click",click)}
+  if(s.book.pages.some(p=>p.doc.content.some(n=>n.attrs?.kind==="swipe")))s.graphs().then(()=>{if(host.isConnected)s.views.refreshSwipes()}).catch(e=>toast(e.message))
+  return ()=>{landing?.disconnect();s.chat.dispose();s.notes.dispose();s.editor.destroy();s.resetAgent();host.removeEventListener("click",click)}
 }

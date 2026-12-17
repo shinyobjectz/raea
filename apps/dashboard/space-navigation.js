@@ -30,12 +30,14 @@ export function spacesList() {
 export function remember(ctx,arg,panel) {
   const find=selector=>ctx.root.querySelector(selector)
   const positions=ctx.positions ??= new Map()
+  const sections=()=>[...ctx.root.querySelectorAll(".sp-paper details")]
   if (ctx.position) {
     const stream=find(".sp-stream")
     positions.set(ctx.position,{
       room:ctx.space?.id,side:ctx.side,project:find(".sp-side input")?.value,
       query:find(".sp-work .sp-search input")?.value,
       top:find(".sw-scroll,.sp-paper")?.scrollTop,
+      expanded:sections().map(el=>el.open),
       sideTop:find(".sp-tools,.sp-found")?.scrollTop,
       chat:stream && stream.scrollHeight-stream.clientHeight-stream.scrollTop,
     })
@@ -48,6 +50,7 @@ export function remember(ctx,arg,panel) {
   return ()=>{
     if (!ctx.alive() || key!==ctx.position || at.room!==ctx.space?.id) return
     if (at.side && ctx.chat) panel(ctx,at.side)
+    sections().forEach((el,i)=>{if(at.expanded[i])el.open=true})
     for (const [selector,value] of [[".sp-side input",at.project],[".sp-work .sp-search input",at.query]]) {
       const input=find(selector)
       if (!value || !input || input.value===value) continue

@@ -1,4 +1,4 @@
-import { components, marker, tabulate } from "./model.js"
+import { components, marker, tabulate, collectionIndices } from "./model.js"
 
 export function blockViews(s) {
   const {esc,btn,icon,files,brief,groups,preview}=s
@@ -34,7 +34,7 @@ export function blockViews(s) {
     brief:()=>`<div class="pd-source"><b>${icon("link",14)} ${esc(brief.source)}</b>${rules()}</div>`,
     results:()=>groups.length?groups.map(g=>group(g.title,g.detail,g.files,0,g.tags)).join(""):"<small>Results will appear here.</small>",
     collection:a=>{
-      const indices=[...new Set(a.files.map(k=>files.findIndex(f=>f.id===k||f.aliases?.has(k))).filter(n=>n>=0))]
+      const indices=collectionIndices(a.files,files)
       return group(a.title,a.description,indices,a.files.length-indices.length)
     },
     project:reference,swipe:reference,
@@ -66,5 +66,33 @@ export function blockViews(s) {
       return {dom,stopEvent:()=>true,ignoreMutation:()=>true}
     }}
   })
-  return {extension,describe,title,item,card}
+  function reveal(destination){
+    const block=s.host.querySelector(".pd-block[data-block="+CSS.escape(destination.block)+"]")
+    const group=block?.querySelectorAll(".pd-set,.pd-single")[destination.group]
+    if(group?.matches("details"))group.open=true
+    const item=s.reveal.length===1&&group?.querySelector('[data-pd="file:'+s.reveal[0]+'"]')
+    const paper=s.host.querySelector(".sp-paper"),anchor=item||group||block
+    if(anchor){
+      // A short page may only become scrollable when the video decodes. Yield as soon as the reader moves.
+      let top=paper.scrollTop
+      const align=()=>{
+        if(!anchor.isConnected||paper.scrollTop!==top)return landing.disconnect()
+        const shift=anchor.getBoundingClientRect().top-paper.getBoundingClientRect().top-s.host.querySelector(".sp-format").offsetHeight-12
+        paper.scrollTop+=shift
+        if(Math.abs(paper.scrollTop-top-shift)<1)landing.disconnect()
+        top=paper.scrollTop
+      }
+      const landing=new ResizeObserver(align)
+      landing.observe(paper.querySelector("article"))
+      align()
+      return landing
+    }
+  }
+  function refreshSwipes(){
+    for(const block of s.host.querySelectorAll(".pd-block")){
+      const a=s.find(block.dataset.block)
+      if(a?.kind==="swipe")block.lastElementChild.outerHTML=reference(a)
+    }
+  }
+  return {extension,describe,title,item,card,reveal,refreshSwipes}
 }

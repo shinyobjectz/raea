@@ -43,6 +43,27 @@ export function directions(report,files,sections) {
     return {...g,tags:topic?.tags||[],title:g.title||"Results",detail:topic?.description||line?.slice(key.length+3)||""}
   })
 }
+export const collectionIndices=(keys,files)=>[...new Set(keys.map(k=>files.findIndex(f=>f.id===k||f.aliases?.has(k))).filter(n=>n>=0))]
+
+// Prefer the smallest group containing the whole selection. Keep several directions collapsed.
+export function resultLocation(pages,files,groups,indices) {
+  let best,results,size=Infinity
+  const wanted=new Set(indices)
+  for(const page of pages)for(const node of page.doc.content){
+    if(node.type!==marker)continue
+    const {kind,id:block,files:keys}=node.attrs
+    if(kind==="results")results??={page,block,group:-1}
+    if(!wanted.size||kind!=="results"&&kind!=="collection")continue
+    const sets=kind==="collection"?[{files:collectionIndices(keys,files)}]:groups
+    sets.forEach(({files:items},group)=>{
+      if(items.length>size||items.length===size&&kind==="results")return
+      if(items.filter(n=>wanted.has(n)).length!==wanted.size)return
+      size=items.length
+      best={page,block,group}
+    })
+  }
+  return best||results
+}
 export const cutLabel=(file,n)=>String(file.name||"Result "+(n+1)).replace(/\.[a-z0-9]{2,5}$/i,"").replace(/_/g," ")
 export function tabulate(source){
   return tableRows(source,()=>{throw Error("Use up to 300 rows and 25 columns.")})

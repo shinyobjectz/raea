@@ -149,12 +149,12 @@ async function show(ctx,arg) {
     }
   }
   const restore=remember(ctx,arg,panel)
-  try { await paint(ctx,arg) } finally { restore?.() }
+  try { await paint(ctx,arg,!!restore) } finally { restore?.() }
 }
-async function paint(ctx,arg) {
+async function paint(ctx,arg,restoring) {
   const {rooms,root} = ctx
   close(ctx)
-  const [path] = arg.split(/\?(.*)/)
+  const [path,query] = arg.split(/\?(.*)/)
   const [section,address] = path.split("/")
   const [id,pid] = (address || "").split("~")
   const available = rooms.filter(x=>!x.mine.hidden)
@@ -191,7 +191,7 @@ async function paint(ctx,arg) {
       if (!p || p.mode) throw Error(standalone?"Project unavailable":"This project is outside the space.")
       ctx.project=p
       setDocTitle(p.title)
-      const dispose=await documentPage(host,ctx,p)
+      const dispose=await documentPage(host,ctx,p,restoring?null:new URLSearchParams(query).get("results"))
       if (host.isConnected) ctx.cleanup=dispose
       else dispose?.()
     } catch(e) { message.outerHTML=`<p class="sp-empty">${esc(e.message)} <button data-refresh>Try again</button></p>` }

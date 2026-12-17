@@ -60,7 +60,7 @@ export function panel(ctx,kind) {
     ${list?'<input type="search" aria-label="Find a project" placeholder="Find a project"><div class="sp-found"></div>':pending?'<p class="sp-empty">Loading…</p>':info(ctx)}`
   if (pending) {
     const message = el.querySelector(".sp-empty")
-    Promise.all([ctx.loadSkills(),ctx.loadKits()]).then(()=>{
+    return Promise.all([ctx.loadSkills(),ctx.loadKits()]).then(()=>{
       if (ctx.alive() && message.isConnected) panel(ctx,kind)
     }).catch(e=>{message.textContent=e.message})
   }

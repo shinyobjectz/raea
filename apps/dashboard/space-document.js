@@ -1,3 +1,4 @@
+import { backLink } from "/space-navigation.js"
 import { api, esc, state, statusWord } from "/base.js"
 import { icon, toast } from "/ui.js"
 import { thumbImg } from "/thumbs.js"
@@ -5,7 +6,7 @@ import { eventMedia } from "./inbox-event.js"
 import { sections } from "./space-model.js"
 
 export const threadURL = (space, project) => "#/spaces/" + space.id + (project ? "~" + project.id : "")
-export const reviewURL = p => "#/projects/" + p.id
+export const reviewURL = p => "#/review/" + p.id
 const label = (file, i) => (file.name || "Result " + (i+1)).replace(/\.[a-z0-9]{2,5}$/i, "").replace(/_/g," ")
 export function preview(file) {
   if (!file) return icon("folder", 22)
@@ -39,8 +40,8 @@ export async function documentPage(host, ctx, project) {
   try { draft = JSON.parse(sessionStorage.getItem(key)) } catch { toast("Could not recover a draft.") }
   let version = draft?.version ?? saved.version
   let dirty = !!draft
-  host.innerHTML = `<div class="sp-bar"><a href="${threadURL(space)}">${icon("back")}${esc(space.name)}</a>
-    <span class="sp-flex">${esc(project.title)}</span><a href="${reviewURL(project)}">${icon("chat")} Review</a></div>
+  host.innerHTML = `<div class="sp-bar">${backLink(threadURL(space),space.name)}
+    <strong class="sp-flex">Project</strong><a href="${reviewURL(project)}">${icon("layers")} Review</a></div>
     <div class="sp-format">
     <button data-cmd="undo" title="Undo">${icon("undo")}</button><button data-cmd="redo" title="Redo">${icon("again")}</button>
     <button data-cmd="toggleHeading" title="Heading">H</button><button data-cmd="toggleBold" title="Bold"><strong>B</strong></button>
@@ -50,7 +51,7 @@ export async function documentPage(host, ctx, project) {
     <div class="sp-paper"><article>
       <small>${esc(space.name)} · ${esc(report?.intent === "fyi" ? "For review" : statusWord(project.status))}</small>
       <h1>${esc(project.title)}</h1><div class="sp-editor"></div><small role="status"></small>
-      <section class="sp-results"><h2>Results <a href="${reviewURL(project)}">${icon("layers")} Open review</a></h2>
+      <section class="sp-results"><h2>Results</h2>
       ${files.length ? `<p>${files.length} ${files.length===1?"file":"files"}</p>` :
         `<p>${report ? "Open the review to inspect the latest result." : "No results yet."}</p>`}
       ${sections(files, report?.board).map(g=>`<h3>${esc(g.title)}</h3><div class="sp-grid">${gallery(files,g.files)}</div>`).join("")}</section>

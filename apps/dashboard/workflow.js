@@ -4,7 +4,7 @@
 // it's delivered. Drag a step by its grip (or Alt+Up and Down on it) to move it, the + between steps adds one there,
 // and a step's ⋯ moves, duplicates or deletes it. flow.js says where a workflow is kept and how it's saved.
 import { fetchUrl } from "/base.js"
-import { esc, api, panel } from "/app.js"
+import { esc, api, panel, visit } from "/app.js"
 import { toast, openMenu, dropdown, icon, logo, ask } from "/ui.js"
 import * as B from "/boards.js"
 import { flowOf, saveFlow, newStep, problems, reviewOf, inOrder, apiKeepsFlows, STOPS, ORDER } from "/flow.js"
@@ -57,7 +57,7 @@ function startsFrom(b) {
  *  card adds to the save, `opts.ready({changed})` lets the page mark it changed, `opts.saved()` follows a save. Opened
  *  without a host (a button elsewhere), it goes to that page, in edit mode. An agent's own workflow stays in the panel. */
 export async function editWorkflow(b, opts = {}) {
-  if (!opts.host && b.kind !== "agent") { location.hash = `#/workflows/${encodeURIComponent(b.id)}?edit`; return }
+  if (!opts.host && b.kind !== "agent") { visit(`#/workflows/${encodeURIComponent(b.id)}?edit`); return }
   addStyles()
   const [ed] = await Promise.all([import("/studio/page.js"), editorAssets()])
   const { boards, agents, triggers } = await B.load(true)

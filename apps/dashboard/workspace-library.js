@@ -39,7 +39,7 @@ export async function collections(page,ctx,id,params,rest) {
     const l=await form({title:"New library",fields,submit:v=>save("/v1/libraries",v)})
     if(l?.id&&open()) visit(libraryURL(l.id))
   }
-  head("Library","","","New library",create)
+  if (!id) head("Library","","","New library",create)
   const libs=(await read("/v1/libraries")).data
   if(!open()) return
   if(!id) {
@@ -48,10 +48,14 @@ export async function collections(page,ctx,id,params,rest) {
   }
   const l=libs.find(x=>x.id===id)
   if(!l) throw Error("Collection unavailable")
+  head(l.name,"library","Library")
   const all=(await read("/v1/folders")).data.filter(f=>f.library===id)
   const folder=params.get("folder")||null
   const current=all.find(f=>f.id===folder)
-  if(folder&&!current) throw Error("Folder unavailable")
+  if(folder&&!current) {
+    head("Folder",libraryURL(l.id).slice(2),l.name)
+    throw Error("Folder unavailable")
+  }
   const parent=all.find(f=>f.id===current?.parent)
   const title=current?.name||l.name
   const url=f=>libraryURL(id)+(f?"?folder="+encodeURIComponent(f):"")
@@ -122,7 +126,8 @@ export async function collections(page,ctx,id,params,rest) {
       ${items.length>=500?'<p class="sp-empty">Showing 500 files. Search to narrow the results.</p>':""}`
   }
   if(!open()) return
-  head(title,folder?url(parent?.id).slice(2):"library",folder?parent?.name||l.name:"Library","Add",add)
+  if (params.has("file")) head("File",here.slice(2),title)
+  else head(title,folder?url(parent?.id).slice(2):"library",folder?parent?.name||l.name:"Library","Add",add)
   if(!params.has("file")) {
     search("Search files",term=>{
       clearTimeout(timer)

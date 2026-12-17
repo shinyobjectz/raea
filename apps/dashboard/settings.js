@@ -614,7 +614,7 @@ function clientProjects(id) {
   const list = allProjects.filter((p) => p.client === id).sort((a, b) => (b.updated_at ?? 0) - (a.updated_at ?? 0))
   if (!list.length) return [row({ ic: icon("folder"), title: "No projects yet", sub: "A project made for this client shows here" })]
   return [...list.slice(0, 12).map((p) => row({ ic: icon("folder"), title: esc(p.title), sub: esc(STATUS[p.status] ?? ""), go: `#/projects/${encodeURIComponent(p.id)}`, q: "project work" })),
-    list.length > 12 ? row({ ic: icon("board"), title: `All ${list.length} projects`, sub: "On the Projects page, search this client's name", go: "#/projects" }) : ""]
+    list.length > 12 ? row({ ic: icon("board"), title: `All ${list.length} projects`, sub: "Projects for this client", go: `#/projects?client=${encodeURIComponent(id)}` }) : ""]
 }
 /** Settings › a client: its brand (logo, site, colours, what it does), its contacts, its deliveries; Fill in from the
  *  web on Pro and Studio */
@@ -854,7 +854,7 @@ const clientFields = (c) => [
 const clientBody = (v) => ({ name: v.name, email: v.email || null, deliver: v.app ? { app: v.app, path: v.path ?? "" } : null })
 export async function addClient() {
   const v = await form({ title: "Add a client", fields: clientFields(null), ok: "Add", submit: (x) => api("/v1/clients", { method: "POST", body: JSON.stringify(clientBody(x)) }) })
-  if (v) { toast(`Added ${v.name}`); load() }
+  if (v) { toast(`Added ${v.name}`); if (root) load(); return v }
 }
 
 /** a row's menu: the same order as every menu (actions, edit, copy, delete last) */

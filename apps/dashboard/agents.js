@@ -3,7 +3,7 @@
 // stops for you and how many it works on at once are the workflow's (11-23). Every agent wears the same pixel bot
 // (faces.js, 11-30); its name is set on its page. The API's agent (cloud/src/harness/agents.ts).
 import { ask, form, flow, toast } from "/ui.js"
-import { esc, api, panel, setTitleCount } from "/app.js"
+import { esc, api, panel, setTitleCount, visit } from "/app.js"
 import * as B from "/boards.js"
 import { portrait } from "/portraits.js"
 import * as AP from "/agentpage.js"
@@ -26,7 +26,7 @@ const doing = (a) => {
   return { w, y, d, text: w || y ? [w && `${w} working`, y && `${y} need${y === 1 ? "s" : ""} you`].filter(Boolean).join(" · ") : d ? `Idle · ${d} delivered` : "Idle" }
 }
 const worksOn = (a) => boards.filter((b) => b.agent === a.id)
-const openAgent = (a) => { if (a) location.hash = `#/agents/${encodeURIComponent(a.id)}` }
+const openAgent = (a) => { if (a) visit(`#/agents/${encodeURIComponent(a.id)}`) }
 
 function render() {
   if (!root) return
@@ -71,6 +71,7 @@ export async function newAgent() {
   if (!made) return
   B.forget()
   openAgent(made)
+  return made
 }
 async function makeAgent() {
   const clients = await api("/v1/clients").then((j) => j.data ?? []).catch(() => [])

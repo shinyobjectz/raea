@@ -95,7 +95,7 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape" && panel.id
 
 /* ---------- pages ---------- */
 
-import { workspacePath } from "/workspace-path.js"
+import { workspaceEntry } from "/workspace-path.js"
 import spaces from "/spaces.js"
 import { firstOpen, opening, homeFor } from "/startup.js"
 const PAGES = { spaces, inbox, projects, agents, workflows, triggers: forms, forms, libraries, publish, chats, admin, settings, link: linkapp, swipe, connections: plugins }
@@ -138,19 +138,19 @@ export const canGoBack = () => (history.state?.i ?? 1) > 1
 /** go to an address as a new entry, drawn now (a card opened: no wait for the browser's own event) */
 export function visit(hash) {
   // `under`: the address this one was opened over, so closing it knows there is that page to step back to
-  if (location.hash !== hash) { try { history.pushState({ i: ++navI, under: location.hash || "#/inbox" }, "", hash) } catch { location.hash = hash; return } }
+  if (location.hash !== hash) { try { history.pushState({ i: ++navI, under: location.hash || "#/inbox", workspace: state.ws }, "", hash) } catch { location.hash = hash; return } }
   moved()
 }
 /** the address was set without the browser's own event: everyone who listens for it (the router, the board's feed,
  *  raea.app's rail) hears it now */
 const moved = () => { try { dispatchEvent(new HashChangeEvent("hashchange")) } catch { route() } }
 /** close what's open over a page: back to the entry under it, or `parent` in its place when there's none */
-export function leave(parent) {
+export function leave(parent, useHistory = true) {
   const was = location.hash
   const swap = () => { try { history.replaceState({ i: navI }, "", parent) } catch { location.hash = parent; return } moved() }
   // only an entry this app opened over a page steps back to it: one reached by a link, a typed address or a reload has
   // whatever the tab held before under it
-  if (!canGoBack() || !history.state?.under) return swap()
+  if (!useHistory || !canGoBack() || !history.state?.under) return swap()
   history.back()
   // a window whose history doesn't step back (raea.app's has had such) still leaves the address it closed
   setTimeout(() => { if (location.hash === was) swap() }, 400)
@@ -166,8 +166,8 @@ function route() {
   if (workspaceMode === null) return
   stamp()
   if (workspaceMode) {
-    const path = workspacePath(location.hash)
-    if (location.hash !== "#/"+path) history.replaceState(history.state,"","#/"+path)
+    const {path,entry} = workspaceEntry(state.ws,location.hash,history.state)
+    if (location.hash !== "#/"+path || history.state?.workspace !== state.ws) history.replaceState(entry,"","#/"+path)
     if (current === spaces) return spaces.open(path)
     return show("spaces",path)
   }
@@ -421,7 +421,7 @@ export async function switchTo(id) {
   try {
     if (await selectHome(id)) {
       if (!workspaceMode) loadSettings()
-      visit(workspaceMode ? "#/spaces" : name === "spaces" ? "#/inbox" : `#/${name}`)
+      redirect(workspaceMode ? "#/spaces" : name === "spaces" ? "#/inbox" : `#/${name}`)
     }
   } catch(e) { if (state.ws === id) startupError(e) }
 }

@@ -2076,10 +2076,10 @@ export function thread(el, { bot = null, id = null, agent = null, onChange = nul
         ? follow(t, `/v1/chats/${encodeURIComponent(v.bot)}/${encodeURIComponent(v.id)}/send`, { method: "POST", body: JSON.stringify({ input: text, stop: busy, ...with_ }) })
         : follow(t, "/v1/chats", { method: "POST", body: JSON.stringify({ input: text, ...(agent ? { agent } : {}), ...with_ }) })
     },
-    /** the chat as the API has it (a session picked up again), then live if a turn still runs */
     async load(turns = null) {
       if (rehearse || !v.id) { v.turns = turns ?? v.turns; return draw() }
       const d = await api(`/v1/chats/${encodeURIComponent(v.bot)}/${encodeURIComponent(v.id)}`)
+      if (v.shut) return
       v.turns = d.turns ?? []
       draw()
       if (d.running) {

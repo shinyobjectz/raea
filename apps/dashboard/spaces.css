@@ -161,7 +161,12 @@
   .sp-side {width:100%}
 }
 .sp-review {container-type:inline-size}
-.sp-review .rv.rv-docked .rv-back {display:inline-flex}
+@container (max-width:680px) { .sp-review .rv.rv-docked .rv-title .rv-pill {display:none} }
+.sp-review .rv.rv-docked .rv-back {display:inline-flex;color:var(--blue)}
+.sp-review .rv.rv-docked .rv-title {flex-wrap:nowrap}
+.sp-review .rv.rv-docked .rv-title h1 {flex:0 1 auto}
+.sp-main:has(.sp-review .rv)>.sp-work {visibility:hidden}
+.sp-work .cl-who>b {display:none}
 @container (max-width:760px) {
   .sp-review .rv-canvas .cv-fbar {padding:8px 10px 8px 100px;gap:6px;min-height:55px}
   .sp-review .rv-canvas .cv-fbar small {display:none}
@@ -177,10 +182,12 @@
 .sp-work [hidden] {display:none!important}
 .sp-work .sw-header {padding:10px clamp(14px,3vw,40px)}
 .sw-header h1 {font-size:19px;font-weight:650;letter-spacing:-.04em;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.sw-header .sw-back {flex:none;gap:2px}
-.sw-back svg {transform:rotate(180deg)}
+.sp-main .sw-back {display:inline-flex;flex:none;align-items:center;justify-content:center;width:36px;height:36px;margin-left:-8px;border-radius:50%;color:var(--blue)}
+.sp-main .sw-back:hover {background:var(--fill)}
+.sw-pending {height:2px;width:100%;background:var(--fill);opacity:0;animation:sw-pending .3s ease .35s forwards}
+@keyframes sw-pending {to {opacity:1}}
 .sw-header button {border-radius:12px;padding:0 11px;background:var(--soft);flex:none}
-.sw-header .sw-mobile {display:none}
+.sp-main .sw-mobile {display:none}
 .sw-scroll {min-height:0;overflow:auto;overscroll-behavior:contain;flex:1}
 .sw-scroll>main {margin:auto;max-width:976px;padding:28px clamp(18px,4vw,48px) 72px}
 .sw-scroll .sp-search {margin:0 0 24px;max-width:400px;background:var(--soft);height:38px}
@@ -217,10 +224,12 @@
 .sw-sources p,.sw-turn p {padding-top:10px}
 .sw-turn {line-height:1.55}
 .sp-work .sp-tool {max-width:100%;--accent:var(--blue);--brand-fill:var(--selected);--on-brand:white}
-.sp-tool :is(.agp-back,.wfp-back) {display:none}
+.sp-work:has(.agp-top,.wfp-top)>.sw-header,.sp-tool .sg-t>:is(.sg-back,h1) {display:none}
+.sp-work:has(.agp-top,.wfp-top) .sw-scroll>main {padding-top:0}
+.sp-work :is(.agp-top,.wfp-top) {background:var(--paper);gap:8px}
+.sp-work :is(.agp-top,.wfp-top) h1 {flex:1;min-width:95px;max-width:none}
 @media(max-width:730px) {
   .sw-header .sw-mobile {display:flex}
-  .sw-header .sw-back span {display:none}
   .sw-header h1 {font-size:17px}
   .sw-scroll>main {padding-top:18px}
   .sw-browse {grid-template-columns:1fr}

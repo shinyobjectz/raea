@@ -487,18 +487,18 @@ const actsOf = (p, ws = state.ws) => ({
   archive: (key, save) => savePrivateZip(p, key, url => request(url, { ws }), save),
   promote: () => V.promote(p), decide: (approve, note, answers, publish) => send(p, approve, note, answers, publish), ack: () => ack(p), openChat: () => openChat(p), stop: () => stop(p), again: () => again(p), signOff: (at) => signOff(p, at), loop: (at) => loopOf(p, at), reopen: () => reopen(p), fork: () => fork(p), linkSettings: () => linkSettings(p), linkHere: () => SL.onlyHere(p), copyLink: () => SL.copyLink(p), openLink: () => SL.openLink(p), publish: () => publishNow(p), changed: () => load() })
 
-/** a project's review docked in `host` (12-03, Shane: a chat's deliverables "to view and examine in chat and even leave
- *  feedback on like we do from inbox or within a project", the canvas "in a side window on the right"): the same
+/** a project's review docked in `host` (12-03, Shane: a chat's deliverables "to view and examine in chat and even leave feedback on like we do from inbox or within a project", the canvas "in a side window on the right"): the same
  *  review, comments, approve and canvas as from the Inbox, opened at `open` (one of its links) when that's given.
- *  Resolves with whether it opened (a project that's gone doesn't) */
-export async function reviewIn(host, id, { open: at, onClose, back="Chat" } = {}) {
+ */
+export async function reviewIn(host, id, { open: at, onClose, back="Chat", workspaceReview=false } = {}) {
   const p = (dataWs === state.ws && projects.find((x) => x.id === id)) || (await fetchOne(id))
   if (!p || !host.isConnected) return false
   const c = B.known() || (await B.load().catch(() => null)) || { boards, agents }
   if (!host.isConnected) return false
   const ags = c.agents?.length ? c.agents : agents
+  if (workspaceReview) setDocTitle(clean(p.title))
   openReview({
-    p, host, open: at, from: null, back,
+    p, host, open: at, from: null, back, workspaceReview,
     board: (c.boards ?? boards).find((x) => x.id === p.from),
     agent: p.poster ? { id: null, name: p.poster, poster: true } : ags.find((x) => x.id === p.agent),
     live: live.get(p.id) || "",

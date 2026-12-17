@@ -1,3 +1,5 @@
+import { backLink, follow, remember, spacesList } from "/space-navigation.js"
+import { fileKey } from "/notes.js"
 import { api, state, esc } from "/base.js"
 import { panel as appPanel, setDocTitle, wsItems, wsMark, clientMark, signOut, visit, loadWsLogos, brand, welcome } from "/app.js"
 import { icon, dropdown, toast, choose } from "/ui.js"
@@ -69,7 +71,10 @@ function frame(ctx) {
     {label:"Settings",icon:"gear",onSelect:()=>visit("#/settings")},
     {label:"Sign out",icon:"logout",onSelect:signOut}])
   q(".sp-search input").oninput = ()=>rail(ctx)
-  root.onclick = e=>act(ctx,e.target).catch(error)
+  root.onclick = e=>{ if (!follow(e)) act(ctx,e.target).catch(error) }
+  root.onkeydown = e=>{
+    if (e.key==="Escape" && !e.defaultPrevented && ctx.side && !ctx.reviewHost && !document.querySelector('[role="menu"],dialog[open]')) panel(ctx,null)
+  }
   rail(ctx)
 }
 async function act(ctx,target) {
@@ -85,7 +90,7 @@ async function act(ctx,target) {
     return
   }
   if (!s) return
-  if ("list" in d) return visit("#/spaces")
+  if ("list" in d) return spacesList()
   if ("close" in d) return panel(ctx,null)
   for (const k of ["info","projects"]) if (k in d) return panel(ctx,ctx.side===k ? null : k)
   if ("pin" in d) return toggle(ctx,s,"pinned")
@@ -137,10 +142,31 @@ async function show(ctx,arg) {
   if (!ctx.alive()) return
   ctx.arg = arg
   if (!ctx.loaded) return
+  if (arg.startsWith("spaces?")) {
+    const params=new URLSearchParams(arg.slice(7))
+    const agent=params.get("agent")
+    const available=ctx.rooms.filter(s=>!s.mine.hidden)
+    const room=agent ? available.find(s=>s.agent===agent) : ctx.space || available.find(s=>s.primary.primary) || available[0]
+    if (params.has("compose") || agent) {
+      if (room) {
+        arg=ctx.arg="spaces/"+room.id
+        ctx.prefill=params.get("ask")
+      } else {
+        arg=ctx.arg="spaces"
+        toast("No available space for this conversation.")
+      }
+      history.replaceState(history.state,"","#/"+arg)
+    }
+  }
+  const restore=remember(ctx,arg,panel)
+  try { await paint(ctx,arg) } finally { restore?.() }
+}
+async function paint(ctx,arg) {
   const {rooms,root} = ctx
   close(ctx)
-  const [section,address] = arg.split("/")
-  const [id,pid] = (address || "").split("?")[0].split("~")
+  const [path] = arg.split(/\?(.*)/)
+  const [section,address] = path.split("/")
+  const [id,pid] = (address || "").split("~")
   const available = rooms.filter(x=>!x.mine.hidden)
   const space = id ? byId(available,id) : available.find(s=>s.mine.pinned) || available.sort((a,b)=>latest(b)-latest(a) || Number(!!b.primary.primary)-Number(!!a.primary.primary))[0]
   ctx.space=section==="spaces" ? space : null
@@ -167,15 +193,20 @@ async function show(ctx,arg) {
   }
   if (pid) {
     const p=projectRef(pid,space.items)
-    if (!p) { host.innerHTML=`<p class="sp-empty">This project is outside the space. <a href="${threadURL(space)}">Back</a></p>`;return }
+    host.innerHTML=`<div class="sp-bar">${backLink(threadURL(space),space.name)}<strong>Project</strong></div><div class="sw-pending" role="status" aria-label="Opening project"></div>`
+    const message=host.lastElementChild
+    if (!p) { message.outerHTML='<p class="sp-empty">This project is outside the space.</p>';return }
     ctx.project=p
-    host.innerHTML='<p class="sp-empty">Opening overview…</p>'
+    setDocTitle(p.title)
     try {
       const dispose=await documentPage(host,ctx,p)
       if (host.isConnected) ctx.cleanup=dispose
       else dispose?.()
-    } catch(e) { host.innerHTML=`<p class="sp-empty">${esc(e.message)} <button data-refresh>Try again</button></p>` }
-  } else ctx.chat = conversation(host,ctx)
+    } catch(e) { message.outerHTML=`<p class="sp-empty">${esc(e.message)} <button data-refresh>Try again</button></p>` }
+  } else {
+    ctx.chat = conversation(host,ctx,ctx.prefill)
+    ctx.prefill=null
+  }
 }
 async function read(ctx,full) {
   const {ws}=ctx
@@ -260,6 +291,7 @@ function mount(root,arg,initial) {
     },
     async review(p,url,after){
       if (!ctx.alive() || ctx.reviewHost) return
+      if (!after) return visit("#/review/"+p.id+(url?"?open="+encodeURIComponent(fileKey(url)):""))
       const h=ctx.reviewHost=document.createElement("div")
       h.className="sp-review"
       root.querySelector(".sp-main").append(h)
@@ -270,14 +302,19 @@ function mount(root,arg,initial) {
         ctx.refresh()
         after?.()
       }
-      if (!await reviewIn(h,p.id,{open:url,onClose,back:after?"Back":ctx.project?"Project":"Chat"}).catch(()=>false)) {if(ctx.reviewHost===h){onClose();toast("Could not open the review.")}}
+      if (!await reviewIn(h,p.id,{open:url,onClose,workspaceReview:true}).catch(()=>false) && ctx.reviewHost===h) {
+        ctx.reviewHost=null
+        h.remove()
+        throw Error("Could not open the review.")
+      }
     },
   }
-  root.innerHTML='<p class="sp-empty">Loading spaces…</p>'
+  root.onclick=root.onkeydown=null
+  root.replaceChildren()
   load(ctx,initial).catch(e=>{
     if (!ctx.alive()) return
-    root.innerHTML=`<p class="sp-empty">${esc(e.message)} <button data-refresh>Try again</button> · <a href="#/activity">Activity</a></p>`
-    root.onclick=()=>ctx.reload()
+    root.innerHTML=`<div class="opening" role="alert">${esc(e.message)} <button data-refresh>Try again</button></div>`
+    root.querySelector("[data-refresh]").onclick=()=>ctx.reload()
   })
 }
 export default {

@@ -8,7 +8,7 @@ import { loadExtras } from "/workflow-extras.js"
 //         of the line, not another page. Save keeps the result as the next version, with a note if you give one.
 //   A version: any earlier one shown read-only, with Restore (saved as the next version, so nothing is lost).
 // The API: GET/PATCH /v1/triggers/:id, GET /v1/triggers/:id/versions[/:n], POST …/versions/:n/restore. Under the line, How it's worked (methodedit.js), its Notes (wfnotes.js).
-import { esc, api, ago } from "/app.js"
+import { esc, api, ago, visit } from "/app.js"
 import { STATUS } from "/base.js"
 import { toast, dropdown, icon, copy, ask, logo } from "/ui.js"
 import * as PUB from "/publishcard.js"
@@ -171,7 +171,7 @@ function wireDeliver() {
     if (a) { const d = S.deliver[Number(a.dataset.i)], had = new Set(d.accounts ?? []); had.has(a.dataset.a) ? had.delete(a.dataset.a) : had.add(a.dataset.a); d.accounts = [...had]; redraw(); return }
     const fix = e.target.closest("[data-fix]")?.dataset.fix
     if (fix === "plan") upgrade("publish")
-    else if (fix) location.hash = globalThis.raeaDesktop ? "#/plugins" : "#/settings"
+    else if (fix) visit(globalThis.raeaDesktop ? "#/plugins" : "#/settings")
   })
   box.addEventListener("change", async (e) => {
     const i = e.target.dataset?.auto
@@ -241,7 +241,7 @@ function headHtml() {
       ? `<button class="ghost" id="wfp-current">Back to current</button><button class="primary" id="wfp-restore">Restore version ${S.ver.n}</button>`
       : `<button class="wfp-icon" id="wfp-more" aria-label="More" title="More">${icon("more", 17)}</button><button class="primary" id="wfp-edit">${icon("edit", 14)}Edit</button>`
   return `<header class="wfp-top">
-    <a class="wfp-back" href="#/workflows" title="All workflows">${icon("back", 15)}<span>Workflows</span></a>
+    ${S.back || `<a class="wfp-back" href="#/workflows" title="All workflows">${icon("back", 15)}<span>Workflows</span></a>`}
     <span class="wfp-ic">${b.kind === "form" ? icon("workflow", 18) : B.boardIcon(b, 18)}</span>
     <h1>${esc(S.mode === "version" ? S.ver.content?.name ?? t.name : t.name)}</h1>
     <span class="wfp-pill${t.paused ? "" : " live"}">${S.mode === "edit" ? "Editing" : t.paused ? "Paused" : "Live"}</span>
@@ -276,7 +276,7 @@ function wire() {
   })
   q("#wfp-current")?.addEventListener("click", () => { S.ver = null; setMode("view") })
   q("#wfp-restore")?.addEventListener("click", restore)
-  q("#wfp-start")?.addEventListener("click", async () => { const p = await B.fillIn(S.b); if (p) location.hash = `#/projects/${p.id}` })
+  q("#wfp-start")?.addEventListener("click", async () => { const p = await B.fillIn(S.b); if (p) visit(`#/projects/${p.id}`) })
   S.el.querySelectorAll("[data-copy]").forEach((x) => x.addEventListener("click", () => copy(x.dataset.copy, "Copied")))
   S.el.querySelectorAll("[data-ver]").forEach((x) => x.addEventListener("click", () => showVersion(Number(x.dataset.ver))))
   if (q("#wfp-ver")) dropdown(q("#wfp-ver"), () => S.versions.length
@@ -299,7 +299,7 @@ function setMode(mode) {
   S.mode = mode
   if (mode !== "version") S.ver = null
   const want = `#/${location.hash.startsWith("#/library/") ? "library/" : ""}workflows/${encodeURIComponent(S.id)}${mode === "edit" ? "?edit" : ""}`
-  if (location.hash !== want) history.replaceState(null, "", want)
+  if (location.hash !== want) history.replaceState(history.state, "", want)
   draw()
 }
 
@@ -449,19 +449,19 @@ async function reload(mode) {
 
 /* ---------- mount ---------- */
 
-export async function mountPage(el, id, { edit = false } = {}) {
+export async function mountPage(el, id, { edit = false, back } = {}) {
   style()
   unmountPage()
-  S = { el, id, mode: edit ? "edit" : "view", ver: null, close: null }
+  S = { el, id, back, mode: edit ? "edit" : "view", ver: null, close: null }
   el.innerHTML = `<div class="wfp"><div class="wfp-loading">Opening the workflow…</div></div>`
   // (the accounts a Publish delivery names, read beside the workflow so its line can say them)
   const accts = readAccounts().catch(() => {})
   let d
   try { d = await load(id); await Promise.race([accts, new Promise((r) => setTimeout(r, 1500))]) } catch (e) {
-    if (S?.id === id) el.innerHTML = `<div class="wfp"><div class="wfp-loading">${e.status === 404 || /no trigger|not found/i.test(e.message) ? "That workflow is gone." : `Couldn't open it: ${esc(e.message)}`} <a href="#/workflows">All workflows</a></div></div>`
+    if (S?.el === el) el.innerHTML = `<div class="wfp"><div class="wfp-loading">${e.status === 404 || /no trigger|not found/i.test(e.message) ? "That workflow is gone." : `Couldn't open it: ${esc(e.message)}`} <a href="#/workflows">All workflows</a></div></div>`
     return
   }
-  if (S?.id !== id) return
+  if (S?.el !== el) return
   Object.assign(S, d)
   draw()
 }

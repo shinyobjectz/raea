@@ -223,7 +223,7 @@ function sideHtml() {
 function headHtml() {
   const { a } = S
   return `<header class="agp-top">
-    <a class="agp-back" href="#/chats/@${encodeURIComponent(a.id)}" title="Back to chatting with ${esc(a.name)}">${icon("back", 15)}<span>Chat</span></a>
+    ${S.back || `<a class="agp-back" href="#/chats/@${encodeURIComponent(a.id)}" title="Back to chatting with ${esc(a.name)}">${icon("back", 15)}<span>Chat</span></a>`}
     <span class="agp-face" id="agp-face">${portrait(a.look, 40)}</span>
     <input class="agp-name" id="agp-name" value="${esc(a.name)}" maxlength="60" aria-label="Name">
     ${a.primary ? `<span class="agp-pill">Default</span>` : ""}
@@ -541,13 +541,13 @@ async function connectApp(slug) {
 
 /* ---------- mounting ---------- */
 
-export async function mountPage(el, id) {
+export async function mountPage(el, id, { back } = {}) {
   style()
-  S = { el, id }
+  S = { el, id, back }
   el.innerHTML = `<div class="agp"><div class="agp-loading">Opening…</div></div>`
   let got = null
   try { got = await load(id) } catch (e) { el.innerHTML = `<div class="agp"><p class="agp-loading">Couldn't open it: ${esc(e.message)}</p></div>`; return }
-  if (!S || S.id !== id) return
+  if (S?.el !== el) return
   if (!got) { el.innerHTML = `<div class="agp"><p class="agp-loading">No such agent. <a href="#/agents">All agents</a></p></div>`; return }
   Object.assign(S, got)
   draw()

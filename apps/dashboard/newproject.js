@@ -13,7 +13,7 @@
 import { formRoute } from "/space-model.js"
 import { flow, step, choose, field, release } from "/sheet.js"
 import { toast, icon } from "/ui.js"
-import { api, esc, state } from "/app.js"
+import { api, esc, state, visit } from "/app.js"
 import { checkTestApi, checkWorkspace, onProjectBoard, requireProjectInput, testOption } from "/project-mode.js"
 import * as B from "/boards.js"
 import * as F from "/flow.js"
@@ -60,7 +60,7 @@ export function newProject({ prefill = "", tags, test = false } = {}) {
     // Ideate is always offered, first (Shane, 11-24): an ideation session, placed by its agent
     const b = await pickBoard(boards, test)
     if (!b) return null
-    if (b === CHAT) return void (location.hash = `#/chats/new?ask=${encodeURIComponent(CHAT_ASK + (prefill ? `${prefill} ` : ""))}`)
+    if (b === CHAT) return visit(`#/chats/new?ask=${encodeURIComponent(CHAT_ASK + (prefill ? `${prefill} ` : ""))}`)
     return b === IDEATE ? ideate(prefill, tags) : projectOn(b, prefill, { tags, test })
   })
 }

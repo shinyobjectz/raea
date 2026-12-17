@@ -1,14 +1,13 @@
-// A workspace page always replaces the conversation. Only a project carries a space breadcrumb.
+import { backLink } from "/space-navigation.js"
+import { sections, preferences } from "/workspace-path.js"
 import { api, esc, state, statusWord } from "/base.js"
 import { clientMark, leave, setDocTitle, visit } from "/app.js"
 import { dropdown, icon, toast } from "/ui.js"
 import { threadURL, preview } from "/space-document.js"
 import { eventMedia, inboxEvent } from "/inbox-event.js"
-import { skill } from "/space-settings.js"
+import { skill, createTool } from "/space-settings.js"
 import { replyText } from "/space-chat.js"
 import { thread } from "/chats.js"
-import { newAgent } from "/agents.js"
-import { newBoard } from "/boards.js"
 import * as agents from "/agentpage.js"
 import * as workflows from "/wfpage.js"
 import settings, { addClient, mountSection } from "/settings.js"
@@ -23,15 +22,6 @@ import link from "/linkapp.js"
 
 const byId = (items,id) => items.find(x=>x.id===id)
 const date = ms => ms ? new Date(ms).toLocaleString([], {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}) : ""
-const sections = {
-  clients:["Client kits","user"], campaigns:["App kits","layers"], workflows:["Workflows","workflow"],
-  skills:["Skills","file"], agents:["Agents","bot"], research:["Swipe graphs","search"], effects:["Effects","play"],
-}
-const preferences = {
-  account:["My account","user"], workspace:["Workspace","gear"], people:["People","user"],
-  models:["Models","bot"], apps:["Connected apps","link"], connections:["Plugins","plug"],
-  method:["How agents work","workflow"], "paid-tools":["Paid tools","layers"],
-}
 function row(name,sub,href,mark,tail="") {
   const tag=typeof href==="string"?"a":"button"
   const action=tag==="a"?`href="${esc(href)}"`:`data-pick="${href}"`
@@ -47,18 +37,18 @@ const filter = (el,q)=>{
   if(term && !el.querySelector(".sw-row:not([hidden]),.sw-album:not([hidden])")) el.insertAdjacentHTML("beforeend",'<p class="sp-empty sw-none">No matches</p>')
 }
 function page(host,ctx) {
-  host.innerHTML=`<div class="sp-bar sw-header"><a class="sw-back" aria-label="Back">${icon("chev",16)}<span></span></a><h1></h1><div class="sp-flex"></div><button hidden></button></div>
+  host.innerHTML=`<div class="sp-bar sw-header"><h1></h1><div class="sp-flex"></div><button hidden></button></div>
     <div class="sw-scroll"><main><label class="sp-search" hidden>${icon("search")}<input type="search"></label><div class="sw-body"></div></main></div>`
-  const el=host.querySelector(".sw-body"),back=host.querySelector(".sw-back"),action=host.querySelector(".sp-bar button"),input=host.querySelector("input")
-  el.innerHTML=empty("Loading…")
+  const el=host.querySelector(".sw-body"),action=host.querySelector(".sp-bar button"),input=host.querySelector("input")
+  el.innerHTML='<div role="status" class="sw-pending" aria-label="Loading"></div>'
   const open=()=>host.isConnected && ctx.alive()
   function head(title,parent="",label="",name,run) {
     if (!open()) return
     setDocTitle(title)
-    host.querySelector("h1").textContent=title
-    back.href="#/"+(parent||"spaces")
-    back.classList.toggle("sw-mobile",!parent)
-    back.querySelector("span").textContent=label
+    const bar=host.querySelector(".sw-header")
+    bar.querySelector("h1").textContent=title
+    bar.querySelector(".sw-back")?.remove()
+    bar.insertAdjacentHTML("afterbegin",backLink(parent && "#/"+parent,label))
     action.hidden=!run
     if(run) {
       action.innerHTML=icon("plus",17)+esc(name)
@@ -91,11 +81,13 @@ function projectRow(ctx,p) {
     `<i class="sw-thumb">${preview(e && eventMedia(e)[0])}</i>`,date(p.updated_at))
 }
 
-async function activity(page,ctx,key,id) {
+async function activity(page,ctx,key,id,params) {
   const {el,head,search,open,read}=page
   if (key==="projects") {
-    head("Projects","activity","Activity")
-    el.innerHTML=ctx.all.map(p=>projectRow(ctx,p)).join("") || empty("No active projects")
+    const client=params.get("client")
+    const name=byId(ctx.clients,client)?.name
+    head(name?name+" projects":"Projects","activity","Activity")
+    el.innerHTML=ctx.all.filter(p=>!client || p.client===client).map(p=>projectRow(ctx,p)).join("") || empty("No active projects")
     return search("Search projects")
   }
   if (key==="chats") {
@@ -112,11 +104,12 @@ async function activity(page,ctx,key,id) {
     }
     const chat=chats.find(x=>ref(x)===id)
     if (!chat) return void(el.innerHTML=empty("Chat unavailable"))
+    head(chat.title||chat.bot_name||"Conversation","activity/chats","Chat history")
     const session=thread(el,{bot:chat.bot,id:chat.id,render:turns=>{
       el.innerHTML=turns.map(t=>`<article class="sw-turn"><strong>${esc(t.asked)}</strong><p>${esc(replyText(t))}</p></article>`).join("")||empty()
     }})
     ctx.cleanup=()=>session.close()
-    return
+    return session.load()
   }
   head("Activity")
   const seen=new Set()
@@ -156,7 +149,12 @@ async function activity(page,ctx,key,id) {
 
 async function library(page,ctx,key,id,params) {
   const {el,head,search,tool,open,read}=page
-  if (key==="skills") await ctx.loadSkills()
+  if (!key) head("Library")
+  if (key==="assets") head("Collection","library","Library")
+  if (key==="skills") {
+    head(sections.skills[0],"library","Library")
+    await ctx.loadSkills()
+  }
   if (!key || key==="assets" || key==="campaigns") await ctx.loadKits()
   if (!open()) return
   const lists={clients:ctx.clients,agents:ctx.agents,workflows:ctx.boards,skills:ctx.skills,campaigns:ctx.profiles}
@@ -169,16 +167,24 @@ async function library(page,ctx,key,id,params) {
   const base="library/"+key
   const editor={agents,workflows}[key]
   if(id && (editor?.mountPage || key==="clients")) {
-    head(key==="clients" ? byId(lists[key],id)?.name || "Client kit" : key==="agents"?"Agent":"Workflow",base,title)
+    head(byId(lists[key],id)?.name || title,base,title)
     if(key==="clients") {
       ctx.cleanup=()=>settings.unmount()
       return mountSection(tool(),"client-"+id)
     }
     ctx.cleanup=editor.unmountPage
-    return editor.mountPage(tool(),id,{edit:params.has("edit")})
+    return editor.mountPage(tool(),id,{edit:params.has("edit"),back:backLink("#/"+base,title)})
   }
-  const add={clients:addClient,agents:newAgent,workflows:newBoard,skills:()=>skill(ctx)}[key]
-  head(title,"library","Library","New",ctx.admin && add && (async()=>{await add(); if(open() && key!=="skills") ctx.reload()}))
+  const add=async()=>{
+    if (key!=="clients") return createTool(ctx,key)
+    const client=await addClient()
+    if (open() && client) {
+      ctx.clients.push(client)
+      visit("#/library/clients/"+encodeURIComponent(client.id))
+    }
+  }
+  const action={clients:"New client",agents:"New agent",workflows:"New workflow",skills:"New skill"}[key]
+  head(title,"library","Library",action,ctx.admin && action && add)
   if(key==="campaigns") {
     const body=tool()
     body.classList.add("wfl-campaigns")
@@ -192,8 +198,10 @@ async function library(page,ctx,key,id,params) {
   }
   if(key==="research") {
     if(id) {
-      head(title,base,"Swipe graphs")
-      return showGraph(tool(),id,(path,init)=>api(path,{...init,ws:ctx.ws}))
+      head("Swipe graph",base,title)
+      const graph=await showGraph(tool(),id,(path,init)=>api(path,{...init,ws:ctx.ws}))
+      if (graph?.title) head(graph.title,base,title)
+      return
     }
     lists.research=(await read("/v1/swipe")).data
   }
@@ -215,13 +223,13 @@ async function workspace(page,ctx,arg) {
   const [section,key,id]=path.split("/").map(decodeURIComponent)
   if(section==="review") {
     const parent=params.get("from")==="inbox"?"activity":"activity/projects"
-    head("Review",parent,"Back")
-    el.innerHTML=empty("Opening review…")
+    head("Review",parent)
     if(!/^t-[\w-]+$/.test(key)) throw Error("Invalid project")
-    return ctx.review({id:key},params.get("open")||undefined,()=>{if(page.open()) leave("#/"+parent)})
+    await ctx.review({id:key},params.get("open")||undefined,()=>{if(page.open()) leave("#/"+parent)})
+    return el.replaceChildren()
   }
   if(section==="library") return library(page,ctx,key,id,params)
-  if(section==="activity" && key!=="sharing") return activity(page,ctx,key,id)
+  if(section==="activity" && key!=="sharing") return activity(page,ctx,key,id,params)
   const options={...preferences,...(state.staff?{admin:["Administration","key"]}:{})}
   const special={connections:plugins,link,sharing,admin}[key]
   if(special?.mount && (key!=="admin"||state.staff) && (key==="sharing") === (section==="activity")) {

@@ -73,6 +73,14 @@ export async function configure(ctx, room = null) {
   if (result && state.ws===ws) await ctx.reload(id)
 }
 
+export async function createTool(ctx,key) {
+  if (key==="skills") return skill(ctx)
+  const made=await (key==="agents" ? newAgent() : B.newBoard())
+  if (!made || !ctx.alive()) return
+  const data=await B.load()
+  if (ctx.alive()) Object.assign(ctx,data)
+}
+
 export async function create(ctx) {
   const kind = await choose({title:"New",options:[
     ["space","Space","chat","Bring projects and an agent together"],
@@ -83,9 +91,7 @@ export async function create(ctx) {
   ].map(([value,label,i,hint])=>({value,label,icon:icon(i,19),hint}))})
   if (!kind || state.ws!==ctx.ws) return
   if (kind==="space") return configure(ctx)
-  if (kind==="skill") return skill(ctx)
-  if (kind==="agent") { await newAgent(); return ctx.reload() }
-  if (kind==="workflow") { await B.newBoard(); return ctx.reload() }
+  if (kind!=="project") return createTool(ctx,kind+"s")
   const p = await newProject()
   if (p && !p.mode && state.ws===ctx.ws) await ctx.created(p)
 }

@@ -435,6 +435,8 @@ details.brief summary { cursor: pointer; font-size: 13px; font-weight: 500; colo
 .bf-tl { padding-top: 4px; }
 @media (max-width: 760px) { .bf.on { position: fixed; inset: 0; width: auto !important; max-width: none; z-index: 60; border: 0; } .bf-grip { display: none; } }
 body[data-opening] > .rail, body[data-opening] > .app > header { display: none !important }
+.app > .opening {display:none;position:fixed;inset:0;pointer-events:none}
+body:is([data-opening],.space-home):not(:has(#signin)) #view:empty + .opening {display:grid}
 .opening { display:grid;place-content:center;height:100%;color:var(--ink-3);font-size:14px;text-align:center;gap:16px }
 </style>
 <link rel="stylesheet" href="/details.css">
@@ -477,7 +479,7 @@ body[data-opening] > .rail, body[data-opening] > .app > header { display: none !
     </div>
     <div class="right" id="actions"></div>
   </header>
-  <main id="view"><div class="opening" role="status">Opening workspace…</div></main>
+  <main id="view"></main><div class="opening" role="status">Opening workspace…</div>
 </div>
 
 <div class="scrim" id="scrim"></div>

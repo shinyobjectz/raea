@@ -504,7 +504,7 @@ function frame() {
   return `<section class="rv" data-state="${esc(p.status)}" aria-label="Review: ${esc(clean(p.title))}" tabindex="-1">
     <header class="rv-top">
       ${ctx.guest ? `<div class="rv-from">${ctx.head ?? ""}</div>` : `<button class="rv-back" id="rv-back" title="Back (Esc)" aria-label="Back">${glyph("back", 17)}</button>`}
-      <div class="rv-title">${ctx.guest ? "" : `<button type="button" class="rv-crumb" id="rv-crumb-from">${esc(ctx.back || "Projects")}</button><i class="rv-sep" aria-hidden="true">/</i>`}<h1><button type="button" class="rv-crumb rv-crumb-p" id="rv-crumb-p" aria-current="page">${esc(clean(p.title))}</button></h1><span class="rv-pill ${tone}">${p.status === "working" ? `<i class="pulse"></i>` : ""}${esc(st)}</span>${S.demo ? `<span class="rv-pill demo" title="Nothing you do here is sent">Demo</span>` : ""}<span class="rv-crumb-ad" id="rv-crumb-ad" hidden><i class="rv-sep" aria-hidden="true">/</i><span class="rv-crumb now" id="rv-crumb-adname" aria-current="page"></span></span></div>
+      <div class="rv-title">${ctx.guest || ctx.workspaceReview ? "" : `<button type="button" class="rv-crumb" id="rv-crumb-from">${esc(ctx.back || "Projects")}</button><i class="rv-sep" aria-hidden="true">/</i>`}<h1><button type="button" class="rv-crumb rv-crumb-p" id="rv-crumb-p" aria-current="page">${esc(clean(p.title))}</button></h1><span class="rv-pill ${tone}">${p.status === "working" ? `<i class="pulse"></i>` : ""}${esc(st)}</span>${S.demo ? `<span class="rv-pill demo" title="Nothing you do here is sent">Demo</span>` : ""}<span class="rv-crumb-ad" id="rv-crumb-ad" hidden><i class="rv-sep" aria-hidden="true">/</i><span class="rv-crumb now" id="rv-crumb-adname" aria-current="page"></span></span></div>
       ${SH.canShare(p, ctx) && !S.demo ? SH.buttonHtml(p) : ""}
       ${batch?.privateZip && ctx.act?.archive && !ctx.guest ? `<button class="rv-dlall" id="rv-private-zip">${glyph("download", 16)}Export all<span> (${batch.count})</span></button>` : ""}
       ${batch?.zip ? `<a class="rv-dlall" href="${esc(batch.zip)}" title="Download all ${batch.count} current videos in one ZIP">${glyph("download", 16)}Export all<span> (${batch.count})</span></a>` : p.downloads !== false && done(p) && S.deliverables?.length ? `<button class="rv-icon rv-dl" id="rv-dlall" aria-label="Download all" title="Download ${S.deliverables.length > 1 ? `all ${S.deliverables.length}, in one zip` : "it"}">${glyph("download", 18)}<span></span></button>` : ""}
@@ -1000,7 +1000,7 @@ function about(p) {
 
 function wire() {
   const el = S.el, q = (s) => el.querySelector(s)
-  if (q("#rv-back")) q("#rv-back").onclick = () => (inOneOfMany() ? backToSet() : closeReview())
+  if (q("#rv-back")) q("#rv-back").onclick = () => (!S.ctx.workspaceReview && inOneOfMany() ? backToSet() : closeReview())
   if (q("#rv-crumb-from")) q("#rv-crumb-from").onclick = () => closeReview()
   if (q("#rv-crumb-p")) q("#rv-crumb-p").onclick = () => { if (inOneOfMany()) backToSet() }
   syncBack()
@@ -2097,18 +2097,18 @@ function adCrumb() {
     return S.files?.[S.idx]?.name ?? ""
   }
 }
-/** the trail: where it came from › the project › the ad open; back goes one step up it */
 function syncBack() {
   if (!S?.el) return
-  const one = inOneOfMany()
+  const one = !S.ctx.workspaceReview && inOneOfMany()
   const ad = S.el.querySelector("#rv-crumb-ad"), name = S.el.querySelector("#rv-crumb-adname"), proj = S.el.querySelector("#rv-crumb-p"), back = S.el.querySelector("#rv-back")
   if (ad) ad.hidden = !one
   if (name && one) name.textContent = S.showBrief && stopBrief(S.p) ? "Brief" : adCrumb()
   if (proj) {
+    proj.inert = !one
     proj.classList.toggle("up", one)
     if (one) { proj.removeAttribute("aria-current"); proj.title = "All of this project's ads" } else { proj.setAttribute("aria-current", "page"); proj.removeAttribute("title") }
   }
-  if (back) back.title = one ? "Back to all its ads (Esc)" : `Back to ${S.ctx.back || "Projects"} (Esc)`
+  if (back) back.title = S.ctx.workspaceReview ? "Back" : one ? "Back to all its ads (Esc)" : `Back to ${S.ctx.back || "Projects"} (Esc)`
 }
 function syncLevel() {
   syncBack()

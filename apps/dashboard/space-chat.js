@@ -52,7 +52,7 @@ export async function startForm(ctx,w,prefill="") {
   if (p && !p.mode && ctx.alive()) await ctx.created(p)
 }
 
-export function conversation(host,ctx) {
+export function conversation(host,ctx,prefill) {
   const s = ctx.space
   host.innerHTML = `<header class="sp-top">
     <button class="sp-mobile" data-list aria-label="Spaces">${icon("back",20)}</button>
@@ -72,8 +72,10 @@ export function conversation(host,ctx) {
   const area = form.querySelector("textarea"), send = form.querySelector('[type="submit"]'), input = form.querySelector("input")
   const files = host.querySelector(".sp-files")
   const key = JSON.stringify(["compose",ctx.ws,ctx.viewer,s.id])
-  let selected = [], uploading = false, loading = !!s.mine.session, turns = [], watching = false, last = null
+  let selected = s.attachments || [], uploading = false, loading = !!s.mine.session, turns = [], watching = false, last = null
   try { area.value = sessionStorage.getItem(key) || "" } catch { area.value = "" }
+  if (prefill && !area.value) area.value=prefill
+  else if (prefill) toast("Your unsent draft is still in the composer.")
   const suggest = host.querySelector(".sp-suggest")
   const ready = () => {
     const named = suggestedForm(s.forms,area.value)
@@ -131,6 +133,7 @@ export function conversation(host,ctx) {
     draw()
   }})
   const attach = () => {
+    s.attachments=selected
     files.innerHTML = selected.map((f,i)=>`<button data-remove="${i}">${esc(f.name)} ${icon("close",12)}</button>`).join("")
     ready()
   }
@@ -168,6 +171,8 @@ export function conversation(host,ctx) {
     } catch(e) { toast(e.message) } finally { area.readOnly = false; uploading = false; ready() }
   }
   draw()
+  if (selected.length) attach()
+  if (prefill) area.focus()
   chat.load().then(()=>{loading=false;draw()}).catch(e=>{
     if (!host.isConnected) return
     log.insertAdjacentHTML("beforeend",`<p role="alert">${esc(e.message)} <button data-refresh>Try again</button></p>`)

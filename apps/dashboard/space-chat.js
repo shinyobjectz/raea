@@ -1,10 +1,12 @@
 import { assistant, spaceColor, replyActivity } from "/assistant/index.js"
+import { api } from "/app.js"
+import { sourceDraft } from "/source-draft.js"
 import { setHtml } from "/keyed.js"
 import { esc, md, statusWord } from "/base.js"
 import { dropdown, icon, toast } from "/ui.js"
 import { thread, upload, replyText } from "/chats.js"
 import { mdx } from "/chat-markdown.js"
-import { projectOn } from "/newproject.js"
+import { projectOn, voiceFirst } from "/newproject.js"
 import { eventMedia, mediaCount, inboxEvent } from "/inbox-event.js"
 import { timeline, projectRef, suggestedForm, contextFor } from "/space-model.js"
 import { bindMenu, projectActions, spaceActions } from "/space-actions.js"
@@ -24,11 +26,18 @@ function body(ctx,v,format=mdx) {
     return p ? link(ctx,p) : match
   })
 }
+function sourceForm(forms,text,files=[]) {
+  const draft=sourceDraft(text,files)
+  const defaults=forms.filter(w=>/brief[ -]+to[ -]+video/i.test(w.name))
+  return suggestedForm(forms,text) || ((draft.links.length||files.length) && defaults.length===1 ? defaults[0] : null)
+}
 function message(ctx,t,at,current) {
   const activity = current && replyActivity(t)
+  const given=wordsOnly(t.asked)
+  const review=sourceDraft(given).links.length && sourceForm(ctx.space.forms,given)
   const reply = !activity && replyText(t), failed = t.status==="failed"
   const status = failed ? t.error?.message || (typeof t.error==="string" ? t.error : "Message failed") : t.status==="cancelled" ? "Stopped" : ""
-  return `<section class="sp-sent"><small>You · ${hour(at)}</small><div class="sp-bubble">${body(ctx,wordsOnly(t.asked),md)}</div></section>
+  return `<section class="sp-sent"><small>You · ${hour(at)}</small><div class="sp-bubble">${body(ctx,given,md)}</div>${review?`<button data-sources>Review sources in ${esc(review.name)}</button>`:""}</section>
     <section class="sp-reply"${current?" data-current":""}>${assistant(spaceColor(ctx.space),36,activity)}<div><small>${esc(ctx.space.name)} · ${hour(at)}</small>
       ${activity ? '<div class="sp-bubble md" data-stream></div>' : reply ? `<div class="sp-bubble md">${body(ctx,reply)}</div>` : ""}
       ${activity ? '<small class="sp-awaiting" role="status">Working…</small>' : ""}
@@ -55,9 +64,9 @@ function update(ctx,p,e,at) {
     </div></section>`
 }
 
-export async function startForm(ctx,w,prefill="") {
+export async function startForm(ctx,w,prefill="",files=[]) {
   const s = ctx.space
-  const p = await projectOn(w,prefill,{form:true,client:spaceClient(s),tags:s.tags.project_tags})
+  const p = await projectOn(w,prefill,{form:true,draft:sourceDraft(prefill,files),client:spaceClient(s),tags:s.tags.project_tags})
   if (p && !p.mode && ctx.alive()) await ctx.created(p)
 }
 
@@ -73,7 +82,7 @@ export function conversation(host,ctx,prefill) {
     </header>
     <div class="sp-stream" role="log" aria-label="Conversation"></div>
     <div class="sp-foot">
-    <div class="sp-files"></div><button type="button" class="sp-suggest" hidden></button>
+    <div class="sp-files"></div><div class="sp-source" role="status" hidden></div><button type="button" class="sp-suggest" hidden></button>
     <form class="sp-write">
       <button type="button" title="Attach or start a workflow" aria-label="Attach or start a workflow">${icon("plus",20)}</button>
       <div><textarea aria-label="Message" rows="1" placeholder="Message ${esc(s.name)}"></textarea>
@@ -90,12 +99,35 @@ export function conversation(host,ctx,prefill) {
   if (prefill && !area.value) area.value=prefill
   else if (prefill) toast("Your unsent draft is still in the composer.")
   const suggest = host.querySelector(".sp-suggest")
+  const status=host.querySelector(".sp-source"),client=spaceClient(s)
+  let old="",check
+  const inspect=links=>{
+    if(!client)return
+    const sig=JSON.stringify(links.map(a=>a.url))
+    if(old===sig)return
+    old=sig
+    clearTimeout(check)
+    status.hidden=!links.length
+    if(!links.length)return
+    status.textContent="Checking connected sources…"
+    check=setTimeout(async()=>{
+      if(!host.isConnected)return
+      try{
+        const result=await api("/v1/libraries/footage",{method:"POST",body:JSON.stringify({inspect:true,client,links})})
+        if(sig!==old || !host.isConnected)return
+        const known=new Map((result.known??[]).map(k=>[k.url,k.says]))
+        status.textContent=links.map(l=>known.get(l.url)??"Review this folder in the form before connecting it.").join(" · ")
+      }catch(e){if(sig===old)status.textContent="Couldn’t verify the folder. Check access before starting."}
+    },350)
+  }
   const ready = () => {
-    const named = suggestedForm(s.forms,area.value)
+    const draft=sourceDraft(area.value,selected)
+    inspect(draft.links)
+    const named=sourceForm(s.forms,area.value,selected)
     suggest.hidden = !named
     if (named) {
       suggest.innerHTML = `${icon("workflow",15)} Open ${esc(named.name)} form with this draft`
-      suggest.onclick = ()=>startForm(ctx,named,area.value).catch(e=>toast(e.message))
+      suggest.onclick = ()=>startForm(ctx,named,area.value,selected).catch(e=>toast(e.message))
     }
     const busy = chat.running()
     send.innerHTML = icon(busy ? "stop" : "arrow-up",18)
@@ -134,6 +166,11 @@ export function conversation(host,ctx,prefill) {
       if (bottom) log.scrollTop = log.scrollHeight
       log.onclick = e=>{
         const row = rows[e.target.closest("[data-row]")?.dataset.row]
+        if(e.target.closest("[data-sources]") && row?.turn){
+          const value=wordsOnly(row.turn.asked), flow=sourceForm(s.forms,value)
+          if(flow)startForm(ctx,flow,value).catch(e=>toast(e.message))
+          return
+        }
         if (e.target.closest("[data-retry]") && row) {area.value = wordsOnly(row.turn.asked); ready(); area.focus()}
         const cut = e.target.closest("[data-cut]")
         if (cut && row?.event) {
@@ -162,6 +199,13 @@ export function conversation(host,ctx,prefill) {
     ready()
   }
   input.onchange = () => {selected=[...selected,...input.files].slice(0,10); input.value="";attach()}
+  form.ondragover=e=>{if(e.dataTransfer?.types.includes("Files"))e.preventDefault()}
+  form.ondrop=e=>{
+    if(!e.dataTransfer?.files.length)return
+    e.preventDefault()
+    selected=[...selected,...e.dataTransfer.files].slice(0,10)
+    attach()
+  }
   files.onclick = e=>{const b=e.target.closest("button");if(b){selected.splice(+b.dataset.remove,1);attach()}}
   dropdown(form.firstElementChild,()=>[
     {label:"Attach files",icon:"upload",onSelect:()=>input.click()},
@@ -169,7 +213,9 @@ export function conversation(host,ctx,prefill) {
     s.items.length && {label:"Mention a project",icon:"folder",items:s.items.map(p=>({label:p.title,hint:p.id,onSelect:()=>{
       area.setRangeText("@"+p.id+" ",area.selectionStart,area.selectionEnd,"end"); ready();area.focus()
     }}))},
-    ...s.forms.map(w=>({label:w.name,icon:"workflow",hint:"Open form",onSelect:()=>startForm(ctx,w,area.value)})),
+    ...s.forms.filter(w=>w.voice && client).map(w=>({label:"Talk through "+w.name,icon:"mic",onSelect:()=>
+      voiceFirst(w,area.value,s.tags.project_tags,{client,draft:sourceDraft(area.value,selected)}).catch(e=>toast(e.message))})),
+    ...s.forms.map(w=>({label:w.name,icon:"workflow",hint:"Open form",onSelect:()=>startForm(ctx,w,area.value,selected)})),
   ].filter(Boolean))
   area.oninput = ready
   area.onkeydown = e=>{

@@ -418,3 +418,5 @@
   .sp-review .rv.rv-docked .rv-fname {gap:5px}
   .sp-review .rv.rv-docked .rv-adtags .rv-adtitle~.rv-adtitle {display:none}
 }
+
+ .sp-source { margin: 0 0 6px; font-size: 13px; overflow-wrap: anywhere; color: var(--ink-3); }

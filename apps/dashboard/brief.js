@@ -16,6 +16,10 @@
 //   A Drive, Dropbox or Box folder found in the search can be synced too ("syncing from a connected source directly"):
 //     on by default, its row says so; value.syncs: [{ app, path, ref }] for the caller to add to the library and run
 import { icon, logo } from "/ui.js"
+import { style } from "/brief-style.js"
+import { sourceConnections, stageFiles } from "/source-connections.js"
+import { sourceDraft, sourceKey, folderLink } from "/source-draft.js"
+import { sourceReview } from "/source-review.js"
 import { pick } from "/select.js"
 import { tookEscape, release, floating } from "/sheet.js"
 import { api, state, BASE, LOCAL, authHeader } from "/app.js"
@@ -60,7 +64,7 @@ const IDLE = "Drop the brief, or search", IDLE_TEXT = "Drop the brief, paste it,
 
 const SYNCS = new Set(["drive", "dropbox", "box"]) // the places a library sync can bring files in from (sync-run.ts)
 
-export function briefField({ label = "Brief", required = false, hint = "", write = false, value = null, keep = null } = {}) {
+export function briefField({ label = "Brief", required = false, hint = "", write = false, value = null, keep = null, canConnect = null } = {}) {
   const text = value?.text ?? ""
   style()
   const w = document.createElement("div")
@@ -101,11 +105,13 @@ export function briefField({ label = "Brief", required = false, hint = "", write
      to (POST /v1/libraries/footage), which take the starting one's place; a link pasted that a library already holds
      says so and isn't synced again. Picked by hand from Add: every library and every folder with files in it. */
   const ft = w.querySelector(".brf-ft")
+  const review=sourceReview(ft,keep,api,()=>changed(),canConnect)
+  const scoped = i=>!keep?.client || (keep.libraries.some(l=>l.id===i.library) && (!i.client || i.client===keep.client))
   let places = [] // { library, folder, name, by: "default" | "brief" | "link" | "you", why? }
   const dismissed = new Set() // places taken off by hand: a later reading doesn't put them back
   const pkey = (p) => `${p.library}/${p.folder ?? ""}`
   let opts = null
-  const loadOpts = async () => (opts ??= await api("/v1/libraries/footage").then((j) => j.data ?? [], () => []))
+  const loadOpts = async () => (opts ??= await api("/v1/libraries/footage"+(keep.client?"?client="+encodeURIComponent(keep.client):"")).then((j) => j.data ?? [], () => []))
   // a deep folder is its library and its last two folders ("The Sudsmarrow › … › Finished videos › Angle 2"); two that
   // read the same that way (two rounds of a shoot) are said in full
   const shortOf = (p) => { const segs = (p.name ?? "").split(" › "); return segs.length > 3 ? [segs[0], "…", ...segs.slice(-2)].join(" › ") : p.name }
@@ -122,15 +128,16 @@ export function briefField({ label = "Brief", required = false, hint = "", write
       c.querySelector("button").onclick = () => { places = places.filter((x) => x !== p); dismissed.add(pkey(p)); placed() }
       add.before(c)
     }
-    add.querySelector("span").textContent = places.length ? "Add" : "Add a library or folder"
+    add.querySelector("span").textContent = places.length ? "Add" : "Choose sources"
   }
   // uploads go in the first place's library (the library's top: each is filed with the project once it's made)
-  const placed = () => { library = places[0]?.library ?? keep?.library ?? keep?.libraries?.[0]?.id ?? null; drawPlaces(); changed() }
+  const placed = () => { library = places[0]?.library ?? keep?.library ?? keep?.libraries?.[0]?.id ?? null; drawPlaces(); review.load(places); changed() }
   const sayFt = (m) => { const e = ft?.querySelector(".brf-ft-s"); if (e) e.textContent = m || "" }
   if (ft) {
-    const start = value?.footage ?? (library ? [{ library, folder: null, name: keep.libraries.find((l) => l.id === library)?.name ?? "Library", by: "default" }] : [])
+    const start = value?.footage ?? (library && !keep.client ? [{ library, folder: null, name: keep.libraries.find((l) => l.id === library)?.name ?? "Library", by: "default" }] : [])
     places = start.map((p) => ({ ...p }))
     drawPlaces()
+    review.load(places,false,places.some(p=>p.picks)?places:null)
     ft.querySelector(".brf-ft-add").onclick = async (e) => {
       const btn = e.currentTarget
       const all = await loadOpts()
@@ -153,32 +160,39 @@ export function briefField({ label = "Brief", required = false, hint = "", write
   const readBrief = () => {
     if (!ft) return
     clearTimeout(readTimer)
+    const n=++reading
     readTimer = setTimeout(async () => {
       const g = get()
       const sig = JSON.stringify([g.text.slice(0, 4000), g.links.map((l) => l.url)])
-      if (sig === readSig || (!g.text && !g.links.length)) return
+      if(!g.text && !g.links.length){readSig="";return}
+      if (sig === readSig)return
       readSig = sig
-      const n = ++reading
+      const roots=g.links.filter(l=>folderLink(l.url))
       sayFt("Reading the brief…")
       try {
-        const r = await api("/v1/libraries/footage", { method: "POST", body: JSON.stringify({ text: g.text, links: g.links }) })
-        if (n !== reading) return
+        const r = await api("/v1/libraries/footage", { method: "POST", body: JSON.stringify({ text: g.text, links: g.links, client:keep.client, inspect:!!roots.length && !!keep.client }) })
+        if (n !== reading){readSig="";return}
         // a link a library already holds: said on its row, and not synced again
         for (const k of r.known ?? []) {
           const x = items.find((y) => y.url === k.url)
           if (!x) continue
           x.sub = k.says
+          x.resolved = k
           if (x.place) { delete x.place; delete x.sync }
           x.draw()
         }
-        const fresh = (r.suggested ?? []).filter((s) => !dismissed.has(pkey(s)) && !places.some((p) => pkey(p) === pkey(s)))
-        if (fresh.length) places = [...places.filter((p) => p.by !== "default"), ...fresh]
+        const connected=(r.known??[]).filter(k=>k.kind==="sync" && k.folder).map(k=>({...k,by:"link"}))
+        const suggestions=roots.length ? connected : places.some(p=>p.only) ? [] : (r.suggested??[]).filter(o=>o.by!=="link" || !keep.client)
+        const fresh=suggestions.filter((o,i)=>suggestions.findIndex(v=>pkey(v)===pkey(o))===i && !dismissed.has(pkey(o)) && !places.some(p=>pkey(p)===pkey(o)))
+        if(roots.length)places=places.filter(p=>p.by!=="brief" && p.by!=="default")
+        if(fresh.length)places=[...places.filter(p=>p.by!=="default"),...fresh]
+        for(const x of items)if(x.root && !x.resolved){x.checked=true;x.draw()}
         // a folder picked from the brief stands for its library: the whole library isn't listed beside it
-        places = places.filter((p) => p.folder || p.by === "you" || !places.some((q) => q !== p && q.library === p.library && q.folder))
+        places = places.filter((p) => p.folder || p.only || p.by === "you" || !places.some((q) => q !== p && q.library === p.library && q.folder))
         placed()
         sayFt(fresh.length ? (fresh.some((s) => s.by === "brief") ? "Picked from the brief" : "Picked from the link") : "")
       } catch {
-        if (n === reading) sayFt("")
+        if (n === reading) {readSig="";sayFt("Check source access and try again.")}
       }
     }, 700)
   }
@@ -194,7 +208,9 @@ export function briefField({ label = "Brief", required = false, hint = "", write
     idle()
   }
   const add = (x) => {
-    if (x.url && items.some((y) => y.url === x.url)) return
+    if (x.url && items.some(y=>y.url && sourceKey(y.url)===sourceKey(x.url)))return
+    x.root=keep?.client && x.url && folderLink(x.url)
+    if(x.root){delete x.place;delete x.sync}
     const li = document.createElement("li")
     li.className = "brf-item"
     x.el = li
@@ -205,6 +221,17 @@ export function briefField({ label = "Brief", required = false, hint = "", write
       n.textContent = x.name
       if (x.url) n.href = x.url
       li.querySelector("small").textContent = x.state === "up" ? `Uploading · ${Math.round((x.p ?? 0) * 100)}%` : x.state === "bad" ? x.error : x.sub
+      if(x.root && !x.resolved && x.checked && canConnect){
+        for(const once of [true,false]){
+          const action=document.createElement("button")
+          action.type="button"
+          action.className="brf-sync"
+          action.textContent=once?"Use once":"Keep in sync"
+          action.disabled=!!x.busy
+          action.onclick=()=>connect(x,once)
+          li.querySelector(".brf-x").before(action)
+        }
+      }
       if (x.sync !== undefined) {
         const t = document.createElement("button")
         t.type = "button"
@@ -215,7 +242,10 @@ export function briefField({ label = "Brief", required = false, hint = "", write
         t.onclick = () => { x.sync = !x.sync; x.draw(); changed() }
         li.querySelector(".brf-x").before(t)
       }
-      li.querySelector(".brf-x").onclick = () => { x.abort?.(); items.splice(items.indexOf(x), 1); drawList(); changed(); q.focus() }
+      li.querySelector(".brf-x").onclick = () => { x.abort?.(); items.splice(items.indexOf(x), 1)
+        if(x.resolved)places=places.filter(p=>p.by!=="link" || pkey(p)!==pkey(x.resolved))
+        if(x.saved)places=places.map(p=>p.only?{...p,only:p.only.filter(id=>id!==x.saved)}:p).filter(p=>!p.only||p.only.length)
+        drawList(); placed(); q.focus() }
     }
     x.draw()
     items.push(x)
@@ -225,11 +255,20 @@ export function briefField({ label = "Brief", required = false, hint = "", write
     return x
   }
 
+  const {destination,connect}=sourceConnections(keep,canConnect,{
+    current:()=>library, setLibrary:id=>{library=id}, active:x=>items.includes(x),
+    reload:()=>{opts=null;readSig="";readBrief()}, say,
+  })
+
   /* ---------- uploads: picked, or dropped anywhere on the step ---------- */
   const uploadAll = (files) => { for (const f of files) upload(f) }
-  function upload(file) {
+  async function upload(file) {
     const x = add({ name: file.name, sub: size(file.size), mark: icon("file", 16), state: "up", p: 0 })
     if (file.size > MAX) { Object.assign(x, { state: "bad", error: "Over 100 MB: link it instead" }); return x.draw() }
+    if(keep?.client && !library){
+      try{await destination()}catch(e){Object.assign(x,{state:"bad",error:e.message});x.draw();return}
+      if(!items.includes(x))return
+    }
     const r = new XMLHttpRequest()
     x.abort = () => r.abort()
     r.open("POST", `${BASE}/v1/library/upload`)
@@ -245,12 +284,22 @@ export function briefField({ label = "Brief", required = false, hint = "", write
       try { j = JSON.parse(r.responseText) } catch {}
       if (r.status >= 300 || !j.src) Object.assign(x, { state: "bad", error: `Couldn't upload it: ${j?.error?.message ?? r.status}` })
       else Object.assign(x, { state: "ok", url: j.src, name: j.name ?? file.name, sub: `In ${keep?.libraries?.find((l) => l.id === library)?.name ?? "the library"} · ${size(file.size)}`, mark: typeIcon(j.type) })
+      if(x.state==="ok" && j.id && j.type==="video" && keep?.client){
+        x.saved=j.id
+        const dest=j.library || library
+        const p=places.find(p=>p.library===dest && !p.folder)
+        if(p?.only)p.only.push(j.id)
+        if(!p)places.push({library:dest,folder:null,name:"Uploaded footage",only:[j.id],by:"upload"})
+        placed()
+      }
       x.draw()
+      changed()
     }
     r.onerror = () => { Object.assign(x, { state: "bad", error: "Couldn't upload it: the connection dropped" }); x.draw() }
     const fd = new FormData()
     fd.append("file", file)
     if (library) fd.append("library", library)
+    if (keep?.client) fd.append("client",keep.client)
     r.send(fd)
   }
   w.querySelector(".brf-up").onclick = () => fileIn.click()
@@ -323,7 +372,7 @@ const libRow = (i) => { const app = i.url ? linkFacts(i.url).app : null; return 
     // nothing typed yet: the library's latest files, and the apps that can be searched
     const my = ++seq
     if (!libs) libs = await api("/v1/libraries").then((j) => j.data ?? []).catch(() => [])
-    if (!recent) recent = await api("/v1/library").then((j) => (j.data ?? []).sort((a, b) => b.created_at - a.created_at).slice(0, 4)).catch(() => [])
+    if (!recent) recent = await api("/v1/library").then((j) => (j.data ?? []).filter(scoped).sort((a, b) => b.created_at - a.created_at).slice(0, 4)).catch(() => [])
     const apps = await searchable()
     if (my !== seq || q.value.trim() || document.activeElement !== q) return
     on = -1
@@ -353,11 +402,11 @@ const libRow = (i) => { const app = i.url ? linkFacts(i.url).app : null; return 
     // the library: by name first, then by meaning for what the name misses
     if (!libs) libs = await api("/v1/libraries").then((j) => j.data ?? []).catch(() => [])
     const named = await api(`/v1/library?q=${encodeURIComponent(v)}`).then((j) => j.data ?? []).catch(() => [])
-    lib.rows = named.slice(0, 5).map(libRow)
+    lib.rows = named.filter(scoped).slice(0, 5).map(libRow)
     redraw()
     api(`/v1/search?scope=library&q=${encodeURIComponent(v)}`).then(async (j) => {
       const hits = (j.data ?? []).filter((h) => h.match && !lib.rows.some((r) => r.id === h.id)).slice(0, Math.max(0, 5 - lib.rows.length))
-      const more = (await Promise.all(hits.map((h) => api(`/v1/library/${h.id}`).catch(() => null)))).filter(Boolean)
+      const more = (await Promise.all(hits.map((h) => api(`/v1/library/${h.id}`).catch(() => null)))).filter(i=>i && scoped(i))
       if (my !== seq || !more.length) return
       lib.rows = [...lib.rows, ...more.map(libRow)]
       redraw()
@@ -413,112 +462,33 @@ const libRow = (i) => { const app = i.url ? linkFacts(i.url).app : null; return 
   })
 
   // what it was given back (Back and forth on the sheet, or a draft): its links, drawn as attached
-  for (const l of value?.links ?? []) { const f = linkFacts(l.url); const sy = value?.syncs?.find((y) => y.url === l.url); add({ name: l.name, url: l.url, sub: l.sub ?? f.sub, mark: f.app ? logo(f.app, 16) : icon(/\/f\//.test(l.url) ? "file" : "link", 16), state: "ok", ...(sy ? { place: sy.place, sync: sy.on } : {}) }) }
+  for (const l of value?.links ?? []) { const f = linkFacts(l.url); const sy = value?.syncs?.find((y) => y.url === l.url); add({ name: l.name, url: l.url, saved:l.saved, sub: l.sub ?? f.sub, mark: f.app ? logo(f.app, 16) : icon(/\/f\//.test(l.url) ? "file" : "link", 16), state: "ok", ...(sy ? { place: sy.place, sync: sy.on } : {}) }) }
+  const staged=stageFiles(value?.files,list,size,upload,changed)
+  txt?.addEventListener("input",()=>{
+    for(const l of sourceDraft(txt.value).links)add({...l,sub:linkFacts(l.url).sub,mark:icon("link",16),state:"ok"})
+  })
   requestAnimationFrame(idle)
 
   const get = () => ({
     text: txt?.value.trim() ?? "",
-    links: items.filter((x) => x.state === "ok" && x.url).map(({ name, url }) => ({ name, url })),
+    links: items.filter((x) => x.state === "ok" && x.url).map(({ name, url, saved }) => ({ name, url, ...(saved?{saved}:{}) })),
     library,
     syncs: items.filter((x) => x.place && x.sync).map((x) => x.place),
-    footage: places.map(({ library, folder }) => ({ library, folder: folder ?? null })),
+    footage: review.selection(places),
   })
   // a draft keeps each place's switch, on or off
-  const draft = () => ({ ...get(), syncs: items.filter((x) => x.place).map((x) => ({ url: x.url, place: x.place, on: x.sync })), footage: places.map((p) => ({ ...p })) })
+  const draft = () => ({ ...get(), files:staged.slice(), syncs: items.filter((x) => x.place).map((x) => ({ url: x.url, place: x.place, on: x.sync })), footage: places.map((p,n) => ({ ...p,...review.selection(places)[n] })) })
   return {
     el: w,
     target: () => q,
     focus: () => q.focus(),
     get,
     draft,
-    dispose: () => { for (const x of items) x.abort?.(); clearTimeout(readTimer); fl.remove() },
+    dispose: () => { review.dispose();reading++;for (const x of items) x.abort?.(); clearTimeout(readTimer); fl.remove() },
     set: () => {},
-    check: () => say(items.some((x) => x.state === "up") ? "Wait for the upload to finish" : required && !items.some((x) => x.state === "ok") && !txt?.value.trim() ? (write ? "Attach the brief, link it or write it" : "Attach the brief, or link it") : null),
+    check: () => say(staged.length ? "Upload or remove the attached files." :
+      items.some(x=>x.state==="bad")?"Remove or retry the failed upload." :
+      items.some(x=>x.root && (!x.resolved || !places.some(p=>pkey(p)===pkey(x.resolved))))?"Verify the folder and select its sources, or remove the link." :
+      review.check() || (items.some((x) => x.state === "up") ? "Wait for the upload to finish" : required && !items.some((x) => x.state === "ok") && !txt?.value.trim() ? (write ? "Attach the brief, link it or write it" : "Attach the brief, or link it") : null)),
   }
-}
-
-let styled = false
-function style() {
-  if (styled) return
-  styled = true
-  document.head.insertAdjacentHTML("beforeend", `<style id="brf-css">
-.brf-bar { position: relative; display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 5px 0 12px; border: 1px solid var(--line, #e6e5e1); border-radius: 11px; background: var(--card); transition: height .22s var(--ease, ease), border-color .15s, box-shadow .15s, background .15s; }
-.brf-bar:hover { border-color: #d3d1ca; }
-.brf-bar:focus-within { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-ring); }
-.brf.bad .brf-bar { border-color: var(--bad, #b42318); }
-.brf-s { flex: none; position: relative; display: grid; place-items: center; width: 16px; height: 16px; color: var(--ink-3, #75747b); transition: width .22s var(--ease, ease), height .22s var(--ease, ease), background .2s, border-radius .2s; }
-.brf-s i { position: absolute; inset: 0; display: grid; place-items: center; transition: opacity .18s, transform .22s var(--ease, ease); }
-.brf-s2 { opacity: 0; transform: translateY(3px); }
-.brf-bar input { flex: 1; min-width: 0; height: 100%; border: 0; outline: none; background: none; font: 400 14px var(--sans); color: var(--ink); }
-.brf-bar input::placeholder { color: #a9a8ae; transition: color .2s; }
-.brf-srcs { display: none; flex: none; align-items: center; gap: 4px; }
-.brf-srcs i { width: 24px; height: 24px; border-radius: 7px; background: var(--card); box-shadow: 0 0 0 1px var(--line, #e6e5e1); display: grid; place-items: center; color: var(--ink-3, #75747b); }
-.brf-srcs img.ui-logo { width: 14px; height: 14px; }
-.brf-up { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 11px; border: 0; border-radius: 8px; background: var(--col); font: 500 13px var(--sans); color: var(--ink-2, #44434a); cursor: pointer; transition: background .15s, color .15s; }
-.brf-up:hover { background: var(--line); color: var(--ink); }
-.brf-up:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
-/* empty and not in use: a drop card (drop it, or search) with the places it searches */
-.brf.idle .brf-bar { height: 64px; padding: 0 12px 0 14px; gap: 12px; border-style: dashed; border-color: #d3d1ca; cursor: text; }
-.brf.idle .brf-bar:hover { border-color: var(--ink-3); }
-.brf.idle .brf-s { width: 36px; height: 36px; border-radius: 10px; background: var(--card); box-shadow: 0 0 0 1px var(--line, #e6e5e1); color: var(--ink-2, #44434a); }
-.brf.idle .brf-s1 { opacity: 0; transform: translateY(-3px); } .brf.idle .brf-s2 { opacity: 1; transform: none; }
-.brf.idle .brf-bar input { font-weight: 500; cursor: text; }
-.brf.idle .brf-bar input::placeholder { color: var(--ink-2, #44434a); }
-.brf.idle .brf-srcs { display: inline-flex; }
-.brf.idle .brf-up { background: var(--card); box-shadow: 0 0 0 1px var(--line, #e6e5e1); }
-.brf.drop .brf-bar { border-style: dashed; border-color: var(--brand); background: var(--brand-soft); box-shadow: 0 0 0 3px var(--brand-ring); }
-.brf.drop .brf-bar input::placeholder { color: var(--brand-ink); }
-.brf.drop .brf-s { color: var(--brand-ink); }
-.brf-res { max-height: 320px; overflow-y: auto; overscroll-behavior: contain; padding: 4px; }
-.brf-g { padding: 8px 10px 4px; font: 600 11px/1.2 var(--sans); letter-spacing: .05em; text-transform: uppercase; color: var(--ink-3, #75747b); }
-.brf-row { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 6px 10px; border-radius: 8px; cursor: pointer; }
-.brf-row[aria-selected="true"] { background: var(--col); }
-.brf-row.wait { cursor: default; color: var(--ink-3, #75747b); }
-.brf-row.wait b { font-weight: 400; }
-.brf-ic { flex: none; width: 28px; height: 28px; border-radius: 8px; background: var(--col); color: var(--ink-2, #44434a); display: grid; place-items: center; }
-.brf-ic img.ui-logo { width: 16px; height: 16px; }
-.brf-logos { display: inline-flex; gap: 1px; } .brf-logos img.ui-logo { width: 11px; height: 11px; }
-.brf-n { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; position: relative; }
-.brf-n b, .brf-n a { font-weight: 500; font-size: 13.5px; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: none; }
-.brf-n a:hover { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line); }
-.brf-n small { font-size: 12px; color: var(--ink-3, #75747b); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.brf-k { flex: none; font: 500 11px/1 var(--sans); color: var(--ink-3, #75747b); padding: 3px 5px; border: 1px solid var(--line, #e6e5e1); border-radius: 5px; opacity: 0; }
-.brf-row[aria-selected="true"] .brf-k { opacity: 1; }
-.brf-go { flex: none; font: 550 12.5px var(--sans); color: var(--ink); padding: 5px 10px; border-radius: 7px; border: 1px solid var(--line, #e6e5e1); }
-.brf-say { margin: 0; padding: 10px 10px 6px; font-size: 13px; color: var(--ink-3, #75747b); }
-.brf-spin { flex: none; width: 28px; height: 28px; display: grid; place-items: center; }
-.brf-spin::after { content: ""; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--line, #e6e5e1); border-top-color: var(--ink-3, #75747b); animation: brf-turn .7s linear infinite; }
-@keyframes brf-turn { to { transform: rotate(360deg); } }
-.brf-list { list-style: none; margin: 2px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.brf-item { display: flex; align-items: center; gap: 10px; padding: 7px 6px 7px 7px; border: 1px solid var(--line, #e6e5e1); border-radius: 11px; background: var(--card); animation: brf-in .22s var(--ease, ease); }
-@keyframes brf-in { from { opacity: 0; transform: translateY(-4px) scale(.99); } }
-.brf-item.ok .brf-ic { background: var(--brand-soft); color: var(--brand-ink); }
-.brf-item.bad { border-color: color-mix(in srgb, var(--bad, #b42318) 30%, var(--card)); } .brf-item.bad small { color: var(--bad, #b42318); }
-.brf-p { position: absolute; left: 0; right: 0; bottom: -4px; height: 2px; border-radius: 2px; background: var(--line); overflow: hidden; }
-.brf-p::after { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--p); background: var(--brand); transition: width .2s; }
-.brf-item.up small { font-variant-numeric: tabular-nums; }
-.brf-x { flex: none; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--ink-3, #75747b); display: grid; place-items: center; cursor: pointer; }
-.brf-x:hover { background: rgba(20,20,22,.05); color: var(--ink); }
-.brf-sync { flex: none; display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 9px; border: 1px solid var(--line, #e6e5e1); border-radius: 999px; background: var(--card); font: 500 12px var(--sans); color: var(--ink-3, #75747b); cursor: pointer; }
-.brf-sync:hover { color: var(--ink); border-color: #d3d1ca; }
-.brf-sync[aria-pressed="true"] { background: var(--brand-soft); border-color: transparent; color: var(--brand-ink); }
-.brf-ft { display: flex; flex-direction: column; gap: 6px; }
-.brf-ft-h { display: flex; align-items: baseline; gap: 8px; font-size: 12.5px; color: var(--ink-3, #75747b); }
-.brf-ft-s { font-size: 12px; color: var(--ink-4, #a9a8ae); }
-.brf-ft-l { display: flex; flex-wrap: wrap; gap: 6px; }
-.brf-chip, .brf-ft-add { display: inline-flex; align-items: center; gap: 6px; height: 28px; max-width: 100%; padding: 0 4px 0 9px; border: 1px solid var(--line, #e6e5e1); border-radius: 999px; background: var(--card); font: 500 12.5px var(--sans); color: var(--ink); }
-.brf-chip i { display: grid; place-items: center; color: var(--ink-3, #75747b); }
-.brf-chip.sug { background: var(--brand-soft); border-color: transparent; color: var(--brand-ink); } .brf-chip.sug i { color: inherit; }
-.brf-chip b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.brf-chip small { font-size: 11.5px; opacity: .65; font-variant-numeric: tabular-nums; }
-.brf-chip button { width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; opacity: .6; display: grid; place-items: center; cursor: pointer; }
-.brf-chip button:hover { opacity: 1; background: rgba(127,127,127,.15); }
-.brf-ft-add { padding: 0 11px 0 9px; color: var(--ink-3, #75747b); border-style: dashed; cursor: pointer; }
-.brf-ft-add:hover { color: var(--ink); border-color: #d3d1ca; }
-.brf-write { align-self: flex-start; border: 0; background: none; padding: 2px 0; font: 500 12.5px var(--sans); color: var(--ink-3, #75747b); cursor: pointer; text-decoration: underline; text-decoration-color: var(--line, #e6e5e1); text-underline-offset: 3px; }
-.brf-write:hover { color: var(--ink); }
-/* a narrow screen: Upload is its icon, and the drop card shows no logos */
-@media (max-width: 560px) { .brf-up span { display: none; } .brf-up { padding: 0 9px; } .brf.idle .brf-srcs { display: none; } }
-@media (prefers-reduced-motion: reduce) { .brf-item, .brf-spin::after { animation: none; } .brf-bar, .brf-s, .brf-s i { transition: none; } }
-</style>`)
 }

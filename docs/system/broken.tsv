@@ -401,3 +401,4 @@ B245	-	fixed	Comments detach from the selected text in a project-level list.	The
 B246	-	fixed	Hiding the page navigation leaves no visible current-page control.	The toggle only hides the outline.	bun test ./apps/dashboard/test/page-margin.test.ts
 B247	-	fixed	A failed document mount can replace the original error with a detached-node error.	The route writes into a loading node after the editor has replaced it.	bun test ./apps/dashboard/test/page-margin.test.ts -t "failed mount"
 B248	-	fixed	Project chat repeats its title and page above the messages.	The conversation adds a second bar even though the document already owns the Chat toggle.	bun test ./apps/dashboard/test/project-chat.test.ts -t "one chat control"
+B249	-	fixed	A Space draft loses files and leaves a pasted shoot URL in plain text.	Opening the workflow forwards only text and URL variants create duplicate rows.	bun test ./apps/dashboard/test/source-draft.test.ts

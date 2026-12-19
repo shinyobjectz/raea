@@ -10,6 +10,7 @@
 //   newProject({ prefill })   picks the workflow (or Ideate), then asks its questions
 //   projectOn(b, prefill)     the same, on one workflow (boards.js fillIn)
 // Each resolves the project, or null.
+import { sourceDraft, folderLink } from "/source-draft.js"
 import { formRoute } from "/space-model.js"
 import { flow, step, choose, field, release } from "/sheet.js"
 import { toast, icon } from "/ui.js"
@@ -29,13 +30,13 @@ const CHAT_ASK = "Start a new project with me. Ask me what it's for, pick the wo
 
 /** where its uploads and synced folders go: the libraries, and the workflow's client's first one by default (else Main) */
 async function keepFor(client) {
-  const ls = await api("/v1/libraries").then((j) => j.data ?? []).catch(() => [])
+  const ls = await api("/v1/libraries").then((j) => (j.data ?? []).filter(l=>!client || l.client===client))
   const library = (client && ls.find((l) => l.client === client)?.id) || ls.find((l) => l.id === "lb-main")?.id || ls[0]?.id || null
   // the main library's Briefs and Decks folders (library.ts MAIN_FOLDERS): where a session's brief and deck are filed.
   // One renamed or deleted isn't there to file into, and the file goes in the library's top
   const top = library === "lb-main" ? await api("/v1/folders?library=lb-main").then((j) => (j.data ?? []).filter((f) => !f.parent), () => []) : []
   const named = (n) => top.find((f) => f.name.toLowerCase() === n)?.id ?? null
-  return { libraries: ls.map((l) => ({ id: l.id, name: l.name })), library, folders: { brief: named("briefs"), deck: named("decks") } }
+  return { client, libraries: ls.map((l) => ({ id: l.id, name: l.name })), library, folders: { brief: named("briefs"), deck: named("decks") } }
 }
 /** each folder picked to sync becomes a sync into the library and runs now (one already there just runs); each sync's
  *  place, for the project's footage */
@@ -96,13 +97,14 @@ async function pickWorkflow() {
 
 /** a project on a workflow: its lead question big, then its brief (its File or Document question, or one of its own
  *  when it has none), then the questions it needs, then the optional ones as tokens */
-export function projectOn(b, prefill = "", { form = false, campaign = null, tags, test = false, client = null } = {}) {
+export function projectOn(b, prefill = "", { form = false, campaign = null, tags, test = false, client = null, draft = null } = {}) {
   // Ideate on: New project is an ideation session, the brief talked through on a page of its own; the form is for when there's no voice here
   const ws = state.ws
   if (b.voice && !form && !test) return voiceFirst(b, prefill, tags)
   return flow(async () => {
     const sources = F.sourcesOf(b)
     const keep = await keepFor(client || b.client)
+    checkWorkspace(ws,state.ws)
     if (campaign) {
       if (!keep.libraries.some((l) => l.id === campaign.library)) { toast("The campaign’s library is unavailable"); return null }
       keep.library = campaign.library
@@ -117,7 +119,7 @@ export function projectOn(b, prefill = "", { form = false, campaign = null, tags
       kicker: `${B.boardIcon(b, 14)}<b>${esc(b.name)}</b>`,
       build(body, ctx) {
         style()
-        const p = ctx.prior?.draft ?? {}
+        const p = ctx.prior?.draft ?? draft?.answers ?? {}
         const xs = [] // [question, field]
         if (lead) {
           const x = field({ type: "title", multiline: true, label: lead.label, placeholder: lead.label, value: p[lead.key] ?? prefill, required: !!lead.required })
@@ -125,7 +127,7 @@ export function projectOn(b, prefill = "", { form = false, campaign = null, tags
           xs.push([lead, x])
           body.append(top(x.el))
         }
-        const brief = briefField({ label: doc?.label ?? "Brief", required: !!doc?.required, hint: doc?.hint ?? "", write: !doc || doc.type === "document", value: p.__brief ?? campaign, keep })
+        const brief = briefField({ label: doc?.label ?? "Brief", required: !!doc?.required, hint: doc?.hint ?? "", write: !doc || doc.type === "document", value: p.__brief ?? campaign ?? {...(draft??sourceDraft(prefill)), text:draft?.text ?? (lead?"":prefill)}, keep, canConnect:()=>!mode.get() && ws===state.ws })
         if (doc) xs.push([doc, brief])
         body.append(brief.el)
         // a needed question starts empty (nothing is picked for you); the rest wait in the tokens
@@ -148,7 +150,7 @@ export function projectOn(b, prefill = "", { form = false, campaign = null, tags
           // a workflow with no Document question still takes a brief pasted as text: a value by a name it has no
           // question for goes to the agent with the project ("Sent with it", intake.ts rest)
           if (!doc && g.text) values.Brief = g.text
-          return { values, test: mode.get(), who: mode.get() ? { loop: [] } : who.get(), attachments: g.links, library: g.library, syncs: g.syncs, footage: g.footage ?? [], draft: { ...values, __test: mode.get(), __brief: brief.draft(), __who: who.get() } }
+          return { values, test: mode.get(), who: mode.get() ? { loop: [] } : who.get(), attachments: g.links.filter(l=>!keep.client || (!folderLink(l.url) && (!l.saved || g.footage.some(p=>p.picks?.some(i=>i.item===l.saved))))).map(({name,url})=>({name,url})), library: g.library, syncs: g.syncs, footage: g.footage ?? [], draft: { ...values, __test: mode.get(), __brief: brief.draft(), __who: who.get() } }
         }
         return {
           value() {
@@ -213,14 +215,14 @@ async function follow(r) {
   return api(`/v1/projects/${r.project.id}/fork`, { method: "POST", body: JSON.stringify({ ...(r.title ? { title: r.title } : {}), note: `${r.markdown}${files}`.slice(0, 4000) }) }).catch(() => null)
 }
 
-async function startFrom(vb, r, tags) {
+async function startFrom(vb, r, tags, space) {
   if (!r) return null
   const pl = r.placement
   let p, where = "To do", on = null
   try {
     let wf = r.workflow ? { id: r.workflow, name: r.workflowName ?? "its workflow", fields: null } : pl?.workflow ? await resolveWorkflow(pl.workflow) : null
     // placed nowhere but tagged with a project: it follows that project (a fork), when it can be forked
-    if (!wf && !pl?.newWorkflow && r.project && (p = await follow(r))) {
+    if (!space && !wf && !pl?.newWorkflow && r.project && (p = await follow(r))) {
       where = `To do, following “${r.project.name}”`
     } else {
       // placed nowhere: a project is always on a workflow, so it goes on one picked now
@@ -244,6 +246,16 @@ async function startFrom(vb, r, tags) {
         // a project it names but couldn't follow (still working) is named in the brief
         values[vb.briefKey(wf.fields ?? []) ?? "brief"] = r.project ? `For the project "${r.project.name}" (${r.project.id}).\n\n${r.markdown}` : r.markdown
       }
+      const draft=sourceDraft([r.markdown,...Object.values(values).filter(v=>typeof v==="string")].join("\n"),space?.draft?.files,[...r.attachments,...(space?.draft?.links??[])])
+      if(space || draft.links.some(a=>folderLink(a.url))){
+        const chosen=await resolveWorkflow(wf.id)
+        requireProjectInput(chosen,"Open the saved session and choose the workflow again.")
+        const doc=chosen.fields.find(f=>f.type==="document" || f.type==="file")
+        const text=doc && typeof values[doc.key]==="string"?values[doc.key]:r.markdown
+        const made=await projectOn(chosen,r.title||"",{form:true,tags,client:space?.client,draft:{...draft,answers:values,text}})
+        if(made)r.clear(made.id)
+        return made
+      }
       p = await api(`/v1/triggers/${wf.id}/fire`, { method: "POST", body: JSON.stringify({ values, tags, ...(r.attachments.length ? { attachments: r.attachments } : {}) }) })
       where = wf.name
       on = wf.id
@@ -265,13 +277,13 @@ async function startFrom(vb, r, tags) {
 }
 
 /** an ideation session on a workflow (voicebox.js): any sheet goes, the composer takes the page, and what it submits starts the project */
-async function voiceFirst(b, prefill, tags) {
+export async function voiceFirst(b, prefill, tags, space) {
   const vb = await import("/voicebox.js")
   const on = vb.rehearsing() || (await api("/v1/voicebox").then((j) => !!j.available).catch(() => false))
-  if (!on) return projectOn(b, prefill, { form: true, tags })
-  const keep = await keepFor(b.client)
+  if (!on) return projectOn(b, prefill, { form: true, tags, ...space })
+  const keep = await keepFor(space?.client || b.client)
   release()
-  return startFrom(vb, await vb.openVoicebox({ board: b, prefill, keep, resolveWorkflow }), tags)
+  return startFrom(vb, await vb.openVoicebox({ board: b, prefill, keep, resolveWorkflow }), tags, space)
 }
 
 /** the headline: what's typed big */

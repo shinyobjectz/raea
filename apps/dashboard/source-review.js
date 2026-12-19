@@ -30,7 +30,7 @@ export function sourceReview(host,keep,api,changed,canSave) {
   async function remember(row,use,btn){
     const id=version
     if(!canSave?.()){
-      text("small",btn.parentNode,"This choice stays in the draft. Saving requires a regular project in the original workspace.")
+      text("small",btn.parentNode,"This choice stays in the draft. Reopen the form in the original workspace to save.")
       return
     }
     btn.disabled=true

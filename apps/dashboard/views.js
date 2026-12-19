@@ -7,7 +7,7 @@
 // filter, and workflows aren't in the Projects picker.
 import { boardGroup } from "/status.js"
 import { api, esc, state } from "/app.js"
-import { checkTestApi, checkWorkspace, requireProjectInput, filesByVersion } from "/project-mode.js"
+import { checkWorkspace, requireProjectInput, filesByVersion } from "/project-mode.js"
 import { boardFilters, matcher, pickedFilters, tagDelta, tagField } from "/project-tags.js"
 import * as ST from "/store.js"
 import { form, ask, toast } from "/ui.js"
@@ -71,15 +71,12 @@ export function boardIconHtml(v, ctx = {}, size = 16) {
 
 /** Older decisions and running work must survive a page of recent history. Read the small
  * index first, then only the statuses with missing work. A full history read is opt-in. */
-export async function pageFor(page, views, current, testing, history) {
-  if (testing) checkTestApi(page)
+export async function pageFor(page, views, current, history) {
   if (!page.has_more) return page
-  const ws = state.ws, mode = testing ? "&mode=test" : ""
+  const ws = state.ws
   const get = async query => {
     checkWorkspace(ws, state.ws)
-    const result = await api("/v1/projects" + (query || mode ? "?" + (query + mode).replace(/^&/, "") : ""))
-    if (testing) checkTestApi(result)
-    return result
+    return api("/v1/projects" + (query ? "?" + query : ""))
   }
   if (history) { const full = await get(""); full.data.sort((a, b) => b.updated_at - a.updated_at); return full }
   const recent = new Map(page.data.map(p => [p.id, p]))
@@ -105,14 +102,13 @@ export function viewActions(v, edit, after) {
     { label: "Delete board…", danger: true, onSelect: async () => { if (await deleteBoard(v)) await after("deleted") } },
   ]
 }
-export function boardMenu({ views, boards, agents, testing, showTests, current, switchBoard, newView, editView, afterBoard }) {
+export function boardMenu({ views, boards, agents, current, switchBoard, newView, editView, afterBoard }) {
   const v = views.find(x => x.id === current)
   return [
     { label: "All projects", icon: boardIcon(null, 15), checked: !current, onSelect: () => switchBoard("all") },
     ...views.map(x => ({ label: x.name, icon: boardIconHtml(x, { boards, agents }, 15), checked: x.id === current, onSelect: () => switchBoard(x.id) })),
     "-",
     { label: "New board…", icon: "plus", onSelect: newView },
-    { label: testing ? "Back to projects" : "View private tests", onSelect: () => showTests(!testing) },
     ...(v ? ["-", ...viewActions(v, editView, afterBoard)] : []),
   ]
 }

@@ -10,7 +10,7 @@ import * as B from "/boards.js"
 import * as BL from "/boardlist.js"
 import * as BF from "/boardfeed.js"
 import * as V from "/views.js"
-import { projectKey, filterProjects, onProjectBoard, savePrivateZip, whyShort } from "/project-mode.js"
+import { filterProjects, onProjectBoard, savePrivateZip, whyShort } from "/project-mode.js"
 import { newProject as startProject, projectOn } from "/newproject.js"
 import { portrait } from "/portraits.js"
 import { small, still } from "/feedcard.js"
@@ -33,10 +33,8 @@ const COL_NAME = { todo: "To do", working: "Working", you: "Waiting", done: "Don
 const EMPTY = { todo: "Nothing waiting", working: "No agent at work", you: "Nothing needs you", done: "Nothing delivered yet" }
 
 let root = null
-// Only the board menu selects tests. A direct link can review one without listing its siblings.
-let testsIn = null, linked = null
-const testing = () => testsIn != null && testsIn === state.ws
-const showTests = (on) => { resetGroups(); testsIn = on ? state.ws : null; matches = null; projects = []; render(); load() }
+// A direct review link must not add a private run to the workspace board.
+let linked = null
 let projects = []
 let moreProjects = false
 let boards = [] // the workspace's workflows (boards.js)
@@ -128,14 +126,14 @@ function drawTitle() {
   const v = viewOn(), b = v ? null : boards.find((x) => x.id === onBoard())
   const n = mine().filter(p => groupOf(p) !== "stopped" && !cleared(p)).length
   // written only when it reads differently: a draw that changed nothing leaves the picker (and a menu open from it) be
-  const html = `${BL.toggleHtml()}<button class="board-pick" id="board-pick" aria-haspopup="menu" title="Switch board"><span class="bp-ic">${v ? V.boardIconHtml(v, { boards, agents }, 18) : B.boardIcon(b, 16)}</span><span>${testing() ? "Tests · " : ""}${esc(v ? v.name : b ? b.name : "All projects")}</span>${n ? `<small>${n}</small>` : ""}<svg width="10" height="6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>`
+  const html = `${BL.toggleHtml()}<button class="board-pick" id="board-pick" aria-haspopup="menu" title="Switch board"><span class="bp-ic">${v ? V.boardIconHtml(v, { boards, agents }, 18) : B.boardIcon(b, 16)}</span><span>${esc(v ? v.name : b ? b.name : "All projects")}</span>${n ? `<small>${n}</small>` : ""}<svg width="10" height="6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>`
   if (t.querySelector("#board-pick") && t.__html === html) return
   t.innerHTML = html
   t.__html = html
   dropdown(t.querySelector("#board-pick"), boardMenu)
   BL.wireToggle(t.querySelector("#bl-tog"), root.parentElement)
 }
-const boardMenu = () => V.boardMenu({ views, boards, agents, testing: testing(), showTests, current: onBoard(), switchBoard, newView, editView, afterBoard })
+const boardMenu = () => V.boardMenu({ views, boards, agents, current: onBoard(), switchBoard, newView, editView, afterBoard })
 async function afterBoard(what) { boards = (await B.load(true)).boards; views = (await V.load(true)).views; if (what === "deleted" && !views.some((x) => x.id === B.current())) B.setCurrent("all"); render(); if (moreProjects) await load() }
 /** a board row's ⋯ in the list: Edit and Delete for any board, on or not */
 function viewMenu(id, at) { const v = views.find((x) => x.id === id); if (!v) return; openMenu(V.viewActions(v, editView, afterBoard), at, { keyboard: true }) }
@@ -145,10 +143,9 @@ function switchBoard(id) { resetGroups(); B.setCurrent(id); panel.close(); rende
 
 export async function newOnBoard() {
   const on = boards.find((x) => x.id === workflowOn())
-  const options = { tags: viewOn()?.tags.project_tags, test: testing() }
+  const options = { tags: viewOn()?.tags.project_tags }
   const p = on ? await projectOn(on, "", options) : await startProject(options)
   if (!p) return
-  if (!p.mode) testsIn = null
   await load()
   open(p.id)
 }
@@ -182,7 +179,7 @@ function render() {
   if (!BV) { boardView().then(() => render(), (err) => { if (root) failed(err) }); return }
   drawTitle()
   BL.drawList(root.parentElement.querySelector(".bl"), { views, boards, agents, current: onBoard(), countOf: (id) => listOf(id).length, onPick: switchBoard, onNew: newView, onMore: viewMenu })
-  BF.draw({ id: (testing() ? "test:" : "") + (onBoard() ?? "all"), title: viewOn()?.name ?? boards.find((x) => x.id === onBoard())?.name ?? "All projects", projects: mine() })
+  BF.draw({ id: onBoard() ?? "all", title: viewOn()?.name ?? boards.find((x) => x.id === onBoard())?.name ?? "All projects", projects: mine() })
   const by = { todo: [], working: [], you: [], done: [], stopped: [] }
   const all = mine()
   const shown = matches ? all.filter((p) => matches.has(p.id)) : all.filter((p) => !cleared(p))
@@ -198,7 +195,7 @@ function render() {
       return { ...cardOf(p, p.id === best), group: fold && { open: fold.open, label: groupLabel(fold) } }
     })
   }
-  BV.draw(viewEl(), { actions: $("#actions"), searching: !!matches, testing: testing(), kanban, more: moreProjects && !matches, columns: Object.entries(COL_NAME).map(([k, name]) => {
+  BV.draw(viewEl(), { actions: $("#actions"), searching: !!matches, kanban, more: moreProjects && !matches, columns: Object.entries(COL_NAME).map(([k, name]) => {
     const list = by[k]
     return {
       id: k, name, count: list.length, cards: cards(list),
@@ -247,7 +244,7 @@ function toolLine(o) {
 
 /** what the last reads brought is drawn at once (a page come back to shows as it was, then checks): true when it was all there */
 function drawKnown() {
-  const j = ST.cached(projectKey(testing())), c = B.known(), w = V.known()
+  const j = ST.cached("projects"), c = B.known(), w = V.known()
   if (!j || !c || !w) return false
   take(j, c, w)
   render()
@@ -257,7 +254,7 @@ function take(j, c, w) {
   boards = c.boards
   views = w.views
   agents = c.agents ?? agents
-  projects = filterProjects(j.data || [], testing())
+  projects = filterProjects(j.data || [])
   moreProjects = !!j.has_more
   dataWs = state.ws
 }
@@ -266,8 +263,8 @@ async function load({ light = false } = {}) {
   const kb = light && B.known(), kv = light && V.known()
   let got
   try {
-    got = await Promise.all([ST.load(projectKey(testing()), { force: true }), kb || B.load().catch(() => ({ boards, agents })), kv || V.load().catch(() => ({ views }))])
-    if (mine === loadSeq && ws === state.ws) got[0] = await V.pageFor(got[0], got[2].views, B.current(), testing(), historyOpen)
+    got = await Promise.all([ST.load("projects", { force: true }), kb || B.load().catch(() => ({ boards, agents })), kv || V.load().catch(() => ({ views }))])
+    if (mine === loadSeq && ws === state.ws) got[0] = await V.pageFor(got[0], got[2].views, B.current(), historyOpen)
   } catch (err) {
     if (mine !== loadSeq || ws !== state.ws) return
     // a project was waiting on this read to open: it's read by itself, so its address still opens it; when that fails
@@ -449,11 +446,11 @@ async function open(arg, card = null, fetched = null) {
     real = fetched ?? await fetchOne(id)
     if (mine !== opening) return
     if (!real) { toast("That project isn't here any more"); if (location.hash === hash) leave(from === "inbox" ? "#/inbox" : "#/projects"); return }
-    if (onProjectBoard(real, testing())) projects = [...projects, real]
+    if (onProjectBoard(real)) projects = [...projects, real]
   }
   const p = demo ? await demoOf(real, demo) : real
   if (mine !== opening || !sameHash(location.hash, hash)) return
-  linked = onProjectBoard(real, testing()) ? null : real
+  linked = onProjectBoard(real) ? null : real
   setDocTitle(clean(p.title))
   const b = boards.find((x) => x.id === p.from)
   openReview({
@@ -705,7 +702,7 @@ export default {
     load()
   },
   unmount() {
-    opening++; want = null; loadSeq++; linked = null; testsIn = null; projects = []; dataWs = null
+    opening++; want = null; loadSeq++; linked = null; projects = []; dataWs = null
     closeReview({ quiet: true }); BL.ghosts(null, false)
     const v = viewEl()
     if (v && BV) BV.unmount(v)
@@ -714,7 +711,7 @@ export default {
   open(arg) { if (arg) open(arg); else closeReview() },
   /** a project opened while another page is the one shown (app.js route): its review covers that page */
   over(arg) {
-    if (dataWs !== state.ws || partial) { projects = []; const j = ST.cached(projectKey(testing())), c = B.known(), w = V.known(); if (j && c && w) take(j, c, w) }
+    if (dataWs !== state.ws || partial) { projects = []; const j = ST.cached("projects"), c = B.known(), w = V.known(); if (j && c && w) take(j, c, w) }
     open(arg)
     // what's known may be old: read again behind it (the review hears of a new state through render)
     if (ST.age("projects") > 5000) load()

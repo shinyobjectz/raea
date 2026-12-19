@@ -1,4 +1,4 @@
-// The account keeps the product, source revision and matrix. Choosing a test never starts a project.
+// The account keeps the product, source revision and matrix.
 import { api, esc } from "/app.js"
 import { toast } from "/ui.js"
 
@@ -46,7 +46,6 @@ function plan(p, base) {
   ${group(field("directions", "Concepts", x?.directions ?? 1, 'type="number" min="1" max="25" required') + field("a", "Version A", x?.a ?? "Win") + field("b", "Version B", x?.b ?? "Loss"))}
   ${group(field("hero", "Hero, seconds", x?.hero ?? 50, 'type="number" min="2" required') + field("short", "Cutdown, seconds", x?.short ?? 25, 'type="number" min="1" required'))}
   <p data-count></p></details>
-  ${select("mode", "Save to", option("test", "Test projects") + option("work", "Production projects"))}
   <button type="submit">Build matrix</button></form></section>`
 }
 function run(r, flows, p) {
@@ -65,20 +64,20 @@ function run(r, flows, p) {
     ${group(select("rating", "Creative quality", option("", "Unrated") + [1,2,3,4,5].map((n) => option(n, n + " / 5", r.rating)).join("")) + '<button type="submit">Save feedback</button>')}
     <small>Shortlisting keeps your choices here. It never approves or sends a cut.</small></form>
     <details><summary>Frozen brief and evidence</summary><pre>${html(JSON.stringify(r.input, null, 2))}</pre></details>
-    <p></p>${group(`<button data-do="download">Export record</button><button data-do="archive">${r.archived ? "Restore" : "Archive"}</button>` + (!r.archived && r.mode === "test" ? '<button data-do="retry">Repeat with same inputs</button>' : ""))}
+    <p></p>${group(`<button data-do="download">Export record</button><button data-do="archive">${r.archived ? "Restore" : "Archive"}</button>`)}
     ${!r.archived && boards.length ? group(select("board", "Workflow", boards.join("")) + '<button data-do="start">Open project form</button>') : ""}
   </details>`
 }
 
 export async function campaigns(el, flows) {
   const graph = new URLSearchParams(location.hash.split("?")[1]).get("graph")
-  let data, p, runs, screen = "test", busy = false
+  let data, p, runs, screen = "work", busy = false
   const find = (s) => el.querySelector(s)
   async function load(id, open) {
     data = await api(`${url}?profile=${encodeURIComponent(id || "")}&graph=${encodeURIComponent(graph || "")}`)
     if (!el.isConnected) return
     p = data.active
-    runs = data.runs
+    runs = data.runs.filter(r => r.mode === "work")
     draw()
     const target = [...el.querySelectorAll("[data-id]")].find((d) => d.dataset.id === open)
     if (target) { target.open = true; target.scrollIntoView({ block: "nearest" }) }
@@ -86,7 +85,7 @@ export async function campaigns(el, flows) {
   function draw() {
     const visible = runs.filter((r) => screen === "archive" ? r.archived : !r.archived && r.mode === screen)
     const current = data.profiles.map((x) => option(x.id, x.clientName + " / " + x.name, p?.id)).join("")
-    const base = runs.find((r) => !r.archived && r.mode === (screen === "work" ? "work" : "test"))
+    const base = runs.find((r) => !r.archived)
     el.innerHTML = css + group(select("profile", "Product", option("", "New product", p?.id ?? "") + current) + '<button data-do="new">Add product</button>') +
       (p ? `<section><h2>${html(p.name)}</h2>
       <p>${html(p.libraryName)} · ${p.count} sources · Revision ${p.revision} · <a href="#/swipe/${encodeURIComponent(p.graph)}">Swipe graph</a></p>
@@ -95,7 +94,7 @@ export async function campaigns(el, flows) {
       <p>Compare the current synced files with the saved revision. Earlier tests keep their original inputs.</p>
       <button type="submit">Check for changes</button></form></details></section>
       ${plan(p,base)}
-      ${select("screen", "Recent campaigns", option("test", "Benchmarks", screen) + option("work", "Client work", screen) + option("archive", "Archive", screen))}
+      ${select("screen", "Recent campaigns", option("work", "Client work", screen) + option("archive", "Archive", screen))}
       ${visible.map((r) => run(r, flows, p)).join("") || "<p>No campaigns here yet.</p>"}` : setup(data, graph))
     find("[name=profile]").onchange = (e) => e.target.value ? load(e.target.value).catch(fail) : add()
     if (!p) {
@@ -111,7 +110,6 @@ export async function campaigns(el, flows) {
     }
     find("[name=screen]").onchange = (e) => { screen = e.target.value; draw() }
     const f = find('[data-action="plan"]')
-    f.elements.mode.value = screen === "work" ? "work" : "test"
     f.oninput = () => {
       const n = Number(f.elements.directions.value) * locations(f.elements.locations.value).length
       find("[data-count]").textContent = `${2*n} cuts · ${n - n%2} matched pairs · ${2*(n%2)} exploratory`
@@ -139,7 +137,7 @@ export async function campaigns(el, flows) {
       if (p.revision !== r.revision) return toast("Sources changed. Build a campaign on the new revision first.")
       const { projectOn } = await import("/newproject.js")
       const text = JSON.stringify({ ...r.input, brief:r.brief, hypothesis:r.hypothesis, matrix:r.spec, cuts:r.cells }, null, 2)
-      const project = await projectOn(b, p.name, { form:true, test:r.mode === "test", campaign:{ id:r.id, text, library:p.library } })
+      const project = await projectOn(b, p.name, { form:true, campaign:{ id:r.id, text, library:p.library } })
       if (project) location.hash = `#/projects/${project.id}`
       return
     }
@@ -149,8 +147,7 @@ export async function campaigns(el, flows) {
     try {
       const result = await post({ action, profile:p?.id, id:r?.id, revision:p?.revision, ...body })
       if (action === "refresh") toast(result.changed ? `Revision ${result.revision} · ${result.changed} changes` : "Already up to date")
-      if (action === "plan" || action === "retry") screen = result.mode
-      if (action === "setup") screen = "test"
+      if (action === "plan" || action === "setup") screen = "work"
       await load(result.profile ?? p?.id, result.id)
     } finally { busy = false; button.disabled = false }
   }
@@ -161,6 +158,7 @@ export async function campaigns(el, flows) {
   el.onsubmit = (e) => {
     e.preventDefault()
     const f = e.target, values = new FormData(f), body = Object.fromEntries(values)
+    if (f.dataset.action === "plan") body.mode = "work"
     if (f.dataset.action === "feedback") body.picks = values.getAll("picks")
     if (body.locations) body.locations = locations(body.locations)
     save(f.dataset.action, f, body).catch(fail)

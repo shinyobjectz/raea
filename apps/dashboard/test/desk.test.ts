@@ -33,13 +33,12 @@ test("an empty new space can start with a purpose and a workspace default",()=>{
 })
 
 test("an identity accepts different kinds of source without using a publisher logo for an app or a creator",()=>{
-  expect(identityKit("site.example")).toEqual({about:"",site:"site.example"})
-  expect(identityKit("youtube.com/@example")).toEqual({about:"",accounts:{youtube:"@example"}})
+  expect(identityKit("site.example")).toEqual({site:"site.example"})
+  expect(identityKit("youtube.com/@example")).toEqual({accounts:{youtube:"@example"}})
   const link="https://play.google.com/store/apps/details?id=com.example"
-  expect(identityKit(link)).toEqual({about:"",listing:link})
+  expect(identityKit(link)).toEqual({listing:link})
   expect(()=>identityKit("youtube.com/watch?v=abc")).toThrow()
   expect(()=>identityKit("https://play.google.com")).toThrow()
-  expect(identityKit("","Just starting")).toEqual({about:"Just starting"})
 })
 
 test("space info waits for skills and kits before binding the contact menu",()=>{
@@ -47,4 +46,18 @@ test("space info waits for skills and kits before binding the contact menu",()=>
   const loading=panel.slice(panel.indexOf("if (pending)"),panel.indexOf("bindMenu("))
   expect(loading).toContain("return Promise.all([ctx.loadSkills(),ctx.loadKits()])")
   expect(loading).toContain("ctx.alive() && message.isConnected")
+})
+
+test("Identity URLs route to the account, exact listing or website before filling the kit",()=>{
+  expect(identityKit("instagram.com/nobs.routines/?utm_campaign=demo")).toEqual({accounts:{instagram:"nobs.routines"}})
+  expect(identityKit("https://www.tiktok.com/@routines")).toEqual({accounts:{tiktok:"routines"}})
+  expect(identityKit("facebook.com/routines")).toEqual({accounts:{facebook:"routines"}})
+  expect(identityKit("https://apps.apple.com/us/app/brush/id1234?utm=ads")).toEqual({listing:"https://apps.apple.com/us/app/brush/id1234"})
+  expect(identityKit("https://www.routines.example/products/brush")).toEqual({site:"routines.example"})
+  for(const bad of ["instagram.com/reel/abc","instagram.com/p","tiktok.com/@x/video/123","facebook.com/groups/123","x.com/studio","apps.apple.com/us","play.google.com/store/apps/details","http://user:password@brand.example","file:///etc","127.0.0.1",""]){
+    expect(()=>identityKit(bad)).toThrow()
+  }
+  const form = source("space-settings")
+  expect(form).not.toContain('key:"about"')
+  expect(form).toContain('/fill')
 })

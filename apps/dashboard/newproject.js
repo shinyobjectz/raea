@@ -10,12 +10,12 @@
 //   newProject({ prefill })   picks the workflow (or Ideate), then asks its questions
 //   projectOn(b, prefill)     the same, on one workflow (boards.js fillIn)
 // Each resolves the project, or null.
-import { sourceDraft, folderLink } from "/source-draft.js"
+import { sourceDraft, folderLink, projectFields, briefText, briefAnswer } from "/source-draft.js"
 import { formRoute } from "/space-model.js"
 import { flow, step, choose, field, release } from "/sheet.js"
 import { toast, icon } from "/ui.js"
 import { api, esc, state, visit } from "/app.js"
-import { checkTestApi, checkWorkspace, onProjectBoard, requireProjectInput, testOption, startNotice } from "/project-mode.js"
+import { checkWorkspace, requireProjectInput, startNotice } from "/project-mode.js"
 import * as B from "/boards.js"
 import * as F from "/flow.js"
 import { briefField } from "/brief.js"
@@ -55,14 +55,14 @@ async function syncInto(library, syncs) {
 }
 const syncsOf = (d) => (d?.syncs ?? []).filter((y) => y.on).map((y) => y.place)
 
-export function newProject({ prefill = "", tags, test = false } = {}) {
+export function newProject({ prefill = "", tags } = {}) {
   return flow(async () => {
     const { boards } = await B.load()
     // Ideate is always offered, first (Shane, 11-24): an ideation session, placed by its agent
-    const b = await pickBoard(boards, test)
+    const b = await pickBoard(boards)
     if (!b) return null
     if (b === CHAT) return visit(`#/chats/new?ask=${encodeURIComponent(CHAT_ASK + (prefill ? `${prefill} ` : ""))}`)
-    return b === IDEATE ? ideate(prefill, tags) : projectOn(b, prefill, { tags, test })
+    return b === IDEATE ? ideate(prefill, tags) : projectOn(b, prefill, { tags })
   })
 }
 
@@ -70,18 +70,16 @@ export function newProject({ prefill = "", tags, test = false } = {}) {
 const startable = (boards) => boards.filter((b) => b.kind === "form" && !b.paused)
 
 /** Ideate, or which workflow it's for (each asks for what its projects need) */
-function pickBoard(boards, test) {
+function pickBoard(boards) {
   const on = startable(boards)
   return choose({
     title: "New project", size: "wide",
     // Ideate is the free-form way in; each workflow is its own form (11-25, Shane: "it's the workflows, as that's what
     // defines the form you'd open next ... where Ideate would be more free form")
     options: [
-      ...(!test ? [
       { value: IDEATE, label: "Ideate", icon: icon("ideate", 18), hint: "Free form: talk or type what you want, and it shapes the brief" },
       { value: CHAT, label: "Chat", icon: icon("chat", 18), hint: "Tell the agent what you want: it picks the workflow, starts the project and stays with it" },
-      ] : []),
-      ...(on.length ? [{ heading: test ? "Choose a workflow to test" : "Or start from a workflow's form" }] : []),
+      ...(on.length ? [{ heading: "Or start from a workflow's form" }] : []),
       ...on.map((b) => ({ value: b.id, label: b.name, icon: B.boardIcon(b, 18), hint: [b.fields.length ? `Asks ${b.fields.length} question${b.fields.length === 1 ? "" : "s"}` : "No questions", b.agentName && `${b.agentName} works it`].filter(Boolean).join(" · ") })),
     ],
   }).then((id) => (id === IDEATE || id === CHAT ? id : on.find((b) => b.id === id) ?? null))
@@ -97,10 +95,10 @@ async function pickWorkflow() {
 
 /** a project on a workflow: its lead question big, then its brief (its File or Document question, or one of its own
  *  when it has none), then the questions it needs, then the optional ones as tokens */
-export function projectOn(b, prefill = "", { form = false, campaign = null, tags, test = false, client = null, draft = null } = {}) {
+export function projectOn(b, prefill = "", { form = false, campaign = null, tags, client = null, draft = null } = {}) {
   // Ideate on: New project is an ideation session, the brief talked through on a page of its own; the form is for when there's no voice here
   const ws = state.ws
-  if (b.voice && !form && !test) return voiceFirst(b, prefill, tags)
+  if (b.voice && !form) return voiceFirst(b, prefill, tags)
   return flow(async () => {
     const sources = F.sourcesOf(b)
     const keep = await keepFor(client || b.client)
@@ -110,9 +108,7 @@ export function projectOn(b, prefill = "", { form = false, campaign = null, tags
       keep.library = campaign.library
       keep.folders = {}
     }
-    const lead = b.fields.find((f) => f.type === "long" || f.type === "text" || !f.type)
-    const doc = b.fields.find((f) => f.type === "document" || f.type === "file")
-    const rest = b.fields.filter((f) => f !== lead && f !== doc)
+    const { named, doc, lead, rest } = projectFields(b)
     const needed = rest.filter((f) => f.required), quiet = rest.filter((f) => !f.required)
     const v = await step({
       title: "New project", label: `New project on ${b.name}`, ok: "Start project", size: "wide",
@@ -121,13 +117,23 @@ export function projectOn(b, prefill = "", { form = false, campaign = null, tags
         style()
         const p = ctx.prior?.draft ?? draft?.answers ?? {}
         const xs = [] // [question, field]
-        if (lead) {
+        const name = named && field({ type: "title", label: "Project name", placeholder: "Project name", required: true, max: 120,
+          value: p.__title ?? (campaign || draft?.answers ? prefill : "") })
+        if (name) {
+          name.el.classList.add("lead")
+          body.append(top(name.el))
+        } else if (lead) {
           const x = field({ type: "title", multiline: true, label: lead.label, placeholder: lead.label, value: p[lead.key] ?? prefill, required: !!lead.required })
           x.el.classList.add("lead")
           xs.push([lead, x])
           body.append(top(x.el))
         }
-        const brief = briefField({ label: doc?.label ?? "Brief", required: !!doc?.required, hint: doc?.hint ?? "", write: !doc || doc.type === "document", value: p.__brief ?? campaign ?? {...(draft??sourceDraft(prefill)), text:draft?.text ?? (lead?"":prefill)}, keep, canConnect:()=>!mode.get() && ws===state.ws })
+        const text = draft?.text ?? (named ? briefText(b, prefill) : lead ? "" : prefill)
+        const brief = briefField({
+          label: named ? "Brief" : doc?.label ?? "Brief", required: !!doc?.required, hint: named ? "" : doc?.hint ?? "",
+          write: doc?.type !== "file", value: p.__brief ?? campaign ?? { ...(draft ?? sourceDraft(prefill)), text },
+          keep, canConnect: () => ws === state.ws,
+        })
         if (doc) xs.push([doc, brief])
         body.append(brief.el)
         // a needed question starts empty (nothing is picked for you); the rest wait in the tokens
@@ -140,26 +146,26 @@ export function projectOn(b, prefill = "", { form = false, campaign = null, tags
         if (tk) body.append(tk.el)
         // who signs it off (the workflow's, else You) and who is in the loop (apps/dashboard/docs/home.feature HM3)
         const who = partyRow({ assignee: p.__who?.assignee ?? b.assignee, loop: p.__who?.loop ?? b.loop })
-        const mode = testOption(p.__test ?? test, !!campaign, who.el)
-        body.append(mode.el, who.el)
+        body.append(who.el)
         const now = () => {
           const values = {}
-          for (const [f, x] of xs) values[f.key] = f === doc ? x.get().text : x.get()
-          Object.assign(values, tk?.get() ?? {})
+          const title = name ? name.get() : undefined
           const g = brief.get()
+          for (const [f, x] of xs) values[f.key] = f === doc ? briefAnswer(f, g) : x.get()
+          Object.assign(values, tk?.get() ?? {})
           // a workflow with no Document question still takes a brief pasted as text: a value by a name it has no
           // question for goes to the agent with the project ("Sent with it", intake.ts rest)
           if (!doc && g.text) values.Brief = g.text
-          return { values, test: mode.get(), who: mode.get() ? { loop: [] } : who.get(), attachments: g.links.filter(l=>!keep.client || (!folderLink(l.url) && (!l.saved || g.footage.some(p=>p.picks?.some(i=>i.item===l.saved))))).map(({name,url})=>({name,url})), library: g.library, syncs: g.syncs, footage: g.footage ?? [], draft: { ...values, __test: mode.get(), __brief: brief.draft(), __who: who.get() } }
+          return { title, values, who: who.get(), attachments: g.links.filter(l=>!keep.client || (!folderLink(l.url) && (!l.saved || g.footage.some(p=>p.picks?.some(i=>i.item===l.saved))))).map(({name,url})=>({name,url})), library: g.library, syncs: g.syncs, footage: g.footage ?? [], draft: { ...values, __title: title, __brief: brief.draft(), __who: who.get() } }
         }
         return {
           value() {
-            const bad = [...xs.map(([, x]) => x), ...(doc ? [] : [brief])].filter((x) => x.check())
+            const bad = [...(name ? [name] : []), ...xs.map(([, x]) => x), ...(doc ? [] : [brief])].filter((x) => x.check())
             if (bad.length) { bad[0].focus(); return undefined }
             return now()
           },
           draft: () => now(),
-          focus: () => xs[0]?.[1].target?.() ?? null,
+          focus: () => name ? name.target() : xs[0]?.[1].target?.() ?? null,
           dispose: () => { brief.dispose(); tk?.dispose() },
         }
       },
@@ -167,18 +173,14 @@ export function projectOn(b, prefill = "", { form = false, campaign = null, tags
         // a File or Document question is answered by its attachments; only what was written for it goes in its value
         const values = Object.fromEntries(Object.entries(v.values).filter(([, x]) => x !== "" && x != null && !(Array.isArray(x) && !x.length)))
         // a folder synced now is part of its footage: the sync is made first, so the project is pointed at its folder
-        if (v.test) {
-          requireProjectInput(!v.syncs?.length, "Choose existing material for a test. New syncs would change the workspace library.")
-          checkTestApi(await api("/v1/projects?mode=test&view=refs&limit=1"))
-        }
         checkWorkspace(ws, state.ws)
-        const synced = v.test ? [] : await syncInto(v.library, v.syncs)
+        const synced = await syncInto(v.library, v.syncs)
         checkWorkspace(ws, state.ws)
         const footage = [...v.footage, ...synced]
         const route = formRoute(b, client)
-        const p = await api(route.path, { method: "POST", body: JSON.stringify({ ...route.fields, values, tags, ...(v.test ? { mode: "test" } : {}), ...(campaign ? { plan: campaign.id } : {}), ...(v.who.assignee ? { assignee: v.who.assignee } : {}), ...(v.who.loop.length ? { loop: v.who.loop } : {}), ...(v.attachments.length ? { attachments: v.attachments } : {}), ...(footage.length ? { footage } : {}) }) })
+        const p = await api(route.path, { method: "POST", body: JSON.stringify({ ...route.fields, values, tags, title: v.title, ...(campaign ? { plan: campaign.id } : {}), ...(v.who.assignee ? { assignee: v.who.assignee } : {}), ...(v.who.loop.length ? { loop: v.who.loop } : {}), ...(v.attachments.length ? { attachments: v.attachments } : {}), ...(footage.length ? { footage } : {}) }) })
         toast(startNotice(p, b.name))
-        if (p.mode === "test") return onProjectBoard(p, test) ? p : null
+        if (p.mode) return null
         if (!tags?.length && B.current() !== "all") B.setCurrent(b.id)
         return p
       },
@@ -247,7 +249,7 @@ async function startFrom(vb, r, tags, space) {
       if(space || draft.links.some(a=>folderLink(a.url))){
         const chosen=await resolveWorkflow(wf.id)
         requireProjectInput(chosen,"Open the saved session and choose the workflow again.")
-        const doc=chosen.fields.find(f=>f.type==="document" || f.type==="file")
+        const { doc } = projectFields(chosen)
         const text=doc && typeof values[doc.key]==="string"?values[doc.key]:r.markdown
         const made=await projectOn(chosen,r.title||"",{form:true,tags,client:space?.client,draft:{...draft,answers:values,text}})
         if(made)r.clear(made.id)

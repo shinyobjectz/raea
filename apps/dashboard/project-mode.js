@@ -1,7 +1,6 @@
-// Board mode is a view of one workspace. The server owns project mode even after a rename, fork or tag edit.
-export const projectKey = (testing) => testing ? "/v1/projects?mode=test&limit=100" : "projects"
-export const onProjectBoard = (p, testing = false) => testing ? p.mode === "test" : !p.mode
-export const filterProjects = (projects, testing) => projects.filter(p => onProjectBoard(p, testing))
+// The server owns mode. A stale response must never put a private run on the board.
+export const onProjectBoard = p => !p.mode
+export const filterProjects = projects => projects.filter(onProjectBoard)
 export const whyShort = (e) => { const s = String(e || "").replace(/^(Gemini|Claude|Codex|OpenCode)\s*:\s*/i, "").split(/(?<=[.!?])\s/)[0].replace(/\.$/, "").trim(); return s.length > 90 ? `${s.slice(0, 88)}…` : s }
 export function startNotice(p, workflow) {
   const test = p.mode === "test"
@@ -20,10 +19,6 @@ export function requireProjectInput(ok, message) {
 export function checkWorkspace(before, now) {
   requireProjectInput(before === now, "Reopen this form in the original workspace.")
 }
-export function checkTestApi(page) {
-  requireProjectInput(page?.mode === "test" && Array.isArray(page.data) && page.data.every(p => p.mode === "test"), "This workspace cannot start a private test yet.")
-}
-
 /** Keep file positions in the source report. Signed link text and display names can change over time. */
 export function filesByVersion(reports, names) {
   const versions = []
@@ -35,20 +30,6 @@ export function filesByVersion(reports, names) {
     if (options.length) versions.unshift({ report, at: r.at, step: r.step, options })
   }
   return versions
-}
-
-export function testOption(test, fixed, people) {
-  const label = document.createElement("label")
-  label.style.cssText = "display:flex;align-items:flex-start;gap:9px;cursor:pointer;font-size:14px;line-height:1.5"
-  label.innerHTML = `<input type="checkbox" style="margin:4px 0;accent-color:var(--brand)"><span>Test project
-    <small class="sh-h" style="display:block">No client notifications, delivery or publishing. Uploaded source files go to the workspace library.</small></span>`
-  const input = label.querySelector("input")
-  input.checked = test
-  input.disabled = fixed
-  const refresh = () => { people.style.display = input.checked ? "none" : "" }
-  input.onchange = refresh
-  refresh()
-  return { el: label, get: () => input.checked }
 }
 
 /** Only an authenticated workspace request can open this archive. Stream straight to disk where possible. */

@@ -21,7 +21,7 @@ export interface ProjectCard {
   steps: { n: number; passed: number; done: boolean; now: boolean }; chip?: string; when: string
 }
 export interface Column { count: number; id: Col; name: string; cards: ProjectCard[]; empty?: string; say?: string; stopped?: { count: number; open: boolean; cards: ProjectCard[] } | null }
-export interface Model { actions: Element; searching: boolean; more: boolean; testing: boolean; kanban: boolean; columns: Column[] }
+export interface Model { actions: Element; searching: boolean; more: boolean; kanban: boolean; columns: Column[] }
 export interface On { create(): void; history(): void; layout(kanban: boolean): void; group(id: string): void; drop(id: string, to: "done" | "working"): void; stopped(open: boolean): void }
 
 type Variant = "info-light" | "secondary" | "destructive-light" | "outline" | "success-light"
@@ -160,7 +160,7 @@ function Board({ m, on }: { m: Model; on: On }) {
   const todo = m.columns.find(c => c.id === "todo")
   const order = ["you", "working", "todo", "done"]
   const sections = m.columns.filter(c => c.count).sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
-  const label = m.testing ? "New test" : "New project"
+  const label = "New project"
   return <div className="ai-root pj-work">
     {createPortal(<div className="ai-root pj-controls">
       <div role="group" aria-label="Layout">
@@ -175,7 +175,7 @@ function Board({ m, on }: { m: Model; on: On }) {
           <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold">{c.name}<Badge variant="outline">{c.count}</Badge></h2>
           <div className="pj-cards">{c.cards.map(p => <Item p={p} key={p.id} on={on} />)}</div>
         </section>)}
-        {!sections.length ? <p className="py-10 text-center text-sm text-muted-foreground">{m.searching ? "No matches" : m.testing ? "Start a private test to try a workflow here." : "No active projects on this board."}</p> : null}
+        {!sections.length ? <p className="py-10 text-center text-sm text-muted-foreground">{m.searching ? "No matches" : "No active projects on this board."}</p> : null}
         <Stopped stopped={todo?.stopped} on={on} />
         {m.more ? <Button variant="ghost" size="sm" className="mt-3 text-muted-foreground" onClick={on.history}>Load older projects</Button> : null}
       </div>}

@@ -34,6 +34,8 @@ export { sections } from "./review-entry.js"
 export const unreadHere = (projects, waiting) => waiting.some(e =>
   !e.hidden && !e.seen && projects.some(p => p.id === e.project))
 
+export const isBriefWorkflow = w => /^(?:brief|.*brief[ -]+to[ -]+video.*)$/i.test(w.name?.trim())
+
 // Suggest a specific form only when the person names it. The message is still theirs to send.
 export function suggestedForm(forms, draft, hasFootage = false) {
   const text = draft.trim().toLowerCase()
@@ -44,7 +46,7 @@ export function suggestedForm(forms, draft, hasFootage = false) {
     return exact.length === 1 ? exact[0] : null
   }
   if (!hasFootage) return null
-  const briefs = forms.filter(w => /^(?:brief|.*brief[ -]+to[ -]+video.*)$/i.test(w.name?.trim()))
+  const briefs = forms.filter(isBriefWorkflow)
   return briefs.length === 1 ? briefs[0] : null
 }
 
@@ -102,26 +104,29 @@ export function contextFor(s,clients) {
     workflows:s.flows?.map(w=>({id:w.id,name:w.name})),projects:s.items?.slice(0,30).map(p=>({id:p.id,title:p.title}))})
 }
 
-// The kit already stores website, app and creator evidence separately. A listing is never a logo or a domain.
-export function identityKit(source,about="") {
-  const result={about:about.trim()}
-  const text=source.trim()
-  if(!text)return result
-  const bad=()=>{throw Error("Use a website, app listing or YouTube channel link.")}
+// Never use a platform's own site as the brand of an app or creator.
+export function identityKit(source) {
+  const text = source.trim()
+  const bad = () => { throw Error("Use a brand website, app store listing or public profile URL.") }
   let u
-  try{u=new URL(/^https?:\/\//i.test(text)?text:"https://"+text)}catch{return bad()}
-  const host=u.hostname.toLowerCase().replace(/^www\./,"")
-  if(!host.includes(".")||u.username||u.password||u.port||u.protocol!=="https:"&&u.protocol!=="http:")return bad()
-  if(["play.google.com","apps.apple.com"].includes(host)){
-    if(host==="play.google.com"?u.pathname!=="/store/apps/details"||!u.searchParams.get("id"):!u.pathname.match(/\/id\d+/))return bad()
-    u.protocol="https:"
-    return {...result,listing:u.href}
+  try { u = new URL(/^https?:\/\//i.test(text) ? text : "https://" + text) } catch { return bad() }
+  const host = u.hostname.replace(/^www\./,"")
+  if (!/^[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}$/i.test(host) || u.username || u.password || u.port || /\s|\\/.test(text)) return bad()
+  const path = u.pathname.replace(/\/$/,"")
+  if (host === "apps.apple.com" && /^\/(?:[a-z]{2}\/)?app\/(?:[^/]+\/)?id[1-9]\d*$/i.test(path)) return { listing:"https://"+host+path }
+  if (host === "play.google.com" && path === "/store/apps/details") {
+    const id = u.searchParams.get("id")
+    if (id && /^[\w.]+$/.test(id)) return { listing:"https://play.google.com/store/apps/details?id="+id }
   }
-  if(/(^|\.)youtube\.com$/.test(host)||host==="youtu.be"){
-    const name=u.pathname.match(/^\/(@[^/]+|channel\/[\w-]+|c\/[^/]+|user\/[^/]+)\/?$/)?.[1]
-    if(!name||host==="youtu.be"||name.length>80)return bad()
-    return {...result,accounts:{youtube:name}}
-  }
-  return {...result,site:host}
+  const social = host.replace(/^(m|mobile)\./, "")
+  if (social === "instagram.com" && /^\/[\w.]{1,30}$/.test(path) && !/^\/(p|reels?|stories|explore|accounts|tv|share|direct|about|developer|legal)$/i.test(path))
+    return { accounts:{ instagram:path.slice(1) } }
+  if (social === "tiktok.com" && /^\/@[\w.]{2,24}$/.test(path)) return { accounts:{ tiktok:path.slice(2) } }
+  if (social === "youtube.com" && /^\/(@[\w.-]{2,60}|channel\/UC[\w-]{10,40}|(?:user|c)\/[\w.-]{2,60})$/.test(path))
+    return { accounts:{ youtube:path.slice(1) } }
+  if (social === "facebook.com" && /^\/[\w.-]{2,80}$/.test(path) && !/^\/(groups|events|watch|login|share|sharer|reels?|story|people|pages|profile\.php)$/i.test(path))
+    return { accounts:{ facebook:path.slice(1) } }
+  if (/(^|\.)(apps\.apple\.com|play\.google\.com|youtube\.com|youtu\.be|instagram\.com|tiktok\.com|facebook\.com|fb\.com|x\.com|twitter\.com|linkedin\.com|threads\.net|pinterest\.com|localhost|local|internal)$/.test(host)) return bad()
+  return { site:host }
 }
 export const libraryURL=id=>"#/library/assets/"+encodeURIComponent(id)

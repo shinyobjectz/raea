@@ -1,3 +1,5 @@
+import { isBriefWorkflow } from "./space-model.js"
+
 // Draft parsing is local. Only the signed-in resolver can confirm access or choose footage.
 export function folderLink(value) {
   let url
@@ -13,11 +15,13 @@ export function sourceKey(url) {
   const folder=folderLink(url)
   return folder ? folder.app+"/"+folder.ref : url
 }
+const urls = /https:\/\/[^\s<>"']+/gi
+const withoutPunctuation = url => url.replace(/[),.;!?\]}]+$/, "")
 export function sourceDraft(text="",files=[],attached=[]) {
   const seen=new Map()
   for(const a of attached)if(a.url && !seen.has(sourceKey(a.url)))seen.set(sourceKey(a.url),a)
-  for(const found of text.match(/https:\/\/[^\s<>"']+/gi)??[]){
-    const url=found.replace(/[),.;!?\]}]+$/,"")
+  for(const found of text.match(urls)??[]){
+    const url=withoutPunctuation(found)
     const folder=folderLink(url)
     if(folder && !seen.has(sourceKey(url)))seen.set(sourceKey(url),{url,name:folder.app==="air"?"Air board":"Google Drive folder"})
   }
@@ -26,4 +30,28 @@ export function sourceDraft(text="",files=[],attached=[]) {
 export function sourceSelection(places,rows) {
   return places.map(({library,folder,only},n)=>({library,folder:folder??null,...(only?{only}:{}),
     ...(rows?{picks:rows.filter(r=>r.place===n && r.use).map(({item,revision})=>({item,revision}))}:{})}))
+}
+
+// The standard workflow stores the brief as a long answer. Keep its field key even
+// when the person supplies a PDF instead of typing the answer.
+export function projectFields(workflow) {
+  const fields = workflow.fields
+  const written = f => !f.type || f.type === "text" || f.type === "long"
+  const file = fields.find(f => f.type === "document" || f.type === "file")
+  const brief = fields.find(f => f.key === "brief" && written(f))
+  const named = isBriefWorkflow(workflow) && !!(file || brief) && !fields.some(f => written(f) && ["title","project_name"].includes(f.key))
+  const doc = file ?? (named ? brief : undefined)
+  const lead = named ? undefined : fields.find(written)
+  return { named, doc, lead, rest: fields.filter(f => f !== doc && f !== lead) }
+}
+
+export function briefText(workflow, message) {
+  const text = message.replace(urls, url => folderLink(withoutPunctuation(url)) ? "" : url).trim()
+  return text.toLowerCase() === workflow.name.trim().toLowerCase() ? "" : text
+}
+
+export const briefLinks = links => links.filter(l => !l.saved && !folderLink(l.url))
+export function briefAnswer(field, { text, links }) {
+  if (text || field.type === "document" || field.type === "file") return text
+  return briefLinks(links).map(l => l.name || l.url).join(", ")
 }

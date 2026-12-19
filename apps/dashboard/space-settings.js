@@ -4,6 +4,7 @@ import { tagField } from "/project-tags.js"
 import * as B from "/boards.js"
 import * as V from "/views.js"
 import { defaultWorker,identityKit,inSpace,projectPath,threadURL } from "./space-model.js"
+import { field } from "/sheet.js"
 import { projectOn } from "/newproject.js"
 
 const option = item => ({value:item.id,label:item.name})
@@ -111,17 +112,44 @@ export async function create(ctx,kind) {
   return startProject(ctx)
 }
 
+function identityURL() {
+  const input = field({type:"line", label:"URL", placeholder:"Website, app listing or social profile", required:true})
+  const hint = input.el.querySelector(".sh-h")
+  hint.setAttribute("aria-live","polite")
+  const describe = () => {
+    let text = "Use a brand website, App Store, Google Play, Instagram, TikTok, YouTube or Facebook link."
+    try {
+      const kit = identityKit(input.get())
+      if (kit.site) text = `We’ll look up the brand kit for ${kit.site}.`
+      if (kit.listing) text = "We’ll use the description and icon from this app listing."
+      if (kit.accounts) text = `We’ll use the public profile for ${Object.values(kit.accounts)[0]}.`
+    } catch { /* The URL may still be incomplete. Submit validates it. */ }
+    hint.textContent = text
+    hint.hidden = false
+  }
+  input.target().addEventListener("input", describe)
+  describe()
+  return input
+}
+
 export function createIdentity(ctx){
   return form({
     title:"New identity",ok:"Create",
     fields:[
       {key:"name",type:"line",label:"Name",required:true,placeholder:"A person, product, brand or place"},
-      {key:"source",type:"line",required:false,label:"Source",placeholder:"Website, app listing or YouTube channel"},
-      {key:"about",type:"text",required:false,label:"About",placeholder:"What makes it distinct?"},
+      {key:"source",type:"custom",make:identityURL},
     ],
-    submit:v=>{
-      if(v.about.length>600)throw Error("Use up to 600 characters in About.")
-      return save(ctx.ws,"/v1/clients","POST",{name:v.name,kit:identityKit(v.source,v.about)})
+    submit:async v=>{
+      const kit = identityKit(v.source)
+      const client = await save(ctx.ws,"/v1/clients","POST",{name:v.name,kit})
+      try {
+        const r = await save(ctx.ws,`/v1/clients/${client.id}/fill`,"POST",{})
+        toast(r.filled.length ? `${client.name} created from its source` : "Identity saved. No additional details were found.")
+        return r.client
+      } catch (e) {
+        toast(`Identity saved. Couldn’t load details from the URL. ${e.message}`)
+        return client
+      }
     },
   })
 }

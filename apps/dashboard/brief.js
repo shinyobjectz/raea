@@ -18,7 +18,7 @@
 import { icon, logo } from "/ui.js"
 import { style } from "/brief-style.js"
 import { sourceConnections, stageFiles } from "/source-connections.js"
-import { sourceDraft, sourceKey, folderLink } from "/source-draft.js"
+import { sourceDraft, sourceKey, folderLink, briefLinks } from "/source-draft.js"
 import { sourceReview } from "/source-review.js"
 import { pick } from "/select.js"
 import { tookEscape, release, floating } from "/sheet.js"
@@ -489,6 +489,6 @@ const libRow = (i) => { const app = i.url ? linkFacts(i.url).app : null; return 
     check: () => say(staged.length ? "Upload or remove the attached files." :
       items.some(x=>x.state==="bad")?"Remove or retry the failed upload." :
       items.some(x=>x.root && (!x.resolved || !places.some(p=>pkey(p)===pkey(x.resolved))))?"Verify the folder and select its sources, or remove the link." :
-      review.check() || (items.some((x) => x.state === "up") ? "Wait for the upload to finish" : required && !items.some((x) => x.state === "ok") && !txt?.value.trim() ? (write ? "Attach the brief, link it or write it" : "Attach the brief, or link it") : null)),
+      review.check() || (items.some((x) => x.state === "up") ? "Wait for the upload to finish" : required && !briefLinks(get().links).length && !txt?.value.trim() ? (write ? "Attach the brief, link it or write it" : "Attach the brief, or link it") : null)),
   }
 }

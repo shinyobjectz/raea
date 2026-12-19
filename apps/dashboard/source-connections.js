@@ -16,7 +16,7 @@ export function sourceConnections(keep,canConnect,{current,setLibrary,active,rel
     return dest.id
   }
   async function connect(x,once){
-    if(!canConnect())return say("A private test uses existing sources. Connect a new folder outside test mode.")
+    if(!canConnect())return say("Reopen this form in the original workspace.")
     x.busy=true;x.draw()
     try{
       const dest=await destination()

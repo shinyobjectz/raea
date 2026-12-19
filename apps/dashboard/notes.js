@@ -9,11 +9,13 @@ export const fileKey = (u) => String(u).replace(/[?#].*$/, "")
 
 export function noteStore(key) {
   const k = `rv-notes:${key}`
-  let data = { notes: [], general: "" }
+  let aliases, data = { notes: [], general: "" }
   try { data = { ...data, ...JSON.parse(localStorage.getItem(k) || "{}") } } catch {}
   const save = () => { try { localStorage.setItem(k, JSON.stringify(data)) } catch {} }
   return {
-    get notes() { return data.notes },
+    // Resolve older renderer-path notes for display without rewriting saved comments.
+    setAliases(map) { aliases = map },
+    get notes() { return aliases?.size ? data.notes.map(n => aliases.has(n.file) ? { ...n, file: aliases.get(n.file) } : n) : data.notes },
     get general() { return data.general },
     set general(v) { data.general = v; save() },
     add(file, t, text, extra = {}) { const n = { id: Math.random().toString(36).slice(2, 9), file, t, text, ...extra }; data.notes.push(n); save(); return n },

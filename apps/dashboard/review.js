@@ -19,7 +19,7 @@
 //   notesChanged()   the comments came again (a guest's page polls the link): the thread is drawn again
 import { toast, dropdown, copy, logo, icon, openMenu } from "/ui.js"
 import { fullOf, mediaItems } from "/media.js"
-import { esc, md, api, mac, DESKTOP, STATUS, fetchUrl } from "/base.js"
+import { esc, md, api, mac, DESKTOP, STATUS, fetchUrl, BASE } from "/base.js"
 import * as ST from "/store.js"
 import { headIcon, boardIcon, posterIcon } from "/faceicon.js"
 const agentFace = (a, size) => (a?.poster ? posterIcon(a.name, size) : a?.look ? headIcon(a.look, size) : glyph("bot", size > 16 ? size - 4 : size)) // the face beside what the agent said: a tool outside raea (raea show) by its mark, an agent by its head
@@ -34,7 +34,7 @@ import { plainEvent } from "/plain.js"
 import { requestedCut, galleryFirst, reviewSections, dockStyles } from "/review-entry.js"
 import { openCompare } from "/compare.js"
 import * as PUB from "/publishcard.js"
-import { kindByName, cutHistory, cutMeta, feedbackCount, canBrowseCanvas, informationalOnly, showPrivateStop, videoSet, deliveryOf } from "/deliver.js"
+import { kindByName, reviewCopies, cutHistory, cutMeta, feedbackCount, canBrowseCanvas, informationalOnly, showPrivateStop, videoSet, deliveryOf } from "/deliver.js"
 import { openCanvas } from "/canvas.js"
 import { kindBadge, startCover, thumbImg } from "/thumbs.js"
 import * as SH from "/share.js"
@@ -2289,8 +2289,11 @@ async function loadFiles(s, fresh = false) {
     const inReports=new Set((s.p.reports||[]).flatMap(r=>r.links||[]).map(fileId).filter(Boolean))
     const prior=items.filter(i=>inReports.has(i.file)&&i.type==="video"&&i.src)
       .map(i=>({src:i.src,key:fileKey(i.src),name:i.name,bytes:i.bytes||0}))
-    s.files=cutHistory(s.files,prior)
-    const index=requestedCut(s.files,s.ctx.open,fileKey)
+    const copies = !DESKTOP && !s.ctx.guest ? reviewCopies(s.files, BASE) : null
+    if (copies?.ambiguous) toast("Multiple files match the same cut. Check the source before reviewing.")
+    s.store?.setAliases?.(copies?.aliases)
+    s.files = cutHistory(copies?.files ?? s.files, prior)
+    const index = requestedCut(s.files, s.ctx.open, fileKey, copies?.aliases)
     if(index>=0){
       const g=groupsOf(s.files).find(g=>versionAt(g,index))
       s.idx=g?.latest.items[0]??index;s.opened=true;s.adOpen=true

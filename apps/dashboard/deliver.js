@@ -244,6 +244,41 @@ export function showPrivateStop(project, buttons, hint) {
 /** Hide both the composer and its thread list only on a team acknowledgement. */
 export const informationalOnly = (p, ctx) => p.status === "needs_you" && p.waiting?.decides === "ack" && !ctx.guest && !p.private_review
 
+// A stop can list both the renderer path and its hosted copy. Resolve only
+// exact, unambiguous pairs within this stop, before choosing current versions.
+export function reviewCopies(files, origin) {
+  const groups = new Map(), aliases = new Map(), slots = new Map()
+  for (const f of files) {
+    if (kindByName(f.name) !== "video" || !f.key) continue
+    const local = f.key.startsWith("sandbox:/")
+    if (!local && !(origin && f.key.startsWith(origin + "/") &&
+        /^\/f\/[\w-]+\/file-[a-f0-9]+$/i.test(f.key.slice(origin.length)))) continue
+    if (!groups.has(f.name)) groups.set(f.name, { local: new Map(), hosted: new Map() })
+    const group = groups.get(f.name)
+    // Re-signing a file does not introduce a second candidate.
+    const bucket = local ? group.local : group.hosted
+    bucket.set(f.key, f)
+  }
+  let ambiguous = false
+  for (const { local, hosted } of groups.values()) {
+    if (!local.size || !hosted.size) continue
+    if (local.size !== 1 || hosted.size !== 1) { ambiguous = true; continue }
+    const from = local.keys().next().value, to = hosted.values().next().value
+    aliases.set(from, to.key)
+    slots.set(to.key, to)
+  }
+  const seen = new Set()
+  const resolved = files.flatMap(f => {
+    const key = aliases.get(f.key) ?? f.key
+    const copy = slots.get(key)
+    if (!copy || copy.name !== f.name) return [f]
+    if (seen.has(key)) return []
+    seen.add(key)
+    return [copy]
+  })
+  return { files: resolved, aliases, ambiguous }
+}
+
 // Only explicit version markers can collapse cuts. Keep aspect ratios and unversioned variants distinct.
 export function versionKey(file) {
   const {words,v,size}=partsOf(file.name)

@@ -10,7 +10,7 @@ import * as B from "/boards.js"
 import * as BL from "/boardlist.js"
 import * as BF from "/boardfeed.js"
 import * as V from "/views.js"
-import { projectKey, filterProjects, onProjectBoard, savePrivateZip } from "/project-mode.js"
+import { projectKey, filterProjects, onProjectBoard, savePrivateZip, whyShort } from "/project-mode.js"
 import { newProject as startProject, projectOn } from "/newproject.js"
 import { portrait } from "/portraits.js"
 import { small, still } from "/feedcard.js"
@@ -57,7 +57,6 @@ const videos = (p) => (p.waiting?.links || []).filter((u) => /\/f\/|\.mp4/.test(
 const trello = (p) => { const l = (p.links || []).find((x) => x.startsWith("trello:")); return l ? `https://trello.com/c/${l.slice(7)}` : null }
 
 /** a failure's first sentence, short enough for a card */
-const whyShort = (e) => { const s = String(e || "").replace(/^(Gemini|Claude|Codex|OpenCode)\s*:\s*/i, "").split(/(?<=[.!?])\s/)[0].replace(/\.$/, "").trim(); return s.length > 90 ? `${s.slice(0, 88)}…` : s }
 function lineOf(p) {
   if (p.status === "working") return { kind: "working", text: live.get(p.id) || "Working…" }
   if (p.status === "queued") return { kind: "queued", text: "Waiting for the agent" }

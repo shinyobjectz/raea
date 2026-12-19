@@ -69,3 +69,15 @@ test("Activity only adds live jobs and available chat sessions alongside the pro
   expect(connectedSession({...done,via:"chat"},3000)).toBe(false)
   expect(connectedSession({...done,via:"chat",waiting:true},3000)).toBe(true)
 })
+
+test("Space footage offers a single brief workflow without guessing between alternatives", () => {
+  const form = { id: "a", name: "Brief" }
+  const video = { id: "b", name: "Brief-to-Video" }
+  const other = { id: "c", name: "Onboard" }
+  expect(suggestedForm([form], "Cut this", true)).toBe(form)
+  expect(suggestedForm([video,other], "Use this folder", true)).toBe(video)
+  expect(suggestedForm([form,video], "Make a cut", true)).toBeNull()
+  expect(suggestedForm([form,video], "Brief-to-Video", true)).toBe(video)
+  expect(suggestedForm([other], "Cut this", true)).toBeNull()
+  expect(suggestedForm([form], "Cut this")).toBeNull()
+})

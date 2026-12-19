@@ -2,6 +2,17 @@
 export const projectKey = (testing) => testing ? "/v1/projects?mode=test&limit=100" : "projects"
 export const onProjectBoard = (p, testing = false) => testing ? p.mode === "test" : !p.mode
 export const filterProjects = (projects, testing) => projects.filter(p => onProjectBoard(p, testing))
+export const whyShort = (e) => { const s = String(e || "").replace(/^(Gemini|Claude|Codex|OpenCode)\s*:\s*/i, "").split(/(?<=[.!?])\s/)[0].replace(/\.$/, "").trim(); return s.length > 90 ? `${s.slice(0, 88)}…` : s }
+export function startNotice(p, workflow) {
+  const test = p.mode === "test"
+  if (p.status === "failed") {
+    const reason = whyShort(p.error)
+    return `${test ? "Private test" : "Project"} saved. Start failed.${reason ? " " + reason : ""}`
+  }
+  if (!test) return `Added to ${workflow}`
+  if (p.status === "queued") return "Private test queued"
+  return p.status === "working" ? "Private test started" : "Private test saved"
+}
 // Form validation stays on the open sheet so a failed submit keeps the draft.
 export function requireProjectInput(ok, message) {
   if (!ok) throw new Error(message)

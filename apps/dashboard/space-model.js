@@ -35,10 +35,17 @@ export const unreadHere = (projects, waiting) => waiting.some(e =>
   !e.hidden && !e.seen && projects.some(p => p.id === e.project))
 
 // Suggest a specific form only when the person names it. The message is still theirs to send.
-export function suggestedForm(forms, draft) {
+export function suggestedForm(forms, draft, hasFootage = false) {
   const text = draft.trim().toLowerCase()
-  const found = forms.filter(w => w.name && text.includes(w.name.toLowerCase()))
-  return found.length === 1 ? found[0] : null
+  const named = forms.filter(w => w.name && text.includes(w.name.toLowerCase()))
+  if (named.length === 1) return named[0]
+  if (named.length) {
+    const exact = named.filter(w => text === w.name.trim().toLowerCase())
+    return exact.length === 1 ? exact[0] : null
+  }
+  if (!hasFootage) return null
+  const briefs = forms.filter(w => /^(?:brief|.*brief[ -]+to[ -]+video.*)$/i.test(w.name?.trim()))
+  return briefs.length === 1 ? briefs[0] : null
 }
 
 export const threadURL = (space, project) => "#/spaces/" + space.id + (project ? "~" + project.id : "")

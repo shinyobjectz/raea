@@ -28,8 +28,7 @@ function body(ctx,v,format=mdx) {
 }
 function sourceForm(forms,text,files=[]) {
   const draft=sourceDraft(text,files)
-  const defaults=forms.filter(w=>/brief[ -]+to[ -]+video/i.test(w.name))
-  return suggestedForm(forms,text) || ((draft.links.length||files.length) && defaults.length===1 ? defaults[0] : null)
+  return suggestedForm(forms,text,!!(draft.links.length || files.length))
 }
 function message(ctx,t,at,current) {
   const activity = current && replyActivity(t)

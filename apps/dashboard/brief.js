@@ -283,7 +283,7 @@ export function briefField({ label = "Brief", required = false, hint = "", write
       let j = {}
       try { j = JSON.parse(r.responseText) } catch {}
       if (r.status >= 300 || !j.src) Object.assign(x, { state: "bad", error: `Couldn't upload it: ${j?.error?.message ?? r.status}` })
-      else Object.assign(x, { state: "ok", url: j.src, name: j.name ?? file.name, sub: `In ${keep?.libraries?.find((l) => l.id === library)?.name ?? "the library"} · ${size(file.size)}`, mark: typeIcon(j.type) })
+      else Object.assign(x, { state: "ok", url: j.src, name: j.name ?? file.name, sub: keep?.client ? `Added to this Space · ${size(file.size)}` : `In ${keep?.libraries?.find((l) => l.id === library)?.name ?? "the library"} · ${size(file.size)}`, mark: typeIcon(j.type) })
       if(x.state==="ok" && j.id && j.type==="video" && keep?.client){
         x.saved=j.id
         const dest=j.library || library

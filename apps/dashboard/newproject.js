@@ -15,7 +15,7 @@ import { formRoute } from "/space-model.js"
 import { flow, step, choose, field, release } from "/sheet.js"
 import { toast, icon } from "/ui.js"
 import { api, esc, state, visit } from "/app.js"
-import { checkTestApi, checkWorkspace, onProjectBoard, requireProjectInput, testOption } from "/project-mode.js"
+import { checkTestApi, checkWorkspace, onProjectBoard, requireProjectInput, testOption, startNotice } from "/project-mode.js"
 import * as B from "/boards.js"
 import * as F from "/flow.js"
 import { briefField } from "/brief.js"
@@ -177,11 +177,8 @@ export function projectOn(b, prefill = "", { form = false, campaign = null, tags
         const footage = [...v.footage, ...synced]
         const route = formRoute(b, client)
         const p = await api(route.path, { method: "POST", body: JSON.stringify({ ...route.fields, values, tags, ...(v.test ? { mode: "test" } : {}), ...(campaign ? { plan: campaign.id } : {}), ...(v.who.assignee ? { assignee: v.who.assignee } : {}), ...(v.who.loop.length ? { loop: v.who.loop } : {}), ...(v.attachments.length ? { attachments: v.attachments } : {}), ...(footage.length ? { footage } : {}) }) })
-        if (p.mode === "test") {
-          toast("Private test started")
-          return onProjectBoard(p, test) ? p : null
-        }
-        toast(`Added to ${b.name}`)
+        toast(startNotice(p, b.name))
+        if (p.mode === "test") return onProjectBoard(p, test) ? p : null
         if (!tags?.length && B.current() !== "all") B.setCurrent(b.id)
         return p
       },

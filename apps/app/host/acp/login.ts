@@ -89,7 +89,7 @@ export function parse(raw: string): Pick<Login, "url" | "code" | "expires" | "op
   // a device code is capitals and digits ("Paste code here" is not one)
   const code = /\b[Cc]ode:?\s+([A-Z0-9]{3,}(?:-[A-Z0-9]{3,})*)\b/.exec(text)?.[1] ?? (url ? new URL(url).searchParams.get("user_code") ?? undefined : undefined)
   const s = /expires in (\d+)\s*s/i.exec(text)?.[1]
-  return { url, code, expires: s ? Date.now() + Number(s) * 1000 : undefined, opened: /opening (?:your )?browser/i.test(text) || undefined, paste: /paste (?:the )?code/i.test(text) || undefined }
+  return { url, code, expires: s ? Date.now() + Number(s) * 1000 : undefined, opened: /opening (?:your )?browser/i.test(text) || undefined, paste: /paste\s+(?:the\s+)?(?:authorization\s+)?code\b/i.test(text) || undefined }
 }
 
 const running = new Map<string, { login: Login; child: ChildProcess; shown: Promise<Login> }>()

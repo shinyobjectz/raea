@@ -8,6 +8,7 @@
 //   google    like Google Antigravity's ACP server (antigravity-acp 1.5.0, as probed 11-20): Log in with Google is its
 //             own page in the browser, as browser's is; its Gemini API key method doesn't name its provider, and it
 //             reads GEMINI_API_KEY only once that method is picked
+//   antigravity  like Antigravity 1.5.29: --login asks for the authorization code from Google's page on stdin
 //   chatty    signed in, but answers the handshake with something else
 //   claude    like claude-agent-acp signed out: a session opens all the same, auth/status says "unauthenticated", and a
 //             turn fails with auth_required; its login (node ai-agent.mjs DIR claude-login) opens its own page and
@@ -30,6 +31,10 @@ if (mode === "login") {
   console.log("Verification code: WXYZ-9876")
   console.log("Code expires in 900s.")
   const t = setInterval(() => existsSync(path.join(dir, "entered")) && (clearInterval(t), writeFileSync(creds, "ok"), process.exit(0)), 50)
+} else if (mode === "antigravity" && process.argv.includes("--login")) {
+  console.log("https://accounts.example/oauth")
+  process.stdout.write("Then paste the authorization code, or the full URL of the page you land on, and press Enter: ")
+  createInterface({ input: process.stdin }).on("line", (l) => l === "google-code" && (writeFileSync(creds, "ok"), process.exit(0)))
 } else if (mode === "claude-login") {
   // Claude's `auth login --claudeai`: it opens its page itself, and a code from the page is pasted back here
   console.log("Opening browser to sign in…")
@@ -61,7 +66,9 @@ if (mode === "login") {
                   { id: "gemini-api-key", name: "Gemini API key" },
                   { id: "agent-platform", name: "Gemini Enterprise Agent Platform" },
                 ]
-              : []
+              : mode === "antigravity"
+                ? [{ id: "terminal-login", name: "Log in from the terminal", type: "terminal", args: ["--login"] }]
+                : []
   const claudeLike = mode === "claude" || mode === "expired"
   createInterface({ input: process.stdin }).on("line", (l) => {
     const m = JSON.parse(l)

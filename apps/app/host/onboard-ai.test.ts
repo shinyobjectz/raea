@@ -71,6 +71,17 @@ describe("Your AI", () => {
     expect(await until(() => ai.status("codex-acp"), (c) => c.phase === "failed" || c.phase === "ready")).toMatchObject({ phase: "ready" })
   })
 
+  it("asks for the authorization code from Antigravity's page and sends it to the waiting login", async () => {
+    as("gemini", "antigravity")
+    const ai = yourAI({ keys: keys(new Map()), timeout: 10_000 })
+    ai.connect("gemini")
+    const waiting = await until(() => ai.status("gemini"), (c) => (c.phase === "login" && !!c.login?.paste) || c.phase === "failed")
+    expect(waiting.login).toMatchObject({ url: "https://accounts.example/oauth", paste: true })
+    expect(waiting.login?.code).toBeUndefined()
+    ai.code("gemini", "google-code")
+    expect(await until(() => ai.status("gemini"), (c) => c.phase === "ready" || c.phase === "failed")).toMatchObject({ phase: "ready" })
+  })
+
   it("signs in to Google's AI (Antigravity) with Google in the browser, or with a Google key from Your AI and no page", async () => {
     // Gemini CLI's own Login with Google is refused for personal accounts since 2026-06-18 (bug_62ba129f)
     const dir = as("gemini", "google")

@@ -14,6 +14,8 @@ import type { CutGoal, CutPlan } from "raea/brief.gen"
 import type { FileFacts, Job, Manifest } from "../facts.ts"
 import { has, inOrder, joined, norm, SAY_GAP, saidAt } from "../text.ts"
 import { quote } from "../text.ts"
+import { fileOf, formatsOf } from "../cut-files.ts"
+export { deliverables, fileOf } from "../cut-files.ts"
 import { asDigits } from "./numbers.ts"
 
 const CTA_WITHIN = 8
@@ -24,11 +26,7 @@ export const ratio = (f: string): [number, number] | null => {
   const [w, h] = f.split(":").map((x) => Number(x.trim()))
   return w > 0 && h > 0 ? [w, h] : null
 }
-const formatsOf = (c: CutGoal, p: CutPlan) => (p.formats?.length ? p.formats : (c.formats ?? []))
 export const secondsOf = (c: CutGoal, p: CutPlan) => p.seconds ?? c.seconds ?? null
-/** where a cut lands: out/cuts/ID_WxH.mp4 */
-export const fileOf = (p: CutPlan, format: string) => `out/cuts/${p.id}_${format.replace(":", "x")}.mp4`
-export const deliverables = (c: CutGoal) => (c.cuts ?? []).flatMap((p) => formatsOf(c, p).map((f) => fileOf(p, f)))
 
 /** every rule and the brief's words it quotes */
 export function quotes(c: CutGoal): [string, string][] {

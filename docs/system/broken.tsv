@@ -411,3 +411,4 @@ B255	-	fixed	New identity asks for a description and treats social profiles as b
 B256	-	fixed	An active Space chat cannot be cleared from its conversation menu.	The header binds actions but has no visible menu button.	bun test ./apps/dashboard/test/clear-chat.test.ts
 B257	-	fixed	A missing export or a reduced scope can be presented as final approval.	Team and guest review buttons and project decisions	bun test ./apps/dashboard/test/deliver.test.ts
 B258	-	fixed	Opening a delivered video for edits crashes before the player picks a file.	review.js player and markup toolbar must use the same editability rule	grep -Fq 'editable(p) ? toolbar()' apps/dashboard/review.js
+B259	-	fixed	The footage picker hides search at five or fewer locations and cannot filter individual clips during source review.	brief.js source picker and source-review.js clip list	bun test ./apps/dashboard/test/source-draft.test.ts

@@ -69,6 +69,8 @@ export function style() {
 .brf-review details>div,.brf-stage {display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;padding:4px 0}
 .brf-review label {flex:1;min-width:120px;overflow-wrap:anywhere}
 .brf-review input {width:auto;margin-right:4px}
+.brf-review input[type=search] {width:100%;box-sizing:border-box;padding:7px 9px;margin:6px 0;font:inherit;color:inherit;background:transparent;border:1px solid var(--line);border-radius:6px}
+.brf-review details[hidden],.brf-review details>div[hidden] {display:none}
 .brf-review button,.brf-stage button {font:inherit;cursor:pointer;background:none;border:none;color:var(--blue);font-size:12px}
 .brf-ft { display: flex; flex-direction: column; gap: 6px; }
 .brf-ft-h { display: flex; align-items: baseline; gap: 8px; font-size: 12.5px; color: var(--ink-3, #75747b); }

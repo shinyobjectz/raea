@@ -1,6 +1,6 @@
 // Source choices belong to one draft. Persistent corrections require their own explicit action.
 import {requireProjectInput} from "/project-mode.js"
-import {sourceSelection} from "/source-draft.js"
+import {sourceSelection,matchesClip} from "/source-draft.js"
 
 export function sourceReview(host,keep,api,changed,canSave) {
   const box=document.createElement("details")
@@ -45,12 +45,20 @@ export function sourceReview(host,keep,api,changed,canSave) {
       changed()
     } catch(e) { if(id===version){btn.disabled=false;text("small",btn.parentNode,e.message)} }
   }
+  let query=""
   function draw(){
     count()
     body.replaceChildren()
     const head=text("div",body,"Only checked versions enter the project. ")
     button(head,"Refresh",()=>load(places,true))
-    const groups=new Map()
+    const groups=new Map(), lines=new Map()
+    const search=document.createElement("input")
+    search.type="search"
+    search.placeholder="Search clips by name or folder"
+    search.setAttribute("aria-label","Search clips")
+    search.value=query
+    search.onkeydown=e=>{if(e.key==="Enter")e.preventDefault()}
+    if(rows.length)body.append(search)
     for(const row of rows) {
       if(!groups.has(row.group)){
         const section=document.createElement("details")
@@ -59,6 +67,7 @@ export function sourceReview(host,keep,api,changed,canSave) {
         groups.set(row.group,section)
       }
       const line=text("div",groups.get(row.group),"")
+      lines.set(row,line)
       const label=text("label",line,"")
       const check=document.createElement("input")
       check.type="checkbox"; check.checked=row.use;check.disabled=!row.selectable
@@ -80,12 +89,33 @@ export function sourceReview(host,keep,api,changed,canSave) {
         changed()
       }
     }
-    if(!rows.length)text("p",body,"No footage here yet. Wait for sync or choose a different source.")
+    if(!rows.length)return text("p",body,"No footage here yet. Wait for sync or choose a different source.")
+    const status=text("small",body,"")
+    status.setAttribute("role","status")
+    let expanded
+    search.oninput=()=>{
+      query=search.value.trim()
+      if(query && !expanded)expanded=new Set([...groups.values()].filter(s=>s.open))
+      const matched=new Set()
+      let visible=0
+      for(const [row,line] of lines){
+        line.hidden=!matchesClip(row,query)
+        if(!line.hidden){matched.add(row.group);visible++}
+      }
+      for(const [group,section] of groups){
+        section.hidden=!matched.has(group)
+        section.open=query ? !section.hidden : !!expanded?.has(section)
+      }
+      if(!query)expanded=null
+      status.textContent=query ? (visible ? visible+" of "+rows.length+" clips shown" : "No matching clips") : ""
+    }
+    if(query)search.oninput()
   }
   async function load(next,force=false,saved=null) {
     if(!keep?.client||!host)return
     const key=JSON.stringify(next.map(p=>[p.library,p.folder,p.only]))
     if(!force && key===signature)return
+    if(signature!==key)query=""
     signature=key
     const id=++version
     const prior=new Map((!force && rows||[]).map(r=>[r.item,r]))

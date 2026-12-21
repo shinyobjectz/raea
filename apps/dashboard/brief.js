@@ -18,7 +18,7 @@
 import { icon, logo } from "/ui.js"
 import { style } from "/brief-style.js"
 import { sourceConnections, stageFiles } from "/source-connections.js"
-import { sourceDraft, sourceKey, folderLink, briefLinks } from "/source-draft.js"
+import { sourceDraft, sourceKey, folderLink, briefLinks, footagePicker } from "/source-draft.js"
 import { sourceReview } from "/source-review.js"
 import { pick } from "/select.js"
 import { tookEscape, release, floating } from "/sheet.js"
@@ -110,8 +110,6 @@ export function briefField({ label = "Brief", required = false, hint = "", write
   let places = [] // { library, folder, name, by: "default" | "brief" | "link" | "you", why? }
   const dismissed = new Set() // places taken off by hand: a later reading doesn't put them back
   const pkey = (p) => `${p.library}/${p.folder ?? ""}`
-  let opts = null
-  const loadOpts = async () => (opts ??= await api("/v1/libraries/footage"+(keep.client?"?client="+encodeURIComponent(keep.client):"")).then((j) => j.data ?? [], () => []))
   // a deep folder is its library and its last two folders ("The Sudsmarrow › … › Finished videos › Angle 2"); two that
   // read the same that way (two rounds of a shoot) are said in full
   const shortOf = (p) => { const segs = (p.name ?? "").split(" › "); return segs.length > 3 ? [segs[0], "…", ...segs.slice(-2)].join(" › ") : p.name }
@@ -140,13 +138,13 @@ export function briefField({ label = "Brief", required = false, hint = "", write
     review.load(places,false,places.some(p=>p.picks)?places:null)
     ft.querySelector(".brf-ft-add").onclick = async (e) => {
       const btn = e.currentTarget
-      const all = await loadOpts()
-      const libName = (id) => all.find((o) => o.library === id && !o.folder)?.name ?? ""
-      const v = await pick(btn, {
-        title: "Where's the footage?", multi: true, value: places.map(pkey),
-        note: "Pick a whole library, or the folders in it",
-        options: all.map((o) => ({ value: pkey(o), label: o.folder ? o.name.split(" › ").slice(1).join(" › ") : `All of ${o.name}`, group: libName(o.library), icon: o.synced ? logo(o.synced, 15) : icon(o.folder ? "folder" : "layers", 15), hint: `${o.files} file${o.files === 1 ? "" : "s"}${o.indexed ? `, ${o.indexed} indexed` : ""}` })),
-      })
+      let all = []
+      const v = await pick(btn, footagePicker(places.map(pkey), async () => {
+        const path = "/v1/libraries/footage" + (keep.client ? "?client=" + encodeURIComponent(keep.client) : "")
+        all = (await api(path)).data ?? []
+        const libName = id => all.find(o => o.library === id && !o.folder)?.name ?? ""
+        return { items: all.map((o) => ({ value: pkey(o), label: o.folder ? o.name.split(" › ").slice(1).join(" › ") : `All of ${o.name}`, group: libName(o.library), icon: o.synced ? logo(o.synced, 15) : icon(o.folder ? "folder" : "layers", 15), hint: `${o.files} file${o.files === 1 ? "" : "s"}${o.indexed ? `, ${o.indexed} indexed` : ""}` })) }
+      }))
       if (!v) return
       const keepIt = places.filter((p) => v.includes(pkey(p)))
       for (const p of places) if (!v.includes(pkey(p))) dismissed.add(pkey(p))
@@ -257,7 +255,7 @@ export function briefField({ label = "Brief", required = false, hint = "", write
 
   const {destination,connect}=sourceConnections(keep,canConnect,{
     current:()=>library, setLibrary:id=>{library=id}, active:x=>items.includes(x),
-    reload:()=>{opts=null;readSig="";readBrief()}, say,
+    reload:()=>{readSig="";readBrief()}, say,
   })
 
   /* ---------- uploads: picked, or dropped anywhere on the step ---------- */

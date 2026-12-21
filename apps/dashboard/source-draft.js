@@ -55,3 +55,14 @@ export function briefAnswer(field, { text, links }) {
   if (text || field.type === "document" || field.type === "file") return text
   return briefLinks(links).map(l => l.name || l.url).join(", ")
 }
+
+// A client with one shoot needs the same search and refresh controls as one with many folders.
+export function footagePicker(value, load) {
+  return { title: "Where's the footage?", multi: true, search: true, value, load,
+    note: "Choose a folder, then search clips in Review sources." }
+}
+
+export function matchesClip(row, query) {
+  const text = [row.name, row.group, row.path].join(" ").toLowerCase()
+  return query.trim().toLowerCase().split(/\s+/).every(word => text.includes(word))
+}

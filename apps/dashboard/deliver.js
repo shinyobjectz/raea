@@ -233,6 +233,8 @@ export function videoSet({ p, files, deliverables }) {
 export const canBrowseCanvas = (s) => !s.ctx.workspaceReview && (!s.ctx.guest || !!videoSet(s))
 
 /** A final test review has the same stopping point in chat and on the canvas. */
+export const exportDecision = p => p.private_review ? "private" : p.waiting?.delivery_state
+
 export function showPrivateStop(project, buttons, hint) {
   if (!project.private_review) return false
   buttons.textContent = "Private test"

@@ -319,6 +319,7 @@ async function decide(p, approve, note) {
 /** a card dropped on Done: the move is an approval, so it asks first, as Stop does (11-28: it approved at once, with
  *  no way back) */
 async function approveDrop(p) {
+  if (p.waiting?.delivery_state) return open(p.id)
   if (p.waiting?.questions?.some((q) => q.required)) return decide(p, true, "")
   // nothing is sent for 6 s, and Undo puts the card back (apps/dashboard/docs/home.feature HM5a: the same as Approve on an Inbox card)
   const card = () => root?.querySelector(`.pj-card[data-id="${globalThis.CSS.escape(p.id)}"]`)
@@ -329,7 +330,7 @@ async function approveDrop(p) {
 /** the decision itself; the review shows its own moment, so this only says when it fails */
 async function send(p, approve, note, answers, publish) {
   // (at a Publish stop the post goes with the decision; a plan that doesn't publish answers with its card: plan.js)
-  try { await api(`/v1/projects/${p.id}/decide`, { method: "POST", body: JSON.stringify({ approve, note: note || "", ...(answers && Object.keys(answers).length ? { answers } : {}), ...(publish ? { publish } : {}) }) })
+  try { await api(`/v1/projects/${p.id}/decide`, { method: "POST", body: JSON.stringify({ approve, ...(p.waiting?.delivery_state ? { report:p.reports.length-1 } : {}), note: note || "", ...(answers && Object.keys(answers).length ? { answers } : {}), ...(publish ? { publish } : {}) }) })
     // notes to a session outside raea that has closed: they wait for it, or the work moves into raea (outside.js)
     if (!approve && note) OS.afterNotes(p, note).catch(() => {})
     return true
@@ -639,7 +640,7 @@ function projectItems(p, inReview = false, demo = false, workspaceItems) {
     { label: "Files", icon: "file", hidden: !files.length || inReview, items: files.map((u, i) => ({ label: `File ${i + 1} of ${files.length}`, icon: "file", items: fileItems(u) })) },
     "-",
     { label: "Keep selected files…", icon: "copy", hidden: p.mode !== "test" || demo || !you, onSelect: () => V.promote(p) },
-    { label: "Approve", hidden: p.private_review || !you || inReview, onSelect: () => decide(p, true, "") },
+    { label: "Approve", hidden: p.private_review || !!p.waiting?.delivery_state || !you || inReview, onSelect: () => decide(p, true, "") },
     { label: "Send edits…", icon: "send", hidden: !you || inReview, onSelect: () => sendBack(p) },
     { label: "Start it again", hidden: demo || !["failed", "stopped", "needs_info"].includes(p.status), onSelect: () => again(p) },
     { label: "Reopen for edits…", icon: "edit", hidden: demo || p.status !== "done", onSelect: () => reopen(p) },

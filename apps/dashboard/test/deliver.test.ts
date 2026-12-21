@@ -213,3 +213,12 @@ test("informational private tests keep the feedback thread and composer together
   expect(informationalOnly(p, { guest: true })).toBe(false)
   expect(informationalOnly({ ...p, waiting: {} }, {})).toBe(false)
 })
+
+test("unverified exports have no approval and accepting scope cannot imply delivery",async()=>{
+  const {exportDecision}=await import("../deliver.js")
+  expect(exportDecision({waiting:{delivery_state:"missing"}})).toBe("missing")
+  expect(exportDecision({waiting:{delivery_state:"scope"}})).toBe("scope")
+  expect(exportDecision({waiting:{delivery_state:"review"}})).toBe("review")
+  expect(exportDecision({private_review:true,waiting:{delivery_state:"scope"}})).toBe("private")
+  expect(exportDecision({waiting:{}})).toBeUndefined()
+})

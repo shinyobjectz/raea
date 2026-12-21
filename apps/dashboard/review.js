@@ -34,7 +34,7 @@ import { plainEvent } from "/plain.js"
 import { requestedCut, galleryFirst, reviewSections, dockStyles } from "/review-entry.js"
 import { openCompare } from "/compare.js"
 import * as PUB from "/publishcard.js"
-import { kindByName, reviewCopies, cutHistory, cutMeta, feedbackCount, canBrowseCanvas, informationalOnly, showPrivateStop, videoSet, deliveryOf } from "/deliver.js"
+import { kindByName, reviewCopies, cutHistory, cutMeta, feedbackCount, canBrowseCanvas, informationalOnly, exportDecision, showPrivateStop, videoSet, deliveryOf } from "/deliver.js"
 import { openCanvas } from "/canvas.js"
 import { kindBadge, startCover, thumbImg } from "/thumbs.js"
 import * as SH from "/share.js"
@@ -876,10 +876,23 @@ function mountChat() {
   S.chat.mount(slot)
 }
 /** the decision at the chat's foot: Approve, with the chat's versions when they're what's shown */
+function exportAction(buttons, hint) {
+  if (showPrivateStop(S.p,buttons,hint)) return true
+  const state=exportDecision(S.p)
+  if (state!=="scope" && state!=="missing") return false
+  buttons.textContent=""
+  hint.hidden=false
+  hint.textContent=S.p.waiting.summary
+  if (state==="scope") {
+    buttons.innerHTML=`<button class="rv-approve" id="rv-approve"><span>Accept scope</span></button>`
+    wireDecision(buttons)
+  }
+  return true
+}
 function drawChatFoot() {
   const btns = S?.el.querySelector(".rv-chatfoot #rv-btns"), hint = S?.el.querySelector(".rv-chatfoot #rv-dhint")
   if (!btns || btns.classList.contains("sent")) return
-  if (showPrivateStop(S.p, btns, hint)) return
+  if (exportAction(btns, hint)) return
   const picked = chatDocs().filter((d) => chatVersion(d) !== undefined)
   btns.innerHTML = `<button class="rv-approve" id="rv-approve" title="${picked.length ? `It goes on with the chat's version of ${esc(picked.map((d) => d.name).join(", "))}` : "It goes on to the next step"}">${glyph("check", 17)}<span>${picked.length ? "Approve the chat's version" : "Approve"}</span></button>`
   hint.hidden = !picked.length
@@ -1790,7 +1803,7 @@ function drawHint() {
     hint.hidden = true
     return wireDecision(btns)
   }
-  if (!edits && showPrivateStop(S.p, btns, hint)) return
+  if (!edits && exportAction(btns, hint)) return
   btns.innerHTML = edits
     ? `<button class="rv-edits ready" id="rv-edits" title="Your edits${notes ? " and notes" : ""} go back to ${name}, who makes the changes and stops here again">${glyph("send", 16)}<span>Send ${edits} edit${edits === 1 ? "" : "s"}${notes ? ` and ${notes} note${notes === 1 ? "" : "s"}` : ""}</span></button>`
     : S.pub
@@ -1819,7 +1832,7 @@ const openAsked = (doc) => String(doc || "").split("\n").filter((l) => /\[\s*(to
 /* ---------- the two decisions ---------- */
 
 async function decide(approve) {
-  if (S.busy || (approve && S.p.private_review)) return
+  if (S.busy || (approve && ["private","missing"].includes(exportDecision(S.p)))) return
   if (S.ctx.workspaceReview && S.el.querySelector("#rv-text")?.value.trim()) {
     await addNote()
     toast("Comment added. Check your feedback before sending.")
@@ -1905,10 +1918,11 @@ function tellTagged(p, notes) {
 }
 /** approve: the page settles and a check draws itself, once */
 function approveMoment(p) {
+  const scope=exportDecision(p)==="scope"
   const next = p.steps?.[p.passed + 1]
   const m = document.createElement("div")
   m.className = "rv-moment ok"
-  m.innerHTML = `<div class="rv-check"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-16"/></svg></div><b>Approved</b><span>${esc(next ? `Next: ${next}` : "It goes on to delivery")}</span>`
+  m.innerHTML = `<div class="rv-check"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-16"/></svg></div><b>${scope?"Scope accepted":"Approved"}</b><span>${esc(scope?"Files will return for review":next ? `Next: ${next}` : "It goes on to delivery")}</span>`
   S.el.append(m)
   return new Promise((r) => setTimeout(r, reduce.matches ? 500 : 1150))
 }

@@ -2,7 +2,7 @@ import { api, esc } from "/base.js"
 import { visit } from "/app.js"
 import { ask, dropdown, icon, toast } from "/ui.js"
 import { configure } from "/space-settings.js"
-import { cleared, deletionReason, projectPath, threadURL } from "./space-model.js"
+import { clearSpaceChat, cleared, deletionReason, projectPath, threadURL } from "./space-model.js"
 import * as views from "/views.js"
 
 // Keep links native. The adjacent button and the entire row resolve to one menu.
@@ -44,6 +44,15 @@ export function removeAction(ctx,kind,x,label,body,path,after) {
   },{danger:!reason,disabled:!!reason,kbd:reason})
 }
 
+function clearAction(ctx,room) {
+  const busy=ctx.space===room && ctx.chat?.busy()
+  return action("Clear chat…","chat",()=>clearSpaceChat(ctx,room,()=>ask({
+    title:"Clear chat in “"+room.name+"”?",
+    body:"Start a fresh conversation for yourself. The previous messages stay in Chat history. Projects and files stay in this Space.",
+    ok:"Clear chat",
+  })),{disabled:!!busy,kbd:busy?"Wait for the reply":""})
+}
+
 export function spaceActions(ctx,s) {
   const toggle=async key=>{
     if(!ctx.alive()) return
@@ -53,6 +62,7 @@ export function spaceActions(ctx,s) {
   }
   return [
     go("Open space","chat",threadURL(s)),
+    ...(s.mine.session?[clearAction(ctx,s)]:[]),
     action(s.mine.pinned?"Unpin":"Pin",s.mine.pinned?"pinoff":"pin",()=>toggle("pinned")),
     action(s.mine.hidden?"Restore space":"Hide for me","archive",()=>toggle("hidden")),
     "-",
@@ -102,7 +112,6 @@ export function chatActions(ctx,x,url,room) {
       const title=await ask({title:"Rename chat",input:"line",value:x.title,ok:"Rename"})
       if(title && title!==x.title) await patch({title})
     }),
-    action(x.archived?"Restore chat":"Archive chat",x.archived?"undo":"archive",()=>patch({archived:!x.archived}),
-      {disabled:!!room && !x.archived,kbd:room && !x.archived?"Current in "+room.name:""}),
+    room && !x.archived ? clearAction(ctx,room) : action(x.archived?"Restore chat":"Archive chat",x.archived?"undo":"archive",()=>patch({archived:!x.archived})),
   ]
 }

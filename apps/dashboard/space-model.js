@@ -130,3 +130,16 @@ export function identityKit(source) {
   return { site:host }
 }
 export const libraryURL=id=>"#/library/assets/"+encodeURIComponent(id)
+
+/** Drop only this viewer's Space binding. The conversation remains available in Chat history. */
+export async function clearSpaceChat(ctx,room,confirm) {
+  const {bot,session}=room.mine
+  const available=()=>ctx.alive() && room.mine.bot===bot && room.mine.session===session &&
+    !(ctx.space===room && ctx.chat?.busy())
+  if(!session || !available() || !await confirm()) return
+  await room.pending
+  if(!available()) return
+  await ctx.preference(room,{bot:null,session:null})
+  delete room.turn
+  if(ctx.alive()) await ctx.redraw()
+}

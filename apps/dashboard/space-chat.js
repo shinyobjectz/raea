@@ -9,7 +9,7 @@ import { mdx } from "/chat-markdown.js"
 import { projectOn, voiceFirst } from "/newproject.js"
 import { eventMedia, mediaCount, inboxEvent } from "/inbox-event.js"
 import { timeline, projectRef, suggestedForm, contextFor } from "/space-model.js"
-import { bindMenu, projectActions, spaceActions } from "/space-actions.js"
+import { more, bindMenu, projectActions, spaceActions } from "/space-actions.js"
 import { gallery, threadURL, output, cardIndices } from "/space-document.js"
 import { spaceClient } from "/space-settings.js"
 
@@ -74,10 +74,10 @@ export function conversation(host,ctx,prefill) {
   host.innerHTML = `<header class="sp-top">
     <button class="sp-mobile" data-list aria-label="Spaces">${icon("back",20)}</button>
     <button data-info title="Space info">${ctx.avatar(s,46)}<span>${esc(s.name)} ${icon("chev",12)}</span></button>
-    <div class="sp-project-buttons" role="group" aria-label="Projects">
+    <div class="sp-chat-tools"><div class="sp-project-buttons" role="group" aria-label="Projects">
       <button data-projects title="Projects" aria-label="Projects">${icon("folder",17)}<span>Projects</span></button>
       <button data-start title="New project" aria-label="New project">${icon("plus",17)}</button>
-    </div>
+    </div>${more(s.name)}</div>
     </header>
     <div class="sp-stream" role="log" aria-label="Conversation"></div>
     <div class="sp-foot">
@@ -89,6 +89,7 @@ export function conversation(host,ctx,prefill) {
       <input type="file" multiple hidden>
     </form></div>`
   bindMenu(host.querySelector(".sp-top"),()=>spaceActions(ctx,s))
+  bindMenu(host.querySelector(".sp-chat-tools"),()=>spaceActions(ctx,s))
   const log = host.querySelector(".sp-stream"), form = host.querySelector("form")
   const area = form.querySelector("textarea"), send = form.querySelector('[type="submit"]'), input = form.querySelector("input")
   const files = host.querySelector(".sp-files")
@@ -247,5 +248,5 @@ export function conversation(host,ctx,prefill) {
     if (!host.isConnected) return
     log.insertAdjacentHTML("beforeend",`<p role="alert">${esc(e.message)} <button data-refresh>Try again</button></p>`)
   })
-  return {draw,close:()=>chat.close()}
+  return {draw,busy:()=>uploading || chat.running(),close:()=>chat.close()}
 }

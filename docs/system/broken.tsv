@@ -408,3 +408,4 @@ B252	-	fixed	The form claims a private project started even when the server retu
 B253	-	fixed	Brief-to-Video puts creative instructions in the project heading.	The form uses the first long answer as a name and shows a second optional brief.	bun test ./apps/dashboard/test/project-form.test.ts -t 'Project name'
 B254	-	fixed	The dashboard offers private developer runs to customers.	Project creation, board navigation and campaigns all expose test mode.	bun test ./apps/dashboard/test/project-form.test.ts -t 'Developer runs'
 B255	-	fixed	New identity asks for a description and treats social profiles as brand domains.	The form persists partial source information without resolving its evidence.	bun test ./apps/dashboard/test/desk.test.ts -t 'Identity URLs'
+B256	-	fixed	An active Space chat cannot be cleared from its conversation menu.	The header binds actions but has no visible menu button.	bun test ./apps/dashboard/test/clear-chat.test.ts

@@ -581,7 +581,7 @@ function stage() {
     <div class="rv-player" id="rv-player"></div>
     <div class="rv-under">
       <span class="rv-uleft">${p.status === "working" ? `<span class="rv-tag">Latest render</span>` : ""}<button type="button" class="rv-cmpbtn" id="rv-cmp" hidden title="Compare it with another version, side by side or with a wipe">${glyph("compare", 15)}<span>Compare</span></button></span>
-      ${p.status === "needs_you" ? toolbar() : "<span></span>"}
+      ${editable(p) ? toolbar() : "<span></span>"}
       <span class="rv-keys"><kbd>Space</kbd> play · <kbd>J</kbd><kbd>L</kbd> 2 s · <kbd>←</kbd><kbd>→</kbd> frame · <kbd>F</kbd> full${S.ctx.guest || S.ctx.workspaceReview ? "" : " · <kbd>G</kbd> all ads"}</span>
     </div>`
   // the agent at work, live, with a box for notes and files and a way to stop it (working.js, mounted by redraw)

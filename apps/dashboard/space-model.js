@@ -150,3 +150,10 @@ export function identityFeedback({client}) {
   if(kit?.about?.trim())return `${client.name} saved with a description.`
   return `${client.name} saved. “What it does” is blank. You can add a description in Identities.`
 }
+
+export function sourceURL(library,folder,client) {
+  const params = new URLSearchParams()
+  if (folder) params.set("folder",folder)
+  if (client) params.set("client",client)
+  return libraryURL(library) + (params.size ? "?" + params : "")
+}

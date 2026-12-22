@@ -426,3 +426,6 @@ B272	-	fixed	A slow project launch locks the Space form and the running message 
 B273	-	fixed	Selected folders lack individual inspection and clip search mixes all sources.	Project source browser	bun test ./apps/dashboard/test/nobs-r12.test.ts -t "folder browser"
 B274	-	fixed	The Space keeps the launch timestamp and the active project overview hides its creative brief and preview cuts.	Space activity and project document	bun test ./apps/dashboard/test/live-brief.test.ts
 B275	-	fixed	Vertical draft previews scroll out of view when their dimensions arrive.	Project draft player	bun test ./apps/dashboard/test/live-brief.test.ts -t "draft player"
+B269	-	fixed	A new identity cannot find, save or revisit a shared shoot without leaving its identity context.	Identity sources and scoped folder navigation	bun test ./apps/dashboard/test/nobs-r12.test.ts -t "identity sources"
+B270	-	fixed	The dashboard omits the workflow when checking sources and can preselect all of Main before a person chooses footage.	Project source options, review and link inspection	bun test ./apps/dashboard/test/nobs-r12.test.ts -t "workflow sources"
+B276	-	fixed	A shortcut can look like a source approval, and a draft without an identity or workflow can ask for the whole catalog.	Source context and shortcut labels	bun test ./apps/dashboard/test/nobs-r12.test.ts -t "shortcut access"

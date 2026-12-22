@@ -6,7 +6,7 @@ import { visit } from "/app.js"
 import { choose, form, icon, toast } from "/ui.js"
 import { pickSync, playUrl, preview, synced } from "/libraries.js"
 
-import { libraryURL } from "./space-model.js"
+import { libraryURL, sourceURL } from "./space-model.js"
 const external=url=>/^https?:\/\//i.test(url||"")?url:""
 const cover=i=>i.type==="video" && !i.thumb_src && !i.proxy_src && !i.file ? icon("play",27):preview(i)
 function album(ctx,l) {
@@ -24,7 +24,8 @@ async function detail(page,ctx,i,parent,back,save) {
   const media=!url?"":i.type==="image"?`<img src="${src}" alt="${esc(i.name)}">`:["video","audio"].includes(i.type)?`<${i.type} src="${src}" controls playsinline preload="metadata"></${i.type}>`:""
   el.innerHTML=`<article class="sw-asset">${media||icon("file",64)}<h2>${esc(i.name)}</h2>
     <small>${esc([i.type,i.status,i.bytes?Math.ceil(i.bytes/1024).toLocaleString()+" KB":""].filter(Boolean).join(" · "))}</small>
-    <div>${src?`<a rel="noopener noreferrer" target="_blank" href="${src}">Open original ${icon("link")}</a>`:""}<button>Rename</button>${more(i.name)}</div></article>`
+    <div>${src?`<a rel="noopener noreferrer" target="_blank" href="${src}">Open original ${icon("link")}</a>`:""}${save?`<button>Rename</button>${more(i.name)}`:""}</div></article>`
+  if (!save) return
   const rename=el.querySelector("button")
   const menu=el.querySelector(".sw-asset>div")
   const remove=resourceRemoval(ctx,"files",i,"#/"+parent)
@@ -36,6 +37,10 @@ async function detail(page,ctx,i,parent,back,save) {
 
 export async function collections(page,ctx,id,params,rest) {
   const {el,read,head,search,open,failure}=page
+  const client = id && params.get("client")
+  const identity = client && ctx.clients.find(c=>c.id===client)
+  if (client && !identity) throw Error("Identity unavailable")
+  const scoped = client ? "?client="+encodeURIComponent(client) : ""
   const save=(path,body,method="POST")=>{
     if(!open()) throw Error("Reopen this workspace to save.")
     return api(path,{ws:ctx.ws,method,body:JSON.stringify(body)})
@@ -45,7 +50,7 @@ export async function collections(page,ctx,id,params,rest) {
     if(l?.id&&open()) visit(libraryURL(l.id))
   }
   if (!id) head("Library","","","New library",create)
-  const [libraries,swipe]=await Promise.all([read(id?"/v1/libraries":"/v1/libraries?covers=1"),!id && read("/v1/swipe?covers=1").catch(()=>null)])
+  const [libraries,swipe]=await Promise.all([read(id?"/v1/libraries"+scoped:"/v1/libraries?covers=1"),!id && read("/v1/swipe?covers=1").catch(()=>null)])
   const libs=libraries.data
   if(!open()) return
   if(!id) {
@@ -61,16 +66,16 @@ export async function collections(page,ctx,id,params,rest) {
   const l=libs.find(x=>x.id===id)
   if(!l) throw Error("Collection unavailable")
   head(l.name,"library","Library")
-  const all=(await read("/v1/folders")).data.filter(f=>f.library===id)
+  const all=(await read("/v1/folders"+scoped)).data.filter(f=>f.library===id)
   const folder=params.get("folder")||null
   const current=all.find(f=>f.id===folder)
   if(folder&&!current) {
-    head("Folder",libraryURL(l.id).slice(2),l.name)
+    head("Folder",sourceURL(l.id,null,client).slice(2),l.name)
     throw Error("Folder unavailable")
   }
   const parent=all.find(f=>f.id===current?.parent)
   const title=current?.name||l.name
-  const url=f=>libraryURL(id)+(f?"?folder="+encodeURIComponent(f):"")
+  const url=f=>sourceURL(id,f,client)
   const here=url(folder)
   async function refresh(source) {
     const result=await save(`/v1/libraries/${id}/syncs/${source.id}/run`,{})
@@ -122,25 +127,28 @@ export async function collections(page,ctx,id,params,rest) {
     if(open()) ctx.reload()
   }
   const folders=all.filter(f=>(f.parent||null)===folder)
-  const sources=folder?[]:l.sources||[]
+  const sources=folder||client?[]:l.sources||[]
   let request=0,timer
   ctx.cleanup=()=>{clearTimeout(timer);request++}
   async function draw(term,n) {
     const q=term.trim()
     const query=new URLSearchParams({library:id})
+    if(client) query.set("client",client)
     if(folder||!q) query.set("folder",folder||"none")
     if(q) query.set("q",q)
     const items=(await read("/v1/library?"+query)).data
     if(!open()||n!==request) return
+    const suffix=(folder||client?"&":"?")
     const file=params.get("file")
     if(file) {
       const i=items.find(x=>x.id===file)
       if(!i) throw Error("File unavailable")
-      return detail(page,ctx,i,here.slice(2)+(q?(folder?"&":"?")+"q="+encodeURIComponent(q):""),title,save)
+      return detail(page,ctx,i,here.slice(2)+(q?suffix+"q="+encodeURIComponent(q):""),title,client?null:save)
     }
-    const directories=q?"":folders.map(f=>wrap(f,`<a class="sw-album" href="${url(f.id)}">${icon("folder",22)}<strong>${esc(f.name)}</strong></a>`,"folders")).join("")
-    const fileURL=here+(folder?"&":"?")+(q?"q="+encodeURIComponent(q)+"&":"")+"file="
-    const tiles=items.map(i=>wrap(i,`<a class="sw-tile" href="${esc(fileURL+encodeURIComponent(i.id))}"><span>${cover(i)}</span><strong>${esc(i.name)}</strong><small>${esc(i.type)}</small></a>`,"files")).join("")
+    const tile=client ? (_,html)=>html : wrap
+    const directories=q?"":folders.map(f=>tile(f,`<a class="sw-album" href="${esc(url(f.id))}">${icon("folder",22)}<strong>${esc(f.name)}</strong></a>`,"folders")).join("")
+    const fileURL=here+suffix+(q?"q="+encodeURIComponent(q)+"&":"")+"file="
+    const tiles=items.map(i=>tile(i,`<a class="sw-tile" href="${esc(fileURL+encodeURIComponent(i.id))}"><span>${cover(i)}</span><strong>${esc(i.name)}</strong><small>${esc(i.type)}</small></a>`,"files")).join("")
     el.innerHTML=`${!q&&!folder&&l.about?`<p class="sw-about">${esc(l.about)}</p>`:""}
       ${!q&&sources.length?`<details class="sw-sources"><summary>Sources · ${sources.length}</summary>${sources.map(s=>s.app==="store"
         ? `<p>${esc([s.path,s.release,s.status,s.error].filter(Boolean).join(" · "))} <button type="button" data-refresh="${esc(s.id)}">Refresh</button></p>`
@@ -154,12 +162,14 @@ export async function collections(page,ctx,id,params,rest) {
       catch(e){if(open())toast(e.message)}
       finally{button.disabled=false}
     }
+    if (client) return
     for(const [key,list] of [["folders",folders],["files",items]]) {
       bindRows(el,list,(x,r)=>resourceActions(ctx,key,x,r.querySelector("a").hash,add),key)
     }
   }
   if(!open()) return
   if (params.has("file")) head("File",here.slice(2),title)
+  else if (client) head(title+" · "+identity.name,folder?url(parent?.id).slice(2):"library/clients/"+encodeURIComponent(client),folder?parent?.name||l.name:identity.name)
   else head(title,folder?url(parent?.id).slice(2):"library",folder?parent?.name||l.name:"Library","Add",add)
   if(!params.has("file")) {
     search("Search files",term=>{

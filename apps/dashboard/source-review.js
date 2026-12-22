@@ -1,6 +1,6 @@
 // Source choices belong to one draft. Persistent corrections require their own explicit action.
 import {requireProjectInput} from "/project-mode.js"
-import {sourceSelection,sourceRows} from "/source-draft.js"
+import {sourceSelection,sourceRows,sourceContext} from "/source-draft.js"
 
 export function sourceReview(host,keep,api,changed,canSave) {
   const box=document.createElement("div")
@@ -22,7 +22,7 @@ export function sourceReview(host,keep,api,changed,canSave) {
     el.onclick=action
     return el
   }
-  const read=async remember=>api("/v1/libraries/footage",{method:"POST",body:JSON.stringify({client:keep.client,review:places,remember})})
+  const read=async remember=>api("/v1/libraries/footage",{method:"POST",body:JSON.stringify({...sourceContext(keep),review:places,remember})})
   let active=-1, names=[], query=""
   function count(){
     for(const btn of host.querySelectorAll(".brf-browse")){

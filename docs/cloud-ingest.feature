@@ -28,7 +28,10 @@ Feature: raea cloud: a synced folder is pictured, understood, embedded and organ
     Scenario: IG2. Subfolders come in as folders
       Given the picked folder holds subfolders ("Raw/Angle 1", "Finals")
       Then each becomes a library folder under the sync's folder, with the same name and nesting, and each file lands
-        in its own; a file moved between subfolders in the tool moves in raea on the next run
+        in its own folder. A file moved between subfolders in the tool moves in raea on the next run
+      And Drive folder IDs keep same-named siblings separate and keep a renamed folder linked to its selections
+      And a partial listing cannot establish that a missing file was deleted or verify a pasted child link
+      And if a complete search cannot uniquely resolve a typed Drive name, the person picks by link or ID
 
   Rule: every file has a picture anyone who can see the library sees
     Scenario: IG3. A synced file's picture is kept by raea
@@ -81,15 +84,40 @@ Feature: raea cloud: a synced folder is pictured, understood, embedded and organ
         tags, fused into one ranking; a hit says where in a video it is
 
   Rule: the files are organized for the person
-    Scenario: IG10. A folder about a client goes with that client's library
-      Given a synced folder whose name, or most of whose files, are about one of the workspace's clients
-      Then the sync is related to that client's library (or its files are, when the folder is the workspace's), shown
-        with the reason ("47 of 54 files show client B's products"), and undone in one click
-    Scenario: IG11. A disorganized folder is sorted file by file
-      Given a folder of files with no useful subfolders
-      Then raea proposes folders (by client, then by kind: Raw, B-roll, Finals, Briefs) with each file's place and
-        reason, as one review the person accepts whole, or file by file; nothing moves until they do
-      And once accepted, new files that fit are placed the same way on later runs
+    Scenario: IG10. A shared folder can be useful to more than one identity
+      Given a workspace sync in Main and an identity without a dedicated library
+      Then its picker shows eligible shared folders and any libraries for that identity
+      And a folder name or matching file tags can suggest a folder, with a reason
+      And a signed-in administrator can save or remove a folder shortcut on the identity page
+      And an incomplete or disconnected sync suspends its shortcut until the folder is verified again
+      And saving changes the order of choices, leaving storage, file ownership, access and project selections unchanged
+      And another identity can save the same folder independently
+    Scenario: IG10a. Review and project execution respect the same sources
+      Given a project using a workflow with library access
+      When the person selects a whole shared library
+      Then unassigned files start unchecked unless the identity remembers a choice for that version
+      And a folder selection can suggest footage from that folder and its children
+      And the project uses the selected versions only, checked against current access and location
+      And an unavailable selection requires review before another file can replace it
+    Scenario: IG10b. A project with older folder or file choices can be run again
+      Given a project with folders or specific files and no recorded versions
+      When the next authorized run prepares its sources
+      Then a file added to the selected folder since project creation, a missing chosen file or an incomplete sync blocks capture
+      And otherwise it records the current eligible versions and capture time, excluding future arrivals
+      And a selection including a whole library stays live
+      And forks, replays and follow-ups check both projects' access before copying sources
+    Scenario: IG10c. Only strong local tag evidence can assign an identity
+      Given a shared local folder with at least four eligible indexed files
+      When at least 60 percent clearly identify one identity with a single destination library
+      Then a new automatic relationship can assign only the files with an unambiguous match
+      And connected files, manual choices, project sources and remembered corrections stay unchanged
+      And undo clears only assignments that the rule recorded making and that remain eligible
+    Scenario: IG11. A disorganized local folder is sorted file by file
+      Given a local folder of files with no useful subfolders
+      Then raea proposes folders by identity and kind, with each file's place and reason
+      And accepting a subset moves only those files, and accepting an empty list moves none
+      And accepting the full proposal enables the same sorting for future local files
+      And connected files stay on their provider paths, grouped by purpose in source review
 
   Rule: the person can see it working
     Scenario: IG12. The left panel says what a sync is doing

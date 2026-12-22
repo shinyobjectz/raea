@@ -101,7 +101,7 @@ export function footagePicker(value, load) {
 
 // Reading a shared source must never change where the Space writes its next upload or sync.
 export function footageDestination(keep,requested) {
-  if(requested && (!keep?.client || keep.libraries.some(l=>l.id===requested)))return requested
+  if(requested && (keep?.libraries ? keep.libraries.some(l=>l.id===requested) : !keep?.client))return requested
   return keep?.library ?? keep?.libraries?.[0]?.id ?? null
 }
 
@@ -141,3 +141,23 @@ export function briefRows(items,client,libraries) {
       return !seen.has(key) && seen.add(key)
     })
 }
+
+// A shortcut affects discovery only. The server validates its current provider reference.
+export const identitySources = options => options.filter(o=>o.saved || o.match || (o.client && !o.folder))
+const matchReasons = {items:"Contains files for this identity",name:"Suggested by folder name",tags:"Suggested by file tags"}
+export function sourceHint(o) {
+  const reason = o.saved ? "Saved shortcut for this identity" : matchReasons[o.match]
+  const id = o.ambiguous ? o.driveFolder || o.folder || o.library : ""
+  return [reason,o.unverified ? "Shortcut unavailable until the source is verified" : "",id].filter(Boolean).join(" · ")
+}
+export function sourceShortcut(client,o) {
+  if (!client || !o.folder || !o.folderKey || o.unverified) throw Error("Refresh the source list and choose a verified folder.")
+  return {client,rememberFolder:{library:o.library,folder:o.folder,key:o.folderKey,saved:!o.saved}}
+}
+
+// Discovery, link inspection and review all use the project context, never the upload library.
+export function sourceContext(keep) {
+  if (!keep.client && !keep.workflow) return {client:"none"}
+  return {...(keep.client?{client:keep.client}:{}),...(keep.workflow?{workflow:keep.workflow}:{})}
+}
+export const startingSources = value => (value?.footage ?? []).map(p=>({...p,...(p.only?{only:[...p.only]}:{})}))

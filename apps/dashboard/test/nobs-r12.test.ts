@@ -61,3 +61,46 @@ test("folder browser restricts search to one source, keeping the project's selec
   sourceRows(clips,1,"")[0].use=false
   expect(sourceSelection([{library:"l",folder:"1"},{library:"l",folder:"2"}],clips).map(p=>p.picks)).toEqual([[{item:"clip0",revision:"v0"}],[]])
 })
+
+test("identity sources show shortcuts and reasons, preserve the identity while browsing and never select a project",async()=>{
+  const {identitySources,sourceHint,sourceShortcut}=await import("../source-draft.js")
+  const {sourceURL}=await import("../space-model.js")
+  const r12={library:"lb-main",folder:"fd-r12",folderKey:"src-drive/remote",name:"Main › Demo › 4. Fernbrook (R12)",client:null,files:5,match:"name",saved:false}
+  const neutral={...r12,folder:"fd-other",name:"Main › Unrelated",match:undefined}
+  const own={library:"lb-fernbrook",folder:null,client:"Fernbrook",files:2,name:"Private"}
+  const saved={...neutral,saved:true}
+  const choices=[{library:"lb-main",folder:null,client:null},r12,neutral,own]
+  expect(identitySources(choices)).toEqual([r12,own])
+  expect(identitySources([saved,neutral])).toEqual([saved])
+  expect(sourceHint(r12)).toContain("name")
+  expect(sourceHint(saved)).toContain("Saved")
+  expect(sourceHint({...r12,ambiguous:true,driveFolder:"DriveRef"})).toContain("DriveRef")
+  expect(sourceShortcut("cl-fernbrook",r12)).toEqual({client:"cl-fernbrook",rememberFolder:{library:"lb-main",folder:"fd-r12",key:"src-drive/remote",saved:true}})
+  expect(sourceShortcut("cl-fernbrook",saved).rememberFolder.saved).toBe(false)
+  expect(()=>sourceShortcut("cl-fernbrook",own)).toThrow()
+  expect(sourceURL("lb-main","fd-r12","cl-fernbrook")).toBe("#/library/assets/lb-main?folder=fd-r12&client=cl-fernbrook")
+  expect(sourceURL("lb-main",null,"cl-fernbrook")).toBe("#/library/assets/lb-main?client=cl-fernbrook")
+  expect(sourceURL("lb-main","fd-r12")).toBe("#/library/assets/lb-main?folder=fd-r12")
+  expect(r12).not.toHaveProperty("picks")
+})
+
+test("workflow sources send the same context to discovery, inspection and review without using the write destination",async()=>{
+  const {sourceContext,startingSources}=await import("../source-draft.js")
+  const keep={client:"cl-fernbrook",workflow:"in-r12",library:"lb-own",catalog:[{id:"lb-main"}]}
+  expect(sourceContext(keep)).toEqual({client:"cl-fernbrook",workflow:"in-r12"})
+  expect(sourceContext({...keep,client:null})).toEqual({workflow:"in-r12"})
+  expect(startingSources(null)).toEqual([])
+  const input={footage:[{library:"lb-main",folder:"fd-r12",picks:[{item:"it-a",revision:"v1"}]}]}
+  expect(startingSources(input)).toEqual(input.footage)
+  expect(startingSources(input)[0]).not.toBe(input.footage[0])
+})
+
+test("shortcut access is distinct from source selection and a workspace draft stays shared",async()=>{
+  const {sourceHint,sourceContext,sourceShortcut}=await import("../source-draft.js")
+  const folder={library:"lb-main",folder:"fd-demo",saved:true,folderKey:"src-demo/demo"}
+  expect(sourceHint(folder)).toContain("shortcut")
+  expect(sourceHint({...folder,saved:false,folderKey:undefined,unverified:true})).toContain("unavailable")
+  expect(()=>sourceShortcut("cl-one",{...folder,unverified:true})).toThrow()
+  expect(sourceContext({client:null})).toEqual({client:"none"})
+  expect(footageDestination({client:null,libraries:[{id:"lb-main"}]},"lb-private")).toBe("lb-main")
+})

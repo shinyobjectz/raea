@@ -29,15 +29,15 @@ const CHAT = "__chat"
 const CHAT_ASK = "Start a new project with me. Ask me what it's for, pick the workflow it belongs on, write the brief with me, start it, and then stay with it: "
 
 /** where its uploads and synced folders go: the libraries, and the workflow's client's first one by default (else Main) */
-async function keepFor(client) {
+async function keepFor(client, workflow) {
   const catalog=(await api("/v1/libraries")).data ?? []
-  const ls=catalog.filter(l=>!client || l.client===client)
+  const ls=catalog.filter(l=>client ? l.client===client : !l.client)
   const library = (client && ls.find((l) => l.client === client)?.id) || ls.find((l) => l.id === "lb-main")?.id || ls[0]?.id || null
   // the main library's Briefs and Decks folders (library.ts MAIN_FOLDERS): where a session's brief and deck are filed.
   // One renamed or deleted isn't there to file into, and the file goes in the library's top
   const top = library === "lb-main" ? await api("/v1/folders?library=lb-main").then((j) => (j.data ?? []).filter((f) => !f.parent), () => []) : []
   const named = (n) => top.find((f) => f.name.toLowerCase() === n)?.id ?? null
-  return { client, catalog, libraries: ls.map((l) => ({ id: l.id, name: l.name })), library, folders: { brief: named("briefs"), deck: named("decks") } }
+  return { client, workflow, catalog, libraries: ls.map((l) => ({ id: l.id, name: l.name })), library, folders: { brief: named("briefs"), deck: named("decks") } }
 }
 /** each folder picked to sync becomes a sync into the library and runs now (one already there just runs); each sync's
  *  place, for the project's footage */
@@ -102,7 +102,7 @@ export function projectOn(b, prefill = "", { form = false, campaign = null, tags
   if (b.voice && !form) return voiceFirst(b, prefill, tags)
   return flow(async () => {
     const sources = F.sourcesOf(b)
-    const keep = await keepFor(client || b.client)
+    const keep = await keepFor(client || b.client, b.id)
     checkWorkspace(ws,state.ws)
     if (campaign) {
       if (!keep.libraries.some((l) => l.id === campaign.library)) { toast("The campaign’s library is unavailable"); return null }
@@ -287,7 +287,7 @@ export async function voiceFirst(b, prefill, tags, space) {
   const vb = await import("/voicebox.js")
   const on = vb.rehearsing() || (await api("/v1/voicebox").then((j) => !!j.available).catch(() => false))
   if (!on) return projectOn(b, prefill, { form: true, tags, ...space })
-  const keep = await keepFor(space?.client || b.client)
+  const keep = await keepFor(space?.client || b.client, b.id)
   release()
   return startFrom(vb, await vb.openVoicebox({ board: b, prefill, keep, resolveWorkflow }), tags, space)
 }

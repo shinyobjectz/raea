@@ -4,7 +4,7 @@ import { projectNotes } from "/project-notes.js"
 import { icon, logo } from "/ui.js"
 import { style } from "/brief-style.js"
 import { sourceConnections, stageFiles } from "/source-connections.js"
-import { sourceDraft, sourceKey, folderLink, briefLinks, footageDestination, pickedSource } from "/source-draft.js"
+import { sourceDraft, sourceKey, folderLink, briefLinks, footageDestination, pickedSource, sourceContext, startingSources } from "/source-draft.js"
 import { sourceReview } from "/source-review.js"
 import { attachmentBar, placeKey as pkey, sourcePicker } from "/source-picker.js"
 import { floating } from "/sheet.js"
@@ -82,8 +82,7 @@ export function briefField({ label = "Brief", required = false, hint = "", write
     placed()
   }
   if (ft) {
-    const start = value?.footage ?? (library && !keep.client ? [{ library, folder: null, name: keep.libraries.find((l) => l.id === library)?.name ?? "Library", by: "default" }] : [])
-    places = start.map((p) => ({ ...p }))
+    places = startingSources(value)
     picker.draw()
     review.load(places,false,places.some(p=>p.picks)?places:null)
   }
@@ -103,7 +102,7 @@ export function briefField({ label = "Brief", required = false, hint = "", write
       const roots=g.links.filter(l=>folderLink(l.url))
       sayFt(roots.length ? "Checking folders…" : "Reading the brief…")
       try {
-        const r = await api("/v1/libraries/footage", { method: "POST", body: JSON.stringify({ text: g.text, links: g.links, client:keep.client, inspect:!!roots.length && !!keep.client }) })
+        const r = await api("/v1/libraries/footage", { method: "POST", body: JSON.stringify({ text: g.text, links: g.links, ...sourceContext(keep), inspect:!!roots.length && !!keep.client }) })
         if (n !== reading) return
         if (sig !== signature(get())) { readSig=""; return }
         // a link a library already holds: said on its row, and not synced again
@@ -121,7 +120,11 @@ export function briefField({ label = "Brief", required = false, hint = "", write
         if(roots.length)places=places.filter(p=>p.by!=="brief" && p.by!=="default")
         const fresh=suggestions.filter((o,i)=>suggestions.findIndex(v=>pkey(v)===pkey(o))===i && !dismissed.has(pkey(o)) && !places.some(p=>pkey(p)===pkey(o)))
         if(fresh.length)places=[...places.filter(p=>p.by!=="default"),...fresh]
-        for(const x of items)if(x.root && !x.resolved){x.checked=true;x.sub="Choose how to connect this folder";x.draw()}
+        for (const x of items) if (x.root && !x.resolved) {
+          x.checked = !r.unavailable?.includes(x.url)
+          x.sub = x.checked ? "Choose how to connect this folder" : "This workflow can’t use this folder."
+          x.draw()
+        }
         drawList()
         // a folder picked from the brief stands for its library: the whole library isn't listed beside it
         places = places.filter((p) => p.folder || p.only || p.by === "you" || !places.some((q) => q !== p && q.library === p.library && q.folder))

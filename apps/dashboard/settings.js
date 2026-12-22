@@ -13,6 +13,7 @@
 import { ask, form, choose, flow, toast, copy, dropdown, icon, logo, providerOf } from "/ui.js"
 import { connectClaude, connectCodex, connectGemini, neonOf, chooseSubscription, monthRows, subscriptionWords } from "/modelsignin.js"
 import { esc, ago, api, state, switchTo, wsMark, wsLogo, loadWsLogos, forgetWsLogo, clientMark, BASE, mac } from "/app.js"
+import { identityFolders } from "./identity-folders.js"
 import { paidTools, money } from "./settings-spend.js"
 import { dollarAmount, scopeOf, settingsAccess } from "./settings-controls.js"
 import { preferences, pluginPages } from "./workspace-path.js"
@@ -635,6 +636,7 @@ function clientPage(id) {
     contacts.length ? "" : row({ ic: icon("users"), title: "No contacts yet", sub: "The people there you work with" }),
     me ? row({ ic: icon("plus"), title: "Add a contact", right: `<button class="change" data-cl-contact="new">Add</button>`, q: "contact add new" }) : "",
   ])}</section>
+  <section class="set-group"><h3 class="set-gh">Sources</h3><div data-identity-sources aria-live="polite">Loading sources…</div></section>
   <section class="set-group"><h3 class="set-gh">Projects</h3>${set(clientProjects(c.id))}</section>
   <section class="set-group"><h3 class="set-gh">Deliveries</h3>${set([
     row({ ic: icon("send"), title: "Delivery contact", sub: esc(c.email || "None: deliveries aren't emailed"), right: me ? `<button class="change" data-cl="deliver">Edit</button>` : "", q: "delivery email" }),
@@ -942,6 +944,11 @@ function wire() {
   }))
   const cl = view?.startsWith("client-") ? data.clients.find((x) => x.id === view.slice(7)) : null
   if (cl) {
+    const sources = root.querySelector("[data-identity-sources]")
+    if (sources) {
+      const page = data
+      identityFolders(sources, cl, {page, row, set, applyFilter, active: () => data === page && view === "client-"+cl.id})
+    }
     on("[data-cl-fill]", () => fillClient(cl))
     on("[data-zn-copy]", () => znLink(cl, "copy"))
     on("[data-zn-send]", () => znLink(cl, "email"))

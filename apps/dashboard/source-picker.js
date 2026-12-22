@@ -1,5 +1,5 @@
 import { APP_NAMES, icon, logo } from "/ui.js"
-import { footageApp, footagePicker, folderLink } from "/source-draft.js"
+import { footageApp, footagePicker, folderLink, sourceHint, sourceContext } from "/source-draft.js"
 import { pick } from "/select.js"
 
 // Both inputs use the same drop card, compact search and upload action.
@@ -31,7 +31,7 @@ function detail(p) {
 export function sourcePicker(host, keep, {api, current, apply, paste, remove, review}) {
   const bar = host.querySelector(".brf-bar"), q = bar.querySelector('[role="combobox"]')
   const list = host.querySelector(".brf-ft-l")
-  const providers = new Set((keep.catalog ?? []).filter(l => !keep.client || !l.client || l.client === keep.client)
+  const providers = new Set((keep.catalog ?? []).filter(l => !l.client || l.client === keep.client)
     .flatMap(l => (l.sources ?? []).filter(s => s.direction !== "out").map(s => s.app)))
   bar.querySelector(".brf-srcs").innerHTML = [icon("layers",14), ...[...providers].slice(0,3).map(a=>logo(a,14))].map(m=>`<i>${m}</i>`).join("")
   let controller
@@ -71,13 +71,14 @@ export function sourcePicker(host, keep, {api, current, apply, paste, remove, re
     let all = []
     const selected = current().map(placeKey)
     const options = footagePicker(selected, async () => {
-      const path = "/v1/libraries/footage" + (keep.client ? "?client=" + encodeURIComponent(keep.client) : "")
+      const query = new URLSearchParams(sourceContext(keep))
+      const path = "/v1/libraries/footage" + (query.size ? "?"+query : "")
       all = (await api(path)).data ?? []
       return {items: all.map(o => ({
         value: placeKey(o), label: o.folder ? parts(o).at(-1) : `All of ${o.name}`,
         group: [parts(o)[0], o.client || "Workspace"].join(" · "),
         icon: sourceIcon(o,15),
-        hint: [o.synced === "drive" ? "Drive sync" : o.synced ? "Sync" : o.driveFolder ? "Drive folder" : "", detail(o)].filter(Boolean).join(" · "),
+        hint: [sourceHint(o), o.synced === "drive" ? "Drive sync" : o.synced ? "Sync" : o.driveFolder ? "Drive folder" : "", detail(o)].filter(Boolean).join(" · "),
         driveFolder: o.driveFolder,
       }))}
     })

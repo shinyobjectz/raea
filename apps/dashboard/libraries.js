@@ -62,10 +62,11 @@ function reviewSort(folder) {
   if (!a) return
   return flow(() => form({
     title: "Sort this folder", kicker: folders.find((x) => x.id === folder)?.name ?? "", ok: "Sort them",
-    body: "raea read each file and proposes where it goes. Untick any to leave them where they are; nothing moves until you sort.",
+    body: "Uncheck files to leave them in place. Accepting the full list also sorts future local files in this folder.",
     fields: [{ key: "items", label: "Files", type: "multi", value: a.placements.map((x) => x.item), options: a.placements.map((x) => ({ value: x.item, label: `${x.name} → ${x.path.join(" › ")}`, hint: x.why })) }],
     submit: async (v) => {
-      const r = await api(`/v1/folders/${folder}/arrangement/accept`, { method: "POST", body: JSON.stringify({ items: v.items ?? [] }) })
+      if (!v.items?.length) return toast("No files selected. Nothing moved.")
+      const r = await api(`/v1/folders/${folder}/arrangement/accept`, { method: "POST", body: JSON.stringify({ items: v.items }) })
       toast("Sorted")
       await load()
       render()

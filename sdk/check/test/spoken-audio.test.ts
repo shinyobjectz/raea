@@ -51,3 +51,12 @@ test("a manual jump between two quiet points cannot remove an untranscribed answ
   expect(await check(false)).toBe(false)
   expect(await check(true,[...words,{text:"discarded",start:1.12,end:2.37}])).toBe(false)
 })
+
+test("quieter replies stay intact across different speaking speeds and onset delays",()=>{
+  for(const lag of [0.36,0.5,0.87])for(const gain of [-11,-6,0,4]){
+    const onset=words[2].start-lag
+    const db=levels(false).map((d,i)=>i/100>=onset && i<333 ? -18+gain-5*Math.sin(i)**2 : d)
+    expect(hookAndGaps(words,db).gaps[0].level).toBe("warn")
+    expect(tighten(words,{levels:db}).cuts.every(c=>c.to<=onset+0.01)).toBe(true)
+  }
+})

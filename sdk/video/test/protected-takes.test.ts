@@ -15,3 +15,10 @@ test("protect the audible interior of a transcript gap even when both ends of th
   const lead=take("street",1,3.6)
   expect(lead.startFrom).toBeLessThanOrEqual(33)
 })
+
+test("before measured points arrive a transcript gap alone cannot delete audio",()=>{
+  const words=[{text:"Ready?",start:0.2,end:0.6},{text:"Answer.",start:2.3,end:3}]
+  const clip=takes({t:{src:"raw.mp4",words}})("t",0,3.6)
+  expect(clip.rough).toBe(true)
+  expect(clip.parts).toHaveLength(1)
+})

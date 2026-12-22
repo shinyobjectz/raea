@@ -133,6 +133,7 @@ function tightParts(
   places: Places,
   fps: number,
   gap: number,
+  measured: boolean,
 ): [number, number][] {
   const inside = ws.filter((w) => ((w.start + w.end) / 2) * fps >= s && ((w.start + w.end) / 2) * fps < e).sort((x, y) => x.start - y.start);
   if (!inside.length) return [[s, e]];
@@ -149,14 +150,14 @@ function tightParts(
   const first = kept[0];
   const lastOutBefore = inside.slice(0, first.i).reduce((t, w) => Math.max(t, w.end), s / fps);
   let a = s;
-  if (first.start - lastOutBefore > LEAD || first.i > 0) {
+  if ((measured && first.start - lastOutBefore > LEAD) || first.i > 0) {
     const f = within(first.start - LEAD, places.in, lastOutBefore, first.start, fps) ?? (first.i > 0 ? edge(lastOutBefore, first.start) : null);
     if (f !== null && f > s && !protectedAudio(s, f)) a = f;
   }
   const last = kept[kept.length - 1];
   const firstOutAfter = inside.slice(last.i + 1).reduce((t, w) => Math.min(t, w.start), e / fps);
   let b = e;
-  if (firstOutAfter - last.end > TAIL || last.i < inside.length - 1) {
+  if ((measured && firstOutAfter - last.end > TAIL) || last.i < inside.length - 1) {
     const f = within(last.end + TAIL, places.out, last.end, firstOutAfter, fps) ?? (last.i < inside.length - 1 ? edge(last.end, firstOutAfter) : null);
     if (f !== null && f < e && !protectedAudio(f, e)) b = f;
   }
@@ -165,7 +166,7 @@ function tightParts(
     const p = kept[k - 1];
     const n = kept[k];
     const between = inside.slice(p.i + 1, n.i);
-    if (!between.length && n.start - p.end <= gap + 0.005) continue;
+    if (!between.length && (!measured || n.start - p.end <= gap + 0.005)) continue;
     // where the part before may end: after p, before anything taken out; where the next may start: after what's taken
     // out, before n
     const outHi = between.length ? between[0].start : n.start;
@@ -352,7 +353,7 @@ export function takes(table: Record<string, TakeSource>, points: Record<string, 
       [s, e] = whole;
     }
     const whole: [number, number][] = [[s, e]];
-    const spans = tight === false ? whole : tightParts(timed, s, e, places, fps, tight);
+    const spans = tight === false ? whole : tightParts(timed, s, e, places, fps, tight, !rough);
     const parts: Part[] = [];
     let length = 0;
     for (const [x, y] of spans) {

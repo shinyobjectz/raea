@@ -96,7 +96,7 @@ async function pickWorkflow() {
 
 /** a project on a workflow: its lead question big, then its brief (its File or Document question, or one of its own
  *  when it has none), then the questions it needs, then the optional ones as tokens */
-export function projectOn(b, prefill = "", { form = false, campaign = null, tags, client = null, draft = null } = {}) {
+export function projectOn(b, prefill = "", { form = false, campaign = null, tags, client = null, draft = null, handoff = null } = {}) {
   // Ideate on: New project is an ideation session, the brief talked through on a page of its own; the form is for when there's no voice here
   const ws = state.ws
   if (b.voice && !form) return voiceFirst(b, prefill, tags)
@@ -171,23 +171,28 @@ export function projectOn(b, prefill = "", { form = false, campaign = null, tags
           dispose: () => { brief.dispose(); tk?.dispose() },
         }
       },
-      async submit(v) {
-        // a File or Document question is answered by its attachments; only what was written for it goes in its value
-        const values = Object.fromEntries(Object.entries(v.values).filter(([, x]) => x !== "" && x != null && !(Array.isArray(x) && !x.length)))
-        // a folder synced now is part of its footage: the sync is made first, so the project is pointed at its folder
-        checkWorkspace(ws, state.ws)
-        const synced = await syncInto(v.library, v.syncs)
-        checkWorkspace(ws, state.ws)
-        const footage = [...v.footage, ...synced]
-        const route = formRoute(b, client)
-        const p = await api(route.path, { method: "POST", body: JSON.stringify({ ...route.fields, values, tags, title: v.title, ...(campaign ? { plan: campaign.id } : {}), ...(v.who.assignee ? { assignee: v.who.assignee } : {}), ...(v.who.loop.length ? { loop: v.who.loop } : {}), ...(v.attachments.length ? { attachments: v.attachments } : {}), ...(footage.length ? { footage } : {}) }) })
-        toast(startNotice(p, b.name))
-        if (p.mode) return null
-        if (!tags?.length && B.current() !== "all") B.setCurrent(b.id)
-        return p
-      },
+      submit: handoff ? undefined : submit,
     })
-    return v
+    if (!handoff || !v) return v
+    // Local validation has passed. Leave the Space usable while the server starts the run.
+    release()
+    return handoff(v, () => submit(v))
+    async function submit(v) {
+      // a File or Document question is answered by its attachments; only what was written for it goes in its value
+      const values = Object.fromEntries(Object.entries(v.values).filter(([, x]) => x !== "" && x != null && !(Array.isArray(x) && !x.length)))
+      // a folder synced now is part of its footage: the sync is made first, so the project is pointed at its folder
+      checkWorkspace(ws, state.ws)
+      const synced = await syncInto(v.library, v.syncs)
+      checkWorkspace(ws, state.ws)
+      const footage = [...v.footage, ...synced]
+      const route = formRoute(b, client)
+      const p = await api(route.path, { method: "POST", body: JSON.stringify({ ...route.fields, values, tags, title: v.title, ...(campaign ? { plan: campaign.id } : {}), ...(v.who.assignee ? { assignee: v.who.assignee } : {}), ...(v.who.loop.length ? { loop: v.who.loop } : {}), ...(v.attachments.length ? { attachments: v.attachments } : {}), ...(footage.length ? { footage } : {}) }) })
+      if (ws !== state.ws) return null
+      toast(startNotice(p, b.name))
+      if (p.mode) return null
+      if (!tags?.length && B.current() !== "all") B.setCurrent(b.id)
+      return p
+    }
   })
 }
 

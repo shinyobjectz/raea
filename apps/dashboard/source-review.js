@@ -1,11 +1,11 @@
 // Source choices belong to one draft. Persistent corrections require their own explicit action.
 import {requireProjectInput} from "/project-mode.js"
-import {sourceSelection,matchesClip} from "/source-draft.js"
+import {sourceSelection,sourceRows} from "/source-draft.js"
 
 export function sourceReview(host,keep,api,changed,canSave) {
-  const box=document.createElement("details")
+  const box=document.createElement("div")
   box.className="brf-review"
-  const summary=document.createElement("summary"), body=document.createElement("div")
+  const summary=document.createElement("small"), body=document.createElement("div")
   box.append(summary,body)
   box.hidden=true
   if(host && keep?.client)host.append(box)
@@ -23,9 +23,28 @@ export function sourceReview(host,keep,api,changed,canSave) {
     return el
   }
   const read=async remember=>api("/v1/libraries/footage",{method:"POST",body:JSON.stringify({client:keep.client,review:places,remember})})
+  let active=-1, names=[], query=""
   function count(){
-    const size=rows.filter(r=>r.use).length
-    summary.textContent="Review sources · "+size+" selected · "+(rows.length-size)+" held out"
+    for(const btn of host.querySelectorAll(".brf-browse")){
+      const index=Number(btn.dataset.place)
+      btn.setAttribute("aria-expanded",String(index===active))
+      btn.disabled=!rows
+      const hint=btn.querySelector("small")
+      if(!rows){hint.textContent="Checking source versions…";continue}
+      const items=rows.filter(r=>r.place===index)
+      hint.textContent=items.filter(r=>r.use).length+" of "+items.length+" selected · Browse"
+    }
+    if(active>=0 && rows){
+      const items=rows.filter(r=>r.place===active)
+      summary.textContent=names[active]+" · "+items.filter(r=>r.use).length+" selected · "+items.filter(r=>!r.use).length+" held out"
+    }
+  }
+  function browse(index){
+    active=active===index?-1:index
+    query=""
+    draw()
+    if(active>=0)box.querySelector("input[type=search]")?.focus()
+    else host.querySelector('[data-place="'+index+'"]')?.focus()
   }
   async function remember(row,use,btn){
     const id=version
@@ -45,33 +64,36 @@ export function sourceReview(host,keep,api,changed,canSave) {
       changed()
     } catch(e) { if(id===version){btn.disabled=false;text("small",btn.parentNode,e.message)} }
   }
-  let query=""
   function draw(){
     count()
     body.replaceChildren()
-    const head=text("div",body,"Only checked versions enter the project. ")
+    box.hidden=active<0
+    if(box.hidden)return
+    const head=text("div",body,"")
+    head.className="brf-actions"
     button(head,"Refresh",()=>load(places,true))
-    const groups=new Map(), lines=new Map()
+    button(head,"Done",()=>browse(active))
     const search=document.createElement("input")
     search.type="search"
-    search.placeholder="Search clips by name or folder"
-    search.setAttribute("aria-label","Search clips")
+    search.placeholder="Search by name, group or folder"
+    search.setAttribute("aria-label","Search clips in "+names[active])
     search.value=query
     search.onkeydown=e=>{if(e.key==="Enter")e.preventDefault()}
-    if(rows.length)body.append(search)
-    for(const row of rows) {
-      if(!groups.has(row.group)){
-        const section=document.createElement("details")
-        text("summary",section,row.group+" · "+rows.filter(r=>r.group===row.group).length)
-        body.append(section)
-        groups.set(row.group,section)
-      }
-      const line=text("div",groups.get(row.group),"")
+    body.append(search)
+    const status=text("small",body,"")
+    status.setAttribute("role","status")
+    const grid=text("div",body,"")
+    grid.className="brf-clips"
+    const lines=new Map()
+    for(const row of sourceRows(rows,active,"")) {
+      const line=text("div",grid,"")
       lines.set(row,line)
       const label=text("label",line,"")
       const check=document.createElement("input")
       check.type="checkbox"; check.checked=row.use;check.disabled=!row.selectable
-      label.append(check,document.createTextNode(" "+row.name))
+      label.append(check)
+      const title=text("span",label,row.name)
+      text("small",title,row.group)
       label.title=row.path
       if(!row.selectable){ text("small",line,row.group==="Excluded"?"Excluded":"Unavailable or indexing");continue }
       const save=button(line,"",()=>remember(row,row.remembered===row.use?null:row.use,save))
@@ -89,39 +111,31 @@ export function sourceReview(host,keep,api,changed,canSave) {
         changed()
       }
     }
-    if(!rows.length)return text("p",body,"No footage here yet. Wait for sync or choose a different source.")
-    const status=text("small",body,"")
-    status.setAttribute("role","status")
-    let expanded
     search.oninput=()=>{
-      query=search.value.trim()
-      if(query && !expanded)expanded=new Set([...groups.values()].filter(s=>s.open))
-      const matched=new Set()
-      let visible=0
-      for(const [row,line] of lines){
-        line.hidden=!matchesClip(row,query)
-        if(!line.hidden){matched.add(row.group);visible++}
-      }
-      for(const [group,section] of groups){
-        section.hidden=!matched.has(group)
-        section.open=query ? !section.hidden : !!expanded?.has(section)
-      }
-      if(!query)expanded=null
-      status.textContent=query ? (visible ? visible+" of "+rows.length+" clips shown" : "No matching clips") : ""
+      query=search.value
+      const found=new Set(sourceRows(rows,active,query))
+      for(const [row,line] of lines)line.hidden=!found.has(row)
+      status.textContent=!lines.size ? "No files here. Check sync or overlapping folders." :
+        !found.size ? "No matching files" : query ? found.size+" of "+lines.size+" shown" : ""
     }
-    if(query)search.oninput()
+    search.oninput()
   }
   async function load(next,force=false,saved=null) {
     if(!keep?.client||!host)return
     const key=JSON.stringify(next.map(p=>[p.library,p.folder,p.only]))
-    if(!force && key===signature)return
-    if(signature!==key)query=""
+    if(!force && key===signature){count();return}
+    if(!force){
+      active=-1
+      query=""
+      names=next.map(p=>p.name?.split(" › ").at(-1)||"Source")
+    }
     signature=key
     const id=++version
     const prior=new Map((!force && rows||[]).map(r=>[r.item,r]))
     places=next.map(p=>({library:p.library,folder:p.folder??null,...(p.only?{only:p.only}:{})}))
     box.hidden=!places.length
     rows=null; problem="";loading=!!places.length
+    count()
     if(!loading)return
     body.replaceChildren()
     summary.textContent="Checking source versions…"
@@ -150,7 +164,7 @@ export function sourceReview(host,keep,api,changed,canSave) {
     }finally{if(id===version)loading=false}
   }
   return {
-    load,selection:current=>sourceSelection(current,rows),
+    load,browse,selection:current=>sourceSelection(current,rows),
     check:()=>loading?"Wait for the source check.":problem || (rows && !rows.some(x=>x.use)?"Choose at least one available source or remove the selection.":null),
     dispose:()=>{version++}
   }

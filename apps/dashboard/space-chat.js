@@ -2,7 +2,8 @@ import { assistant, spaceColor, replyActivity } from "/assistant/index.js"
 import { api } from "/app.js"
 import { sourceDraft } from "/source-draft.js"
 import { setHtml } from "/keyed.js"
-import { esc, md, statusWord } from "/base.js"
+import { startInSpace, launches, observeLaunch, forgetLaunch, activity } from "/space-launch.js"
+import { ago, esc, md, statusWord } from "/base.js"
 import { dropdown, icon, toast } from "/ui.js"
 import { thread, upload, replyText } from "/chats.js"
 import { mdx } from "/chat-markdown.js"
@@ -44,7 +45,9 @@ function message(ctx,t,at,current) {
     </div></section>`
 }
 
+const signal = moving => `<span aria-hidden="true" class="sp-signal${moving?" moving":""}"><i></i><i></i><i></i><i></i></span>`
 function update(ctx,p,e,at) {
+  const current = activity(p,e)
   const event = e ? inboxEvent(e) : {title:statusWord(p.status)}
   const files = e && eventMedia(e).length ? output(p,ctx.events).files : []
   const cuts = cardIndices(files,e)
@@ -52,7 +55,8 @@ function update(ctx,p,e,at) {
   const author = p.poster || p.agent_name || ctx.agents.find(a=>a.id===p.agent)?.name || ctx.space.name
   return `<section class="sp-reply" data-project="${esc(p.id)}">${assistant(spaceColor(ctx.space))}<div>
     <small>${esc(author)} ${cuts.length?"·":link(ctx,p)} ${hour(at)}</small>
-    <div class="sp-bubble">${esc(event.detail || event.title)}</div>
+    <div class="sp-bubble">${current ? signal(current.animate) : ""}${esc(current?.queued ? "Processing…" : event.detail || event.title)}</div>
+    ${current ? `<a class="sp-progress" href="${threadURL(ctx.space,p)}">${current.at ? "Updated "+ago(current.at)+" · " : ""}View project ${icon("chev",12)}</a>` : ""}
     ${cuts.length ? `<div class="sp-artifact">
       <a class="sp-card-link" href="${threadURL(ctx.space,p)}?results=${encodeURIComponent(e.id)}" title="${esc(p.title)}">
         ${icon("folder",18)}<span><strong>${esc(p.title)}</strong>
@@ -63,10 +67,45 @@ function update(ctx,p,e,at) {
     </div></section>`
 }
 
+const launchKey=(ctx,s)=>JSON.stringify([ctx.ws,ctx.viewer,s.id])
 export async function startForm(ctx,w,prefill="",files=[]) {
-  const s = ctx.space
-  const p = await projectOn(w,prefill,{form:true,draft:sourceDraft(prefill,files),client:spaceClient(s),tags:s.tags.project_tags})
-  if (p && !p.mode && ctx.alive()) await ctx.created(p)
+  const s=ctx.space, key=launchKey(ctx,s)
+  const prior=launches(key).find(item=>item.id===w.id)
+  if (prior && !prior.error) return toast("This project is already being submitted.")
+  await projectOn(w,prefill,{
+    form:true, draft:prior ? {answers:prior.draft} : sourceDraft(prefill,files),
+    client:spaceClient(s), tags:s.tags.project_tags,
+    handoff:(v,send)=>startInSpace(key,w,v,send),
+  })
+}
+
+function submissionStatus(host,ctx,s) {
+  const key=launchKey(ctx,s)
+  const paint=()=>{
+    const items=launches(key).filter(item=>item.error || !s.items.some(p=>p.from===item.id && p.title===item.title && p.created_at>=item.at))
+    const html=items.map(item=>`<div>
+      <strong>${esc(item.title)}</strong>
+      ${item.error ? `<span role="alert">${esc(item.error)}</span>
+        <button type="button" data-edit="${esc(item.id)}">Edit submission</button>
+        <button type="button" data-forget="${esc(item.id)}">Discard draft</button>`
+        : `<span>${signal(true)}Submitting project…</span>`}
+    </div>`).join("")
+    setHtml(host,html)
+  }
+  host.onclick=e=>{
+    const {edit,forget}=e.target.dataset
+    if(forget)forgetLaunch(key,forget)
+    if(edit){
+      const w=s.forms.find(w=>w.id===edit)
+      if(w)startForm(ctx,w).catch(e=>toast(e.message))
+      else toast("This workflow is no longer available.")
+    }
+  }
+  const stop=observeLaunch(key,project=>{
+    if (project)ctx.refresh().then(paint)
+    else paint()
+  })
+  return {paint,stop}
 }
 
 export function conversation(host,ctx,prefill) {
@@ -80,6 +119,7 @@ export function conversation(host,ctx,prefill) {
     </div>${more(s.name)}</div>
     </header>
     <div class="sp-stream" role="log" aria-label="Conversation"></div>
+    <div class="sp-submissions" role="status"></div>
     <div class="sp-foot">
     <div class="sp-files"></div><div class="sp-source" role="status" hidden></div><button type="button" class="sp-suggest" hidden></button>
     <form class="sp-write">
@@ -138,8 +178,10 @@ export function conversation(host,ctx,prefill) {
     area.style.height = Math.min(150,area.scrollHeight)+"px"
     try { sessionStorage.setItem(key,area.value) } catch { area.title = "Draft storage unavailable" }
   }
+  const pending=submissionStatus(host.querySelector(".sp-submissions"),ctx,s)
   const draw = () => {
     if (!host.isConnected) return
+    pending.paint()
     const bottom = log.scrollHeight - log.clientHeight - log.scrollTop < 80
     let prev = ""
     const rows = timeline(s.items,ctx.events,turns)
@@ -248,5 +290,5 @@ export function conversation(host,ctx,prefill) {
     if (!host.isConnected) return
     log.insertAdjacentHTML("beforeend",`<p role="alert">${esc(e.message)} <button data-refresh>Try again</button></p>`)
   })
-  return {draw,busy:()=>uploading || chat.running(),close:()=>chat.close()}
+  return {draw,busy:()=>uploading || chat.running(),close:()=>{pending.stop();chat.close()}}
 }

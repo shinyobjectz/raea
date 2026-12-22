@@ -52,3 +52,12 @@ test("Drive source logos load without a third-party image request",async()=>{
   expect(driveLogo.startsWith("data:image/svg+xml,")).toBe(true)
   expect(decodeURIComponent(driveLogo)).toContain("<svg ")
 })
+
+test("folder browser restricts search to one source, keeping the project's selected revisions",async()=>{
+  const {sourceRows}=await import("../source-draft.js")
+  const clips=[0,1].map(place=>({place,item:"clip"+place,name:"Host interview",group:"Host lines",path:"Angle "+(place+1),use:true,revision:"v"+place}))
+  expect(sourceRows(clips,1,"host Angle 2")).toEqual([clips[1]])
+  expect(sourceRows(clips,0,"Angle 2")).toEqual([])
+  sourceRows(clips,1,"")[0].use=false
+  expect(sourceSelection([{library:"l",folder:"1"},{library:"l",folder:"2"}],clips).map(p=>p.picks)).toEqual([[{item:"clip0",revision:"v0"}],[]])
+})

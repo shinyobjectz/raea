@@ -61,7 +61,7 @@ export function briefField({ label = "Brief", required = false, hint = "", write
   }
   const sayFt = (m) => { const e = ft?.querySelector(".brf-ft-s"); if (e) e.textContent = m || "" }
   const picker = ft && sourcePicker(ft,keep,{
-    api, current:()=>places,
+    api, review, current:()=>places,
     paste:(url,folder)=>add({name:folder.app==="drive"?"Google Drive folder":"Air board",url,sub:"Checking folder…",mark:logo(folder.app,16),state:"ok"}),
     remove:p=>apply([pkey(p)],[]),
     apply,
@@ -163,7 +163,13 @@ export function briefField({ label = "Brief", required = false, hint = "", write
       li.innerHTML = `<span class="brf-ic">${x.mark}</span><span class="brf-n">${x.url ? `<a target="_blank" rel="noopener"></a>` : `<b></b>`}<small></small>${x.state === "up" ? `<i class="brf-p" style="--p:${Math.round((x.p ?? 0) * 100)}%"></i>` : ""}</span><button type="button" class="brf-x" aria-label="Remove">${icon("close", 13)}</button>`
       const n = li.querySelector("a, b")
       n.textContent = x.name
-      if (x.url) n.href = x.url
+      if (x.url) {
+        n.href = x.url
+        n.title = "Open "+x.name+" in a new tab"
+        n.insertAdjacentHTML("afterend", `<a class="brf-open" target="_blank" rel="noopener" aria-label="Open in new tab">${icon("external",14)}</a>`)
+        n.nextElementSibling.href=n.href
+        n.nextElementSibling.setAttribute("aria-label",n.title)
+      }
       li.querySelector("small").textContent = x.state === "up" ? `Uploading · ${Math.round((x.p ?? 0) * 100)}%` : x.state === "bad" ? x.error : x.sub
       if(x.root && !x.resolved && x.checked && canConnect){
         for(const once of [true,false]){

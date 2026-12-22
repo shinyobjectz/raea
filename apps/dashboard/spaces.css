@@ -438,3 +438,19 @@
 }
 
  .sp-source { margin: 0 0 6px; font-size: 13px; overflow-wrap: anywhere; color: var(--ink-3); }
+
+.sp-signal {display:inline-flex;align-items:center;vertical-align:middle;gap:2px;height:16px;margin-right:8px;color:var(--blue)}
+.sp-signal i {background:currentColor;width:3px;height:9px;border-radius:3px}
+.sp-signal i:nth-child(2) {height:16px;animation-delay:-.6s}
+.sp-signal i:nth-child(3) {height:12px;animation-delay:-.35s}
+.sp-signal i:nth-child(4) {height:7px;animation-delay:-.15s}
+@media(prefers-reduced-motion:no-preference) {
+  .sp-signal.moving i {animation-name:sp-sound;animation-duration:.85s;animation-iteration-count:infinite;animation-direction:alternate}
+}
+@keyframes sp-sound {from {transform:scaleY(.42)} to {transform:scaleY(1)}}
+.sp-stream .sp-progress {display:inline-flex;align-items:center;font-size:12px;gap:3px;color:var(--blue);margin-top:6px}
+.sp-submissions:not(:empty) {padding:6px 20px;max-height:30%;overflow:auto}
+.sp-submissions>div {max-width:704px;margin:4px auto;padding:12px 16px;background:var(--soft);font-size:14px;border:1px solid var(--border);border-radius:17px;overflow-wrap:anywhere}
+.sp-submissions strong {display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;margin-bottom:4px}
+.sp-submissions button {color:var(--blue);margin:6px 12px 0 0}
+.sp-submissions [role=alert] {display:block;color:var(--bad)}

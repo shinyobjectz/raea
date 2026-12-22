@@ -28,7 +28,7 @@ function detail(p) {
   return [count(p.files), ...parents].filter(Boolean).join(" · ")
 }
 
-export function sourcePicker(host, keep, {api, current, apply, paste, remove}) {
+export function sourcePicker(host, keep, {api, current, apply, paste, remove, review}) {
   const bar = host.querySelector(".brf-bar"), q = bar.querySelector('[role="combobox"]')
   const list = host.querySelector(".brf-ft-l")
   const providers = new Set((keep.catalog ?? []).filter(l => !keep.client || !l.client || l.client === keep.client)
@@ -38,8 +38,8 @@ export function sourcePicker(host, keep, {api, current, apply, paste, remove}) {
   const idle = () => bar.classList.toggle("idle", !controller && list.hidden && host.querySelector(".brf-ft-linked").hidden)
   function draw() {
     list.replaceChildren()
-    for (const p of current()) {
-      if (p.by === "upload") continue // Each uploaded video already has its own removable row.
+    for (const [index,p] of current().entries()) {
+      if (p.by === "upload" && !keep.client) continue // Space uploads can be reviewed as a group.
       const row = document.createElement("li")
       row.className = "brf-item ok"
       row.title = [p.name, p.why].filter(Boolean).join("\n")
@@ -47,6 +47,18 @@ export function sourcePicker(host, keep, {api, current, apply, paste, remove}) {
       row.querySelector("b").textContent = parts(p).at(-1)
       row.querySelector("small").textContent = detail(p) || (p.only ? count(p.only.length) : "Library")
       row.querySelector("button").onclick = () => remove(p)
+      if(keep.client) {
+        const open=document.createElement("button")
+        open.type="button"
+        open.className="brf-browse"
+        open.dataset.place=index
+        open.setAttribute("aria-label","Browse "+(parts(p).at(-1)||"source"))
+        open.onclick=()=>review.browse(index)
+        open.innerHTML=icon("chev",15)
+        const info=row.querySelector(".brf-n")
+        info.before(open)
+        open.prepend(info)
+      }
       list.append(row)
     }
     list.hidden = !list.childElementCount

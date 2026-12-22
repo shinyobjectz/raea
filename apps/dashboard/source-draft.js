@@ -105,6 +105,10 @@ export function footageDestination(keep,requested) {
   return keep?.library ?? keep?.libraries?.[0]?.id ?? null
 }
 
+export function sourceRows(rows, place, query) {
+  return rows.filter(row => row.place === place && matchesClip(row, query))
+}
+
 export function matchesClip(row, query) {
   const text = [row.name, row.group, row.path].join(" ").toLowerCase()
   return query.trim().toLowerCase().split(/\s+/).every(word => text.includes(word))

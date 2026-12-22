@@ -1,3 +1,4 @@
+import { briefQuestion } from "./brief-questions.js"
 import { assistant, spaceColor, replyActivity } from "/assistant/index.js"
 import { api } from "/app.js"
 import { sourceDraft } from "/source-draft.js"
@@ -50,12 +51,14 @@ function update(ctx,p,e,at) {
   const event = e ? inboxEvent(e) : {title:statusWord(p.status)}
   const files = e && eventMedia(e).length ? output(p,ctx.events).files : []
   const cuts = cardIndices(files,e)
-  const reason = e?.intent === "fyi" ? "For review" : event.title
+  const question=(!e||e.open!==false&&(!e.at||p.reports?.at(-1)?.at===e.at))&&briefQuestion(p)
+  const reason = question?"Available to watch":e?.intent === "fyi" ? "For review" : event.title
   const author = projectCredit(p,ctx.space)
   return `<section class="sp-reply" data-project="${esc(p.id)}">${assistant(spaceColor(ctx.space))}<div>
     <small>${esc(author)} ${cuts.length?"·":link(ctx,p)} ${hour(at)}</small>
-    <div class="sp-bubble">${current ? signal(current.animate) : ""}${esc(current && (current.queued || !e?.step || current.title!=="Work in progress") ? current.title : event.detail || event.title)}</div>
+    <div class="sp-bubble">${current ? signal(current.animate) : ""}${esc(question?question.title:current && (current.queued || !e?.step || current.title!=="Work in progress") ? current.title : event.detail || event.title)}</div>
     ${current ? `<a class="sp-progress" href="${threadURL(ctx.space,p)}">${current.at ? "Updated "+ago(current.at)+" · " : ""}View project ${icon("chev",12)}</a>` : ""}
+    ${question?`<a class="sp-progress" href="${threadURL(ctx.space,p)}">Answer in project ${icon("chev",12)}</a>`:""}
     ${cuts.length ? `<div class="sp-artifact">
       <a class="sp-card-link" href="${threadURL(ctx.space,p)}?results=${encodeURIComponent(e.id)}" title="${esc(p.title)}">
         ${icon("folder",18)}<span><strong>${esc(p.title)}</strong>

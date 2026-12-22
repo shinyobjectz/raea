@@ -1,3 +1,4 @@
+import { briefQuestion } from "./brief-questions.js"
 import { groupLabel, projectGroups, previewable } from "/project-groups.js"
 // Overview and Kanban share the same projects. A move out of Waiting is a decision.
 import * as OS from "/outside.js"
@@ -61,7 +62,7 @@ function lineOf(p) {
   if (p.status === "needs_info") return { kind: "needs_info", text: "Needs a brief" }
   if (p.status === "failed") return { kind: "failed", text: whyShort(p.error) || "Start it again" }
   if (p.status === "stopped") return { kind: "stopped", text: "Start it again" }
-  if (p.status === "needs_you") return { kind: "needs_you", text: p.private_review ? "Private review" : p.waiting?.decides === "ack" ? "For review" : shortStep(p.waiting?.step) }
+  if (p.status === "needs_you") return { kind: "needs_you", text: p.private_review ? "Private review" : briefQuestion(p) ? "Brief questions" : p.waiting?.decides === "ack" ? "For review" : shortStep(p.waiting?.step) }
   // a publishing workflow's Done says where its post stands (Published to..., Scheduled for...): publishcard.js
   if (p.status === "done" || p.status === "delivered") return { kind: "done", text: PUB.words(p) || lastNote(p) || "Delivered" }
   return null

@@ -313,3 +313,21 @@
 .pd-guidance textarea {min-height:110px;background:var(--paper)}
 .pd-guidance .pd-sent-direction {margin:6px 0}
 .pd-drafts h3 small {margin-left:5px;letter-spacing:0;font-weight:450}
+
+.pd-brief-form {display:grid;gap:10px;padding:18px;border:1px solid color-mix(in srgb,var(--blue) 20%,var(--border));border-radius:16px;background:color-mix(in srgb,var(--blue) 3%,var(--paper));color:var(--ink);margin-bottom:20px}
+.pd-brief-form>small {color:var(--blue);font-size:12px;font-weight:600}
+.pd-production .pd-brief-form h3 {font-size:19px;letter-spacing:-.03em;line-height:1.25;margin:0}
+.pd-brief-form p {margin:0;color:var(--muted);font-size:14px;line-height:1.5}
+.pd-brief-form p:empty {display:none}
+.pd-brief-form summary {cursor:pointer;color:var(--muted);font-size:13px}
+.pd-brief-form label {display:grid;gap:6px;margin:8px 0;font-size:14px}
+.pd-brief-form textarea,.pd-brief-form input {box-sizing:border-box;width:100%;min-width:0;padding:10px 12px;color:inherit;background:var(--paper);border:1px solid var(--border);border-radius:10px;font:inherit;font-size:14px;resize:vertical}
+.pd-brief-form>div,.pd-brief-form button,.pd .pd-review-all {display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pd-brief-form button,.pd .pd-review-all {width:fit-content;padding:9px 13px;border-radius:10px;background:var(--paper);border:1px solid var(--border);font-size:14px;font-weight:550;line-height:1.4;text-decoration:none}
+.pd-brief-form button:first-child {background:var(--blue);color:white;border-color:transparent}
+.pd-brief-form button:hover,.pd .pd-review-all:hover {filter:brightness(.94)}
+.pd .pd-review-all {margin:4px 0 12px;color:var(--blue);background:color-mix(in srgb,var(--blue) 6%,var(--paper))}
+
+.pd-brief-form .pd-choices {display:flex;gap:6px;flex-wrap:wrap}
+.pd-brief-form .pd-choices button {font-size:13px;background:var(--paper);color:var(--ink);border:1px solid var(--border);padding:6px 10px}
+.pd-brief-form .pd-choices button[aria-pressed=true] {border-color:var(--blue);color:var(--blue)}

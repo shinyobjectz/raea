@@ -1,3 +1,4 @@
+import { briefQuestion, showBriefQuestion, reviewAction } from "./brief-questions.js"
 import { assistant, spaceColor, pending } from "/assistant/index.js"
 import { backLink } from "/space-navigation.js"
 import { activity, signal } from "/space-launch.js"
@@ -150,7 +151,13 @@ export async function documentPage(host,ctx,project,resultId) {
     signal,
     requestContext:projectContext(project.input||""),
     videoBrief:isBriefWorkflow(ctx.boards.find(b=>b.id===project.from)||{}),
-    completedTitle:report?.brief && project.status==="needs_you" ? project.waiting?.step || "Ready for review" : null,
+    completedTitle:briefQuestion(project)?"Brief questions":report?.brief && project.status==="needs_you" ? project.waiting?.step || "Ready for review" : null,
+    reviewLabel:reviewAction(files),
+    showQuestions:(host,p)=>showBriefQuestion(host,p,{esc,viewer,admin:ctx.admin,send:async(item,body)=>{
+      if(!current())throw Error("Reopen the project to answer.")
+      await post(`/v1/projects/${encodeURIComponent(item.id)}/decide`,body)
+      if(current())ctx.refresh()
+    }}),
     follow:activity(project) && !project.mode ? paint=>followProject(ctx,project,paint,{
       current,activity,statusWord,read:(suffix,signal)=>api(live+suffix,{ws,signal}),
     }):null,

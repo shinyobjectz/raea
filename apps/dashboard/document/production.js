@@ -29,7 +29,7 @@ export function production(s) {
   if(!root)return
   const {esc,icon}=s
   root.innerHTML=`<div class="pd-now"><span role="status"></span>${s.btn("direct",icon("chat",15)+"Give direction","pd-link")}</div>
-    <div class="pd-live-plan"></div><div class="pd-drafts"></div><small class="pd-refresh" role="status"></small>`
+    <div class="pd-questions"></div><div class="pd-live-plan"></div><div class="pd-drafts"></div><small class="pd-refresh" role="status"></small>`
   const plan=root.querySelector(".pd-live-plan"), drafts=root.querySelector(".pd-drafts")
   drafts.innerHTML='<div class="pd-preview-list"></div><video controls playsinline hidden></video>'
   const player=drafts.querySelector("video"),gallery=drafts.querySelector(".pd-preview-list")
@@ -58,12 +58,14 @@ export function production(s) {
     directButton.hidden=project.status!=="working"
     if(s.follow)s.chat.canDirect(project.status==="working")
     root.querySelector(".pd-refresh").textContent=offline?"Updates interrupted. Reconnecting…":""
-    if(ended){
+    const asking=s.showQuestions?.(root.querySelector(".pd-questions"),project)
+    line.parentElement.hidden=!!asking
+    if(ended&&!asking&&!s.reviewLabel){
       if(!root.querySelector(".pd-now a")){
         const action=document.createElement("a")
         action.className="pd-link"
         action.href=s.review
-        action.textContent=project.status==="needs_you"?"Open review":"View project status"
+        action.textContent=project.status==="needs_you"?"View details":"View project status"
         root.querySelector(".pd-now").append(action)
       }
     }
@@ -135,7 +137,7 @@ export function production(s) {
     drafts.querySelector(".pd-render").textContent=!ended&&percent!=null?"Rendering · "+percent+"%":""
   }
   if(!s.follow){
-    paint({project:s.project,card:s.report.brief,ended:true,state:{title:s.completedTitle}})
+    paint({project:s.project,card:s.report?.brief,ended:true,state:{title:s.completedTitle}})
     return
   }
   const stop=s.follow(paint)

@@ -30,6 +30,8 @@ export function inboxEvent(e) {
   const comment = e.comments?.latest?.at(-1)
   switch (e.kind) {
     case "check": {
+      if (e.open!==false && [stage,step].some(s=>s==="Confirm scope"||s==="Brief questions"))
+        return {title:"Brief questions",detail:short||"Your input is needed in the project",action:"View project"}
       if (e.open === false) return { title: "Review closed", detail: stage }
       if (e.intent === "choose") return { title: "Choose an option", detail: summary || step }
       if (informational(e)) {

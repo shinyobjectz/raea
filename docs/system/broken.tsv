@@ -435,3 +435,4 @@ B279	-	fixed	Pacing can demand removing audible speech when the transcript times
 B280	-	fixed	Automatic tightening can cut through untranscribed speech and reassemble partial words.	Take points and clip placement	bun test ./sdk/video/test/protected-takes.test.ts
 B281	-	fixed	A vertical street interview with permanent framing panels and no effect track can pass visual and sound review.	Brief and render checks	bun test ./sdk/check/test/interview.test.ts
 B282	-	fixed	A manual jump can skip an untranscribed answer between two individually quiet boundaries.	Rendered voice joins	bun test ./sdk/check/test/spoken-audio.test.ts -t "manual jump"
+B283	-	fixed	A decision about fewer cuts appears as file approval in review.	Project questions and review entry	bun test ./apps/dashboard/test/brief-questions.test.ts

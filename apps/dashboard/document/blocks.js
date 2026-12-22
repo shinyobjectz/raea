@@ -38,7 +38,7 @@ export function blockViews(s) {
   const card=x=>btn("artifact:"+x.id,icon(x.kind==="html"?"folder":"file",21)+`<span><b>${esc(x.title)}</b><small>${x.kind==="html"?"Interactive artifact":"Table"}</small></span>`+icon("chev"),"pd-card")
   const render={
     brief:()=>`<div class="pd-source"><b>${icon("link",14)} ${esc(brief.source)}</b>${rules()}</div>`,
-    results:()=>groups.length?groups.map(g=>group(g.title,g.detail,g.files,0,g.tags)).join(""):"<small>Results will appear here.</small>",
+    results:()=>groups.length?(s.reviewLabel?`<a class="pd-review-all" href="${esc(s.review)}">${icon("play",14)}${esc(s.reviewLabel)}</a>`:"")+groups.map(g=>group(g.title,g.detail,g.files,0,g.tags)).join(""):"<small>Results will appear here.</small>",
     collection:a=>{
       const indices=collectionIndices(a.files,files)
       return group(a.title,a.description,indices,a.files.length-indices.length)

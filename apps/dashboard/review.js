@@ -1,3 +1,4 @@
+import { briefQuestion, questionLink } from "./brief-questions.js"
 // A project's review: the page a card opens into. The picture fills it, with a toolbar on it to comment and mark up
 // (markup.js: pin a comment where you click, draw a line, an arrow or a box on the frame); beside it, one thread: what
 // the agent says at this stop, then your comments, each at its moment and place on the picture. Two decisions at the
@@ -788,8 +789,8 @@ function side() {
     // (11-30, Shane: "remove all the cruft in the right side panel, nobody is going to read all that"): the brief and
     // what raea checked against it are the brief's own page (a card on the canvas), never repeated here
     const brief = !!stopBrief(p)
-    if (ctx.workspaceReview && hasMedia()) h += questionsBlock(p, stopKey())
-    else h += agentMsg(p.waiting?.step || "Your turn", `${p.waiting?.summary ? summaryBlock(p.waiting.summary, brief) : ""}${brief ? "" : checksLine(p)}${questionsBlock(p, stopKey())}`)
+    if (!briefQuestion(p) && ctx.workspaceReview && hasMedia()) h += questionsBlock(p, stopKey())
+    else if (!briefQuestion(p)) h += agentMsg(p.waiting?.step || "Your turn", `${p.waiting?.summary ? summaryBlock(p.waiting.summary, brief) : ""}${brief ? "" : checksLine(p)}${questionsBlock(p, stopKey())}`)
     if (!informationalOnly(p, ctx)) h += `${generalCard()}<ol class="rv-cmts" id="rv-list"></ol>`
   } else if (p.status === "working" || p.status === "queued") {
     const next = p.steps?.[p.passed]
@@ -858,6 +859,7 @@ function side() {
 function chatSide() {
   const { p } = S
   const brief = !!stopBrief(p)
+  if (briefQuestion(p)) return `<div class="rv-chatslot" id="rv-chatslot"></div><footer class="rv-foot rv-chatfoot"><div class="rv-btns" id="rv-btns"></div><p class="rv-dhint" id="rv-dhint" hidden></p></footer>`
   return `<div class="rv-chathead">${agentMsg(p.waiting?.step || "Your turn", `${p.waiting?.summary ? summaryBlock(p.waiting.summary, brief) : ""}${brief ? "" : checksLine(p)}`)}</div>
     <div class="rv-chatslot" id="rv-chatslot"></div>
     <footer class="rv-foot rv-chatfoot">${questionsBlock(p, stopKey())}<div class="rv-btns" id="rv-btns"></div><p class="rv-dhint" id="rv-dhint" hidden></p></footer>`
@@ -879,13 +881,12 @@ function mountChat() {
 function exportAction(buttons, hint) {
   if (showPrivateStop(S.p,buttons,hint)) return true
   const state=exportDecision(S.p)
-  if (state!=="scope" && state!=="missing") return false
+  if (!["scope","questions","missing"].includes(state)) return false
   buttons.textContent=""
   hint.hidden=false
-  hint.textContent=S.p.waiting.summary
-  if (state==="scope") {
-    buttons.innerHTML=`<button class="rv-approve" id="rv-approve"><span>Accept scope</span></button>`
-    wireDecision(buttons)
+  hint.textContent=state==="missing"?S.p.waiting.summary:"Final approval comes after the project questions are answered."
+  if(state!=="missing"){
+    buttons.append(questionLink(S.p))
   }
   return true
 }
@@ -1803,7 +1804,7 @@ function drawHint() {
     hint.hidden = true
     return wireDecision(btns)
   }
-  if (!edits && exportAction(btns, hint)) return
+  if ((!edits || briefQuestion(S.p)) && exportAction(btns, hint)) return
   btns.innerHTML = edits
     ? `<button class="rv-edits ready" id="rv-edits" title="Your edits${notes ? " and notes" : ""} go back to ${name}, who makes the changes and stops here again">${glyph("send", 16)}<span>Send ${edits} edit${edits === 1 ? "" : "s"}${notes ? ` and ${notes} note${notes === 1 ? "" : "s"}` : ""}</span></button>`
     : S.pub
@@ -1832,7 +1833,7 @@ const openAsked = (doc) => String(doc || "").split("\n").filter((l) => /\[\s*(to
 /* ---------- the two decisions ---------- */
 
 async function decide(approve) {
-  if (S.busy || (approve && ["private","missing"].includes(exportDecision(S.p)))) return
+  if (S.busy || briefQuestion(S.p) || (approve && ["private","missing"].includes(exportDecision(S.p)))) return
   if (S.ctx.workspaceReview && S.el.querySelector("#rv-text")?.value.trim()) {
     await addNote()
     toast("Comment added. Check your feedback before sending.")
@@ -1918,11 +1919,10 @@ function tellTagged(p, notes) {
 }
 /** approve: the page settles and a check draws itself, once */
 function approveMoment(p) {
-  const scope=exportDecision(p)==="scope"
   const next = p.steps?.[p.passed + 1]
   const m = document.createElement("div")
   m.className = "rv-moment ok"
-  m.innerHTML = `<div class="rv-check"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-16"/></svg></div><b>${scope?"Scope accepted":"Approved"}</b><span>${esc(scope?"Files will return for review":next ? `Next: ${next}` : "It goes on to delivery")}</span>`
+  m.innerHTML = `<div class="rv-check"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-16"/></svg></div><b>Approved</b><span>${esc(next ? `Next: ${next}` : "It goes on to delivery")}</span>`
   S.el.append(m)
   return new Promise((r) => setTimeout(r, reduce.matches ? 500 : 1150))
 }

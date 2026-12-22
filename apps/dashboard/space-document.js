@@ -1,6 +1,9 @@
 import { assistant, spaceColor, pending } from "/assistant/index.js"
 import { backLink } from "/space-navigation.js"
-import { api, esc, state } from "/base.js"
+import { activity, signal } from "/space-launch.js"
+import { projectContext } from "/source-draft.js"
+import { followProject } from "/project-live.js"
+import { api, esc, state, request, statusWord } from "/base.js"
 import { icon, toast } from "/ui.js"
 import { thumbImg } from "/thumbs.js"
 import { eventMedia, mediaKind } from "./inbox-event.js"
@@ -10,7 +13,7 @@ import { fileKey } from "/notes.js"
 import { thread, replyText } from "/chats.js"
 import { mdx } from "/chat-markdown.js"
 import { stageRevision } from "/review.js"
-import { projectPath, sections, contextFor } from "./space-model.js"
+import { projectPath, sections, contextFor, isBriefWorkflow } from "./space-model.js"
 
 import { threadURL, libraryURL } from "./space-model.js"
 import { bindMenu, projectActions } from "/space-actions.js"
@@ -142,7 +145,26 @@ export async function documentPage(host,ctx,project,resultId) {
     })
     return loading
   }
+  const live=`/v1/projects/${encodeURIComponent(project.id)}/live`
   const cleanup=mountDocument(host,{
+    signal,
+    requestContext:projectContext(project.input||""),
+    videoBrief:isBriefWorkflow(ctx.boards.find(b=>b.id===project.from)||{}),
+    completedTitle:report?.brief && project.status==="needs_you" ? project.waiting?.step || "Ready for review" : null,
+    follow:activity(project) && !project.mode ? paint=>followProject(ctx,project,paint,{
+      current,activity,statusWord,read:(suffix,signal)=>api(live+suffix,{ws,signal}),
+    }):null,
+    picture:async name=>{
+      const r=await request(live+"?pic="+encodeURIComponent(name),{ws})
+      if(!r.ok || !current())throw Error("Preview unavailable")
+      return r.blob()
+    },
+    direct:async text=>{
+      if(!current())throw Error("Reopen this project to send a direction.")
+      const result=await post(`/v1/projects/${encodeURIComponent(project.id)}/note`,{text})
+      if(current())ctx.refresh()
+      return result
+    },
     reveal:resultId==null?null:cardIndices(files,ctx.events.find(e=>e.id===resultId&&e.project===project.id&&!e.hidden)),
     enabled:space?.components,project,report,refs,tt,load,put,icon,esc,toast,sections,preview,stage,
     back:backLink(space?threadURL(space):"#/activity/projects",space?.name||"Projects"),

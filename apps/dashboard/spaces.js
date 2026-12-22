@@ -218,6 +218,7 @@ async function read(ctx,full) {
   if (!full && ctx.loaded) {
     rail(ctx)
     ctx.chat?.draw()
+    if (ctx.project) ctx.onProduction?.(byId(ctx.all,ctx.project.id))
     if (ctx.side==="projects" && !ctx.root.querySelector(".sp-side input")?.value) panel(ctx,"projects")
   }
 }

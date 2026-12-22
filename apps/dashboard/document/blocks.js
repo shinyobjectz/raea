@@ -30,7 +30,7 @@ export function blockViews(s) {
     if(!brief.rows.length)return "<small>No brief requirements yet.</small>"
     const row=r=>`<div class="pd-rule">${r.key==="input"?"":"<small>"+esc(r.label)+"</small>"}<div class="pd-prose">${s.markdown(r.text)}</div></div>`
     const [first,...rest]=brief.rows
-    const long=first.text.length>380
+    const long=first.text.length>380 || (s.follow && first.key==="input")
     const tail=long?brief.rows:rest
     const top=long?"":row(first)
     return top+(tail.length?`<details><summary>${long?"Read the request":"Show "+tail.length+" more"}</summary>${tail.map(row).join("")}</details>`:"")

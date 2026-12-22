@@ -15,7 +15,14 @@ export function conversation(s){
   const canArtifact=available(components,s.enabled).includes("artifact")
   const wave='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 10v4m4.5-8v12M12 3v18m4.5-14v10M21 10v4"/></svg>'
   const toggle=host.querySelector('[data-pd="ideas"]')
-  dock.innerHTML=`<div class="pd-turns" role="log"></div>
+  dock.innerHTML=`${s.follow?`<div class="pd-route">
+    ${btn("discuss","Chat","pd-link")}${btn("direct","Give direction","pd-link")}</div>`:""}
+    ${s.follow?`<div class="pd-guidance-title" hidden><small>Current project</small><strong>${esc(s.project.title)}</strong></div>`:""}
+    <div class="pd-turns" role="log"></div>
+    ${s.follow?`<div class="pd-guidance" hidden>
+      <small>Send a change to the running project. The current step may restart.</small>
+      <textarea aria-label="Project direction" placeholder="What should change?" rows="3" maxlength="8000"></textarea>
+      <div role="status"></div>${btn("sendDirection","Send direction","pd-link")}</div>`:""}
     <div class="pd-target" hidden></div>
     <small class="pd-voice-state" role="status"></small>
     <div class="pd-line"><span class="pd-face">${s.assistant("")}</span>
@@ -61,7 +68,7 @@ export function conversation(s){
       ${error?`<div role="alert">${esc(error)} ${btn("retry:"+i,"Copy to composer","pd-link")}</div>`:""}`)
     log.innerHTML=entries.join("")+(!dock.hidden&&working&&!recording&&!turns.at(-1)?.answer?`<div class="pd-answer" role="status">${s.assistant("thinking")}<small>Thinking…</small></div>`:"")
     if(stick)log.scrollTop=log.scrollHeight
-    target.hidden=!context
+    target.hidden=!context||!!s.follow&&!$(".pd-guidance").hidden
     target.innerHTML=context?`<span>${esc(context.quote||context.task)}</span>${btn("detach",icon("close"),"","Remove context")}`:""
     sync()
   }
@@ -107,6 +114,7 @@ export function conversation(s){
   }
   const prompt=(question,selection=null)=>{
     if(input.value.trim()&&question)return open(),s.toast("Finish your current message first.")
+    if(s.follow)route(false)
     context=selection
     input.value=question
     open();draw();input.focus()
@@ -163,8 +171,55 @@ export function conversation(s){
     if(e.key==="Escape"){e.preventDefault();fold()}
     if(e.target===input&&e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();void send()}
   }
+  const guidance=$(".pd-guidance")
+  let directing=false, allowed=false
+  const route=on=>{
+    if(!s.follow)return
+    directing=on
+    guidance.hidden=!on
+    $(".pd-guidance-title").hidden=!on
+    log.hidden=on
+    $(".pd-line").hidden=on
+    target.hidden=on||!context
+    button("direct").setAttribute("aria-pressed",String(on))
+    button("discuss").setAttribute("aria-pressed",String(!on))
+    if(on)guidance.querySelector("textarea").focus()
+  }
+  const canDirect=on=>{
+    allowed=on
+    button("sendDirection").disabled=!on||guidance.querySelector("textarea").readOnly
+    if(!on)guidance.querySelector("small").textContent="Work is paused. Check the project before sending a change."
+    $(".pd-route").hidden=!on&&!directing&&!guidance.querySelector("textarea").value
+  }
+  if(s.follow)route(false)
+  const direct=()=>{
+    if(recording)mute()
+    open()
+    route(true)
+  }
+  const sendDirection=async()=>{
+    const field=guidance.querySelector("textarea"), feedback=guidance.querySelector('[role="status"]')
+    const text=field.value.trim()
+    if(!allowed||field.readOnly)return
+    if(!text){field.focus();return}
+    field.readOnly=true
+    feedback.textContent="Sending direction…"
+    try{
+      const p=await s.direct(text)
+      if(disposed)return
+      if(p?.status!=="working")throw Error("Work paused. Check the review before sending again.")
+      field.value=""
+      feedback.textContent="Direction sent to this project."
+      const sent=document.createElement("div")
+      sent.className="pd-sent-direction"
+      sent.textContent=text
+      guidance.querySelector("small").before(sent)
+    }catch(e){feedback.textContent=e.message}
+    finally{field.readOnly=false;button("sendDirection").disabled=!allowed}
+  }
   const last=()=>turns.at(-1)
-  return {fold,prompt,sync,dispose(){disposed=true;mute()},actions:{
+  return {fold,prompt,sync,canDirect,dispose(){disposed=true;mute()},actions:{
+    direct,discuss:()=>{route(false);input.focus()},sendDirection,
     ideas:()=>{if(!dock.hidden)return fold();open();input.focus()},fold,ask:()=>send(),voice,
     stop:()=>{queued="";return s.stop()},detach:()=>{context=null;draw()},
     retry:i=>prompt(turns[i].asked),

@@ -114,9 +114,18 @@ export function matchesClip(row, query) {
   return query.trim().toLowerCase().split(/\s+/).every(word => text.includes(word))
 }
 
+const projectNote="Project notes (override the brief)"
+export function projectContext(input="") {
+  const format=input.split("\n\n")[0].match(/^First size:\s*(\d{1,3}:\d{1,3})\b/m)?.[1]
+  const extras=input.split("\n\nSent with it:\n").slice(1).at(-1)
+  const prefix="- "+projectNote+": "
+  const note=extras?.split(/\n(?=- [^\n:]+: )/).find(v=>v.startsWith(prefix))?.slice(prefix.length).split("\n\n")[0].trim()
+  return {format,note}
+}
+
 export function briefValues(field,g) {
   const values = field ? { [field.key]: briefAnswer(field,g) } : g.text ? {Brief:g.text} : {}
-  if (g.notes) values["Project notes (override the brief)"] = g.notes
+  if (g.notes) values[projectNote] = g.notes
   return values
 }
 

@@ -424,3 +424,4 @@ B268	-	fixed	Identity creation reports no details when partial data exists but W
 B271	-	fixed	Synced Drive subfolders display generic folder icons in Sources and lose their origin after selection.	Project source options and selected rows	bun test ./apps/dashboard/test/nobs-r12.test.ts -t "source logos"
 B272	-	fixed	A slow project launch locks the Space form and the running message offers no visible activity.	Space form handoff and working message	bun test ./apps/dashboard/test/space-launch.test.ts
 B273	-	fixed	Selected folders lack individual inspection and clip search mixes all sources.	Project source browser	bun test ./apps/dashboard/test/nobs-r12.test.ts -t "folder browser"
+B274	-	fixed	The Space keeps the launch timestamp and the active project overview hides its creative brief and preview cuts.	Space activity and project document	bun test ./apps/dashboard/test/live-brief.test.ts

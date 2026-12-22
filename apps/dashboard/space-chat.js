@@ -2,7 +2,7 @@ import { assistant, spaceColor, replyActivity } from "/assistant/index.js"
 import { api } from "/app.js"
 import { sourceDraft } from "/source-draft.js"
 import { setHtml } from "/keyed.js"
-import { startInSpace, launches, observeLaunch, forgetLaunch, activity } from "/space-launch.js"
+import { startInSpace, launches, observeLaunch, forgetLaunch, activity, signal } from "/space-launch.js"
 import { ago, esc, md, statusWord } from "/base.js"
 import { dropdown, icon, toast } from "/ui.js"
 import { thread, upload, replyText } from "/chats.js"
@@ -45,7 +45,6 @@ function message(ctx,t,at,current) {
     </div></section>`
 }
 
-const signal = moving => `<span aria-hidden="true" class="sp-signal${moving?" moving":""}"><i></i><i></i><i></i><i></i></span>`
 function update(ctx,p,e,at) {
   const current = activity(p,e)
   const event = e ? inboxEvent(e) : {title:statusWord(p.status)}
@@ -55,7 +54,7 @@ function update(ctx,p,e,at) {
   const author = p.poster || p.agent_name || ctx.agents.find(a=>a.id===p.agent)?.name || ctx.space.name
   return `<section class="sp-reply" data-project="${esc(p.id)}">${assistant(spaceColor(ctx.space))}<div>
     <small>${esc(author)} ${cuts.length?"·":link(ctx,p)} ${hour(at)}</small>
-    <div class="sp-bubble">${current ? signal(current.animate) : ""}${esc(current?.queued ? "Processing…" : event.detail || event.title)}</div>
+    <div class="sp-bubble">${current ? signal(current.animate) : ""}${esc(current && (current.queued || !e?.step || current.title!=="Work in progress") ? current.title : event.detail || event.title)}</div>
     ${current ? `<a class="sp-progress" href="${threadURL(ctx.space,p)}">${current.at ? "Updated "+ago(current.at)+" · " : ""}View project ${icon("chev",12)}</a>` : ""}
     ${cuts.length ? `<div class="sp-artifact">
       <a class="sp-card-link" href="${threadURL(ctx.space,p)}?results=${encodeURIComponent(e.id)}" title="${esc(p.title)}">

@@ -253,3 +253,56 @@
   .pd .pd-title {margin-right:18px}
   .pd .sp-paper article:has(.pd-pin) {padding-right:36px}
 }
+/* The current run is read-only. The editor, its anchors and the stored book stay independent. */
+.pd-production {margin:20px 0 4px;overflow-wrap:anywhere}
+.pd-now,.pd-route,.pd-live-plan .pd-part-facts,.pd-film {display:flex;align-items:center;gap:8px}
+.pd-now {justify-content:space-between;flex-wrap:wrap;padding:10px 0 14px;border-bottom:1px solid var(--border);color:var(--muted);font-size:14px}
+.pd-now [role=status] {display:flex;align-items:center;font-weight:520;color:var(--ink)}
+.pd-now .pd-link {font-size:13px;color:var(--blue);padding:5px 9px;border-radius:9px;background:color-mix(in srgb,var(--blue) 7%,var(--paper))}
+.pd-live-plan,.pd-drafts {line-height:1.5;font-size:15px}
+.pd-production [hidden],.pd .pd-talk [hidden] {display:none}
+.pd-live-plan>div {margin:18px 0}
+.pd-live-plan h2,.pd-production h3 {margin:0 0 6px;letter-spacing:-.03em;font-weight:610;line-height:1.25}
+.pd-live-plan h2 {font-size:23px}
+.pd-production h3 {font-size:17px;margin-top:22px}
+.pd-live-plan .pd-part-aim p {font-size:18px;letter-spacing:-.012em}
+.pd-live-plan .pd-part-facts {flex-wrap:wrap;margin:14px 0 20px}
+.pd-part-facts span {border-radius:7px;font-size:13px;padding:3px 9px;background:var(--soft);font-variant-numeric:tabular-nums}
+.pd-part-direction b,.pd-live-plan blockquote b {font-weight:570;display:block;color:var(--muted);font-size:13px}
+.pd-part-direction p+p {margin-top:10px}
+.pd-live-plan blockquote {border-left:3px solid color-mix(in srgb,var(--blue) 50%,transparent);margin:0;padding:4px 14px}
+.pd-live-plan :is(ol,ul){list-style:revert;padding-left:21px;margin:6px 0}
+.pd-live-plan li {margin:4px 0;list-style:revert}
+.pd-live-plan li::marker {color:var(--muted)}
+.pd-film {overflow:auto;scrollbar-width:thin;gap:10px;padding:3px 1px 6px}
+.pd-film:empty,.pd-render:empty,.pd-refresh:empty {display:none}
+.pd .pd-film>* {overflow:hidden;position:relative;display:block;flex:none;width:clamp(108px,18%,136px);aspect-ratio:9/14;border-radius:12px;background:var(--fill);color:white}
+.pd-film img {width:100%;height:100%;object-fit:cover}
+.pd-film span {position:absolute;bottom:0;left:0;right:0;display:flex;align-items:center;justify-content:center;gap:3px;padding:32px 2px 9px;background:linear-gradient(transparent,#000b);font-size:12px}
+.pd-film button:hover span {padding-bottom:14px}
+.pd-drafts video {display:block;max-width:100%;max-height:55dvh;border-radius:13px;margin:12px auto}
+.pd-render,.pd-refresh {color:var(--muted);font-size:13px}
+.pd-route {padding:4px;background:var(--soft);border-radius:12px;flex:none}
+.pd-route .pd-link {border-radius:9px;flex:1;justify-content:center;padding:8px 0;font-size:13px;color:var(--muted)}
+.pd-route [aria-pressed=true] {box-shadow:0 1px 5px #0001;background:var(--paper);color:var(--ink);font-weight:550}
+.pd-guidance {display:grid;gap:10px;flex:none;padding:4px 0;max-height:70%;overflow-y:auto;overflow-wrap:anywhere}
+.pd-guidance textarea {width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--border);font-size:16px;resize:vertical}
+.pd-guidance textarea:focus {border-color:var(--blue);outline:1px solid var(--blue)}
+.pd-guidance [role=status] {font-size:13px;color:var(--muted)}
+.pd-talk .pd-guidance button.pd-link {border-radius:20px;justify-self:end;background:var(--selected);color:white;padding:9px 16px}
+.pd-sent-direction {background:var(--soft);padding:12px 15px;border-radius:14px 14px 4px 14px;justify-self:end}
+@media(max-width:520px){.pd-now{font-size:13px}.pd-now .pd-link{padding:6px}.pd-live-plan .pd-part-aim p{font-size:16px}}
+.pd-await {color:var(--muted);font-size:14px}
+.pd-await b {display:block;color:var(--ink);font-size:19px;letter-spacing:-.02em}
+.pd-await>div {display:grid;gap:10px;margin-top:15px;mask-image:linear-gradient(170deg,black 5%,#0002 100%)}
+.pd-await i {border-radius:6px;height:11px;width:92%;background:linear-gradient(105deg,var(--fill) 25%,var(--soft) 43%,var(--fill) 62%);background-size:230% 100%}
+.pd-await i:nth-child(2){width:78%}
+.pd-await i:last-child {width:51%}
+@media(prefers-reduced-motion:no-preference){.pd-await i{animation:pd-writing 2.6s ease infinite}}
+@keyframes pd-writing {from{background-position:100% 0}to{background-position:-100% 0}}
+.pd-guidance-title {display:grid;gap:6px;margin:22px 0 12px;overflow-wrap:anywhere}
+.pd-guidance-title strong {font-size:19px;line-height:1.22;letter-spacing:-.03em}
+.pd-guidance {overflow-y:auto;padding:5px;max-height:calc(100% - 160px)}
+.pd-guidance textarea {min-height:110px;background:var(--paper)}
+.pd-guidance .pd-sent-direction {margin:6px 0}
+.pd-drafts h3 small {margin-left:5px;letter-spacing:0;font-weight:450}

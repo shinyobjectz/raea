@@ -6,6 +6,7 @@ import { connections } from "./info.js"
 import { editorDoc, inlineTools } from "./inline.js"
 import { content } from "./content.js"
 import { blockViews } from "./blocks.js"
+import { production } from "./production.js"
 import { conversation } from "./conversation.js"
 import { discussion } from "./discuss.js"
 
@@ -29,6 +30,7 @@ export function mountDocument(host, io, saved) {
     <div class="pd-desk"><div class="sp-paper"><article>
     <div class="pd-title"><h1>${esc(project.title)}</h1>${btn("note:page",icon("chat",17),"pd-page-note","Comment on this page")}</div>
     <div class="pd-sub"></div><div role="status" class="pd-status"></div>
+    ${s.follow || s.completedTitle?'<div class="pd-production"></div>':""}
     <div class="sp-editor"></div>
     ${btn("add",icon("plus",17),"pd-add","Add a block")}
     <div class="pd-pins"></div>
@@ -93,6 +95,7 @@ export function mountDocument(host, io, saved) {
     inline.reset();s.editor?.destroy()
     const title=s.page.title
     outline();s.chat.sync()
+    if(s.follow||s.completedTitle)$(".pd-production").hidden=s.page!==s.book.pages[0]
     $(".pd-sub").textContent=s.page.id==="overview"&&title==="Overview"?"":title
     s.editor=new tt.Editor({
       element:$(".sp-editor"),content:s.prose.project(editorDoc(s.page.doc)),
@@ -185,6 +188,7 @@ export function mountDocument(host, io, saved) {
   s.updateBlock=changeBlock
   s.insert=(kind,attrs)=>inline.insert([embed(kind,attrs),{type:"paragraph"}])
   s.chat=conversation(s)
+  const stopProduction=production(s)
   s.notes=discussion(s)
   const asset=k=>s.book.artifacts.find(x=>x.id===k)
   function artifactNote(k){
@@ -232,5 +236,5 @@ export function mountDocument(host, io, saved) {
   const landing=destination&&s.views.reveal(destination)
   s.writing.status()
   if(s.book.pages.some(p=>p.doc.content.some(n=>n.attrs?.kind==="swipe")))s.graphs().then(()=>{if(host.isConnected)s.views.refreshSwipes()}).catch(e=>toast(e.message))
-  return ()=>{host.removeEventListener("pointerdown",dismiss,true);host.removeEventListener("keydown",dismiss);s.writing.leave();inline.dispose();landing?.disconnect();s.chat.dispose();s.notes.dispose();s.editor.destroy();s.resetAgent();host.removeEventListener("click",click)}
+  return ()=>{stopProduction?.();host.removeEventListener("pointerdown",dismiss,true);host.removeEventListener("keydown",dismiss);s.writing.leave();inline.dispose();landing?.disconnect();s.chat.dispose();s.notes.dispose();s.editor.destroy();s.resetAgent();host.removeEventListener("click",click)}
 }

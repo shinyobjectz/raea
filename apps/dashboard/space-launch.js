@@ -32,9 +32,18 @@ export async function startInSpace(key, workflow, input, send) {
   return project
 }
 
+export const signal = moving => `<span aria-hidden="true" class="sp-signal${moving?" moving":""}"><i></i><i></i><i></i><i></i></span>`
+
+const phases=new Map(Object.entries({
+  footage:"Reviewing footage",brief:"Working on the brief",compose:"Building the edit",
+  render:"Rendering previews",check:"Checking the edit",deliver:"Preparing delivery",
+}))
 export function activity(project,event,now=Date.now()) {
   if(event && event.kind!=="working")return null
   if(!["working","queued"].includes(project.status))return null
-  const at=Math.max(project.updated_at || 0,event?.at || 0)
-  return {queued:project.status==="queued",at,animate:!!at && now-at<120000}
+  const queued=project.status==="queued"
+  const at=Math.max(project.updated_at||0,event?.at||0,project.activity?.at||0)
+  const animate=!!at && now-at<120000
+  const phase=animate && now-project.activity?.at<120000 && phases.get(project.activity?.phase)
+  return {queued,at,animate,title:queued?"Processing…":phase||"Work in progress"}
 }

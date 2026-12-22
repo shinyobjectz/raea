@@ -2,7 +2,7 @@
 // zoo/prompts/err.projects.md's keys, the module err::projects of keys.rs.
 use crate::{Key, Prompt};
 pub const PROJECT_WAITING_DECISION: Key = Key { key: "err.projects.project_waiting_decision", version: "err.projects.project_waiting_decision@1a063e89a9e6", text: "this project isn't waiting for a decision" }; pub fn project_waiting_decision() -> Prompt { PROJECT_WAITING_DECISION.fill(&[]) }
-pub const LOOP_LIST_PEOPLE_AGENTS: Key = Key { key: "err.projects.loop_list_people_agents", version: "err.projects.loop_list_people_agents@9b7cc9dcef20", text: "loop is a list of people or agents" }; pub fn loop_list_people_agents() -> Prompt { LOOP_LIST_PEOPLE_AGENTS.fill(&[]) }
+pub const LOOP_LIST_PEOPLE_AGENTS: Key = Key { key: "err.projects.loop_list_people_agents", version: "err.projects.loop_list_people_agents@0bf8b6af6e1d", text: "In the loop accepts email addresses only." }; pub fn loop_list_people_agents() -> Prompt { LOOP_LIST_PEOPLE_AGENTS.fill(&[]) }
 pub const VIA_ONE: Key = Key { key: "err.projects.via_one", version: "err.projects.via_one@ed50c388a206", text: "{{field}}.via is one of {{assignee_via}}" }; pub fn via_one(field: &str, assignee_via: &str) -> Prompt { VIA_ONE.fill(&[("field", field), ("assignee_via", assignee_via)]) }
 pub const MOST_CHECKS: Key = Key { key: "err.projects.most_checks", version: "err.projects.most_checks@bbf24bc825e0", text: "at most {{steps}} checks" }; pub fn most_checks(steps: &str) -> Prompt { MOST_CHECKS.fill(&[("steps", steps)]) }
 pub const STEPS_LIST_CHECKS: Key = Key { key: "err.projects.steps_list_checks", version: "err.projects.steps_list_checks@2dc9944021f2", text: "steps is a list of checks" }; pub fn steps_list_checks() -> Prompt { STEPS_LIST_CHECKS.fill(&[]) }

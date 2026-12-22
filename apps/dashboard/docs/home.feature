@@ -2,7 +2,7 @@
 Feature: The homepage says what waits on me, what is running and what is new, and every stop waits on someone
   Shane, 2026-12-03, after the feeds and inboxes research (seen against the Inbox in board-simple/inbox.js): a stop
   "should be assigned to you. projects would be everyone", and starting a project from a form names who signs it off and
-  who is in the loop, people or "other agents via mcp or on sprites". His answers the same day:
+  which people receive updates by email. His answers the same day:
     - an agent assigned a stop may sign it off, except Spend, which is always a person's;
     - a stop no one was named for waits on whoever started the project;
     - a teammate may answer a stop that waits on someone else, recorded as themselves, and the one it waited on is told;
@@ -45,9 +45,9 @@ Feature: The homepage says what waits on me, what is running and what is new, an
 
     @done
     Scenario: HM1c. People are kept in the loop
-      Given a workflow with two people and one agent in its loop
+      Given a saved workflow with two people and a legacy agent in its loop
       When it starts a project
-      Then the project's loop is those three plus anyone the form added
+      Then its loop contains the two people and any email recipients added on the form, each once
       And the loop never holds a stop
 
   Rule: Who answered is who answered
@@ -73,8 +73,8 @@ Feature: The homepage says what waits on me, what is running and what is new, an
     Scenario: HM3. The form says who signs off and who is in the loop
       When I start a project from a workflow's form
       Then one quiet row says "Signs off: You" (or the workflow's assignee) and "In the loop: +"
-      And the picker offers the people here, the workspace's agents, the outside agents connected lately, and anyone
-        by email
+      And In the loop offers people with searchable names and email addresses and accepts a typed email
+      And workspace and connected agents appear only for sign-off
       And the workflow's own page and each step's "Who signs it off" use the same picker
       And the project's page shows its assignee and loop and changes them the same way
 
@@ -149,7 +149,7 @@ Feature: The homepage says what waits on me, what is running and what is new, an
 
     Scenario: HM8. An agent signed in over MCP sees what waits on it and answers
       Given Claude Code connected to the workspace's MCP server, signed in as shane@studio.com
-      Then it is "Claude Code (shane@studio.com)", a party a stop or a loop can name
+      Then it is "Claude Code (shane@studio.com)", a party a stop can name
       And its tools list what waits on it, decide, list workflows, start a project from a workflow's form with an
         assignee and a loop, show work, comment, and read a project
       And each calls the same route the dashboard does

@@ -11,7 +11,6 @@ import { createRoot, type Root } from "react-dom/client"
 import { PartyPicker, type Party as Listed } from "@/kit/picker"
 import { SetupChecklist, type SetupStep } from "@/kit/setup"
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 export interface Party { line: string; name: string; kind: "person" | "agent"; detail?: string; avatar?: string; status?: "working" | "idle"; task?: string; since?: number | string }
 
 const toListed = (p: Party): Listed => ({
@@ -22,7 +21,7 @@ const toListed = (p: Party): Listed => ({
   ...(p.since ? { since: p.since } : {}),
 })
 
-export function pickParty(anchor: Element, o: { parties: Party[]; value?: string | null; placeholder?: string; none?: string | null; byEmail?: boolean }): Promise<string | null> {
+export function pickParty(anchor: Element, o: { parties: Party[]; value?: string | null; placeholder?: string; none?: string | null; byEmail: RegExp }): Promise<string | null> {
   return new Promise((done) => {
     // over the anchor, in the dialog it's in when a sheet is open (the rest of the page is inert then); a dialog that's
     // transformed holds fixed boxes to itself
@@ -45,7 +44,7 @@ export function pickParty(anchor: Element, o: { parties: Party[]; value?: string
       const [q, setQ] = useState("")
       const typed = q.trim().toLowerCase()
       // someone not in the lists, by their email (whopick.js's "Someone by email")
-      const extra: Party[] = o.byEmail !== false && EMAIL.test(typed) && !listed.some((p) => p.line === `email:${typed}`) ? [{ line: `email:${typed}`, name: typed, kind: "person", detail: "Someone by email" }] : []
+      const extra: Party[] = o.byEmail.test(typed) && !listed.some((p) => p.line === `email:${typed}`) ? [{ line: `email:${typed}`, name: typed, kind: "person", detail: "Someone by email" }] : []
       const all = [...listed, ...extra].map(toListed)
       const value = all.find((a) => a.actor.id === (o.value || (o.none ? "none" : "")))?.actor.id ?? null
       return (

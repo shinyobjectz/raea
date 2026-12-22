@@ -822,7 +822,7 @@ export const PROMPTS = {
   "err.project_shown.items_list_library_item": {"version": "err.project_shown.items_list_library_item@6359266f993a", "text": "items is a list of library item ids"},
   "err.project_shown.shown_project_needs": {"version": "err.project_shown.shown_project_needs@606c886281b6", "text": "a shown project needs its {{field}}"},
   "err.projects.project_waiting_decision": {"version": "err.projects.project_waiting_decision@1a063e89a9e6", "text": "this project isn't waiting for a decision"},
-  "err.projects.loop_list_people_agents": {"version": "err.projects.loop_list_people_agents@9b7cc9dcef20", "text": "loop is a list of people or agents"},
+  "err.projects.loop_list_people_agents": {"version": "err.projects.loop_list_people_agents@0bf8b6af6e1d", "text": "In the loop accepts email addresses only."},
   "err.projects.via_one": {"version": "err.projects.via_one@ed50c388a206", "text": "{{field}}.via is one of {{assignee_via}}"},
   "err.projects.most_checks": {"version": "err.projects.most_checks@bbf24bc825e0", "text": "at most {{steps}} checks"},
   "err.projects.steps_list_checks": {"version": "err.projects.steps_list_checks@2dc9944021f2", "text": "steps is a list of checks"},
@@ -2684,7 +2684,7 @@ export const PROMPTS = {
 };
 
 /** a hash over every key's version: the registry's words, in one name a run can record */
-export const BUNDLE = "7ed7bb50abd1";
+export const BUNDLE = "f17715969f36";
 
 /** KEY's text with each {{var}} filled from VARS */
 export function say(key, ...vars) {

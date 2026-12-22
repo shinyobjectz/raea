@@ -4,7 +4,7 @@ owner: raea cloud (raea-platform apps/site/cloud/src/harness/projects.ts, apps/s
 this project isn't waiting for a decision
 
 ## loop_list_people_agents
-loop is a list of people or agents
+In the loop accepts email addresses only.
 
 ## via_one
 {{field}}.via is one of {{assignee_via}}

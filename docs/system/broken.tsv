@@ -414,3 +414,4 @@ B258	-	fixed	Opening a delivered video for edits crashes before the player picks
 B259	-	fixed	The footage picker hides search at five or fewer locations and cannot filter individual clips during source review.	brief.js source picker and source-review.js clip list	bun test ./apps/dashboard/test/source-draft.test.ts
 B260	-	fixed	The brief picker hides documents in Main and other identities and cannot keep project notes separate.	Brief field and New project submission	bun test ./apps/dashboard/test/brief-picker.test.ts
 B261	-	fixed	App kits duplicate campaign and library navigation in a Space.	Workspace sections and Space details	bun test ./apps/dashboard/test/workspace-navigation.test.ts -t 'campaign history'
+B262	-	fixed	In the loop lists workspace and connected agents and hides members’ emails.	whopick.js and the people list	bun test ./apps/dashboard/test/loop-people.test.ts

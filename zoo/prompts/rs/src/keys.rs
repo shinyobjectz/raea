@@ -3,7 +3,7 @@
 
 use crate::Key;
 
-pub const BUNDLE: &str = "7ed7bb50abd1";
+pub const BUNDLE: &str = "f17715969f36";
 pub mod api { include!("keys/api.rs"); }
 pub mod app { include!("keys/app.rs"); }
 pub mod bench { include!("keys/bench.rs"); }

@@ -1,14 +1,5 @@
-// Who: the one picker for a party (apps/dashboard/docs/home.feature HM3; Shane 12-03: a stop is assigned to you, and starting a project
-// names who signs it off and who is in the loop: people, or "other agents via mcp or on sprites"). A party is a line
-// the API reads as it is (projects.ts checkAssignee): "email:ana@studio.com", "agent:ag_1" (one of the workspace's agents,
-// which reviews on its own Sprite), "mcp:claude-code:ana@studio.com" (an outside agent signed in over MCP as a member).
-//   partyRow({ assignee, loop })    the New project sheet's quiet row: "Signs off: You" and "In the loop: +"; a sheet
-//                                   field whose value is { assignee, loop } as party lines (assignee null: whoever starts it)
-//   pickParty(anchor, o)            one party picked under an element: its line, or null
-//   pickLoop(anchor, lines)         the loop picked: its lines, or null when it's left as it was
-//   partyName(line) / lineOf(a)     a line as people read it ("You", "Reviewer", "Claude Code (ana@…)"); an Assignee as a line
-// Everywhere a party is picked (a workflow's "Who signs off" and "In the loop", a step's "Who signs it off", a project's
-// "Signs off") it's this picker, so the lists and the words are the same.
+// Sign-off can name a person or agent. In the loop is a list of people by email.
+import { emailAddress as EMAIL, loopLines, loopPeople } from "./loop-people.js"
 import { icon } from "/ui.js"
 import { pick } from "/select.js"
 import { api, state } from "/app.js"
@@ -16,7 +7,6 @@ import { headIcon } from "/boards.js"
 import { style as tokenLook } from "/tokens.js"
 
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c])
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 let known = new Map() // line -> { label, icon } from the last list read, and names the API gave
 const me = () => String(state.me?.email ?? state.settings?.you?.email ?? "").toLowerCase()
 
@@ -48,9 +38,10 @@ export function partyName(line, { you = true, empty = "You" } = {}) {
 }
 
 /** the people, agents and connected outside agents of the workspace, as pick() options (value: a party line) */
-async function load(force) {
+const members=()=>api("/v1/settings/people").then(j=>j.data ?? []).catch(()=>[])
+async function load() {
   const [people, agents, outside] = await Promise.all([
-    api("/v1/settings/people").then((j) => j.data ?? []).catch(() => []),
+    members(),
     api("/v1/agents").then((j) => j.data ?? []).catch(() => []),
     // outside agents seen over the workspace's MCP server lately (HM8); none until it's there
     api("/v1/mcp/parties").then((j) => j.data ?? []).catch(() => []),
@@ -63,7 +54,7 @@ async function load(force) {
   // the signed-in person first
   items.sort((a, b) => (b.label === "You") - (a.label === "You"))
   for (const x of items) known.set(x.value, x)
-  return { items, at: Date.now() }
+  return { items, people, at: Date.now() }
 }
 /** "Someone by email": a party that isn't in the lists */
 const byEmail = () => [{ key: "email", label: "Someone by email", placeholder: "name@company.com", make: async (v) => { if (!EMAIL.test(v)) throw new Error("That isn't an email address"); const value = `email:${v.toLowerCase()}`; known.set(value, { value, label: v.toLowerCase(), icon: icon("user", 14) }); return { value, label: v.toLowerCase() } } }]
@@ -79,11 +70,10 @@ function library() {
   return lib
 }
 const ROLE = { owner: "Owner", admin: "Admin", member: "Member" }
-/** everyone a stop or a loop can name, each with what they're doing now: an agent on a project, and since when */
+/** everyone a stop can name, each with what they're doing now: an agent on a project, and since when */
 async function parties({ agents = true } = {}) {
-  const [{ items }, people, projects] = await Promise.all([
+  const [{ items,people }, projects] = await Promise.all([
     load(),
-    api("/v1/settings/people").then((j) => j.data ?? []).catch(() => []),
     api("/v1/projects?limit=100").then((j) => j.data ?? []).catch(() => []),
   ])
   const roleOf = new Map(people.map((p) => [`email:${String(p.email).toLowerCase()}`, ROLE[p.role] ?? ""]))
@@ -104,7 +94,7 @@ async function parties({ agents = true } = {}) {
  *  out (Spend) */
 export async function pickParty(anchor, { value = null, label = "Who signs it off", agents = true, none = null } = {}) {
   const L = await library()
-  if (L) return L.pickParty(anchor, { parties: await parties({ agents }), value: lineOf(value) ?? (none ? "" : `email:${me()}`), none, placeholder: agents ? "Find a person or an agent" : "Find a person" })
+  if (L) return L.pickParty(anchor, { byEmail:EMAIL, parties: await parties({ agents }), value: lineOf(value) ?? (none ? "" : `email:${me()}`), none, placeholder: agents ? "Find a person or an agent" : "Find a person" })
   return pickPlain(anchor, { value, label, agents, none })
 }
 function pickPlain(anchor, { value = null, label = "Who signs it off", agents = true, none = null } = {}) {
@@ -115,19 +105,22 @@ function pickPlain(anchor, { value = null, label = "Who signs it off", agents = 
     create: byEmail, empty: "No one here yet",
   })
 }
-/** the loop under an element: its lines, or null when it's left as it was. The library's picker adds one at a time,
- *  and picking someone already in it takes them out */
+/** Add or remove one person. Both pickers search the name and the address. */
 export async function pickLoop(anchor, lines = []) {
-  const L = await library()
-  if (!L) return pickLoopPlain(anchor, lines)
-  const now = lines.map(lineOf)
-  const all = (await parties()).map((p) => (now.includes(p.line) ? { ...p, detail: "In the loop · pick to take out" } : p))
-  const v = await L.pickParty(anchor, { parties: all, placeholder: "Add people or agents to the loop" })
-  if (v == null || v === "") return null
-  return now.includes(v) ? now.filter((l) => l !== v) : [...now, v]
-}
-function pickLoopPlain(anchor, lines = []) {
-  return pick(anchor, { multi: true, label: "In the loop", placeholder: "Find people or agents", value: lines.map(lineOf), load, create: byEmail })
+  const now=loopLines(lines)
+  const [L,people]=await Promise.all([library(),members()])
+  const options=loopPeople(people,now).map(p=>{
+    const detail=[p.detail,now.includes(p.line)?"In the loop · select to remove":""].filter(Boolean).join(" · ")
+    known.set(p.line,{value:p.line,label:p.name})
+    return {...p,detail}
+  })
+  const placeholder="Find a person or enter an email"
+  const result=L ? await L.pickParty(anchor,{byEmail:EMAIL,parties:options,placeholder}) :
+    await pick(anchor,{label:"In the loop",placeholder,search:true,create:byEmail,
+      options:options.map(p=>({value:p.line,label:p.name,hint:p.detail,icon:icon("user",14)}))})
+  const [line]=loopLines([result])
+  if(!line)return null
+  return now.includes(line)?now.filter(l=>l!==line):[...now,line]
 }
 
 /** the New project sheet's row: who signs it off (the workflow's assignee, else You) and who is in the loop (the
@@ -136,7 +129,7 @@ function pickLoopPlain(anchor, lines = []) {
 export function partyRow({ assignee = null, loop = [], empty = "You", onChange = null } = {}) {
   tokenLook()
   let signs = lineOf(assignee)
-  let ring = loop.map(lineOf).filter(Boolean)
+  let ring = loopLines(loop)
   const w = document.createElement("div")
   w.className = "tk-row"
   w.setAttribute("role", "group")
@@ -146,7 +139,7 @@ export function partyRow({ assignee = null, loop = [], empty = "You", onChange =
   // the tokens' look (tokens.js): one set token says who signs off, one per party in the loop with its x (the first
   // says "In the loop"), and a dashed + to add one ("+ In the loop" while it's empty)
   const draw = () => {
-    w.innerHTML = `<span class="tk set"><button type="button" class="tk-b" data-signs aria-haspopup="dialog"><span class="tk-l">Signs off</span><b>${esc(partyName(signs, { empty }))}</b></button></span>${ring.map((l, i) => `<span class="tk set"><button type="button" class="tk-b" data-loop aria-haspopup="dialog">${i ? "" : `<span class="tk-l">In the loop</span>`}<b>${esc(partyName(l))}</b></button><button type="button" class="tk-x" data-out="${i}" aria-label="Take ${esc(partyName(l))} out of the loop">${icon("close", 12)}</button></span>`).join("")}<span class="tk"><button type="button" class="tk-b" data-loop aria-haspopup="dialog" aria-label="Add to the loop">${icon("plus", 13)}${ring.length ? "" : `<span class="tk-l">In the loop</span>`}</button></span>`
+    w.innerHTML = `<span class="tk set"><button type="button" class="tk-b" data-signs aria-haspopup="dialog"><span class="tk-l">Signs off</span><b>${esc(partyName(signs, { empty }))}</b></button></span>${ring.map((l, i) => `<span class="tk set"><button type="button" class="tk-b" data-loop title="${esc(l.slice(6))}" aria-haspopup="dialog">${i ? "" : `<span class="tk-l">In the loop</span>`}<b>${esc(partyName(l))}</b></button><button type="button" class="tk-x" data-out="${i}" aria-label="Take ${esc(partyName(l))} out of the loop">${icon("close", 12)}</button></span>`).join("")}<span class="tk"><button type="button" class="tk-b" data-loop aria-haspopup="dialog" aria-label="Add to the loop">${icon("plus", 13)}${ring.length ? "" : `<span class="tk-l">In the loop</span>`}</button></span>`
   }
   w.addEventListener("click", async (e) => {
     const out = e.target.closest("[data-out]")
@@ -164,6 +157,6 @@ export function partyRow({ assignee = null, loop = [], empty = "You", onChange =
   })
   draw()
   // the names come with the lists: read once, then drawn again with them
-  load().then(draw, () => {})
+  if (signs || ring.length) load().then(draw, () => {})
   return { el: w, get: value, draft: value, set: () => {}, check: () => null, focus: () => w.querySelector("button")?.focus(), target: () => w.querySelector("button"), dispose: () => {} }
 }

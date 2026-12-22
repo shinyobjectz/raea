@@ -3,7 +3,7 @@ import { form, icon, choose, toast } from "/ui.js"
 import { tagField } from "/project-tags.js"
 import * as B from "/boards.js"
 import * as V from "/views.js"
-import { defaultWorker,identityKit,inSpace,projectPath,threadURL } from "./space-model.js"
+import { defaultWorker,identityKit,identityFeedback,inSpace,projectPath,threadURL } from "./space-model.js"
 import { field } from "/sheet.js"
 import { projectOn } from "/newproject.js"
 
@@ -144,7 +144,7 @@ export function createIdentity(ctx){
       const client = await save(ctx.ws,"/v1/clients","POST",{name:v.name,kit})
       try {
         const r = await save(ctx.ws,`/v1/clients/${client.id}/fill`,"POST",{})
-        toast(r.filled.length ? `${client.name} created from its source` : "Identity saved. No additional details were found.")
+        toast(identityFeedback(r))
         return r.client
       } catch (e) {
         toast(`Identity saved. Couldn’t load details from the URL. ${e.message}`)

@@ -143,3 +143,10 @@ export async function clearSpaceChat(ctx,room,confirm) {
   delete room.turn
   if(ctx.alive()) await ctx.redraw()
 }
+
+// The stored identity can include fields a parallel lookup supplied. Describe what is still missing.
+export function identityFeedback({client}) {
+  const kit=client.kit
+  if(kit?.about?.trim())return `${client.name} saved with a description.`
+  return `${client.name} saved. “What it does” is blank. You can add a description in Identities.`
+}

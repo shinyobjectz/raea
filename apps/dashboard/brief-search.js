@@ -46,8 +46,8 @@ export function briefSearch({w,bar,q,id,res,fl,txt,keep,items,add,showText}) {
   const open = (v) => { v ? fl.show() : fl.hide(); q.setAttribute("aria-expanded", String(v)) }
   /** empty and not in use: the drop card; otherwise the search bar */
   const idle = () => {
-    const on = !items.length && !q.value && document.activeElement !== q
-    w.classList.toggle("idle", on)
+    const on = !items.some(x=>!x.root && !x.saved && !x.footage) && !q.value && document.activeElement !== q
+    bar.classList.toggle("idle", on)
     q.placeholder = on ? (txt ? IDLE_TEXT : IDLE) : SEARCH
   }
   // the places it searches, shown on the drop card: the library, then each connected app it can look in
@@ -201,7 +201,7 @@ export function briefSearch({w,bar,q,id,res,fl,txt,keep,items,add,showText}) {
   q.addEventListener("focus", () => { idle(); q.value.trim()?search(q.value.trim()):suggest() })
   q.addEventListener("blur", () => {cancelSearch();idle()})
   // the drop card is one target: a click anywhere on it starts the search
-  bar.addEventListener("mousedown", (e) => { if (w.classList.contains("idle") && !e.target.closest(".brf-up")) { e.preventDefault(); q.focus() } })
+  bar.addEventListener("mousedown", (e) => { if (bar.classList.contains("idle") && !e.target.closest(".brf-up")) { e.preventDefault(); q.focus() } })
   q.addEventListener("keydown", (e) => {
     const move = { ArrowDown: 1, ArrowUp: -1 }[e.key]
     if (move && fl.on && rows.length) {

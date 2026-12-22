@@ -66,8 +66,26 @@ export function briefAnswer(field, { text, links }) {
 
 // A client with one shoot needs the same search and refresh controls as one with many folders.
 export function footagePicker(value, load) {
-  return { title: "Where's the footage?", multi: true, search: true, value, load,
-    note: "Choose a folder, then search clips in Review sources." }
+  return { label:"Sources", multi:true, search:true, value, load,
+    empty:"No folders or syncs available",
+    emptyHint:"Paste a Drive folder link or upload footage.",
+    filter(items,query){
+      const folder=folderLink(query)
+      if(folder?.app==="drive")return items.filter(i=>i.driveFolder===folder.ref)
+      const direct=[], nested=[]
+      for(const item of items){
+        if(matchesClip({name:item.label},query))direct.push(item)
+        else if(matchesClip({name:item.label,group:item.group,path:item.hint},query))nested.push(item)
+      }
+      return [...direct,...nested]
+    },
+  }
+}
+
+// Reading a shared source must never change where the Space writes its next upload or sync.
+export function footageDestination(keep,requested) {
+  if(requested && (!keep?.client || keep.libraries.some(l=>l.id===requested)))return requested
+  return keep?.library ?? keep?.libraries?.[0]?.id ?? null
 }
 
 export function matchesClip(row, query) {

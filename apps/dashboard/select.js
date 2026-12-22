@@ -3,6 +3,7 @@
 //   pick(anchor, o)    the list alone, under an element: resolves the value picked (multi: the array), or null
 // o: { title? (a line over the list: "Which board?"), options: [{ value, label, icon?, hint?, group?, disabled?, into? }] | load(force, at) -> { items, at?, error?, fix? },
 //      value, multi?, placeholder?, name?, search? (default: past 5 options, or a synced list), note?, onChange?(v), drill? }
+// input: an existing combobox that filters the list. filter(items, query) can match and rank it. signal cancels the picker.
 // drill: a synced list of places inside places (folders). An option with into has a › that lists what's inside it
 // (load is called with that option as at), and a Back row goes up again; Right and Left do the same from the keys.
 // A synced list (load) shows when it was fetched and a Refresh row; its error (a connection missing or expired) and
@@ -36,6 +37,7 @@ const CSS = `
   box-shadow: 0 2px 4px rgba(20,20,22,.05), 0 18px 40px -12px rgba(20,20,22,.3); font: 400 13.5px/1.3 var(--sans, ui-sans-serif, system-ui, sans-serif);
   opacity: 0; transform: scale(.98); transform-origin: var(--ui-origin, top left); transition: opacity .12s, transform .12s cubic-bezier(.16,1,.3,1); }
 .ui-pop.on { opacity: 1; transform: none; }
+.ui-pop-q[hidden] { display:none; }
 .ui-pop-q { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-bottom: 1px solid var(--line, #ecebe6); color: var(--ink-3, #75747b); }
 .ui-pop .ui-pop-q input, .ui-pop .ui-pop-q input:focus { flex: 1; width: auto; min-width: 0; border: 0; border-radius: 0; outline: 0; padding: 0; font: inherit; font-size: 14px; color: var(--ink, #141416); background: none; box-shadow: none; }
 .ui-pop-q input::placeholder { color: var(--ink-4, #a9a8ae); }
@@ -125,7 +127,7 @@ export function pick(anchor, o = {}) {
     let chosen = multi ? new Set(o.value ?? []) : (o.value ?? null)
     let items = o.options ?? null
     let at = 0, error = null, fix = null, loading = false
-    let q = o.query ?? ""
+    let q = o.input?.value ?? o.query ?? ""
     let active = -1
     let crumbs = [] // drill: the places gone into, the last the one listed
     let making = null // a create row turned into its name field: { act, name, busy, error }
@@ -134,19 +136,21 @@ export function pick(anchor, o = {}) {
     pop.className = "ui-pop"
     pop.setAttribute("role", "dialog")
     pop.setAttribute("aria-label", o.label ?? "Pick")
-    const withSearch = () => o.search ?? (!!o.load || (items?.length ?? 0) > 5)
+    const withSearch = () => !o.input && (o.search ?? (!!o.load || (items?.length ?? 0) > 5))
     pop.innerHTML = `${o.title ? `<div class="ui-pop-title" style="padding:8px 12px 2px;font-size:12px;font-weight:600;color:var(--ink-3,#75747b)">${esc(o.title)}</div>` : ""}<div class="ui-pop-q"${withSearch() ? "" : " hidden"}>${icon("search", 15)}<input type="text" autocomplete="off" spellcheck="false" aria-label="Search" role="combobox" aria-expanded="true" aria-autocomplete="list"><span class="ui-pop-n"></span></div>
       <div class="ui-pop-list" role="listbox"${multi ? ` aria-multiselectable="true"` : ""}></div><div class="ui-pop-foot" hidden></div>`
-    const input = pop.querySelector("input"), list = pop.querySelector(".ui-pop-list"), foot = pop.querySelector(".ui-pop-foot"), count = pop.querySelector(".ui-pop-n")
+    const input = o.input ?? pop.querySelector("input"), list = pop.querySelector(".ui-pop-list"), foot = pop.querySelector(".ui-pop-foot"), count = pop.querySelector(".ui-pop-n")
     input.value = q
     const lid = `ui-pop-${Math.random().toString(36).slice(2, 8)}`
     list.id = lid
     input.setAttribute("aria-controls", lid)
+    input.setAttribute("aria-expanded","true")
 
     /** the rows shown: the options that match, then (a synced list) Refresh */
     let rows = []
     const visible = () => {
       const t = q.trim().toLowerCase()
+      if (t && o.filter) return o.filter(items ?? [],q.trim())
       return (items ?? []).filter((x) => !t || `${x.label} ${x.hint ?? ""} ${x.group ?? ""}`.toLowerCase().includes(t))
     }
     const draw = () => {
@@ -307,6 +311,10 @@ export function pick(anchor, o = {}) {
     const place = () => {
       const a = anchor.getBoundingClientRect(), W = innerWidth, H = innerHeight
       pop.style.minWidth = `${Math.max(240, Math.min(a.width, 560))}px`
+      if(o.input) {
+        pop.style.width = `${a.width}px`
+        pop.style.maxHeight = `${Math.max(120,Math.max(H-a.bottom,a.top)-16)}px`
+      }
       const r = pop.getBoundingClientRect()
       let x = o.align === "end" ? a.right - r.width : a.left, y = a.bottom + 6, origin = "top left"
       if (y + r.height > H - 8 && a.top - r.height - 6 > 8) { y = a.top - r.height - 6; origin = "bottom left" }
@@ -325,7 +333,7 @@ export function pick(anchor, o = {}) {
       }
       if (k === "Escape") { e.preventDefault(); e.stopPropagation(); return close(multi ? [...chosen] : null, true) }
       if (k === "Tab") { close(multi ? [...chosen] : null, false); return }
-      if (!pop.contains(document.activeElement) && document.activeElement !== anchor) return
+      if (!pop.contains(document.activeElement) && document.activeElement !== anchor && document.activeElement !== input) return
       if (k === "ArrowDown") { e.preventDefault(); e.stopPropagation(); move(1) }
       else if (k === "ArrowUp") { e.preventDefault(); e.stopPropagation(); move(-1) }
       else if (k === "PageDown") { e.preventDefault(); move(8) }
@@ -346,6 +354,12 @@ export function pick(anchor, o = {}) {
       removeEventListener("resize", place)
       try { if (topLayer) pop.hidePopover() } catch {}
       pop.remove()
+      input.removeEventListener("input", typed)
+      observer?.disconnect()
+      o.signal?.removeEventListener("abort",abort)
+      input.setAttribute("aria-expanded","false")
+      input.removeAttribute("aria-controls")
+      input.removeAttribute("aria-activedescendant")
       anchor.setAttribute?.("aria-expanded", "false")
       // the top layer gives focus back on its own a moment later (WebKit: to the dialog), so it's given again after
       if (refocus && document.contains(anchor)) { anchor.focus({ preventScroll: true }); requestAnimationFrame(() => document.contains(anchor) && anchor.focus({ preventScroll: true })) }
@@ -353,7 +367,12 @@ export function pick(anchor, o = {}) {
     }
     open = { close }
 
-    input.addEventListener("input", () => { q = input.value; active = -1; draw() })
+    const observer=o.input ? new ResizeObserver(place) : null
+    observer?.observe(anchor)
+    const abort=()=>close(null,false)
+    o.signal?.addEventListener("abort",abort,{once:true})
+    const typed=()=>{q=input.value; active=-1; list.scrollTop=0; draw(); place()}
+    input.addEventListener("input",typed)
     list.addEventListener("pointermove", (e) => { const r = e.target.closest("[data-i]"); if (r && Number(r.dataset.i) !== active) { active = Number(r.dataset.i); mark(false) } })
     list.addEventListener("pointerdown", (e) => { if (!e.target.closest("[data-make]")) e.preventDefault() }) // the search keeps focus
     list.addEventListener("click", (e) => {
@@ -374,7 +393,7 @@ export function pick(anchor, o = {}) {
     place()
     requestAnimationFrame(() => pop.classList.add("on"))
     // a short list has no search box: the list itself takes the keys
-    if (withSearch()) input.focus({ preventScroll: true })
+    if (o.input || withSearch()) input.focus({ preventScroll: true })
     else { list.tabIndex = -1; list.style.outline = "none"; list.focus({ preventScroll: true }) }
     addEventListener("keydown", onKey, true)
     document.addEventListener("pointerdown", onDown, true)

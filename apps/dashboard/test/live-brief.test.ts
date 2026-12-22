@@ -1,7 +1,7 @@
 import {expect,test} from "bun:test"
 import {projectContext} from "../source-draft.js"
 import {activity} from "../space-launch.js"
-import {creative, draftCuts} from "../document/production.js"
+import {creative, draftCuts, playDraft} from "../document/production.js"
 
 test("new observations animate a long-running project without revealing commands",()=>{
   const p={status:"working",updated_at:1000,activity:{at:340000,phase:"footage"}}
@@ -57,4 +57,14 @@ test("a new run drops the old draft and a review stop cancels polling",async()=>
     else Reflect.deleteProperty(globalThis,"document")
   }
   expect(ctx.onProduction).toBeUndefined()
+})
+
+test("the draft player scrolls into view once its dimensions are known",()=>{
+  const events:string[]=[]
+  const player:any={play:async()=>{},scrollIntoView:({block}:any)=>events.push(block)}
+  playDraft(player,"blob:draft")
+  expect(events).toEqual([])
+  expect(player.src).toBe("blob:draft")
+  player.onloadedmetadata()
+  expect(events).toEqual(["nearest"])
 })

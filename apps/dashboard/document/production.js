@@ -18,6 +18,12 @@ export function draftCuts(report) {
   }
 }
 
+export function playDraft(player,url) {
+  player.onloadedmetadata=()=>player.scrollIntoView({block:"nearest"})
+  player.src=url
+  player.play().catch(()=>{player.controls=true})
+}
+
 export function production(s) {
   const root=s.host.querySelector(".pd-production")
   if(!root)return
@@ -25,6 +31,8 @@ export function production(s) {
   root.innerHTML=`<div class="pd-now"><span role="status"></span>${s.btn("direct",icon("chat",15)+"Give direction","pd-link")}</div>
     <div class="pd-live-plan"></div><div class="pd-drafts"></div><small class="pd-refresh" role="status"></small>`
   const plan=root.querySelector(".pd-live-plan"), drafts=root.querySelector(".pd-drafts")
+  drafts.innerHTML='<div class="pd-preview-list"></div><video controls playsinline hidden></video>'
+  const player=drafts.querySelector("video"),gallery=drafts.querySelector(".pd-preview-list")
   const directButton=root.querySelector("[data-pd=direct]")
   let prior="", selection="", alive=true
   const urls=new Map()
@@ -35,8 +43,8 @@ export function production(s) {
       if(!urls.has(name))urls.set(name,s.picture(name).then(blob=>alive?URL.createObjectURL(blob):""))
       const url=await urls.get(name)
       if(!alive||!node.isConnected||!url||node.dataset.picture!==name)return
-      node.src=url
-      if(play)node.play().catch(()=>{node.controls=true})
+      if(play)playDraft(node,url)
+      else node.src=url
     }catch{
       urls.delete(name)
       if(alive && node.isConnected){node.hidden=true;root.querySelector(".pd-refresh").textContent="This preview is unavailable. Try again shortly."}
@@ -101,21 +109,23 @@ export function production(s) {
           tile.type="button"
           tile.setAttribute("aria-label","Play "+name+duration)
           tile.onclick=()=>{
-            const player=drafts.querySelector("video")
             player.hidden=false
             player.pause()
             selection=cut.proxy
             media(cut.proxy,player,true)
-            player.scrollIntoView({block:"nearest"})
           }
         }
         rail.append(tile)
       }
-      const player=drafts.querySelector("video")
-      drafts.innerHTML=title+'<div class="pd-render"></div>'
-      drafts.append(rail)
-      if(player&&cuts.some(c=>c.proxy===selection))drafts.append(player)
-      else drafts.insertAdjacentHTML("beforeend",'<video controls playsinline hidden></video>')
+      gallery.innerHTML=title+'<div class="pd-render"></div>'
+      gallery.append(rail)
+      if(selection&&!cuts.some(c=>c.proxy===selection)){
+        selection=""
+        delete player.dataset.picture
+        player.pause()
+        player.hidden=true
+        player.removeAttribute("src")
+      }
       for(const [i,cut] of playable.entries()){
         const img=rail.children[i].querySelector("img")
         if(cut.poster)media(cut.poster,img)

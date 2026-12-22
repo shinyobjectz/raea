@@ -214,6 +214,20 @@
 .sw-scroll>main {margin:auto;max-width:976px;padding:28px clamp(18px,4vw,48px) 72px}
 .sw-scroll .sp-search {margin:0 0 24px;max-width:400px;background:var(--soft);height:38px}
 .sw-group {margin-bottom:32px}
+.sw-plugins {display:flex;flex-wrap:wrap;gap:4px;margin-bottom:22px}
+.sw-plugins a {border-radius:12px;padding:8px 11px;color:var(--muted);font-weight:550;font-size:14px}
+.sw-plugins a:hover {background:var(--soft);color:inherit}
+.sw-plugins a[aria-current] {background:var(--selected);color:white}
+.sw-plugins a:focus-visible {outline:2px solid var(--blue)}
+.sp-work .settings .set-row .k {overflow-wrap:anywhere}
+.sp-work .settings .set-row .k>span {white-space:normal}
+.sp-work .settings [data-sec="paid-tools"] {--tile:var(--selected)}
+@media(max-width:640px) {
+  .sp-work .settings [data-sec="paid-tools"] .set-row:has([data-inline-field]) {flex-wrap:wrap}
+  .sp-work .settings [data-sec="paid-tools"] .ctl {flex:1 0 100%;flex-wrap:wrap}
+  .sp-work .settings [data-sec="paid-tools"] .ctl input {flex:1;min-width:62px}
+}
+.sw-hint {font-size:14px;line-height:1.45;color:var(--muted);margin:0 0 20px}
 .sw-group h2 {font-size:17px;font-weight:630;letter-spacing:-.035em;display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
 .sw-group h2 a,.sw-asset :is(a,button) {color:var(--blue);font-size:14px;font-weight:500;letter-spacing:-.01em}
 .sw-browse,.sw-albums,.sw-tiles {display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr))}
@@ -224,7 +238,7 @@
 .sw-album:hover,.sw-tile:hover>span {background:var(--fill)}
 .sw-album>span:last-child,.sw-row>span:not(.ui-logo,.ad-mark) {flex:1;min-width:0}
 .sw-body :is(.sw-row,.sw-album,.sw-tile) strong {display:block;overflow-wrap:anywhere;font-weight:550;letter-spacing:-.02em;font-size:15px}
-.sw-row>small {flex:none}
+.sw-row>small {flex:none;max-width:35%;overflow-wrap:anywhere}
 .sw-row>span small,.sw-album small,.sw-tile small {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;margin-top:2px;font-size:13px}
 .sw-cover,.sw-thumb,.sw-tile>span {display:grid;place-items:center;position:relative;background:var(--soft);border-radius:11px;flex:none;overflow:hidden}
 .sw-cover {height:54px;width:54px;background:var(--paper);color:var(--blue);border-radius:15px}

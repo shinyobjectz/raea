@@ -1,6 +1,6 @@
 import { assistant, spaceColor } from "/assistant/index.js"
 import { backLink } from "/space-navigation.js"
-import { sections, preferences } from "/workspace-path.js"
+import { sections, preferences, pluginPages } from "/workspace-path.js"
 import { api, esc, state, statusWord } from "/base.js"
 import { clientMark, leave, setDocTitle, visit } from "/app.js"
 import { projectPath, cleared } from "./space-model.js"
@@ -8,13 +8,14 @@ import { wrap, bindMenu, bindRows, projectActions, chatActions } from "/space-ac
 import { icon, toast } from "/ui.js"
 import { threadURL, preview } from "/space-document.js"
 import { eventMedia, inboxEvent } from "/inbox-event.js"
-import { skill, createIdentity, createTool } from "/space-settings.js"
+import { skill, createIdentity, createTool, configure } from "/space-settings.js"
 import { replyText } from "/space-chat.js"
 import { thread } from "/chats.js"
 import { mdx } from "/chat-markdown.js"
 import * as agents from "/agentpage.js"
 import * as workflows from "/wfpage.js"
 import settings, { mountSection } from "/settings.js"
+import { scopeOf } from "./settings-controls.js"
 import { campaigns } from "/campaigns.js"
 import { effectsPage, effectsSearch, wireEffects } from "/effects.js"
 import { showGraph } from "/swipegraph.js"
@@ -28,16 +29,16 @@ import link from "/linkapp.js"
 
 const byId = (items,id) => items.find(x=>x.id===id)
 const date = ms => ms ? new Date(ms).toLocaleString([], {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}) : ""
-function row(name,sub,href,mark,tail="") {
+function row(name,sub,href,mark,tail="",keywords="") {
   const tag=typeof href==="string"?"a":"button"
   const action=tag==="a"?`href="${esc(href)}"`:`data-pick="${href}"`
-  return `<${tag} class="sw-row" ${action}>${mark}<span><strong>${esc(name)}</strong>${sub?`<small>${esc(sub)}</small>`:""}</span><small>${esc(tail)}</small>${icon("chev",13)}</${tag}>`
+  return `<${tag} class="sw-row" ${action}${keywords?` data-q="${esc(keywords)}"`:""}>${mark}<span><strong>${esc(name)}</strong>${sub?`<small>${esc(sub)}</small>`:""}</span><small>${esc(tail)}</small>${icon("chev",13)}</${tag}>`
 }
 const group = (title,body,action="")=>body?`<section class="sw-group"><h2>${esc(title)}${action}</h2>${body}</section>`:""
 const empty = (text="Nothing here yet")=>`<p class="sp-empty">${esc(text)}</p>`
 const filter = (el,q)=>{
   const term=q.trim().toLowerCase()
-  for(const item of el.querySelectorAll(".sw-row,.sw-album,.sw-recent")) item.hidden=!item.textContent.toLowerCase().includes(term)
+  for(const item of el.querySelectorAll(".sw-row,.sw-album,.sw-recent")) item.hidden=!(item.textContent+" "+(item.dataset.q||"")).toLowerCase().includes(term)
   for(const section of el.querySelectorAll(".sw-group")) section.hidden=!section.querySelector(".sw-row:not([hidden]),.sw-album:not([hidden]),.sw-recent:not([hidden])")
   el.querySelector(".sw-none")?.remove()
   if(term && !el.querySelector(".sw-row:not([hidden]),.sw-album:not([hidden]),.sw-recent:not([hidden])")) el.insertAdjacentHTML("beforeend",'<p class="sp-empty sw-none">No matches</p>')
@@ -232,13 +233,50 @@ async function library(page,ctx,key,id,params) {
   const items=lists[key]
   if(!Array.isArray(items)) return void(el.innerHTML=empty("Section unavailable"))
   el.innerHTML=items.map((x,n)=>wrap(x,row(x.name||x.title||x.id,x.description||x.about||x.kind,
-    key==="skills"?n:"#/"+base+"/"+encodeURIComponent(x.id),key==="clients"?clientMark(x,32):category(key),x.paused?"Paused":""))).join("")||empty()
+    key==="skills"?n:"#/"+base+"/"+encodeURIComponent(x.id),key==="clients"?clientMark(x,32):category(key),key==="skills"?scopeOf(ctx,x):x.paused?"Paused":""))).join("")||empty()
   bindRows(el,items,(x,r)=>resourceActions(ctx,key,x,r.querySelector("a")?.hash,action && ctx.admin && add))
   if(key==="skills") el.onclick=e=>{
     const pick=e.target.closest("[data-pick]")
     if(pick) skill(ctx,items[Number(pick.dataset.pick)]).catch(err=>toast(err.message))
   }
   search("Search "+title.toLowerCase())
+}
+
+function spaceSettings({el,head,search},ctx) {
+  head("Spaces","settings","Settings","New space",ctx.admin && (()=>configure(ctx)))
+  const rooms=ctx.rooms.filter(s=>!s.mine.hidden)
+  el.innerHTML=rooms.map((s,i)=>{
+    const identities=s.tags.clients.map(id=>byId(ctx.clients,id)?.name).filter(Boolean)
+    const sub=[...identities,...s.flows.map(w=>w.name)].join(" · ") || s.purpose || "No identities or workflows selected"
+    return row(s.name,sub,ctx.admin?i:threadURL(s),ctx.avatar(s,32),ctx.admin?"Edit":"Open")
+  }).join("") || empty("No visible spaces")
+  el.onclick=e=>{
+    const pick=e.target.closest("[data-pick]")
+    if(ctx.admin && pick) configure(ctx,rooms[Number(pick.dataset.pick)]).catch(err=>toast(err.message))
+  }
+  search("Search spaces, identities and workflows")
+}
+
+function pluginPage({el,head,search,tool},ctx,key) {
+  head("Plugins","settings","Settings")
+  const [name,provider]=pluginPages[key]
+  const nav=Object.entries(pluginPages).map(([slug,[label]])=>
+    `<a href="#/settings/${slug}"${slug===key?' aria-current="page"':""}>${esc(label)}</a>`).join("")
+  el.parentElement.insertAdjacentHTML("afterbegin",`<nav class="sw-plugins" aria-label="Plugins">${nav}</nav>`)
+  if(provider) {
+    ctx.cleanup=()=>plugins.unmount()
+    search(provider==="all"?plugins.placeholder:"Search "+name.toLowerCase(),q=>plugins.search(q,()=>{}))
+    return plugins.mount(tool(),key)
+  }
+  if(key==="agents") {
+    el.innerHTML=group("Access, skills and spending limits",ctx.agents.map(a=>{
+      const rooms=ctx.rooms.filter(s=>s.agent===a.id && !s.mine.hidden).map(s=>s.name)
+      return row(a.name,[scopeOf(ctx,a),...rooms].join(" · "),"#/library/agents/"+encodeURIComponent(a.id),icon("bot",19))
+    }).join("") || empty("No agents in this workspace"))
+    return search("Search agents, identities and spaces")
+  }
+  ctx.cleanup=()=>settings.unmount()
+  return mountSection(tool(),key)
 }
 
 async function workspace(page,ctx,arg) {
@@ -254,8 +292,10 @@ async function workspace(page,ctx,arg) {
   }
   if(section==="library") return library(page,ctx,key,id,params)
   if(section==="activity" && key!=="sharing") return activity(page,ctx,key,id,params)
-  const options={...preferences,...(state.staff?{admin:["Administration","key"]}:{})}
-  const special={connections:plugins,link,sharing,admin}[key]
+  if(key==="spaces") return spaceSettings(page,ctx)
+  if(Object.hasOwn(pluginPages,key)) return pluginPage(page,ctx,key)
+  const options={...preferences,...(state.staff?{admin:["Administration","key","Manage workspaces"]}:{})}
+  const special={link,sharing,admin}[key]
   if(special?.mount && (key!=="admin"||state.staff) && (key==="sharing") === (section==="activity")) {
     head(key==="sharing"?"Shared links":options[key]?.[0]||special.title,section,section==="activity"?"Activity":"Settings","Share",key==="sharing" && shareSomething)
     if(special.search) search(special.placeholder||"Search",q=>special.search(q,()=>{}))
@@ -268,7 +308,11 @@ async function workspace(page,ctx,arg) {
     return mountSection(tool(),key)
   }
   head("Settings")
-  el.innerHTML=Object.entries(options).map(([k,[name,mark]])=>row(name,"","#/settings/"+k,icon(mark,19))).join("")
+  const item=([k,[name,mark,hint]])=>row(name,hint,"#/settings/"+k,icon(mark,19),"",k==="connections"?
+    "connected apps composio zernio paid tools paid media "+Object.values(pluginPages).map(([title])=>title).join(" "):"")
+  const {account,...shared}=options
+  el.innerHTML=group("Personal",item(["account",account]))+
+    group(state.settings?.workspace?.name || ctx.ws,Object.entries(shared).map(item).join(""))
   search("Search settings")
 }
 export function workspacePage(host,ctx,arg) {

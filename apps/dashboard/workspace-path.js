@@ -2,17 +2,30 @@ export const sections = {
   clients:["Identities","user"], workflows:["Workflows","workflow"],
   skills:["Skills","file"], agents:["Agents","bot"], research:["Swipe graphs","search"], effects:["Effects","play"],
 }
+// One index for Settings, the plugin pages and their existing bookmarks.
+export const pluginPages = {
+  connections:["Overview","all"], apps:["Apps","composio"], ads:["Ads & social","zernio"],
+  models:["Models"], agents:["Agents"], "paid-tools":["Usage & budget"],
+}
+export const pluginCatalog = (key,items) => items.filter(item=>{
+  const provider=pluginPages[key]?.[1]
+  return provider==="all" || item.kind===provider
+})
 export const preferences = {
-  account:["My account","user"], workspace:["Workspace","gear"], people:["People","user"],
-  models:["Models","bot"], apps:["Connected apps","link"], connections:["Plugins","plug"],
-  method:["How agents work","workflow"], "paid-tools":["Paid tools","layers"],
+  account:["My account","user","Name, photo and profile"],
+  workspace:["Workspace","building","Name, logo, workspace switcher and pause controls"],
+  people:["People & roles","users","Invite your team and manage workspace access"],
+  spaces:["Spaces","chat","Identities, workflows and projects in each space"],
+  connections:["Plugins","plug","Apps, ads, social accounts, models, agents and spending limits"],
+  skills:[...sections.skills,"Reusable instructions for the workspace or an identity"],
+  method:["Workspace instructions","workflow","Defaults for new work and previous versions"],
 }
 
 // Every menu and incoming bookmark uses these destinations.
 const destinations = {
   library:{...sections, assets:true, campaigns:true},
   activity:{projects:true,chats:true,sharing:true},
-  settings:{...preferences, invite:true, link:true, admin:true},
+  settings:{...preferences, ...pluginPages, invite:true, link:true, admin:true},
 }
 export function workspacePath(hash) {
   const [path,query=""]=hash.replace(/^#\/?/,"").split(/\?(.*)/)
@@ -41,7 +54,8 @@ export function workspacePath(hash) {
       route="library"+(["agents","campaigns"].includes(parts[0])?"":"/workflows")+tail;break
     case "swipe": route="library/research"+tail;break
     case "settings":
-      if(sub==="clients") route="library/clients"
+      if(sub==="clients" || sub==="skills") route="library/"+sub
+      else if(sub==="plugins") route="settings/connections"
       else if(sub.startsWith("client-")) route="library/clients/"+sub.slice(7)
       else if(["ai","app/agents","app/sharing"].includes(sub)) route="settings/models"
       else if(sub==="integrations") route="settings/apps"

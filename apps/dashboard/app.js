@@ -521,6 +521,9 @@ async function start(pending = firstOpen) {
     history.replaceState(null, "", location.pathname + location.hash)
   }
   if (!await selectHome(ws, home)) return
+  // Both app and ad providers return to the old combined Apps page.
+  if(workspaceMode && back.has("connected") && location.hash==="#/settings/apps")
+    history.replaceState(null,"","#/settings/connections")
   if (!workspaceMode) {
     loadWsLogos(state.workspaces.map(w => w.id))
     loadSettings().then(welcome)

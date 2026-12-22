@@ -13,20 +13,23 @@
 import { ask, form, choose, flow, toast, copy, dropdown, icon, logo, providerOf } from "/ui.js"
 import { connectClaude, connectCodex, connectGemini, neonOf, chooseSubscription, monthRows, subscriptionWords } from "/modelsignin.js"
 import { esc, ago, api, state, switchTo, wsMark, wsLogo, loadWsLogos, forgetWsLogo, clientMark, BASE, mac } from "/app.js"
-import { headIcon } from "/boards.js"
+import { paidTools, money } from "./settings-spend.js"
+import { dollarAmount, scopeOf, settingsAccess } from "./settings-controls.js"
+import { preferences, pluginPages } from "./workspace-path.js"
 import { refused, planChip, PLANS_URL } from "/plan.js"
 import { composioHere, onThisComputer, thisMachine, DESKTOP, STATUS, request } from "/base.js"
 
 /* roles (11-23): an owner is above admin; only an owner (or, while there's none, an admin) manages owners and admins */
 const ROLE_NAME = { owner: "Owner", admin: "Admin", member: "Member" }
-const canOwn = () => { const you = data?.s?.you; return you?.role === "owner" || you?.kind === "key" || (you?.role === "admin" && !(data?.people ?? []).some((x) => x.role === "owner")) }
+const canOwn = () => data?.access.canOwn
+const admin = () => data?.access.admin
 
 const Mac = thisMachine[0].toUpperCase() + thisMachine.slice(1)
 /** the app draws these sections and pages (raea.app's React, on the desktop only) */
 const APP_SECS = ["account", "computer", "ai", "appearance", "help"]
 const APP_DETAILS = ["plan", "computers", "storage", "report", "improve", "troubleshooting", "people-on-projects"]
 /** every detail page and its title */
-const DETAILS = { plan: "Plan", computers: "Computers", storage: `Storage on ${thisMachine}`, report: "Report a problem", improve: "Help improve raea", troubleshooting: "Troubleshooting", "people-on-projects": "People on projects", "paid-tools": "Paid tools", clients: "Clients", method: "How agents work" }
+const DETAILS = { plan: "Plan", computers: "Computers", storage: `Storage on ${thisMachine}`, report: "Report a problem", improve: "Help improve raea", troubleshooting: "Troubleshooting", "people-on-projects": "People on projects", "paid-tools": pluginPages["paid-tools"][0], clients: "Identities", method: preferences.method[0] }
 /** an old link to the app's settings (#/app/<section>, #/settings/app) by its v2 section (desktop.js has the same) */
 const OLD_APP = { account: "account", plan: "plan", sharing: "ai", general: "appearance", storage: "storage", debugging: "help", agents: "ai" }
 const desk = () => !!DESKTOP?.mount
@@ -49,7 +52,6 @@ const CONNECTABLE = [["googledrive", "drive", "Google Drive"], ["trello", "trell
 /** the chevrons: a row that opens a page, and the way back */
 const svg = (d) => `<svg class="ui-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`
 const CHEVRON = svg("m9 6 6 6-6 6"), BACK = svg("m15 6-6 6 6 6")
-const money = (n) => (n == null ? "None" : n < 10 ? `$${n.toFixed(2)}` : `$${Math.round(n)}`)
 
 /** Settings' one row: an icon tile, what it controls, one short hint, a value, one control; `go` makes the whole row
  *  a link to a detail page, ending in a chevron. q is what the search matches besides its words. */
@@ -58,8 +60,6 @@ const row = ({ ic = "", title, sub = "", tone = "", v = "", right = "", go = "",
   const body = `${ic ? `<span class="set-ic">${ic}</span>` : ""}<div class="k"><b>${title}</b>${sub ? `<span class="${tone ? `tone-${tone}` : ""}">${sub}</span>` : ""}</div>${v ? `<span class="v">${v}</span>` : ""}${right}${go ? `<span class="go">${CHEVRON}</span>` : ""}`
   return go ? `<a class="set-row" href="${go}" data-q="${esc(words)}" ${attrs}>${body}</a>` : `<div class="set-row" data-q="${esc(words)}" ${attrs}>${body}</div>`
 }
-/** a meter: grey, amber from 80%, red at 100% */
-const meter = (f) => `<span class="meter${f >= 1 ? " full" : f >= 0.8 ? " near" : ""}"><i style="width:${Math.round(Math.min(1, Math.max(0, f)) * 100)}%"></i></span>`
 const toneOf = (f) => (f >= 1 ? "fail" : f >= 0.8 ? "warn" : "")
 /** a row's inline confirm: Cancel, and the red action */
 const confirmButtons = (ok) => `<span class="ctl"><button class="change" data-inline-cancel>Cancel</button><button class="change danger" data-inline-ok>${ok}</button></span>`
@@ -254,17 +254,32 @@ img.set-av { object-fit: cover; background: var(--col); }
 
 async function load() {
   const target = root, ws = state.ws
-  const get = (p) => api(p).catch(() => null)
-  const [me, s, usage, people, models, accounts, clients, agents] = await Promise.all([get("/v1/me"), get("/v1/settings"), get("/v1/settings/usage"), get("/v1/settings/people"), get("/v1/settings/models"), get("/v1/composio/accounts"), get("/v1/clients"), get("/v1/agents")])
+  if(!target) return
+  const get = (p) => api(p,{ws}).catch(() => null)
+  const current=target.dataset.settings
+  const needs=(...keys)=>!current || keys.includes(current)
+  const [me,s,usage,people,models,accounts,clients,agents] = await Promise.all([
+    needs("account","workspace") && get("/v1/me"), get("/v1/settings"),
+    needs("workspace","paid-tools") && get("/v1/settings/usage"),
+    needs("people","invite","paid-tools") && get("/v1/settings/people"),
+    needs("models") && get("/v1/settings/models"), needs("apps") && get("/v1/composio/accounts"),
+    (needs("models") || current?.startsWith("client-")) && get("/v1/clients"),
+    needs("paid-tools") && get("/v1/agents"),
+  ])
   if (target !== root || ws !== state.ws) return
-  await loadWsLogos([state.ws, ...state.workspaces.map((w) => w.id)])
-  await mePicture(me)
+  if(current && (!s || [usage,people,models,clients,agents].some(value=>value===null))) {
+    root.innerHTML='<p role="alert">Could not load these settings. <button class="change">Try again</button></p>'
+    root.querySelector("button").onclick=()=>mountSection(target,current,target.clientRemoval)
+    return
+  }
+  if(needs("workspace")) await loadWsLogos([state.ws, ...state.workspaces.map((w) => w.id)])
+  if(needs("workspace","account")) await mePicture(me)
   // the plan, for the Pro and Studio group's note and Fill in from the web's chip (the API decides either way)
   const plan = desk() ? ((await DESKTOP.plan?.().catch(() => null))?.plan ?? null) : (s?.plan ?? null)
   if (target !== root || ws !== state.ws) return
-  data = { me, s, usage, plan, people: people?.data ?? [], models: models?.data ?? [], modelMonth: models?.month ?? null, accounts: accounts?.data ?? [], clients: clients?.data ?? [], agents: agents?.data ?? [] }
+  data = { me, s, usage, plan, access:settingsAccess(s?.you,people?.data), people: people?.data ?? [], models: models?.data ?? [], modelMonth: models?.month ?? null, accounts: accounts?.data ?? [], clients: clients?.data ?? [], agents: agents?.data ?? [] }
   state.settings = s
-  state.clients = data.clients
+  if(clients) state.clients = data.clients
   render()
 }
 
@@ -296,7 +311,7 @@ function frame() {
   page.className = "page settings"
   root.replaceChildren(page)
   if (view) {
-    const back = view.startsWith("client-") ? `<a class="set-back" href="#/settings/clients">${BACK} Clients</a>` : `<a class="set-back" href="#/settings">${BACK} Settings</a>`
+    const back = view.startsWith("client-") ? `<a class="set-back" href="#/settings/clients">${BACK} Identities</a>` : `<a class="set-back" href="#/settings">${BACK} Settings</a>`
     // (a client's page names it in its own head, beside its logo)
     page.innerHTML = `${back}<h1 class="set-title"${view.startsWith("client-") ? " hidden" : ""}>${esc(DETAILS[view] ?? "Settings")}</h1><div data-detail="${view}"></div><div class="empty" id="set-none" hidden>No settings match</div>`
     const body = page.querySelector("[data-detail]")
@@ -308,7 +323,7 @@ function frame() {
   const general = desk() ? ["account", "computer", "ai", "workspace", "models", "appearance", "help"] : ["account", "workspace", "models"]
   const pro = ["clients", "people", "apps"]
   const order = [...general, ...pro]
-  const TITLE = { account: desk() ? "Account and plan" : "Your account", computer: Mac, ai: "Your AI", workspace: "Workspace", people: "People", models: "Models", apps: "Connected apps", appearance: "Appearance", help: "Help", clients: "Clients" }
+  const TITLE = { account: desk() ? "Account and plan" : "Your account", computer: Mac, ai: "Your AI", workspace: "Workspace", people: "People", models: "Models", apps: "Connected apps", appearance: "Appearance", help: "Help", clients: "Identities" }
   // (how many rows a search finds is said in the search box itself: search() below)
   const tile = (id, size = 13) => icon(SEC_ICON[id] ?? "gear", size)
   page.innerHTML = `<div class="set-hero" data-hero></div><nav class="set-jump" aria-label="Sections">${order.map((id) => `<a href="#/settings" data-jump="${id}" style="${secStyle(id)}"><i>${tile(id, 11)}</i>${TITLE[id]}</a>`).join("")}</nav>${[["General", general], ["Pro and Studio", pro]].map(([g, ids]) => `<h2 class="set-grp"${g === "General" ? "" : " data-pro"}>${g}<span data-plan-note></span></h2>${ids.map((id) => `<section data-sec="${id}"><div class="sec-head"><span class="sec-tile">${tile(id)}</span>${TITLE[id]}</div><div data-body="${id}"></div></section>`).join("")}`).join("")}<div class="empty" id="set-none" hidden>No settings match</div>`
@@ -382,7 +397,7 @@ async function hero(el) {
     plan = data?.s?.plan ?? null
     const spent = data?.usage?.total_usd ?? 0, lim = data?.s?.limit_usd
     rings.push(ring({ f: lim ? spent / lim : null, value: money(spent), label: lim ? `of ${money(lim)} paid tools` : "paid tools this month", href: "#/settings/paid-tools", tone: lim ? ringTone(spent / lim) : "" }))
-    if (data?.agents?.length) rings.push(ring({ f: null, value: String(data.agents.length), label: data.agents.length === 1 ? "agent" : "agents", href: "#/agents" }))
+    if (data?.clients?.length) rings.push(ring({ f: null, value: String(data.clients.length), label: data.clients.length === 1 ? "identity" : "identities", href: "#/settings/clients" }))
     if (data?.people?.length) rings.push(ring({ f: null, value: String(data.people.length), label: data.people.length === 1 ? "person" : "people" }))
     if (data?.accounts?.length) rings.push(ring({ f: null, value: String(data.accounts.length), label: data.accounts.length === 1 ? "connected app" : "connected apps" }))
   }
@@ -439,14 +454,15 @@ function render() {
     if (view.startsWith("client-")) {
       const c = data.clients.find((x) => x.id === view.slice(7))
       const t = root.querySelector(".set-title")
-      if (t) t.textContent = c?.name ?? "Client"
+      if (t) t.textContent = c?.name ?? "Identity"
     }
-    if (wsBody.detail) { wsBody.detail.innerHTML = view === "paid-tools" ? paidTools() : view === "clients" ? clientsPage() : view.startsWith("client-") ? clientPage(view.slice(7)) : view === "method" ? `<section class="set-group"><div data-method data-q="how agents work method strategy prompt words clock minutes versions"></div></section>` : ""; if (view === "method") import("/methodedit.js").then((m) => m.workspaceMethod(wsBody.detail?.querySelector("[data-method]"), admin(), () => api("/v1/settings").then((s) => { data.s = state.settings = s }, () => {}))) }
+    if (wsBody.detail) { wsBody.detail.innerHTML = view === "paid-tools" ? paidTools(data,{row,set,editing:inline?.kind==="limit",workspace:!!root.dataset.settings}) : view === "clients" ? clientsPage() : view.startsWith("client-") ? clientPage(view.slice(7)) : view === "method" ? `<section class="set-group"><div data-method data-q="how agents work method strategy prompt words clock minutes versions"></div></section>` : ""; if (view === "method") import("/methodedit.js").then((m) => m.workspaceMethod(wsBody.detail?.querySelector("[data-method]"), admin(), () => api("/v1/settings").then((s) => { data.s = state.settings = s }, () => {}))) }
   } else {
-    const parts = { account: desk() ? null : accountRows(), workspace: workspaceRows(), clients: clientsPage(), people: peopleRows(), models: modelRows(), apps: appRows() }
-    for (const [id, html] of Object.entries(parts)) {
+    const parts = { account: accountRows, workspace: workspaceRows, clients: clientsPage, people: peopleRows, models: modelRows, apps: appRows }
+    for (const [id, renderRows] of Object.entries(parts)) {
       const el = wsBody[id]
       if (!el) continue
+      const html=renderRows()
       el.innerHTML = html ?? ""
       el.closest("section").hidden = !html
     }
@@ -458,7 +474,6 @@ function render() {
   applyFilter()
 }
 
-const admin = () => data?.s?.you?.role === "admin" || data?.s?.you?.role === "owner"
 const set = (rows) => `<div class="set">${rows.filter(Boolean).join("")}</div>`
 
 /** the web's Your account: the person's photo, name, email and role, and About me */
@@ -483,7 +498,7 @@ const aboutRow = (me) => row({
 
 /** Workspace: its name, Pause all work, Paid tools, and Clients when it has them (or is a cloud workspace) */
 function workspaceRows() {
-  const { s, usage, clients, me } = data
+  const { s, usage, me } = data
   const paused = !!s?.paused
   const asking = inline?.kind === "pause"
   const spent = usage?.total_usd ?? 0
@@ -503,15 +518,15 @@ function workspaceRows() {
     row({
       ic: icon("pause"),
       title: "Pause all work",
-      sub: asking ? "Pause every agent and project now?" : paused ? "Paused: nothing new starts and no paid tool runs" : "Agents and projects run as usual",
+      sub: asking ? "Pause work across the entire workspace?" : paused ? "Paused across the workspace. An admin can resume work." : "Applies to all projects in this workspace",
       tone: paused && !asking ? "warn" : "",
-      right: asking ? confirmButtons("Pause") : `<button class="switch" data-pause role="switch" aria-checked="${paused}" aria-label="Pause all work"></button>`,
+      right: asking ? confirmButtons("Pause") : `<button class="switch" data-pause ${paused && !admin()?"disabled":""} role="switch" aria-checked="${paused}" aria-label="Pause all work"></button>`,
       q: "pause stop resume running",
     }),
-    onThisComputer() ? "" : row({ ic: icon("workflow"), title: "How agents work", sub: s?.method ? "This workspace changes some of raea's words" : "raea's words, unchanged", v: s?.method_version ? `Version ${s.method_version}` : "", go: "#/settings/method", q: "method strategy prompt instructions words clock minutes agents versions" }),
+    onThisComputer() ? "" : row({ ic: icon("workflow"), title: preferences.method[0], sub: s?.method ? "Custom instructions" : "Using the default instructions", v: s?.method_version ? `Version ${s.method_version}` : "", go: "#/settings/method", q: "method strategy prompt instructions words clock minutes agents versions" }),
     row({
       ic: icon("wallet"),
-      title: "Paid tools",
+      title: pluginPages["paid-tools"][0],
       sub: limit != null ? `Limit ${money(limit)} a month` : "No limit",
       tone: toneOf(f),
       v: `${money(spent)} this month`,
@@ -526,6 +541,7 @@ function peopleRows() {
   if (onThisComputer()) return null
   const { people } = data
   return set([
+    row({ic:icon("building"),title:esc(data.s?.workspace?.name || state.ws),sub:"Roles apply across this workspace. Spaces organize projects, identities and workflows."}),
     ...people.map((p) => row({ ic: `<span class="set-av">${esc((p.name || p.email)[0].toUpperCase())}</span>`, title: esc(p.name || p.email), sub: `${esc(p.email)}${p.status !== "active" ? ` · invited ${ago(p.invited_at)}` : p.last_seen_at ? ` · seen ${ago(p.last_seen_at)}` : ""}`, right: `<span class="pill${p.role !== "member" ? " ok" : ""}">${ROLE_NAME[p.role] ?? "Member"}</span>${admin() ? more(`person:${p.id}`) : ""}`, q: `person ${p.role} ${p.status}` })),
     admin() ? row({ ic: icon("plus"), title: "Invite someone", sub: "They get an email to join this workspace", right: `<button class="change" data-invite>Invite</button>`, q: "add member people" }) : "",
     desk() ? row({ ic: icon("users"), title: "People on projects", sub: "Who's on each project, and projects shared with you", go: "#/settings/people-on-projects", q: "collaborators shared with you invite project" }) : "",
@@ -537,8 +553,8 @@ function modelRows() {
   if (!composioHere()) return null
   const { models } = data
   return set([
-    ...models.map((m) => row({ ic: icon(providerOf(m.provider).icon), title: esc(m.label || providerOf(m.provider).name), sub: `${esc(m.hint ?? "")}${subscriptionWords(m) ? ` · ${esc(subscriptionWords(m))}` : ""}${m.checked_at ? ` · checked ${ago(m.checked_at)}` : ""}${m.provider === "google" && m.models?.length ? ` · ${esc(neonOf(m.models))}` : ""}`, right: `${pillOf(m)}<button class="change" data-check="${m.id}">Check</button>${admin() ? more(`model:${m.id}`) : ""}`, q: `subscription model key ${{ google: "gemini google", openai: "codex openai chatgpt" }[m.provider] ?? "claude anthropic"}` })),
-    ...(models.length ? monthRows(data.modelMonth, row, icon("gauge")) : [row({ ic: icon("models"), title: "No model yet", sub: "Projects run on this workspace's own Claude, Google AI or ChatGPT subscription, or an API key: connect one" })]),
+    ...models.map((m) => row({ ic: icon(providerOf(m.provider).icon), title: esc(m.label || providerOf(m.provider).name), sub: `${esc(scopeOf(data,m))}${m.hint?` · ${esc(m.hint)}`:""}${subscriptionWords(m) ? ` · ${esc(subscriptionWords(m))}` : ""}${m.checked_at ? ` · checked ${ago(m.checked_at)}` : ""}${m.provider === "google" && m.models?.length ? ` · ${esc(neonOf(m.models))}` : ""}`, right: `${pillOf(m)}${admin() ? `<button class="change" data-check="${m.id}">Check</button>${more(`model:${m.id}`)}` : ""}`, q: `subscription model key ${{ google: "gemini google", openai: "codex openai chatgpt" }[m.provider] ?? "claude anthropic"}` })),
+    ...(models.length ? monthRows(data.modelMonth, row, icon("gauge")) : [row({ ic: icon("models"), title: "No model yet", sub: "An admin can connect a subscription or an API key for this workspace." })]),
   ]) + (admin() ? addCards([
     { ic: icon("claude", 16), title: "Connect Claude", sub: "Pro or Max plan", attr: "data-claude", q: "add subscription sign in link claude anthropic" },
     { ic: icon("gemini", 16), title: "Connect Gemini", sub: "Google AI Pro or Ultra", attr: "data-gemini", q: "add subscription sign in google gemini neon" },
@@ -556,27 +572,6 @@ function appRows() {
   ])
 }
 
-/** Settings › Paid tools: what agents' paid tools cost this month, by agent and by tool, and the limit */
-function paidTools() {
-  const { s, usage, agents } = data
-  const by = (usage?.by_agent ?? []).filter((a) => a.spent_usd > 0 || a.budget)
-  const tools = (usage?.by_tool ?? []).filter((t) => t.usd >= 0.005)
-  const top = Math.max(0.0001, ...by.map((a) => a.spent_usd), ...tools.map((t) => t.usd))
-  const editing = inline?.kind === "limit"
-  const since = usage ? new Date(usage.starts).toLocaleDateString([], { month: "long", day: "numeric", timeZone: "UTC" }) : ""
-  return `<section class="set-group"><div class="sec-head">This month</div>${set([
-    row({ ic: icon("wallet"), title: `${money(usage?.total_usd ?? 0)} this month`, sub: since ? `Since ${since}` : "", q: "usage cost month" }),
-    ...by.map((a) => { const ag = agents.find((x) => x.id === a.id); return row({ ic: headIcon(ag?.look, 16), title: esc(a.name), sub: `${a.budget ? `Spends up to $${a.budget.usd} a ${a.budget.period}` : "No budget of its own"}${meter(a.budget ? a.spent_usd / a.budget.usd : a.spent_usd / top)}`, v: money(a.spent_usd), q: "agent usage budget" }) }),
-    ...tools.map((t) => row({ ic: icon("gauge"), title: esc(t.name), sub: meter(t.usd / top), v: money(t.usd), q: "tool usage" })),
-    by.length || tools.length ? "" : row({ title: "Nothing paid yet this month" }),
-  ])}</section>
-  <section class="set-group">${set([
-    editing
-      ? row({ ic: icon("gauge"), title: "Paid tools limit", sub: "In dollars a month. Empty for no limit.", right: `<span class="ctl"><input class="set-field" data-inline-field inputmode="decimal" size="6" placeholder="100" value="${s?.limit_usd != null ? esc(String(s.limit_usd)) : ""}" aria-label="Paid tools limit in dollars"><button class="change key" data-inline-ok>Save</button><button class="change" data-inline-cancel>Cancel</button></span>`, q: "budget cap limit" })
-      : row({ ic: icon("gauge"), title: "Paid tools limit", sub: "Agents stop using paid tools at this each month. Rendering is free.", v: s?.limit_usd != null ? money(s.limit_usd) : "None", right: admin() ? `<button class="change" data-inline="limit">Change</button>` : "", q: "budget cap limit monthly" }),
-  ])}</section>`
-}
-
 /** a client's fields, inline in its row */
 const DELIVER_APPS = [["drive", "Google Drive"], ["dropbox", "Dropbox"], ["box", "Box"], ["frameio", "Frame.io"], ["slack", "Slack"]]
 const clientForm = (c, id) => {
@@ -586,20 +581,20 @@ const clientForm = (c, id) => {
       <label for="cf-name">Name</label><input class="set-field" id="cf-name" data-f="name" value="${esc(c?.name ?? "")}" placeholder="Inkwhorl">
       <label for="cf-email">Delivery email</label><input class="set-field" id="cf-email" data-f="email" value="${esc(c?.email ?? "")}" placeholder="producer@client.com">
       <label for="cf-app">Also send deliveries to</label><select class="set-field" id="cf-app" data-f="app"><option value="">Nowhere else</option>${DELIVER_APPS.map(([v, l]) => `<option value="${v}"${c?.deliver?.app === v ? " selected" : ""}>${l}</option>`).join("")}</select>
-      <label for="cf-path">Where in it</label><input class="set-field" id="cf-path" data-f="path" value="${esc(c?.deliver?.path ?? "")}" placeholder="Clients/Inkwhorl/Delivered">
+      <label for="cf-path">Where in it</label><input class="set-field" id="cf-path" data-f="path" value="${esc(c?.deliver?.path ?? "")}" placeholder="Inkwhorl/Delivered">
     </div>
     <div class="set-actions">${confirming
       ? `<span class="left tone-fail">Remove ${esc(c.name)}? Its files, forms and apps move to the workspace.</span><button class="change" data-client-keep>Cancel</button><button class="change danger" data-client-remove-ok>Remove</button>`
-      : `${c ? `<button class="change left tone-fail" data-client-remove>Remove client</button>` : ""}<button class="change" data-inline-cancel>Cancel</button><button class="change key" data-client-save>${c ? "Save" : "Add"}</button>`}</div>
+      : `${c ? `<button class="change left tone-fail" data-client-remove>Remove identity</button>` : ""}<button class="change" data-inline-cancel>Cancel</button><button class="change key" data-client-save>${c ? "Save" : "Add"}</button>`}</div>
   </div>`
 }
-/** Settings › Clients: each client, edited in its row; Add a client last */
+/** Settings › Clients: each client, edited in its row; Add an identity last */
 function clientsPage() {
   const { clients } = data
   return set([
     ...clients.map((c) => row({ ic: clientMark(c, 22), title: esc(c.name), sub: esc([c.kit?.site, (c.kit?.contacts ?? []).length ? `${c.kit.contacts.length} contact${c.kit.contacts.length === 1 ? "" : "s"}` : "", c.email ? `deliveries to ${c.email}` : ""].filter(Boolean).join(" · ") || "Its logo, colours, site and contacts"), right: (c.kit?.colors ?? []).slice(0, 4).map((h) => `<i class="cl-dot" style="--c:${esc(h)}"></i>`).join(""), go: `#/settings/client-${c.id}`, q: `client ${c.kit?.site ?? ""}` })),
-    clients.length ? "" : row({ ic: icon("briefcase"), title: "No clients yet", sub: "Each brand's own files, forms and connected apps" }),
-    admin() ? (inline?.kind === "client" && inline.id === "new" ? clientForm(null, "new") : row({ ic: icon("plus"), title: "Add a client", right: `<button class="change" data-inline="client" data-id="new">Add</button>`, q: "new brand" })) : "",
+    clients.length ? "" : row({ ic: icon("briefcase"), title: "No identities yet", sub: "Each brand's own files, forms and connected apps" }),
+    admin() ? (inline?.kind === "client" && inline.id === "new" ? clientForm(null, "new") : row({ ic: icon("plus"), title: "Add an identity", right: `<button class="change" data-inline="client" data-id="new">Add</button>`, q: "new brand" })) : "",
   ])
 }
 
@@ -612,15 +607,15 @@ function clientProjects(id) {
   if (!allProjects) { allProjects = "loading"; api(document.body.classList.contains("space-home") ? "/v1/projects?active=1" : "/v1/projects?limit=300").then((j) => (allProjects = j.data ?? []), () => (allProjects = [])).then(() => render()) }
   if (allProjects === "loading") return [row({ ic: icon("folder"), title: "Looking…" })]
   const list = allProjects.filter((p) => p.client === id).sort((a, b) => (b.updated_at ?? 0) - (a.updated_at ?? 0))
-  if (!list.length) return [row({ ic: icon("folder"), title: "No projects yet", sub: "A project made for this client shows here" })]
+  if (!list.length) return [row({ ic: icon("folder"), title: "No projects yet", sub: "A project made for this identity shows here" })]
   return [...list.slice(0, 12).map((p) => row({ ic: icon("folder"), title: esc(p.title), sub: esc(STATUS[p.status] ?? ""), go: `#/projects/${encodeURIComponent(p.id)}`, q: "project work" })),
-    list.length > 12 ? row({ ic: icon("board"), title: `All ${list.length} projects`, sub: "Projects for this client", go: `#/projects?client=${encodeURIComponent(id)}` }) : ""]
+    list.length > 12 ? row({ ic: icon("board"), title: `All ${list.length} projects`, sub: "Projects for this identity", go: `#/projects?client=${encodeURIComponent(id)}` }) : ""]
 }
 /** Settings › a client: its brand (logo, site, colours, what it does), its contacts, its deliveries; Fill in from the
  *  web on Pro and Studio */
 function clientPage(id) {
   const c = data.clients.find((x) => x.id === id)
-  if (!c) return set([row({ ic: icon("briefcase"), title: "No such client", sub: "It may have been removed" })])
+  if (!c) return set([row({ ic: icon("briefcase"), title: "No such identity", sub: "It may have been removed" })])
   const k = c.kit ?? {}, me = admin()
   const sw = (k.colors ?? []).map((h) => `<button type="button" class="cl-sw" ${me ? `data-cl-color="${esc(h)}" title="${esc(h)}: click to remove"` : `title="${esc(h)}"`} style="--c:${esc(h)}" aria-label="${esc(h)}"></button>`).join("")
   const contacts = k.contacts ?? []
@@ -630,7 +625,7 @@ function clientPage(id) {
     ${me && k.site && !k.listing && !channel ? `<button type="button" class="change key" data-cl-fill title="Its logo, colours, what it does and its contact address, from its brand on the web (context.dev)">${icon("sparkles", 14)} Fill in from the web${data.plan && !PAID.includes(data.plan) ? planChip("Pro") : ""}</button>` : ""}</div>
   <section class="set-group"><h3 class="set-gh">Identity kit</h3>${set([
     k.listing ? row({ic:icon("link"),title:"App listing",sub:esc(source),q:"app"}) : channel ? row({ic:icon("link"),title:"Channel",sub:esc(channel),q:"channel"}) : "",
-    row({ ic: c.logo ? `<img class="cl-logo" src="${esc(logoSrc(c.logo))}" alt="">` : icon("image"), title: "Logo", sub: k.logo ? "Set for this client" : c.logo ? "From its site" : "None yet", right: me ? `<button class="change" data-cl="logo">Change</button>` : "", q: "logo" }),
+    row({ ic: c.logo ? `<img class="cl-logo" src="${esc(logoSrc(c.logo))}" alt="">` : icon("image"), title: "Logo", sub: k.logo ? "Set for this identity" : c.logo ? "From its site" : "None yet", right: me ? `<button class="change" data-cl="logo">Change</button>` : "", q: "logo" }),
     row({ ic: icon("globe"), title: "Site", sub: me ? `<span class="inl" data-edit="cl-site" title="Change">${k.site ? esc(k.site) : "<em>Add its site</em>"}</span>` : esc(k.site || "None"), q: "site web domain" }),
     row({ ic: icon("palette"), title: "Colours", sub: `<span class="cl-sws">${sw || (me ? "" : "<em>None yet</em>")}${me ? `<label class="cl-add" title="Add a colour"><input type="color" data-cl-newcolor value="#f0612e" aria-label="Add a colour">${icon("plus", 12)}</label>` : ""}</span>`, q: "colours colors palette" }),
     row({ ic: icon("edit"), title: "What it does", sub: me ? `<span class="inl about" data-edit="cl-about" title="Edit">${k.about ? esc(k.about) : "<em>A line or two about it</em>"}</span>` : esc(k.about || "Nothing yet"), q: "about description" }),
@@ -646,7 +641,7 @@ function clientPage(id) {
     row({ ic: icon("folder"), title: "Also sent to", sub: esc(c.deliver ? `${c.deliver.path} (${c.deliver.app})` : "Nowhere else"), q: "delivery drive" }),
   ])}</section>
   <section class="set-group"><h3 class="set-gh">Ad and social accounts</h3>${set(znRows(c.id, c))}</section>
-  ${me ? `<section class="set-group">${set([row({ ic: icon("trash"), title: "Remove client", sub: "Its files, forms and apps move to the workspace", right: `<button class="change danger" data-cl="remove">Remove</button>`, q: "remove delete client" })])}</section>` : ""}`
+  ${me ? `<section class="set-group">${set([row({ ic: icon("trash"), title: "Remove identity", sub: "Its files, forms and apps move to the workspace", right: `<button class="change danger" data-cl="remove">Remove</button>`, q: "remove delete client" })])}</section>` : ""}`
 }
 /* ---------- ad and social accounts through Zernio (harness/zernio.ts, 12-02) ----------
    The workspace's own under Connected apps; each client's on its page, with the link sent to someone there: a page in
@@ -823,9 +818,9 @@ function uploadLogo() {
 }
 
 async function invite() {
-  const v = await form({ title: "Invite people", fields: [
+  const v = await form({ title: "Invite people", body: "Invitations grant access to this workspace.", fields: [
     { key: "emails", label: "Emails", type: "emails", placeholder: "name@company.com" },
-    { key: "role", label: "Role", type: "choice", segmented: true, options: [{ value: "member", label: "Member", icon: icon("user", 14) }, { value: "admin", label: "Admin", icon: icon("key", 14) }, ...(canOwn() ? [{ value: "owner", label: "Owner", icon: icon("star", 14) }] : [])], value: "member" },
+    { key: "role", label: "Role", type: "choice", segmented: true, options: [{ value: "member", label: "Member", icon: icon("user", 14) }, ...(canOwn() ? [{ value: "admin", label: "Admin", icon: icon("key", 14) }, { value: "owner", label: "Owner", icon: icon("star", 14) }] : [])], value: "member" },
   ], ok: "Send invites" })
   // one invite each (POST /v1/settings/people takes one address); each says how it went
   if (v) act(async () => { for (const email of v.emails) sent(await api("/v1/settings/people", { method: "POST", body: JSON.stringify({ email, role: v.role }) }), email) })
@@ -850,13 +845,13 @@ export function connectApp() {
    deliver"): its name, who its deliveries are emailed to, and a place in one of its tools they're sent by default */
 const clientFields = (c) => [
   { key: "name", label: "Name", type: "line", placeholder: "Inkwhorl", required: true, value: c?.name ?? "" },
-  { key: "email", label: "Delivery contact", type: "line", required: false, value: c?.email ?? "", placeholder: "producer@client.com", hint: "Deliveries for this client are emailed here by default" },
+  { key: "email", label: "Delivery contact", type: "line", required: false, value: c?.email ?? "", placeholder: "producer@client.com", hint: "Deliveries for this identity are emailed here by default" },
   { key: "app", label: "Also send deliveries to", type: "choice", value: c?.deliver?.app ?? "", options: [{ value: "", label: "Nowhere else" }, ...DELIVER_APPS.map(([value, label]) => ({ value, label, icon: logo(value, 16) }))] },
-  { key: "path", label: "Where in it", type: "line", required: false, value: c?.deliver?.path ?? "", placeholder: "Clients/Inkwhorl/Delivered", hint: "A folder, project or channel, as it's named there" },
+  { key: "path", label: "Where in it", type: "line", required: false, value: c?.deliver?.path ?? "", placeholder: "Inkwhorl/Delivered", hint: "A folder, project or channel, as it's named there" },
 ]
 const clientBody = (v) => ({ name: v.name, email: v.email || null, deliver: v.app ? { app: v.app, path: v.path ?? "" } : null })
 export async function addClient() {
-  const v = await form({ title: "Add a client", fields: clientFields(null), ok: "Add", submit: (x) => api("/v1/clients", { method: "POST", body: JSON.stringify(clientBody(x)) }) })
+  const v = await form({ title: "Add an identity", fields: clientFields(null), ok: "Add", submit: (x) => api("/v1/clients", { method: "POST", body: JSON.stringify(clientBody(x)) }) })
   if (v) { toast(`Added ${v.name}`); if (root) load(); return v }
 }
 
@@ -879,8 +874,8 @@ function rowMenu(key) {
       { label: "Resend invite", hidden: p.status === "active", onSelect: () => act(async () => sent(await api(`/v1/settings/people/${id}/resend`, { method: "POST", body: "{}" }), p.email)) },
       ...["owner", "admin", "member"].filter((r) => r !== p.role).map((r) => ({ label: `Make ${ROLE_NAME[r].toLowerCase()}`, hidden: p.status !== "active" || ((r !== "member" || p.role !== "member") && !canOwn()), onSelect: () => act(() => api(`/v1/settings/people/${id}`, { method: "PATCH", body: JSON.stringify({ role: r }) }), "Role changed") })),
       { label: "Copy email", onSelect: () => copy(p.email, "Copied") },
-      "-",
-      del(`/v1/settings/people/${id}`, p.status === "active" ? "Remove from workspace" : "Revoke invite", `${p.email} loses access to this workspace.`),
+      ...(p.role==="member" || canOwn() ? ["-",
+        del(`/v1/settings/people/${id}`, p.status === "active" ? "Remove from workspace" : "Revoke invite", `${p.email} loses access to this workspace.`)] : []),
     ]
   }
   if (kind === "model") return [{ label: "Check now", icon: "again", onSelect: () => checkModel(id) }, { label: "Subscription…", icon: "wallet", hidden: data.models.find((x) => x.id === id)?.how !== "subscription", onSelect: () => chooseSubscription(data.models.find((x) => x.id === id), { act }) }, "-", del(`/v1/settings/models/${id}`, "Disconnect", "Projects stop running on this subscription.")]
@@ -902,16 +897,18 @@ const open = (kind, id = null) => { inline = { kind, id }; render(); root?.query
 const close = () => { inline = null; render() }
 
 async function saveLimit() {
-  const v = root.querySelector("[data-inline-field]")?.value.trim() ?? ""
-  const n = parseFloat(v)
-  if (v && !(n >= 0)) return toast("That isn't an amount")
+  const field=root?.querySelector("[data-inline-field]")
+  if(!field || !canOwn()) return
+  const v=field.value.trim()
+  const n = dollarAmount(v)
+  if (n===undefined) return toast("Enter a dollar amount with up to two decimal places.")
   inline = null
-  await act(() => api("/v1/settings", { method: "PATCH", body: JSON.stringify({ limit_usd: v ? n : null }) }), v ? `Limit: $${n} a month` : "No limit")
+  await act(() => api("/v1/settings", { method: "PATCH", body: JSON.stringify({ limit_usd: n }) }), v ? `Limit: $${n} a month` : "No limit")
 }
 async function saveClient(id) {
   const f = root.querySelector(`[data-client-form="${CSS.escape(id)}"]`)
   const v = Object.fromEntries([...f.querySelectorAll("[data-f]")].map((x) => [x.dataset.f, x.value.trim()]))
-  if (!v.name) return toast("A client needs a name")
+  if (!v.name) return toast("An identity needs a name")
   const body = JSON.stringify({ name: v.name, email: v.email || null, deliver: v.app ? { app: v.app, path: v.path ?? "" } : null })
   inline = null
   await act(() => (id === "new" ? api("/v1/clients", { method: "POST", body }) : api(`/v1/clients/${id}`, { method: "PATCH", body })), id === "new" ? `Added ${v.name}` : "Saved")
@@ -926,7 +923,7 @@ function wire() {
   const sw = root.querySelector("#ws-switch")
   if (sw) dropdown(sw, () => [
     ...state.workspaces.map((w) => ({ label: w.name, icon: wsMark(w.name, w.id), checked: w.id === state.ws, hint: w.id, onSelect: () => switchTo(w.id) })),
-    ...(state.staff ? ["-", { label: "Admin: every client", icon: "key", onSelect: () => (location.hash = "#/admin") }] : []),
+    ...(state.staff ? ["-", { label: "Manage all workspaces", icon: "key", onSelect: () => (location.hash = "#/admin") }] : []),
   ], { align: "end" })
   root.querySelectorAll("[data-edit]").forEach((el) => (el.onclick = (e) => {
     e.preventDefault()
@@ -1033,9 +1030,10 @@ export function mountSection(el, key, removal) {
   view = key.startsWith("client-") || ["paid-tools","method"].includes(key) ? key : null
   const section = document.createElement("section"); section.dataset.sec = key
   el.className = "sp-tool settings"
+  el.dataset.settings=key
   el.replaceChildren(section)
   wsBody = { [view ? "detail" : key === "invite" ? "people" : key]: section }
-  loading = load().then(() => { if (key === "invite" && root === el) invite() })
+  loading = load().then(() => { if (key === "invite" && root === el && section.isConnected && admin()) invite() })
   return loading
 }
 

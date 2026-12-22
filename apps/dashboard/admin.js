@@ -37,12 +37,12 @@ function render() {
     root.innerHTML=`<div class="sw-admin">${down.length?`<p>${esc(down.join(" · "))}</p>`:""}
       <details><summary>Usage and service health</summary><p>${t.active_7d} active · ${t.projects_month} projects · ${money(t.charged_usd)} charged · ${t.failed_7d} failed · ${t.stuck} stuck</p>${evalsBlock(rows)}</details>
       ${rows.map(w=>`<button class="sw-row" data-ws="${esc(w.id)}">${mark(w)}<span><strong>${esc(w.name)}</strong><small>${esc(w.id)}</small></span>${w.error?"Unreachable":esc(w.plan)}${icon("chev")}</button>`).join("")}
-      <button data-new>New workspace</button></div>`
+      ${rows.length?"":"<p>No workspaces match</p>"}<button data-new>New workspace</button></div>`
     return
   }
   root.innerHTML = `<div class="page ad">
     <div class="ad-stats">
-      <div><b>${t.workspaces}</b><span>Clients</span></div>
+      <div><b>${t.workspaces}</b><span>Workspaces</span></div>
       <div><b>${t.active_7d}</b><span>Active this week</span></div>
       <div><b>${t.projects_month}</b><span>Projects this month</span></div>
       <div><b>${money(t.charged_usd)}</b><span>Charged · ${money(t.margin_usd)} margin</span></div>
@@ -53,7 +53,7 @@ function render() {
     <div class="set ad-list">${rows.map((w) => `<button class="ad-row" data-ws="${esc(w.id)}">${mark(w)}
       <span class="ad-n"><b>${esc(w.name)}</b><small>${own(w) ? "raea's own" : esc(w.id)}${w.last_activity ? ` · active ${ago(ms(w.last_activity))}` : " · no activity yet"}</small></span>
       ${w.error ? pill("Unreachable", "bad") : `<span class="ad-c"><b>${w.projects?.this_month ?? 0}</b><small>projects</small></span><span class="ad-c"><b>${money(w.spend?.charged)}</b><small>this month</small></span>${(w.failed_7d?.length || 0) + (w.stuck?.length || 0) ? pill(`${(w.failed_7d?.length || 0) + (w.stuck?.length || 0)} to look at`, "bad") : ""}${pill(planName(w.plan), w.plan === "enterprise" || w.plan === "studio" ? "ok" : "")}`}
-      </button>`).join("") || `<div class="empty">No clients match</div>`}${q ? "" : newCard("New workspace", "data-new", "A customer's, with its first admins")}</div>
+      </button>`).join("") || `<div class="empty">No workspaces match</div>`}${q ? "" : newCard("New workspace", "data-new", "A customer's, with its first admins")}</div>
   </div>`
 }
 
@@ -76,7 +76,7 @@ async function show(id) {
   if (!w) return
   const people = await api("/v1/settings/people", { ws: id }).then((j) => j.data ?? []).catch(() => null)
   const d = details({
-    kind: own(w) ? "raea's own workspace" : "Client", icon: mark(w), name: w.name, edit: true,
+    kind: own(w) ? "raea's own workspace" : "Workspace", icon: mark(w), name: w.name, edit: true,
     status: `${pill(planName(w.plan))} ${esc(w.id)} · since ${new Date(ms(w.created_at)).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" })}`,
     facts: [
       ["Plan", `<span class="seg ad-plan">${PLANS.map(([v, l]) => `<button data-plan="${v}" aria-pressed="${(w.plan ?? "free") === v}">${l}</button>`).join("")}</span>`],
@@ -85,7 +85,7 @@ async function show(id) {
       (w.failed_7d?.length || w.stuck?.length) ? ["To look at", esc([...(w.failed_7d ?? []).map((f) => `Failed: ${f.title ?? f.id ?? f}`), ...(w.stuck ?? []).map((f) => `Stuck: ${f.title ?? f.id ?? f}`)].slice(0, 4).join(" · "))] : null,
     ],
     sections: [{ title: "People", count: people?.length || "", action: { label: "Invite", icon: "plus", attr: "data-invite" }, html: people == null ? `<p class="muted">Couldn't read its people.</p>` : people.length ? `<ul class="ad-people">${people.map((p) => `<li><span class="set-av sm">${esc((p.name || p.email)[0].toUpperCase())}</span><span class="grow"><b>${esc(p.name || p.email)}</b><small>${esc(p.email)}${p.status !== "active" ? " · invited" : ""}</small></span>${pill(p.role === "admin" ? "Admin" : "Member", p.role === "admin" ? "ok" : "")}<button class="r-x" data-rm="${esc(p.id)}" title="Remove" aria-label="Remove">${icon("trash", 14)}</button></li>`).join("")}</ul>` : `<p class="muted">Nobody yet. Invite their first admin.</p>` }],
-    foot: { danger: own(w) ? null : { label: "Remove client", attr: "data-del" }, buttons: [{ label: "New key", icon: "key", attr: "data-key" }, { label: "Open its workspace", icon: "arrow", attr: "data-open", primary: true }] },
+    foot: { danger: own(w) ? null : { label: "Remove workspace", attr: "data-del" }, buttons: [{ label: "New key", icon: "key", attr: "data-key" }, { label: "Open workspace", icon: "arrow", attr: "data-open", primary: true }] },
   })
   panel.show({ id: `client:${id}`, ...d, wire: (el) => {
     const patch = (body, said) => api(`/v1/workspaces/${id}`, { method: "PATCH", body: JSON.stringify(body) }).then(() => { Object.assign(w, body); toast(said); render(); show(id) }).catch((e) => toast(`Couldn't: ${e.message}`))
@@ -157,7 +157,7 @@ const rowMenu = (id) => {
   const w = data.workspaces.find((x) => x.id === id)
   return [
     { label: "Open", icon: "panel", onSelect: () => show(id) },
-    { label: "Open its workspace", icon: "arrow", onSelect: () => switchTo(id) },
+    { label: "Open workspace", icon: "arrow", onSelect: () => switchTo(id) },
     { label: "Invite someone…", onSelect: () => invite(id) },
     "-",
     { label: "Plan", icon: "wallet", items: PLANS.map(([v, l]) => ({ label: l, checked: (w.plan ?? "free") === v, onSelect: () => api(`/v1/workspaces/${id}`, { method: "PATCH", body: JSON.stringify({ plan: v }) }).then(() => { w.plan = v; render(); toast(`${w.name} is on ${l}`) }) })) },
@@ -193,7 +193,7 @@ img.ad-mark { object-fit: cover; background: var(--card); box-shadow: 0 0 0 1px 
 
 export default {
   title: "Admin",
-  placeholder: "Search clients",
+  placeholder: "Search workspaces",
   actions: () => [],
   mount(el, arg) {
     root = el; q = ""

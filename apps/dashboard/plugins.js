@@ -12,6 +12,8 @@
 import { api, esc, state, toolId } from "/app.js"
 import { ask, copy, icon, logo, toast } from "/ui.js"
 import { flow, step } from "/sheet.js"
+import { settingsAccess } from "./settings-controls.js"
+import { pluginPages, pluginCatalog } from "./workspace-path.js"
 
 const FOLD = 6
 const ZN_LOGO = { metaads: "facebook", googleads: "googleads", redditads: "reddit", facebookads: "facebook", tiktokads: "tiktok", linkedinads: "linkedin", pinterestads: "pinterest", xads: "x", twitterads: "x", snapchatads: "snapchat", snapchat: "snapchat", snapchatads2: "snapchat", twitter: "x" }
@@ -21,7 +23,7 @@ const ADS_OF = { facebook: ["metaads", "facebookads"], tiktok: ["tiktokads"], go
 const mark = (id, size = 28) => logo(ZN_LOGO[id] ?? id, size)
 const appMark = (src, size = 28) => (src ? `<img class="ui-logo" src="${esc(src)}" alt="" width="${size}" height="${size}" loading="lazy">` : icon("plug", size))
 
-let root = null, d = null, q = "", cat = "all", allConnected = false, seek = 0
+let root = null, d = null, q = "", cat = "all", page = "connections", allConnected = false, seek = 0
 
 document.head.insertAdjacentHTML("beforeend", `<style id="plugins-css">
 .plg { max-width: 1080px; margin: 0 auto; padding: 4px 4px 48px; }
@@ -74,13 +76,15 @@ document.head.insertAdjacentHTML("beforeend", `<style id="plugins-css">
 /* ---------- what's here ---------- */
 
 async function load() {
-  const get = (p) => api(p).catch(() => null)
-  const [clients, composio, zn, tools, cat0, me] = await Promise.all([get("/v1/clients"), get("/v1/composio/accounts"), get("/v1/zernio/accounts"), get("/v1/tools"), get("/v1/composio/toolkits"), get("/v1/settings")])
+  const ws=state.ws, group=pluginPages[page][1]
+  const get = (p) => api(p,{ws}).catch(() => null)
+  const [clients, composio, zn, tools, cat0, me] = await Promise.all([get("/v1/clients"), group!=="zernio" && get("/v1/composio/accounts"), group!=="composio" && get("/v1/zernio/accounts"), group==="all" && get("/v1/tools"), group!=="zernio" && get("/v1/composio/toolkits"), get("/v1/settings")])
   const list = clients?.data ?? []
   // each client's Zernio accounts and link: a few small reads, side by side
-  const perClient = await Promise.all(list.map((c) => get(`/v1/zernio/accounts?client=${encodeURIComponent(c.id)}`)))
+  const perClient = zn?.on ? await Promise.all(list.map((c) => get(`/v1/zernio/accounts?client=${encodeURIComponent(c.id)}`))) : []
   return {
     clients: list,
+    unavailable: !clients || group!=="zernio" && (!composio || !cat0) || group!=="composio" && (!zn || perClient.some(x=>!x)),
     composio: composio?.data ?? [],
     zn: { "": zn, ...Object.fromEntries(list.map((c, i) => [c.id, perClient[i]])) },
     znOn: !!zn?.on,
@@ -88,10 +92,10 @@ async function load() {
     tools: tools?.data ?? [],
     apps: cat0?.data ?? [],
     next: cat0?.next_cursor ?? null,
-    admin: ["owner", "admin"].includes(me?.you?.role) || me?.you?.kind === "key",
+    admin: settingsAccess(me?.you).admin,
   }
 }
-const clientName = (id) => d.clients.find((c) => c.id === id)?.name ?? "a client"
+const clientName = (id) => d.clients.find((c) => c.id === id)?.name ?? "an identity"
 
 /** every connected account, the workspace's and each client's: Zernio's and Composio's, one shape */
 function connected() {
@@ -100,8 +104,8 @@ function connected() {
     what: `${ZN_NAME[a.platform] ?? a.platform}${a.kind === "ads" ? " · ad account" : ""}`, ok: a.ok, at: null, q: `${a.name} ${a.platform} ${ZN_NAME[a.platform] ?? ""} ads social`,
   })))
   const cx = d.composio.map((a) => ({
-    key: `cx:${a.id}`, kind: "composio", id: a.id, client: a.client, ic: appMark(a.logo, 22), name: a.label ? `${a.name}: ${a.label}` : a.name,
-    what: a.status === "initiated" ? "Waiting for the sign-in" : a.owner === "client" ? "Their own account" : "App", at: a.created_at, ok: a.status === "active" || a.status === "initiated", q: `${a.name} ${a.toolkit} ${a.label ?? ""}`,
+    key: `cx:${a.id}`, kind: "composio", id: a.id, slug: a.toolkit, client: a.client, ic: appMark(a.logo, 22), name: a.label ? `${a.name}: ${a.label}` : a.name,
+    what: a.status === "initiated" ? "Waiting for the sign-in" : a.owner === "client" ? "Identity account" : "App", at: a.created_at, ok: a.status === "active" || a.status === "initiated", q: `${a.name} ${a.toolkit} ${a.label ?? ""}`,
   }))
   return [...zn, ...cx]
 }
@@ -120,7 +124,7 @@ const hit = (s) => !q || s.toLowerCase().includes(q)
 function draw() {
   if (!root) return
   if (!d) { root.innerHTML = `<div class="plg"><div class="plg-none">Looking…</div></div>`; return }
-  const conns = connected().filter((c) => hit(`${c.q} ${c.client ? clientName(c.client) : ""}`))
+  const conns = pluginCatalog(page,connected()).filter((c) => hit(`${c.q} ${c.client ? clientName(c.client) : ""}`))
   const shown = allConnected ? conns : conns.slice(0, FOLD)
   const zt = d.znOn ? zernioTiles().filter((t) => hit(t.q)) : []
   const apps = d.apps.filter((a) => a.slug !== "composio" && hit(`${a.name} ${a.slug} ${a.description} ${(a.categories ?? []).join(" ")}`))
@@ -132,19 +136,25 @@ function draw() {
     const option=(key,mark,label,caption)=>`<button class="sw-row" data-tile="${esc(key)}">${mark}<span><strong>${esc(label)}</strong><small>${esc(caption)}</small></span>${icon("plus",18)}</button>`
     const active=shown.map(c=>`<div class="sw-row" data-key="${esc(c.key)}">${c.ic}<span><strong>${esc(c.name)}</strong>
       <small>${esc([c.what,c.client?clientName(c.client):"Workspace",c.ok?"":"Reconnect"].filter(Boolean).join(" · "))}</small></span>
+      ${d.admin && !c.ok && c.slug?'<button data-act="reconnect">Reconnect</button>':""}
       ${d.admin?'<button data-act="disconnect">Disconnect</button>':""}</div>`).join("")
     const list=(title,body,more="")=>body?`<section class="sw-group"><h2>${title}</h2>${body}${more}</section>`:""
-    root.innerHTML=`<div class="sw-connections">${list("Connected",active,conns.length>FOLD?`<button data-act="all">${allConnected?"Show fewer":"Show all"}</button>`:"")}
-      ${list("Ads and social",zt.map(t=>option(t.key,t.ic,t.name,t.about)).join(""))}
+    const help=page==="ads"?"Connect ad and social accounts through Zernio. Set ad budgets on the ad platform.":
+      page==="apps"?"Connect apps through Composio for this workspace or a specific identity.":
+      "Choose a workspace or identity when connecting an account."
+    root.innerHTML=`<div class="sw-connections"><p class="sw-hint">${help}</p>
+      ${d.unavailable?'<p role="status">Some connections could not load. <button data-act="retry">Try again</button></p>':""}
+      ${list("Connected",active,conns.length>FOLD?`<button data-act="all">${allConnected?"Show fewer":"Show all"}</button>`:"")}
+      ${list("Ads & social",zt.map(t=>option(t.key,t.ic,t.name,t.about)).join(""))}
       ${list("Apps",apps.map(a=>option("cx:"+a.slug,appMark(a.logo),a.name,a.description)).join(""),d.next?'<button data-act="more">More apps</button>':"")}
-      ${tools.length?`<details><summary>Included tools · ${tools.length}</summary>${tools.map(t=>`<div class="sw-row"><span><strong>${esc(t.name)}</strong><small>${esc(t.what)}</small></span>${esc(t.price)}</div>`).join("")}</details>`:""}
-      ${active||zt.length||apps.length||tools.length?"":'<p class="sp-empty">No matching connections</p>'}</div>`
+      ${tools.length?`<details><summary>Tool prices · ${tools.length}</summary>${tools.map(t=>`<div class="sw-row"><span><strong>${esc(t.name)}</strong><small>${esc(t.what)}</small></span>${esc(t.price)}</div>`).join("")}</details>`:""}
+      ${active||zt.length||apps.length||tools.length||d.unavailable?"":page==="ads" && !d.znOn?'<p class="sp-empty">Ad and social connections are unavailable.</p>':'<p class="sp-empty">No matching connections</p>' }</div>`
     return
   }
   root.innerHTML = `<div class="plg">
     <div class="plg-chips" role="group" aria-label="Show">${CATS.map(([k, l]) => `<button type="button" class="chip" data-cat="${k}" aria-pressed="${cat === k}">${l}</button>`).join("")}</div>
     ${conns.length && cat === "all" ? `<h2>Connected <small>${conns.length}</small></h2><div class="plg-rows">${shown.map(rowOf).join("")}</div>${conns.length > FOLD ? `<button type="button" class="plg-more" data-act="all">${allConnected ? "Show fewer" : `Show all ${conns.length}`}</button>` : ""}` : ""}
-    ${on("ads") ? `<h2>Ads and social <small>Your accounts and your clients', through Zernio</small></h2>${d.znOn ? (zt.length ? `<div class="plg-grid">${zt.map((t) => { const n = znCount(t); return tile(t, n ? `${n} connected` : t.ads ? "Ad account" : "To post from", n > 0) }).join("")}</div>` : `<div class="plg-none">Nothing here matches.</div>`) : `<div class="plg-none">Ad and social accounts aren't set up on this server yet.</div>`}` : ""}
+    ${on("ads") ? `<h2>Ads and social <small>Workspace and identity accounts through Zernio</small></h2>${d.znOn ? (zt.length ? `<div class="plg-grid">${zt.map((t) => { const n = znCount(t); return tile(t, n ? `${n} connected` : t.ads ? "Ad account" : "To post from", n > 0) }).join("")}</div>` : `<div class="plg-none">Nothing here matches.</div>`) : `<div class="plg-none">Ad and social accounts aren't set up on this server yet.</div>`}` : ""}
     ${on("apps") ? `<h2>Apps <small>Drive, Slack, Asana, Linear, Notion and some 1,800 more, through Composio</small></h2>${apps.length ? `<div class="plg-grid">${apps.map((a) => tile({ key: `cx:${a.slug}`, name: a.name, about: a.description, ic: appMark(a.logo) }, a.connected ? `${a.connected} connected` : a.no_auth ? "Nothing to sign in to" : esc((a.categories ?? [])[0] ?? "App"), a.connected > 0)).join("")}</div>${d.next ? `<button type="button" class="plg-more" data-act="more">More apps</button>` : ""}` : `<div class="plg-none">No app matches${q ? ` “${esc(q)}”` : ""}.</div>`}` : ""}
     ${on("included") && tools.length ? `<h2>Included <small>Every agent has these: nothing to connect</small></h2><div class="plg-grid">${tools.map((t) => `<div class="plg-tile" aria-disabled="true"><span class="t">${icon(t.id === "web" ? "globe" : toolId(t.id) === "check" ? "gauge" : t.id === "edit" ? "laptop" : "sparkles", 22)}<b>${esc(t.name)}</b></span><p>${esc(t.what)}</p><span class="f">${esc(t.price === "free" ? "Free" : t.price)}</span></div>`).join("")}</div>` : ""}
   </div>`
@@ -187,10 +197,10 @@ function who(t) {
       }
       const ws = state.workspaces?.find((w) => w.id === state.ws)?.name ?? "The workspace"
       const many = d.clients.length > 6
-      box.innerHTML = `${row("", `${ws} (yours)`, icon("building", 16))}
-        ${d.clients.length ? `<p class="h">Clients${many ? `<input type="search" placeholder="Find a client" aria-label="Find a client">` : ""}</p>` : ""}
+      box.innerHTML = `${row("", `${ws} (workspace)`, icon("building", 16))}
+        ${d.clients.length ? `<p class="h">Identities${many ? `<input type="search" placeholder="Find an identity" aria-label="Find an identity">` : ""}</p>` : ""}
         ${d.clients.map((c) => row(c.id, c.name, c.logo ? `<img src="${esc(c.logo)}" alt="">` : initial(c.name))).join("")}
-        <p class="none" hidden>No client by that name.</p>`
+        <p class="none" hidden>No identity by that name.</p>`
       box.addEventListener("click", (e) => {
         const btn = e.target.closest("button[data-a]")
         if (btn) ctx.answer({ owner: btn.closest(".r").dataset.o, act: btn.dataset.a })
@@ -212,8 +222,9 @@ const opened = (url) => { window.open(url, "_blank", "noopener"); toast("Finish 
 
 /** a tile pressed: with no clients, straight to the sign-in; else the one sheet, and what was picked on it */
 async function connect(t) {
+  const el=root,ws=state.ws
   const pick = d.clients.length ? await flow(() => who(t)) : { owner: "", act: "self" }
-  if (!pick) return
+  if (!pick || root!==el || state.ws!==ws) return
   const client = pick.owner || null
   const c = client ? d.clients.find((x) => x.id === client) : null
   try {
@@ -230,7 +241,7 @@ async function connect(t) {
         // to the client's address when it's known; asked for only when it isn't
         const known = c.email ?? c.kit?.contacts?.find((k) => k.email)?.email
         const to = known ?? (await ask({ title: `Email ${c.name} their link`, body: "Their page in your brand, with every platform on it.", input: "line", placeholder: "producer@client.com", ok: "Send" }))
-        if (!to) return
+        if (!to || root!==el || state.ws!==ws) return
         const r = await api("/v1/zernio/link", { method: "POST", body: JSON.stringify({ client, email: to.trim() }) })
         toast(r.emailed ? `Sent to ${r.sent_to}` : `Made, but not sent: ${r.why ?? "email isn't set up"}`)
       }
@@ -246,9 +257,11 @@ async function connect(t) {
 }
 
 async function disconnect(key) {
+  const el=root,ws=state.ws
   const c = connected().find((x) => x.key === key)
-  if (!c) return
-  if (!(await ask({ title: `Disconnect ${c.name}?`, body: "Agents can no longer use it. It can be connected again.", ok: "Disconnect", danger: true }))) return
+  if (!c || !d.admin) return
+  if (!(await ask({ title: `Disconnect ${c.name}?`, body: "Workflows and spaces that use this account will lose access. You can reconnect it later.", ok: "Disconnect", danger: true }))) return
+  if(root!==el || state.ws!==ws) return
   try {
     if (c.kind === "zernio") await api(`/v1/zernio/accounts/${encodeURIComponent(c.id)}${c.client ? `?client=${encodeURIComponent(c.client)}` : ""}`, { method: "DELETE" })
     else await api(`/v1/composio/accounts/${encodeURIComponent(c.id)}`, { method: "DELETE" })
@@ -258,14 +271,16 @@ async function disconnect(key) {
 }
 
 async function refresh() {
-  const was = q
-  d = await load().catch(() => d)
-  if (was) await searchApps(was)
+  const el=root, result=await load().catch(() => d)
+  if(!el || el!==root) return
+  d=result
+  if(q) await searchApps(q)
   draw()
 }
 
 /** the app pool searched at Composio as you type (the page's own list filters what's loaded) */
 async function searchApps(text) {
+  if(page==="ads" || !d) return
   const n = ++seek
   const r = await api(`/v1/composio/toolkits${text ? `?q=${encodeURIComponent(text)}` : ""}`).catch(() => null)
   if (n !== seek || !r || !d) return
@@ -277,17 +292,24 @@ export default {
   title: "Plugins",
   placeholder: "Search plugins and apps",
   actions: () => [],
-  async mount(el) {
+  async mount(el,key) {
+    page=el.closest(".sp-work") && Object.hasOwn(pluginPages,key) && pluginPages[key][1] ? key : "connections"
     root = el; d = null; q = ""; cat = "all"; allConnected = false
     draw()
     el.addEventListener("click", async (e) => {
       const ch = e.target.closest("[data-cat]")
       if (ch) { cat = ch.dataset.cat; return draw() }
       const act = e.target.closest("[data-act]")?.dataset.act
+      if (act==="retry") return refresh()
+      if (act==="reconnect") {
+        const item=connected().find(c=>c.key===e.target.closest("[data-key]").dataset.key)
+        if(d.admin && item?.slug) return connect({ kind:"composio", slug:item.slug, name:item.name })
+        return
+      }
       if (act === "all") { allConnected = !allConnected; return draw() }
       if (act === "more") {
         const r = await api(`/v1/composio/toolkits?cursor=${encodeURIComponent(d.next)}${q ? `&q=${encodeURIComponent(q)}` : ""}`).catch(() => null)
-        if (r) { d.apps = [...d.apps, ...(r.data ?? [])]; d.next = r.next_cursor ?? null; draw() }
+        if (r && el===root) { d.apps = [...d.apps, ...(r.data ?? [])]; d.next = r.next_cursor ?? null; draw() }
         return
       }
       if (act === "disconnect") return disconnect(e.target.closest("[data-key]").dataset.key)
@@ -301,7 +323,7 @@ export default {
     })
     let result
     try { result = await load() } catch (e) { result = { clients: [], composio: [], zn: {}, znOn: false, platforms: { ads: [], posting: [] }, tools: [], apps: [], next: null, admin: false }; toast(`Couldn't read plugins: ${e.message}`) }
-    if (root === el) { d=result; draw() }
+    if (root === el) { d=result; draw(); if(q) {await searchApps(q); draw()} }
   },
   open() { refresh() },
   unmount() { root = null; seek++ },

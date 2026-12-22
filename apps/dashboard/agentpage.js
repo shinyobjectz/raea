@@ -13,12 +13,13 @@
 import { esc, api, ago, panel } from "/app.js"
 import { toast, dropdown, icon, ask, form, select, providerOf } from "/ui.js"
 import * as B from "/boards.js"
+import { spendHtml, bindSpend } from "./settings-spend.js"
 import { portrait } from "/portraits.js"
 import { composioHere, STATUS, toolId } from "/base.js"
 
 let S = null // { el, id, a, agents, boards, projects, skills, clients, libraries, integrations, accounts }
 
-const PERIOD = { day: "a day", week: "a week", month: "a month", project: "a project", total: "in all" }
+
 /** its tool groups (agents.ts TOOLS), each as the service behind it */
 const TOOLS = [
   // Shane 11-23: "edits project files (eg the ones that allow it to render)"
@@ -40,7 +41,7 @@ const COMPUTER = [
 const logoOf = (d, size = 20) => `<img src="https://api.raea.cloud/logo/${d}" alt="" width="${size}" height="${size}" style="width:${size}px;height:${size}px;border-radius:5px;display:block" loading="lazy">`
 const ACCESS = {
   library: { name: "Libraries", opts: [["edit", "Uses their files in the work"], ["look", "Looks only, for ideas"], ["off", "Off"]] },
-  research: { name: "Research on the client", opts: [["use", "In every brief"], ["off", "Off"]] },
+  research: { name: "Research on the identity", opts: [["use", "In every brief"], ["off", "Off"]] },
 }
 
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`
@@ -152,7 +153,7 @@ function connectionsHtml() {
   if (!composioHere()) return ""
   const mine = connectionsOf()
   return `<section class="agp-card"><h2>Plugins <small>${mine.length || ""}</small></h2>
-    <p class="agp-sub">The apps and accounts it may reach: a client's Slack, Drive, Trello, Notion. It only reaches the ones switched on here.</p>
+    <p class="agp-sub">Choose which connected apps this agent can use, such as Slack or Drive.</p>
     ${mine.length ? `<div class="agp-list">${mine.map((x) => `<div class="agp-item"><span class="agp-ic">${x.logo ? img(x.logo, 18) : icon("plug", 16)}</span><div class="agp-t"><b>${esc(x.name)}</b><small>${esc(x.note)}</small></div>
       <button class="agp-x" data-conn-rm="${esc(x.id)}" aria-label="Remove ${esc(x.name)}" title="Take away">${icon("close", 14)}</button></div>`).join("")}</div>` : `<p class="agp-empty">None yet: it works from the brief and its libraries.</p>`}
     <button class="agp-add" id="agp-conn-add">${icon("plug", 14)}Manage access</button></section>`
@@ -196,13 +197,6 @@ function effectsRow(v) {
     <small class="agp-fx-said">${EFFECTS_SAID[v]}</small></div></div>`
 }
 
-function spendHtml() {
-  const b = S.a.budget
-  return `<section class="agp-card"><h2>Spend</h2>
-    <p class="agp-sub">What it may spend on paid tools (web, social, data, generation, checks). Rendering on its own computer costs nothing.</p>
-    <div class="agp-spend"><span class="agp-dollar">$</span><input id="agp-usd" inputmode="decimal" placeholder="No limit" value="${b ? esc(String(b.usd)) : ""}"><span id="agp-per"></span></div></section>`
-}
-
 function sideHtml() {
   const { a, projects } = S
   const working = projects.filter((p) => p.status === "working").length
@@ -234,7 +228,7 @@ function headHtml() {
 function draw() {
   if (!S) return
   const keep = document.activeElement?.id
-  S.el.innerHTML = `<div class="agp">${headHtml()}<div class="agp-grid"><div class="agp-main">${aboutHtml()}${skillsHtml()}${toolsHtml()}${connectionsHtml()}${usesHtml()}${spendHtml()}</div><div class="agp-side">${sideHtml()}</div></div></div>`
+  S.el.innerHTML = `<div class="agp">${headHtml()}<div class="agp-grid"><div class="agp-main">${aboutHtml()}${skillsHtml()}${toolsHtml()}${connectionsHtml()}${usesHtml()}${spendHtml(S.a.budget)}</div><div class="agp-side">${sideHtml()}</div></div></div>`
   wire()
   if (keep) S.el.querySelector(`#${keep}`)?.focus()
 }
@@ -289,7 +283,7 @@ function wire() {
   ], { align: "end" })
 
   // who it works for
-  if (S.clients.length) mountSelect("#agp-client", { options: [{ value: "", label: "Every client", icon: icon("users", 16) }, ...S.clients.map((c) => ({ value: c.id, label: c.name, icon: clientIcon(c) }))], value: a.client ?? "", onChange: (v) => patch({ client: v || null }, v ? `Works for ${S.clients.find((c) => c.id === v)?.name}` : "Works for every client") })
+  if (S.clients.length) mountSelect("#agp-client", { options: [{ value: "", label: "Whole workspace", icon: icon("users", 16) }, ...S.clients.map((c) => ({ value: c.id, label: c.name, icon: clientIcon(c) }))], value: a.client ?? "", onChange: (v) => patch({ client: v || null }, v ? `Works for ${S.clients.find((c) => c.id === v)?.name}` : "Available across the workspace") })
 
   // skills
   S.el.querySelectorAll("[data-skill-rm]").forEach((b) => (b.onclick = () => patch({ skills: a.skills.filter((x) => x !== b.dataset.skillRm) }, "Skill removed")))
@@ -331,20 +325,7 @@ function wire() {
   S.el.querySelectorAll("[data-fx]").forEach((b) => (b.onclick = () => patch({ access: { effects: b.dataset.fx } }, `Effects library: ${b.textContent.toLowerCase()}`)))
   S.el.querySelectorAll("[data-acc]").forEach((b) => (b.onclick = () => patch({ access: { [b.dataset.acc]: b.dataset.v } }, `${ACCESS[b.dataset.acc].name}: ${ACCESS[b.dataset.acc].opts.find(([v]) => v === b.dataset.v)[1].toLowerCase()}`)))
 
-  // spend
-  const per = ["day", "week", "month", "project", ...(a.budget?.period === "total" ? ["total"] : [])]
-  let period = a.budget?.period ?? "month"
-  const usd = q("#agp-usd")
-  const saveSpend = () => {
-    const v = usd.value.trim()
-    const n = parseFloat(v)
-    const next = v === "" || !(n >= 0) ? null : { usd: n, period }
-    if (JSON.stringify(next) === JSON.stringify(a.budget ?? null)) return
-    patch({ budget: next }, next ? `Up to $${n} ${PERIOD[period]}` : "No spending limit")
-  }
-  usd.onblur = saveSpend
-  usd.onkeydown = (e) => e.key === "Enter" && usd.blur()
-  mountSelect("#agp-per", { options: per.map((v) => ({ value: v, label: PERIOD[v] })), value: period, onChange: (v) => { period = v; saveSpend() } })
+  bindSpend(a,q("#agp-usd"),mountSelect,patch)
 }
 
 /* ---------- skills: from a link, a file or a zip, never written here (Shane 11-23) ---------- */

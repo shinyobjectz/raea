@@ -415,3 +415,7 @@ B259	-	fixed	The footage picker hides search at five or fewer locations and cann
 B260	-	fixed	The brief picker hides documents in Main and other identities and cannot keep project notes separate.	Brief field and New project submission	bun test ./apps/dashboard/test/brief-picker.test.ts
 B261	-	fixed	App kits duplicate campaign and library navigation in a Space.	Workspace sections and Space details	bun test ./apps/dashboard/test/workspace-navigation.test.ts -t 'campaign history'
 B262	-	fixed	In the loop lists workspace and connected agents and hides members’ emails.	whopick.js and the people list	bun test ./apps/dashboard/test/loop-people.test.ts
+B263	-	fixed	Settings splits plugin controls and omits Spaces, skill scope and workspace budgets from navigation.	Workspace routes, plugin views and Settings forms	bun test ./apps/dashboard/test/settings.test.ts
+B264	-	fixed	Budget fields accept partial numbers, can clear a limit on invalid input and compare monthly usage against other periods.	Settings and agent budget fields	bun test ./apps/dashboard/test/settings-budget.test.ts
+B265	-	fixed	Staff settings describe workspaces as clients in the directory, search and destructive action.	Admin workspace list and details	bun test ./apps/dashboard/test/settings.test.ts -t "staff directory"
+B266	-	fixed	The identity editor mixes obsolete client labels into visible actions and guidance.	Settings identity details and Space configuration	bun test ./apps/dashboard/test/settings.test.ts -t "identity forms"

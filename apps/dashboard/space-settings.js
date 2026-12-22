@@ -72,7 +72,7 @@ export async function configure(ctx, room = null) {
       if((v.purpose||"").length>2000)throw Error("Keep the purpose under 2,000 characters.")
       const tags = {...(room?.tags || {}),clients:v.clients,project_tags:v.project_tags}
       if ((v.include||[]).some(id=>!allowed(ctx.all.find(p=>p.id===id) || {client:room.tags.clients[0]})))
-        throw Error("Remove projects from the previous client before changing clients.")
+        throw Error("Remove projects from the previous identity before changing identities.")
       const filtered=Object.values(tags).some(xs=>xs?.length)
       const isolated=!filtered&&(!room||room.isolated||Object.values(room.tags).some(xs=>xs?.length))
       const body = {name:v.name,tags}

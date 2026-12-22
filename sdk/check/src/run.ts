@@ -54,6 +54,8 @@ const GONE_PACKS: Record<string, string> = {
 
 /** the moments a deliverable's own check, run once after its render, stands for: publish and done read it, never run it again */
 const REUSED: Moment[] = ["publish", "done"]
+// Only these checks need a fresh pass on files last reviewed before protected takes.
+const EDIT_CHECKS = ["shape", "airgaps", "sound"]
 /** a deliverable's check kept beside it (FILE.check.json), while it's no older than the file or its manifest: the
  *  checks it ran and what they found. One kept before findings had their one shape (no `v: 2`) is stale */
 export function keptCheck(abs: string): { checks: string[]; findings: Finding[] } | null {
@@ -61,8 +63,8 @@ export function keptCheck(abs: string): { checks: string[]; findings: Finding[] 
   const when = (f: string) => (existsSync(f) ? statSync(f).mtimeMs : 0)
   if (!existsSync(k) || when(k) < when(abs) || when(k) < when(`${media.stem(abs)}.render.json`)) return null
   try {
-    const j = JSON.parse(readFileSync(k, "utf8")) as { v?: number; checks?: string[]; findings?: Finding[] }
-    return j.v === 2 && Array.isArray(j.checks) ? { checks: j.checks, findings: j.findings ?? [] } : null
+    const j = JSON.parse(readFileSync(k, "utf8")) as { v?: number; protectedTakes?: boolean; checks?: string[]; findings?: Finding[] }
+    return j.v === 2 && Array.isArray(j.checks) ? { checks: j.protectedTakes ? j.checks : j.checks.filter(id=>!EDIT_CHECKS.includes(id)), findings: j.findings ?? [] } : null
   } catch {
     return null
   }
@@ -329,7 +331,7 @@ function writeReport(r: Report, named: string[]) {
   writeFileSync(path.join(dir, "goal.json"), `${JSON.stringify(r, null, 1)}\n`)
   for (const f of named) {
     const mine = r.findings.filter((x) => x.where.file === f)
-    writeFileSync(`${media.stem(path.join(r.root, f))}.check.json`, `${JSON.stringify({ object: "goal.check.file", v: 2, at: r.at, file: f, passed: !mine.some((x) => x.severity === "error"), checks: r.checks, findings: mine }, null, 1)}\n`)
+    writeFileSync(`${media.stem(path.join(r.root, f))}.check.json`, `${JSON.stringify({ object: "goal.check.file", v: 2, protectedTakes: true, at: r.at, file: f, passed: !mine.some((x) => x.severity === "error"), checks: r.checks, findings: mine }, null, 1)}\n`)
   }
 }
 

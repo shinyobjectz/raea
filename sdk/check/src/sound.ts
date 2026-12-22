@@ -1,5 +1,6 @@
 // The sound pack's rules (packs/sound.ts), with nothing of the check's own imported, so `raea cut` holds its clips to
 // them (points.ts checked) without loading the check.
+import { audibleGap } from "../../video/src/airgaps.ts"
 import path from "node:path"
 import type { Clip } from "./facts.ts"
 import type { Levels, Word } from "./media.ts"
@@ -187,7 +188,16 @@ export function midLine(c: Clip, fps: number, words: Word[], next: Clip | undefi
  *  host's "the same day." cut to "day."): heard.ts tailOpen, the rule take() lands its edges by, and the cut not just
  *  back from the same take */
 export function opensOnTail(c: Clip, fps: number, words: Word[], prev: Clip | undefined): Finding | null {
-  const t = tailOpen(words, c.at, c.at + (c.to - c.from) / fps)
+  const end = c.at + (c.to - c.from) / fps
+  // A clipped false start followed by a single unfinished syllable is not
+  // a usable opening. Short complete replies ("Yes!") are legitimate.
+  if (!prev && end-c.at < NEAR) {
+    const inside = words.filter(w => w.start >= c.at && w.start < end)
+    const before = words.filter(w => w.end <= c.at).sort((a,b)=>b.end-a.end)[0]
+    if (inside.length === 1 && before && /[-–—]$/.test(before.text.trim()) && !ENDS.test(inside[0].text.trim()) && c.at-before.end < NEAR)
+      return { level:"error", kind:"fragment", at:c.from/fps, says:"The opening isolates an unfinished word after an interrupted line. Start with the complete restart or keep the whole exchange." }
+  }
+  const t = tailOpen(words, c.at, end)
   const back = prev && prev.src === c.src ? c.at - prev.at - (prev.to - prev.from) / fps : -1
   if (!t || (back > -0.05 && back < 4)) return null
   const tail = t.tail.map((x) => x.text.trim()).join(" ")
@@ -224,6 +234,14 @@ export function editPoints(c: Clip, fps: number, given: Word[], l: Levels): Find
     const ni = words.findIndex((w) => w.start >= t - 1e-9)
     const next = ni > 0 ? words[ni] : undefined
     const prev = next && words[ni - 1].end <= t + 1e-9 ? words[ni - 1] : undefined
+    // A late word timestamp can label most of a spoken answer as a gap. The source still contains its onset.
+    if (prev && next && next.start - prev.end > NEAR) {
+      const band = audibleGap(l.db, ref, prev.end, next.start, l.start)
+      if (band && t > band[0] && t < band[1]) {
+        out.push({ level: "error", kind: "edit-on-sound", at: cutAt, says: `${where} splits audible material in a transcript gap between “${prev.text}” and “${next.text}”. Keep the full response and move the edit to a measured pause.` })
+        continue
+      }
+    }
     // (where the take dips to quiet at all between them there was a place to cut: 59.53 s in run 39's client D, 30 ms past a
     // dip to -32 dB, on "I" at -9, stays a cut word)
     const runOn = prev && next && next.start - prev.end <= NEAR && !dipsBetween(l, prev.end, next.start, quietUnder(l, ref)) ? { at: t, before: prev.text, after: next.text } : undefined

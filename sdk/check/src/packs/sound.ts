@@ -17,6 +17,7 @@ import path from "node:path"
 import { check, found } from "raea/check"
 import type { FileFacts } from "../facts.ts"
 import { balance, busOf, editPoints, fillers, type Finding, type Heard, joined, lineLevel, midLine, NEAR, opensOnTail, secs, WORD_MAX } from "../sound.ts"
+import { audibleGap } from "../../../video/src/airgaps.ts"
 import { pct } from "../../../video/src/heard.ts"
 import { withUse } from "./clean.ts"
 
@@ -54,6 +55,18 @@ export async function soundOf(f: FileFacts): Promise<{ findings: Finding[]; voic
       voice++
       const words = await f.takeWords(file)
       const l = f.levels(c.at - NEAR - 0.1, c.at + dur + NEAR + 0.1, file)
+      // Review the removed interval itself. An editor can split the footage
+      // manually, bypassing take() and its measured protections.
+      const previous = voices[voices.indexOf(c)-1]
+      if (previous?.src === c.src && Math.abs(previous.to-c.from) <= 1) {
+        const start = previous.at + (previous.to-previous.from)/fps
+        const gap = c.at-start
+        if (gap > 0.16 && gap < 4 && !words.some(w => (w.start+w.end)/2 >= start && (w.start+w.end)/2 < c.at)) {
+          const removed = f.levels(start, c.at+NEAR, file)
+          if (audibleGap(removed.db, lineLevel(l, c.at, c.at+dur, words), start, c.at, removed.start))
+            out.push({ level:"error", kind:"fragment", at:c.from/fps, says:"This jump removes untranscribed sound between quiet edges. Preserve the full source response or trim only measured silence." })
+        }
+      }
       // a cut word's finding ends in the span to use for its clip (clean.ts)
       out.push(...withUse(editPoints(c, fps, words, l), c, fps, words, (a, b) => f.levels(a, b, file), editPoints))
       for (const x of [midLine(c, fps, words, voices[voices.indexOf(c) + 1]), opensOnTail(c, fps, words, voices[voices.indexOf(c) - 1])]) if (x) out.push(x)

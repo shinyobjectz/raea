@@ -12,7 +12,7 @@
 // in from either end until it's quiet there, `quiet` dB under the speech, because a transcript's word ends are often
 // early (a trailing "s", a breath into the next word) and that's how a cut clips a word.
 
-import { pct } from "./heard";
+import { pct, quietUnder } from "./heard";
 
 /** a word as raea words writes it (start_ms, end_ms) or as seconds (start, end) */
 export type GapWord = { text: string; start?: number; end?: number; start_ms?: number; end_ms?: number }
@@ -57,6 +57,31 @@ export function airGaps(words: readonly GapWord[], hook = 3): Gap[] {
   return out
 }
 
+/** Sustained speech-level sound inside a transcript gap. A missing timestamp is not evidence of silence.
+ *  Ignore isolated peaks and leave 40 ms at the edges for normal timestamp jitter. */
+export function audibleGap(db: number[], speech: number, from: number, to: number, start = 0): number[] | null {
+  if (!(speech > -85) || to-from < 0.16) return null
+  const lo = Math.max(0, Math.ceil((from-start)*100)+4)
+  const hi = Math.min(db.length, Math.floor((to-start)*100)-4)
+  // Interviewees can be quieter than the host. Compare to the reply itself, with
+  // a bounded adjustment so room tone alone cannot become the reference.
+  const reply = db.slice(hi+4, hi+44)
+  if (reply.length >= 20) speech = Math.min(speech,Math.max(speech-8,pct(reply,0.8)))
+  const under = quietUnder(pct(db.slice(lo, hi), 0.1), speech)
+  let first = -1, last = -1, count = 0
+  for (let i=lo; i<hi; i++) {
+    if (db[i] <= under) continue
+    if (first < 0) first = i
+    last = i
+    count++
+  }
+  if (count < 8) return null
+  // Include quieter consonants next to a voiced run. A short dip between syllables is not a new onset.
+  for (let i = first-1; i >= lo && first-i <= 20; i--) if (db[i] > Math.min(under,speech-18)) first = i
+  for (let i = last+1; i < hi && i-last <= 20; i++) if (db[i] > Math.min(under,speech-18)) last = i
+  return [start+(first-4)/100, start+(last+5)/100]
+}
+
 /** the spans of the source to keep, and the cuts that make them; `saved` is the seconds taken out */
 export function tighten(words: readonly GapWord[], o: TightenOptions = {}): { keep: Span[]; cuts: Span[]; saved: number } {
   const { gap = 0.25, hook = 3, hookGap = 0.15, pad = 0.08, least = 0.06, lead = true, levels, quiet = 18 } = o
@@ -67,20 +92,27 @@ export function tighten(words: readonly GapWord[], o: TightenOptions = {}): { ke
   const speech = levels ? pct(w.flatMap((x) => levels.slice(Math.floor(x.start * 100), Math.ceil(x.end * 100))), 0.8) : 0
   const loud = (t: number) => !!levels && (levels[Math.floor(t * 100)] ?? -100) > speech - quiet
   const cuts: Span[] = []
-  const cut = (a: number, b: number) => {
+  const cut = (a: number, b: number, from: number, to: number) => {
     // pulled in from either end while it's still loud there (a word the transcript ended early)
     if (levels) {
+      // Decide on the whole original gap before trimming either edge. A dip within
+      // a long syllable must not become the apparent end of a silent interval.
+      const band = audibleGap(levels, speech, from, to)
+      if (band) {
+        if (band[0] <= a) a = Math.max(a, band[1])
+        else b = Math.min(b, band[0])
+      }
       while (a < b && loud(a)) a += 0.01
       while (b > a && loud(b - 0.01)) b -= 0.01
     }
     if (b - a >= least) cuts.push({ from: +a.toFixed(3), to: +b.toFixed(3) })
   }
-  if (lead && w[0].start - pad > 0) cut(0, w[0].start - pad)
+  if (lead && w[0].start - pad > 0) cut(0, w[0].start - pad, 0, w[0].start)
   for (let i = 1; i < w.length; i++) {
     const a = w[i - 1].end, b = w[i].start
     // what's left of the gap: the allowed gap, never less than a pad on each word
     const left = Math.max(a < hook ? hookGap : gap, 2 * pad)
-    if (b - a > left) cut(a + left / 2, b - left / 2)
+    if (b - a > left) cut(a + left / 2, b - left / 2, a, b)
   }
   const keep: Span[] = []
   let at = 0

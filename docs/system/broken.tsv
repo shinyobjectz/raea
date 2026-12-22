@@ -431,3 +431,7 @@ B270	-	fixed	The dashboard omits the workflow when checking sources and can pres
 B276	-	fixed	A shortcut can look like a source approval, and a draft without an identity or workflow can ask for the whole catalog.	Source context and shortcut labels	bun test ./apps/dashboard/test/nobs-r12.test.ts -t "shortcut access"
 B277	-	fixed	Internal worker names appear as the author of project updates in Spaces.	Space and project presentation	bun test ./apps/dashboard/test/project-presentation.test.ts -t "project credit"
 B278	-	fixed	The automatic Overview reference repeats brief requirements as a long list in the document.	Project info	bun test ./apps/dashboard/test/project-presentation.test.ts -t "brief details"
+B279	-	fixed	Pacing can demand removing audible speech when the transcript timestamps start late.	Audio gap measurement and edit checks	bun test ./sdk/check/test/spoken-audio.test.ts
+B280	-	fixed	Automatic tightening can cut through untranscribed speech and reassemble partial words.	Take points and clip placement	bun test ./sdk/video/test/protected-takes.test.ts
+B281	-	fixed	A vertical street interview with permanent framing panels and no effect track can pass visual and sound review.	Brief and render checks	bun test ./sdk/check/test/interview.test.ts
+B282	-	fixed	A manual jump can skip an untranscribed answer between two individually quiet boundaries.	Rendered voice joins	bun test ./sdk/check/test/spoken-audio.test.ts -t "manual jump"

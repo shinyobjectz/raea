@@ -1,6 +1,8 @@
 // `raea check TAKE IN-OUT ...` and `raea check TAKE ... -o NAME.points.json` (run.ts hands them here): where a clip of a
 // take may start and end, checked by the render check's own rule for a cut's edit points (sound.ts editPoints),
 // before anything is rendered.
+import { airGaps, audibleGap } from "../../video/src/airgaps.ts"
+import { pct } from "../../video/src/heard.ts"
 import { existsSync, mkdirSync, writeFileSync } from "node:fs"
 import path from "node:path"
 import * as media from "./media.ts"
@@ -51,7 +53,7 @@ export async function pointsMain(a: string[]): Promise<number> {
   return bad ? 1 : 0
 }
 
-type Gaps = { in: number[][]; out: number[][] }
+type Gaps = { in: number[][]; out: number[][]; protected?: number[][] }
 const FPS = 1000
 
 /** a clip of a take from `tin` to `tout` (its seconds) as `raea check TAKE IN-OUT` checks it: what the render check's
@@ -117,6 +119,12 @@ export function gapsOf(abs: string, given: media.Word[], L: media.Levels, step =
   const dur = L.start + L.db.length / 100
   const W = 3
   const near = (x: number, y: number) => words.filter((w) => w.end >= x && w.start <= y)
+  // A safe pair of endpoints may still straddle speech that wasn't transcribed.
+  const speech = pct(words.flatMap(w => L.db.slice(Math.max(0,Math.floor((w.start-L.start)*100)),Math.ceil((w.end-L.start)*100))),0.8)
+  const keep = airGaps(words).flatMap(g => {
+    const band = audibleGap(L.db,speech,g.from,g.to,L.start)
+    return band ? [band] : []
+  })
   const ins: number[][] = []
   const outs: number[][] = []
   // close to a word every `step`; in a long quiet, where nothing changes, every 100 ms
@@ -129,6 +137,7 @@ export function gapsOf(abs: string, given: media.Word[], L: media.Levels, step =
     dt = d > 0.6 ? 0.1 : step
     // inside a word (one a transcriber timed past WORD_MAX is read by its sound, as the check does) no point is clean
     if (words.some((w) => w.start + 0.02 < t && w.end - 0.02 > t && w.end - w.start <= WORD_MAX)) continue
+    if (keep.some(([a,b])=>t>a && t<b)) continue
     const wi = Math.min(W, dur - t)
     if (wi >= 0.5) {
       const f = editPoints({ src: abs, from: 0, to: Math.round(wi * FPS), at: t }, FPS, near(t - 1, t + wi + 1), slice(L, t - 0.5, t + wi + 0.5))
@@ -140,7 +149,7 @@ export function gapsOf(abs: string, given: media.Word[], L: media.Levels, step =
       if (!f.some((x) => x.level === "error" && x.at !== 0)) outs.push([t, was])
     }
   }
-  return { in: runs(ins), out: runs(outs) }
+  return { in: runs(ins), out: runs(outs), ...(keep.length ? { protected: keep } : {}) }
 }
 
 /** the points that passed, each with the step that reached it, as the runs they make (one step apart), [first, last];

@@ -17,7 +17,7 @@
 //     beat under the next picture) or a room tone laid under the join.
 import { check, found } from "raea/check"
 import type { FileFacts } from "../facts.ts"
-import { airGaps } from "../../../video/src/airgaps.ts"
+import { airGaps, audibleGap } from "../../../video/src/airgaps.ts"
 import { pct } from "../../../video/src/heard.ts"
 import type { Clip } from "../facts.ts"
 import { busOf } from "./sound.ts"
@@ -34,8 +34,6 @@ const HOOK_WARN = 0.3
 /** a quiet gap this long after the hook (s): an error, a warning */
 const BODY_ERROR = 0.7
 const BODY_WARN = 0.45
-/** a gap whose loud end is within this of the speech (dB) has sound in it: a laugh, a reaction, a hit */
-const GAP_SOUND = 10
 /** the room under two joined clips stepping this much (dB): a hard audio jump */
 const JOIN_STEP = 10
 /** how much of either side of a join its room is read over (s), a frame off the join itself */
@@ -66,13 +64,14 @@ export function hookAndGaps(words: { text: string; start: number; end: number }[
     if (g.from === 0) continue // the lead-in is the hook pack's
     const inHook = g.from < HOOK
     const over = (x: number) => g.seconds > x + 0.005 // a transcript's times land on 10 ms steps
-    // what's in the gap: its loud end against the speech's
-    const inGap = pct(db.slice(Math.ceil(g.from * 100), Math.floor(g.to * 100)), 0.8)
-    const sound = inGap > speech - GAP_SOUND
-    const level = inHook ? (over(HOOK_ERROR) ? "error" : over(HOOK_WARN) ? "warn" : null) : over(BODY_ERROR) && !sound ? "error" : over(BODY_WARN) ? "warn" : null
-    if (!level) continue
-    const where = `${g.seconds.toFixed(2)} s of ${sound ? "sound with no words" : "dead air"} between "${g.after}" and "${g.before}" at ${g.from.toFixed(1)} s${inHook ? " in the hook" : ""}`
-    gaps.push({ level, at: g.from, says: `${where}: cut it to about ${inHook ? 0.15 : 0.25} s. Inside a clip, take() does it (its clips are tight unless given tight: false); at a join, end the clip before sooner or start the next later. Keep it only if the pause is the beat${sound ? " (a laugh, a reaction)" : ""}` })
+    if (!over(inHook ? HOOK_WARN : BODY_WARN)) continue
+    if (audibleGap(db, speech, g.from, g.to)) {
+      gaps.push({ level: "warn", at: g.from, says: `Audible material between "${g.after}" and "${g.before}" may be speech missing from the transcript. Keep the full reaction or line and verify it against the source.` })
+      continue
+    }
+    const level = over(inHook ? HOOK_ERROR : BODY_ERROR) ? "error" : "warn"
+    const where = `${g.seconds.toFixed(2)} s of dead air between "${g.after}" and "${g.before}" at ${g.from.toFixed(1)} s${inHook ? " in the hook" : ""}`
+    gaps.push({ level, at: g.from, says: `${where}: cut it to about ${inHook ? 0.15 : 0.25} s. Inside a clip, take() does it (its clips are tight unless given tight: false); at a join, end the clip before sooner or start the next later. Keep it only if the pause is the beat` })
   }
   return { hook, gaps }
 }

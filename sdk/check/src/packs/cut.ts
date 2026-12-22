@@ -7,6 +7,7 @@
 //   say      every phrase each cut must say, heard or shown; `every: false` phrases once across the cuts
 //   never    no banned phrase heard or shown
 //   cta      each cut ends on the CTA (in its last `within` seconds, 8 by default), heard or shown
+import { interviewFindings } from "./interview.ts"
 import { existsSync, readdirSync, readFileSync } from "node:fs"
 import path from "node:path"
 import { check, type Finding, found, readFinding } from "raea/check"
@@ -121,6 +122,11 @@ export const openPack = check<Job>({ id: "open", text: "every open item answered
 export const shapePack = check<FileFacts>({ id: "shape", text: "each cut in its format and length", over: "file", at: ["render", "publish", "done"] }, async (f) => {
   const at = cutFile(f)
   if (!at) return
+  if (f.manifest && f.made && f.kind === "video") {
+    const file = path.resolve(f.root, at.c.brief)
+    const source = file.startsWith(f.root + path.sep) && existsSync(file) ? readFileSync(file, "utf8") : ""
+    for (const issue of interviewFindings([source, f.contract?.aim, at.plan.angle, at.plan.hook].join("\n"), f.manifest)) found(issue)
+  }
   const want = ratio(at.format)
   if (!f.width || !f.height) return found({ says: "not an MP4 or MOV with a video track" })
   const wrong: string[] = []

@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server"
 import { Clock } from "@raea/app/clock"
 import fx from "./fixtures/take-interview.json"
 import { Captions } from "../src/captions"
-import { Sequence } from "../src/timeline"
+import { Sequence, Series } from "../src/timeline"
 import { Clip, takes } from "../src/take"
 
 const take = takes({ I: { src: "footage/I.mp4", words: fx.words } }, { I: fx.points })
@@ -62,4 +62,28 @@ test("a tight Clip plays each part in turn, joined with a short fade and the par
   expect(second).toContain(`data-start-from="${t.parts[1].startFrom}"`)
   expect(second).toContain("scale(1.08)")
   expect(second).toMatch(/data-fade-in="0.012"/)
+})
+
+test("changing the opening moves the following clip, caption and local reaction cue together", () => {
+  const draw = (first: number, frame: number) => renderToStaticMarkup(
+    <Clock frame={frame} fps={30} width={1080} height={1920} durationInFrames={first+c.frames}>
+      <Series>
+        <Series.Sequence durationInFrames={first}><b>Opening</b></Series.Sequence>
+        <Series.Sequence durationInFrames={c.frames}>
+          <Clip of={c}>
+            <Captions>{(ws, saying) => <b data-caption={saying}>{ws.map(w=>w.text).join(" ")}</b>}</Captions>
+            <Sequence from={c.words[0].from} durationInFrames={3}><b>Reaction cue</b></Sequence>
+          </Clip>
+        </Series.Sequence>
+      </Series>
+    </Clock>
+  )
+  for (const first of [12,43,127]) {
+    expect(draw(first, first-1)).not.toContain("Reaction cue")
+    const html = draw(first, first+c.words[0].from+1)
+    expect(html).toContain("Reaction cue")
+    expect(html).toContain('data-caption="0"')
+    expect(html).toContain('data-start-from="'+c.parts[0].startFrom+'"')
+    expect(draw(first, first+c.words[0].from+4)).not.toContain("Reaction cue")
+  }
 })

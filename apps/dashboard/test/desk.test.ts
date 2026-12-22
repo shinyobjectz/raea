@@ -41,10 +41,11 @@ test("an identity accepts different kinds of source without using a publisher lo
   expect(()=>identityKit("https://play.google.com")).toThrow()
 })
 
-test("space info waits for skills and kits before binding the contact menu",()=>{
+test("space info waits for skills before binding the contact menu",()=>{
   const panel=source("space-panels")
   const loading=panel.slice(panel.indexOf("if (pending)"),panel.indexOf("bindMenu("))
-  expect(loading).toContain("return Promise.all([ctx.loadSkills(),ctx.loadKits()])")
+  expect(loading).toContain("return ctx.loadSkills()")
+  expect(panel).not.toContain("loadCampaigns")
   expect(loading).toContain("ctx.alive() && message.isConnected")
 })
 

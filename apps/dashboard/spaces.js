@@ -254,7 +254,7 @@ function mount(root,arg,initial) {
     loadSkills() {
       return skills ??= api("/v1/skills",{ws}).then(j=>ctx.skills=j.data).catch(e=>{skills=null;throw e})
     },
-    loadKits() {
+    loadCampaigns() {
       return profiles ??= api("/v1/apps/campaigns",{ws}).then(j=>ctx.profiles=j.profiles || []).catch(()=>{profiles=null;ctx.profiles=[]})
     },
     alive:()=>current===ctx && state.ws===ws && root.isConnected,

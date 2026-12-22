@@ -80,3 +80,9 @@ test("Ideate can call the prompt renderer after mounting its composer",async()=>
   expect(ideate).not.toMatch(/\b(?:const|let|var|function)\s+say\b/)
   expect(ideate).toContain('say("ideate.heard.started"')
 })
+
+test("campaign history still opens by bookmark without an App kits section", async () => {
+  const {sections, workspacePath} = await import("../workspace-path.js")
+  expect(Object.keys(sections)).not.toContain("campaigns")
+  expect(workspacePath("#/workflows/campaigns?profile=x")).toBe("library/campaigns?profile=x")
+})

@@ -10,10 +10,9 @@ import { libraryURL } from "./space-model.js"
 const external=url=>/^https?:\/\//i.test(url||"")?url:""
 const cover=i=>i.type==="video" && !i.thumb_src && !i.proxy_src && !i.file ? icon("play",27):preview(i)
 function album(ctx,l) {
-  const kits=ctx.profiles.filter(p=>p.library===l.id)
   const count=Number(l.items)||0
   return wrap(l,`<a class="sw-album" href="${libraryURL(l.id)}">${albumCover(ctx,l)}
-    <span><strong>${esc(l.name)}</strong><small>${esc(kits.length===1?kits[0].name+" · ":"")}${count.toLocaleString()} ${count===1?"item":"items"}</small></span></a>`)
+    <span><strong>${esc(l.name)}</strong><small>${count.toLocaleString()} ${count===1?"item":"items"}</small></span></a>`)
 }
 async function detail(page,ctx,i,parent,back,save) {
   const {el,open,head}=page
@@ -73,6 +72,12 @@ export async function collections(page,ctx,id,params,rest) {
   const title=current?.name||l.name
   const url=f=>libraryURL(id)+(f?"?folder="+encodeURIComponent(f):"")
   const here=url(folder)
+  async function refresh(source) {
+    const result=await save(`/v1/libraries/${id}/syncs/${source.id}/run`,{})
+    if(!open())return
+    toast(result.status==="synced" ? "Synced "+result.files+" assets" : result.error || "Sync in progress")
+    ctx.reload()
+  }
   async function add() {
     const kind=await choose({title:"Add to "+title,options:[
       {value:"upload",label:"Upload a file",icon:icon("file")},{value:"link",label:"Link",icon:icon("link")},{value:"folder",label:"Folder",icon:icon("folder")},
@@ -101,7 +106,11 @@ export async function collections(page,ctx,id,params,rest) {
     if(kind==="sync") {
       const source=await pickSync()
       if(!source) return
-      await save(`/v1/libraries/${id}/sources`,source)
+      const result=await save(`/v1/libraries/${id}/sources`,source)
+      if(source.app==="store" && open()){
+        const sync=result.sources.find(s=>s.app==="store" && !l.sources?.some(old=>s.id===old.id))
+        if(sync)return refresh(sync)
+      }
     } else {
       const link=kind==="link"
       const result=await form({title:link?"New link":"New folder",fields:[fields[0],link&&{key:"url",type:"line",label:"URL",required:true}],submit:v=>{
@@ -133,10 +142,18 @@ export async function collections(page,ctx,id,params,rest) {
     const fileURL=here+(folder?"&":"?")+(q?"q="+encodeURIComponent(q)+"&":"")+"file="
     const tiles=items.map(i=>wrap(i,`<a class="sw-tile" href="${esc(fileURL+encodeURIComponent(i.id))}"><span>${cover(i)}</span><strong>${esc(i.name)}</strong><small>${esc(i.type)}</small></a>`,"files")).join("")
     el.innerHTML=`${!q&&!folder&&l.about?`<p class="sw-about">${esc(l.about)}</p>`:""}
-      ${!q&&sources.length?`<details class="sw-sources"><summary>Sources · ${sources.length}</summary>${sources.map(s=>`<p>${esc([s.app,s.path,s.status].filter(Boolean).join(" · "))}</p>`).join("")}</details>`:""}
+      ${!q&&sources.length?`<details class="sw-sources"><summary>Sources · ${sources.length}</summary>${sources.map(s=>s.app==="store"
+        ? `<p>${esc([s.path,s.release,s.status,s.error].filter(Boolean).join(" · "))} <button type="button" data-refresh="${esc(s.id)}">Refresh</button></p>`
+        : `<p>${esc([s.app,s.path,s.status].filter(Boolean).join(" · "))}</p>`).join("")}</details>`:""}
       ${directories?`<div class="sw-albums">${directories}</div>`:""}<div class="sw-tiles">${tiles}</div>
       ${directories||tiles?"":`<p class="sp-empty">${q?"No matches":"No files yet"}</p>`}
       ${items.length>=500?'<p class="sp-empty">Showing 500 files. Search to narrow the results.</p>':""}`
+    for(const button of el.querySelectorAll("[data-refresh]"))button.onclick=async()=>{
+      button.disabled=true
+      try{await refresh(sources.find(s=>s.id===button.dataset.refresh))}
+      catch(e){if(open())toast(e.message)}
+      finally{button.disabled=false}
+    }
     for(const [key,list] of [["folders",folders],["files",items]]) {
       bindRows(el,list,(x,r)=>resourceActions(ctx,key,x,r.querySelector("a").hash,add),key)
     }

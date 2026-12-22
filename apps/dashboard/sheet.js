@@ -218,6 +218,7 @@ function draw(f, i, o, resolve) {
   const cancelLabel = o.cancel === undefined ? (o.confirm ? "Cancel" : null) : o.cancel
   const okLabel = o.ok === undefined ? (o.pick ? null : "Save") : o.ok
   const foot = el("div", "sh-foot")
+  if (built.footer) foot.append(built.footer)
   if (o.alt) {
     const a = el("button", "sh-alt")
     a.type = "button"

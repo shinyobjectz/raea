@@ -1,5 +1,5 @@
 export const sections = {
-  clients:["Identities","user"], campaigns:["App kits","layers"], workflows:["Workflows","workflow"],
+  clients:["Identities","user"], workflows:["Workflows","workflow"],
   skills:["Skills","file"], agents:["Agents","bot"], research:["Swipe graphs","search"], effects:["Effects","play"],
 }
 export const preferences = {
@@ -10,7 +10,7 @@ export const preferences = {
 
 // Every menu and incoming bookmark uses these destinations.
 const destinations = {
-  library:{...sections, assets:true},
+  library:{...sections, assets:true, campaigns:true},
   activity:{projects:true,chats:true,sharing:true},
   settings:{...preferences, invite:true, link:true, admin:true},
 }

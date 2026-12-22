@@ -74,7 +74,7 @@ export function deletionReason(ctx,kind,item) {
     if(id==="lb-main") return "Default library"
     if(item.sources?.length) return "Disconnect sources first"
     if(Object.values(item.related||{}).some(ids=>ids?.length)) return "Linked library"
-    if(ctx.profiles?.some(p=>p.library===id)) return "Used by an app kit"
+    if(ctx.profiles?.some(p=>p.library===id)) return "Used by a campaign"
     if(item.agents?.length || ctx.triggers.some(w=>w.libraries?.includes(id))) return "In use"
   }
   if(kind==="folders" && item.source) return "Synced folder"

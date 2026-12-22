@@ -13,7 +13,15 @@ export function folderLink(value) {
 }
 export function sourceKey(url) {
   const folder=folderLink(url)
-  return folder ? folder.app+"/"+folder.ref : url
+  if (folder) return folder.app+"/"+folder.ref
+  try {
+    const u=new URL(url)
+    if (u.protocol==="https:" && !u.port && !u.username && !u.password && ["drive.google.com","docs.google.com"].includes(u.hostname)) {
+      const id=/^\/(?:file|document)\/(?:u\/\d+\/)?d\/([\w-]{10,})(?:\/|$)/.exec(u.pathname)?.[1] ?? (/^\/(?:open|uc)$/.test(u.pathname) && u.searchParams.get("id"))
+      if (id) return "drive/file/"+id
+    }
+  } catch { return url }
+  return url
 }
 const urls = /https:\/\/[^\s<>"']+/gi
 const withoutPunctuation = url => url.replace(/[),.;!?\]}]+$/, "")
@@ -65,4 +73,23 @@ export function footagePicker(value, load) {
 export function matchesClip(row, query) {
   const text = [row.name, row.group, row.path].join(" ").toLowerCase()
   return query.trim().toLowerCase().split(/\s+/).every(word => text.includes(word))
+}
+
+export function briefValues(field,g) {
+  const values = field ? { [field.key]: briefAnswer(field,g) } : g.text ? {Brief:g.text} : {}
+  if (g.notes) values["Project notes (override the brief)"] = g.notes
+  return values
+}
+
+// The project's identity ranks documents. Only its own libraries supply other media.
+export const isDocument=i=>["doc","document"].includes(i.type) || (!i.type || i.type==="link") && (/\.(pdf|docx?|txt|md)$/i.test(i.name) || /^https:\/\/docs\.google\.com\/document\//.test(i.url))
+export function briefRows(items,client,libraries) {
+  const local=i=>!client || i.client===client || (!i.client && libraries.includes(i.library))
+  const rank=i=>(isDocument(i)?0:8)+(local(i)?0:i.client?4:2)+(/\.txt$/i.test(i.name)?1:0)
+  const seen=new Set()
+  return items.filter(i=>i && (i.src || i.url) && (isDocument(i) || local(i) && (!client || libraries.includes(i.library))))
+    .sort((a,b)=>rank(a)-rank(b)).filter(i=>{
+      const key=sourceKey(i.src || i.url)
+      return !seen.has(key) && seen.add(key)
+    })
 }

@@ -242,6 +242,7 @@
 .sw-asset :is(video,img,audio) {max-width:100%;max-height:calc(100dvh - 290px);border-radius:15px}
 .sw-asset>div {display:flex;gap:24px}
 .sw-sources,.sw-about,.sw-turn {margin:0 0 24px;overflow-wrap:anywhere;white-space:pre-wrap}
+.sw-sources button {color:var(--blue);cursor:pointer;margin-left:6px}
 .sw-sources summary {cursor:pointer;color:var(--blue)}
 .sw-sources p,.sw-turn>div {padding-top:10px}
 .sw-turn {line-height:1.55}

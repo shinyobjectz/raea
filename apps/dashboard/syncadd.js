@@ -5,6 +5,7 @@
 // own words (sources.js placeMaker: a Drive folder or shared drive, a Dropbox or Box folder, a Slack channel), and it's
 // picked as if it had been chosen. Air and S3 aren't offered: their syncs don't run yet (sync-run.ts).
 // Resolves { app, path, ref?, direction } (ref: the place's id in the tool, when it was picked), or null.
+import { identityKit } from "/space-model.js"
 import { logo } from "/ui.js"
 import { select } from "/select.js"
 import { step, field as sheetField, release } from "/sheet.js"
@@ -13,6 +14,7 @@ import { PLACES, placeLoader, placeMaker, connections, statusIn, statusWords, na
 
 /** each tool's place, in its own words, and what a typed one looks like */
 const PLACE = {
+  store: { label:"Store listing URL", noun:"listing", typed:"https://play.google.com/store/apps/details?id=…" },
   drive: { label: "Folder", noun: "folder", typed: "Inkwhorl UA › 02 Games" },
   dropbox: { label: "Folder", noun: "folder", typed: "Clients › Inkwhorl" },
   box: { label: "Folder", noun: "folder", typed: "Deliveries › 2026" },
@@ -66,6 +68,7 @@ export function addSyncDialog({ apps, directions, app: first = "drive" }) {
       function drawPlace() {
         const P = PLACE[app] ?? { label: "Place", noun: "place", typed: "" }
         const load = placeLoader(app)
+        way.el.hidden=app==="store"
         place.querySelector("#sa-place-l").textContent = P.label
         place.classList.remove("bad")
         req.hidden = true
@@ -104,7 +107,7 @@ export function addSyncDialog({ apps, directions, app: first = "drive" }) {
           field.setAttribute("aria-labelledby", "sa-place-l")
           field.addEventListener("input", () => { req.hidden = true; place.classList.remove("bad") })
           slot.append(field)
-          alt.innerHTML = load ? `<span>As ${esc(nameOf(app))} names it.</span><button type="button" data-pick>Pick from the list instead</button>` : `<span>As ${esc(nameOf(app))} names it: raea can't list ${esc(nameOf(app))} yet.</span>`
+          alt.innerHTML = app==="store" ? "Sync the public icon and screenshots daily. No account needed." : load ? `<span>As ${esc(nameOf(app))} names it.</span><button type="button" data-pick>Pick from the list instead</button>` : `<span>As ${esc(nameOf(app))} names it: raea can't list ${esc(nameOf(app))} yet.</span>`
         }
         alt.querySelector("[data-fix]")?.addEventListener("click", () => release())
         alt.querySelector("[data-type]")?.addEventListener("click", () => { typing = true; drawPlace(); field.focus() })
@@ -115,7 +118,7 @@ export function addSyncDialog({ apps, directions, app: first = "drive" }) {
       conns.then((c) => {
         known = c
         tool.setOptions(Object.keys(apps).map((a) => ({ value: a, label: apps[a], icon: logo(a, 15), hint: PLACES[a] ? statusWords[statusIn(c, a)] : `${PLACE[a]?.label ?? "Its place"} typed in` })))
-        if (!typing && body.isConnected) drawPlace()
+        if (!typing && body.isConnected && PLACES[app]) drawPlace()
       })
 
       return {
@@ -124,6 +127,16 @@ export function addSyncDialog({ apps, directions, app: first = "drive" }) {
           if (!String(field.value ?? "").trim()) {
             req.textContent = field.tagName === "INPUT" ? `Say which ${PLACE[app]?.noun ?? "place"}` : `Pick a ${PLACE[app]?.noun ?? "place"}`
             req.hidden = false
+            place.classList.add("bad")
+            field.focus()
+            return undefined
+          }
+          if(app==="store"){
+            let listing
+            try { listing=identityKit(field.value).listing } catch { listing=null }
+            if(listing)return {app,path:listing,direction:"in"}
+            req.textContent="Paste a Google Play or Apple App Store listing link."
+            req.hidden=false
             place.classList.add("bad")
             field.focus()
             return undefined

@@ -178,13 +178,13 @@ async function library(page,ctx,key,id,params) {
     head(sections.skills[0],"library","Library")
     await ctx.loadSkills()
   }
-  if (!key || key==="assets" || key==="campaigns") await ctx.loadKits()
+  if (!key || key==="assets") await ctx.loadCampaigns()
   if (!open()) return
-  const lists={clients:ctx.clients,agents:ctx.agents,workflows:ctx.boards,skills:ctx.skills,campaigns:ctx.profiles}
+  const lists={clients:ctx.clients,agents:ctx.agents,workflows:ctx.boards,skills:ctx.skills}
   if(!key || key==="assets") {
     return collections(page,ctx,id,params,graphs=>browse(row,{...lists,research:graphs,projects:ctx.all}))
   }
-  const [title]=Object.hasOwn(sections,key)?sections[key]:["Library","layers"]
+  const [title]=key==="campaigns"?["Campaigns"]:Object.hasOwn(sections,key)?sections[key]:["Library","layers"]
   const base="library/"+key
   const editor={agents,workflows}[key]
   if(id && (editor?.mountPage || key==="clients")) {

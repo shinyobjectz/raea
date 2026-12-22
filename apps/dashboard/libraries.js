@@ -119,7 +119,7 @@ function under(id) {
 }
 const folderPath = (id) => { const out = []; for (let f = folders.find((x) => x.id === id); f; f = folders.find((x) => x.id === f.parent)) out.unshift(f); return out }
 
-const APPS = { drive: "Google Drive", dropbox: "Dropbox", box: "Box", frameio: "Frame.io", s3: "Amazon S3", air: "Air", slack: "Slack" }
+const APPS = { drive: "Google Drive", store: "App Store or Google Play", dropbox: "Dropbox", box: "Box", frameio: "Frame.io", s3: "Amazon S3", air: "Air", slack: "Slack" }
 /** the tools a sync runs for (sync-run.ts): Air and S3 are named above only so an old sync of theirs reads right */
 const NOT_RUN = new Set(["air", "s3"])
 const SYNCABLE = Object.fromEntries(Object.entries(APPS).filter(([a]) => !NOT_RUN.has(a)))

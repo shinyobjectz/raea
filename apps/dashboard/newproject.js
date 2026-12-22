@@ -10,7 +10,7 @@
 //   newProject({ prefill })   picks the workflow (or Ideate), then asks its questions
 //   projectOn(b, prefill)     the same, on one workflow (boards.js fillIn)
 // Each resolves the project, or null.
-import { sourceDraft, folderLink, projectFields, briefText, briefAnswer } from "/source-draft.js"
+import { sourceDraft, folderLink, projectFields, briefText, briefValues } from "/source-draft.js"
 import { formRoute } from "/space-model.js"
 import { flow, step, choose, field, release } from "/sheet.js"
 import { toast, icon } from "/ui.js"
@@ -30,13 +30,14 @@ const CHAT_ASK = "Start a new project with me. Ask me what it's for, pick the wo
 
 /** where its uploads and synced folders go: the libraries, and the workflow's client's first one by default (else Main) */
 async function keepFor(client) {
-  const ls = await api("/v1/libraries").then((j) => (j.data ?? []).filter(l=>!client || l.client===client))
+  const catalog=(await api("/v1/libraries")).data ?? []
+  const ls=catalog.filter(l=>!client || l.client===client)
   const library = (client && ls.find((l) => l.client === client)?.id) || ls.find((l) => l.id === "lb-main")?.id || ls[0]?.id || null
   // the main library's Briefs and Decks folders (library.ts MAIN_FOLDERS): where a session's brief and deck are filed.
   // One renamed or deleted isn't there to file into, and the file goes in the library's top
   const top = library === "lb-main" ? await api("/v1/folders?library=lb-main").then((j) => (j.data ?? []).filter((f) => !f.parent), () => []) : []
   const named = (n) => top.find((f) => f.name.toLowerCase() === n)?.id ?? null
-  return { client, libraries: ls.map((l) => ({ id: l.id, name: l.name })), library, folders: { brief: named("briefs"), deck: named("decks") } }
+  return { client, catalog, libraries: ls.map((l) => ({ id: l.id, name: l.name })), library, folders: { brief: named("briefs"), deck: named("decks") } }
 }
 /** each folder picked to sync becomes a sync into the library and runs now (one already there just runs); each sync's
  *  place, for the project's footage */
@@ -132,7 +133,7 @@ export function projectOn(b, prefill = "", { form = false, campaign = null, tags
         const brief = briefField({
           label: named ? "Brief" : doc?.label ?? "Brief", required: !!doc?.required, hint: named ? "" : doc?.hint ?? "",
           write: doc?.type !== "file", value: p.__brief ?? campaign ?? { ...(draft ?? sourceDraft(prefill)), text },
-          keep, canConnect: () => ws === state.ws,
+          keep, touch:ctx.touch, canConnect: () => ws === state.ws,
         })
         if (doc) xs.push([doc, brief])
         body.append(brief.el)
@@ -151,14 +152,15 @@ export function projectOn(b, prefill = "", { form = false, campaign = null, tags
           const values = {}
           const title = name ? name.get() : undefined
           const g = brief.get()
-          for (const [f, x] of xs) values[f.key] = f === doc ? briefAnswer(f, g) : x.get()
+          for (const [f, x] of xs) if (f !== doc) values[f.key] = x.get()
           Object.assign(values, tk?.get() ?? {})
           // a workflow with no Document question still takes a brief pasted as text: a value by a name it has no
           // question for goes to the agent with the project ("Sent with it", intake.ts rest)
-          if (!doc && g.text) values.Brief = g.text
+          Object.assign(values,briefValues(doc,g))
           return { title, values, who: who.get(), attachments: g.links.filter(l=>!keep.client || (!folderLink(l.url) && (!l.saved || g.footage.some(p=>p.picks?.some(i=>i.item===l.saved))))).map(({name,url})=>({name,url})), library: g.library, syncs: g.syncs, footage: g.footage ?? [], draft: { ...values, __title: title, __brief: brief.draft(), __who: who.get() } }
         }
         return {
+          footer: brief.footer,
           value() {
             const bad = [...(name ? [name] : []), ...xs.map(([, x]) => x), ...(doc ? [] : [brief])].filter((x) => x.check())
             if (bad.length) { bad[0].focus(); return undefined }

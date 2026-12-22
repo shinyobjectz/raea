@@ -10,7 +10,6 @@ const row = (attr,ic,label,value="") => `<button ${attr}>${icon(ic,17)}<span>${e
 const go = (path,ic,label,value="") => `<a href="#/${esc(path)}">${icon(ic,17)}<span>${esc(label)}</span><small>${esc(value)}</small>${icon("chev",13)}</a>`
 function info(ctx) {
   const s=ctx.space, a=s.primary
-  const profiles = ctx.profiles.filter(p=>p.client===s.client?.id)
   return `<div class="sp-tools"><div class="sp-contact">${ctx.avatar(s,53)}<strong>${esc(s.name)}</strong>
     <button data-pin title="${s.mine.pinned?"Unpin":"Pin"}">${icon(s.mine.pinned?"pinoff":"pin")}</button>${more(s.name)}</div>
     ${ctx.admin ? row("data-edit","edit","Edit space") : ""}
@@ -20,7 +19,6 @@ function info(ctx) {
     ${s.mine.session ? go("chats/"+s.mine.bot+"~"+s.mine.session,"chat","Open full conversation")+row("data-reset","plus","Start a new conversation") : ""}
     <h4>Skills</h4>${usedSkills(ctx,s).map(k=>row('data-skill="'+esc(k.id)+'"',"layers",k.name,a.skills.includes(k.id)?"":"Workflow")).join("") || "<p>No skills attached</p>"}
     <h4>Workflows</h4>${s.flows.map(w=>go("workflows/"+w.id,"workflow",w.name,w.paused?"Paused":"")).join("") || "<p>No workflows attached</p>"}
-    ${profiles.length ? `<h4>App kits</h4>${profiles.map(p=>go("workflows/campaigns?profile="+encodeURIComponent(p.id),"layers",p.name,p.count+" items")).join("")}` : ""}
     </div>`
 }
 
@@ -53,14 +51,14 @@ export function panel(ctx,kind) {
   for (const b of head?.querySelectorAll("[data-info],[data-projects]") || []) b.setAttribute("aria-expanded",String(kind==="info" && b.hasAttribute("data-info") || kind==="projects" && b.hasAttribute("data-projects")))
   if (!kind) return el.replaceChildren()
   const list = kind==="projects"
-  const pending = !list && (!ctx.skills || !ctx.profiles)
+  const pending = !list && !ctx.skills
   el.innerHTML = `<div class="sp-bar"><strong class="sp-flex">${list?"Projects":"Space info"}</strong>
     ${list?'<button data-start title="New project">'+icon("plus",18)+'</button>':""}
     <button data-close aria-label="Close panel">${icon("close",18)}</button></div>
     ${list?'<input type="search" aria-label="Find a project" placeholder="Find a project"><div class="sp-found"></div>':pending?'<p class="sp-empty">Loading…</p>':info(ctx)}`
   if (pending) {
     const message = el.querySelector(".sp-empty")
-    return Promise.all([ctx.loadSkills(),ctx.loadKits()]).then(()=>{
+    return ctx.loadSkills().then(()=>{
       if (ctx.alive() && message.isConnected) panel(ctx,kind)
     }).catch(e=>{message.textContent=e.message})
   }

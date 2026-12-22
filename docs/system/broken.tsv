@@ -412,3 +412,5 @@ B256	-	fixed	An active Space chat cannot be cleared from its conversation menu.	
 B257	-	fixed	A missing export or a reduced scope can be presented as final approval.	Team and guest review buttons and project decisions	bun test ./apps/dashboard/test/deliver.test.ts
 B258	-	fixed	Opening a delivered video for edits crashes before the player picks a file.	review.js player and markup toolbar must use the same editability rule	grep -Fq 'editable(p) ? toolbar()' apps/dashboard/review.js
 B259	-	fixed	The footage picker hides search at five or fewer locations and cannot filter individual clips during source review.	brief.js source picker and source-review.js clip list	bun test ./apps/dashboard/test/source-draft.test.ts
+B260	-	fixed	The brief picker hides documents in Main and other identities and cannot keep project notes separate.	Brief field and New project submission	bun test ./apps/dashboard/test/brief-picker.test.ts
+B261	-	fixed	App kits duplicate campaign and library navigation in a Space.	Workspace sections and Space details	bun test ./apps/dashboard/test/workspace-navigation.test.ts -t 'campaign history'

@@ -85,8 +85,12 @@ export function style() {
 .brf-chip button:hover { opacity: 1; background: rgba(127,127,127,.15); }
 .brf-ft-add { padding: 0 11px 0 9px; color: var(--ink-3, #75747b); border-style: dashed; cursor: pointer; }
 .brf-ft-add:hover { color: var(--ink); border-color: #d3d1ca; }
-.brf-write { align-self: flex-start; border: 0; background: none; padding: 2px 0; font: 500 12.5px var(--sans); color: var(--ink-3, #75747b); cursor: pointer; text-decoration: underline; text-decoration-color: var(--line, #e6e5e1); text-underline-offset: 3px; }
-.brf-write:hover { color: var(--ink); }
+.brf-notes { display:grid; grid-template-columns:1fr auto; align-items:center; gap:9px; width:min(360px,calc(100vw - 24px)); padding:14px; box-sizing:border-box; }
+.brf-notes[hidden] { display:none; }
+.brf-notes label { font:550 14px var(--sans); }
+.brf-notes textarea,.brf-notes small { grid-column:1/-1; }
+.brf-notes textarea { width:100%; min-height:105px; max-height:35vh; resize:vertical; }
+.brf-notes small { font:400 12px/1.4 var(--sans); color:var(--ink-3); }
 /* a narrow screen: Upload is its icon, and the drop card shows no logos */
 @media (max-width: 560px) { .brf-up span { display: none; } .brf-up { padding: 0 9px; } .brf.idle .brf-srcs { display: none; } }
 @media (prefers-reduced-motion: reduce) { .brf-item, .brf-spin::after { animation: none; } .brf-bar, .brf-s, .brf-s i { transition: none; } }

@@ -1,5 +1,5 @@
-import { icon, logo } from "/ui.js"
-import { footagePicker, folderLink } from "/source-draft.js"
+import { APP_NAMES, icon, logo } from "/ui.js"
+import { footageApp, footagePicker, folderLink } from "/source-draft.js"
 import { pick } from "/select.js"
 
 // Both inputs use the same drop card, compact search and upload action.
@@ -14,6 +14,13 @@ export function attachmentBar(id, placeholder, sources = false) {
 export const placeKey = p => `${p.library}/${p.folder ?? ""}`
 const count = n => n == null ? "" : `${n} file${n === 1 ? "" : "s"}`
 const parts = p => (p.name ?? "").split(" › ")
+function sourceIcon(place, size, catalog) {
+  const app = footageApp(place, catalog)
+  if (!app || !Object.hasOwn(APP_NAMES,app)) return icon(place.folder ? "folder" : "layers", size)
+  const name = APP_NAMES[app]
+  return `<span role="img" aria-label="${name}" title="${name}">${logo(app,size)}</span>`
+}
+
 function detail(p) {
   const parents = parts(p).slice(0,-1)
   // Keep the angle next to the folder name, even when long paths truncate on a phone.
@@ -36,7 +43,7 @@ export function sourcePicker(host, keep, {api, current, apply, paste, remove}) {
       const row = document.createElement("li")
       row.className = "brf-item ok"
       row.title = [p.name, p.why].filter(Boolean).join("\n")
-      row.innerHTML = `<span class="brf-ic">${icon(p.folder ? "folder" : "layers",16)}</span><span class="brf-n"><b></b><small></small></span><button type="button" class="brf-x" aria-label="Remove source">${icon("close",13)}</button>`
+      row.innerHTML = `<span class="brf-ic">${sourceIcon(p,16,keep.catalog)}</span><span class="brf-n"><b></b><small></small></span><button type="button" class="brf-x" aria-label="Remove source">${icon("close",13)}</button>`
       row.querySelector("b").textContent = parts(p).at(-1)
       row.querySelector("small").textContent = detail(p) || (p.only ? count(p.only.length) : "Library")
       row.querySelector("button").onclick = () => remove(p)
@@ -57,7 +64,7 @@ export function sourcePicker(host, keep, {api, current, apply, paste, remove}) {
       return {items: all.map(o => ({
         value: placeKey(o), label: o.folder ? parts(o).at(-1) : `All of ${o.name}`,
         group: [parts(o)[0], o.client || "Workspace"].join(" · "),
-        icon: o.synced ? logo(o.synced,15) : icon(o.folder ? "folder" : "layers",15),
+        icon: sourceIcon(o,15),
         hint: [o.synced === "drive" ? "Drive sync" : o.synced ? "Sync" : o.driveFolder ? "Drive folder" : "", detail(o)].filter(Boolean).join(" · "),
         driveFolder: o.driveFolder,
       }))}

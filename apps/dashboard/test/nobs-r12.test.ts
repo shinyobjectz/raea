@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test"
-import { footagePicker, footageDestination } from "../source-draft.js"
+import { footageApp, footagePicker, footageDestination, pickedSource, sourceSelection } from "../source-draft.js"
 import { identityFeedback } from "../space-model.js"
 
 test("Drive links match only their exact folder, while uploads keep the original identity",()=>{
@@ -23,4 +23,32 @@ test("identity feedback describes partial results and flags an empty description
   expect(identityFeedback(result)).toContain("What it does")
   expect(identityFeedback(result)).not.toContain("No additional details")
   expect(identityFeedback({...result,client:{...result.client,kit:{about:"Oral care"}}})).not.toContain("blank")
+})
+
+test("source logos follow Drive syncs, nested folders, linked folders and restored drafts",()=>{
+  const ref="AbCdef_12345678"
+  const angle={library:"main",folder:"angle-1",name:"Raw footage - Angle 1",files:8}
+  const root={...angle,folder:"root",synced:"drive"}
+  const nested={...angle,driveFolder:ref}
+  for(const option of [root,nested]){
+    expect(footageApp(option)).toBe("drive")
+    const saved=JSON.parse(JSON.stringify(pickedSource(option)))
+    expect(footageApp(saved)).toBe("drive")
+    expect(sourceSelection([saved],null)).toEqual([{library:"main",folder:option.folder}])
+  }
+  const url="https://drive.google.com/drive/folders/"+ref
+  expect(footageApp({...angle,url,kind:"sync"})).toBe("drive")
+  expect(footageApp({...angle,url,kind:"file"})).toBeNull()
+  const catalog=[{id:"main",sources:[{app:"drive",status:"synced",folders:{[ref]:angle.folder}}]}]
+  expect(footageApp(angle,catalog)).toBe("drive")
+  expect(footageApp({...angle,library:"other"},catalog)).toBeNull()
+  expect(footageApp({...angle,folder:"local"},catalog)).toBeNull()
+  expect(footageApp({...angle,folder:null},catalog)).toBeNull()
+  expect(footageApp(pickedSource({...angle,synced:"box"}))).toBe("box")
+})
+
+test("Drive source logos load without a third-party image request",async()=>{
+  const {driveLogo}=await import("../drive-logo.js")
+  expect(driveLogo.startsWith("data:image/svg+xml,")).toBe(true)
+  expect(decodeURIComponent(driveLogo)).toContain("<svg ")
 })

@@ -14,6 +14,7 @@
 // An item: { label, icon (a PATHS name or HTML), onSelect, kbd?, checked?, danger?, disabled?, hidden?, items? (a submenu) } or "-" (a separator).
 // There is no native <select> anywhere: a choice of more than five options is select.js's dropdown, fewer stay chips.
 import { select as dropdownSelect, pick } from "/select.js"
+import { driveLogo } from "/drive-logo.js"
 export { dropdownSelect as select, pick }
 export { ask, choose, form, flow } from "/sheet.js"
 /** past this many options a choice is a dropdown rather than a row of chips */
@@ -176,7 +177,7 @@ const guess = (label) => GUESS.find(([re]) => re.test(label))?.[1] ?? "dot"
 
 /* ---------- logos ---------- */
 
-const COMPOSIO = { drive: "googledrive", dropbox: "dropbox", box: "box", slack: "slack", trello: "trello", asana: "asana", linear: "linear", jira: "jira", notion: "notion", airtable: "airtable", monday: "monday", clickup: "clickup", gmail: "gmail", github: "github" }
+const COMPOSIO = { dropbox: "dropbox", box: "box", slack: "slack", trello: "trello", asana: "asana", linear: "linear", jira: "jira", notion: "notion", airtable: "airtable", monday: "monday", clickup: "clickup", gmail: "gmail", github: "github" }
 const DOMAIN = { frameio: "frame.io", s3: "aws.amazon.com", air: "air.inc" } // Composio serves a placeholder for these
 export const APP_NAMES = { tiktok: "TikTok", instagram: "Instagram", youtube: "YouTube", linkedin: "LinkedIn", x: "X", facebook: "Facebook", threads: "Threads", pinterest: "Pinterest", twitter: "X", drive: "Google Drive", dropbox: "Dropbox", box: "Box", frameio: "Frame.io", s3: "Amazon S3", air: "Air", slack: "Slack", trello: "Trello", asana: "Asana", linear: "Linear", jira: "Jira", notion: "Notion", airtable: "Airtable", monday: "monday.com", clickup: "ClickUp", github: "GitHub" }
 /** the social networks a post goes to, as their own marks (Simple Icons, CC0) on their colour: drawn here, so a
@@ -211,7 +212,7 @@ const socialMark = (app, size) => {
 export function logo(app, size = 18) {
   style()
   if (SOCIAL[app]) return socialMark(app, size)
-  const src = COMPOSIO[app] ? `https://logos.composio.dev/api/${COMPOSIO[app]}` : DOMAIN[app] ? `${window.RAEA_API ?? ""}/logo/${DOMAIN[app]}` : null
+  const src = app === "drive" ? driveLogo : COMPOSIO[app] ? `https://logos.composio.dev/api/${COMPOSIO[app]}` : DOMAIN[app] ? `${window.RAEA_API ?? ""}/logo/${DOMAIN[app]}` : null
   const letter = (APP_NAMES[app] ?? app ?? "?")[0].toUpperCase()
   if (!src) return `<span class="ui-logo ui-logo-l" style="width:${size}px;height:${size}px;font-size:${Math.round(size * 0.55)}px">${letter}</span>`
   return `<img class="ui-logo" src="${src}" alt="" width="${size}" height="${size}" loading="lazy" onerror="this.outerHTML='<span class=&quot;ui-logo ui-logo-l&quot; style=&quot;width:${size}px;height:${size}px;font-size:${Math.round(size * 0.55)}px&quot;>${letter}</span>'">`

@@ -64,6 +64,23 @@ export function briefAnswer(field, { text, links }) {
   return briefLinks(links).map(l => l.name || l.url).join(", ")
 }
 
+// Only the sync root carries `synced`. Nested Drive folders have a provider reference instead.
+export function footageApp(place, catalog = []) {
+  if (!place.folder) return null
+  if (place.app || place.synced) return place.app || place.synced
+  if (place.driveFolder) return "drive"
+  if (place.kind === "sync") return folderLink(place.url)?.app ?? null
+  // Older drafts and suggestions can contain just the local folder ID.
+  const sources = catalog.find(l=>l.id===place.library)?.sources ?? []
+  return sources.find(s=>s.direction!=="out" && s.status==="synced" &&
+    Object.values(s.folders ?? {}).includes(place.folder))?.app ?? null
+}
+
+export function pickedSource(option) {
+  const {library, folder, name, files} = option
+  return {library, folder, name, files, app:footageApp(option), by:"you"}
+}
+
 // A client with one shoot needs the same search and refresh controls as one with many folders.
 export function footagePicker(value, load) {
   return { label:"Sources", multi:true, search:true, value, load,

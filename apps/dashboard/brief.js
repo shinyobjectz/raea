@@ -4,7 +4,7 @@ import { projectNotes } from "/project-notes.js"
 import { icon, logo } from "/ui.js"
 import { style } from "/brief-style.js"
 import { sourceConnections, stageFiles } from "/source-connections.js"
-import { sourceDraft, sourceKey, folderLink, briefLinks, footageDestination } from "/source-draft.js"
+import { sourceDraft, sourceKey, folderLink, briefLinks, footageDestination, pickedSource } from "/source-draft.js"
 import { sourceReview } from "/source-review.js"
 import { attachmentBar, placeKey as pkey, sourcePicker } from "/source-picker.js"
 import { floating } from "/sheet.js"
@@ -62,7 +62,7 @@ export function briefField({ label = "Brief", required = false, hint = "", write
   const sayFt = (m) => { const e = ft?.querySelector(".brf-ft-s"); if (e) e.textContent = m || "" }
   const picker = ft && sourcePicker(ft,keep,{
     api, current:()=>places,
-    paste:(url,folder)=>add({name:folder.app==="drive"?"Google Drive folder":"Air board",url,sub:"Checking folder…",mark:icon("folder",16),state:"ok"}),
+    paste:(url,folder)=>add({name:folder.app==="drive"?"Google Drive folder":"Air board",url,sub:"Checking folder…",mark:logo(folder.app,16),state:"ok"}),
     remove:p=>apply([pkey(p)],[]),
     apply,
   })
@@ -75,7 +75,7 @@ export function briefField({ label = "Brief", required = false, hint = "", write
     places = places.filter(p=>!removed.includes(pkey(p)))
     for (const o of added) {
       dismissed.delete(pkey(o))
-      if (!places.some(p=>pkey(p)===pkey(o))) places.push({library:o.library,folder:o.folder,name:o.name,files:o.files,by:"you"})
+      if (!places.some(p=>pkey(p)===pkey(o))) places.push(pickedSource(o))
     }
     sayFt("")
     drawList()

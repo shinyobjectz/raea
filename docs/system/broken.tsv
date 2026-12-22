@@ -421,3 +421,4 @@ B265	-	fixed	Staff settings describe workspaces as clients in the directory, sea
 B266	-	fixed	The identity editor mixes obsolete client labels into visible actions and guidance.	Settings identity details and Space configuration	bun test ./apps/dashboard/test/settings.test.ts -t "identity forms"
 B267	-	fixed	The footage picker offers no direct match for a synced Drive folder link and a shared pick can redirect uploads.	Brief source picker and draft destination	bun test ./apps/dashboard/test/nobs-r12.test.ts -t "Drive"
 B268	-	fixed	Identity creation reports no details when partial data exists but What it does remains blank.	Space identity feedback	bun test ./apps/dashboard/test/nobs-r12.test.ts -t "identity"
+B271	-	fixed	Synced Drive subfolders display generic folder icons in Sources and lose their origin after selection.	Project source options and selected rows	bun test ./apps/dashboard/test/nobs-r12.test.ts -t "source logos"

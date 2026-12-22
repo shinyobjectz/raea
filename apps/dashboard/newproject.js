@@ -81,7 +81,7 @@ function pickBoard(boards) {
       { value: IDEATE, label: "Ideate", icon: icon("ideate", 18), hint: "Free form: talk or type what you want, and it shapes the brief" },
       { value: CHAT, label: "Chat", icon: icon("chat", 18), hint: "Tell the agent what you want: it picks the workflow, starts the project and stays with it" },
       ...(on.length ? [{ heading: "Or start from a workflow's form" }] : []),
-      ...on.map((b) => ({ value: b.id, label: b.name, icon: B.boardIcon(b, 18), hint: [b.fields.length ? `Asks ${b.fields.length} question${b.fields.length === 1 ? "" : "s"}` : "No questions", b.agentName && `${b.agentName} works it`].filter(Boolean).join(" · ") })),
+      ...on.map((b) => ({ value: b.id, label: b.name, icon: B.boardIcon(b, 18), hint: B.questionCount(b) })),
     ],
   }).then((id) => (id === IDEATE || id === CHAT ? id : on.find((b) => b.id === id) ?? null))
 }
@@ -90,7 +90,7 @@ function pickBoard(boards) {
 async function pickWorkflow() {
   const on = startable((await B.load(true)).boards)
   if (on.length <= 1) return on[0] ?? null
-  const id = await choose({ title: "Which workflow is it for?", size: "wide", options: on.map((b) => ({ value: b.id, label: b.name, icon: B.boardIcon(b, 18), hint: b.agentName })) })
+  const id = await choose({ title: "Which workflow is it for?", size: "wide", options: on.map((b) => ({ value: b.id, label: b.name, icon: B.boardIcon(b, 18), hint: B.questionCount(b) })) })
   return on.find((b) => b.id === id) ?? null
 }
 

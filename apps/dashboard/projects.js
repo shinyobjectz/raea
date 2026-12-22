@@ -12,7 +12,7 @@ import * as BF from "/boardfeed.js"
 import * as V from "/views.js"
 import { filterProjects, onProjectBoard, savePrivateZip, whyShort } from "/project-mode.js"
 import { newProject as startProject, projectOn } from "/newproject.js"
-import { portrait } from "/portraits.js"
+import { projectCredit } from "/space-model.js"
 import { small, still } from "/feedcard.js"
 import { thumbable, thumbImg } from "/thumbs.js"
 import * as PUB from "/publishcard.js"
@@ -72,16 +72,18 @@ function waitsOf(p) {
   const on = p.waiting?.on !== undefined ? p.waiting.on : p.assignee
   const me = String(state.settings?.you?.email ?? "").toLowerCase()
   if (!on) return { kind: "team", name: "Owners", hint: "Waits on the workspace's owners" }
-  if (on.via === "agent") { const a = agents.find((x) => x.id === on.id); return { kind: "agent", name: a?.name ?? on.name ?? "Agent", hint: `Waits on ${a?.name ?? on.name ?? "an agent"}`, html: a?.look ? portrait(a.look, 20) : icon("bot", 12) } }
+  if (on.via === "agent") return { kind: "agent", name: "Automated review", hint: "Waiting for automated review", html: icon("bot", 12) }
   if (on.via === "email" && on.id.toLowerCase() === me) return { kind: "you", name: "You", hint: "Waits on you" }
   const name = on.name || String(on.id).replace(/^.*:/, "").replace(/@.*/, "")
   return { kind: "person", name, hint: `Waits on ${name}`, letter: name[0]?.toUpperCase() ?? "?" }
 }
 function whoHtml(p) {
-  const a = agents.find((x) => x.id === p.agent) ?? agents.find((x) => x.id === boards.find((b) => b.id === p.from)?.agent)
-  if (p.poster) return `<span class="card-who" title="${esc(`Shown from ${p.poster}`)}">${B.posterIcon(p.poster, 22)}</span>`
-  const look = a?.look ?? p.agent_look, name = a?.name ?? p.agent_name
-  return look ? `<span class="card-who" title="${esc(name ?? "")}">${portrait(look, 22)}</span>` : ""
+  return p.poster ? `<span class="card-who" title="${esc(`Shown from ${p.poster}`)}">${B.posterIcon(p.poster, 22)}</span>` : ""
+}
+function reviewCredit(p, list) {
+  if (p.poster) return { id: null, name: p.poster, poster: true }
+  const worker = list.find((x) => x.id === p.agent)
+  return worker && { ...worker, name: projectCredit(p) }
 }
 /** what a stop's link is (a /f/ link says nothing in its address: review.js reads its headers, once), then drawn */
 const asked = new Set()
@@ -458,7 +460,7 @@ async function open(arg, card = null, fetched = null) {
     p, demo, openShare: share && !p.mode, report,
     from: card ?? root?.querySelector(`.pj-card[data-id="${CSS.escape(id)}"]`),
     // shown from outside: the tool that showed it is who it answers to, not the workspace's agent it's filed under
-    board: b, agent: p.poster ? { id: null, name: p.poster, poster: true } : agents.find((x) => x.id === p.agent),
+    board: b, agent: reviewCredit(p, agents),
     live: live.get(p.id) || (demo === "working" ? await liveOf(real) : ""),
     // back is to the page it opened over
     back: from === "inbox" ? "Inbox" : root ? viewOn()?.name ?? "Projects" : underName(),
@@ -497,7 +499,7 @@ export async function reviewIn(host, id, { open: at, onClose, back="Chat", works
   openReview({
     p, host, open: at, from: null, back, workspaceReview,
     board: (c.boards ?? boards).find((x) => x.id === p.from),
-    agent: p.poster ? { id: null, name: p.poster, poster: true } : ags.find((x) => x.id === p.agent),
+    agent: reviewCredit(p, ags),
     live: live.get(p.id) || "",
     items: () => projectItems(p,true,false,workspaceItems?.(p)),
     act: actsOf(p),

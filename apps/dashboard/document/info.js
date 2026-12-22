@@ -1,3 +1,19 @@
+export function briefDetails({brief,esc,markdown}){
+  if(!brief.rows.length)return ""
+  const groups=new Map()
+  for(const {label,text} of brief.rows){
+    if(!groups.has(label))groups.set(label,new Map())
+    const rows=groups.get(label)
+    rows.set(text,(rows.get(text)||0)+1)
+  }
+  const sections=Array.from(groups,([label,rows])=>{
+    const items=Array.from(rows,([text,n])=>`<li><div class="pd-prose">${markdown(text)}</div>${n>1?`<small>×${n}</small>`:""}</li>`)
+    return `<h4>${esc(label)}</h4><ul>${items.join("")}</ul>`
+  })
+  const title=brief.source==="Brief"?"Brief requirements":brief.source
+  return `<section><details class="pd-requirements"><summary>${esc(title)}</summary>${sections.join("")}</details></section>`
+}
+
 const lists={identities:"Identities",workflows:"Workflows"}
 const origin=(s,k)=>k==="identities"?s.project.client:s.project.from
 const selected=(s,k)=>new Set([origin(s,k),...s.book.connections?.[k]||[]])
@@ -25,6 +41,7 @@ export function connections(s){
       ${s.rooms.map(r=>`<a href="${esc(r.url)}">${icon("chat")}${esc(r.name)}${icon("chev",14)}</a>`).join("")}
       <section><div class="pd-between"><strong>Tags</strong>${tags?action(tags):""}</div>${s.chips(project.tags||[])}</section>
       ${Object.entries(lists).map(section).join("")}
+      ${briefDetails(s)}
       <section class="pd-info-actions">${btn("history",icon("clock")+" Document history","pd-link")}
       ${actions.filter(a=>a!==tags&&!a.danger&&!a.disabled).map(action).join("")}</section></div>`
     s.writing.status()

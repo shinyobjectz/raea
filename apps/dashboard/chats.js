@@ -1,3 +1,4 @@
+import { projectCredit } from "/space-model.js"
 // Agent sessions in the workspace.
 //   #/agents, #/chats    a new chat with the default agent
 //   #/chats/@<agent>     a new chat with that agent (its row in the sidebar; its page is #/agents/<agent>, the gear)
@@ -504,7 +505,7 @@ function drawAway() {
   if (!el || !ai?.away || awayShut || !loaded) return
   const events = sessions.filter((s) => s.updated_at * 1000 > seenAt && !(s.running || s.status === "in_progress" || s.status === "queued")).slice(0, 20).map((s) => ({
     id: `${s.bot}~${s.id}`, kind: s.waiting ? "approval" : s.status === "failed" || s.status === "lost" ? "failed" : "completed", title: s.project?.title || titleOf(s.title) || "Chat",
-    summary: String(s.last?.answer ?? "").replace(/```(next|ask)[\s\S]*$/, "").replace(/[#*`|]/g, "").replace(/\s+/g, " ").trim().slice(0, 140), source: { name: s.via === "chat" ? "General agent" : s.bot_name ?? "Agent" }, at: s.updated_at * 1000 }))
+    summary: String(s.last?.answer ?? "").replace(/```(next|ask)[\s\S]*$/, "").replace(/[#*`|]/g, "").replace(/\s+/g, " ").trim().slice(0, 140), source: { name: projectCredit(s.project) }, at: s.updated_at * 1000 }))
   el.hidden = !events.length
   if (events.length) ai.away(el, { events, since: seenAt, maxRows: 4, title: "While you were away", onSelect: (e) => (location.hash = `#/chats/${e.id}`), onDismiss: () => { awayShut = true; el.hidden = true } })
 }
@@ -558,26 +559,25 @@ function drawSide() {
   drawAway()
   const top = side.scrollTop
   const kept = sessions.filter((s) => !s.archived), put = sessions.filter((s) => s.archived).sort((x, y) => y.updated_at - x.updated_at)
-  const shown = kept.filter((s) => !filter || `${s.title} ${s.last.asked} ${s.last.answer} ${s.bot_name} ${s.project?.title ?? ""} ${s.who ?? ""}`.toLowerCase().includes(filter))
+  const shown = kept.filter((s) => !filter || `${s.title} ${s.last.asked} ${s.last.answer} ${projectCredit(s.project)} ${s.project?.title ?? ""} ${s.who ?? ""}`.toLowerCase().includes(filter))
   setTitleCount(null)
   const here = view?.kind === "session" ? `${view.bot}~${view.id}` : ""
   const general = defaultAgent()?.id ?? null
   const row = (s, grouped) => {
-    const withA = s.agent && s.agent !== general ? agentOf(s.agent)?.name ?? s.bot_name : ""
+    const withA = !s.project && s.agent && s.agent !== general ? agentOf(s.agent)?.name ?? s.bot_name : ""
     const state = colOf(s) === "you" ? "Needs you" : ""
     return `<button type="button" class="cx-r" data-id="${esc(s.bot)}~${esc(s.id)}" ${here === `${s.bot}~${s.id}` ? 'aria-current="true"' : ""}>
         ${dot(s.status)}<span style="min-width:0"><span class="t">${esc(s.project?.title || titleOf(s.title))}</span>
-        <span class="s">${[state, withA && s.via === "chat" ? `with ${esc(withA)}` : s.via !== "chat" && !grouped ? esc(s.bot_name ?? "") : "", ago(s.updated_at * 1000)].filter(Boolean).join(" · ")}</span></span></button>`
+        <span class="s">${[state, withA && s.via === "chat" ? `with ${esc(withA)}` : s.via !== "chat" && !grouped ? esc(projectCredit(s.project)) : "", ago(s.updated_at * 1000)].filter(Boolean).join(" · ")}</span></span></button>`
   }
   const chats = shown.filter((s) => s.via === "chat" || !s.via).sort((x, y) => y.updated_at - x.updated_at)
   const work = shown.filter((s) => s.via && s.via !== "chat").sort((x, y) => RANK[colOf(x)] - RANK[colOf(y)] || y.updated_at - x.updated_at)
   const days = []
   for (const s of chats) { const w = whenOf(s.updated_at); (days.at(-1)?.[0] === w ? days.at(-1) : days[days.push([w, []]) - 1])[1].push(s) }
   const workOpen = filter ? work.length > 0 : unfolded.has("work") || work.some((s) => `${s.bot}~${s.id}` === here)
-  // the agents' work, an agent at a time (12-02, Shane: "grouped by per agent"): the one with something for the person
-  // first, then the busiest; each shows its first few
+  // Group work by its public credit, keeping projects that need attention first.
   const crews = []
-  for (const s of work) { const k = s.bot_name || "Agent"; (crews.find((c) => c[0] === k) ?? crews[crews.push([k, []]) - 1])[1].push(s) }
+  for (const s of work) { const k = projectCredit(s.project); (crews.find((c) => c[0] === k) ?? crews[crews.push([k, []]) - 1])[1].push(s) }
   const crew = ([name, list]) => {
     const all = whole.has(`work:${name}`) || filter, some = all ? list : list.slice(0, CREW)
     return `<div class="cx-crew"><span>${esc(name)}</span><span>${list.length}</span></div>${some.map((s) => row(s, true)).join("")}${some.length < list.length ? `<button type="button" class="cx-more" data-all="${esc(name)}">Show all ${list.length}</button>` : ""}`
@@ -1143,7 +1143,7 @@ function workflowsIn(input) {
   if (!triggersAll.length) return undefined
   return triggersAll.slice(0, 12).map((t) => {
     const now = schedules.get(t.id) ?? t, [kind, how] = HOW[t.kind] ?? ["manual", "Started by hand"]
-    return { id: t.id, kind, name: String(now.name ?? "Workflow"), detail: [how, agentOf(t.agent)?.name].filter(Boolean).join(" · "), paused: !!now.paused, at: !now.paused && t.kind === "schedule" ? now.schedule?.at ?? null : null }
+    return { id: t.id, kind, name: String(now.name ?? "Workflow"), detail: how, paused: !!now.paused, at: !now.paused && t.kind === "schedule" ? now.schedule?.at ?? null : null }
   })
 }
 const schedules = new Map() // a schedule as its card last left it, by id
@@ -1466,7 +1466,7 @@ function drawSession() {
   // a chat with the workspace's default agent is the general agent's: no portrait, no name to learn
   const general = (via ?? "chat") === "chat" && (!(s?.agent ?? v.agent) || (s?.agent ?? v.agent) === defaultAgent()?.id)
   const ag = general ? null : agentOf(s?.agent ?? v.agent)
-  const who = general ? "General agent" : s?.bot_name ?? ag?.name ?? "Agent"
+  const who = d.project || s?.project ? projectCredit(d.project || s.project) : general ? "RAEA" : s?.bot_name ?? ag?.name ?? "RAEA"
   const failed = !running && ["failed", "lost"].includes(d.turns.at(-1)?.status)
   const where = d.project ? `<a href="#/projects/${esc(d.project.id)}">${esc(d.project.title)}</a>` : via === "chat" ? "a workspace chat" : via === "api" ? "through the API" : ""
   // where it stands now: this page's own turns first (the list can be a moment behind), then its project's column
@@ -1895,7 +1895,7 @@ async function loadList() {
   if (was && ai?.finished) for (const x of sessions) {
     const id = `${x.bot}~${x.id}`
     if (!was.get(id) || liveNow(x) || (view?.kind === "session" && `${view.bot}~${view.id}` === id)) continue
-    ai.finished({ id: `${id}@${x.updated_at}`, kind: x.waiting ? "approval" : x.status === "failed" || x.status === "lost" ? "failed" : "completed", title: x.project?.title || titleOf(x.title) || "Chat", source: { name: x.via === "chat" ? "General agent" : x.bot_name ?? "Agent" }, at: x.updated_at * 1000 }, () => (location.hash = `#/chats/${id}`))
+    ai.finished({ id: `${id}@${x.updated_at}`, kind: x.waiting ? "approval" : x.status === "failed" || x.status === "lost" ? "failed" : "completed", title: x.project?.title || titleOf(x.title) || "Chat", source: { name: projectCredit(x.project) }, at: x.updated_at * 1000 }, () => (location.hash = `#/chats/${id}`))
   }
 }
 const liveNow = (s) => !!(s.running || s.status === "in_progress" || s.status === "queued")

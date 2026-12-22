@@ -1,14 +1,12 @@
 // The Publish page (11-27, Shane: "create publish page that has all review links and published to social content in a
 // really sexy looking list that uses icons, logos and avatars to show who/where/what was published where"). One list,
 // newest first, grouped by day: each review link (who's watched it and commented, approved or not) and each post (the
-// accounts it went to, by their network's logo, and where each stands). What each row came from (its project, the
-// agent that made it, by face) comes from the workspace's own projects and agents.
+// accounts it went to, by their network's logo, and where each stands). Each row links back to its project.
 // Data: raea.app's host on this computer (raeaDesktop.published, which holds the device token), else raea cloud's
 // GET /v1/published (account.ts); both read raea-api's /v1/review-links and /v1/posts.
 import { api, esc, ago } from "/base.js"
 import { copy, toast, logo } from "/ui.js"
 import { glyph } from "/glyphs.js"
-import { headIcon } from "/faceicon.js"
 import { openShare } from "/sharesomething.js"
 
 let root = null
@@ -98,13 +96,11 @@ function person(name, size = 26) {
 }
 
 async function load() {
-  const [pub, projects, agents] = await Promise.all([
+  const [pub, projects] = await Promise.all([
     D()?.published ? D().published() : api("/v1/published"),
     api("/v1/projects?limit=300").then((j) => j.data ?? []).catch(() => []),
-    api("/v1/agents").then((j) => j.data ?? []).catch(() => []),
   ])
   const P = new Map(projects.map((p) => [p.id, p]))
-  const A = new Map(agents.map((a) => [a.id, a]))
   // a link or post that names its project by folder or title, not id: matched only when one project has that name
   // (11-28: two projects with one title crossed their links)
   const named = new Map()
@@ -112,7 +108,7 @@ async function load() {
   const byName = { get: (k) => named.get(k) ?? undefined }
   const from = (keys) => {
     const p = keys.map((k) => P.get(k) ?? byName.get(String(k).toLowerCase())).find(Boolean)
-    return p ? { project: p, agent: A.get(p.agent) ?? null } : { project: null, agent: null }
+    return { project: p ?? null }
   }
   const rows = [
     ...(pub.links ?? []).map((l) => ({ kind: "link", id: l.id, at: l.created_at ?? 0, l, ...from(projectKeys(l)) })),
@@ -149,7 +145,7 @@ function stats(rows) {
 /** where it came from: the project, and the agent that made it by face */
 function origin(r) {
   if (!r.project) return ""
-  return `<a class="pubs-from" href="#/projects/${esc(r.project.id)}" title="Open the project">${r.agent ? `${headIcon(r.agent.look, 15)}<span>${esc(r.agent.name)}</span><i>·</i>` : ""}<span class="pubs-proj">${esc(String(r.project.title ?? "").replace(/\s+/g, " ").slice(0, 70))}</span></a>`
+  return `<a class="pubs-from" href="#/projects/${esc(r.project.id)}" title="Open the project"><span class="pubs-proj">${esc(String(r.project.title ?? "").replace(/\s+/g, " ").slice(0, 70))}</span></a>`
 }
 
 function linkRow(r) {
@@ -199,7 +195,7 @@ function postRow(r) {
 function draw() {
   if (!root) return
   if (!data) { root.innerHTML = `<div class="pubs"><div class="pubs-load">${[0, 1, 2, 3].map(() => `<div class="pubs-ghost"></div>`).join("")}</div></div>`; return }
-  const want = data.rows.filter((r) => (show === "all" || r.kind === show) && (!q || `${titleOf(r)} ${r.project?.title ?? ""} ${r.agent?.name ?? ""} ${(r.l?.people ?? []).join(" ")} ${(r.p?.targets ?? []).map((t) => `${t.network} ${t.account ?? ""}`).join(" ")}`.toLowerCase().includes(q)))
+  const want = data.rows.filter((r) => (show === "all" || r.kind === show) && (!q || `${titleOf(r)} ${r.project?.title ?? ""} ${(r.l?.people ?? []).join(" ")} ${(r.p?.targets ?? []).map((t) => `${t.network} ${t.account ?? ""}`).join(" ")}`.toLowerCase().includes(q)))
   const n = (k) => data.rows.filter((r) => k === "all" || r.kind === k).length
   const seg = (k, label) => `<button class="pubs-seg" data-show="${k}" aria-pressed="${show === k}">${label}<small>${n(k)}</small></button>`
   const groups = []

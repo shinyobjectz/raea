@@ -3,7 +3,7 @@ import { backLink } from "/space-navigation.js"
 import { sections, preferences, pluginPages } from "/workspace-path.js"
 import { api, esc, state, statusWord } from "/base.js"
 import { clientMark, leave, setDocTitle, visit } from "/app.js"
-import { projectPath, cleared } from "./space-model.js"
+import { projectPath, projectCredit, cleared } from "./space-model.js"
 import { wrap, bindMenu, bindRows, projectActions, chatActions } from "/space-actions.js"
 import { icon, toast } from "/ui.js"
 import { threadURL, preview } from "/space-document.js"
@@ -119,13 +119,13 @@ async function activity(page,ctx,key,id,params) {
         const url=room && !room.mine.hidden && !archive ? threadURL(room) : "#/activity/chats/"+encodeURIComponent(ref(x))
         return {id:ref(x),title:x.title||x.last?.asked||"Chat",x,room,url}
       })
-      el.innerHTML=historyLink("Chat history")+(rows.map(r=>wrap(r,row(r.title,r.x.bot_name,r.url,icon("chat"),date(r.x.updated_at)))).join("")||empty(archive?"No archived chats":"No chat history"))
+      el.innerHTML=historyLink("Chat history")+(rows.map(r=>wrap(r,row(r.title,projectCredit(null,r.room),r.url,icon("chat"),date(r.x.updated_at)))).join("")||empty(archive?"No archived chats":"No chat history"))
       bindRows(el,rows,r=>chatActions(ctx,r.x,r.url,r.room))
       return search("Search chats")
     }
     const chat=chats.find(x=>ref(x)===id)
     if (!chat) return void(el.innerHTML=empty("Chat unavailable"))
-    head(chat.title||chat.bot_name||"Conversation","activity/chats","Chat history")
+    head(chat.title||chat.last?.asked||projectCredit(null,roomFor(chat)),"activity/chats","Chat history")
     const still=assistant(spaceColor(roomFor(chat)),30)
     const session=thread(el,{bot:chat.bot,id:chat.id,render:turns=>{
       el.innerHTML=turns.map(t=>`<article class="sw-turn"><strong>${esc(t.asked)}</strong><div>${still}<div class="md">${mdx(replyText(t))}</div></div></article>`).join("")||empty()

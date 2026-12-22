@@ -1,5 +1,7 @@
 import { matcher } from "./project-tags.js"
 
+// A project's worker routes requests. Its public credit belongs to the poster or the Space.
+export const projectCredit = (project, space) => project?.poster || space?.name || "RAEA"
 export function inSpace(space, list) {
   const matches = space.isolated ? p=>!!p.from && space.workflows?.includes(p.from) : matcher(space.tags)
   return list.filter(p => !p.mode && !cleared(p) &&

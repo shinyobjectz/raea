@@ -1,8 +1,11 @@
-import { available, components, paragraph } from "./model.js"
+import { autoBrief, available, components, paragraph } from "./model.js"
 
 // Give StarterKit its typing line at mount. Otherwise the first click can append it and trigger a save.
 export function editorDoc(doc){
-  return doc.content.at(-1)?.type==="paragraph"?doc:{...doc,content:[...doc.content,paragraph()]}
+  if(doc.content.at(-1)?.type==="paragraph"&&!doc.content.some(autoBrief))return doc
+  const content=doc.content.filter(n=>!autoBrief(n))
+  if(content.at(-1)?.type!=="paragraph")content.push(paragraph())
+  return {...doc,content}
 }
 
 const textBlocks=[

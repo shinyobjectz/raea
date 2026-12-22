@@ -16,6 +16,9 @@ export function readBook(snapshot,blank=false) {
   const content=[...(snapshot.doc?.content||[paragraph()]),embed("brief",{id:"brief"}),embed("results",{id:"results"})]
   return {pages:[{id:"overview",title:"Overview",doc:{type:"doc",content}}],artifacts:[]}
 }
+// The original auto-inserted block remains a stable anchor for existing threads.
+// User-inserted brief references have their own IDs and stay on the page.
+export const autoBrief=n=>n.type===marker && n.attrs.kind==="brief" && n.attrs.id==="brief"
 export function requirements(p) {
   const r=p.reports?.at(-1), card=r?.brief
   const rows=[]

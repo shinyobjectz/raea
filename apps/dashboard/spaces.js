@@ -32,7 +32,7 @@ function rail(ctx) {
   const list=root.querySelector(".sp-list")
   const row = s=>{
     const p=s.items[0]
-    const info = s.turn && latest(s)===s.turn.at ? s.turn.text : p ? summary(ctx,p) : s.forms.map(w=>w.name).join(" · ") || s.primary.name
+    const info = s.turn && latest(s)===s.turn.at ? s.turn.text : p ? summary(ctx,p) : s.forms.map(w=>w.name).join(" · ") || s.purpose || "Start a conversation"
     const title = esc(s.name)
     const unread = unreadHere(s.items,ctx.waitingEvents)
     return wrap(s,`<a data-room="${esc(s.id)}" aria-label="${title}" href="${threadURL(s)}" ${space===s?'aria-current="page"':""}>
@@ -42,7 +42,7 @@ function rail(ctx) {
   const seen = new Set()
   const results = query ? visible.flatMap(s=>s.items.filter(p=>!seen.has(p.id) && seen.add(p.id)).filter(p=>[p.title,p.id,...(p.tags||[])].join(" ").toLowerCase().includes(query))
     .map(p=>wrap(p,`<a href="${threadURL(s,p)}">${icon("folder")}<div><strong>${esc(p.title)}</strong><p>${esc(s.name)}</p></div></a>`,"project"))) : []
-  const html = visible.filter(s=>[s.name,s.primary.name,...s.flows.map(w=>w.name)].join(" ").toLowerCase().includes(query)).map(row).join("") + results.join("")
+  const html = visible.filter(s=>[s.name,s.purpose,...s.flows.map(w=>w.name)].join(" ").toLowerCase().includes(query)).map(row).join("") + results.join("")
   list.innerHTML = (html || '<p class="sp-empty">No spaces found</p>') + (rooms.some(s=>s.mine.hidden)?'<button data-hidden>Hidden spaces</button>':"")
   bindRows(list,visible,s=>spaceActions(ctx,s),"space")
   bindRows(list,ctx.all,p=>projectActions(ctx,p),"project")

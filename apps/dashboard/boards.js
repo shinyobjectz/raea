@@ -23,14 +23,14 @@ export function load(force = false) {
 }
 /** what the last read brought for this workspace, however old (a page draws it at once, then reads again), or null */
 export const known = () => (cache && cache.ws === state.ws ? cache : null)
+export const questionCount = ({fields}) => fields.length ? `${fields.length} question${fields.length === 1 ? "" : "s"}` : "No questions"
 async function read() {
   const ws = state.ws
   const [t, a] = await Promise.all([api("/v1/triggers"), api("/v1/agents")])
   const agents = a.data || []
   const triggers = t.data || []
   const boards = triggers.filter((x) => x.kind === "form" || x.kind === "board" || x.kind === "webhook" || x.kind === "schedule").map((x) => {
-    const ag = agents.find((g) => g.id === x.agent)
-    return { id: x.id, name: x.name, kind: x.kind, app: x.kind === "board" ? x.watch?.app : null, url: x.url, agent: x.agent, agentName: ag?.name ?? "", client: x.client ?? null, assignee: x.assignee ?? null, loop: x.loop ?? [], fields: x.input ?? [], paused: x.paused, voice: !!x.voice, watch: x.watch, schedule: x.schedule, note: x.note }
+    return { id: x.id, name: x.name, kind: x.kind, app: x.kind === "board" ? x.watch?.app : null, url: x.url, agent: x.agent, client: x.client ?? null, assignee: x.assignee ?? null, loop: x.loop ?? [], fields: x.input ?? [], paused: x.paused, voice: !!x.voice, watch: x.watch, schedule: x.schedule, note: x.note }
   })
   const got = { at: Date.now(), ws, boards, agents, triggers }
   if (ws === state.ws) cache = got
@@ -78,7 +78,7 @@ export async function pickBoard(title = "New project") {
   const { boards } = await load()
   if (!boards.length) return "none"
   if (boards.length === 1) return boards[0]
-  const id = await choose({ title: title === "New project" ? "Which workflow?" : title, size: "wide", options: [...boards.map((b) => ({ value: b.id, label: b.name, icon: boardIcon(b, 18), hint: `${b.fields.length} question${b.fields.length === 1 ? "" : "s"} · ${b.agentName}` })), { value: "none", label: "Blank project", icon: icon("plus", 18), hint: "No workflow" }] })
+  const id = await choose({ title: title === "New project" ? "Which workflow?" : title, size: "wide", options: [...boards.map((b) => ({ value: b.id, label: b.name, icon: boardIcon(b, 18), hint: questionCount(b) })), { value: "none", label: "Blank project", icon: icon("plus", 18), hint: "No workflow" }] })
   return id === "none" ? "none" : boards.find((b) => b.id === id) ?? null
 }
 

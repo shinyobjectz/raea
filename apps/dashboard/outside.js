@@ -1,3 +1,4 @@
+import { projectCredit } from "/space-model.js"
 import { chatState, connectedSession } from "/inbox-event.js"
 // Connected sessions (Shane 11-28: "connected agent sessions at the top of the inbox by default: the in-app agent
 // sessions plus outside ones like Claude Code"), and what reaches a session that has closed ("notes reach closed
@@ -40,7 +41,7 @@ export async function connected(entries = []) {
   const app = chats
     .filter((s) => connectedSession(s, now - DAY))
     .map((s) => ({
-      key: `${s.bot}~${s.id}`, where: "app", name: s.bot_name || "Agent", agent: s.agent ?? null,
+      key: `${s.bot}~${s.id}`, where: "app", name: projectCredit(s.project), agent: s.agent ?? null,
       title: s.project?.title || s.title || "A chat", state: chatState(s, now - DAY),
       said: (s.last?.answer || s.last?.asked || "").trim(), at: s.updated_at * 1000, href: `#/chats/${s.bot}~${s.id}`, project: s.project?.id ?? null,
     }))

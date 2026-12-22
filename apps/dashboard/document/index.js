@@ -108,7 +108,7 @@ export function mountDocument(host, io, saved) {
           if(pos.parent.content.size||!view.state.selection.empty)return false
           return inline.slash(view)
         }},
-      onUpdate({editor}){s.page.doc=stored(editor.getJSON());s.changed();s.notes.refresh();inline.cursor(editor)},
+      onUpdate({editor}){s.page.doc=stored(editor.getJSON(),s.page.doc);s.changed();s.notes.refresh();inline.cursor(editor)},
       onSelectionUpdate:({editor})=>inline.cursor(editor),
       onFocus:({editor})=>inline.cursor(editor),
     })

@@ -162,7 +162,7 @@ function rowsOf(projects, made) {
   for (const p of projects) {
     const items = made.get(p.id) ?? []
     const name = String(p.title).replace(/^Game:\s*/i, "")
-    const agent = p.poster ? FC.from(p.poster) : FC.who(p.agent_look, p.agent_name)
+    const agent = p.poster && FC.from(p.poster)
     // its client's logo leads each of its cards and rows (feedcard.js logo)
     const client = clients.find((c) => c.id === p.client) ?? null
     const shown = new Set()

@@ -9,7 +9,7 @@ import { thread, upload, replyText } from "/chats.js"
 import { mdx } from "/chat-markdown.js"
 import { projectOn, voiceFirst } from "/newproject.js"
 import { eventMedia, mediaCount, inboxEvent } from "/inbox-event.js"
-import { timeline, projectRef, suggestedForm, contextFor } from "/space-model.js"
+import { timeline, projectCredit, projectRef, suggestedForm, contextFor } from "/space-model.js"
 import { more, bindMenu, projectActions, spaceActions } from "/space-actions.js"
 import { gallery, threadURL, output, cardIndices } from "/space-document.js"
 import { spaceClient } from "/space-settings.js"
@@ -51,7 +51,7 @@ function update(ctx,p,e,at) {
   const files = e && eventMedia(e).length ? output(p,ctx.events).files : []
   const cuts = cardIndices(files,e)
   const reason = e?.intent === "fyi" ? "For review" : event.title
-  const author = p.poster || p.agent_name || ctx.agents.find(a=>a.id===p.agent)?.name || ctx.space.name
+  const author = projectCredit(p,ctx.space)
   return `<section class="sp-reply" data-project="${esc(p.id)}">${assistant(spaceColor(ctx.space))}<div>
     <small>${esc(author)} ${cuts.length?"·":link(ctx,p)} ${hour(at)}</small>
     <div class="sp-bubble">${current ? signal(current.animate) : ""}${esc(current && (current.queued || !e?.step || current.title!=="Work in progress") ? current.title : event.detail || event.title)}</div>

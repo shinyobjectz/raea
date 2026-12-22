@@ -87,7 +87,7 @@ const isBig = (e) => (e.open && BIG.has(e.kind)) || e.kind === "delivered" || e.
 const { picModel, clientModel } = FC
 const whoHtml = (look, poster) => (poster ? B.posterIcon(poster, 13) : look !== undefined ? B.headIcon(look, 13) : "")
 function cardModel(e, pics) {
-  const a = agentOf(e), co = clientFor(e), n = e.comments?.count ?? 0
+  const co = clientFor(e), n = e.comments?.count ?? 0
   const { title, detail, action } = inboxEvent(e)
   const round = e.kind !== "round" && e.version > 1 ? "Round " + e.version : ""
   const nFiles = e.media?.length || e.files?.length || 0
@@ -96,7 +96,7 @@ function cardModel(e, pics) {
     title, project: e.title, at: e.at, client: clientModel(co), line: detail, pics: pics.map(picModel),
     acts: FC.actsFor(cardKind(e), act => canDo(e, act, pics), action),
     choose: e.intent === "choose" ? (e.options ?? []).map(o => ({ label: o.label, recommended: !!o.recommended, pic: previewable(o.media?.[0]?.url) ? picModel(FC.pic(o.media[0])) : null })) : null,
-    tags: [e.poster ? FC.from(e.poster) : a && FC.who(a.look, a.name), round, !informational(e) && nFiles > 1 && nFiles + " files", comments].filter(Boolean)
+    tags: [e.poster && FC.from(e.poster), round, !informational(e) && nFiles > 1 && nFiles + " files", comments].filter(Boolean)
   }
 }
 /** which row of the card table a card is (feedcard.js CARD) */
@@ -125,7 +125,7 @@ function rowModel(e) {
   const reviewer = e.kind === "check" && e.open && e.on?.via === "agent" && e.on
   const a = reviewer ? agents.find(x => x.id === reviewer.id) : agentOf(e)
   const event = inboxEvent(e)
-  const title = reviewer ? (a?.name || reviewer.name || "An agent") + " is reviewing" : event.title
+  const title = reviewer ? "Automated review in progress" : event.title
   const word = [e.title, reviewer ? e.step : event.detail].filter(Boolean).join(" · ")
   return { title, word, at: e.at, who: whoHtml(a?.look, reviewer ? null : e.poster), client: clientModel(clientFor(e)) }
 }
@@ -396,7 +396,7 @@ async function clearFeed() {
 }
 /** Got it on a look-only card: seen, its poster told, gone from what needs you */
 async function ackEntry(e) {
-  try { await api(`/v1/projects/${e.project}/decide`, { method: "POST", body: JSON.stringify({ ack: true }) }); toast(`Got it: ${e.poster || agentOf(e)?.name || "the agent"} is told you've seen it`); sig = ""; await load() } catch (err) { toast(`Couldn't: ${err.message}`) }
+  try { await api(`/v1/projects/${e.project}/decide`, { method: "POST", body: JSON.stringify({ ack: true }) }); toast("Marked as seen"); sig = ""; await load() } catch (err) { toast(`Couldn't: ${err.message}`) }
 }
 /** the conversation behind a card: the outside session that showed it, else its project's own agent's session */
 async function openChatFor(e) {

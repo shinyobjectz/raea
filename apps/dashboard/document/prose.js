@@ -1,3 +1,4 @@
+import { autoBrief } from "./model.js"
 // Use the host Markdown renderer for imports. The shared book stores text and marks.
 // Keep source for features the book cannot represent, such as a linked table or fenced code.
 const source="sourceProse"
@@ -6,8 +7,11 @@ const line=n=>n.content.map(c=>c.text??"\n").join("")
 export function formatted(text){
   return /^\s*(?:#{1,6}\s|[-*+>]\s|\d+[.)]\s|```|~~~)|\*\*[^*\n]+\*\*|~~.+?~~|`[^`\n]+`|(?:^|\s)[_*][^\s\n].*?[_*](?!\w)|\[[^\]\n]+\]\(https?:\/\/|\|[^\n]*\n\s*\|?\s*:?-{2,}/m.test(text)
 }
-export function stored(doc){
-  return {...doc,content:doc.content.flatMap(n=>n.type===source?n.attrs.blocks:[n])}
+export function stored(doc,previous){
+  const content=doc.content.flatMap(n=>n.type===source?n.attrs.blocks:[n])
+  const index=previous?.content.findIndex(autoBrief)??-1
+  if(index>=0)content.splice(index,0,previous.content[index])
+  return {...doc,content}
 }
 export function prose(s,kit){
   const {markdown,tt}=s

@@ -13,7 +13,7 @@ test("the book keeps the original source of Markdown the editor cannot express",
   const blocks=[{type:"paragraph",content:[{type:"text",text:"[Link](https://example.org)"}]}]
   const doc=stored({type:"doc",content:[{type:"sourceProse",attrs:{blocks}}]})
   expect(JSON.parse(serialize({pages:[{id:"page",title:"Copy",doc}],artifacts:[]})).pages[0].doc.content).toEqual(blocks)
-  expect(documentSource).toContain("stored(editor.getJSON())")
+  expect(documentSource).toContain("stored(editor.getJSON(),s.page.doc)")
 })
 test("resolve a passage only when unique and keep adjacent markers reachable",()=>{
   expect(quoteStart("An opening line","opening")).toBe(3)

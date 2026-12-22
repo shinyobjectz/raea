@@ -187,6 +187,13 @@
 .pd-palette [aria-current=true] {background:var(--fill);border-radius:8px}
 .pd-palette button>span {display:grid;place-items:center;width:24px;height:24px;color:var(--muted);font-size:13px;flex:none}
 .pd-info {overflow:auto;min-height:0;overscroll-behavior:contain;overflow-wrap:anywhere;padding:8px 0}
+.pd-requirements summary {cursor:pointer;font-size:14px;font-weight:570}
+.pd-requirements summary::marker {color:var(--muted)}
+.pd-requirements h4 {margin:18px 0 6px;font-size:12px;font-weight:550;color:var(--muted)}
+.pd-requirements ul {list-style:none;padding:0;margin:0}
+.pd-requirements li {display:flex;align-items:baseline;gap:8px;padding:5px 0}
+.pd-requirements .pd-prose {font-size:14px;line-height:1.5;min-width:0}
+.pd-requirements small {margin-left:auto;padding:1px 6px;background:var(--soft);border-radius:6px;font-size:12px}
 .pd-info .pd-info-actions {display:grid;gap:5px}
 .pd .pd-info-actions button {justify-content:flex-start;gap:9px;color:var(--ink)}
 .pd-info h3 {font-size:17px;letter-spacing:-.02em}

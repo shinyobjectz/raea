@@ -44,16 +44,18 @@ export function compare(lines: string, heard: Word[]): Finding[] {
   const got = heard.map((w) => norm(w.text))
   const pairs = align(want, got)
   const out: Finding[] = []
-  // Count how many consecutive intended words go unmatched. Replacing a
-  // whole line with a different one is not a series of harmless spellings.
+  // Escalate consecutive substitutions. A dropped word already has its own
+  // error, so a replacement must not add a second count for that word.
+  const changed = new Set<number>()
   let run = 0
   for (const [i,j] of pairs) {
     if (i < 0) continue
     run = j < 0 ? run+1 : 0
-    if (run === 3) {
-      const phrase = wantRaw.slice(i-2,i+1).join(" ")
-      out.push({level:"error",kind:"missing",at:null,says:`The spoken script and the export disagree on a phrase beginning “${quote(phrase,100)}”. Check the complete exchange.`})
-    }
+    if (run >= 3) for (let k=i-2;k<=i;k++) changed.add(k)
+  }
+  const replacement = (i:number, j:number, h:Word):Finding => {
+    if (cutShort(want[i],got[j])) return {level:"error", kind:"clipped", at:h.start, says:`"${wantRaw[i]}" is cut short: heard "${h.text}" at ${h.start.toFixed(2)} s. Move the cut into the gap after the word`}
+    return {level:changed.has(i) ? "error" : "warn", kind:"changed", at:h.start, says:`"${wantRaw[i]}" heard as "${h.text}" at ${h.start.toFixed(2)} s. Check the full exchange against the script.`}
   }
   // a missing word next to an extra one is one word heard differently (or cut short): pair them up
   for (let k = 0; k < pairs.length; k++) {
@@ -62,13 +64,13 @@ export function compare(lines: string, heard: Word[]): Finding[] {
     const next = pairs[k + 1]
     if (i >= 0 && next && next[0] < 0 && next[1] >= 0) {
       const h = heard[next[1]]
-      out.push(cutShort(want[i], got[next[1]]) ? { level: "error", kind: "clipped", at: h.start, says: `"${wantRaw[i]}" is cut short: heard "${h.text}" at ${h.start.toFixed(2)} s. Move the cut into the gap after the word` } : { level: "warn", kind: "changed", at: h.start, says: `"${wantRaw[i]}" heard as "${h.text}" at ${h.start.toFixed(2)} s: listen there; if the word is clipped or muddied, fix the cut` })
+      out.push(replacement(i,next[1],h))
       k++
       continue
     }
     if (i < 0 && next && next[0] >= 0 && next[1] < 0) {
       const h = heard[j]
-      out.push(cutShort(want[next[0]], got[j]) ? { level: "error", kind: "clipped", at: h.start, says: `"${wantRaw[next[0]]}" is cut short: heard "${h.text}" at ${h.start.toFixed(2)} s. Move the cut into the gap after the word` } : { level: "warn", kind: "changed", at: h.start, says: `"${wantRaw[next[0]]}" heard as "${h.text}" at ${h.start.toFixed(2)} s: listen there; if the word is clipped or muddied, fix the cut` })
+      out.push(replacement(next[0],j,h))
       k++
       continue
     }

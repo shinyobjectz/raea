@@ -1,4 +1,4 @@
-import { test } from "bun:test"
+import { expect, test } from "bun:test"
 import { compare, fades, norm } from "../src/packs/words.ts"
 
 test("the words pack's measures", async () => {
@@ -6,7 +6,7 @@ test("the words pack's measures", async () => {
   // a different word a warning, a crossfade dip inside a word found, a word on the first frame flagged only when the
   // sound is already at speech level there. Run: node test/words.ts
   const w = (t: string, s: number, e: number) => ({ text: t, start: s, end: e })
-  const ok = (c: boolean, m: string) => { if (!c) { console.log("not ok", m); process.exitCode = 1 } else console.log("ok", m) }
+  const ok = (c: boolean, m: string) => expect(c,m).toBe(true)
   ok(norm("$1,000.") === "1000", "norm money")
   const heard = [w("So", 0.1, 0.3), w("he", 0.3, 0.4), w("hurt", 0.4, 0.6), w("his", 0.6, 0.7), w("paw,", 0.7, 0.9), w("and", 1.0, 1.1), w("some", 1.1, 1.3), w("test", 1.3, 1.5)]
   const f = compare("So he hurt his paw and some tests. Because it's expensive", heard)

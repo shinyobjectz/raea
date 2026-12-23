@@ -40,6 +40,8 @@ export interface Places {
   out: number[][];
   /** Audible spans in transcript gaps that automatic tightening must preserve (source seconds). */
   protected?: number[][];
+  /** Corrections used to measure these places: word index, original start/end, measured start/end. */
+  adjusted?: number[][];
 }
 
 /** one take as prep gives it: its file (as <Video> takes it), its transcript, and its places when they were made */
@@ -142,23 +144,20 @@ function tightParts(
   const kept = inside.map((w, i) => ({ ...w, i })).filter((w) => !drop.has(w.i));
   if (!kept.length) return [[s, e]];
   const least = Math.round(LEAST_CUT * fps);
-  // a word taken out with no clean place beside it (a stutter or an "uh" run straight into the next word: 12-14, a
-  // street round kept "this is this is Gigi" and "uh, sounds great") is cut at the words' edge, the frame nearest
-  // between [lo, hi] (s): <Clip>'s join fade keeps it from clicking
-  const edge = (lo: number, hi: number) => Math.round(((lo + Math.max(lo, hi)) / 2) * fps);
+  // Keep the original speech if either side of a proposed removal has no measured cut.
   // the lead-in: from the clip's start (or the last word taken out before the first kept) to just before the first kept
   const first = kept[0];
   const lastOutBefore = inside.slice(0, first.i).reduce((t, w) => Math.max(t, w.end), s / fps);
   let a = s;
   if ((measured && first.start - lastOutBefore > LEAD) || first.i > 0) {
-    const f = within(first.start - LEAD, places.in, lastOutBefore, first.start, fps) ?? (first.i > 0 ? edge(lastOutBefore, first.start) : null);
+    const f = within(first.start - LEAD, places.in, lastOutBefore, first.start, fps);
     if (f !== null && f > s && !protectedAudio(s, f)) a = f;
   }
   const last = kept[kept.length - 1];
   const firstOutAfter = inside.slice(last.i + 1).reduce((t, w) => Math.min(t, w.start), e / fps);
   let b = e;
   if ((measured && firstOutAfter - last.end > TAIL) || last.i < inside.length - 1) {
-    const f = within(last.end + TAIL, places.out, last.end, firstOutAfter, fps) ?? (last.i < inside.length - 1 ? edge(last.end, firstOutAfter) : null);
+    const f = within(last.end + TAIL, places.out, last.end, firstOutAfter, fps);
     if (f !== null && f < e && !protectedAudio(f, e)) b = f;
   }
   const cuts: [number, number][] = [];
@@ -171,9 +170,9 @@ function tightParts(
     // out, before n
     const outHi = between.length ? between[0].start : n.start;
     const inLo = between.length ? Math.max(...between.map((w) => w.end)) : p.end;
-    const o = within(p.end + gap / 2, places.out, p.end, outHi, fps) ?? (between.length ? edge(p.end, outHi) : null);
+    const o = within(p.end + gap / 2, places.out, p.end, outHi, fps);
     if (o === null) continue;
-    const i = within(n.start - gap / 2, places.in, Math.max(inLo, o / fps), n.start, fps) ?? (between.length ? edge(Math.max(inLo, o / fps), n.start) : null);
+    const i = within(n.start - gap / 2, places.in, Math.max(inLo, o / fps), n.start, fps);
     if (i === null || i - o < least || protectedAudio(o, i)) continue;
     cuts.push([o, i]);
   }
@@ -295,7 +294,11 @@ export function takes(table: Record<string, TakeSource>, points: Record<string, 
     }
     const ws = heard(src);
     const own = src.points ?? points[name];
-    const rough = !own || (!own.in.length && !own.out.length);
+    // The same words must drive phrase lookup, edge protection, tightening and captions.
+    for (const [i, start, end, a, b] of own?.adjusted ?? []) {
+      if (ws[i]?.start === start && ws[i].end === end && a >= 0 && b > a) ws[i] = { ...ws[i], start: a, end: b };
+    }
+    const rough = !own;
     const places = rough ? roughPlaces([...ws].sort((x, y) => x.start - y.start)) : own!;
     // a phrase's first word's start, or its last word's end (findPhrase works in whole units: milliseconds here)
     const ms = ws.map((w) => ({ text: w.text, from: Math.round(w.start * 1000), to: Math.round(w.end * 1000) }));

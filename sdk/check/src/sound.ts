@@ -8,7 +8,7 @@ import { cutLine, ENDS, interrupted, isFiller, JITTER, pct, SPOKEN_WORD_MAX as W
 
 
 /** Bump when the rules change so cached points and rendered checks agree. */
-export const TAKE_CHECK_VERSION = 2
+export const TAKE_CHECK_VERSION = 3
 
 /** a voice clip's speech level is its take's loud 10 ms frames (the 90th percentile) inside the clip */
 const SPEECH_Q = 0.9
@@ -213,7 +213,7 @@ export function fillers(c: Clip, fps: number, words: Word[]): Finding[] {
   const end = c.at + (c.to - c.from) / fps
   return words.filter((w) => isFiller(w.text) && (w.start + w.end) / 2 >= c.at && (w.start + w.end) / 2 < end).map((w) => {
     const at = c.from / fps + Math.max(0, w.start - c.at)
-    return { level: "error", kind: "filler", at, says: `“${w.text.trim()}” is heard at ${secs(at)} (${path.basename(c.src)} ${secs(w.start)}): a filler. Make the clip with take() and leave it tight (no tight: false), which cuts it out at a clean place, or end the clip before it or start it after` }
+    return { level: "error", kind: "filler", at, says: `“${w.text.trim()}” is heard at ${secs(at)} (${path.basename(c.src)} ${secs(w.start)}): a filler. Choose a clean pause on each side or another complete line. Keep speech intact if there is no safe edit` }
   })
 }
 

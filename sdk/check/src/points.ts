@@ -2,7 +2,8 @@
 // take may start and end, checked by the render check's own rule for a cut's edit points (sound.ts editPoints),
 // before anything is rendered.
 import { airGaps, audibleGap } from "../../video/src/airgaps.ts"
-import { pct } from "../../video/src/heard.ts"
+import type { Places as Gaps } from "../../video/src/take.tsx"
+import { pct, settled } from "../../video/src/heard.ts"
 import { existsSync, mkdirSync, writeFileSync } from "node:fs"
 import path from "node:path"
 import * as media from "./media.ts"
@@ -53,7 +54,6 @@ export async function pointsMain(a: string[]): Promise<number> {
   return bad ? 1 : 0
 }
 
-type Gaps = { in: number[][]; out: number[][]; protected?: number[][] }
 const FPS = 1000
 
 /** a clip of a take from `tin` to `tout` (its seconds) as `raea check TAKE IN-OUT` checks it: what the render check's
@@ -112,10 +112,15 @@ const VIDEO = /\.(mp4|mov|m4v|webm|mkv|wav|mp3|m4a)$/i
 
 /** one take's places to start and end a clip (gapsMain): each point no word holds, checked as the render check
  *  checks a clip's in (the 3 s after it) and its out (the 3 s before it), with the level read around it as it reads it */
-export const takeGaps = async (abs: string): Promise<Gaps> => gapsOf(abs, await media.takeWords(abs), media.levels(abs))
+export const takeGaps = async (abs: string): Promise<Gaps> => gapsOf(abs, await media.words(abs, true), media.levels(abs))
 /** takeGaps on the take's words and its level, read already */
 export function gapsOf(abs: string, given: media.Word[], L: media.Levels, step = 0.02): Gaps {
-  const words = [...given].sort((p, q) => p.start - q.start)
+  const timed = settled(given, () => L)
+  const adjusted = timed.flatMap((w, i) => {
+    const raw = given[i]
+    return raw.start === w.start && raw.end === w.end ? [] : [[i, raw.start, raw.end, w.start, w.end]]
+  })
+  const words = timed.sort((p, q) => p.start - q.start)
   const dur = L.start + L.db.length / 100
   const W = 3
   const near = (x: number, y: number) => words.filter((w) => w.end >= x && w.start <= y)
@@ -149,7 +154,7 @@ export function gapsOf(abs: string, given: media.Word[], L: media.Levels, step =
       if (!f.some((x) => x.level === "error" && x.at !== 0)) outs.push([t, was])
     }
   }
-  return { in: runs(ins), out: runs(outs), ...(keep.length ? { protected: keep } : {}) }
+  return { in: runs(ins), out: runs(outs), ...(keep.length ? { protected: keep } : {}), ...(adjusted.length ? { adjusted } : {}) }
 }
 
 /** the points that passed, each with the step that reached it, as the runs they make (one step apart), [first, last];

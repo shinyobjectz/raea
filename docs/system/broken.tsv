@@ -442,3 +442,5 @@ B286	-	fixed	Adding a music bed can leave the footage selected through the gener
 B287	-	fixed	Guest review can open blank when a module imports a sibling with a relative URL.	Guest module packing and browser imports	bun test ./apps/dashboard/test/guest-build.test.ts
 B288	-	fixed	An edit can start on an isolated false start after a restart or inside the quieter tail of a sentence.	Measured speech boundaries in preparation and rendered audio	bun test ./sdk/check/test/restarts.test.ts
 B289	-	fixed	Moving a take to a wider pause can pull in an interrupted word the editor excluded.	Clip placement	bun test ./sdk/video/test/protected-takes.test.ts
+B290	-	fixed	A late sentence boundary hides a real pause inside the final word and moves the edit into the first syllable of the next sentence.	Shared word timing, prepared points, take placement and sound checks	bun test ./sdk/check/test/sentence-pause.test.ts
+B291	-	fixed	Automatic tightening can invent an edit inside an uninterrupted run of speech when no measured point is available.	Take placement at the start, middle and end of a clip	bun test ./sdk/video/test/take.test.ts

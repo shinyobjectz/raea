@@ -48,18 +48,39 @@ export const quietUnder = (floor: number, ref: number) => Math.min(ref - 8, Math
  *  take's words through this, so a clip one makes the other passes: Whisper times a sentence's last word to its
  *  segment's end, into the next sentence (12-13: 8% of a street take's words ran 0.3 s or more over the next one, and
  *  `raea check` called 41 of `raea cut`'s 60 clips cut words). `levels` (the take's level every 10 ms, dB) is read only
- *  when a word runs on. */
+ *  when a word runs on or the transcript could hide a sentence break. */
 export function settled<W extends Heard>(words: W[], levels: () => { start: number; db: number[] }): W[] {
   const out = words.map((w) => ({ ...w }));
   const order = out.map((_, i) => i).sort((p, q) => out[p].start - out[q].start);
   let l: { start: number; db: number[] } | undefined;
   for (let n = 0; n + 1 < order.length; n++) {
     const [a, b] = [out[order[n]], out[order[n + 1]]];
-    if (a.end - b.start <= JITTER) continue;
+    const overlap = a.end - b.start > JITTER;
+    if (!overlap && !(ENDS.test(a.text.trim()) && b.start - a.end <= RUN_ON && a.end - a.start >= 0.45
+      && a.end - a.start <= SPOKEN_WORD_MAX && b.end > b.start)) continue;
     l ??= levels();
     const at = (t: number) => Math.max(0, Math.round((t - l!.start) * 100));
     const near = l.db.slice(at(a.start - 0.5), at(Math.max(a.end, b.end) + 0.5));
     const under = quietUnder(pct(near, 0.1), pct(near, 0.9));
+    if (!overlap) {
+      // A sentence end and the next onset can both be late. An internal dip between
+      // syllables is a bad splice even when the frame at the transcript boundary is quiet.
+      // Require 200 ms of quiet after speech, then sustained sound starting at least
+      // 60 ms before the labelled onset. Preserve the entire onset for the next clip.
+      const db = l.db, edge = at(b.start), begin = at(a.start);
+      const low = Math.min(under, pct(near, 0.1) + 9);
+      if (edge >= db.length || edge - begin < 35 || low <= -85) continue;
+      for (let i = edge - 6; i >= Math.max(begin + 28, edge - 40); i--) {
+        if (db[i] <= under || db[i - 1] > low || !db.slice(i, i + 6).every(v => v > under)) continue;
+        let pause = i;
+        while (pause > begin && db[pause - 1] <= low) pause--;
+        if (i - pause < 20 || pause - begin < 8 || db.slice(begin, pause).filter(v => v > low).length < 5) continue;
+        a.end = l.start + (pause + 4) / 100;
+        b.start = l.start + (i - 2) / 100;
+        break;
+      }
+      continue;
+    }
     // back from the next word's start, no earlier than 80 ms into this one: three quiet frames in a row are the pause,
     // and the word ends 15 ms into it (as the farm ends a word it widens, farm_words.py)
     const [lo, quiet] = [at(a.start + 0.08), (f: number) => (l!.db[f] ?? 0) <= under];

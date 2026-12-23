@@ -128,7 +128,7 @@ test("fillers and a repeated start come out where the places are clean", () => {
   expect(c.parts.length).toBe(3)
 })
 
-test("a stutter said straight into its repeat is cut at the words' edge, though no clean place is between them", () => {
+test("a repeat or filler with no clean boundary stays whole", () => {
   // 12-14, a street round: "this is this is Max" and "uh sounds great" were kept whole, the check finding no quiet
   // place inside a run of words to cut on
   const w = (text: string, start: number, end: number) => ({ text, start, end })
@@ -136,9 +136,9 @@ test("a stutter said straight into its repeat is cut at the words' edge, though 
   const quiet = { in: [[0, 0.95], [2.35, 2.95], [4.05, 9]], out: [[0, 0.95], [2.35, 2.95], [4.05, 9]] }
   const t = takes({ S: { src: "footage/S.mp4", words } }, { S: quiet })
   const said = (c: ReturnType<typeof t>) => c.words.map((x) => x.text).join(" ")
-  expect(said(t("S", 0.9, 2.4))).toBe("this is Max.")
-  expect(t("S", 0.9, 2.4).startFrom).toBe(42)
-  expect(said(t("S", 2.4, 4.1))).toBe("sounds great.")
+  expect(said(t("S", 0.9, 2.4))).toBe("This is this is Max.")
+  expect(t("S", 0.9, 2.4).startFrom).toBe(27)
+  expect(said(t("S", 2.4, 4.1))).toBe("Uh sounds great.")
   // tight: false keeps it as it was said
   expect(said(t("S", 0.9, 2.4, { tight: false }))).toBe("This is this is Max.")
 })
@@ -192,8 +192,19 @@ test("a long word before a filler plays in full even after its caption ends", ()
   const t = takes({ S: { src: "s.mp4", words, points } })
   for (const fps of [24, 30, 60]) {
     const c = t("S", 0.7, 2.38, { fps })
-    expect(c.endAt).toBe(Math.round(2.12 * fps))
-    expect(c.words.map((w) => w.text)).toEqual(["Wait."])
+    expect(c.endAt / fps).toBeGreaterThanOrEqual(2.34)
+    expect(c.words.map((w) => w.text)).toEqual(["Wait.", "um"])
     expect(c.words[0].to).toBe(Math.round(1.9 * fps) - c.startFrom)
   }
+})
+
+test("tightening cannot invent a cut inside speech or fall back from empty measurements", () => {
+  const words = ["Try", "um", "again.", "Uh"].map((text, i) => ({ text, start: i * .25 + .4, end: i * .25 + .65 }))
+  const clean = [[0, .35], [1.45, 2]]
+  const take = takes({ s: { src: "talk.mp4", words, points: { in: clean, out: clean } } })
+  const clip = take("s", .3, 1.5)
+  expect(clip.parts.length).toBe(1)
+  expect(clip.words.map(w => w.text)).toEqual(words.map(w => w.text))
+  const empty = takes({ s: { src: "talk.mp4", words, points: { in: [], out: [] } } })
+  expect(() => empty("s", .3, 1.5)).toThrow(/no clean/)
 })

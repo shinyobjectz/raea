@@ -1529,6 +1529,7 @@ where a clip of a take may start (`in`) and end (`out`), [first, last] in the ta
 | `in` (required) | `number[][]` | where a clip may start: [first, last] pairs, in the take's seconds |
 | `out` (required) | `number[][]` | where a clip may end: [first, last] pairs, in the take's seconds |
 | `protected` | `number[][]` | Audible spans in transcript gaps that automatic tightening must preserve (source seconds). |
+| `adjusted` | `number[][]` | Corrections used to measure these places: word index, original start/end, measured start/end. |
 
 ### `Plan`
 

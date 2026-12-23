@@ -10,12 +10,12 @@ const gaps = { in: [[1.0, 1.3], [5.5, 5.7]], out: [[3.8, 4.1], [9.0, 9.0]] }
 const onGrid = (x: number) => Math.abs(x / FRAME - Math.round(x / FRAME)) < 0.03
 
 test("a bad start goes to the nearest place a clip may start, a bad end to the nearest it may end, a frame inside", () => {
-  const [a, b] = snapped(1.5, 4.5, { start: true, end: true }, gaps)!
+  const [a, b] = snapped(1.5, 4.5, { start: true, end: true }, gaps, [])!
   expect(a).toBeGreaterThanOrEqual(1.0 + FRAME - 1e-3)
   expect(a).toBeLessThanOrEqual(1.3 - FRAME + 1e-3)
   expect(b).toBeLessThanOrEqual(4.1 - FRAME + 1e-3)
   expect(onGrid(a) && onGrid(b)).toBe(true)
-  expect(snapped(1.5, 4.5, { start: true, end: false }, gaps)![1]).toBe(4.5)
+  expect(snapped(1.5, 4.5, { start: true, end: false }, gaps, [])![1]).toBe(4.5)
 })
 
 test("a frame rounding of the chosen point stays in its clean range", () => {
@@ -31,8 +31,8 @@ test("a frame rounding of the chosen point stays in its clean range", () => {
 test("an edge with no clean place in reach, or a span that would be gone, has no USE span", () => {
   expect(nearest(20, gaps.in)).toBeNull()
   expect(nearest(1.2 + REACH, gaps.in)).not.toBeNull()
-  expect(snapped(1.5, 30, { start: false, end: true }, gaps)).toBeNull()
-  expect(snapped(4.0, 4.2, { start: true, end: true }, { in: [[4.1, 4.1]], out: [[4.2, 4.2]] })).toBeNull()
+  expect(snapped(1.5, 30, { start: false, end: true }, gaps, [])).toBeNull()
+  expect(snapped(4.0, 4.2, { start: true, end: true }, { in: [[4.1, 4.1]], out: [[4.2, 4.2]] }, [])).toBeNull()
 })
 
 test("a take's clean places are found once and read back while the take and its words are unchanged", async () => {
@@ -74,4 +74,21 @@ test("a word the transcript runs on over the next ends in the pause before it, a
   const [clean, moved] = checked([{ from: 0.95, to: 2.0 }, { from: 2.05, to: 2.9 }], "take.mp4", ws, l)
   expect([clean, moved[2]]).toEqual([[0.95, 2.0, "clean"], "moved"])
   expect(clipCheck("take.mp4", moved[0], moved[1], ws, l).cuts).toBeNull()
+})
+
+test("a replacement cannot pull in the first word of the next sentence or leave a sentence tail", () => {
+  const speech = [
+    { text: "Ready?", start: .2, end: .9 }, { text: "Will", start: .95, end: 1.15 },
+    { text: "you", start: 1.15, end: 1.4 }, { text: "join?", start: 1.4, end: 1.8 },
+  ]
+  const both = { in: [[1.14, 1.16]], out: [[1.14, 1.16]] }
+  expect(snapped(.1, .9, { start: false, end: true }, both, speech)).toBeNull()
+  expect(snapped(.1, .9, { start: false, end: true }, { in: [], out: [...both.out, [1.84, 1.86]] }, speech)).toEqual([.1, 1.85])
+  expect(snapped(1, 2, { start: true, end: false }, both, speech)).toBeNull()
+  expect(snapped(.1, .9, { start: false, end: true }, { in: [], out: [[.91, .93]] }, speech)).toEqual([.1, .92])
+})
+
+test("a repair leaves room for the end of the word inside a wide measured pause", () => {
+  const span = snapped(.2, 1.1, { start: false, end: true }, { in: [], out: [[1.2, 1.6]] }, [])
+  expect(span).toEqual([.2, 1.3])
 })

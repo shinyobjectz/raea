@@ -8,6 +8,7 @@ import { createHash } from "node:crypto"
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs"
 import os from "node:os"
 import path from "node:path"
+import { cutLine, tailOpen, type Heard } from "../../video/src/heard.ts"
 import { TAKE_CHECK_VERSION } from "./sound.ts"
 
 /** how far an edge may move to reach a clean place (s): past it the line said is no longer the one meant */
@@ -20,26 +21,36 @@ export const FRAME = 1 / 30
 
 /** the nearest point to `t` inside any of `ranges` ([from, to] seconds), a frame clear of each range's ends and on the
  *  frame grid where the range is wide enough, or null when none is within REACH */
-export function nearest(t: number, ranges: number[][]): number | null {
+export function nearest(t: number, ranges: number[][], allow?: (at: number) => boolean): number | null {
   let best: number | null = null
   for (const [a, b] of ranges) {
-    const m = Math.min(FRAME, (b - a) / 2)
+    // Leave a little room for a fading word when the measured pause allows it.
+    const m = Math.min(3 * FRAME, (b - a) / 2)
     let c = Math.min(b - m, Math.max(a + m, t))
     const g = Math.round(c / FRAME) * FRAME
     if (g >= a + m - 1e-9 && g <= b - m + 1e-9) c = g
     c = Math.round(c * 1000) / 1000
-    if (Math.abs(c - t) <= REACH && (best === null || Math.abs(c - t) < Math.abs(best - t))) best = c
+    if (Math.abs(c - t) <= REACH && (best === null || Math.abs(c - t) < Math.abs(best - t)) && (!allow || allow(c))) best = c
   }
   return best
 }
 
+/** A quiet frame between words can still be in the middle of a thought. Check
+ * only the edges we move, leaving intentional joins at the other edge alone. */
+export function replacement(tin: number, tout: number, a: number | null, b: number | null, words: readonly Heard[]): [number, number] | null {
+  if (a === null || b === null || b - a < 0.3) return null
+  if (a !== tin && tailOpen(words, a, b)) return null
+  if (b !== tout && cutLine([...words].sort((x, y) => x.start - y.start), a, b)) return null
+  return [a, b]
+}
+
 /** the span [tin, tout] with its bad edges moved to the take's clean places (`start`/`end`: which edges cut a word),
  *  or null when an edge has no clean place within REACH or the span would be gone */
-export function snapped(tin: number, tout: number, bad: { start: boolean; end: boolean }, gaps: { in: number[][]; out: number[][] }): [number, number] | null {
-  const a = bad.start ? nearest(tin, gaps.in) : tin
-  const b = bad.end ? nearest(tout, gaps.out) : tout
-  if (a === null || b === null || b - a < 0.3) return null
-  return [a, b]
+export function snapped(tin: number, tout: number, bad: { start: boolean; end: boolean }, gaps: { in: number[][]; out: number[][] }, words: readonly Heard[]): [number, number] | null {
+  const a = bad.start ? nearest(tin, gaps.in, x => !tailOpen(words, x, tout)) : tin
+  if (a === null) return null
+  const b = bad.end ? nearest(tout, gaps.out, y => !!replacement(tin, tout, a, y, words)) : tout
+  return replacement(tin, tout, a, b, words)
 }
 
 /** a take's clean places (`find`, takeGaps), kept on disk under the take's path, size and time and its words' size

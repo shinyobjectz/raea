@@ -48,8 +48,9 @@ export async function pointsMain(a: string[]): Promise<number> {
     bad += found.filter((x) => x.level === "error").length
     console.log(`${cuts ? "CUTS A WORD" : "CLEAN"}  ${path.basename(take)} ${tin.toFixed(2)}-${tout.toFixed(2)} s`)
     for (const x of found) console.log(`  ${x.level === "error" ? "ERROR" : "WARN "} ${x.says.replace(/^the (start|end) of the clip at [0-9.]+ s \(/, "the $1 (").replace(/^the (start|end) \(([^)]*)\)/, "the $1 at $2")}`)
-    const u = cuts ? snapped(tin, tout, cuts, (gaps ??= await keptGaps(abs, takeGaps))) : null
-    if (u) console.log(`  USE   ${path.basename(take)} ${u[0].toFixed(2)}-${u[1].toFixed(2)} s: both edges where no word is cut; put it in place of ${tin.toFixed(2)}-${tout.toFixed(2)}`)
+    const u = cuts ? snapped(tin, tout, cuts, (gaps ??= await keptGaps(abs, takeGaps)), words) : null
+    if (u && !clipCheck(abs, u[0], u[1], words, media.levels(abs, u[0] - 0.5, u[1] + 0.5)).cuts)
+      console.log(`  USE   ${path.basename(take)} ${u[0].toFixed(3)}-${u[1].toFixed(3)} s: both edges where no word is cut; put it in place of ${tin.toFixed(2)}-${tout.toFixed(2)}`)
   }
   return bad ? 1 : 0
 }
@@ -72,7 +73,7 @@ export function checked(clips: { from: number; to: number }[], src: string, word
   const cuts = (a: number, b: number) => (l.db.length ? clipCheck(src, a, b, words, slice(l, a - 0.5, b + 0.5)).cuts : null)
   return clips.map((p) => {
     const bad = cuts(p.from, p.to)
-    const use = bad && snapped(p.from, p.to, bad, (gaps ??= gapsOf(src, words, l)))
+    const use = bad && snapped(p.from, p.to, bad, (gaps ??= gapsOf(src, words, l)), words)
     if (!use) return [p.from, p.to, bad ? "cut" : "clean"]
     return [use[0], use[1], cuts(use[0], use[1]) ? "cut" : "moved"]
   })

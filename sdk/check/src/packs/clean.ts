@@ -7,7 +7,7 @@ import path from "node:path"
 import type { Clip } from "../facts.ts"
 import type { Levels, Word } from "../media.ts"
 import type { Finding } from "../sound.ts"
-import { FRAME } from "../snap.ts"
+import { FRAME, replacement } from "../snap.ts"
 
 /** how far an edge is moved, at most (s): past it the line said is no longer the one meant */
 export const REACH = 1.5
@@ -63,7 +63,7 @@ export function withUse(found: Finding[], c: Clip, fps: number, words: Word[], l
   const sorted = [...words].sort((p, q) => p.start - q.start)
   const a = badIn ? cleanEdge("in", tin, tout, sorted, l, test) : tin
   const b = badOut ? cleanEdge("out", tout, a ?? tin, sorted, l, test) : tout
-  if (a === null || b === null || b - a < 0.3) return found
+  if (a === null || b === null || !replacement(tin, tout, a, b, sorted)) return found
   const take = path.isAbsolute(c.src) ? path.basename(c.src) : c.src
   const use = `. Use ${take} ${a.toFixed(3)}-${b.toFixed(3)} s for this clip, in place of ${tin.toFixed(2)}-${tout.toFixed(2)}: both edges clean`
   return found.map((x) => (x.kind === "edit-in-word" ? { ...x, says: x.says.replace(/[.\s]+$/, "") + use } : x))

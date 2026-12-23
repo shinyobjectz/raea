@@ -7,6 +7,7 @@
 // test/review-guest.test.ts fails while the generated file is behind its sources.
 import { createHash } from "node:crypto"
 import { readFileSync, writeFileSync } from "node:fs"
+import { posix } from "node:path"
 import { darken } from "./dark.js"
 
 const here = import.meta.dir
@@ -14,7 +15,7 @@ const own = `${here}/shared`
 /** where a module the dashboard serves at /<name> lives (build.ts's shared files, for those not in this folder) */
 const SOURCES: Record<string, string> = { "heads.js": `${own}/studio/heads.js` }
 const pathOf = (name: string) => SOURCES[name] ?? `${here}/${name}`
-const IMPORT = /(?:^|[\s;])(?:import|export)\s[^"'`;]*?from\s*["'](\/[\w./-]+\.js)["']|(?:^|[\s;])import\s*["'](\/[\w./-]+\.js)["']|import\(\s*["'](\/[\w./-]+\.js)["']\s*\)/gm
+const js = new Bun.Transpiler({ loader: "js" })
 
 export interface ReviewFile { type: string; text?: string; b64?: string }
 export interface ReviewApp { version: string; modules: string[]; files: Record<string, ReviewFile> }
@@ -26,7 +27,10 @@ export function closure(entry = "guest.js"): string[] {
     if (seen.includes(name)) return
     seen.push(name)
     const src = readFileSync(pathOf(name), "utf8")
-    for (const m of src.matchAll(IMPORT)) walk((m[1] ?? m[2] ?? m[3]).slice(1))
+    for (const { path } of js.scanImports(src)) {
+      if (path.startsWith("/") || path.startsWith("./") || path.startsWith("../"))
+        walk(posix.resolve("/", posix.dirname(name), path).slice(1))
+    }
   }
   walk(entry)
   return seen

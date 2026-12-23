@@ -331,7 +331,7 @@ export function unusedMedia(root: string, skip: (p: string) => boolean = () => f
   // every take)
   const NOT_SOURCE = new Set(["footage", "brief_docs", "review", "out", "node_modules", "previews"])
   const av: string[] = []
-  let text = ""
+  let text = "", takes = ""
   const walk = (dir: string, source: boolean) => {
     for (const e of readdirSync(dir, { withFileTypes: true })) {
       const abs = path.join(dir, e.name)
@@ -340,10 +340,14 @@ export function unusedMedia(root: string, skip: (p: string) => boolean = () => f
       const ext = e.name.includes(".") ? e.name.split(".").pop()!.toLowerCase() : ""
       if (e.isDirectory()) walk(abs, source && !(dir === root && NOT_SOURCE.has(e.name)))
       else if (e.isFile() && AV.has(ext)) av.push(rel)
+      else if (e.isFile() && rel === "footage/takes.ts") takes = abs
       else if (e.isFile() && source && SRC.has(ext) && statSync(abs).size < 2 << 20) text += readFileSync(abs, "utf8") + "\n"
     }
   }
   walk(root, true)
+  // take(id, ...) can choose at run time. Its imported module names the possible sources, even if
+  // the only literal media in the edit is a soundtrack. Leave indexes and unrelated footage out.
+  if (takes && /["'](?:\.\.?\/)*footage\/takes(?:\.ts)?["']/.test(text)) text += readFileSync(takes, "utf8") + "\n"
   // the source's string pieces: a name built from them (12-06, client B: `A2 + "Broll3"` with A2 "ClientB_Angle2_")
   // names no file whole, so its b-roll stayed here and the farm's render of it failed, twice
   // Every string matched, whatever its length: one shorter than two (`{"t": "a"}`, a word in a cut's data) once went

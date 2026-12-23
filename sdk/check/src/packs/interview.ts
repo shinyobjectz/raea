@@ -1,5 +1,5 @@
 import type { Manifest, ManifestText } from "../facts.ts"
-import { busOf } from "../sound.ts"
+import { busOf, joined } from "../sound.ts"
 
 // Verify the visible treatment against the source brief. A short reaction card
 // is fine. A whole portrait interview confined to the middle strip isn't.
@@ -30,21 +30,31 @@ export function interviewFindings(brief: string, m: Manifest) {
   if (!clips.some(c => busOf(c) === "voice")) return issues
   const music = clips.filter(c => busOf(c) === "music")
   const bed = music.some(c => Math.min(duration,c.to) - Math.max(0,c.from) >= Math.min(fps,duration))
-  const effects = clips.some(c => busOf(c) === "sfx")
+  const cues = joined(clips.filter(c => busOf(c) === "sfx"), fps)
+  const effects = cues.length > 0
   const [score, cue] = directions(brief)
   const frames = m.frames ?? []
   const motion = captionMotion(frames)
   const still = /\b(?:static (?:text|captions?)|no (?:animation|motion)|unanimated captions?)\b/i.test(brief)
   const bare = !music.length && !effects && score === "open" && cue === "open" && (m.length ?? 0) >= 3*fps
   if (bare) {
-    issues.push({level:"error",says:"This interview has only dialogue. Mix a low instrumental music bed or use a sound effect tied to a real action. Keep speech in front and use cleared audio."})
+    issues.push({level:"warn",says:"This interview has only dialogue. Check whether the brief calls for a quiet instrumental music bed or the location recording alone."})
   } else {
     if (score === "off" && music.length) issues.push({level:"error",says:"The brief excludes music. Remove the backing track."})
     if (cue === "off" && effects) issues.push({level:"error",says:"The brief excludes added effects. Remove the separate sound cues."})
     if (!bed && score !== "off" && (score === "required" || m.length))
       issues.push({level:score === "required" ? "error" : "warn",says:"No music bed was found in the edit. Check the brief and references for a backing track and duck it under the voices."})
-    if (!effects && cue !== "off")
-      issues.push({level:cue === "required" ? "error" : "warn",says:"No separate sound effect accompanies this interview. Check the location sound and tie any added accent to a specific action or reaction without covering speech."})
+    if (!effects && cue === "required")
+      issues.push({level:"error",says:"No separate sound effect accompanies this interview. Check the location sound and tie any added accent to a specific action or reaction without covering speech."})
+  }
+  if (cue === "open" || cue === "optional") {
+    const counts = new Map<string,number>()
+    for (const c of cues) {
+      const key = c.src+"@"+Math.round(c.at*fps)
+      const count = (counts.get(key) ?? 0) + 1
+      counts.set(key,count)
+      if (count === 3) issues.push({level:"warn",says:`The same sound repeats at ${(c.from/fps).toFixed(2)} s. Review it with picture. Keep it only if the action, transition or recurring motif earns it.`})
+    }
   }
   if (frames.length && !still) {
     const requested = /\b(?:animat(?:e|ed|ing)|kinetic) (?:the )?(?:captions?|text|subtitles?)\b/i.test(brief)
@@ -61,7 +71,7 @@ type Direction = "off" | "open" | "optional" | "required"
 function directions(brief:string): [Direction,Direction] {
   if (/\b(?:(?:natural|original|location|street|production) (?:sound|audio) only|(?:dialogue|dialog|voice)[ -]only|no added audio)\b/i.test(brief)) return ["off","off"]
   const tracks:[Direction,Direction] = ["open","open"]
-  const instruction = /\b(no|without|avoid|skip|omit|(?:do not|don['’]t|never) (?:add|use|include)|use|add|include|with|require)\s+((?:(?:a|an|any|added|subtle|light|background|fresh|low|timed|instrumental|soft|natural|quiet|upbeat),?\s+)*(?:music|instrumental(?: bed)?|soundtrack|background track|sfx|sound effects?|foley)(?:\s+(?:or|and)\s+(?:music|sfx|sound effects?|foley))?)\b(\s+(?:if|when|where)\b)?/gi
+  const instruction = /\b(no|without|avoid|skip|omit|(?:do not|don['’]t|never) (?:add|use|include)|use|add|include|with|require)\s+((?:(?:a|an|any|added|subtle|light|background|fresh|low|timed|instrumental|soft|natural|quiet|upbeat|transition),?\s+)*(?:music|instrumental(?: bed)?|soundtrack|background track|sfx|sound effects?|foley)(?:\s+(?:or|and)\s+(?:music|sfx|sound effects?|foley))?)\b(\s+(?:if|when|where)\b)?/gi
   for (const [,verb,what,condition] of brief.matchAll(instruction)) {
     const mode = /^(use|add|include|with|require)$/i.test(verb) ? (condition ? "optional" : "required") : "off"
     if (/music|instrumental|soundtrack|background track/i.test(what)) tracks[0] = mode

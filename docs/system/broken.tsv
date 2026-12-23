@@ -465,3 +465,6 @@ B309	-	fixed	A loud host masks quieter speech across a transcript boundary. A mo
 B310	-	fixed	The stem and mix can both recognize a full phrase squeezed into a fraction of a second at the end of a truncated recording.	Export speech comparison	bun test ./sdk/check/test/export-speech.test.ts
 B311	-	fixed	Overlapping time stamps can reverse the order of two replies within a dialogue track and create a false missing sentence.	Dialogue projection	bun test ./sdk/check/test/export-speech.test.ts
 B312	-	fixed	Recognition of both the voice track and the final mix can skip the same entire question recorded by the camera.	Source audio verification	bun test ./sdk/check/test/voice-source.test.ts
+B313	-	fixed	A music bed can hide repeated sharp attacks and a quiet effect gets a demand to raise its gain toward the dialogue.	Sound check	bun test ./sdk/check/test/sound.test.ts
+B314	-	fixed	The default caption adds a panel to every portrait phrase, even when no panel was requested.	Caption rendering	bun test ./sdk/video/test/clip.test.tsx
+B315	-	fixed	The interview check encourages extra effects without a reason, even when music already supports the dialogue.	Interview check	bun test ./sdk/check/test/interview.test.ts

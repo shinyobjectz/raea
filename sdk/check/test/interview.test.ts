@@ -4,9 +4,9 @@ const footage = (y:number,h:number) => ({frame:1,videos:[{box:[0,y,1080,h]}]})
 const voice: import("../src/facts.ts").Clip = {src:"talk.mp4",from:0,to:300,at:2}
 const hit = {src:"cut.wav",bus:"sfx",from:90,to:96,at:0}
 const render = {width:1080,height:1920,frames:Array.from({length:20},()=>footage(420,910)),sounds:{clips:[voice]}}
-test("native street interviews flag a persistent picture inside top and bottom panels and a missing sound cue",()=>{
+test("native street interviews flag a persistent picture inside top and bottom panels without asking for extra cues",()=>{
   const findings=interviewFindings("Street interviews. Keep it loose.", render)
-  expect(findings.map(x=>x.level)).toEqual(["error","warn"])
+  expect(findings.map(x=>x.level)).toEqual(["error"])
   expect(interviewFindings("UGC. Add sound effects.",render).map(x=>x.level)).toEqual(["error","error"])
   expect(interviewFindings("Street interview. No sound effects.",render)).toHaveLength(1)
   expect(interviewFindings("Studio product demo.",render)).toEqual([])
@@ -30,7 +30,7 @@ const interview=(audio:typeof voice[], moving=false)=>({
 })
 test("a bare vertical interview with static phrases gets actionable feedback",()=>{
   const issues=interviewFindings("Street interview",interview([]))
-  expect(issues.some(x=>x.level==="error" && /music/i.test(x.says))).toBe(true)
+  expect(issues.some(x=>x.level==="warn" && /music/i.test(x.says))).toBe(true)
   expect(issues.some(x=>/motion/i.test(x.says))).toBe(true)
   expect(interviewFindings("Street interview",interview([bed,hit],true))).toEqual([])
 })
@@ -58,4 +58,13 @@ test("conditional music stays optional and explicit exclusions are honored in th
   expect(errors("Include music and sound effects.",[bed])).toHaveLength(1)
   expect(errors("Include music and sound effects.",[hit])).toHaveLength(1)
   expect(errors("Include music.",[{...bed,from:299,to:620}])).toHaveLength(1)
+})
+
+test("a finished interview does not need a sound cue quota",()=>{
+  expect(interviewFindings("UGC",interview([bed],true))).toEqual([])
+  expect(interviewFindings("UGC. Use sound effects where useful.",interview([bed],true))).toEqual([])
+  expect(interviewFindings("UGC. Add transition sound effects.",interview([bed],true)).some(x=>x.level==="error")).toBe(true)
+  const inserts=[0,1,2,3].map(i=>({...hit,from:i*35,to:i*35+6}))
+  expect(interviewFindings("UGC",interview([bed,...inserts.map((h,i)=>({...h,at:i}))],true))).toEqual([])
+  expect(interviewFindings("UGC",interview([bed,...inserts],true)).some(x=>x.says.includes("repeats"))).toBe(true)
 })

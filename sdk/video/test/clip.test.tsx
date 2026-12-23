@@ -107,3 +107,17 @@ test("a caption settles from its phrase onset and follows a moved clip",()=>{
   expect(scale(show(40,40+first,false))).toBeUndefined()
   expect(scale(show(40,40+first,undefined,720))).toBeUndefined()
 })
+
+test("portrait captions keep contrast at the letters and allow a deliberate backing",()=>{
+  const draw=(style?:React.CSSProperties)=>renderToStaticMarkup(
+    <Clock frame={10} fps={30} width={1080} height={1920} durationInFrames={400}>
+      <Clip of={c}><Captions style={style}/></Clip>
+    </Clock>)
+  const html=draw()
+  expect(html).toContain('data-raea-role="caption"')
+  expect(html).toContain('text-shadow:')
+  expect(html).not.toContain('border-radius:')
+  expect(html).not.toContain('rgba(0,0,0,0.6)')
+  expect(html).not.toContain('#ffd400')
+  expect(draw({background:"#123456"})).toContain('background:#123456')
+})

@@ -16,7 +16,7 @@
 import path from "node:path"
 import { check, found } from "raea/check"
 import type { FileFacts } from "../facts.ts"
-import { balance, busOf, editPoints, fillers, type Finding, type Heard, joined, lineLevel, midLine, NEAR, opensOnTail, secs, WORD_MAX } from "../sound.ts"
+import { balance, sharpCues, busOf, editPoints, fillers, type Finding, type Heard, joined, lineLevel, midLine, NEAR, opensOnTail, secs, WORD_MAX } from "../sound.ts"
 import { audibleGap } from "../../../video/src/airgaps.ts"
 import { pct } from "../../../video/src/heard.ts"
 import { checkPremix } from "../premix.ts"
@@ -79,7 +79,8 @@ export async function soundOf(f: FileFacts): Promise<{ findings: Finding[]; voic
       const said = words.filter((w) => w.end - w.start <= WORD_MAX && w.end > c.at && w.start < c.at + dur)
       if (said.length) heard.push({ clip: c, kind, level: lineLevel(l, c.at, c.at + dur, said) + (c.gainDb ?? 0) })
     } else {
-      const l = f.levels(c.at, c.at + Math.min(dur, kind === "sfx" ? 2 : 20), file)
+      const l = f.levels(c.at, c.at + dur, file)
+      out.push(...sharpCues(c, fps, kind, l))
       const signal = l.db.filter(x => x + (c.gainDb ?? 0) > -70)
       if (!signal.length) {
         out.push({level:"error", kind:"manifest", at:c.from/fps, says:`No audible ${kind} in ${path.basename(c.src)} at ${secs(c.from/fps)}. Check the file, source offset and gain.`})

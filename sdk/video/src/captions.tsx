@@ -23,7 +23,7 @@ export interface CaptionsProps {
   fix?: Record<string, string>;
   /** the size in px at 1080 wide, scaled with the frame's width (84; never under 60) */
   size?: number;
-  /** light the word being said in the brand's accent (true) */
+  /** light the word being said in the accent colour (off for portrait clips) */
   accent?: boolean;
   /** Ease each phrase into place over 120 ms. On for portrait Clip captions unless styled with a class or transform. */
   motion?: boolean;
@@ -61,7 +61,7 @@ const spell = (fix: Record<string, string> | undefined, text: string) => {
 };
 
 /** Captions of everything said in the edit, in the brand's caption style, in a safe band. */
-export function Captions({ region = "bottom", said, words: max = 3, pause = 8, fix, size = 84, accent = true, motion, style, className, children }: CaptionsProps) {
+export function Captions({ region = "bottom", said, words: max = 3, pause = 8, fix, size = 84, accent, motion, style, className, children }: CaptionsProps) {
   const f = useCurrentFrame();
   const { width, height, fps } = useClockState("Captions").config;
   const own = useWordSource("Captions");
@@ -79,13 +79,14 @@ export function Captions({ region = "bottom", said, words: max = 3, pause = 8, f
   const held: { band?: boolean } = {};
   // Phrase time is local to the edited clip. Keep the text readable from frame one,
   // including when the caller draws the words itself or the safe band changes.
+  const portrait = width < height
   const animate = motion ?? (own.source === "clip" && width < height && !said && !className);
   const progress = g ? Math.min(1, Math.max(0, (f - g[0].from) / (fps * 0.12))) : 1;
   const entry = animate && progress < 1 && !style?.transform
     ? { ...style, transform: `scale(${1 - 0.055 * (1 - progress) ** 3})` }
     : style;
   const line = (
-    <CaptionLine g={g} saying={saying} px={px} accent={accent} style={entry} className={className}>
+    <CaptionLine g={g} saying={saying} px={px} portrait={portrait} accent={accent ?? !portrait} style={entry} className={className}>
       {children}
     </CaptionLine>
   );
@@ -111,7 +112,7 @@ function Unheld({ held, children }: { held: { band?: boolean }; children: ReactN
   return held.band ? null : <>{children}</>;
 }
 
-function CaptionLine({ g, saying, px, accent, style, className, children }: { g: TimelineWord[] | null; saying: number; px: number; accent: boolean; style?: CSSProperties; className?: string; children?: CaptionsProps["children"] }) {
+function CaptionLine({ g, saying, px, portrait, accent, style, className, children }: { g: TimelineWord[] | null; saying: number; px: number; portrait: boolean; accent: boolean; style?: CSSProperties; className?: string; children?: CaptionsProps["children"] }) {
   return (
     <>
       {g ? (
@@ -125,18 +126,19 @@ function CaptionLine({ g, saying, px, accent, style, className, children }: { g:
             fontWeight: 800,
             fontSize: px,
             lineHeight: 1.05,
-            // white on the plate, never the brand's text colour: a website's text is dark on light, and 12-05's client D kit
-            // (--brand-text #000) put black words on the black plate. The render manifest records this colour, so it's
-            // the one the contrast check measures; a brand's `style` restyles it
             color: "#fff",
-            // a dark plate under the line: the words hold 3:1 over a white wall, a sky or a lit window. A shadow alone
-            // darkened only the letters' edges, and 12-05's street cuts read 2.4-2.9:1 over bright walls. The brand's
-            // `style` restyles it (its colour, or a darker one); 60% black keeps white 5.7:1 and the accent yellow 4:1
-            // over pure white. A colour, not var(--x, fallback): 12-05's renders drew no plate from the var
-            background: "rgba(0,0,0,0.6)",
-            padding: `${Math.round(px * 0.06)}px ${Math.round(px * 0.28)}px`,
-            borderRadius: Math.round(px * 0.16),
-            textShadow: "0 0 2px rgba(0,0,0,0.95), 0 0 6px rgba(0,0,0,0.8)",
+            // Keep the contrast around the glyphs on a phone. A custom
+            // caption or explicit background still owns its own treatment.
+            ...(portrait ? (children || className || style?.background || style?.backgroundColor ? {} : {
+              WebkitTextStroke: `${Math.max(1,px*.06)}px rgba(0,0,0,.88)`,
+              paintOrder: "stroke fill",
+              textShadow: "0 2px 3px rgba(0,0,0,.94), 0 3px 9px rgba(0,0,0,.7)",
+            }) : {
+              background: "rgba(0,0,0,0.6)",
+              padding: `${Math.round(px * 0.06)}px ${Math.round(px * 0.28)}px`,
+              borderRadius: Math.round(px * 0.16),
+              textShadow: "0 0 2px rgba(0,0,0,0.95), 0 0 6px rgba(0,0,0,0.8)",
+            }),
             overflowWrap: "break-word",
             ...style,
           }}

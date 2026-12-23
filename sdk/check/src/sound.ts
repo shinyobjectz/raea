@@ -8,7 +8,7 @@ import { cutLine, ENDS, interrupted, isFiller, JITTER, pct, SPOKEN_WORD_MAX as W
 
 
 /** Bump when the rules change so cached points and rendered checks agree. */
-export const TAKE_CHECK_VERSION = 8
+export const TAKE_CHECK_VERSION = 9
 
 /** a voice clip's speech level is its take's loud 10 ms frames (the 90th percentile) inside the clip */
 const SPEECH_Q = 0.9
@@ -30,13 +30,13 @@ const APART = 0.03
 /** lines this far apart (dB) are an error, a warning */
 const LEVEL_ERROR = 6
 const LEVEL_WARN = 4
-/** an effect this far under the voice (dB) isn't heard */
-const SFX_UNDER = 10
+/** A very quiet cue may be intentional. Never prescribe a boost from its peak alone. */
+const SFX_UNDER = 20
 /** music: further under than this isn't heard, closer than this fights the words */
 const MUSIC_LOST = 26
 const MUSIC_FIGHTS = 10
 
-export type Finding = { level: "error" | "warn"; kind: "edit-in-word" | "edit-on-sound" | "fragment" | "filler" | "mid-line" | "level" | "effect-unheard" | "masking" | "music" | "manifest"; at: number | null; says: string; fix?: string }
+export type Finding = { level: "error" | "warn"; kind: "edit-in-word" | "edit-on-sound" | "fragment" | "filler" | "mid-line" | "level" | "effect-unheard" | "harsh" | "masking" | "music" | "manifest"; at: number | null; says: string; fix?: string }
 
 const MUSIC = /music|bed|score/i
 const SFX = /sfx|fx|effect|foley|sting/i
@@ -371,6 +371,26 @@ export function editPoints(c: Clip, fps: number, given: Word[], l: Levels): Find
   return out
 }
 
+/** The music median misses short, bright claps. Look for separate high-band
+ * attacks well above the local background. Never run this on the speaker. */
+export function sharpCues(c:Clip, fps:number, kind:"music"|"sfx", l:Levels): Finding[] {
+  const high = l.highDb
+  if (!high?.length) return []
+  const hits:number[] = []
+  for (let i=0; i<high.length; i++) {
+    if (high[i]+(c.gainDb ?? 0) < -45 || high[i]<l.db[i]-18) continue
+    const start = l.start + i/100 - c.at
+    if (start < 0 || start >= (c.to-c.from)/fps) continue
+    const floor = pct(high.slice(Math.max(0,i-18),i+19),.35)
+    if (high[i]-floor < 15) continue
+    hits.push(start)
+    i+=18
+  }
+  if (hits.length < (kind==="music" && (c.to-c.from)>=fps ? 3 : 1)) return []
+  const at=c.from/fps+hits[0]
+  return [{level:"warn",kind:"harsh",at,says:`${path.basename(c.src)} has ${hits.length} bright ${hits.length===1 ? "attack" : "attacks"} starting at ${secs(at)}. Audition the final mix there. Soften the percussion or replace the cue if it distracts from the action or voice.`}]
+}
+
 export type Heard = { clip: Clip; kind: "voice" | "music" | "sfx"; level: number }
 
 /** each voice line against the cut's others; effects and music against the voice */
@@ -390,16 +410,19 @@ export function balance(heard: Heard[], fps: number): Finding[] {
     const speaking = under(h)
     const d = h.level - mid
     const over = h.level - Math.min(...speaking.map(v => v.level))
-    if (over >= 0)
-      out.push({ level:"error", kind:"masking", at:h.clip.from / fps, says:`The effect at ${secs(h.clip.from / fps)} (${path.basename(h.clip.src)}) competes with the dialogue. Lower it by ${Math.ceil(over+4)} dB or move it into a pause.` })
+    if (over >= -3)
+      out.push({ level:"error", kind:"masking", at:h.clip.from / fps, says:`The effect at ${secs(h.clip.from / fps)} (${path.basename(h.clip.src)}) competes with the dialogue. Lower it by ${Math.ceil(over+9)} dB or move it into a pause.` })
     else if (d <= -SFX_UNDER)
-      out.push({ level: "error", kind: "effect-unheard", at: h.clip.from / fps, says: `the effect at ${secs(h.clip.from / fps)} (${path.basename(h.clip.src)}) peaks ${(-d).toFixed(0)} dB under the voice: no one hears it. Set its gainDb to about ${((h.clip.gainDb ?? 0) - d - 4).toFixed(1)} (4 dB under the voice), or cut it` })
+      out.push({ level:"warn", kind:"effect-unheard", at:h.clip.from / fps, says:`The effect at ${secs(h.clip.from/fps)} peaks ${(-d).toFixed(0)} dB under the voice. Compare with and without it. Omit it if the picture reads as well without it.` })
   }
   for (const h of heard.filter((x) => x.kind === "music")) {
     // a music file on no bus is ducked under the talking by the default mix, so it's heard that much lower
     const speaking = under(h)
     if (!speaking.length) continue
     const d = h.level - pct(speaking.map(v => v.level), 0.5) + (h.clip.bus ? 0 : DEFAULT_DUCK)
+    // Unlabelled short location sounds share the default music bus.
+    // A quiet lid click is not a buried music bed.
+    if (d < -MUSIC_LOST && !h.clip.bus && h.clip.to-h.clip.from < fps) continue
     if (d < -MUSIC_LOST) out.push({ level: "warn", kind: "music", at: h.clip.from / fps, says: `the music (${path.basename(h.clip.src)}) sits ${(-d).toFixed(0)} dB under the voice: it's barely there. A bed under speech sits 12 to 20 dB under: gainDb about ${((h.clip.gainDb ?? 0) - d - 16).toFixed(1)}` })
     else if (d > -MUSIC_FIGHTS) out.push({ level: d >= 0 ? "error" : "warn", kind: "music", at: h.clip.from / fps, says: `the music (${path.basename(h.clip.src)}) is within ${MUSIC_FIGHTS} dB of the voice: it fights the words. gainDb about ${((h.clip.gainDb ?? 0) - d - 16).toFixed(1)}` })
   }

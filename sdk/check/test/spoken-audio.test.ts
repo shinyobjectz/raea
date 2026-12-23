@@ -100,3 +100,14 @@ test("the next sentence's initial sound does not belong to the preceding word",(
     expect(clipCheck("talk.mov",.1,1.4,words,{start:0,db,highDb}).cuts).toBeNull()
   }
 })
+
+test("an isolated dip under a quieter speaker is not a safe sentence boundary",()=>{
+  const dialogue=[{text:"Ready?",start:.2,end:1.3},{text:"Now.",start:1.6,end:2.02},{text:"Wait.",start:2.26,end:2.82}]
+  const db=Array.from({length:360},(_,i)=>i>=20&&i<130?-11:i>=160&&i<215||i>=226&&i<282?-36:-54)
+  db[199]=db[200]=-54
+  const heard={start:0,db}
+  expect(clipCheck("panel.wav",.04,2,dialogue,heard).cuts?.end).toBe(true)
+  expect(clipCheck("panel.wav",.04,2.2,dialogue,heard).cuts).toBeNull()
+  const ready=gapsOf("panel.wav",dialogue,heard)
+  expect(ready.out.some(([a,b])=>a<=2&&b>=2)).toBe(false)
+})

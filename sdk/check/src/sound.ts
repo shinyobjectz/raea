@@ -8,7 +8,7 @@ import { cutLine, ENDS, interrupted, isFiller, JITTER, pct, SPOKEN_WORD_MAX as W
 
 
 /** Bump when the rules change so cached points and rendered checks agree. */
-export const TAKE_CHECK_VERSION = 5
+export const TAKE_CHECK_VERSION = 6
 
 /** a voice clip's speech level is its take's loud 10 ms frames (the 90th percentile) inside the clip */
 const SPEECH_Q = 0.9
@@ -293,6 +293,18 @@ export function editPoints(c: Clip, fps: number, given: Word[], l: Levels): Find
     const crossing = words.some(w => w !== prev && w !== next && w.start + SEAM < t && w.end - SEAM > t && w.end - w.start <= WORD_MAX)
     const runOn = prev && next && next.start - prev.end <= NEAR && !dipsBetween(l, prev.end, next.start, quietUnder(l, ref)) ? { at: t, before: prev.text, after: next.text } : undefined
     const seam = crossing ? undefined : seams(words).find((x) => Math.abs(x.at - t) <= SEAM) ?? runOn
+    // A quieter guest may never reach the host's speech threshold. At a
+    // transcribed boundary require a real pause if sound stands above the
+    // local background on BOTH sides. Keep intentional tight mid-line seams.
+    if ((!seam || ENDS.test(seam.before.trim())) && words.some(w => Math.min(Math.abs(w.start-t),Math.abs(w.end-t)) <= JITTER)) {
+      const local = Math.max(-70, pct(frames(l,Math.max(l.start,t-.7),Math.min(t+.7,l.start+(l.db.length-1)/100)),FLOOR_Q) + GAP_LEAST)
+      if (peak(l,edge === "in" ? t : t-.01,edge === "in" ? t+.01 : t) < ref - ON_SOUND &&
+          pct(frames(l,t-.09,t-.01),.65) > local && pct(frames(l,t,t+.08),.65) > local &&
+          !quietBetween(l,t-JITTER,t+JITTER,local,JITTER)) {
+        out.push({level:"error",kind:"edit-on-sound",at:cutAt,says:`${where} splits sustained audio on both sides of a word boundary. Check the quieter speaker and keep the full reply through a measured pause.`})
+        continue
+      }
+    }
     if (seam) {
       const here = edge === "in" ? peak(l, t, t + 0.01) : peak(l, t - 0.01, t)
       // A softer syllable across a sentence break can fall below the loudest voice's threshold.

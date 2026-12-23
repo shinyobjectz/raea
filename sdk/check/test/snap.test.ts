@@ -92,3 +92,15 @@ test("a repair leaves room for the end of the word inside a wide measured pause"
   const span = snapped(.2, 1.1, { start: false, end: true }, { in: [], out: [[1.2, 1.6]] }, [])
   expect(span).toEqual([.2, 1.3])
 })
+
+test("a repair keeps the selected words even when a new edge would be between sentences", () => {
+  const words = [
+    { text: "Almost.", start: .1, end: .45 }, { text: "All", start: .6, end: .76 },
+    { text: "done.", start: .8, end: 1.2 }, { text: "Thanks.", start: 1.4, end: 1.95 },
+  ]
+  const inside = { in: [[.78, .8]], out: [[1.25, 1.29]] }
+  expect(snapped(.59, 2.1, { start: true, end: false }, inside, words)).toBeNull()
+  expect(snapped(.59, 1.96, { start: false, end: true }, inside, words)).toBeNull()
+  const wider = { in: [[.49, .55]], out: [[2, 2.3]] }
+  expect(snapped(.59, 1.96, { start: true, end: true }, wider, words)).toEqual([.52, 2.1])
+})

@@ -26,7 +26,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useLocalTime, type TimelineWord } from "@raea/app/clock";
 import type { GapWord } from "./airgaps";
-import { cutLine, ENDS, interrupted, isFiller, SPOKEN_WORD_MAX, tailOpen } from "./heard";
+import { cutLine, ENDS, interrupted, isFiller, middle as mid, selectedWords, SPOKEN_WORD_MAX, tailOpen } from "./heard";
 import { findPhrase } from "./phrase";
 import { Video, type VideoProps } from "./media";
 import { Sequence } from "./timeline";
@@ -327,8 +327,7 @@ export function takes(table: Record<string, TakeSource>, points: Record<string, 
     // round: "She's a sassy lady." run into the host's "Hello" was cut to "She's a sassy"). Such an edge reaches out
     // past the other voice, or is refused as a phrase's is
     const timed = ws.map((w) => w.end - w.start > SPOKEN_WORD_MAX ? { ...w, end: w.start + WORD_MAX } : w);
-    const mid = (w: { start: number; end: number }) => (w.start + w.end) / 2;
-    const held = timed.filter((w) => mid(w) > a && mid(w) < b);
+    const held = selectedWords(timed, a, b);
     const lostIn = typeof from === "number" && s !== null && held.some((w) => mid(w) * fps < s!);
     const lostOut = typeof to === "number" && e !== null && held.some((w) => mid(w) * fps >= e!);
     if (lostIn) s = pause(a, places.in, fps, LINE_REACH, -1);

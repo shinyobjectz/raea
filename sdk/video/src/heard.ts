@@ -98,7 +98,12 @@ export const interrupted = (text: string) => /[-–—]$/.test(text.trim());
 export const ENDS = /[.?!…]["”’')\]]*$/;
 /** how soon (s) the take's next word comes for a line to run straight on past an edge */
 export const RUN_ON = 0.15;
-const middle = (w: Heard) => (w.start + w.end) / 2;
+export const middle = (w: Heard) => (w.start + w.end) / 2;
+
+/** The words a requested span holds, before its edges move to measured pauses. */
+export function selectedWords(words: readonly Heard[], a: number, b: number): Heard[] {
+  return words.filter(w => middle(w) > a && middle(w) < b);
+}
 
 /** A span [a, b) (s) of a take that ends mid-line: the last word it holds (its middle inside) ends no sentence, and the
  *  take runs straight on into the next (no filler, within RUN_ON of it): those two words, else null, as it is for a take

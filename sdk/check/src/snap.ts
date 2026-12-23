@@ -8,7 +8,7 @@ import { createHash } from "node:crypto"
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs"
 import os from "node:os"
 import path from "node:path"
-import { cutLine, tailOpen, type Heard } from "../../video/src/heard.ts"
+import { cutLine, middle, selectedWords, tailOpen, type Heard } from "../../video/src/heard.ts"
 import { TAKE_CHECK_VERSION } from "./sound.ts"
 
 /** how far an edge may move to reach a clean place (s): past it the line said is no longer the one meant */
@@ -39,6 +39,7 @@ export function nearest(t: number, ranges: number[][], allow?: (at: number) => b
  * only the edges we move, leaving intentional joins at the other edge alone. */
 export function replacement(tin: number, tout: number, a: number | null, b: number | null, words: readonly Heard[]): [number, number] | null {
   if (a === null || b === null || b - a < 0.3) return null
+  if (selectedWords(words, tin, tout).some(w => middle(w) < a || middle(w) >= b)) return null
   if (a !== tin && tailOpen(words, a, b)) return null
   if (b !== tout && cutLine([...words].sort((x, y) => x.start - y.start), a, b)) return null
   return [a, b]

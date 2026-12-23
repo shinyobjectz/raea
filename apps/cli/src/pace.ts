@@ -39,7 +39,7 @@ export function unsqueezed<W extends Word>(ws: W[]): W[] {
   return out;
 }
 /** a take's sound level every 10 ms (dB), from `start` seconds */
-export type Levels = { start: number; db: number[] };
+export type Levels = import("../../../sdk/check/src/media").Levels;
 /** a stretch of quiet in a take: from its first quiet 10 ms to the first sound after it (s) */
 export type Gap = { from: number; to: number };
 
@@ -409,18 +409,6 @@ export function evenLevels<C extends Clip>(clips: C[], levelOf: (c: C) => { db: 
     if (g === null) return c;
     return (Math.abs(g) >= 1 ? { ...rest, gainDb: g } : rest) as C;
   });
-}
-
-/** the level every 10 ms of 16-bit PCM samples */
-export function levelsOf(pcm: Int16Array, rate = 16000): number[] {
-  const hop = Math.round(rate / 100);
-  const out: number[] = [];
-  for (let s = 0; s + hop <= pcm.length; s += hop) {
-    let e = 0;
-    for (let k = s; k < s + hop; k++) e += (pcm[k] / 32768) ** 2;
-    out.push(Math.round(10 * Math.log10(e / hop + 1e-10) * 10) / 10);
-  }
-  return out;
 }
 
 /** a mono 16-bit WAV's samples and rate (`raea media audio --mono` writes one) */

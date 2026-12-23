@@ -444,3 +444,4 @@ B288	-	fixed	An edit can start on an isolated false start after a restart or ins
 B289	-	fixed	Moving a take to a wider pause can pull in an interrupted word the editor excluded.	Clip placement	bun test ./sdk/video/test/protected-takes.test.ts
 B290	-	fixed	A late sentence boundary hides a real pause inside the final word and moves the edit into the first syllable of the next sentence.	Shared word timing, prepared points, take placement and sound checks	bun test ./sdk/check/test/sentence-pause.test.ts
 B291	-	fixed	Automatic tightening can invent an edit inside an uninterrupted run of speech when no measured point is available.	Take placement at the start, middle and end of a clip	bun test ./sdk/video/test/take.test.ts
+B292	-	fixed	A quiet final consonant can continue through a transcript gap and get cut off even when the overall level drops.	Measured speech boundaries for automatic edits and export checks	bun test ./sdk/check/test/consonant.test.ts

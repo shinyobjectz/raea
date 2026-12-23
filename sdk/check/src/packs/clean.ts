@@ -20,7 +20,7 @@ type Test = (c: Clip, fps: number, words: Word[], l: Levels) => Finding[]
 export function slice(l: Levels, a: number, b: number): Levels {
   const i = Math.max(0, Math.round((a - l.start) * 100))
   const j = Math.min(l.db.length, Math.round((b - l.start) * 100))
-  return { start: l.start + i / 100, db: l.db.slice(i, j) }
+  return { start: l.start + i / 100, db: l.db.slice(i, j), highDb: l.highDb?.slice(i, j) }
 }
 
 /** whether a clip's `edge` at `p` (seconds in the take) cuts no word, by the check's own rule */

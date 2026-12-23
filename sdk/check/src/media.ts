@@ -12,7 +12,7 @@ import { say } from "../../../zoo/prompts.ts"
 
 export type Word = { text: string; start: number; end: number }
 /** a file's level every 10 ms (dB) from `start` s on */
-export type Levels = { start: number; db: number[] }
+export type Levels = { start: number; db: number[]; highDb?: number[] }
 /** a split screen's seam as the farm finds it: its axis (h, a row), where, and its share of the frame */
 export type Seam = [string, number, number]
 /** what the farm saw in one frame: its size, its faces as [x, y, w, h, score] and its seams */
@@ -77,16 +77,21 @@ export function audible(file: string): boolean | null {
   return null
 }
 
-/** the level every 10 ms, in dB, of 16 kHz mono 16-bit samples */
-export function levelsOf(pcm: Int16Array): number[] {
-  const hop = 160
-  const out: number[] = []
+/** Measure each 10 ms once. A second difference emphasizes the top of the band.
+ * A quiet sibilant can keep most of its energy there even as the overall level falls. */
+export function sampleLevels(pcm: Int16Array, rate = 16000, start = 0): Levels {
+  const hop = Math.round(rate / 100)
+  const db: number[] = [], highDb: number[] = []
   for (let s = 0; s + hop <= pcm.length; s += hop) {
-    let e = 0
-    for (let k = s; k < s + hop; k++) e += (pcm[k] / 32768) ** 2
-    out.push(10 * Math.log10(e / hop + 1e-10))
+    let e = 0, high = 0
+    for (let k = s; k < s + hop; k++) {
+      e += pcm[k] ** 2
+      if (k >= s + 2) high += ((pcm[k] - 2 * pcm[k - 1] + pcm[k - 2]) / 4) ** 2
+    }
+    db.push(10 * Math.log10(e / (hop * 32768 ** 2) + 1e-10))
+    highDb.push(10 * Math.log10(high / (hop * 32768 ** 2) + 1e-10))
   }
-  return out
+  return { start, db, highDb }
 }
 
 /** a file's sound level every 10 ms over [a, b] seconds (all of it when unset) */
@@ -103,7 +108,7 @@ export function levels(file: string, a = 0, b?: number): Levels {
     }
     if (!existsSync(raw)) return { start, db: [] }
     const buf = readFileSync(raw)
-    return { start, db: levelsOf(new Int16Array(buf.buffer, buf.byteOffset, Math.floor(buf.length / 2))) }
+    return sampleLevels(new Int16Array(buf.buffer, buf.byteOffset, Math.floor(buf.length / 2)), 16000, start)
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }

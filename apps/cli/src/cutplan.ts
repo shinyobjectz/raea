@@ -7,7 +7,8 @@ import { homedir, tmpdir } from "node:os";
 import { basename, dirname } from "node:path";
 import type { Heard } from "../../../sdk/video/src/heard";
 import { checked } from "../../../sdk/check/src/points";
-import { levelsOf, linesIn, pace, wavSamples, type Levels, type PaceOptions, type Piece, type Trim, type Word } from "./pace";
+import { sampleLevels } from "../../../sdk/check/src/media";
+import { linesIn, pace, wavSamples, type Levels, type PaceOptions, type Piece, type Trim, type Word } from "./pace";
 
 /** what timing needs of the engine: a take's path, raea's commands (text and JSON), and whether a file is sound alone */
 export type TakeIO = { at: (p: string) => string; engineRun: (a: string[]) => string; engineJson: (a: string[]) => any; isAudio: (f: string) => boolean };
@@ -90,7 +91,7 @@ export function timing({ at, engineRun, engineJson, isAudio }: TakeIO) {
       const wav = `${dir}/take.wav`;
       engineRun(["media", "audio", lightOf(at(take)), "--rate", "16000", "--mono", "-o", wav]);
       const { pcm, rate } = wavSamples(readFileSync(wav));
-      const l = { start: 0, db: levelsOf(pcm, rate) };
+      const l = sampleLevels(pcm, rate);
       heardLevels.set(take, l);
       return l;
     } catch {

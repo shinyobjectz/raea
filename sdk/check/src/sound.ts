@@ -82,9 +82,23 @@ export function lineLevel(l: Levels, a: number, b: number, words: Word[]): numbe
 /** the level under which a take is quiet enough to cut in: GAP under the speech, or near the take's own floor */
 export const quietUnder = (l: Levels, ref: number) => Math.min(ref - GAP_LEAST, Math.max(ref - GAP, pct(l.db, FLOOR_Q) + GAP_FLOOR))
 
+/** Keep a little air on both sides of a sustained high-frequency consonant.
+ * Require 30 ms above the local noise floor so a click or steady hiss does not block an edit. */
+function consonant(l: Levels, t: number): boolean {
+  if (!l.highDb) return false
+  const i = Math.round((t - l.start) * 100)
+  let run = 0, floor: number | undefined
+  for (let k = Math.max(0, i - 8); k < Math.min(l.db.length, i + 8); k++) {
+    if (l.highDb[k] < Math.max(-70, l.db[k] - 6)) { run = 0; continue }
+    floor ??= pct(l.highDb.slice(Math.max(0, i - 50), i + 50), FLOOR_Q) + GAP_FLOOR
+    if ((run = l.highDb[k] > floor ? run + 1 : 0) >= 3) return true
+  }
+  return false
+}
+
 export function nearestGap(l: Levels, t: number, ref: number, words: Word[], inside: 1 | -1, limit: number): number | null {
   const under = quietUnder(l, ref)
-  const quiet = (c: number) => (inside === 1 ? c <= limit : c >= limit) && peak(l, c - 0.02, c + 0.02) <= under && !words.some((w) => c > w.start - 0.01 && c < w.end + 0.01)
+  const quiet = (c: number) => (inside === 1 ? c <= limit : c >= limit) && peak(l, c - 0.02, c + 0.02) <= under && !consonant(l, c) && !words.some((w) => c > w.start - 0.01 && c < w.end + 0.01)
   for (let d = 0; d <= NEAR + 1e-9; d += 0.01) {
     for (const s of d ? [-1, 1] : [1]) {
       const c = t + s * d
@@ -229,6 +243,10 @@ export function editPoints(c: Clip, fps: number, given: Word[], l: Levels): Find
   const name = path.basename(c.src)
   for (const [edge, t, cutAt, inside] of [["in", tin, c.from / fps, 1], ["out", tout, c.to / fps, -1]] as const) {
     const where = `the ${edge === "in" ? "start" : "end"} of the clip at ${secs(cutAt)} (${name} ${secs(t)})`
+    if (consonant(l, t) && words.some(w => t >= w.start - NEAR && t <= w.end + NEAR)) {
+      out.push({ level: "error", kind: "edit-on-sound", at: cutAt, says: `${where} is too close to a sustained consonant. Keep the complete line or move to a clear pause.` })
+      continue
+    }
     // speech that runs on with no pause still has its boundaries between words: a cut on one is tight, not a cut word
     // and so are two words the take runs straight on between, whatever gap the transcript times there (12-05, run 39:
     // "Everyone" 16.40-16.88 s and "is" from 16.96, never under -24 dB between them where quiet is -30, and an in point at

@@ -10,7 +10,7 @@ import { brandKit, pixelsOf } from "./brand";
 import { readSite, stylesOf } from "./scrape";
 import { settled, wordsOf } from "../../../sdk/video/src/heard";
 import { evenLevels, unsqueezed, linesIn, markJumps, speechOf, toSound, type PaceOptions, type Trim } from "./pace";
-import { heldTo, timing } from "./cutplan";
+import { framesOf, heldTo, ms, timing, verifySpans } from "./cutplan";
 import { faceKept } from "./faces";
 import { harness, library, show, task } from "./app";
 import { fromCwd } from "./show";
@@ -132,10 +132,6 @@ function hearTake(take: string, out: string) {
 // how each line is timed (cutplan.ts): the light copy, the take's jump cuts and sound level, pace.ts
 const { cutPlan, takeLevels } = timing({ at, engineRun, engineJson, isAudio });
 
-/** A clip's length in the edit's frames: cuts.ts's `frames` */
-const framesOf = (from: number, to: number, fps: number) => Math.max(1, Math.round((to - from) * fps));
-const ms = (s: number) => Math.round(s * 1000) / 1000;
-
 type Clip = { take: string; file: string; from: number; to: number; line: string; kind?: "video" | "audio"; gainDb?: number; jump?: boolean };
 /** a cutaway: a picture laid over the join after clip `after` (its index in the cut), `l` seconds over that clip's end
  *  (its sound runs on under it: an L cut) and `j` over the next one's start (whose sound starts under it: a J cut) */
@@ -193,6 +189,9 @@ function cut(a: CutAsk) {
     }
     const line = heardWords(file).filter((w) => w.from >= from - 0.02 && w.to <= to + 0.08).map((w) => w.text).join(" ");
     clips.push({ take: stem, file, from: ms(from), to: ms(to), line, kind });
+  }
+  if (clips.length > a.keep.length && existsSync(wordsFile(file))) {
+    verifySpans(clips.slice(a.keep.length), file, edit.fps, heldWords(file), takeLevels(file));
   }
   // a jump cut is hidden by a cutaway over its join; the rest are marked for the edit to reframe
   clips = markJumps(clips, edit.fps).map((c, k) => (c.jump && cutaways.some((x) => x.after === k - 1) ? (({ jump: _, ...r }) => r)(c) : c));

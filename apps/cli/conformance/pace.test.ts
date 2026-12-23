@@ -2,7 +2,7 @@
 // only clips with a second of speech and gives a short clip its own take's gain
 import { expect, test } from "bun:test";
 import { evenLevels, linesIn, pace, unsqueezed, type Levels } from "../src/pace";
-import { heldTo } from "../src/cutplan";
+import { heldTo, verifySpans } from "../src/cutplan";
 import { checked } from "../../../sdk/check/src/points";
 import { settled } from "../../../sdk/video/src/heard";
 
@@ -90,4 +90,21 @@ test("a line whose last word the transcript runs on over the next is cut where r
   expect(checked(cut(raw), "take.mp4", raw, l)[0][2]).not.toBe("clean");
   const held = settled(raw, () => l);
   expect(heldTo(cut(held), "take.mp4", held, l).map((c) => [c.line, c.note])).toEqual([["we paid lots.", undefined]]);
+});
+
+test("a failed speech selection stops the edit before any clip is saved", () => {
+  const words = Array.from({ length: 15 }, (_, i) => ({ text: "word", start: i * .4, end: i * .4 + .6 }));
+  const wave = { start: 0, db: Array(700).fill(-12) };
+  const piece = { from: 0, to: 2.5, line: "listen", words: [0, 5] as [number, number] };
+  expect(() => heldTo([piece], "talk.mp4", words, wave)).toThrow(/no safe/i);
+  expect(() => heldTo([piece], "talk.mp4", words, { start: 0, db: [] })).toThrow(/verify/i);
+});
+
+test("typed spans are checked on the project frame grid", () => {
+  const words = [{ text: "Listen.", start: 0.6, end: 1.4 }];
+  const wave = levels([{ from: 0.6, to: 1.4 }], 2);
+  for (const fps of [24, 25, 30, 50, 60]) {
+    expect(() => verifySpans([{ from: 0, to: 1.002 }], "talk.mp4", fps, words, wave)).toThrow(/Listen/);
+    expect(() => verifySpans([{ from: 0, to: 1.998 }], "talk.mp4", fps, words, wave)).not.toThrow();
+  }
 });

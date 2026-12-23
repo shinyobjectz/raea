@@ -87,3 +87,23 @@ test("changing the opening moves the following clip, caption and local reaction 
     expect(draw(first, first+c.words[0].from+4)).not.toContain("Reaction cue")
   }
 })
+
+test("a caption settles from its phrase onset and follows a moved clip",()=>{
+  const show=(start:number,frame:number,motion?:boolean,height=1920)=>renderToStaticMarkup(
+    <Clock frame={frame} fps={30} width={1080} height={height} durationInFrames={400}>
+      <Sequence from={start} durationInFrames={c.frames}>
+        <Clip of={c}><Captions motion={motion}>{ws=><b>{ws[0].text}</b>}</Captions></Clip>
+      </Sequence>
+    </Clock>
+  )
+  const scale=(html:string)=>html.match(/data-raea-role="caption"[^>]*?scale\(([\d.]+)\)/)?.[1]
+  const first=c.words[0].from
+  const a=scale(show(40,40+first))
+  expect(Number(a)).toBeGreaterThan(.9)
+  expect(Number(a)).toBeLessThan(1)
+  expect(scale(show(80,80+first))).toBe(a)
+  expect(Number(scale(show(80,81+first)))).toBeGreaterThan(Number(a))
+  expect(scale(show(80,85+first))).toBeUndefined()
+  expect(scale(show(40,40+first,false))).toBeUndefined()
+  expect(scale(show(40,40+first,undefined,720))).toBeUndefined()
+})

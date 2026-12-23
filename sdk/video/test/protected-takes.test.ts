@@ -32,3 +32,15 @@ test("a wider pause must not bring back an excluded false start",()=>{
   expect(take("t",0,2).words[0].text).toBe("Maybe-")
   expect(take("t",1.14,2).words[0].text).toBe("Restart.")
 })
+
+test("tightening preserves every active speaker even with sparse or older measured points",()=>{
+  const voice=[{text:"Really?",start:.4,end:1.75},{text:"Yes.",start:.61,end:.9}]
+  const points={in:[[0,.32],[2.1,2.3]],out:[[1,1.4],[1.9,2.3],[3.2,3.6]]}
+  for(const fps of [24,25,30,50,60]){
+    for(const next of [[],[{text:"Wow.",start:2.4,end:3}]]){
+      const cut=takes({a:{src:"a.mp4",words:voice.concat(next),points}})("a",0,next.length?3.4:2.2,{fps})
+      expect(cut.parts[0].endAt/fps).toBeGreaterThanOrEqual(1.75)
+      expect(cut.words.map(w=>w.text)).toEqual([...voice,...next].map(w=>w.text))
+    }
+  }
+})

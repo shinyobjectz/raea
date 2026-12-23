@@ -73,6 +73,12 @@ pub mod native {
     pub const PLAYABLE_REFUSED: Key = Key { key: "err.cli.native.playable_refused", version: "err.cli.native.playable_refused@178b05c25924", text: "raea playable refused {{file}}: {{said}}" }; pub fn playable_refused(file: &str, said: &str) -> Prompt { PLAYABLE_REFUSED.fill(&[("file", file), ("said", said)]) }
     pub const PLAYABLE_MADE_NO_PREVIEW_PAGE: Key = Key { key: "err.cli.native.playable_made_no_preview_page", version: "err.cli.native.playable_made_no_preview_page@ed522b1caab9", text: "raea playable made no preview page for {{file}}" }; pub fn playable_made_no_preview_page(file: &str) -> Prompt { PLAYABLE_MADE_NO_PREVIEW_PAGE.fill(&[("file", file)]) }
 }
+pub mod cutplan {
+    use crate::{Key, Prompt};
+    pub const NO_AUDIO: Key = Key { key: "err.cli.cutplan.no_audio", version: "err.cli.cutplan.no_audio@2a3b55956feb", text: "Cannot verify {{line}}. Restore the source audio and check this clip before cutting." }; pub fn no_audio(line: &str) -> Prompt { NO_AUDIO.fill(&[("line", line)]) }
+    pub const NO_SPAN: Key = Key { key: "err.cli.cutplan.no_span", version: "err.cli.cutplan.no_span@6b059fcdd9a8", text: "No safe edit for {{line}}. Take a wider response or another line." }; pub fn no_span(line: &str) -> Prompt { NO_SPAN.fill(&[("line", line)]) }
+    pub const UNVERIFIED: Key = Key { key: "err.cli.cutplan.unverified", version: "err.cli.cutplan.unverified@0bd19b3620e0", text: "Cannot verify {{file}} at {{seconds}} s. {{reason}}" }; pub fn unverified(file: &str, seconds: &str, reason: &str) -> Prompt { UNVERIFIED.fill(&[("file", file), ("seconds", seconds), ("reason", reason)]) }
+}
 pub mod pace {
     use crate::{Key, Prompt};
     pub const LINE_EMPTY: Key = Key { key: "err.cli.pace.line_empty", version: "err.cli.pace.line_empty@3814e80cde52", text: "line {{line}} is empty" }; pub fn line_empty(line: &str) -> Prompt { LINE_EMPTY.fill(&[("line", line)]) }

@@ -44,12 +44,12 @@ export async function pointsMain(a: string[]): Promise<number> {
   let bad = 0
   let gaps: Gaps | undefined
   for (const [tin, tout] of spans) {
-    const { found, cuts } = clipCheck(abs, tin, tout, words, media.levels(abs, tin - 0.5, tout + 0.5))
+    const { found, cuts, unverified } = clipCheck(abs, tin, tout, words, media.levels(abs, tin - 0.5, tout + 0.5))
     bad += found.filter((x) => x.level === "error").length
-    console.log(`${cuts ? "CUTS A WORD" : "CLEAN"}  ${path.basename(take)} ${tin.toFixed(2)}-${tout.toFixed(2)} s`)
+    console.log(`${unverified ? "UNVERIFIED" : cuts ? "CUTS A WORD" : "CLEAN"}  ${path.basename(take)} ${tin.toFixed(2)}-${tout.toFixed(2)} s`)
     for (const x of found) console.log(`  ${x.level === "error" ? "ERROR" : "WARN "} ${x.says.replace(/^the (start|end) of the clip at [0-9.]+ s \(/, "the $1 (").replace(/^the (start|end) \(([^)]*)\)/, "the $1 at $2")}`)
     const u = cuts ? snapped(tin, tout, cuts, (gaps ??= await keptGaps(abs, takeGaps)), words) : null
-    if (u && !clipCheck(abs, u[0], u[1], words, media.levels(abs, u[0] - 0.5, u[1] + 0.5)).cuts)
+    if (u && !clipCheck(abs, u[0], u[1], words, media.levels(abs, u[0] - 0.5, u[1] + 0.5)).found.some(x => x.level === "error"))
       console.log(`  USE   ${path.basename(take)} ${u[0].toFixed(3)}-${u[1].toFixed(3)} s: both edges where no word is cut; put it in place of ${tin.toFixed(2)}-${tout.toFixed(2)}`)
   }
   return bad ? 1 : 0
@@ -61,21 +61,25 @@ const FPS = 1000
  *  rule finds, and which of its edges cut a word (null: none) */
 export function clipCheck(src: string, tin: number, tout: number, words: media.Word[], l: media.Levels) {
   const found = editPoints({ src, from: 0, to: Math.round((tout - tin) * FPS), at: tin }, FPS, words, l)
-  const errors = found.filter((x) => x.level === "error")
-  return { found, cuts: errors.length ? { start: errors.some((x) => x.at === 0), end: errors.some((x) => x.at !== 0) } : null }
+  const errors = found.filter(x => x.level === "error" && x.at !== null)
+  const unverified = found.some(x => x.level === "error" && x.kind === "manifest")
+  return { found, unverified, cuts: errors.length ? { start: errors.some((x) => x.at === 0), end: errors.some((x) => x.at !== 0) } : null }
 }
 
 /** Clips of a take ([from, to], its seconds) each held to `clipCheck`: "clean" as given; "moved" to the span `raea check
  *  TAKE IN-OUT` would say to use; "cut" when that has none, or its span fails too. `raea cut` writes what this gives,
  *  so `raea check` passes its clips (12-13: it called 4 of 5 cut words on each of two street takes on a box). */
-export function checked(clips: { from: number; to: number }[], src: string, words: media.Word[], l: media.Levels): [number, number, "clean" | "moved" | "cut"][] {
+export function checked(clips: { from: number; to: number }[], src: string, words: media.Word[], l: media.Levels): [number, number, "clean" | "moved" | "cut" | "unverified"][] {
   let gaps: Gaps | undefined
-  const cuts = (a: number, b: number) => (l.db.length ? clipCheck(src, a, b, words, slice(l, a - 0.5, b + 0.5)).cuts : null)
+  const check = (a: number, b: number) => clipCheck(src, a, b, words, slice(l, a - 0.5, b + 0.5))
   return clips.map((p) => {
-    const bad = cuts(p.from, p.to)
+    const { cuts:bad, unverified } = check(p.from, p.to)
+    if (unverified) return [p.from, p.to, "unverified"]
     const use = bad && snapped(p.from, p.to, bad, (gaps ??= gapsOf(src, words, l)), words)
     if (!use) return [p.from, p.to, bad ? "cut" : "clean"]
-    return [use[0], use[1], cuts(use[0], use[1]) ? "cut" : "moved"]
+    const revised = check(use[0], use[1])
+    if (revised.unverified || revised.cuts) return [p.from, p.to, "cut"]
+    return [use[0], use[1], "moved"]
   })
 }
 

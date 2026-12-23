@@ -154,23 +154,27 @@ function tightParts(
     if (f !== null && f > s && !protectedAudio(s, f)) a = f;
   }
   const last = kept[kept.length - 1];
+  // An interjection can finish while another speaker is still talking.
+  const lastEnd = kept.reduce((end, w) => Math.max(end, w.end), 0);
   const firstOutAfter = inside.slice(last.i + 1).reduce((t, w) => Math.min(t, w.start), e / fps);
   let b = e;
-  if ((measured && firstOutAfter - last.end > TAIL) || last.i < inside.length - 1) {
-    const f = within(last.end + TAIL, places.out, last.end, firstOutAfter, fps);
+  if ((measured && firstOutAfter - lastEnd > TAIL) || last.i < inside.length - 1) {
+    const f = within(lastEnd + TAIL, places.out, lastEnd, firstOutAfter, fps);
     if (f !== null && f < e && !protectedAudio(f, e)) b = f;
   }
   const cuts: [number, number][] = [];
+  let spokenUntil = first.end;
   for (let k = 1; k < kept.length; k++) {
     const p = kept[k - 1];
     const n = kept[k];
+    spokenUntil = Math.max(spokenUntil, p.end);
     const between = inside.slice(p.i + 1, n.i);
-    if (!between.length && (!measured || n.start - p.end <= gap + 0.005)) continue;
+    if (!between.length && (!measured || n.start - spokenUntil <= gap + 0.005)) continue;
     // where the part before may end: after p, before anything taken out; where the next may start: after what's taken
     // out, before n
     const outHi = between.length ? between[0].start : n.start;
     const inLo = between.length ? Math.max(...between.map((w) => w.end)) : p.end;
-    const o = within(p.end + gap / 2, places.out, p.end, outHi, fps);
+    const o = within(spokenUntil + gap / 2, places.out, spokenUntil, outHi, fps);
     if (o === null) continue;
     const i = within(n.start - gap / 2, places.in, Math.max(inLo, o / fps), n.start, fps);
     if (i === null || i - o < least || protectedAudio(o, i)) continue;

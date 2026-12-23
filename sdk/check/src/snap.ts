@@ -48,7 +48,7 @@ export function replacement(tin: number, tout: number, a: number | null, b: numb
 /** the span [tin, tout] with its bad edges moved to the take's clean places (`start`/`end`: which edges cut a word),
  *  or null when an edge has no clean place within REACH or the span would be gone */
 export function snapped(tin: number, tout: number, bad: { start: boolean; end: boolean }, gaps: { in: number[][]; out: number[][] }, words: readonly Heard[]): [number, number] | null {
-  const a = bad.start ? nearest(tin, gaps.in, x => !tailOpen(words, x, tout)) : tin
+  const a = bad.start ? nearest(tin, gaps.in, x => !!replacement(tin, tout, x, tout, words)) : tin
   if (a === null) return null
   const b = bad.end ? nearest(tout, gaps.out, y => !!replacement(tin, tout, a, y, words)) : tout
   return replacement(tin, tout, a, b, words)

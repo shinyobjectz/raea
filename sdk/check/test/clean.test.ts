@@ -57,3 +57,18 @@ test("a clip that cuts nothing is said as it was, and one with no clean place ne
   const w = withUse(f, clip(2.0, 0.5), fps, long, (a, b) => slice(l2, a, b), editPoints)
   assert.ok(w.every((x) => !/\. Use /.test(x.says)))
 })
+
+test("a measured consonant gets a checked repair on the actual frame grid", () => {
+  const line = [{text:"First.",start:.3,end:.9},{text:"Second.",start:1.2,end:1.8}]
+  const wave = {start:0,db:db.map((_,i)=> i>=30&&i<=90||i>=120&&i<=180 ? -13 : i>=180&&i<190 ? -29 : -55),
+    highDb:db.map((_,i)=>i>=181&&i<190 ? -31 : -67)}
+  for(const rate of [24,25,30,50,60]){
+    const c={...clip(0,1.9),to:30+Math.round(rate*1.9)}
+    const errors=editPoints(c,rate,line,wave)
+    const fixed=withUse(errors,c,rate,line,(a,b)=>slice(wave,a,b),editPoints)
+    const span=use(fixed.find(x=>x.level==="error")?.says??"")
+    assert.ok(span && span[1]>1.96)
+    assert.ok(Math.abs(span[1]*rate-Math.round(span[1]*rate))<=rate*.00051)
+    assert.ok(!editPoints({...c,to:c.from+Math.round(span[1]*rate)},rate,line,wave).some(x=>x.level==="error"))
+  }
+})

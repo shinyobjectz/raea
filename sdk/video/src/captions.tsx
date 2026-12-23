@@ -25,6 +25,8 @@ export interface CaptionsProps {
   size?: number;
   /** light the word being said in the brand's accent (true) */
   accent?: boolean;
+  /** Ease each phrase into place over 120 ms. On for portrait Clip captions unless styled with a class or transform. */
+  motion?: boolean;
   /** merged over the caption's own style */
   style?: CSSProperties;
   /** Tailwind or CSS classes on the caption */
@@ -59,9 +61,9 @@ const spell = (fix: Record<string, string> | undefined, text: string) => {
 };
 
 /** Captions of everything said in the edit, in the brand's caption style, in a safe band. */
-export function Captions({ region = "bottom", said, words: max = 3, pause = 8, fix, size = 84, accent = true, style, className, children }: CaptionsProps) {
+export function Captions({ region = "bottom", said, words: max = 3, pause = 8, fix, size = 84, accent = true, motion, style, className, children }: CaptionsProps) {
   const f = useCurrentFrame();
-  const { width } = useClockState("Captions").config;
+  const { width, height, fps } = useClockState("Captions").config;
   const own = useWordSource("Captions");
   // no words anywhere is a mistake, said at once: a caption track that drew nothing shipped four cuts uncaptioned (12-09,
   // round 112). Inside a <Clip> with nothing said (a B-roll clip, a pause) it draws nothing, as it should
@@ -75,8 +77,15 @@ export function Captions({ region = "bottom", said, words: max = 3, pause = 8, f
   // the whole safe area instead, so no word goes uncaptioned (12-05: a close shot's bottom band was refused, and a
   // clip played with no captions while the ones round it ran)
   const held: { band?: boolean } = {};
+  // Phrase time is local to the edited clip. Keep the text readable from frame one,
+  // including when the caller draws the words itself or the safe band changes.
+  const animate = motion ?? (own.source === "clip" && width < height && !said && !className);
+  const progress = g ? Math.min(1, Math.max(0, (f - g[0].from) / (fps * 0.12))) : 1;
+  const entry = animate && progress < 1 && !style?.transform
+    ? { ...style, transform: `scale(${1 - 0.055 * (1 - progress) ** 3})` }
+    : style;
   const line = (
-    <CaptionLine g={g} saying={saying} px={px} accent={accent} style={style} className={className}>
+    <CaptionLine g={g} saying={saying} px={px} accent={accent} style={entry} className={className}>
       {children}
     </CaptionLine>
   );

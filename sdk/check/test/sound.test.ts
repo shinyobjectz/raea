@@ -268,3 +268,23 @@ test("an edge with no pause that plays a fragment of another sentence or a fille
   assert.deepEqual(kinds(out), [["error", "fragment"]])
   assert.match(out[0].says, /a fragment of “Use” \(the next sentence\) is heard as the clip ends/)
 })
+
+test("an accent cannot mask the quieter person speaking under it",()=>{
+  const heard=(kind:Heard["kind"],from:number,level:number):Heard=>({
+    kind,level,clip:{src:kind+".wav",bus:kind,at:0,from,to:from+(kind==="sfx"?5:30)}
+  })
+  const lines=[heard("voice",0,-12),heard("voice",30,-16),heard("voice",60,-12)]
+  const testMix=(accent:Heard)=>balance([...lines,accent],30).filter(x=>x.level==="error")
+  assert.equal(testMix(heard("sfx",35,-14)).length,1)
+  assert.equal(testMix(heard("sfx",35,-21)).length,0)
+  assert.equal(testMix(heard("sfx",100,-14)).length,0)
+  assert.equal(testMix(heard("music",0,-12)).length,1)
+})
+
+test("an empty or silent music file cannot qualify as an audible bed",async()=>{
+  for(const db of [[],Array(100).fill(-100)]){
+    const m={sounds:{fps:30,clips:[{src:"bed.wav",bus:"music",at:0,from:0,to:30}]}}
+    const result=await soundOf({manifest:m,take:(s:string)=>s,levels:()=>({start:0,db})} as never)
+    assert.ok(result.findings.some(x=>x.level==="error" && x.says.includes("bed.wav")))
+  }
+})

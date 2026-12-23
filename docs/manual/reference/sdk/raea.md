@@ -86,6 +86,7 @@ Captions of everything said in the edit, in the brand's caption style, in a safe
 | `fix` | `Record<string, string>` | how a misheard word is written on screen, keyed by how the transcript has it, case ignored ({ "acme": "ACME" }) |
 | `size` | `number` | the size in px at 1080 wide, scaled with the frame's width (84; never under 60) |
 | `accent` | `boolean` | light the word being said in the brand's accent (true) |
+| `motion` | `boolean` | Ease each phrase into place over 120 ms. On for portrait Clip captions unless styled with a class or transform. |
 | `style` | `CSSProperties` | merged over the caption's own style |
 | `className` | `string` | Tailwind or CSS classes on the caption |
 | `children` | `(words: TimelineWord[], saying: number) => ReactNode` | draws one caption yourself: its words, and which one is being said (-1 between words) |

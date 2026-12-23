@@ -109,6 +109,15 @@ transcribing {{take}} needs parakeet-mlx (tools/ensure.sh installs it: {{said}})
 ## native.cut_needs_lines_what
 cut needs lines ("what's said") or spans (--at A-B, in the take's seconds)
 
+## cutplan.no_audio
+Cannot verify {{line}}. Restore the source audio and check this clip before cutting.
+
+## cutplan.no_span
+No safe edit for {{line}}. Take a wider response or another line.
+
+## cutplan.unverified
+Cannot verify {{file}} at {{seconds}} s. {{reason}}
+
 ## native.span_outside
 the span {{s}}-{{e}} is outside {{file}} ({{seconds}} s)
 

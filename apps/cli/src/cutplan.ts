@@ -5,7 +5,10 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { basename, dirname } from "node:path";
+import { say } from "../../../zoo/prompts.ts";
 import type { Heard } from "../../../sdk/video/src/heard";
+import { slice } from "../../../sdk/check/src/packs/clean";
+import { editPoints } from "../../../sdk/check/src/sound";
 import { checked } from "../../../sdk/check/src/points";
 import { sampleLevels } from "../../../sdk/check/src/media";
 import { linesIn, pace, wavSamples, type Levels, type PaceOptions, type Piece, type Trim, type Word } from "./pace";
@@ -13,7 +16,7 @@ import { linesIn, pace, wavSamples, type Levels, type PaceOptions, type Piece, t
 /** what timing needs of the engine: a take's path, raea's commands (text and JSON), and whether a file is sound alone */
 export type TakeIO = { at: (p: string) => string; engineRun: (a: string[]) => string; engineJson: (a: string[]) => any; isAudio: (f: string) => boolean };
 
-const ms = (s: number) => Math.round(s * 1000) / 1000;
+export const ms = (s: number) => Math.round(s * 1000) / 1000;
 
 /** A take's jump cuts read through the ffmpeg CLI where there is one: its luma at 160x90, every frame, scored as raea
  *  media cuts scores them (ffmpeg's select scene: each frame's mean absolute difference from the last, less the
@@ -95,7 +98,7 @@ export function timing({ at, engineRun, engineJson, isAudio }: TakeIO) {
       heardLevels.set(take, l);
       return l;
     } catch {
-      // a take with no sound to read is cut on its words alone
+      // The speech check refuses timed words without a waveform.
       return { start: 0, db: [] };
     } finally {
       rmSync(dir, { recursive: true, force: true });
@@ -134,7 +137,22 @@ export function heldTo(pieces: Piece[], src: string, words: Heard[], l: Levels):
     const was = `"${p.line.slice(0, 40)}"`;
     const mid = (w: Heard) => (w.start + w.end) / 2;
     if (state === "moved") return { from, to, line: words.filter((w) => mid(w) >= from && mid(w) <= to).map((w) => w.text.trim()).join(" "), note: `${was} is cut at ${from.toFixed(2)}-${to.toFixed(2)} s, not ${p.from.toFixed(2)}-${p.to.toFixed(2)}: the nearest places no word is cut (its words run into the ones beside it); read what it says now` };
-    const note = state === "cut" ? `${was} cuts a word, and raea check has no clean span for it within 2 s: take another line` : p.tight ? `${was} has no pause at one end (its words run on): that end is cut between two words; look at it` : undefined;
+    if (state === "unverified") throw new Error(say("err.cli.cutplan.no_audio", { line: was }));
+    if (state === "cut") throw new RangeError(say("err.cli.cutplan.no_span", { line: was }));
+    const note = p.tight ? `${was} has no pause at one end (its words run on): that end is cut between two words; look at it` : undefined;
     return { from, to, line: p.line, note };
   });
+}
+
+/** A clip's length in the edit's frames: cuts.ts's `frames` */
+export const framesOf = (from: number, to: number, fps: number) => Math.max(1, Math.round((to - from) * fps));
+
+/** Check the actual duration after the timeline rounds a paced line or a typed range to frames. */
+export function verifySpans(clips: { from: number; to: number }[], src: string, fps: number, words: Heard[], levels: Levels) {
+  for (const { from: at, to } of clips) {
+    const frames = framesOf(at, to, fps);
+    const wave = slice(levels, at - 0.5, at + frames / fps + 0.5);
+    const error = editPoints({ src, at, from: 0, to: frames }, fps, words, wave).find((x) => x.level === "error");
+    if (error) throw new RangeError(say("err.cli.cutplan.unverified", { file: basename(src), seconds: at.toFixed(3), reason: error.says }));
+  }
 }

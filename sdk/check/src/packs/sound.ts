@@ -77,7 +77,12 @@ export async function soundOf(f: FileFacts): Promise<{ findings: Finding[]; voic
       if (said.length) heard.push({ clip: c, kind, level: lineLevel(l, c.at, c.at + dur, said) + (c.gainDb ?? 0) })
     } else {
       const l = f.levels(c.at, c.at + Math.min(dur, kind === "sfx" ? 2 : 20), file)
-      const level = kind === "sfx" ? pct(l.db, 0.98) : pct(l.db.filter((x) => x > -70), 0.5)
+      const signal = l.db.filter(x => x + (c.gainDb ?? 0) > -70)
+      if (!signal.length) {
+        out.push({level:"error", kind:"manifest", at:c.from/fps, says:`No audible ${kind} in ${path.basename(c.src)} at ${secs(c.from/fps)}. Check the file, source offset and gain.`})
+        continue
+      }
+      const level = kind === "sfx" ? pct(l.db, 0.98) : pct(signal, 0.5)
       heard.push({ clip: c, kind, level: level + (c.gainDb ?? 0) })
     }
   }

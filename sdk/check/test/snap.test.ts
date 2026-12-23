@@ -104,3 +104,8 @@ test("a repair keeps the selected words even when a new edge would be between se
   const wider = { in: [[.49, .55]], out: [[2, 2.3]] }
   expect(snapped(.59, 1.96, { start: true, end: true }, wider, words)).toEqual([.52, 2.1])
 })
+
+test("a closer start that drops the first sentence does not hide a safe earlier start",()=>{
+  const speech=[{text:"Yes.",start:1,end:1.14},{text:"Absolutely.",start:1.2,end:1.65}]
+  expect(snapped(1.01,2,{start:true,end:false},{in:[[.7,.8],[1.15,1.19]],out:[]},speech)).toEqual([.75,2])
+})

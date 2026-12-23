@@ -466,6 +466,9 @@ export type Vars = {
   "err.cli.native.no_sound_transcribe": { take: string; said: string };
   "err.cli.native.transcribing_needs_parakeet_mlx_tools": { take: string; said: string };
   "err.cli.native.cut_needs_lines_what": Record<never, never>;
+  "err.cli.cutplan.no_audio": { line: string };
+  "err.cli.cutplan.no_span": { line: string };
+  "err.cli.cutplan.unverified": { file: string; seconds: string; reason: string };
   "err.cli.native.span_outside": { s: string; e: string; file: string; seconds: string };
   "err.cli.native.cutaway_laid_over_cut": Record<never, never>;
   "err.cli.native.cutaway_runs_over_last": { over: string; seconds: string };
@@ -3149,6 +3152,9 @@ export const PROMPTS: { readonly [K in Key]: { readonly version: string; readonl
   "err.cli.native.no_sound_transcribe": {"version": "err.cli.native.no_sound_transcribe@919c040ea65f", "text": "no sound to transcribe in {{take}}: {{said}}"},
   "err.cli.native.transcribing_needs_parakeet_mlx_tools": {"version": "err.cli.native.transcribing_needs_parakeet_mlx_tools@a508c63b985e", "text": "transcribing {{take}} needs parakeet-mlx (tools/ensure.sh installs it: {{said}}), or cut it by time: --at A-B"},
   "err.cli.native.cut_needs_lines_what": {"version": "err.cli.native.cut_needs_lines_what@c682f5b9df49", "text": "cut needs lines (\"what's said\") or spans (--at A-B, in the take's seconds)"},
+  "err.cli.cutplan.no_audio": {"version": "err.cli.cutplan.no_audio@2a3b55956feb", "text": "Cannot verify {{line}}. Restore the source audio and check this clip before cutting."},
+  "err.cli.cutplan.no_span": {"version": "err.cli.cutplan.no_span@6b059fcdd9a8", "text": "No safe edit for {{line}}. Take a wider response or another line."},
+  "err.cli.cutplan.unverified": {"version": "err.cli.cutplan.unverified@0bd19b3620e0", "text": "Cannot verify {{file}} at {{seconds}} s. {{reason}}"},
   "err.cli.native.span_outside": {"version": "err.cli.native.span_outside@e6430f14253f", "text": "the span {{s}}-{{e}} is outside {{file}} ({{seconds}} s)"},
   "err.cli.native.cutaway_laid_over_cut": {"version": "err.cli.native.cutaway_laid_over_cut@55f2fa1fb4fc", "text": "a cutaway is laid over the cut's clips: cut a line first, then the cutaway with --append"},
   "err.cli.native.cutaway_runs_over_last": {"version": "err.cli.native.cutaway_runs_over_last@3319302c49ba", "text": "the cutaway runs {{over}} s over the last clip's end, and it's {{seconds}} s long: give it less, or --j to put some over the next line"},
@@ -5371,7 +5377,7 @@ export const PROMPTS: { readonly [K in Key]: { readonly version: string; readonl
 };
 
 /** a hash over every key's version: the registry's words, in one name a run can record */
-export const BUNDLE = "f17715969f36";
+export const BUNDLE = "630ecc32f7e2";
 
 /** KEY's text with each {{var}} filled from VARS */
 export function say<K extends Key>(key: K, ...vars: keyof Vars[K] extends never ? [] : [Vars[K]]): Prompt {

@@ -131,3 +131,9 @@ test("a recognizer completing a phrase over a cut cannot certify it with the sam
   const overlaps=[{...rush[0],start:.3},{...rush[1],start:.8},rush[2]]
   expect(await check(overlaps,overlaps,cut)).toEqual([])
 })
+
+test("overlapping speaker timestamps on one track retain the transcript's reading order",async()=>{
+  const want=[{text:"Mine.",start:1.23,end:1.64},{text:"Great!",start:1.10,end:1.89}]
+  const said=[{text:"Mine.",start:1.18,end:1.54},{text:"Great!",start:1.60,end:1.89}]
+  expect(await check(want,said)).toEqual([])
+})

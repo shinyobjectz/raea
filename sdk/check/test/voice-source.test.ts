@@ -46,3 +46,25 @@ test("a source word cut short before premixing is caught even if the final trans
     expect((await soundOf(f)).findings.some(x=>x.says.includes("Outstanding") && x.says.includes("Outstan.") && x.level==="error")).toBe(true)
   } finally { rmSync(dir,{recursive:true,force:true}) }
 })
+
+test("matching camera audio exposes whole exchanges missing even from the voice transcript",async()=>{
+  const dir = mkdtempSync(path.join(tmpdir(),"missing-exchange-"))
+  try {
+    const src="live.mov", voice="dialogue.wav"
+    for (const file of [src,voice,"cut.txt","live.words.json"]) writeFileSync(path.join(dir,file),"[]")
+    const f=fileFacts("cut.txt",dir,"render",{kind:"cut"})
+    const question="Which street did you take?".split(" ").map((text,i)=>({text,start:.1+.4*i,end:.44+.4*i}))
+    const db=Array.from({length:220},(_,i)=>-23+7*Math.sin(i/4))
+    f.manifest={fps:30,frames:Array.from({length:66},(_,frame)=>({frame,videos:[{src,at:frame/30}]})),
+      sounds:{clips:[{src:voice,bus:"voice",from:0,to:66,at:0}]}}
+    const run=async(words:typeof question,mix=db)=>{
+      f.levels=(_a,_b,file)=>({start:0,db:file?.endsWith(src)?db:mix})
+      f.takeWords=async file=>file.endsWith(src)?question:words
+      return (await soundOf(f)).findings.filter(x=>x.says.includes("Which street"))
+    }
+    expect(await run([])).toHaveLength(1)
+    expect(await run([{text:"Sure.",start:0,end:2.1}])).toHaveLength(1)
+    expect(await run(question)).toHaveLength(0)
+    expect(await run([],db.map((_,i)=>-23+7*Math.sin(i/15)))).toHaveLength(0)
+  } finally { rmSync(dir,{recursive:true,force:true}) }
+})

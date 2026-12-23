@@ -18,7 +18,7 @@ function voices(m: Manifest | null) {
 
 export async function placedWords(f: FileFacts, required = false): Promise<Word[]> {
   const { fps, clips } = voices(f.manifest)
-  const out: Word[] = []
+  const out: { order:number; word:Word }[] = []
   for (const c of clips) {
     const file = f.take(c.src)
     if (!file) {
@@ -32,9 +32,16 @@ export async function placedWords(f: FileFacts, required = false): Promise<Word[
     const a = c.at
     const b = c.at + (c.to - c.from) / fps
     const shift = c.from / fps - c.at
-    for (const w of words) if (w.end > a && w.start < b) out.push({ ...w, start: Math.max(a, w.start) + shift, end: Math.min(b, w.end) + shift })
+    // Merge tracks in timeline order. Within one transcript a second
+    // speaker can start earlier than the preceding word's time stamp.
+    let order = c.from/fps
+    for (const w of words) if (w.end > a && w.start < b) {
+      const word = { ...w, start: Math.max(a, w.start) + shift, end: Math.min(b, w.end) + shift }
+      order = Math.max(order, word.start)
+      out.push({ order, word })
+    }
   }
-  return out.sort((x, y) => x.start - y.start)
+  return out.sort((x, y) => x.order - y.order).map(x => x.word)
 }
 
 /** Only continuous, normal-speed runs of one visible source have an unambiguous clock. */

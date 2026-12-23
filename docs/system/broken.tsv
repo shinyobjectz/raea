@@ -463,3 +463,5 @@ B307	-	fixed	A single premixed voice track can conceal a clipped release or a pa
 B308	-	fixed	Three absent words are counted again as an extra missing phrase, and a failed speech assertion still prints as a passing test.	Export speech comparison	bun test ./sdk/check/test/words.test.ts
 B309	-	fixed	A loud host masks quieter speech across a transcript boundary. A momentary dip can pass for an edit point while an answer continues on both sides.	Source audio verification	bun test ./sdk/check/test/spoken-audio.test.ts
 B310	-	fixed	The stem and mix can both recognize a full phrase squeezed into a fraction of a second at the end of a truncated recording.	Export speech comparison	bun test ./sdk/check/test/export-speech.test.ts
+B311	-	fixed	Overlapping time stamps can reverse the order of two replies within a dialogue track and create a false missing sentence.	Dialogue projection	bun test ./sdk/check/test/export-speech.test.ts
+B312	-	fixed	Recognition of both the voice track and the final mix can skip the same entire question recorded by the camera.	Source audio verification	bun test ./sdk/check/test/voice-source.test.ts

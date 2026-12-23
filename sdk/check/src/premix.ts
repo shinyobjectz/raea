@@ -5,6 +5,7 @@ import type { Clip, FileFacts } from "./facts.ts"
 import { freshBeside, type Levels, type Word } from "./media.ts"
 import { editPoints, midLine, opensOnTail, type Finding } from "./sound.ts"
 import { cameraRuns, norm, cutShort } from "./dialogue.ts"
+import { quote } from "./text.ts"
 import { pct } from "../../video/src/heard.ts"
 
 function follows(raw: Levels, mix: Levels, a: number, b: number, length: number, varying: boolean, confidence = .82) {
@@ -35,8 +36,7 @@ export async function checkPremix(f: FileFacts, voice: Clip, rate: number, spoke
   for (const [i,shot] of shots.entries()) {
     const length = (shot.to-shot.from)/fps
     const start = voice.at + shot.from/fps - voice.from/rate
-    if (length < .45 || shot.from/fps < voice.from/rate || shot.to/fps > voice.to/rate ||
-        !spoken.some(w => w.end > start && w.start < start+length)) continue
+    if (length < .45 || shot.from/fps < voice.from/rate || shot.to/fps > voice.to/rate) continue
     const file = f.take(shot.src)
     // Don't launch transcription jobs for unrelated B-roll.
     if (!file || !freshBeside(file,"words.json") || file === f.take(voice.src)) continue
@@ -54,6 +54,21 @@ export async function checkPremix(f: FileFacts, voice: Clip, rate: number, spoke
     const tail = matches(true) && (shot.to/fps === voice.to/rate || !continues(length))
     if (!head && !tail) continue
     const words = await f.takeWords(file)
+    // Two recognitions may miss the same exchange, or time a single token
+    // over the whole thing. Only infer missing speech if the source audio
+    // also follows the track through the middle of the shot.
+    const inside = (ws:Word[], t:number) => ws.filter(w => {
+      const mid = (w.start+w.end)/2
+      return t <= mid && mid < t+length && norm(w.text)
+    })
+    const said = inside(words,shot.at)
+    if (said.length >= 5 && inside(spoken,start).length*3 < said.length) {
+      const offset = (length-window)/2
+      if (follows(raw,mix,shot.at+offset,start+offset,window,true)) {
+        const line = quote(said.map(w => w.text).join(" "),100)
+        out.push({level:"error",kind:"manifest",at:shot.from/fps,says:`The source says “${line}” but the dialogue transcript covers less than a third of this exchange. Transcribe the isolated passage and verify it against the final mix.`})
+      }
+    }
     // A stem and its export can agree on a fragment. Check the original word
     // on the source clock even when no transcript discrepancy survived mixing.
     if (tail) {

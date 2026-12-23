@@ -8,7 +8,7 @@ import { cutLine, ENDS, interrupted, isFiller, JITTER, pct, SPOKEN_WORD_MAX as W
 
 
 /** Bump when the rules change so cached points and rendered checks agree. */
-export const TAKE_CHECK_VERSION = 6
+export const TAKE_CHECK_VERSION = 7
 
 /** a voice clip's speech level is its take's loud 10 ms frames (the 90th percentile) inside the clip */
 const SPEECH_Q = 0.9

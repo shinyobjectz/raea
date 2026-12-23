@@ -177,6 +177,26 @@ export function compareTimeline(plan: Word[], heard: Word[], edges: number[]): F
   return out
 }
 
+// A recognizer can complete a clipped phrase in both the prepared dialogue
+// and the mix. A near-zero word amid three consecutive words in under a
+// quarter second at a cut is not reliable evidence that the phrase survived.
+// Require sequential words, so overlapping speakers do not count.
+function compressedPhrases(heard: Word[], edges: number[]): Finding[] {
+  const words = heard.filter(w => norm(w.text))
+  const out: Finding[] = []
+  for (let i = 2; i < words.length; i++) {
+    const last = words[i], first = words[i-2], middle = words[i-1]
+    if (last.end-first.start > .24 || first.end > middle.start || middle.end > last.start) continue
+    const group = [first,middle,last]
+    if (!group.some(w => w.end-w.start <= JITTER+1e-6) || norm(group.map(w => w.text).join("")).length < 6) continue
+    const at = edges.find(t => t > 0 && t >= first.start-JITTER && t <= last.end+JITTER)
+    if (at === undefined || out.at(-1)?.at === at) continue
+    const line = group.map(w => w.text).join(" ")
+    out.push({ level:"error", kind:"clipped", at, says:`“${line}” was transcribed in ${Math.round((last.end-first.start)*1000)} ms at the edit at ${at.toFixed(2)} s. Listen against the source for an incomplete line before accepting these words.` })
+  }
+  return out
+}
+
 /** speech that fades under a crossfade: inside the heard words, a run of 120 ms or more at least 14 dB under the speech's
  *  own median, that comes back up within the same word or the next (a fade out and in across a cut). And a word running
  *  into the first or last 40 ms of the piece, which is speech cut by the piece's own edge */
@@ -254,6 +274,9 @@ export default check<FileFacts>(
       if (x.kind !== "extra" || x.at === null) continue
       const w = heard.find(w => w.start === x.at)
       if (w && w.end-w.start <= .2 && edges.some(t => t > 0 && Math.abs(w.start-t) <= JITTER)) x.level = "error"
+    }
+    for (const issue of compressedPhrases(heard, edges)) {
+      if (!out.some(x => x.level === "error" && x.at === issue.at)) out.push(issue)
     }
     out.push(...fades(f.levels().db, heard, f.seconds ?? heard[heard.length - 1].end))
     for (const x of out.sort((a, b) => (a.at ?? 0) - (b.at ?? 0))) found({ level: x.level, says: x.says, seconds: x.at ?? undefined })

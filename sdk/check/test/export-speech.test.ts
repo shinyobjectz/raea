@@ -114,3 +114,20 @@ test("an authored line replaced by different speech fails even when the word cou
   const no=[...before,...line("No.",1),...after]
   expect(await check(no,[...before,...after])).not.toEqual([])
 })
+
+test("a recognizer completing a phrase over a cut cannot certify it with the same guess from the stem",async()=>{
+  const frames=[{frame:29,videos:[{src:"one.mov",at:8}]},{frame:30,videos:[{src:"two.mov",at:6}]}]
+  const cut={...stem,frames}
+  const rush=[{text:"Take",start:.90,end:1},{text:"it",start:1,end:1.02},{text:"home.",start:1.02,end:1.09}]
+  const heard=[...rush,...line("Next stop.",1.15)]
+  for (const script of [undefined,"Take it home. Next stop."]) {
+    const problems=await check(heard,heard,cut,script)
+    expect(problems).toHaveLength(1)
+    expect(problems[0]?.what).toContain("Take it home.")
+  }
+  expect(await check(heard,heard,stem)).toEqual([])
+  const normal=[...line("Take it home.",.1),...line("Next stop.",1.15)]
+  expect(await check(normal,normal,cut)).toEqual([])
+  const overlaps=[{...rush[0],start:.3},{...rush[1],start:.8},rush[2]]
+  expect(await check(overlaps,overlaps,cut)).toEqual([])
+})

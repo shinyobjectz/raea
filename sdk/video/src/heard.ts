@@ -72,6 +72,7 @@ export function settled<W extends Heard>(words: W[], levels: () => { start: numb
   return out;
 }
 
+export const interrupted = (text: string) => /[-–—]$/.test(text.trim());
 /** a word that ends a sentence: the line rules below read a take's lines by them */
 export const ENDS = /[.?!…]["”’')\]]*$/;
 /** how soon (s) the take's next word comes for a line to run straight on past an edge */

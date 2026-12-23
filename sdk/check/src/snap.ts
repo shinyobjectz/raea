@@ -8,6 +8,7 @@ import { createHash } from "node:crypto"
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs"
 import os from "node:os"
 import path from "node:path"
+import { TAKE_CHECK_VERSION } from "./sound.ts"
 
 /** how far an edge may move to reach a clean place (s): past it the line said is no longer the one meant */
 export const REACH = 2
@@ -48,7 +49,7 @@ export function snapped(tin: number, tout: number, bad: { start: boolean; end: b
 export async function keptGaps(abs: string, find: (abs: string) => Promise<{ in: number[][]; out: number[][] }>, dir = path.join(os.tmpdir(), "raea-take-points")) {
   const words = `${abs.slice(0, abs.length - path.extname(abs).length)}.words.json`
   const mark = (f: string) => (existsSync(f) ? `${statSync(f).size}:${statSync(f).mtimeMs}` : "-")
-  const file = path.join(dir, `${createHash("sha1").update(`audible-gap|${abs}|${mark(abs)}|${mark(words)}`).digest("hex")}.json`)
+  const file = path.join(dir, `${createHash("sha1").update(`take-${TAKE_CHECK_VERSION}|${abs}|${mark(abs)}|${mark(words)}`).digest("hex")}.json`)
   try {
     const g = JSON.parse(readFileSync(file, "utf8"))
     if (Array.isArray(g?.in) && Array.isArray(g?.out)) return g as { in: number[][]; out: number[][] }

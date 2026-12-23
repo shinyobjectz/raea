@@ -440,3 +440,5 @@ B284	-	fixed	The Space shows a pending question but requires opening a project t
 B285	-	fixed	Opening a project at a brief question can leave the answered form on screen when editing resumes.	Project progress after answering	bun test ./apps/dashboard/test/live-brief.test.ts -t "question opens"
 B286	-	fixed	Adding a music bed can leave the footage selected through the generated take module off the render farm.	Cloud render media selection	node sdk/cloud/test/unused-media.ts
 B287	-	fixed	Guest review can open blank when a module imports a sibling with a relative URL.	Guest module packing and browser imports	bun test ./apps/dashboard/test/guest-build.test.ts
+B288	-	fixed	An edit can start on an isolated false start after a restart or inside the quieter tail of a sentence.	Measured speech boundaries in preparation and rendered audio	bun test ./sdk/check/test/restarts.test.ts
+B289	-	fixed	Moving a take to a wider pause can pull in an interrupted word the editor excluded.	Clip placement	bun test ./sdk/video/test/protected-takes.test.ts

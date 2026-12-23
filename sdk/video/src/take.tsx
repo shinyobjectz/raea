@@ -26,7 +26,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useLocalTime, type TimelineWord } from "@raea/app/clock";
 import type { GapWord } from "./airgaps";
-import { cutLine, ENDS, isFiller, SPOKEN_WORD_MAX, tailOpen } from "./heard";
+import { cutLine, ENDS, interrupted, isFiller, SPOKEN_WORD_MAX, tailOpen } from "./heard";
 import { findPhrase } from "./phrase";
 import { Video, type VideoProps } from "./media";
 import { Sequence } from "./timeline";
@@ -352,6 +352,9 @@ export function takes(table: Record<string, TakeSource>, points: Record<string, 
       if (typeof whole === "string") throw refuse(whole);
       [s, e] = whole;
     }
+    // A wider pause must not reintroduce an abandoned word that the requested start excluded.
+    const extra = timed.find(w => interrupted(w.text) && w.end <= a && mid(w) * fps >= s!);
+    if (extra) throw refuse(`moving the start back would include the interrupted word "${extra.text}". Start in the pause before the restart or include the whole exchange.`);
     const whole: [number, number][] = [[s, e]];
     const spans = tight === false ? whole : tightParts(timed, s, e, places, fps, tight, !rough);
     const parts: Part[] = [];

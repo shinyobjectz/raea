@@ -22,3 +22,13 @@ test("before measured points arrive a transcript gap alone cannot delete audio",
   expect(clip.rough).toBe(true)
   expect(clip.parts).toHaveLength(1)
 })
+
+test("a wider pause must not bring back an excluded false start",()=>{
+  const words=[{text:"Maybe-",start:0.3,end:0.65},{text:"we",start:0.84,end:0.99},{text:"Restart.",start:1.45,end:1.8}]
+  const clean=[[0,0.3],[1.01,1.45],[1.8,2.2]]
+  const take=takes({t:{src:"raw.mp4",words,points:{in:clean,out:clean}}})
+  expect(()=>take("t",0.75,2)).toThrow(/interrupted/)
+  expect(()=>take("t","we",2)).toThrow(/interrupted/)
+  expect(take("t",0,2).words[0].text).toBe("Maybe-")
+  expect(take("t",1.14,2).words[0].text).toBe("Restart.")
+})

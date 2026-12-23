@@ -4,8 +4,11 @@ import { audibleGap } from "../../video/src/airgaps.ts"
 import path from "node:path"
 import type { Clip } from "./facts.ts"
 import type { Levels, Word } from "./media.ts"
-import { cutLine, ENDS, isFiller, JITTER, pct, SPOKEN_WORD_MAX as WORD_MAX, tailOpen } from "../../video/src/heard.ts"
+import { cutLine, ENDS, interrupted, isFiller, JITTER, pct, SPOKEN_WORD_MAX as WORD_MAX, tailOpen } from "../../video/src/heard.ts"
 
+
+/** Bump when the rules change so cached points and rendered checks agree. */
+export const TAKE_CHECK_VERSION = 2
 
 /** a voice clip's speech level is its take's loud 10 ms frames (the 90th percentile) inside the clip */
 const SPEECH_Q = 0.9
@@ -97,10 +100,10 @@ export function nearestGap(l: Levels, t: number, ref: number, words: Word[], ins
   return null
 }
 
-/** whether the take falls quiet (under `under`) for APART in a row between a and b */
-function quietBetween(l: Levels, a: number, b: number, under: number): boolean {
+/** whether the take falls quiet (under `under`) for the required duration between a and b */
+function quietBetween(l: Levels, a: number, b: number, under: number, duration = APART): boolean {
   let run = 0
-  for (const d of frames(l, a, b)) if ((run = d <= under ? run + 0.01 : 0) >= APART - 1e-9) return true
+  for (const d of frames(l, a, b)) if ((run = d <= under ? run + 0.01 : 0) >= duration - 1e-9) return true
   return false
 }
 
@@ -194,7 +197,7 @@ export function opensOnTail(c: Clip, fps: number, words: Word[], prev: Clip | un
   if (!prev && end-c.at < NEAR) {
     const inside = words.filter(w => w.start >= c.at && w.start < end)
     const before = words.filter(w => w.end <= c.at).sort((a,b)=>b.end-a.end)[0]
-    if (inside.length === 1 && before && /[-–—]$/.test(before.text.trim()) && !ENDS.test(inside[0].text.trim()) && c.at-before.end < NEAR)
+    if (inside.length === 1 && before && interrupted(before.text) && !ENDS.test(inside[0].text.trim()) && c.at-before.end < NEAR)
       return { level:"error", kind:"fragment", at:c.from/fps, says:"The opening isolates an unfinished word after an interrupted line. Start with the complete restart or keep the whole exchange." }
   }
   const t = tailOpen(words, c.at, end)
@@ -234,6 +237,21 @@ export function editPoints(c: Clip, fps: number, given: Word[], l: Levels): Find
     const ni = words.findIndex((w) => w.start >= t - 1e-9)
     const next = ni > 0 ? words[ni] : undefined
     const prev = next && words[ni - 1].end <= t + 1e-9 ? words[ni - 1] : undefined
+    // A transcriber can put the restart's first word over the abandoned syllable. A quiet
+    // cut just before it still lets that sound through, separate from the line that follows.
+    if (edge === "in") {
+      const i = words.findIndex(w => w.start >= t - JITTER)
+      const stop = words[i - 1], first = words[i], rest = words[i + 1]
+      if (stop && first && rest && interrupted(stop.text) && !ENDS.test(first.text.trim())
+        && t >= stop.end - JITTER && first.start - t <= NEAR && first.end - first.start <= NEAR
+        && rest.start < tout && rest.start - first.end >= NEAR) {
+        const quiet = quietUnder(l, ref)
+        if (peak(l, Math.max(t, first.start), first.end) > quiet && quietBetween(l, first.end, rest.start, quiet, NEAR / 2)) {
+          out.push({level:"error", kind:"fragment", at:cutAt, says:`${where} keeps a detached sound after an interrupted word. Start in the pause before the restart or keep the entire exchange.`})
+          continue
+        }
+      }
+    }
     // A late word timestamp can label most of a spoken answer as a gap. The source still contains its onset.
     if (prev && next && next.start - prev.end > NEAR) {
       const band = audibleGap(l.db, ref, prev.end, next.start, l.start)
@@ -248,7 +266,10 @@ export function editPoints(c: Clip, fps: number, given: Word[], l: Levels): Find
     const seam = seams(words).find((x) => Math.abs(x.at - t) <= SEAM) ?? runOn
     if (seam) {
       const here = edge === "in" ? peak(l, t, t + 0.01) : peak(l, t - 0.01, t)
-      if (here >= ref - ON_SOUND) {
+      // A softer syllable across a sentence break can fall below the loudest voice's threshold.
+      const tail = ENDS.test(seam.before.trim()) && here > pct(l.db, FLOOR_Q) + GAP_FLOOR
+        && !dipsBetween(l, t - SEAM, t + SEAM, quietUnder(l, ref))
+      if ((ref > -85 && here >= ref - ON_SOUND) || tail) {
         // the word outside the clip belongs to another sentence (the word before the seam ends one) or is a filler: what's
         // heard of it is a stray fragment, not a tight join of one line (B136: a tagline started on the tail of "today.")
         const outside = edge === "in" ? seam.before : seam.after

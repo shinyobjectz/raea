@@ -27,6 +27,7 @@
 //   raea goal tasks [DIR] [--json] | --apply EDITS.json|-   the brief's plan as tasks, and edits written back (tasks.ts)
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs"
 import path from "node:path"
+import { TAKE_CHECK_VERSION } from "./sound.ts"
 import { pathToFileURL } from "node:url"
 import { type Check, type Finding, findingId, type Moment, MOMENTS, readFinding, runOnce, type Threw } from "raea/check"
 import { type Contract, type Goals, goalsOf, momentsOf, nameOf, packsOf, unknownPacks } from "raea/brief"
@@ -63,8 +64,8 @@ export function keptCheck(abs: string): { checks: string[]; findings: Finding[] 
   const when = (f: string) => (existsSync(f) ? statSync(f).mtimeMs : 0)
   if (!existsSync(k) || when(k) < when(abs) || when(k) < when(`${media.stem(abs)}.render.json`)) return null
   try {
-    const j = JSON.parse(readFileSync(k, "utf8")) as { v?: number; protectedTakes?: boolean; checks?: string[]; findings?: Finding[] }
-    return j.v === 2 && Array.isArray(j.checks) ? { checks: j.protectedTakes ? j.checks : j.checks.filter(id=>!EDIT_CHECKS.includes(id)), findings: j.findings ?? [] } : null
+    const j = JSON.parse(readFileSync(k, "utf8")) as { v?: number; protectedTakes?: number | boolean; checks?: string[]; findings?: Finding[] }
+    return j.v === 2 && Array.isArray(j.checks) ? { checks: j.protectedTakes === TAKE_CHECK_VERSION ? j.checks : j.checks.filter(id=>!EDIT_CHECKS.includes(id)), findings: j.findings ?? [] } : null
   } catch {
     return null
   }
@@ -331,7 +332,7 @@ function writeReport(r: Report, named: string[]) {
   writeFileSync(path.join(dir, "goal.json"), `${JSON.stringify(r, null, 1)}\n`)
   for (const f of named) {
     const mine = r.findings.filter((x) => x.where.file === f)
-    writeFileSync(`${media.stem(path.join(r.root, f))}.check.json`, `${JSON.stringify({ object: "goal.check.file", v: 2, protectedTakes: true, at: r.at, file: f, passed: !mine.some((x) => x.severity === "error"), checks: r.checks, findings: mine }, null, 1)}\n`)
+    writeFileSync(`${media.stem(path.join(r.root, f))}.check.json`, `${JSON.stringify({ object: "goal.check.file", v: 2, protectedTakes: TAKE_CHECK_VERSION, at: r.at, file: f, passed: !mine.some((x) => x.severity === "error"), checks: r.checks, findings: mine }, null, 1)}\n`)
   }
 }
 

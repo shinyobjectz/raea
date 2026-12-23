@@ -34,6 +34,8 @@ test("CK1: a kept check stands while it's no older than the file and its manifes
   writeFileSync(path.join(d, "a.check.json"), JSON.stringify({ v: 2, checks: ["words", "floor"], findings: [at(1)] }))
   utimesSync(v, new Date(1_000_000), new Date(1_000_000))
   expect(keptCheck(v)?.checks).toEqual(["words", "floor"])
+  writeFileSync(path.join(d, "a.check.json"), JSON.stringify({ v: 2, protectedTakes: true, checks: ["words", "sound", "floor"] }))
+  expect(keptCheck(v)?.checks).toEqual(["words", "floor"])
   // one kept before findings had their one shape is stale, and checked again
   writeFileSync(path.join(d, "a.check.json"), JSON.stringify({ checks: ["words", "floor"], findings: [{ check: "floor", level: "error", says: "x" }] }))
   expect(keptCheck(v)).toBeNull()

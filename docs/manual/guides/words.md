@@ -21,6 +21,9 @@ raea transcribes the take first if it has no `interview.words.json`, then cuts i
 says. It writes `cuts.ts` (the cut) and `words.json` (every word kept, with its timing) beside the edit. `--at 12.4-18.9`
 cuts at seconds instead, and `--append` adds to the existing cut.
 
+The cutter checks the edges again after rounding to frames. If an edge cuts into speech, include the whole
+reply or move the edge into a pause. Listen to both sides of the join, especially when speakers overlap.
+
 `raea render` reads `words.json` from beside the edit, so the words reach the composition without any wiring.
 
 ## 2. Cue a part on a phrase
@@ -87,7 +90,11 @@ raea check edit.mp4 --manifest render.json
 ```
 
 With the cut's words.json beside the export, the check finds captions that don't say what is heard while they are
-on screen; it also finds captions on screen too briefly to read, and caption contrast against the footage.
+on screen. It also checks reading time and contrast against the footage.
+
+Listen to the exported mix against the intended lines. If the check flags a missing phrase, compare the source,
+the edited dialogue and the mix at that point. A line can disappear during editing or be masked by music.
+Changing the caption alone leaves the audio unchanged.
 
 ## Mistakes to avoid
 

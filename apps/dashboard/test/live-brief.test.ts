@@ -68,3 +68,21 @@ test("the draft player scrolls into view once its dimensions are known",()=>{
   player.onloadedmetadata()
   expect(events).toEqual(["nearest"])
 })
+
+test("a question opens on its saved draft and switches to live progress when answered",()=>{
+  const prior=Object.getOwnPropertyDescriptor(globalThis,"document")
+  Object.defineProperty(globalThis,"document",{value:new EventTarget(),configurable:true})
+  const ctx:any={}, views:any[]=[]
+  const project={id:"job",status:"needs_you",responses:["first"],reports:[{brief:{logline:"Saved"}}]}
+  const stop=followProject(ctx,project,(v:any)=>views.push(v),{current:()=>true,activity,statusWord:String,read:async()=>({})})
+  try{
+    expect(views.at(-1).card?.logline).toBe("Saved")
+    ctx.onProduction({...project,status:"working",responses:["next"]})
+    expect(views.at(-1).ended).toBe(false)
+    expect(views.at(-1).card).toBeNull()
+  }finally{
+    stop()
+    if(prior)Object.defineProperty(globalThis,"document",prior)
+    else Reflect.deleteProperty(globalThis,"document")
+  }
+})

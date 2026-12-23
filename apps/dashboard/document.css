@@ -314,20 +314,34 @@
 .pd-guidance .pd-sent-direction {margin:6px 0}
 .pd-drafts h3 small {margin-left:5px;letter-spacing:0;font-weight:450}
 
-.pd-brief-form {display:grid;gap:10px;padding:18px;border:1px solid color-mix(in srgb,var(--blue) 20%,var(--border));border-radius:16px;background:color-mix(in srgb,var(--blue) 3%,var(--paper));color:var(--ink);margin-bottom:20px}
-.pd-brief-form>small {color:var(--blue);font-size:12px;font-weight:600}
-.pd-production .pd-brief-form h3 {font-size:19px;letter-spacing:-.03em;line-height:1.25;margin:0}
-.pd-brief-form p {margin:0;color:var(--muted);font-size:14px;line-height:1.5}
+/* The project and its Space share one answer form. */
+.pd-brief-form {display:grid;gap:14px;padding:16px;border:1px solid var(--border);border-radius:18px;background:var(--fill);color:var(--ink);font-size:14px;line-height:1.4;min-width:0}
+.sp-question .pd-brief-form {border-bottom-left-radius:4px;width:min(400px,100%);box-sizing:border-box}
+.pd-production .pd-brief-form {margin-bottom:20px}
+.pd-brief-form fieldset {padding:0;margin:0;border:none;min-width:0;display:grid;gap:8px}
+.pd-brief-form legend {float:left;display:block;font-size:15px;font-weight:550;padding:0;line-height:1.4;letter-spacing:-.015em;overflow-wrap:anywhere}
+.pd-brief-form .pd-choices {display:flex;flex-wrap:wrap;gap:6px}
+.pd-choices label,.pd-respond button {display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--border);background:var(--paper);border-radius:10px;padding:7px 11px;font-size:13px;line-height:1.35;font-weight:500;cursor:pointer;overflow-wrap:anywhere}
+.pd-choices label {gap:7px;max-width:100%;box-sizing:border-box}
+.pd-choices input[type=radio] {appearance:auto;width:14px;height:14px;flex:none;accent-color:var(--blue);margin:0;cursor:pointer}
+.pd-choices label:hover,.pd-choices label:has(:checked) {border-color:var(--blue)}
+.pd-choices label:has(:checked) {background:color-mix(in srgb,var(--blue) 9%,var(--paper));color:var(--blue)}
+.pd-choices label:has(:focus-visible) {outline:2px solid var(--blue);outline-offset:2px}
+.pd-brief-form textarea,.pd-brief-form input:not([type=radio]) {box-sizing:border-box;width:100%;min-width:0;padding:9px 11px;color:inherit;background:var(--paper);border:1px solid var(--border);border-radius:10px;font:inherit;resize:vertical}
+.pd-respond {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pd-respond details {margin:0;min-width:0}
+.pd-respond details[open] {width:100%}
+.pd-respond details[open] textarea {margin-top:8px}
+.pd-respond details summary {list-style:none;display:flex;align-items:center;gap:5px;cursor:pointer;font-size:13px;color:var(--muted);min-height:32px}
+.pd-respond summary::-webkit-details-marker {display:none}
+.pd-respond summary:before {content:"+";font-size:18px;line-height:1}
+.pd-respond details[open] summary:before {content:"−"}
+.pd-respond summary:hover {color:var(--ink)}
+.pd-respond button {margin-left:auto;background:var(--selected);color:white;border-color:transparent;font-weight:600}
+.pd-respond button:hover {filter:brightness(.94)}
+.pd-brief-form :disabled {cursor:default;opacity:.65}
+.pd-brief-form p,.pd-brief-form small {margin:0;color:var(--muted);font-size:13px}
 .pd-brief-form p:empty {display:none}
-.pd-brief-form summary {cursor:pointer;color:var(--muted);font-size:13px}
-.pd-brief-form label {display:grid;gap:6px;margin:8px 0;font-size:14px}
-.pd-brief-form textarea,.pd-brief-form input {box-sizing:border-box;width:100%;min-width:0;padding:10px 12px;color:inherit;background:var(--paper);border:1px solid var(--border);border-radius:10px;font:inherit;font-size:14px;resize:vertical}
-.pd-brief-form>div,.pd-brief-form button,.pd .pd-review-all {display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.pd-brief-form button,.pd .pd-review-all {width:fit-content;padding:9px 13px;border-radius:10px;background:var(--paper);border:1px solid var(--border);font-size:14px;font-weight:550;line-height:1.4;text-decoration:none}
-.pd-brief-form button:first-child {background:var(--blue);color:white;border-color:transparent}
-.pd-brief-form button:hover,.pd .pd-review-all:hover {filter:brightness(.94)}
-.pd .pd-review-all {margin:4px 0 12px;color:var(--blue);background:color-mix(in srgb,var(--blue) 6%,var(--paper))}
-
-.pd-brief-form .pd-choices {display:flex;gap:6px;flex-wrap:wrap}
-.pd-brief-form .pd-choices button {font-size:13px;background:var(--paper);color:var(--ink);border:1px solid var(--border);padding:6px 10px}
-.pd-brief-form .pd-choices button[aria-pressed=true] {border-color:var(--blue);color:var(--blue)}
+.pd-brief-form[aria-busy=false] p {color:var(--bad)}
+.pd .pd-review-all {display:flex;gap:8px;align-items:center;width:fit-content;padding:9px 13px;border-radius:10px;border:1px solid var(--border);font-size:14px;font-weight:550;line-height:1.4;text-decoration:none;margin:4px 0 12px;color:var(--blue);background:color-mix(in srgb,var(--blue) 6%,var(--paper))}
+.pd .pd-review-all:hover {filter:brightness(.94)}

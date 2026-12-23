@@ -36,45 +36,77 @@ export function reviewAction(files) {
   return n>1?`Review all ${n} videos`:n?"Review video":""
 }
 
-// Kept outside the editable document. Polling a still-open question must not replace the person's answers.
+// Only the open check that owns the latest report can carry an answer form.
+export function threadQuestion(p,event) {
+  if(event && (event.project!==p.id || event.kind!=="check" || event.open===false || event.at!==p.reports?.at(-1)?.at))return null
+  return briefQuestion(p)
+}
+
+function choices(row) {
+  if(row.options?.length)return row.options
+  return /^(?:can|could|do|does|did|is|are|should|will|would|has|have)\b/i.test(row.text.trim()) && !/\bor\b/i.test(row.text)
+    ? [{label:"Yes"},{label:"No"}] : []
+}
+
+export function questionForm(q,esc,canAnswer) {
+  const options=(name,items)=>`<div class="pd-choices">${items.map(o=>`<label title="${esc(o.detail||"")}">
+    <input type="radio" name="${name}" value="${esc(o.value??o.label)}" ${o.write?"data-write":""}>${esc(o.label)}</label>`).join("")}</div>`
+  const plan=q.short?`<fieldset><legend>${esc(q.title)}</legend>
+    ${canAnswer?options("plan",[{label:"Yes, continue",value:"yes"},{label:"No, revise",value:"no"}]):""}</fieldset>`:""
+  const fields=q.fields.map((row,i)=>{
+    const items=choices(row)
+    return `<fieldset><legend>${esc(row.text)}</legend>${canAnswer?`
+      ${items.length?options("pick"+i,[...items,{label:"Other…",write:true}]):""}
+      <input name="answer${i}" aria-label="${esc(row.text)}" placeholder="Your answer" maxlength="600" ${items.length?"hidden":""}>`:""}</fieldset>`
+  }).join("")
+  const count=q.fields.length+Number(q.short)
+  return `<form class="pd-brief-form" aria-label="Brief questions" autocomplete="off">
+    ${plan}${fields}
+    ${canAnswer?`<div class="pd-respond"><details><summary>Add a note</summary>
+        <textarea name="note" rows="2" maxlength="4000" aria-label="Add a note" placeholder="Add a note"></textarea></details>
+      <button type="submit">Send ${count===1?"answer":"answers"}</button></div>
+      <p role="status"></p>`:"<small>Awaiting an answer</small>"}
+  </form>`
+}
+
+// Keep the same draft for the same question, including during a refresh of the Space.
 export function showBriefQuestion(host,p,{esc,send,viewer,admin}) {
   const q=briefQuestion(p)
   if(!q){host.replaceChildren();delete host.dataset.round;return false}
-  if(host.dataset.round===String(q.report))return true
-  host.dataset.round=String(q.report)
   const who=p.waiting.on??p.assignee
-  const canAnswer=admin || (who?.via==="email" && String(who.id).toLowerCase()===viewer?.toLowerCase())
-  const options=(r,i)=>(r.options||[]).map(o=>`<button type="button" data-answer="${i}" aria-pressed="false" title="${esc(o.detail||"")}">${esc(o.label)}</button>`).join("")
-  const fields=q.fields.map((r,i)=>`<label>${esc(r.text)}<span class="pd-choices">${options(r,i)}</span><input name="answer${i}" maxlength="600" placeholder="Your answer"></label>`).join("")
-  host.innerHTML=`<form class="pd-brief-form" aria-label="Brief questions">
-    <small>${canAnswer?"Your input":"Awaiting an answer"}</small><h3>${esc(q.title)}</h3>
-    <p>${esc(q.next)}</p>
-    ${canAnswer?`${fields && q.short?`<details><summary>${q.fields.length===1?"1 related question":q.fields.length+" related questions"}</summary>${fields}</details>`:fields}
-    <textarea name="note" rows="2" maxlength="4000" aria-label="Clarify the brief" placeholder="Add context or paste a correction…"></textarea>
-    <div>${q.short?`<button type="submit" value="yes">Yes, continue with ${q.count}</button>
-      <button type="submit" value="no">No, revise the plan</button>`:'<button type="submit">Send answers</button>'}</div>
-    <p role="status"></p>`:""}
-  </form>`
-  const form=host.querySelector("form")
+  const canAnswer=admin || (who?.via==="email" && !!viewer && who.id.toLowerCase()===viewer.toLowerCase())
+  const key=JSON.stringify([p.id,q.report,p.reports.at(-1).at,!!canAnswer])
+  if(host.dataset.round===key)return true
+  host.dataset.round=key
+  host.innerHTML=questionForm(q,esc,canAnswer)
   if(!canAnswer)return true
-  for(const button of form.querySelectorAll("[data-answer]")){
-    const input=form.elements.namedItem("answer"+button.dataset.answer)
-    input.addEventListener("input",()=>button.setAttribute("aria-pressed",String(button.textContent===input.value)))
-    button.onclick=e=>{
-      e.preventDefault()
-      input.value=button.textContent
-      input.dispatchEvent(new Event("input"))
+  const form=host.querySelector("form")
+  const inputs=form.elements, msg=form.querySelector("[role=status]")
+  const selection=name=>form.querySelector(`input[name="${name}"]:checked`)
+  form.onchange=e=>{
+    const radio=e.target
+    if(radio.type!=="radio")return
+    const answer=radio.closest("fieldset").querySelector("input:not([type=radio])")
+    if(answer){
+      answer.hidden=!radio.hasAttribute("data-write")
+      if(!answer.hidden)answer.focus()
     }
+    msg.textContent=""
   }
   form.onsubmit=async e=>{
     e.preventDefault()
     if(form.ariaBusy==="true")return
-    const msg=form.querySelector("[role=status]")
-    const inputs=form.elements
     const controls=Array.from(inputs)
     try{
-      const values=Object.fromEntries(q.fields.map((r,i)=>[r.key,inputs.namedItem("answer"+i).value]))
-      const body=replyToBrief(q,e.submitter?.value!=="no",inputs.namedItem("note").value,values)
+      const plan=selection("plan")
+      if(q.short&&!plan)throw Error("Choose whether to continue or revise the plan.")
+      const values={}
+      q.fields.forEach((r,i)=>{
+        const answer=inputs.namedItem("answer"+i)
+        if(selection("pick"+i)&&!answer.hidden&&!answer.value.trim())throw Error("Write your answer or select an option.")
+        values[r.key]=answer.hidden?selection("pick"+i)?.value:answer.value
+      })
+      const body=replyToBrief(q,!q.short||plan.value==="yes",inputs.namedItem("note").value,values)
       form.ariaBusy="true"
       controls.forEach(el=>el.disabled=true)
       msg.textContent="Sending…"
@@ -88,6 +120,7 @@ export function showBriefQuestion(host,p,{esc,send,viewer,admin}) {
   }
   return true
 }
+
 
 export function questionLink(project){
   const link=document.createElement("a")

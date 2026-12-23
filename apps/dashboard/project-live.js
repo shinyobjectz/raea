@@ -10,7 +10,7 @@ export function followProject(ctx,initial,paint,{current,activity,statusWord,rea
     const state=live||{title:project.status==="needs_you"?"Ready for review":statusWord(project.status)}
     if(live && !live.queued && !state.animate && !missing.has("") && report?.rendering?.length)
       Object.assign(state,{title:"Rendering previews",animate:true})
-    paint({project,card,report,state,ended:!live,offline:!!live&&missing.size>0})
+    paint({project,card:live?card:project.reports?.at(-1)?.brief??card,report,state,ended:!live,offline:!!live&&missing.size>0})
   }
   function cancel(){
     for(const t of tasks.values()){clearTimeout(t.timer);t.control.abort()}

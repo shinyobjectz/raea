@@ -42,6 +42,8 @@ export interface FileFacts {
   height: number | null
   fps: number
   manifest: Manifest | null
+  /** The independent plan and actual transcription, in viewing order. */
+  dialogue?: { source:"lines" | "timeline"; expected:string; heard:string; edges:number[] }
   moment: Moment
   contract: Contract | null
   /** what it says, word by word */

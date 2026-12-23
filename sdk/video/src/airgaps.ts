@@ -68,17 +68,23 @@ export function audibleGap(db: number[], speech: number, from: number, to: numbe
   const reply = db.slice(hi+4, hi+44)
   if (reply.length >= 20) speech = Math.min(speech,Math.max(speech-8,pct(reply,0.8)))
   const under = quietUnder(pct(db.slice(lo, hi), 0.1), speech)
-  let first = -1, last = -1, count = 0
+  // Scattered peaks in a long pause must not combine into one utterance.
+  // Require 80 ms of sound within 160 ms, including the first and last peaks
+  // of each cluster. Follow quieter syllables, but never chain isolated clicks.
+  let first = -1, last = -1
+  const recent: number[] = []
   for (let i=lo; i<hi; i++) {
     if (db[i] <= under) continue
-    if (first < 0) first = i
+    recent.push(i)
+    if (recent.length > 8) recent.shift()
+    if (recent.length < 8 || i-recent[0] >= 16) continue
+    if (first < 0) first = recent[0]
     last = i
-    count++
   }
-  if (count < 8) return null
-  // Include quieter consonants next to a voiced run. A short dip between syllables is not a new onset.
-  for (let i = first-1; i >= lo && first-i <= 20; i--) if (db[i] > Math.min(under,speech-18)) first = i
-  for (let i = last+1; i < hi && i-last <= 20; i++) if (db[i] > Math.min(under,speech-18)) last = i
+  if (first < 0) return null
+  const active = (i:number) => db[i] > Math.min(under,speech-18)
+  for (let i = first-1; i >= lo && first-i <= 20; i--) if (active(i) && active(i+1)) first = i
+  for (let i = last+1; i < hi && i-last <= 20; i++) if (active(i) && active(i-1)) last = i
   return [start+(first-4)/100, start+(last+5)/100]
 }
 

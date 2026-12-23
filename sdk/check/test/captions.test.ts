@@ -1,9 +1,10 @@
+import { placedWords } from "../src/dialogue.ts"
 import { expect, test } from "bun:test"
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import { onMachine } from "../src/facts.ts"
-import { captionsOf, compare, fit, lead, letters, placedWords, uncaptioned } from "../src/packs/captions.ts"
+import { captionsOf, compare, fit, lead, letters, uncaptioned } from "../src/packs/captions.ts"
 import { digitsIn } from "../src/packs/numbers.ts"
 import { voice } from "../src/packs/voice.ts"
 

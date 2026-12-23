@@ -8,7 +8,7 @@ import { cutLine, ENDS, interrupted, isFiller, JITTER, pct, SPOKEN_WORD_MAX as W
 
 
 /** Bump when the rules change so cached points and rendered checks agree. */
-export const TAKE_CHECK_VERSION = 4
+export const TAKE_CHECK_VERSION = 5
 
 /** a voice clip's speech level is its take's loud 10 ms frames (the 90th percentile) inside the clip */
 const SPEECH_Q = 0.9
@@ -84,11 +84,17 @@ export const quietUnder = (l: Levels, ref: number) => Math.min(ref - GAP_LEAST, 
 
 /** Keep a little air on both sides of a sustained high-frequency consonant.
  * Require 30 ms above the local noise floor so a click or steady hiss does not block an edit. */
-function consonant(l: Levels, t: number): boolean {
+function consonant(l: Levels, t: number, words: Word[]): boolean {
   if (!l.highDb) return false
   const i = Math.round((t - l.start) * 100)
+  // A stop can go quiet before it releases into a sibilant. Look past the
+  // closure at a word end, never into the next transcribed onset.
+  const release = words.find(w => t >= w.end - JITTER && t <= w.end + 0.14)
+  const onset = release && words.find(w => w !== release && w.start >= t - JITTER)?.start
+  const stop = release ? Math.min(release.end + .20, onset ?? Infinity) : t
+  const ahead = Math.max(8, Math.round((stop-t)*100))
   let run = 0, floor: number | undefined
-  for (let k = Math.max(0, i - 8); k < Math.min(l.db.length, i + 8); k++) {
+  for (let k = Math.max(0, i - 8); k < Math.min(l.db.length, i + ahead); k++) {
     if (l.highDb[k] < Math.max(-70, l.db[k] - 6)) { run = 0; continue }
     floor ??= pct(l.highDb.slice(Math.max(0, i - 50), i + 50), FLOOR_Q) + GAP_FLOOR
     if ((run = l.highDb[k] > floor ? run + 1 : 0) >= 3) return true
@@ -98,7 +104,7 @@ function consonant(l: Levels, t: number): boolean {
 
 export function nearestGap(l: Levels, t: number, ref: number, words: Word[], inside: 1 | -1, limit: number): number | null {
   const under = quietUnder(l, ref)
-  const quiet = (c: number) => (inside === 1 ? c <= limit : c >= limit) && peak(l, c - 0.02, c + 0.02) <= under && !consonant(l, c) && !words.some((w) => c > w.start - 0.01 && c < w.end + 0.01)
+  const quiet = (c: number) => (inside === 1 ? c <= limit : c >= limit) && peak(l, c - 0.02, c + 0.02) <= under && !consonant(l, c, words) && !words.some((w) => c > w.start - 0.01 && c < w.end + 0.01)
   for (let d = 0; d <= NEAR + 1e-9; d += 0.01) {
     for (const s of d ? [-1, 1] : [1]) {
       const c = t + s * d
@@ -245,7 +251,7 @@ export function editPoints(c: Clip, fps: number, given: Word[], l: Levels): Find
   const ref = speechLevel(l, tin, tout, words)
   for (const [edge, t, cutAt, inside] of [["in", tin, c.from / fps, 1], ["out", tout, c.to / fps, -1]] as const) {
     const where = `the ${edge === "in" ? "start" : "end"} of the clip at ${secs(cutAt)} (${name} ${secs(t)})`
-    if (consonant(l, t) && words.some(w => t >= w.start - NEAR && t <= w.end + NEAR)) {
+    if (consonant(l, t, words) && words.some(w => t >= w.start - NEAR && t <= w.end + NEAR)) {
       out.push({ level: "error", kind: "edit-on-sound", at: cutAt, says: `${where} is too close to a sustained consonant. Keep the complete line or move to a clear pause.` })
       continue
     }

@@ -1,7 +1,7 @@
 import { expect,test } from "bun:test"
 import { interviewFindings } from "../src/packs/interview.ts"
 const footage = (y:number,h:number) => ({frame:1,videos:[{box:[0,y,1080,h]}]})
-const voice = {src:"talk.mp4",from:0,to:300,at:2}
+const voice: import("../src/facts.ts").Clip = {src:"talk.mp4",from:0,to:300,at:2}
 const hit = {src:"cut.wav",bus:"sfx",from:90,to:96,at:0}
 const render = {width:1080,height:1920,frames:Array.from({length:20},()=>footage(420,910)),sounds:{clips:[voice]}}
 test("native street interviews flag a persistent picture inside top and bottom panels and a missing sound cue",()=>{

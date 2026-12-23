@@ -1,3 +1,4 @@
+import { TAKE_CHECK_VERSION } from "../src/sound.ts"
 // docs/check.feature: one check, run once after the render, one line a rule a file, our own text from the manifest.
 import { expect, test } from "bun:test"
 import { spawnSync } from "node:child_process"
@@ -33,9 +34,15 @@ test("CK1: a kept check stands while it's no older than the file and its manifes
   writeFileSync(v, "x")
   writeFileSync(path.join(d, "a.check.json"), JSON.stringify({ v: 2, checks: ["words", "floor"], findings: [at(1)] }))
   utimesSync(v, new Date(1_000_000), new Date(1_000_000))
-  expect(keptCheck(v)?.checks).toEqual(["words", "floor"])
+  expect(keptCheck(v)?.checks).toEqual(["floor"])
   writeFileSync(path.join(d, "a.check.json"), JSON.stringify({ v: 2, protectedTakes: true, checks: ["words", "sound", "floor"] }))
+  expect(keptCheck(v)?.checks).toEqual(["floor"])
+  writeFileSync(path.join(d, "a.check.json"), JSON.stringify({ v: 2, protectedTakes: TAKE_CHECK_VERSION, checks: ["words", "floor"] }))
   expect(keptCheck(v)?.checks).toEqual(["words", "floor"])
+  const lines = path.join(d, "a.lines.txt")
+  writeFileSync(lines, "Another line.")
+  utimesSync(lines, new Date(), new Date(Date.now() + 60_000))
+  expect(keptCheck(v)?.checks).toEqual(["floor"])
   // one kept before findings had their one shape is stale, and checked again
   writeFileSync(path.join(d, "a.check.json"), JSON.stringify({ checks: ["words", "floor"], findings: [{ check: "floor", level: "error", says: "x" }] }))
   expect(keptCheck(v)).toBeNull()
@@ -98,4 +105,9 @@ test("CK3: one line a rule a file across levels: the worst leads, the rest count
   const xs = collapse([f("warn", "place", 3.5, "text covers a person"), f("error", "place", 0, "text covers a dog"), f("warn", "frames", 4, "face cut by the bottom edge"), f("error", "frames", 3, "face cut by the right edge"), f("warn", "sound", 8.8, "a tight cut"), f("error", "sound", 14.1, "cuts a word")])
   expect(xs.map((x) => [x.source, x.severity])).toEqual([["place", "error"], ["frames", "error"], ["sound", "error"]])
   expect(xs[0].what).toBe("text covers a dog (and 1 lesser)")
+})
+
+test("two missing lines require two independent repairs",()=>{
+  const missing=(s:number)=>finding("words","error",`a phrase dropped at ${s}`,"",{file:"film.mp4",seconds:[s,s+.1]})
+  expect(collapse([missing(1),missing(5)])).toHaveLength(2)
 })

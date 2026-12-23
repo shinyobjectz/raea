@@ -27,6 +27,7 @@
 //   raea goal tasks [DIR] [--json] | --apply EDITS.json|-   the brief's plan as tasks, and edits written back (tasks.ts)
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs"
 import path from "node:path"
+import { linesOf } from "./packs/words.ts"
 import { TAKE_CHECK_VERSION } from "./sound.ts"
 import { pathToFileURL } from "node:url"
 import { type Check, type Finding, findingId, type Moment, MOMENTS, readFinding, runOnce, type Threw } from "raea/check"
@@ -56,16 +57,22 @@ const GONE_PACKS: Record<string, string> = {
 /** the moments a deliverable's own check, run once after its render, stands for: publish and done read it, never run it again */
 const REUSED: Moment[] = ["publish", "done"]
 // Only these checks need a fresh pass on files last reviewed before protected takes.
-const EDIT_CHECKS = ["shape", "airgaps", "sound"]
+const EDIT_CHECKS = ["shape", "airgaps", "sound", "words"]
 /** a deliverable's check kept beside it (FILE.check.json), while it's no older than the file or its manifest: the
  *  checks it ran and what they found. One kept before findings had their one shape (no `v: 2`) is stale */
-export function keptCheck(abs: string): { checks: string[]; findings: Finding[] } | null {
+export function keptCheck(abs: string): { checks: string[]; findings: Finding[]; dialogue?: FileFacts["dialogue"] } | null {
   const k = `${media.stem(abs)}.check.json`
   const when = (f: string) => (existsSync(f) ? statSync(f).mtimeMs : 0)
   if (!existsSync(k) || when(k) < when(abs) || when(k) < when(`${media.stem(abs)}.render.json`)) return null
   try {
-    const j = JSON.parse(readFileSync(k, "utf8")) as { v?: number; protectedTakes?: number | boolean; checks?: string[]; findings?: Finding[] }
-    return j.v === 2 && Array.isArray(j.checks) ? { checks: j.protectedTakes === TAKE_CHECK_VERSION ? j.checks : j.checks.filter(id=>!EDIT_CHECKS.includes(id)), findings: j.findings ?? [] } : null
+    const j = JSON.parse(readFileSync(k, "utf8")) as { v?: number; protectedTakes?: number | boolean; checks?: string[]; findings?: Finding[]; dialogue?: FileFacts["dialogue"] }
+    if (j.v !== 2 || !Array.isArray(j.checks)) return null
+    const lines = linesOf(abs)
+    const heard = media.freshBeside(abs, "words.json")
+    const changed = (lines && when(lines) > when(k)) || (heard && when(heard) > when(k))
+      || (j.dialogue && (!heard || (!lines && j.dialogue.source === "lines")))
+    const checks = j.checks.filter(id => !(id === "words" && changed) && (j.protectedTakes === TAKE_CHECK_VERSION || !EDIT_CHECKS.includes(id)))
+    return { checks, findings: j.findings ?? [], dialogue: j.dialogue }
   } catch {
     return null
   }
@@ -81,7 +88,7 @@ export function collapse(xs: Finding[]): Finding[] {
   for (const x of xs) {
     // a fault found at many moments is one line; a fault with no moment, or a clip edge cutting a word (a sound ERROR,
     // its own point to move to: a round that fixed one a pass took three passes), keeps its own
-    const own = !x.where.seconds || (x.source === "sound" && x.severity === "error")
+    const own = !x.where.seconds || ((x.source === "sound" || x.source === "words") && x.severity === "error")
     const key = `${x.where.goal ?? ""}\u0000${x.where.file ?? ""}\u0000${x.source}\u0000${own ? `${x.severity}\u0000${x.what}` : ""}`
     const had = firsts.get(key)
     if (!had) firsts.set(key, { x, same: 0, lesser: 0, to: x.where.seconds?.[1] ?? null })
@@ -130,6 +137,7 @@ export type Report = {
   files: string[]
   checks: string[]
   findings: Marked[]
+  dialogue?: Record<string, NonNullable<FileFacts["dialogue"]>>
   /** what the thing's entry before this check had that it hasn't, from the project's record */
   fixed: Finding[]
   /** checks that couldn't run here, and what they wait for */
@@ -230,6 +238,7 @@ export async function goalCheck(o: { files?: string[]; at?: Moment; goal?: strin
     for (const t of r.threw) (t.waits ? waits : broke).push({ check: t.check, file: file?.path ?? null, says: t.says })
   }
   const job = (contract: Contract | null, deliverables: string[], files: FileFacts[]): Job => ({ root, brief, briefText: null, contract, project, moment: at, deliverables, files, run: runIn(root) })
+  const dialogue: NonNullable<Report["dialogue"]> = {}
   const verdicts: GoalVerdict[] = []
   const allFiles = new Set<string>()
   // a composition or a story named: the world source's, and the composition's newest render a file checked like any
@@ -295,6 +304,11 @@ export async function goalCheck(o: { files?: string[]; at?: Moment; goal?: strin
           else keep(contract ? name : null, f, await runOnce([{ check: c, on: f, fps: f.fps }]))
         }
     }
+    if (checks.some(c => c.id === "words")) for (const f of files) {
+      const k = kept.get(f.path)
+      const speech = k?.checks.includes("words") ? k.dialogue : f.dialogue
+      if (speech) dialogue[f.path] = speech
+    }
     const mine = findings.slice(before)
     const errors = mine.filter((x) => x.severity === "error").length
     for (const f of files) allFiles.add(f.path)
@@ -308,6 +322,7 @@ export async function goalCheck(o: { files?: string[]; at?: Moment; goal?: strin
     object: "goal.check",
     at,
     goals: verdicts,
+    ...(Object.keys(dialogue).length ? {dialogue} : {}),
     root,
     when: Math.floor(Date.now() / 1000),
     passed: errors === 0 && broke.length === 0,
@@ -332,7 +347,9 @@ function writeReport(r: Report, named: string[]) {
   writeFileSync(path.join(dir, "goal.json"), `${JSON.stringify(r, null, 1)}\n`)
   for (const f of named) {
     const mine = r.findings.filter((x) => x.where.file === f)
-    writeFileSync(`${media.stem(path.join(r.root, f))}.check.json`, `${JSON.stringify({ object: "goal.check.file", v: 2, protectedTakes: TAKE_CHECK_VERSION, at: r.at, file: f, passed: !mine.some((x) => x.severity === "error"), checks: r.checks, findings: mine }, null, 1)}\n`)
+    const incomplete = [...r.broke,...r.waits].filter(t => t.file === f)
+    const checks = r.checks.filter(id => !incomplete.some(t => t.check === id))
+    writeFileSync(`${media.stem(path.join(r.root, f))}.check.json`, `${JSON.stringify({ object: "goal.check.file", v: 2, protectedTakes: TAKE_CHECK_VERSION, at: r.at, file: f, passed: !r.broke.some(t => t.file === f) && !mine.some((x) => x.severity === "error"), checks, dialogue: r.dialogue?.[f], findings: mine }, null, 1)}\n`)
   }
 }
 

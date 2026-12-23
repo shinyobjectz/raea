@@ -3,16 +3,18 @@
 // should say, OUT.lines.txt beside it: a word missing or cut short is an error; a word heard differently, speech fading
 // under a crossfade, or a word running into the first or last frame is a warning (Shane, 11-25: "cuts where it applies
 // crossfades on audio that make it so you can't hear it, and cuts where it will cut early over someone speaking").
-// With no lines beside it, only the fades and the edges are held.
+// Without explicit lines use the selected dialogue, independently of the export.
 import { existsSync, readFileSync } from "node:fs"
 import { check, found } from "raea/check"
 import type { FileFacts } from "../facts.ts"
-import { stem, type Word } from "../media.ts"
+import { stem, Unmet, type Word } from "../media.ts"
+export { norm } from "../dialogue.ts"
+import { editTimes, placedWords, norm, cutShort } from "../dialogue.ts"
+import { ENDS, interrupted, JITTER } from "../../../video/src/heard.ts"
+import { asDigits } from "./numbers.ts"
+import { quote } from "../text.ts"
 
-export type Finding = { level: "error" | "warn" | "note"; kind: "missing" | "clipped" | "changed" | "faded" | "edge" | "extra"; at: number | null; says: string }
-
-/** a word as it's compared: lower case, letters and digits only ("$1,000." and "1000" are the same word) */
-export const norm = (w: string) => w.toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}]+/gu, "")
+export type Finding = { level: "error" | "warn" | "note"; kind: "missing" | "clipped" | "changed" | "faded" | "edge" | "extra" | "repeat"; at: number | null; says: string }
 
 /** the lines' words and the heard words aligned (longest common subsequence), as pairs: [expected index | -1, heard index | -1] */
 export function align(want: string[], heard: string[]): [number, number][] {
@@ -35,9 +37,6 @@ export function align(want: string[], heard: string[]): [number, number][] {
   return out
 }
 
-/** one heard word is the other cut short: "test" for "tests", "abl" for "able" (three letters at least) */
-const cutShort = (want: string, got: string) => got.length >= 2 && got.length < want.length && (want.startsWith(got) || want.endsWith(got))
-
 /** the expected lines against what was heard */
 export function compare(lines: string, heard: Word[]): Finding[] {
   const wantRaw = lines.split(/\s+/).filter((w) => norm(w))
@@ -45,6 +44,17 @@ export function compare(lines: string, heard: Word[]): Finding[] {
   const got = heard.map((w) => norm(w.text))
   const pairs = align(want, got)
   const out: Finding[] = []
+  // Count how many consecutive intended words go unmatched. Replacing a
+  // whole line with a different one is not a series of harmless spellings.
+  let run = 0
+  for (const [i,j] of pairs) {
+    if (i < 0) continue
+    run = j < 0 ? run+1 : 0
+    if (run === 3) {
+      const phrase = wantRaw.slice(i-2,i+1).join(" ")
+      out.push({level:"error",kind:"missing",at:null,says:`The spoken script and the export disagree on a phrase beginning “${quote(phrase,100)}”. Check the complete exchange.`})
+    }
+  }
   // a missing word next to an extra one is one word heard differently (or cut short): pair them up
   for (let k = 0; k < pairs.length; k++) {
     const [i, j] = pairs[k]
@@ -68,6 +78,99 @@ export function compare(lines: string, heard: Word[]): Finding[] {
       const at = before ? heard[before[1]].end : 0
       out.push({ level: "error", kind: "missing", at, says: `"${wantRaw[i]}" isn't heard (expected near ${at.toFixed(2)} s): a cut, a fade or the mix took it` })
     } else out.push({ level: "note", kind: "extra", at: heard[j].start, says: `"${heard[j].text}" at ${heard[j].start.toFixed(2)} s isn't in the lines` })
+  }
+  return out
+}
+
+/** Longest sequence of matching words within one second of their source spans.
+ *  Each chain length keeps the earliest ending match. Scan candidates backwards
+ *  so a repeated word cannot match twice. No whole-film alignment matrix. */
+function matches(want: Word[], got: Word[]): [number, number][] {
+  type Match = { i: number; j: number; previous?: Match }
+  const last: Match[] = []
+  const keys = got.map(w => norm(w.text))
+  let left = 0
+  for (const [i, w] of want.entries()) {
+    while (left < got.length && got[left].end < w.start - 1) left++
+    let right = left
+    while (right < got.length && got[right].start <= w.end + 1) right++
+    const key = norm(w.text)
+    for (let j = right - 1; j >= left; j--) {
+      if (keys[j] !== key) continue
+      let lo = 0, hi = last.length
+      while (lo < hi) {
+        const mid = (lo + hi) >>> 1
+        if (last[mid].j < j) lo = mid + 1
+        else hi = mid
+      }
+      if (last[lo]?.j !== j) last[lo] = { i, j, previous:last[lo-1] }
+    }
+  }
+  const matched: [number, number][] = []
+  for (let m = last.at(-1); m; m = m.previous) matched.push([m.i, m.j])
+  return matched.reverse()
+}
+
+/** Only flag a repeated explanation when a cut separates the two sentences.
+ *  Short responses, overlapping guests and a deliberately scripted echo are left alone. */
+function continuity(plan: Word[], edges: number[]): Finding[] {
+  const out: Finding[] = []
+  let prior: Word[] = [], start = 0
+  for (let i = 0; i < plan.length; i++) {
+    const last = plan[i], next = plan[i+1]
+    if (interrupted(last.text) && edges.some(t => t > 0 && Math.abs(last.end-t) <= .16 && (!next || next.start >= t-JITTER)))
+      out.push({level:"error", kind:"clipped", at:last.end, says:`The assembled line breaks off on “${last.text}” at ${last.end.toFixed(2)} s. Check the source beyond this edit.`})
+    if (!ENDS.test(last.text)) continue
+    const sentence = plan.slice(start,i+1)
+    const first = sentence[0], end = prior.at(-1)
+    if (end && prior.length >= 4 && sentence.length >= prior.length && sentence.length <= prior.length + 1
+      && first.start >= end.end - JITTER && first.start - end.end <= 1
+      && edges.some(t => t > 0 && end.end - .15 <= t && t <= first.start + .15)
+      && prior.every((w,k) => norm(w.text) === norm(sentence[sentence.length-prior.length+k].text))) {
+      const line = quote(prior.map(w => w.text).join(" "), 100)
+      out.push({level:"error", kind:"repeat", at:first.start, says:`“${line}” plays twice across the edit near ${first.start.toFixed(2)} s. Keep one explanation or include the intended repetition in the spoken script.`})
+    }
+    prior = sentence
+    start = i+1
+  }
+  return out
+}
+
+/** Compare two independently recognized recordings. An isolated spelling change
+ *  is weak evidence. A lost phrase or a short, extra syllable at an edit needs
+ *  review. Match locally so another occurrence of a line can't fill the gap. */
+export function compareTimeline(plan: Word[], heard: Word[], edges: number[]): Finding[] {
+  const words = (ws: Word[]) => asDigits(ws).filter(w => norm(w.text))
+  const want = words(plan), got = words(heard)
+  const out = continuity(plan, edges)
+  if (!want.length) return out
+  const phrase = (ws: Word[]) => ws.map(w => w.text).join(" ")
+  const atEdge = (w: Word) => edges.find(t => t > 0 && Math.min(Math.abs(t-w.start), Math.abs(t-w.end)) <= JITTER)
+  let a = 0, b = 0
+  for (const [i, j] of [...matches(want, got), [want.length, got.length]]) {
+    const expected = want.slice(a,i), actual = got.slice(b,j)
+    const first = expected[0], prev = want[a-1]
+    a = i+1
+    b = j+1
+    if (!expected.length && !actual.length) continue
+    const text = phrase(expected)
+    if (norm(text) === norm(phrase(actual))) continue
+    const sentence = (!prev || ENDS.test(prev.text)) && expected.some(w => ENDS.test(w.text))
+    const entry = first && atEdge(first) !== undefined
+    const shortened = expected.length === 1 && actual.length === 1 && cutShort(norm(text),norm(actual[0].text))
+    if (expected.length >= 3 || (sentence && !actual.length && norm(text).length > 1) || (expected.length >= 2 && (sentence || entry)) || (entry && shortened) || (first && !got.length)) {
+      // Overlapping guests often appear twice in a source transcript and once
+      // in the mix. Keep the discrepancy for review without declaring a dropout.
+      const overlaps = prev && prev.end - first.start > JITTER + 1e-6
+      const at = first.start
+      out.push({ level:overlaps ? "warn" : "error", kind:"missing", at, says:`The export did not match “${quote(text,100)}” near ${at.toFixed(2)} s. Compare the selected dialogue with the final mix before review.` })
+    }
+    if (actual.length > expected.length) for (const w of actual) {
+      if (w.end - w.start > 0.2 || w.end <= w.start) continue
+      const at = atEdge(w)
+      if (at === undefined) continue
+      out.push({ level:"error", kind:"extra", at, says:`The export heard an unexpected “${w.text}” at the edit at ${at.toFixed(2)} s. Check for a piece of the neighbouring line and keep or remove the whole word.` })
+    }
   }
   return out
 }
@@ -123,11 +226,34 @@ export default check<FileFacts>(
   { id: "words", text: "every word a cut's lines say is heard whole in its export, none faded under a crossfade", over: "file", at: ["render", "publish", "done"], needs: ["words", "levels"] },
   async (f) => {
     if (!f.made || (f.kind !== "video" && f.kind !== "audio")) return
-    const heard = await f.words()
-    if (!heard.length) return
     const lines = linesOf(f.abs)
-    const l = f.levels()
-    const out = [...(lines ? compare(readFileSync(lines, "utf8"), heard) : []), ...fades(l.db, heard, f.seconds ?? heard[heard.length - 1].end)]
+    const script = lines && readFileSync(lines, "utf8").trim()
+    const cut = f.contract?.kind === "cut"
+    let expected: Word[] = []
+    let heard: Word[]
+    try {
+      if (!script) expected = await placedWords(f, cut)
+      heard = await f.words()
+    } catch (e) {
+      if (!(e instanceof Unmet) || !(script || expected.length || cut)) throw e
+      return found({ level:"error", says:`Cannot verify the exported dialogue. ${e.message}` })
+    }
+    const edges = editTimes(f.manifest)
+    const text = (ws: Word[]) => ws.map(w => w.text.trim()).join(" ")
+    if (cut) f.dialogue = { source: script ? "lines" : "timeline", expected: script || text(expected), heard: text(heard), edges }
+    if (!heard.length) {
+      if (script || expected.length) found({ level:"error", says:"The edit expects speech but the export has no transcribed words. Check the mix and transcribe the finished file again." })
+      return
+    }
+    if (cut && !expected.length && !script && heard.some(w => norm(w.text)))
+      return found({level:"error", says:"The export contains words with no independent script or selected dialogue to compare. Restore the voice sources or supply the intended lines beside the export."})
+    const out = script ? compare(script, heard) : compareTimeline(expected, heard, edges)
+    if (script) for (const x of out) {
+      if (x.kind !== "extra" || x.at === null) continue
+      const w = heard.find(w => w.start === x.at)
+      if (w && w.end-w.start <= .2 && edges.some(t => t > 0 && Math.abs(w.start-t) <= JITTER)) x.level = "error"
+    }
+    out.push(...fades(f.levels().db, heard, f.seconds ?? heard[heard.length - 1].end))
     for (const x of out.sort((a, b) => (a.at ?? 0) - (b.at ?? 0))) found({ level: x.level, says: x.says, seconds: x.at ?? undefined })
   },
 )

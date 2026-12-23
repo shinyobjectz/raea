@@ -19,6 +19,7 @@ import type { FileFacts } from "../facts.ts"
 import { balance, busOf, editPoints, fillers, type Finding, type Heard, joined, lineLevel, midLine, NEAR, opensOnTail, secs, WORD_MAX } from "../sound.ts"
 import { audibleGap } from "../../../video/src/airgaps.ts"
 import { pct } from "../../../video/src/heard.ts"
+import { checkPremix } from "../premix.ts"
 import { withUse } from "./clean.ts"
 
 export * from "../sound.ts"
@@ -55,6 +56,8 @@ export async function soundOf(f: FileFacts): Promise<{ findings: Finding[]; voic
       voice++
       const words = await f.takeWords(file)
       const l = f.levels(c.at - NEAR - 0.1, c.at + dur + NEAR + 0.1, file)
+      if (voices.length === 1 && file && !/\.(mp4|mov|mkv|webm|avi)$/i.test(file))
+        out.push(...await checkPremix(f, c, fps, words, l))
       // Review the removed interval itself. An editor can split the footage
       // manually, bypassing take() and its measured protections.
       const previous = voices[voices.indexOf(c)-1]

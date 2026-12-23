@@ -19,7 +19,7 @@ import { soundIn, type FileFacts } from "../facts.ts"
 import type { Word } from "../media.ts"
 import type { TextLine } from "./place.ts"
 import { asDigits, digitsIn } from "./numbers.ts"
-import { busOf } from "./sound.ts"
+import { placedWords } from "../dialogue.ts"
 import { FILLERS } from "../../../video/src/heard.ts"
 
 /** a line of text the reader found in a frame: [x, y, w, h, text, score], in that frame's pixels */
@@ -312,26 +312,6 @@ export function framesOfManifest(manifest: unknown): { frames: Frame[]; rate: nu
     frames.push({ h, lines })
   }
   return { frames, rate: fps / step }
-}
-
-/** the takes' own words where the edit placed them, on the cut's clock: each voice clip of the manifest's sound, its
- *  take's words over the stretch it plays (`at`: seconds into the take; `from` and `to`: frames of the cut), moved
- *  to where the cut plays them. A take that isn't here adds none */
-export async function placedWords(f: FileFacts): Promise<Word[]> {
-  const m = f.manifest
-  const fps = m?.sounds?.fps ?? m?.fps ?? 30
-  const out: Word[] = []
-  for (const c of m?.sounds?.clips ?? []) {
-    if (busOf(c) !== "voice") continue
-    const file = f.take(c.src)
-    if (!file) continue
-    const words = await f.takeWords(file).catch(() => [] as Word[])
-    const a = c.at
-    const b = c.at + (c.to - c.from) / fps
-    const shift = c.from / fps - c.at
-    for (const w of words) if (w.end > a && w.start < b) out.push({ ...w, start: Math.max(a, w.start) + shift, end: Math.min(b, w.end) + shift })
-  }
-  return out.sort((x, y) => x.start - y.start)
 }
 
 export default check<FileFacts>(

@@ -8,6 +8,6 @@
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": true,
   "preview_urls": false,
-  "vpc_services": [{ "binding": "HOST_1", "service_id": "01a2a979-889b-7fc0-8d58-6b02dc2b2e30" }],
+  "vpc_services": [{ "binding": "HOST_1", "service_id": "01a2a9e7-a50c-75c3-a7be-12f34ebae683" }],
   "observability": { "enabled": true }
 }

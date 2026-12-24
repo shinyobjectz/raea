@@ -24,7 +24,8 @@ grep -q "\"HOST_$n\"" wrangler.jsonc || python3 - "HOST_$n" "$service" <<'PY'
 import sys
 s = open("wrangler.jsonc").read()
 last = s.index("]", s.index('"vpc_services"'))
-open("wrangler.jsonc", "w").write(f'{s[:last]}, {{ "binding": "{sys.argv[1]}", "service_id": "{sys.argv[2]}" }}{s[last:]}')
+comma = "" if s[:last].endswith("[") else ", "
+open("wrangler.jsonc", "w").write(f'{s[:last]}{comma}{{ "binding": "{sys.argv[1]}", "service_id": "{sys.argv[2]}" }}{s[last:]}')
 PY
 kept=~/.config/raea-hosts/$n
 (umask 077; mkdir -p ~/.config/raea-hosts; [ -s "$kept" ] || openssl rand -hex 32 > "$kept")

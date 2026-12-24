@@ -27,7 +27,9 @@ let t = ""; process.stdin.on("data", (c) => (t += c)).on("end", () => {
 })'
   ;;
 still)
-  ffmpeg -v error -y -ss "$(arg --at "$@")" -i "$file" -frames:v 1 "$(arg -o "$@")"
+  # 1080 lines at most: the model reads far fewer, and a 4K frame's PNG took longer to read than to embed. On twelve 4K
+  # shots every first label was the same, the vectors 0.995 alike (2026-12-24)
+  ffmpeg -v error -y -ss "$(arg --at "$@")" -i "$file" -frames:v 1 -vf "scale='if(gt(iw,ih),-2,min(1080,iw))':'if(gt(iw,ih),min(1080,ih),-2)'" "$(arg -o "$@")"
   ;;
 audio)
   out=$(arg -o "$@"); rate=$(arg --rate "$@"); rate=${rate:-16000}

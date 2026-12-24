@@ -64,7 +64,7 @@ import { checkGoogle, finishGoogleSignIn, screenPort, startGoogleSignIn } from "
 import { connect as tcp } from "node:net"
 import { login, loginState } from "./login.ts"
 import { Outside, resolve, WORK } from "./workspace.ts"
-import { DOOR, farmDoor } from "./farm-door.ts"
+import { DOOR, farmDoor, readTold } from "./farm-door.ts"
 import { codexGiven, RUN_DEFAULTS, socketDir, socketEnv, withoutKeys } from "./agent-env.ts"
 import { agentArgs, GOOGLE_AGENT } from "./antigravity.ts"
 
@@ -220,9 +220,22 @@ const server = createServer(async (req, res) => {
         workspace: WORK,
         device: device(childEnv()),
         offload: gpu ? { url: gpu, commands: (process.env.RAEA_CLOUD_GPU_COMMANDS ?? "render").split(/\s+/).filter(Boolean) } : null,
+        // when the workspace's own render server was decided on, while the box is on it (PUT /v1/farm)
+        told: door.told,
         jobs: jobs.held(),
         running: running.size, // agents running now: with jobs, what deploy/fly/busy.sh asks before a restart
       })
+    }
+    // the workspace's own render server, or the box's own farm again (farm-door.ts)
+    if (url.pathname === "/v1/farm" && req.method === "PUT") {
+      let given: unknown = null
+      try {
+        given = JSON.parse((await body(req)).toString())
+      } catch {}
+      const t = readTold(given)
+      if (typeof t === "string") return json(res, { error: t }, 400)
+      const took = door.tell(t)
+      return json(res, { told: door.told, farm: door.farm ?? null }, took ? 200 : 409)
     }
     if (url.pathname === "/v1/files" && (req.method === "GET" || req.method === "PUT")) return await files(req, res, url, { resolve, work: WORK, json })
     if (url.pathname === "/v1/run" && req.method === "POST") return await run(req, res)

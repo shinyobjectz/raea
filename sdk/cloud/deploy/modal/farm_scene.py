@@ -13,6 +13,7 @@ And RapidOCR's PP-OCRv4 (1.4.4, Apache-2.0), which reads each line of text, for 
 A frame's answer: its size, a grid of how much of each cell is a person (0-9, a cell ~1/27 of the shorter side), the
 faces and the things as [x, y, w, h, label, score] in the frame's pixels."""
 
+import threading
 import numpy as np
 
 SEG = "/opt/pphumanseg.onnx"
@@ -164,3 +165,46 @@ def grid(p, w, h):
             row += str(min(9, int(v * 10)))
         out.append(row)
     return {"cols": cols, "rows": rows, "people": out}
+
+
+# the scene reader's models, loaded once a container (/v1/scene)
+SCENE = None
+# one reading at a time a container: the models aren't safe to run from two threads
+SCENE_LOCK = threading.Lock()
+
+def seams(g):
+    """a split screen's seams: rows (h) or columns (v) where the picture jumps across nearly all of the frame, as a
+    cut between two pictures does and nothing filmed does (a caption's box spans part of it, a horizon is soft)"""
+    import numpy as np
+
+    found = []
+    for axis, d in (("h", np.abs(np.diff(g, axis=0))), ("v", np.abs(np.diff(g, axis=1)).T)):
+        n = d.shape[0]
+        share = (d > 24).mean(axis=1)
+        for i in range(int(n * 0.08), int(n * 0.92)):
+            if share[i] > 0.7 and share[i] >= share[max(i - 1, 0)] and share[i] >= share[min(i + 1, n - 1)]:
+                found.append([axis, i + 1, round(float(share[i]), 2)])
+    return found
+
+
+def read_scenes(frames, folder='/opt'):
+    """Each base64 JPEG's scene (farm_scene.Scene.read and its seams), None for one that isn't a picture"""
+    import base64
+    import cv2
+    import numpy as np
+    from pathlib import Path
+
+    global SCENE
+    with SCENE_LOCK:
+        if SCENE is None:
+            SCENE = Scene(*(str(Path(folder) / Path(p).name) for p in (SEG, DET, FACE, WORDS)))
+        out = []
+        for b64 in frames:
+            im = cv2.imdecode(np.frombuffer(base64.b64decode(b64), np.uint8), cv2.IMREAD_COLOR)
+            if im is None:
+                out.append(None)
+                continue
+            r = SCENE.read(im)
+            r["seams"] = seams(cv2.cvtColor(im, cv2.COLOR_BGR2GRAY).astype(np.int16))
+            out.append(r)
+    return out

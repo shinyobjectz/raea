@@ -31,10 +31,8 @@ export const wordsMode = (): "off" | "parakeet" | "whisper" | "groq" => {
   const w = process.env.RAEA_LIBRARY_WORDS
   if (w && !["0", "groq", "whisper", "parakeet"].includes(w)) throw new Error(`RAEA_LIBRARY_WORDS=${w} isn't a words mode: 0, groq, whisper or parakeet`)
   if (w === "0") return "off"
-  if (w === "groq") {
-    if (!process.env.GROQ_API_KEY) throw new Error("RAEA_LIBRARY_WORDS=groq needs GROQ_API_KEY")
-    return "groq"
-  }
+  if (w === "groq" && !groqKey()) throw new Error("RAEA_LIBRARY_WORDS=groq needs GROQ_API_KEY")
+  if (w === "groq") return "groq"
   if (w === "whisper" || process.platform !== "darwin") return "whisper"
   return "parakeet"
 }
@@ -54,6 +52,8 @@ export async function sentencesOf(file: string, sound: Float32Array | null): Pro
 }
 
 const PIECE_S = 600
+/** Groq's key; or a pass, where a workspace's own server is heard through a door (RAEA_LIBRARY_WORDS_URL, sdk/cloud/deploy/host/door.ts) */
+const groqKey = () => process.env.RAEA_LIBRARY_WORDS_PASS || process.env.GROQ_API_KEY
 const GROQ_MODEL = process.env.RAEA_GROQ_WHISPER ?? "whisper-large-v3"
 const run = (cmd: string, args: string[]) => new Promise<void>((ok, fail) => execFile(cmd, args, { maxBuffer: 1 << 20 }, (e) => (e ? fail(e) : ok())))
 
@@ -64,7 +64,7 @@ async function groqPiece(mp3: string): Promise<{ segments?: { start: number; end
     form.set("model", GROQ_MODEL)
     form.set("response_format", "verbose_json")
     form.set("file", new Blob([readFileSync(mp3)], { type: "audio/mpeg" }), "piece.mp3")
-    const r = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", { method: "POST", headers: { authorization: `Bearer ${process.env.GROQ_API_KEY}` }, body: form, signal: AbortSignal.timeout(120_000) })
+    const r = await fetch(process.env.RAEA_LIBRARY_WORDS_URL || "https://api.groq.com/openai/v1/audio/transcriptions", { method: "POST", headers: { authorization: `Bearer ${groqKey()}` }, body: form, signal: AbortSignal.timeout(120_000) })
     if (r.ok) return (await r.json()) as { segments?: { start: number; end: number; text: string }[]; text?: string }
     const said = (await r.text()).slice(0, 300)
     if (![429, 500, 502, 503].includes(r.status) || n === 3) throw new Error(`Groq Whisper said ${r.status}: ${said}`)

@@ -41,7 +41,7 @@ fn nv_falls_back_where_nvidia_isnt() {
         return eprintln!("skipped: no ffmpeg here");
     }
     if !Command::new("nvidia-smi").output().is_ok_and(|o| o.status.success()) {
-        assert!(!nv_works(true) && !nv_works(false), "no NVIDIA here, so neither is used");
+        assert!(!nvidia::nv_works(true) && !nvidia::nv_works(false), "no NVIDIA here, so neither is used");
     }
     if std::env::var_os("RAEA_NV").is_none() {
         assert!(!nv(true) && !nv(false), "off without RAEA_NV=1");
@@ -100,4 +100,22 @@ fn a_file_s_own_tables_give_ffprobe_s_frame_times() {
     }
     // a file in fragments, or of another kind, is asked of ffprobe as before
     assert!(mov::frame_times(Path::new("a.webm")).is_none());
+}
+
+#[test]
+fn quick_sync_paths() {
+    for (mode, decode, encode) in [("", false, false), ("off", false, false), ("decode", true, false), ("encode", false, true), ("both", true, true)] {
+        assert_eq!(intel::asked(mode, false), Ok(decode));
+        assert_eq!(intel::asked(mode, true), Ok(encode));
+    }
+    assert!(intel::asked("typo", true).is_err());
+    // Quick Sync's own decoders give the wrong frames after a seek
+    for codec in ["h264", "hevc"] {
+        assert!(intel::decode(codec).contains(&"vaapi") && !intel::decode(codec).iter().any(|a| a.ends_with("_qsv")));
+    }
+    assert!(intel::decode("vp9").is_empty());
+    let mut o = EncodeOpts { width: 256, height: 256, fps: 30.0, kbps: 900, quality: Some(0.85), nv12: false, realtime: false };
+    assert_eq!(video_args("h264_qsv", &o), ["-c:v", "h264_qsv", "-preset", "medium", "-global_quality", "13"]);
+    o.quality = None;
+    assert_eq!(video_args("h264_qsv", &o), ["-c:v", "h264_qsv", "-preset", "medium", "-b:v", "900k", "-maxrate", "1350k", "-bufsize", "1800k"]);
 }

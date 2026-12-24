@@ -48,6 +48,9 @@ import modal.experimental
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CLOUD = os.path.dirname(os.path.dirname(HERE))
+if HERE not in sys.path:
+    sys.path.append(HERE)
+import scene_assets
 # the zoo's Groq client (zoo/providers/groq), its typed keys and its prompts (zoo/python), found here at a deploy and
 # carried into the image with the farm's own modules (SOURCES)
 ZOO = os.path.join(os.path.dirname(os.path.dirname(CLOUD)), "zoo")
@@ -138,22 +141,7 @@ image = (
     # OpenCV's YuNet face detector (232 KB, CPU), for /v1/scene's faces: a box has no vision backend of its own
     # (raea-perceive isn't in raea's Linux build), so a face cut by a 9:16 crop went unseen
     .pip_install("opencv-python-headless==4.11.0.86", "numpy<2.3")
-    .run_commands(
-        "set -e; curl -fsSL -o /opt/yunet.onnx https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models/"
-        "face_detection_yunet/face_detection_yunet_2023mar.onnx "
-        "&& echo '8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4  /opt/yunet.onnx' | sha256sum -c"
-    )
-    # /v1/scene (11-29): what's in a frame, for raea check's frames and place packs (farm_scene.py): people as a
-    # mask, COCO's things, words in the shot, beside YuNet's faces. Three more of OpenCV's zoo, Apache-2.0, on the CPU
-    .run_commands(
-        "set -e; z=https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models; "
-        "curl -fsSL -o /opt/pphumanseg.onnx $z/human_segmentation_pphumanseg/human_segmentation_pphumanseg_2023mar.onnx; "
-        "curl -fsSL -o /opt/yolox_s.onnx $z/object_detection_yolox/object_detection_yolox_2022nov.onnx; "
-        "curl -fsSL -o /opt/ppocr_det.onnx $z/text_detection_ppocr/text_detection_en_ppocrv3_2023may.onnx; "
-        "printf '%s  %s\\n' 552d8a984054e59b5d773d24b9b12022b22046ceb2bbc4c9aaeaceb36a9ddf24 /opt/pphumanseg.onnx "
-        "c5c2d13e59ae883e6af3b45daea64af4833a4951c92d116ec270d9ddbe998063 /opt/yolox_s.onnx "
-        "03f550c6b406fda8bf54bd8327815f6c7e2edd98cea02348c93d879254366587 /opt/ppocr_det.onnx | sha256sum -c"
-    )
+    .run_commands(scene_assets.fetch_command())
     # /v1/scene's texts (11-30): RapidOCR's PP-OCRv4 reads each line of text in a frame, for raea check's captions
     # pack (what an export shows, held to what it says). Apache-2.0; its ONNX models ship in the wheel
     .pip_install("rapidocr_onnxruntime==1.4.4")
@@ -200,7 +188,7 @@ def take_build():
 
 # the farm's own modules: copied in before the build's step when there is one, since that step imports this module and
 # its reserved() reads farm_plan; else added last, without a copy (and so no build step after them)
-SOURCES = ("farm_gate", "farm_plan", "farm_media", "prices", "farm_scene", "farm_keys", "farm_proxy", "farm_words", "groq_words", "zoo_ids", "zoo_prompts")
+SOURCES = ("farm_gate", "farm_plan", "farm_media", "prices", "scene_assets", "farm_scene", "farm_keys", "farm_proxy", "farm_words", "groq_words", "zoo_ids", "zoo_prompts")
 if FARM_BUILD:
     image = image.add_local_python_source(*SOURCES, copy=True).run_function(take_build, volumes={ROOT: modal.Volume.from_name("raea-farm", version=2)})
 else:
@@ -310,11 +298,6 @@ CACHES = {"__GL_SHADER_DISK_CACHE": "1", "__GL_SHADER_DISK_CACHE_PATH": f"{ROOT}
           # "bundle.js: String contained internal null bytes", up to 23 of a cut's 32 parts sent back to the 10 GPUs)
           "RAEA_BUNDLE_CACHE": "/tmp/raea-bundles"}
 
-
-# the scene reader's models, loaded once a container (/v1/scene)
-SCENE = None
-# one reading at a time a container: the models aren't safe to run from two threads
-SCENE_LOCK = threading.Lock()
 
 # when this container's Python started, for the job's bill (farm_plan.Bill)
 BOOTED = time.time()
@@ -1116,42 +1099,9 @@ def floor_run(aside: str) -> dict:
         except Exception:
             pass
 
-def seams(g):
-    """a split screen's seams: rows (h) or columns (v) where the picture jumps across nearly all of the frame, as a
-    cut between two pictures does and nothing filmed does (a caption's box spans part of it, a horizon is soft)"""
-    import numpy as np
-
-    found = []
-    for axis, d in (("h", np.abs(np.diff(g, axis=0))), ("v", np.abs(np.diff(g, axis=1)).T)):
-        n = d.shape[0]
-        share = (d > 24).mean(axis=1)
-        for i in range(int(n * 0.08), int(n * 0.92)):
-            if share[i] > 0.7 and share[i] >= share[max(i - 1, 0)] and share[i] >= share[min(i + 1, n - 1)]:
-                found.append([axis, i + 1, round(float(share[i]), 2)])
-    return found
-
-
 def read_scenes(frames):
-    """Each base64 JPEG's scene (farm_scene.Scene.read and its seams), None for one that isn't a picture"""
-    import base64
-    import cv2
-    import numpy as np
-    import farm_scene
-
-    global SCENE
-    with SCENE_LOCK:
-        if SCENE is None:
-            SCENE = farm_scene.Scene()
-        out = []
-        for b64 in frames:
-            im = cv2.imdecode(np.frombuffer(base64.b64decode(b64), np.uint8), cv2.IMREAD_COLOR)
-            if im is None:
-                out.append(None)
-                continue
-            r = SCENE.read(im)
-            r["seams"] = seams(cv2.cvtColor(im, cv2.COLOR_BGR2GRAY).astype(np.int16))
-            out.append(r)
-    return out
+    from farm_scene import read_scenes as read
+    return read(frames)
 
 
 # A cut's frames went through the API's one core one after another, inside its event loop: 70 frames of a 35 s ad took

@@ -1,0 +1,13 @@
+// The door to the workspaces' own render servers (door.ts). A new server is one more HOST_ binding and one more
+// SERVER_ secret (host.sh connect). They go by number: this file is public, and whose server each is isn't.
+{
+  "name": "raea-host-door",
+  "account_id": "6d4b74aeb10f455fbf88141901e7595d",
+  "main": "door.ts",
+  "compatibility_date": "2026-10-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "vpc_services": [{ "binding": "HOST_1", "service_id": "01a2a979-889b-7fc0-8d58-6b02dc2b2e30" }],
+  "observability": { "enabled": true }
+}

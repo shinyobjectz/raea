@@ -5,7 +5,7 @@ import assert from "node:assert/strict"
 import { createServer, type IncomingMessage } from "node:http"
 import type { AddressInfo } from "node:net"
 import { readFileSync } from "node:fs"
-import { DOOR, farmDoor, farmOf, farmRoute } from "../server/farm-door.ts"
+import { DOOR, farmDoor, farmOf, readTold, farmRoute } from "../server/farm-door.ts"
 
 const FARM_TOKEN = "the-farms-own-token-0123456789"
 const seen: { method: string; url: string; auth: string; body: Buffer }[] = []
@@ -73,6 +73,52 @@ try {
   }
   assert.equal(seen.length, n)
   for (const p of ["/v1/health", "/v1/words", "/v1/scene", "/v1/floor/fc-01ABC_x", "/v1/jobs", "/v1/jobs/00000000-0000-4000-8000-000000000000", "/v1/jobs/00000000-0000-4000-8000-000000000000/out", "/v1/jobs/00000000-0000-4000-8000-000000000000/media", "/v1/blobs/have", `/v1/blobs/${"a".repeat(64)}`]) assert.ok(farmRoute(p), p)
+
+  // told of the workspace's own server: every call goes there with its token and the box's build, none to the first farm
+  {
+    const heard: [string | undefined, string | undefined][] = []
+    const id = "11111111-1111-4111-8111-111111111111"
+    const asked: string[] = []
+    const own = createServer((req, res) => {
+      if (req.url === "/v1/health") heard.push([req.headers.authorization, req.headers["x-raea-build"] as string])
+      asked.push(`${req.method} ${req.url}`)
+      req.resume().on("end", () => res.end(JSON.stringify({ id })))
+    })
+    await new Promise<void>((ok) => own.listen(0, "127.0.0.1", ok))
+    const was = door
+    door = farmDoor({ url: farmUrl, token: FARM_TOKEN, build: "b".repeat(40) }, port, pass)
+    const before = seen.length
+    assert.equal(door.told, null)
+    assert.equal(door.tell({ url: `http://127.0.0.1:${(own.address() as AddressInfo).port}`, token: "own", at: 5 }), true)
+    await (await fetch(at("/v1/health"), { headers: auth })).text()
+    assert.deepEqual([heard, seen.length, door.told], [[["Bearer own", "b".repeat(40)]], before, 5])
+    // a job under way when the box is told of another ends on the farm it began on
+    await (await fetch(at("/v1/jobs"), { method: "POST", headers: auth, body: "x" })).text()
+    door.tell({ url: null, at: 5 })
+    assert.equal((await fetch(at(`/v1/jobs/${id}`), { headers: auth })).status, 200)
+    assert.equal(asked.at(-1), `GET /v1/jobs/${id}`)
+    assert.equal(seen.length, before)
+    door.tell({ url: `http://127.0.0.1:${(own.address() as AddressInfo).port}`, token: "own", at: 5 })
+    // an older decision changes nothing; a newer one puts the box back on its farm
+    assert.equal(door.tell({ url: null, at: 4 }), false)
+    assert.equal(door.told, 5)
+    // its server down is an error, never the first farm
+    await new Promise<unknown>((ok) => (own.close(ok), own.closeAllConnections()))
+    assert.equal((await fetch(at("/v1/health"), { headers: auth })).status, 502)
+    assert.equal(seen.length, before)
+    assert.equal(door.tell({ url: null, at: 6 }), true)
+    assert.equal((await fetch(at("/v1/health"), { headers: auth })).status, 200)
+    assert.deepEqual([seen.length, seen.at(-1)!.auth, door.told], [before + 1, `Bearer ${FARM_TOKEN}`, null])
+    // a box made with no farm is given one
+    const bare = farmDoor({}, port)
+    bare.tell({ url: "https://s", token: "t", at: 1 })
+    assert.ok(bare.env.RAEA_CLOUD_GPU_URL)
+    door = was
+    const t = "t".repeat(32)
+    assert.deepEqual(readTold({ url: "https://s.dev", token: t, at: 1 }), { url: "https://s.dev", token: t, at: 1 })
+    assert.deepEqual(readTold({ url: null, at: 1 }), { url: null, at: 1 })
+    for (const bad of [null, {}, { url: null }, { url: "http://s.dev", token: t, at: 1 }, { url: "https://s.dev/x", token: t, at: 1 }, { url: "https://u@s.dev", token: t, at: 1 }, { url: "https://s.dev", token: "short", at: 1 }]) assert.equal(typeof readTold(bad), "string")
+  }
 
   // a farm that doesn't answer is said so, as a 502
   const dead = farmDoor({ url: "http://127.0.0.1:9", token: FARM_TOKEN }, port, pass)

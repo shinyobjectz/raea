@@ -157,21 +157,30 @@ export interface FarmBlobs {
   put(file: string, oid: string, size: number): Promise<void>
 }
 
-export function farmBlobs(url: string, token: string): FarmBlobs {
+/** a workspace's own server is reached through a proxy that takes 100 MB a request: a larger file goes in parts */
+const PART = 64 << 20
+
+export function farmBlobs(url: string, token: string, part = PART): FarmBlobs {
   const auth = { authorization: `Bearer ${token}` }
+  let parts = false
   return {
     async have(objects) {
       const r = await fetch(`${url}/v1/blobs/have`, { method: "POST", headers: { ...auth, "content-type": "application/json" }, body: JSON.stringify({ objects }) })
       if (r.status === 404) return null
       if (!r.ok) throw new Error(`the farm's media cache answered ${r.status}: ${(await r.text()).slice(0, 200)}`)
-      const j = (await r.json()) as { have: string[]; links?: number }
+      const j = (await r.json()) as { have: string[]; links?: number; parts?: number }
+      parts = j.parts === 1
       return { held: new Set(j.have), links: j.links === 1 }
     },
     async put(file, oid, size) {
       // streamed from the disk: a file is never held in memory (a project's interviews are gigabytes)
-      const body = Readable.toWeb(createReadStream(file)) as unknown as ReadableStream
-      const r = await fetch(`${url}/v1/blobs/${oid}?size=${size}`, { method: "PUT", headers: { ...auth, "content-type": "application/octet-stream", "content-length": String(size) }, body, duplex: "half" } as RequestInit)
-      if (!r.ok) throw new Error(`the farm didn't keep ${path.basename(file)}: ${r.status} ${(await r.text()).slice(0, 200)}`)
+      const most = parts ? part : Math.max(size, 1)
+      for (let at = 0; at === 0 || at < size; at += most) {
+        const end = Math.min(size, at + most)
+        const body = Readable.toWeb(createReadStream(file, { start: at, end: Math.max(at, end - 1) })) as unknown as ReadableStream
+        const r = await fetch(`${url}/v1/blobs/${oid}?size=${size}${size > most ? `&at=${at}` : ""}`, { method: "PUT", headers: { ...auth, "content-type": "application/octet-stream", "content-length": String(end - at) }, body, duplex: "half" } as RequestInit)
+        if (!r.ok) throw new Error(`the farm didn't keep ${path.basename(file)}: ${r.status} ${(await r.text()).slice(0, 200)}`)
+      }
     },
   }
 }

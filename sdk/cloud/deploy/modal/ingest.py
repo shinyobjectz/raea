@@ -43,42 +43,16 @@ if modal.is_local():
         raise SystemExit(f"raea-ingest: ingest/build is of {_built[:10]}, not {COMMIT[:10]}: run sdk/cloud/deploy/modal/ingest/cloud-build.sh")
 else:
     COMMIT = os.environ.get("RAEA_COMMIT", "")
-app = modal.App("raea-ingest", image=modal.Image.debian_slim(python_version="3.12").apt_install("ffmpeg").pip_install("fastapi[standard]").env({"RAEA_COMMIT": COMMIT}))
+app = modal.App("raea-ingest", image=modal.Image.debian_slim(python_version="3.12").apt_install("ffmpeg").pip_install("fastapi[standard]").env({"RAEA_COMMIT": COMMIT}).add_local_python_source("library_media"))
 secret = modal.Secret.from_name("raea-ingest")
 # GROQ_API_KEY: what's said in a library file is Whisper large-v3 on Groq, the only transcriber in the cloud (12-06,
 # Shane); the farm's own Groq secret
 groq_secret = modal.Secret.from_name(os.environ.get("RAEA_FARM_GROQ_SECRET", "raea-farm-groq"))
 
-# the largest file fetched for a frame: a phone's minute of 4K is about 400 MB
-MAX_BYTES = 2 << 30
-LONG_SIDE = 640
-
-
-def probe_seconds(path: str) -> float:
-    r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path], capture_output=True, text=True, timeout=60)
-    try:
-        return max(0.0, float(r.stdout.strip()))
-    except ValueError:
-        return 0.0
-
-
-def frame(path: str, at: float) -> bytes:
-    secs = probe_seconds(path)
-    t = secs * min(max(at, 0.0), 0.95) if secs else 0.0
-    scale = f"scale='if(gt(iw,ih),{LONG_SIDE},-2)':'if(gt(iw,ih),-2,{LONG_SIDE})'"
-    for seek in (t, 0.0):
-        r = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{seek:.3f}", "-i", path, "-frames:v", "1", "-vf", scale, "-q:v", "4", "-f", "image2", "-c:v", "mjpeg", "pipe:1"], capture_output=True, timeout=120)
-        if r.returncode == 0 and r.stdout:
-            return r.stdout
-    raise RuntimeError((r.stderr or b"no frame").decode(errors="replace")[-300:])
-
-
 @app.function(cpu=2, memory=4096, secrets=[secret], timeout=900, scaledown_window=120)
 @modal.concurrent(max_inputs=8)
 @modal.asgi_app()
 def api():
-    import urllib.request
-
     from fastapi import FastAPI, HTTPException, Request
     from fastapi.responses import JSONResponse, Response
 
@@ -139,24 +113,12 @@ def api():
         url, at = body.get("url"), float(body.get("at", 0.1))
         if not isinstance(url, str) or not url.startswith("https://"):
             raise HTTPException(400, "url is the file's https address")
-        with tempfile.NamedTemporaryFile(suffix=".media") as f:
-            got = 0
-            try:
-                with urllib.request.urlopen(urllib.request.Request(url, headers={"user-agent": "raea-ingest/1"}), timeout=120) as r:
-                    while chunk := r.read(1 << 20):
-                        got += len(chunk)
-                        if got > MAX_BYTES:
-                            raise HTTPException(413, "the file is over 2 GB")
-                        f.write(chunk)
-            except HTTPException:
-                raise
-            except Exception as e:
-                raise HTTPException(502, f"couldn't fetch the file: {e}")
-            f.flush()
-            try:
-                jpg = frame(f.name, at)
-            except Exception as e:
-                raise HTTPException(422, f"no frame in it: {e}")
+        import library_media
+
+        try:
+            jpg = library_media.frame_of(url, at)
+        except library_media.Refused as e:
+            raise HTTPException(e.status, str(e))
         return Response(jpg, media_type="image/jpeg")
 
     return web

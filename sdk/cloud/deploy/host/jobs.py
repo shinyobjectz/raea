@@ -11,7 +11,9 @@ A job runs in a container with no way to this machine but its own folder: no tok
 off by a restart runs again, twice at most."""
 from __future__ import annotations
 
+import functools
 import json
+import mmap
 import os
 import re
 import shutil
@@ -72,10 +74,21 @@ def snapshot(d: Path) -> dict:
     return out
 
 
+@functools.lru_cache
+def intel(raea: Path) -> bool:
+    """whether this raea knows Intel's encoder: one from before it takes no notice of RAEA_QSV"""
+    with open(raea, "rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as m:
+        return m.find(b"RAEA_QSV") >= 0
+
+
 class Build:
     def __init__(self, dir: Path):
         self.dir, self.name = dir, dir.name
         self.version = (dir / "VERSION").read_text().strip()
+
+    @property
+    def encoder(self) -> str:
+        return "h264_qsv" if QSV in ("encode", "both") and intel(self.dir / "bin" / "raea") else "libx264"
 
 
 class Blobs:
@@ -317,7 +330,7 @@ class Jobs:
             return self.end(j, 1, [])
         args, build = j.meta["args"], self.build(j.meta["build"])
         if j.meta["tries"] == 1:
-            j.say(f"raea host: raea {' '.join(args)} ({build.version}); waited {time.time() - j.meta['at']:.1f} s")
+            j.say(f"raea host: raea {' '.join(args)} ({build.version}, {build.encoder}); waited {time.time() - j.meta['at']:.1f} s")
         else:
             j.say("raea host: restarted, so this runs again")
         if not (j.dir / "before.json").exists():

@@ -23,7 +23,12 @@ def worker(module, name):
 
     fn = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == name)
     config = next(d for d in fn.decorator_list if ast.unparse(d.func) == "app.function")
-    return {k.arg: default(k.value) for k in config.keywords if k.arg in ("cpu", "memory", "scaledown_window", "buffer_containers")}
+    request = {k.arg: default(k.value) for k in config.keywords if k.arg in ("cpu", "memory", "scaledown_window", "buffer_containers")}
+    for kw in config.keywords:
+        if kw.arg is None and isinstance(kw.value, ast.Subscript) and ast.unparse(kw.value.value) == "SCALING":
+            assert module == "farm" and ast.literal_eval(kw.value.slice) == name
+            request.update(farm_plan.SCALING[name])
+    return request
 
 
 if len(sys.argv) == 1 or "farm" in sys.argv:

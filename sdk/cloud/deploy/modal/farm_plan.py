@@ -195,10 +195,34 @@ def price(kind, seconds, cpu=None, memory_gib=None, busy=0.0):
 
 SCALEDOWN = 2  # s a GPU container stays up after its last run (farm.py), billed
 BOOT = 3  # s a container is billed before its Python starts: the bench's cold starts on T4, L40S, RTX PRO 6000 (3-4 s)
-# s a job's part with no GPU (farm.py raea_cpu_run) stays up after its last run, billed. 300 until 12-13 (the farm's other
-# CPU functions'): a 36 s cut's 32 parts each billed 300 s idle for 15-25 s of frames, nine tenths of what Modal billed.
-# 20 still lets a job's runs sent again (a hedge, a crashed host's run) land on a part that has finished
-PART_SCALEDOWN = 20
+PART_SCALEDOWN = 5
+
+# Per deployed build. Two coordinators admit work while the other submitted jobs wait in Modal.
+# Cap auxiliary functions too, even when many cuts request proxies and checks at the same time.
+def _pool(count, idle, **extra):
+    return dict(max_containers=count, scaledown_window=idle, **extra)
+
+
+SCALING = {
+    "coordinate": _pool(2, 5, buffer_containers=0),
+    "raea_cpu_run": _pool(8, PART_SCALEDOWN),
+    "raea_run": _pool(1, SCALEDOWN),
+    "blender_run": _pool(1, SCALEDOWN),
+    "raea_proxy": _pool(2, 2),
+    "floor_run": _pool(2, 5),
+    "scene_run": _pool(2, 5),
+    "pack_out": _pool(2, 30),
+    "drop_job": _pool(2, 2),
+    "api": _pool(2, 30),
+}
+
+
+def parallelism(query):
+    """A request can lower its share. Zero CPU workers explicitly selects the GPU path."""
+    cpus = SCALING["raea_cpu_run"]["max_containers"] // SCALING["coordinate"]["max_containers"]
+    gpus = min(SCALING[name]["max_containers"] for name in ("raea_run", "blender_run"))
+    return {"cpus": max(0, min(int(query.get("cpus", cpus)), cpus)),
+            "gpus": max(1, min(int(query.get("gpus", gpus)), gpus))}
 
 
 def idle_s(kind):
@@ -354,7 +378,12 @@ def spread(fn, kind, calls, log, what, bill=None, most=None, got=None, again=Non
     goes in `again`, for a GPU to take."""
     code = 0
     if most and len(calls) > most:
-        fn = fn.with_options(max_containers=most)
+        # Changing max_containers per invocation creates an independent pool. Feed the shared pool in batches.
+        for i in range(0, len(calls), most):
+            code = spread(fn, kind, calls[i:i + most], log, what, bill, None, got, again)
+            if code:
+                return code
+        return 0
     # an exception doesn't say which call raised it, so with `again` every call that didn't land goes back
     left = {c[3]: c for c in calls if len(c) > 3} if again is not None else {}
     for r in fn.starmap(calls, order_outputs=False, return_exceptions=True):
@@ -608,7 +637,11 @@ def hedged(fn, kind, calls, log, what, bill=None, most=None, got=None, again=Non
         return 0
     pause = pause or time.sleep
     if most and len(calls) > most:
-        fn = fn.with_options(max_containers=most)
+        for i in range(0, len(calls), most):
+            code = hedged(fn, kind, calls[i:i + most], log, what, bill, None, got, again, clock, pause, wait_s)
+            if code:
+                return code
+        return 0
     code = 0
     t0 = clock()
     out = {c[3]: {"call": c, "h": [fn.spawn(*c)], "at": t0, "again": False} for c in calls}
@@ -1046,7 +1079,7 @@ def blender(args, opts, work, log, render, run, reload=lambda: None, bill=None):
 def dispatch(args, opts, work, log, render, blender_render, cpu_env, run, reload=lambda: None, cpu_render=None):
     """The job: a split raea render, a split Blender render, or `raea ARGS` whole on one GPU."""
     if opts.get("gpu"):
-        render, blender_render = (f.with_options(gpu=opts["gpu"]) for f in (render, blender_render))
+        render, blender_render = (f.with_options(gpu=opts["gpu"], max_containers=parallelism(opts)["gpus"]) for f in (render, blender_render))
     # what the job's log says as errors, for its last line when it fails (last_word)
     errs, said = [], log
 

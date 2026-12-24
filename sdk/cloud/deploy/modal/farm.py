@@ -95,27 +95,6 @@ BLENDER = os.environ.get("RAEA_FARM_BLENDER", "5.3.0")
 # L40S or an RTX PRO 6000 (an A100 or H100 has no RT cores: a quarter of that). L4s were scarce (a 254 s start).
 RAEA_GPUS = os.environ.get("RAEA_FARM_RAEA_GPUS", "T4,A10,L4").split(",")
 BLENDER_GPUS = os.environ.get("RAEA_FARM_BLENDER_GPUS", "L40S,RTX-PRO-6000,L4").split(",")
-# Modal Team's GPU limit is 50 for the workspace, and each GPU function (raea's, Blender's) has this cap: 24 each.
-# At Starter's 10, round 44 (12-07) queued a client D cut's 31 SIGILL'd parts behind the other cuts' for minutes
-GPUS = int(os.environ.get("RAEA_FARM_GPUS", "24"))
-# one job's GPUs unless it asks for more: a 1,150-frame cut took all 10 (each drawing 10-20 s), so every other render in
-# the workspace queued behind it with nothing said (11-30, the agency's three agents); 4 lets two or three render at once
-# 8 since 12-07 (Team's 24 GPUs a function): a 3D job's parts no longer queue behind a cap set for Starter's 10
-JOB_GPUS = int(os.environ.get("RAEA_FARM_JOB_GPUS", "8"))
-# the containers with no GPU a job's video with no 3D is drawn on at once (raea_cpu_run), and the farm's in all: no
-# workspace limit holds these back as it does GPUs
-# 32 since 12-01: at 8, a 34 s ad's 16 parts ran two after another on each container, 53 s of a 104 s render, and
-# at 16 a 35 s one still drew for 73 s beside another job; the containers' seconds, and so the bill, are the same
-# Not 48 (12-07, round 46): with three projects' cuts out at once, about 190 containers started together, and each run's
-# raea start and end (the bundle, the fonts, each full-size take opened and read on from its keyframe, all off the
-# volume) went from 28-34 s to 58-80 s against 10 s of its own frames. The slowest run rose from 55-66 s to 88 s, the
-# keys read in 25-33 s instead of 8-10, and the first stops came later (client D 13.0 min, was 10.0). A run's start is
-# paid per run, and runs contend, so more of them is slower
-JOB_CPUS = int(os.environ.get("RAEA_FARM_JOB_CPUS", "32"))
-# 800 since 12-07: a round of three street-interview projects asks for 576 at once (18 cuts of 32 parts). At 200 (Modal
-# Starter's 250 in all) round 44's client D cuts drew in 147-200 s, their slowest part 46-93 s and the rest waiting for
-# containers. Modal Team holds a workspace to 5,000 or more; a part costs the same however many run at once
-CPUS = int(os.environ.get("RAEA_FARM_CPUS", "800"))
 ROOT = "/farm"
 JOBS = f"{ROOT}/jobs"
 # finished jobs the sweep moved aside, emptied outside the volume gate (a rename is quick; removing a job's GBs of frames
@@ -435,13 +414,7 @@ class Log:
         logs[f"{self.id}:exit"] = code
 
 
-# how long a GPU, and a job's part with no GPU, stay up after their last run: farm_plan's, which its Bill prices
-SCALEDOWN = planner().SCALEDOWN
-PART_SCALEDOWN = planner().PART_SCALEDOWN
-# Keep one minute for adjacent edits. Only the packer needs to wait for a whole render:
-# coordinate warms it before drawing starts, when it has less competition for a container.
-CPU_SCALEDOWN = 60
-PACK_SCALEDOWN = 300
+SCALING = planner().SCALING
 
 
 def on(gpus, job):
@@ -452,7 +425,7 @@ def on(gpus, job):
     import farm_plan
 
     cpu, gib = farm_plan.RESERVED[job]
-    return dict(gpu=gpus, cpu=cpu, memory=gib * 1024, volumes={ROOT: vol, "/models": models}, timeout=6 * 3600, max_containers=GPUS, scaledown_window=SCALEDOWN)
+    return dict(gpu=gpus, cpu=cpu, memory=gib * 1024, volumes={ROOT: vol, "/models": models}, timeout=6 * 3600)
 
 
 def reserved(job):
@@ -501,7 +474,7 @@ def work_ms(out):
     return sum(map(int, a.groups())) + int(b.group(1)) if a and b else None
 
 
-@app.function(**on(RAEA_GPUS, "raea"))
+@app.function(**on(RAEA_GPUS, "raea"), **SCALING["raea_run"])
 def raea_run(id: str, args: list[str], frames: list[int] | None = None, first: int = 0, probe: bool = False, video: bool = False, nv: bool = False) -> dict:
     """raea ARGS in the job's folder. With `frames`: those frames to the job's frames/ folder, from frame `first` on,
     as one H.264 run (frames/run-FIRST.mp4, joined by the coordinator without encoding again) when `video`, else PNGs.
@@ -518,7 +491,7 @@ def raea_run(id: str, args: list[str], frames: list[int] | None = None, first: i
     return raea_frames(id, args, frames, first, probe, video, env or None)
 
 
-@app.function(cpu=farm_cpu[0], memory=farm_cpu[1] * 1024, volumes={ROOT: vol, "/models": models}, timeout=6 * 3600, max_containers=CPUS, scaledown_window=PART_SCALEDOWN)
+@app.function(cpu=farm_cpu[0], memory=farm_cpu[1] * 1024, volumes={ROOT: vol, "/models": models}, timeout=6 * 3600, **SCALING["raea_cpu_run"])
 def raea_cpu_run(id: str, args: list[str], frames: list[int] | None = None, first: int = 0, probe: bool = False, video: bool = False, nv: bool = False) -> dict:
     """raea_run on a container with no GPU (lavapipe draws), for a video with no 3D in it: the planner sends those
     here after frame 0 (farm_plan.raea_render), and a run that fails here or has 3D in it goes back to a GPU."""
@@ -538,7 +511,7 @@ def raea_cpu_run(id: str, args: list[str], frames: list[int] | None = None, firs
     return r
 
 
-@app.function(cpu=8, memory=8 * 1024, volumes={ROOT: vol}, timeout=3600, max_containers=CPUS, scaledown_window=SCALEDOWN)
+@app.function(cpu=8, memory=8 * 1024, volumes={ROOT: vol}, timeout=3600, **SCALING["raea_proxy"])
 def raea_proxy(src: str, dest: str, w: int, h: int, matrix: str) -> dict:
     """One clip's copy at the size a job draws it (farm_proxy.py), written beside the others and kept by hash"""
     import farm_proxy
@@ -941,7 +914,7 @@ print("RAEA_INFO " + json.dumps({"start": s.frame_start, "end": s.frame_end, "fp
 """
 
 
-@app.function(**on(BLENDER_GPUS, "blender"))
+@app.function(**on(BLENDER_GPUS, "blender"), **SCALING["blender_run"])
 def blender_run(id: str, blend: str, start: int, end: int, opts: dict) -> dict:
     vol.reload()
     work = f"{JOBS}/{id}/work"
@@ -973,12 +946,7 @@ COORD_CPU = float(os.environ.get("RAEA_FARM_COORD_CPU", "8"))
 COORD_GIB = 8
 
 
-# One spare to admit the next job behind a burst of render parts. Extra spares reserve
-# full coordinator cores and memory even when a single job is running.
-COORD_BUFFER = int(os.environ.get("RAEA_FARM_COORD_BUFFER", "1"))
-
-
-@app.function(cpu=COORD_CPU, memory=COORD_GIB * 1024, volumes={ROOT: vol}, timeout=24 * 3600, secrets=[secret], buffer_containers=COORD_BUFFER, scaledown_window=CPU_SCALEDOWN)
+@app.function(cpu=COORD_CPU, memory=COORD_GIB * 1024, volumes={ROOT: vol}, timeout=24 * 3600, secrets=[secret], **SCALING["coordinate"])
 def coordinate(id: str, args: list[str], opts: dict):
     import farm_media
     import farm_plan
@@ -1021,7 +989,7 @@ def coordinate(id: str, args: list[str], opts: dict):
         log(f"raea farm: the job's start took {sum(d):.0f} s: reloading {d[0]:.1f} s, its media {d[1]:.1f} s (CPU {c_start[1] - c_start[0]:.1f} s), saving {d[2]:.1f} s, listing its files {d[3]:.1f} s")
     # a container to pack its files warmed now, in the background: the box asks for them as the job ends, and a pack_out
     # started cold then held a cut's files 23 s (12-08, round 81: packed 1.5 s after the end on a warm one). It stays up
-    # PACK_SCALEDOWN after, so it can still take the completed video
+    # for a short time after. If it scales down, the download can start a fresh packer.
     threading.Thread(target=warm_pack, daemon=True).start()
     try:
         # a video's frames' keys (farm_keys.py): its runs kept by them under the raea that drew them (a release's
@@ -1032,7 +1000,7 @@ def coordinate(id: str, args: list[str], opts: dict):
         opts = {**opts, "share_bundle": lambda: share_bundle(id), "here": lambda: copy_here(id), "keys": f"{ROOT}/kept", "raea": f"{exe}:{st.st_size}:{int(st.st_mtime)}", "proxies": f"{ROOT}/proxies", "proxy_commit": vol.commit, "commit": vol.commit,
                 "proxy_make": lambda todo: raea_proxy.starmap(todo, order_outputs=False, return_exceptions=True),
                 # this container and its spares, for the job's bill
-                "coordinator": {"boot": BOOTED, "began": t_start[0], "cpu": COORD_CPU, "gib": COORD_GIB, "idle": CPU_SCALEDOWN, "spare": COORD_BUFFER}}
+                "coordinator": {"boot": BOOTED, "began": t_start[0], "cpu": COORD_CPU, "gib": COORD_GIB, "idle": SCALING["coordinate"]["scaledown_window"], "spare": SCALING["coordinate"]["buffer_containers"]}}
         code = farm_plan.dispatch(args, {**opts, "id": id}, work, log, raea_run, blender_run, CPU_ENV, run, vol.reload, raea_cpu_run if opts.get("cpus") else None)
     except Exception as e:  # the job's own failure, said in its log; the farm goes on
         log(f"raea farm: {e!r}", err=True)
@@ -1115,7 +1083,7 @@ def floor_here(args, work, log):
 FLOOR_SEEN_S = 120
 
 
-@app.function(cpu=8, memory=8192, volumes={ROOT: vol}, timeout=600, max_containers=CPUS, scaledown_window=CPU_SCALEDOWN)
+@app.function(cpu=8, memory=8192, volumes={ROOT: vol}, timeout=600, **SCALING["floor_run"])
 def floor_run(aside: str) -> dict:
     """floor_here's measure: the release raea's floor on the cut copied aside, as {raea, findings} (the shape the box's
     check keeps), or {refused} when the floor source said why it couldn't. The copy is gone after"""
@@ -1199,7 +1167,7 @@ SCENE_PART = 2
 # time: its reload has nothing open to wait for. In the API they waited behind its gate, which holds a reload until no
 # upload is in the volume: with six runs sending folders a finished cut waited up to 100 s, a 503, and again (12-07,
 # round 54: client D's cuts ended at 88-173 s and their files reached the box at 122-217 s)
-@app.function(image=SMALL, cpu=1, memory=1024, volumes={ROOT: vol}, timeout=300, max_containers=CPUS, scaledown_window=PACK_SCALEDOWN)
+@app.function(image=SMALL, cpu=1, memory=1024, volumes={ROOT: vol}, timeout=300, **SCALING["pack_out"])
 def pack_out(id: str, pack: list[str], asked: float = 0.0):
     """the job's packed files in 8 MB pieces, as the API sends them on: whole, one 100 MB cut took 4 s more to come back
     from here than to pack (12-08). Packed to a file first, so a tar that fails says so before the first piece. With no
@@ -1239,19 +1207,19 @@ def warm_pack():
         pass
 
 
-@app.function(image=SMALL, cpu=0.25, memory=512, volumes={ROOT: vol}, timeout=300, max_containers=CPUS, scaledown_window=SCALEDOWN)
+@app.function(image=SMALL, cpu=0.25, memory=512, volumes={ROOT: vol}, timeout=300, **SCALING["drop_job"])
 def drop_job(id: str):
     vol.reload()
     shutil.rmtree(f"{JOBS}/{id}", ignore_errors=True)
     vol.commit()
 
 
-@app.function(cpu=2, memory=4096, timeout=600, max_containers=CPUS, scaledown_window=CPU_SCALEDOWN)
+@app.function(cpu=2, memory=4096, timeout=600, **SCALING["scene_run"])
 def scene_run(frames: list[str]) -> list:
     return read_scenes(frames)
 
 
-@app.function(cpu=1, memory=4096, volumes={ROOT: vol}, secrets=[secret, groq_secret], timeout=3600)
+@app.function(cpu=1, memory=4096, volumes={ROOT: vol}, secrets=[secret, groq_secret], timeout=3600, **SCALING["api"])
 @modal.concurrent(max_inputs=32)
 @modal.asgi_app()
 def api():
@@ -1287,7 +1255,7 @@ def api():
     @web.get("/v1/health")
     def health(req: Request):
         check(req)
-        return {"raea": RAEA, "commit": os.environ.get("RAEA_COMMIT", ""), "blender": BLENDER, "device": {"renders": "gpu", "name": f"raea on {'/'.join(RAEA_GPUS)}, Blender on {'/'.join(BLENDER_GPUS)}, up to {GPUS} at once"}, "farm": True, "jobs": []}
+        return {"raea": RAEA, "commit": os.environ.get("RAEA_COMMIT", ""), "blender": BLENDER, "device": {"renders": "gpu", "name": f"raea on {'/'.join(RAEA_GPUS)}, Blender on {'/'.join(BLENDER_GPUS)}, up to {planner().parallelism({})['gpus']} per job"}, "farm": True, "jobs": []}
 
     # what's said in a piece of sound, word by word, for a box's `raea words` (server/words.ts): a box has no
     # transcriber of its own (raea's is parakeet-mlx, Mac only), so Whisper large-v3 on Groq hears it here, and only
@@ -1395,7 +1363,7 @@ def api():
         if not isinstance(args, list) or not all(isinstance(a, str) for a in args):
             raise HTTPException(400, "args must be a JSON array of strings: raea's own arguments")
         q = req.query_params
-        opts = {"gpus": min(int(q.get("gpus", JOB_GPUS)), GPUS), "cpus": min(int(q.get("cpus", JOB_CPUS)), CPUS), "kept": q.get("kept", "1") != "0", "gpu": q.get("gpu"), "nv": q.get("nv") if q.get("nv") in ("0", "1") else None, "max_usd": float(q["max_usd"]) if "max_usd" in q else None, "media": q.get("media") == "1"}
+        opts = {**planner().parallelism(q), "kept": q.get("kept", "1") != "0", "gpu": q.get("gpu"), "nv": q.get("nv") if q.get("nv") in ("0", "1") else None, "max_usd": float(q["max_usd"]) if "max_usd" in q else None, "media": q.get("media") == "1"}
         id = str(uuid.uuid4())
         work = f"{JOBS}/{id}/work"
         async with gate.use():

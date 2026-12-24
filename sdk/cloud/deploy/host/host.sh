@@ -8,6 +8,7 @@
 #   HOST_SSH=... deploy/host/host.sh build ARCHIVE      a main build put on it, checked against ARCHIVE.sha256 (build.sh)
 #   HOST_SSH=... deploy/host/host.sh indexer            the library's indexer, once modal/ingest/cloud-build.sh has bundled it
 #   HOST_SSH=... deploy/host/host.sh connect NUMBER     its tunnel, and its workspace's token at the door (connect.sh)
+#   HOST_SSH=... deploy/host/host.sh token NUMBER       what its workspace is put on it with (hosts.ts); needs no server
 #   HOST_SSH=... deploy/host/host.sh health
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -18,6 +19,7 @@ case ${1:-} in
     modal/ingest/cloud-build.sh
     for step in setup "build $3" indexer "connect $2" health; do host/host.sh $step; done ;;
   connect) export HOST_SSH; host/connect.sh "${2:?a server number}" ;;
+  token) host/connect.sh "${2:?a server number}" token ;;
   setup) COPYFILE_DISABLE=1 tar --exclude __pycache__ -cf - host modal | $HOST_SSH 'mkdir -p /srv/raea/deploy && tar -xf - -C /srv/raea/deploy --no-same-owner && bash /srv/raea/deploy/host/setup.sh' ;;
   build)
     archive=${2:?an archive}
@@ -29,5 +31,5 @@ case ${1:-} in
       && { cat Dockerfile; printf "RUN apt-get install -y --no-install-recommends poppler-utils || { apt-get update && apt-get install -y --no-install-recommends poppler-utils; }\nCOPY build/cloud-cli.mjs build/cloud-server.mjs ./\n"; } > build/Dockerfile.host \
       && docker build -q -t raea-library:1 -f build/Dockerfile.host . > /dev/null && systemctl restart raea-host && echo "raea host: indexer of $(cut -c1-10 build/commit)"' ;;
   health) $HOST_SSH '. /etc/raea-host.env; curl -fsS --retry 10 --retry-connrefused --retry-delay 1 -H "authorization: Bearer $RAEA_CLOUD_TOKEN" localhost:8090/v1/health' ;;
-  *) sed -n 2,13p host/host.sh; exit 2 ;;
+  *) sed -n 2,14p host/host.sh; exit 2 ;;
 esac

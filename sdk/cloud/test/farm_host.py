@@ -112,6 +112,14 @@ assert f.get(one)
 f.drop(one)
 assert not f.get(one)
 
+# sent again just as it starts: the worker's older copy of its record doesn't lose the second box
+f2 = farm("twice", False)
+one = send(f2, CUT, {"edit.tsx": b"race"})
+older = f2.get(one)
+send(f2, CUT, {"edit.tsx": b"race"})
+f2.one(older)
+assert (f2.get(one).meta["refs"], f2.get(one).meta["tries"]) == (2, 1)
+
 # cancelled while it draws: stopped, its folder gone, the next job goes on
 id = send(f, ["render", "hang"], {"edit.tsx": b"x"})
 until(lambda: {"out": "drawing\n"} in f.get(id).log(), "never drew")

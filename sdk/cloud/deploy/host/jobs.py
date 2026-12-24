@@ -306,11 +306,15 @@ class Jobs:
                 *(x for k, v in ENV.items() for x in ("-e", f"{k}={v}")), "-w", str(work), IMAGE, *cmd]
 
     def one(self, j: Job):
-        if j.meta["tries"] >= TRIES:
+        with self.lock:  # read anew: a box that sent the same bytes since is counted in it
+            j.meta = j.read("job.json", j.meta)
+            spent = j.meta["tries"] >= TRIES
+            if not spent:
+                j.meta["tries"] += 1
+                j.save()
+        if spent:
             j.say(f"raea host: cut off {TRIES} times", err=True)
             return self.end(j, 1, [])
-        j.meta["tries"] += 1
-        j.save()
         args, build = j.meta["args"], self.build(j.meta["build"])
         if j.meta["tries"] == 1:
             j.say(f"raea host: raea {' '.join(args)} ({build.version}); waited {time.time() - j.meta['at']:.1f} s")

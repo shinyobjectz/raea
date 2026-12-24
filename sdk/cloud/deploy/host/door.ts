@@ -2,15 +2,16 @@
 // its workspace's token, and is sent to that workspace's server over a Cloudflare tunnel the server itself opened. The
 // server is on no public address, and holds neither this token nor the transcriber's key.
 //
-//   SERVER_NUMBER   a secret a workspace: {"door", "host"}: its boxes' token, and its server's own
-//   HOST_NUMBER     its server: a VPC service
+//   SERVERS_KEY   the one secret: every server's two tokens are made from it and its number (tokenOf), so another server
+//                 brings no secret of its own; a server holds its own token, which gives away neither the key nor another's
+//   HOST_NUMBER   a server: a VPC service. Taken out, its tokens open nothing; a number is never used again
 import { createHmac, timingSafeEqual } from "node:crypto"
 import { hear, KEY, MODEL, send } from "../../../../zoo/providers/groq/groq.ts"
 import { say } from "../../server/prompts.gen.ts"
 
 /** a private binding to one server */
 interface Server { fetch(url: string, init: RequestInit): Promise<Response> }
-interface Host { name: string; door: string; host: string }
+interface Host { name: string; door: string; host: string }  // its boxes' token, and its own
 type Env = Record<string, unknown>
 
 /** what a box asks of a farm (server/farm-door.ts FARM_ROUTES), and raea cloud of the library (library.py) */
@@ -22,11 +23,17 @@ const same = (a: string, b: string) => {
 }
 const refuse = (status: number, error: string) => Response.json({ error }, { status })
 
-const hosts = (env: Env): Host[] => Object.keys(env).filter((k) => k.startsWith("SERVER_")).map((k) => ({ name: k.slice(7), ...JSON.parse(String(env[k])) }))
+/** a token of server `n`: `door`, its workspace's boxes'; `host`, its own (connect.sh makes the same) */
+export const tokenOf = (key: string, what: "door" | "host", n: string) => createHmac("sha256", key).update(`${what}:${n}`).digest("hex")
+const hosts = (env: Env): Host[] => {
+  const key = String(env.SERVERS_KEY ?? "")
+  if (key.length < 32) return []
+  return Object.keys(env).filter((k) => /^HOST_\d+$/.test(k)).map((k) => k.slice(5)).map((name) => ({ name, door: tokenOf(key, "door", name), host: tokenOf(key, "host", name) }))
+}
 
 /** the server of the workspace this token is */
 export function hostOf(env: Env, token: string): { host: Host; at: Server } | null {
-  const host = hosts(env).find((h) => h.door.length >= 32 && same(h.door, token))
+  const host = hosts(env).find((h) => same(h.door, token))
   const at = host && (env[`HOST_${host.name}`] as Server | undefined)
   return host && at ? { host, at } : null
 }
@@ -52,7 +59,7 @@ export const wordsPass = (host: string) => createHmac("sha256", host).update("wo
 /** a server's index job has a piece heard: its form as Groq takes it, for the one model, on raea's key */
 async function heard(req: Request, env: Env): Promise<Response> {
   const pass = /^Bearer (.+)$/.exec(req.headers.get("authorization") ?? "")?.[1] ?? ""
-  if (!hosts(env).some((h) => h.host.length >= 32 && same(wordsPass(h.host), pass))) return refuse(401, "token")
+  if (!hosts(env).some((h) => same(wordsPass(h.host), pass))) return refuse(401, "token")
   const key = env[KEY]
   if (typeof key !== "string") return refuse(503, KEY)
   if (Number(req.headers.get("content-length") ?? 0) > 25 << 20) return refuse(413, "mp3")

@@ -69,7 +69,7 @@ def farm_only(web, agents: vms.Agents, token: str):
 
 def reader():
     """one that measures frames: on the threads renders keep to, and its share of them. OpenCV takes every thread for each
-    (four of them ran 80 on this server's 20 while ten ads were asked for, 12-24)"""
+    (four of them ran 80 on this server's 20 while ten ads were asked for)"""
     import cv2
     if hasattr(os, "sched_setaffinity"):
         os.sched_setaffinity(0, range(int(THREADS.split("-")[1]) + 1))

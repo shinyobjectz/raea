@@ -126,7 +126,7 @@ def fetch(work, cache, log=print, download=get, check=probe):
     # a take, and a client B cut's 52 takes, all already here, took 13 s of its job's start (12-08, round 82: 366
     # stats in 10.6 s, profiled on a fresh container; asked 32 at once they took as long, at 240 s of CPU)
     # what isn't here is fetched four at once, and once however many jobs want it: ten ads asked for together each
-    # started on the same 6 GB of takes, one take at a time (12-24)
+    # started on the same 6 GB of takes, one take at a time
     def bring(o):
         oid, size, blob = o["oid"], int(o["size"]), os.path.join(cache, o["oid"])
         with bringing.setdefault(blob, threading.Lock()):

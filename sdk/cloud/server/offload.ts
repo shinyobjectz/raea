@@ -65,7 +65,7 @@ export function projectRoot(composition: string, cwd: string, stop = os.homedir(
 const STILLS_HERE = Number(process.env.RAEA_CLOUD_STILLS_HERE ?? 12)
 
 /** whether a tar that ended 1 is whole all the same: what changed as it read was only a folder (another render's files
- *  arriving) or raea's own record, which every render adds to. Ten renders asked for at once lost one that way (12-24) */
+ *  arriving) or raea's own record, which every render adds to. Ten renders asked for at once lost one that way */
 export function stillWhole(status: number | null, said: string, root: string): boolean {
   const lines = said.trim().split("\n")
   return status === 1 && lines.every((l) => {

@@ -35,7 +35,7 @@ export interface Original {
 export interface Resolved {
   /** fetched by the farm from its link: the light copy's path, the original's hash, size and link */
   byLink: (Media & { href: string })[]
-  /** sent from the box: the light copy's path, the original's file here */
+  /** sent from the agent VM: the light copy's path, the original's file here */
   byFile: Map<string, string>
   /** rendered as themselves: no usable link and no file */
   light: string[]
@@ -73,7 +73,7 @@ function originalsMap(root: string): Record<string, Original> {
   return out
 }
 
-/** a light copy's original fetched onto the box: footage/originals/ holds it under the light copy's name, any extension */
+/** a light copy's original fetched onto the agent VM: footage/originals/ holds it under the light copy's name, any extension */
 export function originalFile(root: string, light: string): string | null {
   // prep puts every light copy straight in footage/: one in a folder of its own has no original here by its name
   if (path.posix.dirname(light) !== "footage") return null

@@ -4,7 +4,7 @@
 # sound) goes to R2 the same way, PUT to URLs signed for it, and the agent VM writes only pointer files. The farm never holds
 # a raea credential, only signed URLs that each reach one object.
 #
-#   .raea-cloud-media.json   in the job's folder, from the box: {"objects": [{"path", "oid", "size", "href", "header"}]}
+#   .raea-cloud-media.json   in the job's folder, from the agent VM: {"objects": [{"path", "oid", "size", "href", "header"}]}
 #                            An object with no href is one the agent VM sent the farm itself (PUT /v1/blobs/OID, farm.py:
 #                            a project not in raea's LFS, 11-25): it is used from the cache, and only from there
 #   fetch(work, cache, ...)  each object into the cache (once), then into its path in the job's folder
@@ -16,6 +16,7 @@ import hashlib
 import json
 import os
 import shutil
+import threading
 import time
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -88,6 +89,10 @@ def put(href, header, src, size):
             r.read()
 
 
+# a take being fetched, by where it's kept
+bringing = {}
+
+
 def fetch(work, cache, log=print, download=get, check=probe):
     """The job's media from R2 into its folder, through the cache: {objects, fetched, cached} (bytes)."""
     m = os.path.join(work, MANIFEST)
@@ -120,6 +125,31 @@ def fetch(work, cache, log=print, download=get, check=probe):
     # cache's own (cache/named/OID/NAME) each take's folder was read again from the volume after every reload, 20-55 ms
     # a take, and a client B cut's 52 takes, all already here, took 13 s of its job's start (12-08, round 82: 366
     # stats in 10.6 s, profiled on a fresh container; asked 32 at once they took as long, at 240 s of CPU)
+    # what isn't here is fetched four at once, and once however many jobs want it: ten ads asked for together each
+    # started on the same 6 GB of takes, one take at a time (12-24)
+    def bring(o):
+        oid, size, blob = o["oid"], int(o["size"]), os.path.join(cache, o["oid"])
+        with bringing.setdefault(blob, threading.Lock()):
+            have = size_of(blob)
+            if have is not None and (have == size or size <= 0):  # another job brought it: this one's link still has to answer
+                check(o["href"], o.get("header"))
+                return have
+            tmp = f"{blob}.part-{uuid.uuid4().hex}"
+            try:
+                download(o["href"], o.get("header"), tmp, *([UNKNOWN_MAX] if size <= 0 else []))
+                got = sha256(tmp)
+                if got != oid or (size > 0 and os.path.getsize(tmp) != size):
+                    raise ValueError(f"media: {o['path']} came back as {got[:12]}…, not {oid[:12]}…")
+                n = os.path.getsize(tmp)
+                os.replace(tmp, blob)
+                return n
+            finally:
+                if os.path.exists(tmp):
+                    os.remove(tmp)
+
+    missing = {o["oid"]: o for o in objects if o.get("href") and not held[id(o)]}
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        brought = dict(zip(missing, pool.map(bring, missing.values())))
     job = os.path.abspath(work)
     names = os.path.join(os.path.dirname(job), "named") if os.path.basename(job) == "work" else None
     for o in objects:
@@ -133,19 +163,7 @@ def fetch(work, cache, log=print, download=get, check=probe):
         elif held[id(o)]:
             cached += size if size > 0 else os.path.getsize(blob)
         else:
-            tmp = f"{blob}.part-{uuid.uuid4().hex}"
-            try:
-                download(o["href"], o.get("header"), tmp, *([UNKNOWN_MAX] if size <= 0 else []))
-            except Exception:
-                if os.path.exists(tmp):
-                    os.remove(tmp)
-                raise
-            got = sha256(tmp)
-            if got != oid or (size > 0 and os.path.getsize(tmp) != size):
-                os.remove(tmp)
-                raise ValueError(f"media: {path} came back as {got[:12]}…, not {oid[:12]}…")
-            fetched += os.path.getsize(tmp)
-            os.replace(tmp, blob)
+            fetched += brought[oid]
         dest = os.path.join(work, path)
         os.makedirs(os.path.dirname(dest), exist_ok=True)
         try:

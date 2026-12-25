@@ -71,7 +71,7 @@ def job(objects):
 
 obj = {"path": "footage/take.mov", "oid": oid, "size": len(take), "href": f"{base}/{oid}", "header": {}}
 
-# footage the box sent the farm itself (PUT /v1/blobs, no href): used from the cache as a link, never fetched
+# footage the agent VM sent the farm itself (PUT /v1/blobs, no href): used from the cache as a link, never fetched
 sent = b"interview " * 5000
 soid = hashlib.sha256(sent).hexdigest()
 open(os.path.join(cache, soid), "wb").write(sent)
@@ -101,7 +101,7 @@ try:
     raise AssertionError("footage never sent was used")
 except ValueError as e:
     assert "never sent" in str(e)
-ok("footage the box sent the farm itself comes from the cache as a link that ends at its own name, and footage it never sent is refused")
+ok("footage the agent VM sent the farm itself comes from the cache as a link that ends at its own name, and footage it never sent is refused")
 
 w1 = job([obj])
 s1 = fm.fetch(w1, cache, log=lambda _: None)
@@ -114,6 +114,21 @@ s2 = fm.fetch(w2, cache, log=lambda _: None)
 assert hits["bytes"] == before + 1 and s2["cached"] == len(take) and s2["fetched"] == 0, (s2, hits)
 assert open(os.path.join(w2, "footage/take.mov"), "rb").read() == take
 ok("a job's input came from R2 by hash into the cache; the next job's came from the cache (R2 sent it 1 byte, its URL checked)")
+
+# ten jobs at once wanting the same take: it's fetched once, each job has it, and each job's own link is still asked
+import threading
+c9, asked, came = tempfile.mkdtemp(), [], []
+def slowly(href, header, dest, limit=None):
+    came.append(href)
+    threading.Event().wait(0.2)
+    open(dest, "wb").write(take)
+ws9 = [job([obj]) for _ in range(10)]
+ts = [threading.Thread(target=fm.fetch, args=(w, c9), kwargs={"log": lambda _: None, "download": slowly, "check": lambda *a: asked.append(a)}) for w in ws9]
+[t.start() for t in ts]
+[t.join() for t in ts]
+assert len(came) == 1 and len(asked) == 9, (len(came), len(asked))
+assert all(open(os.path.join(w, "footage/take.mov"), "rb").read() == take for w in ws9) and not [n for n in os.listdir(c9) if ".part-" in n]
+ok("ten jobs asked for at once fetch a take once")
 
 # a job that names a cached hash with a URL that doesn't open (another account's file, a made-up link) gets nothing
 try:

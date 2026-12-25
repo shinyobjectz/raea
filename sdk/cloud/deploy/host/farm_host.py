@@ -34,7 +34,7 @@ import agents as vms
 import farm_media
 import farm_scene
 import farm_words
-from jobs import Jobs, hexes
+from jobs import THREADS, Jobs, hexes
 from library import Library
 
 ROOT = Path(os.environ.get("RAEA_HOST_ROOT", "/srv/raea/farm"))
@@ -67,9 +67,19 @@ def farm_only(web, agents: vms.Agents, token: str):
     return asgi
 
 
+def reader():
+    """one that measures frames: on the threads renders keep to, and its share of them. OpenCV takes every thread for each
+    (four of them ran 80 on this server's 20 while ten ads were asked for, 12-24)"""
+    import cv2
+    if hasattr(os, "sched_setaffinity"):
+        os.sched_setaffinity(0, range(int(THREADS.split("-")[1]) + 1))
+    os.nice(5)
+    cv2.setNumThreads(max(1, (int(THREADS.split("-")[1]) + 1) // READERS))
+
+
 def app(jobs: Jobs, token: str, library: Library | None = None, agents: vms.Agents | None = None) -> FastAPI:
     web = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
-    readers = ProcessPoolExecutor(READERS)
+    readers = ProcessPoolExecutor(READERS, initializer=reader)
 
     @web.middleware("http")
     async def signed(req: Request, call_next):

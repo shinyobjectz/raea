@@ -1,7 +1,7 @@
 // A render of a few stills is drawn on the agent VM, not sent to the farm (server/offload.ts stillsHere). 12-07, round 50:
 // five stills drew in 0.6 s on the farm and came back after 104.8 s; drawn on the agent VM, 14.7 s.
 // Run: node test/stills-here.ts (prints ok, or FAIL and exits 1)
-import { joinAt, stillsHere } from "../server/offload.ts"
+import { joinAt, stillsHere, stillWhole } from "../server/offload.ts"
 
 const fail = (m: string): never => {
   console.error(`FAIL ${m}`)
@@ -24,4 +24,10 @@ j(["render", "edit.tsx", "--at", "0,100,200", "-o", "review"]) === "render edit.
 j(["render", "edit.tsx", "--at", "30", "-o", "review"]) === "render edit.tsx --at 30 -o review" || fail("one frame stays")
 j(["check", "out/a.mp4", "--at", "render"]) === "check out/a.mp4 --at render" || fail("only a render")
 here(joinAt(["render", "edit.tsx", "--at", "10", "40", "400", "-o", "review"])) || fail("joined stills stay here")
+
+// ten renders asked for at once: a tar that saw only a folder or raea's record change is whole, any other change isn't
+const at = new URL("..", import.meta.url).pathname
+const moved = (p: string) => `tar: ${p}: file changed as we read it`
+stillWhole(1, `${moved("./.raea/record")}\n${moved("./server")}\n`, at) || fail("raea's record and a folder may change")
+for (const [status, said] of [[1, moved("./server/offload.ts")], [1, `${moved("./.raea/record")}\ntar: ./x: Cannot open`], [2, moved("./.raea/record")], [1, ""]] as const) if (stillWhole(status, said, at)) fail(said)
 console.log("ok")

@@ -16,7 +16,7 @@
 // fails, so an agent VM meant to render on a GPU never quietly renders on its CPU.
 
 import { spawnSync } from "node:child_process"
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, utimesSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import { pathToFileURL } from "node:url"
@@ -63,6 +63,16 @@ export function projectRoot(composition: string, cwd: string, stop = os.homedir(
 
 /** the most stills a render draws here, on the agent VM's CPU, instead of on the farm (RAEA_CLOUD_STILLS_HERE; 0 sends all) */
 const STILLS_HERE = Number(process.env.RAEA_CLOUD_STILLS_HERE ?? 12)
+
+/** whether a tar that ended 1 is whole all the same: what changed as it read was only a folder (another render's files
+ *  arriving) or raea's own record, which every render adds to. Ten renders asked for at once lost one that way (12-24) */
+export function stillWhole(status: number | null, said: string, root: string): boolean {
+  const lines = said.trim().split("\n")
+  return status === 1 && lines.every((l) => {
+    const at = /^(?:\S*tar): (.+): file changed as we read it$/.exec(l)?.[1]
+    return !!at && (at.startsWith("./.raea/") || !!statSync(path.join(root, at), { throwIfNoEntry: false })?.isDirectory())
+  })
+}
 
 /** Why a render of a few stills is drawn here, or null for one that goes to the farm. 12-07, round 50: five of client D's
  *  stills drew in 0.6 s on the farm and came back after 104.8 s (the job sent, started and fetched back), and every run
@@ -207,7 +217,7 @@ async function main() {
       extra.push("-X", path.join(tmp, "media-excludes"))
     }
     const pack = spawnSync("tar", [gnu ? "--zstd" : "-z", "-cf", sent, ...excludes.map((e) => `--exclude=${e}`), ...extra, "-C", p.root, ".", ...(byHash.length ? ["-C", tmp, ".raea-cloud-media.json"] : [])], { encoding: "utf8" })
-    if (pack.status !== 0) throw new Error(`the project didn't pack: ${pack.stderr.trim()}`)
+    if (pack.status !== 0 && !stillWhole(pack.status, pack.stderr, p.root)) throw new Error(`the project didn't pack: ${pack.stderr.trim()}`)
     const folder = new Uint8Array(readFileSync(sent))
 
     const t0 = performance.now()

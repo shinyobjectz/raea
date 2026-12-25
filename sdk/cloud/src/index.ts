@@ -85,13 +85,13 @@ async function follow(res: Response, onOutput: ((text: string, stream: "out" | "
 /** `f` again, up to five tries in all, on a failure that asking again can change: a farm whose volume is busy (503),
  *  an answer cut off on the way. An answer that asking again won't change (no such job, a bad token: a 4xx other than
  *  408 and 429) is thrown at once. Only for requests that leave the same state however often they are made. */
-async function again<T>(f: () => Promise<T>): Promise<T> {
+async function again<T>(f: () => Promise<T>, signal?: AbortSignal): Promise<T> {
   for (let i = 0; ; i++) {
     try {
       return await f()
     } catch (e) {
       const code = Number(/: (\d{3}) /.exec((e as Error).message)?.[1])
-      if (i >= 4 || (code >= 400 && code < 500 && code !== 408 && code !== 429)) throw e
+      if (signal?.aborted || i >= 4 || (code >= 400 && code < 500 && code !== 408 && code !== 429)) throw e
       await new Promise((r) => setTimeout(r, 1000 * 2 ** i))
     }
   }
@@ -155,12 +155,13 @@ export class RaeaCloud {
   }
 
   /** Starts `raea ARGS` on a folder sent as a tar (zstd, gzip or none), in a folder of its own on the server (a
-   *  render job): its id */
+   *  render job): its id. Asked again as jobFiles is: the server takes the same folder and ARGS sent twice as one job, and
+   *  a connection it closed while this process packed the folder failed 2 of 10 renders (12-25) */
   async startJob(args: string[], folder: Uint8Array, signal?: AbortSignal, farm: Farm = {}): Promise<string> {
     const q = new URLSearchParams({ args: JSON.stringify(args) })
     if (farm.media) q.set("media", "1")
-    const r = await this.fetch(`/v1/jobs?${q}`, { method: "POST", body: new Blob([folder as Uint8Array<ArrayBuffer>]), headers: { "content-type": "application/octet-stream" }, signal })
-    return ((await r.json()) as { id: string }).id
+    const body = new Blob([folder as Uint8Array<ArrayBuffer>])
+    return again(async () => ((await (await this.fetch(`/v1/jobs?${q}`, { method: "POST", body, headers: { "content-type": "application/octet-stream" }, signal })).json()) as { id: string }).id, signal)
   }
 
   /** A job's output since line `from`; the server holds the request up to 20 s for more. `exit` once it's done. */

@@ -1,5 +1,5 @@
 // A render job's moments as the agent VM sees them (src/index.ts job onStage): taken, first, ended, files, in that order,
-// against a stand-in farm. Run: node test/job-stages.ts (prints ok, or FAIL and exits 1)
+// against a stand-in farm whose first answer is a closed connection, so the send is made twice. Run: node test/job-stages.ts (prints ok, or FAIL and exits 1)
 import http from "node:http"
 import { RaeaCloud, type JobStage } from "../src/index.ts"
 
@@ -8,7 +8,9 @@ const fail = (m: string): never => {
   process.exit(1)
 }
 let polls = 0
+let sends = 0
 const server = http.createServer((req, res) => {
+  if (req.method === "POST" && ++sends === 1) return void req.socket.destroy()
   const u = new URL(req.url ?? "/", "http://x")
   req.resume()
   req.on("end", () => {
@@ -30,6 +32,7 @@ const seen: [JobStage, number][] = []
 const cloud = new RaeaCloud({ url: `http://127.0.0.1:${port}`, token: "t" })
 const { exit, files } = await cloud.job(["render", "edit.tsx", "-o", "out/a.mp4"], new Uint8Array([1]), { as: "tar", onStage: (s, sec) => seen.push([s, sec]) })
 server.close()
+sends === 2 || fail(`sent ${sends} times`)
 exit === 0 || fail(`exit ${exit}`)
 new TextDecoder().decode(files) === "tar" || fail("files")
 const names = seen.map(([s]) => s).join(" ")

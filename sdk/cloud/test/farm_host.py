@@ -129,6 +129,16 @@ f.drop(id)
 until(lambda: not (f.dir / id).exists(), "a cancelled job stayed")
 assert ended(f, send(f, CUT, {"edit.tsx": b"after"})).exit == 0
 
+# nobody follows it any more (its agent was stopped, or its machine): stopped too, drawing or waiting; one followed goes on
+alone, host.ALONE_S = host.ALONE_S, 1.0
+f3 = farm("alone")
+left = [send(f3, ["render", "hang"], {"edit.tsx": b"%d" % i}) for i in range(host.AT_ONCE + 1)]
+kept = left.pop(0)
+until(lambda: f3.followed.update({kept: time.time()}) or not any((f3.dir / id).exists() for id in left), "jobs nobody follows stayed")
+assert f3.get(kept) and kept in f3.running
+f3.drop(kept)
+host.ALONE_S = alone
+
 # media by hash: from its link, checked, the cache reused; a wrong file fails the job and never enters the cache
 good, asked = b"take one" * 1000, []
 

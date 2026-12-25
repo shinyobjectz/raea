@@ -34,6 +34,7 @@ CACHE_GB = float(os.environ.get("RAEA_HOST_CACHE_GB", "180"))
 FREE_GB = float(os.environ.get("RAEA_HOST_FREE_GB", "40"))
 NODE = "/dev/dri/renderD128"
 TRIES = 2
+ALONE_S = float(os.environ.get("RAEA_HOST_ALONE_S", "120"))  # a job nobody follows for this long is stopped: its agent was, or its machine
 KEEP_S = 3600  # a finished job nobody dropped, as the farm keeps it
 MOST_S = int(os.environ.get("RAEA_HOST_MOST_S", "3600"))
 # as farm.py's image sets them, on this machine's Intel GPU
@@ -163,6 +164,7 @@ class Jobs:
         self.queue: list[str] = []
         self.running: set[str] = set()
         self.dropped: set[str] = set()
+        self.followed: dict[str, float] = {}
 
     # what a request asks
 
@@ -198,6 +200,7 @@ class Jobs:
                 if j.meta.get("key") == key and j.id not in self.dropped:
                     j.meta["refs"] += 1
                     j.save()
+                    self.followed[j.id] = time.time()
                     return j.id
             d = self.dir / id
             (d / "work").mkdir(parents=True)
@@ -209,18 +212,19 @@ class Jobs:
             j = Job(d)
             j.meta = {"args": args, "media": media, "key": key, "build": self.build(build).name, "tries": 0, "refs": 1, "at": time.time()}
             j.save()
+        self.followed[id] = time.time()
         with self.wake:
             self.queue.append(id)
             self.wake.notify()
         return id
 
-    def drop(self, id: str):
-        """one agent VM done with it: a job still running is stopped, and the last one's folder goes"""
+    def drop(self, id: str, all=False):
+        """one agent VM done with it (or `all`): a job still running is stopped, and the last one's folder goes"""
         with self.lock:
             j = self.get(id)
-            if not j:
+            if not j or id in self.dropped:
                 return
-            j.meta["refs"] -= 1
+            j.meta["refs"] = 0 if all else j.meta["refs"] - 1
             if j.meta["refs"] > 0:
                 return j.save()
             self.dropped.add(id)
@@ -235,6 +239,7 @@ class Jobs:
     def forget(self, id: str):
         shutil.rmtree(self.dir / id, ignore_errors=True)
         self.dropped.discard(id)
+        self.followed.pop(id, None)
 
     def floor(self, call: str):
         """a floor's answer, {} while it's measured, None for a call that isn't one"""
@@ -252,6 +257,7 @@ class Jobs:
                 shutil.rmtree(d, ignore_errors=True)
             elif j.exit is None:
                 self.kill(j.id)
+                self.followed[j.id] = time.time()
                 self.queue.append(j.id)
         for d in self.floors.iterdir():
             if d.is_dir():
@@ -260,6 +266,7 @@ class Jobs:
         for _ in range(AT_ONCE):
             threading.Thread(target=self.worker, daemon=True).start()
         threading.Thread(target=self.keeper, daemon=True).start()
+        threading.Thread(target=self.alone, daemon=True).start()
 
     def worker(self):
         while True:
@@ -278,6 +285,13 @@ class Jobs:
                 self.running.discard(id)
                 if id in self.dropped:
                     self.forget(id)
+
+    def alone(self):
+        while True:
+            threading.Event().wait(min(10, ALONE_S / 4))
+            for id in [*self.queue, *self.running]:
+                if time.time() - self.followed.get(id, 0) > ALONE_S and id not in self.dropped:
+                    self.drop(id, all=True)
 
     def keeper(self):
         while True:
@@ -330,6 +344,8 @@ class Jobs:
             j.say("raea host: restarted, so this runs again")
         if not (j.dir / "before.json").exists():
             self.media(j)
+        if j.id in self.dropped:
+            return
         t = time.time()
         code = self.run(j, self.container(f"raea-job-{j.id}", build, j.work, ["raea", *args], j.dir / "named"))
         j.say(f"raea host: rendered in {time.time() - t:.1f} s, exit {code}")

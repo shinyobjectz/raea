@@ -142,6 +142,7 @@ def app(jobs: Jobs, token: str, library: Library | None = None, agents: vms.Agen
 
         def more():
             j = job(id, False)
+            jobs.followed[id] = time.time()
             code, lines = j.exit, j.log()  # the exit first: a job's last lines are written before it
             return (code, lines) if code is not None or len(lines) > start else None
 

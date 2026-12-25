@@ -28,7 +28,7 @@ token() { python3 -c 'import hashlib, hmac, sys; print(hmac.new(open(sys.argv[1]
 tunnel=$(id_of "cfd_tunnel?is_deleted=false&per_page=1000")
 [ -n "$tunnel" ] || { wrangler tunnel create "$name" > /dev/null; tunnel=$(id_of "cfd_tunnel?is_deleted=false&per_page=1000"); }
 api "cfd_tunnel/$tunnel/token" | python3 -c 'import json, sys; print("TUNNEL_TOKEN=" + json.load(sys.stdin)["result"])' \
-  | $HOST_SSH 'umask 077; cat > /etc/raea-tunnel.env && systemctl enable -q raea-tunnel && systemctl restart raea-tunnel'
+  | $HOST_SSH 'umask 077; cat > /etc/raea-tunnel.env.new; cmp -s /etc/raea-tunnel.env.new /etc/raea-tunnel.env && systemctl is-active -q raea-tunnel || { mv -f /etc/raea-tunnel.env.new /etc/raea-tunnel.env; systemctl enable -q raea-tunnel; systemctl restart raea-tunnel; }; rm -f /etc/raea-tunnel.env.new'
 # two private addresses at the server's end of it: itself, and its ssh (ssh_way.py)
 reach() {
   local name=$1 port=$2 binding=$3 service
@@ -44,7 +44,7 @@ PY
 }
 reach "$name" 8090 "HOST_$n"
 reach "$name-ssh" 8094 "SSH_$n"
-token host | $HOST_SSH 'umask 077; read -r t; { grep -v "^RAEA_CLOUD_TOKEN=" /etc/raea-host.env || true; echo "RAEA_CLOUD_TOKEN=$t"; } > /etc/raea-host.env.new && mv -f /etc/raea-host.env.new /etc/raea-host.env && systemctl restart raea-host raea-ssh'
+token host | $HOST_SSH 'umask 077; read -r t; grep -qxF "RAEA_CLOUD_TOKEN=$t" /etc/raea-host.env && exit; { grep -v "^RAEA_CLOUD_TOKEN=" /etc/raea-host.env || true; echo "RAEA_CLOUD_TOKEN=$t"; } > /etc/raea-host.env.new && mv -f /etc/raea-host.env.new /etc/raea-host.env && systemctl restart raea-host raea-ssh'
 wrangler deploy -c wrangler.jsonc > /dev/null
 [[ $(secrets) == *'"SERVERS_KEY"'* ]] || wrangler secret put SERVERS_KEY -c wrangler.jsonc < "$key" > /dev/null
 door=https://raea-host-door.shane-6d4.workers.dev
@@ -55,6 +55,7 @@ kept=~/.config/raea-hosts
 $HOST_SSH 'read -r k; umask 077; mkdir -p ~/.ssh; grep -qxF "$k" ~/.ssh/authorized_keys 2> /dev/null || echo "$k" >> ~/.ssh/authorized_keys' < "$kept/ssh-$n.pub"
 pin=$($HOST_SSH 'cut -d" " -f1,2 /etc/ssh/ssh_host_ed25519_key.pub')
 { grep -v "^raea-host-$n " "$kept/known_hosts" 2> /dev/null || true; echo "raea-host-$n $pin"; } > "$kept/known_hosts.new" && mv -f "$kept/known_hosts.new" "$kept/known_hosts"
+for _ in 1 2 3 4 5 6; do ./ssh.sh "$n" true && break; done
 ./ssh.sh "$n" true
 echo "raea host: ssh.sh $n reaches it as root"
-echo "raea host: server $n answers at $door. A workspace goes to it once staff say so: PUT https://api.raea.cloud/v1/admin/servers/WORKSPACE {url, token}, the token from host.sh token $n"
+echo "raea host: server $n answers at $door. A workspace goes to it once staff say so: PUT https://api.raea.cloud/v1/admin/servers/WORKSPACE {server: }"

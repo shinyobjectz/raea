@@ -41,5 +41,7 @@ docker network inspect raea-jobs > /dev/null 2>&1 || docker network create -o co
 cp host/raea-host.service host/raea-tunnel.service host/raea-ssh.service /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable -q raea-host raea-ssh
-systemctl restart raea-host raea-ssh
+systemctl restart raea-host
+# this may be running over it (ssh.sh): begun again once this is done
+systemd-run -q --collect --on-active=3 systemctl restart raea-ssh
 echo "raea host: set up"

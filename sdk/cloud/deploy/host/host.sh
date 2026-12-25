@@ -10,7 +10,7 @@
 #   HOST_SSH=... deploy/host/host.sh indexer            the library's indexer, once host/indexer/cloud-build.sh has bundled it
 #   HOST_SSH=... deploy/host/host.sh agent              the image an agent's machine starts from (agent/Dockerfile)
 #   HOST_SSH=... deploy/host/host.sh connect NUMBER     its tunnel, and its workspace's token at the door (connect.sh)
-#   HOST_SSH=... deploy/host/host.sh token NUMBER       what its workspace is put on it with (raea cloud: PUT /v1/admin/servers/WORKSPACE); needs no server
+#   HOST_SSH=... deploy/host/host.sh token NUMBER       what the door takes for it (raea cloud makes the same from SERVERS_KEY); needs no server
 #   HOST_SSH=... deploy/host/host.sh health
 set -euo pipefail
 cd "$(dirname "$0")/.."

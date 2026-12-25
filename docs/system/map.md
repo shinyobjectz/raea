@@ -178,7 +178,7 @@ systems, one of them raea's, touch the same data in no fixed order.
 
 ## How a workspace runs
 
-One workspace is one server and Cloudflare. **Cloudflare keeps everything; the server works on it and can be wiped.**
+A workspace is a server, or several, and Cloudflare. **Cloudflare keeps everything; a server works on it and can be wiped.**
 Nothing else runs raea cloud's work: a design that needs a second compute provider, a list of machines, or a machine
 given to an agent by hand is wrong here (`tools/retired.sh` refuses the old names).
 
@@ -197,7 +197,7 @@ flowchart LR
 
 | Name | What it is | Starts | Ends | Kept where |
 |---|---|---|---|---|
-| server | the workspace's one Intel GPU machine | `host.sh new NUMBER` | never by itself | a cache only |
+| server | an Intel GPU machine that works for one workspace | `host.sh new NUMBER` | never by itself | a cache only |
 | door | the Worker every request to a server goes through (`door.ts`) | - | - | the key all servers' tokens are made from |
 | agent VM | the virtual machine one project's agent works in | the first request to that project | 3 idle minutes | nothing of its own |
 | home | a project's folder and its agent's session | with the project's first VM | with the project | R2 `raea-server-homes`, under its workspace's key, after each VM ends; on the server 7 days |
@@ -235,8 +235,12 @@ memory free. So a burst waits for renders first, new 4K footage waits for the ne
 than ten minutes on three of the last seven days. Each server keeps its waits and says when that is so
 (`deploy/host/waits.py`, `/v1/health` `waits`); raea cloud's staff page shows it and `drift` opens an issue. It comes
 by the month and takes days to arrive, so nothing scales by the hour. A project stays whole on one server (its home,
-footage and renders), so a second one doubles how many projects work at once and makes no single project faster. A
-workspace uses one server today: raea-platform's register holds what is missing.
+footage and renders), so a second one doubles how many projects work at once and makes no single project faster.
+
+With several, raea cloud puts a project on the server with the most room when it starts, and it stays there (its Directory
+keeps which); a file's library jobs go to the least busy. A project can move once all of it is in R2: `/v1/health`
+`held` names the ones only that server has, and a server opens its own copy of a home only when R2 has no newer one. So
+one taken off the list gets nothing new and goes when it holds nothing.
 
 ## Services and what builds them
 
@@ -249,7 +253,7 @@ raea-platform builds against one raea commit, the one its `raea.pin` names, and 
 |---|---|---|---|
 | raea's Linux build of each main commit | raea `.github/workflows/main.yml` (`tools/release.sh`, `RAEA_MAIN_BUILD=1`) | CI, every push to main | done: kept 90 days as the run's `raea-linux` artifact, never published |
 | raea's macOS (Apple Silicon) build of each main commit | raea `.github/workflows/main-macos.yml` (`tools/release.sh`, `RAEA_MAIN_BUILD=1`; not in `main.yml`, so `roll.yml` never waits on it) | CI, every push to main and by hand | done: kept 90 days as the run's `raea-macos` artifact, unsigned, never published |
-| a workspace's own server (Intel GPU: its agents, renders, checks, media, scene, proxies, frames, index, search words) | raea `sdk/cloud/deploy/host/`: `farm_host.py` answers, `agents.py` runs each project's agent in a virtual machine that is there only while it works, `jobs.py` renders, `library.py` and `indexer/` the library. Reached only through `door.ts` (Worker `raea-host-door`) and a tunnel the server opens, its SSH too (`ssh.sh NUMBER`). One a workspace: raea-platform `harness/servers.ts` (`/v1/admin/servers`). Its disk is a cache: footage and finished files are the library's in R2, a project's folder is kept in R2 `raea-server-homes` | raea itself: CI `roll.yml` after each main build and hourly (`sdk/cloud/deploy/roll.sh`), used from the next job and the next agent. Its own code and images: it takes them from main itself within the hour, builds them, and puts back what it had if they don't answer (`update.sh`, `raea-update.timer`); its models by hand (`host.sh models`). Drift says when any is behind | done |
+| a workspace's own server (Intel GPU: its agents, renders, checks, media, scene, proxies, frames, index, search words) | raea `sdk/cloud/deploy/host/`: `farm_host.py` answers, `agents.py` runs each project's agent in a virtual machine that is there only while it works, `jobs.py` renders, `library.py` and `indexer/` the library. Reached only through `door.ts` (Worker `raea-host-door`) and a tunnel the server opens, its SSH too (`ssh.sh NUMBER`). Which workspace has which: raea-platform `harness/servers.ts` (`/v1/admin/servers`). Its disk is a cache: footage and finished files are the library's in R2, a project's folder is kept in R2 `raea-server-homes` | raea itself: CI `roll.yml` after each main build and hourly (`sdk/cloud/deploy/roll.sh`), used from the next job and the next agent. Its own code and images: it takes them from main itself within the hour, builds them, and puts back what it had if they don't answer (`update.sh`, `raea-update.timer`); its models by hand (`host.sh models`). Drift says when any is behind | done |
 | raea-cloud (API), its dashboard and site | raea-platform `apps/site/cloud/deploy.sh`; the dashboard's source is raea `apps/dashboard` (`build.ts`), built at `raea.pin` | by hand, only main's head, from a clean tree, with raea at `raea.pin`; each says `commit` and `pin` (`/v1/health`, `/version.json`); `raea.pin` moved by the pull request raea's `pin.yml` opens after each green main build, merged once the platform's gate (its `gate.yml`) passes | CI from main on a `raea.pin` bump, after the platform gate |
 | raea-api, admin, hits Workers | raea-platform `apps/site/*` | `wrangler deploy` by hand | CI from main, after the platform gate |
 | raea.io (Pages) | raea-platform `apps/site` | by hand | CI from main |

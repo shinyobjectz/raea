@@ -64,6 +64,7 @@ const store = new Map<string, { body: string; sha256: string }>(), going = new M
 const up2 = (id: string) => ({ uploadId: id, uploadPart: async (n: number, d: ArrayBuffer) => ((going.get(id)!.parts[n - 1] = Buffer.from(d).toString()), { partNumber: n, etag: "e" }), complete: async () => (store.set(going.get(id)!.at, { body: going.get(id)!.parts.join(""), sha256: going.get(id)!.sha256 }), { size: 1 }) })
 Object.assign(env, { HOMES: {
   get: async (k: string) => (store.has(k) ? { body: store.get(k)!.body, customMetadata: { sha256: store.get(k)!.sha256 } } : null),
+  head: async (k: string) => (store.has(k) ? { customMetadata: { sha256: store.get(k)!.sha256 } } : null),
   delete: async (k: string) => void store.delete(k),
   createMultipartUpload: async (at: string, o: { customMetadata: { sha256: string } }) => (going.set("u", { at, sha256: o.customMetadata.sha256, parts: [] }), up2("u")),
   resumeMultipartUpload: (_: string, id: string) => up2(id),
@@ -76,6 +77,8 @@ assert.equal((await home("")).status, 404, "not there before all of it is")
 await home("?upload=u", "POST", '{"parts":[]}')
 const back = await home("")
 assert.deepEqual([await back.text(), back.headers.get("x-raea-sha256"), [...store.keys()]], ["abc", sha, [`${W}/t-1.tar.zst`]])
+// asked which it is without bringing it
+assert.deepEqual([(await home("", "HEAD")).headers.get("x-raea-sha256"), (await ask(`/v1/homes/${W}/t-2`, mine, { method: "HEAD", headers: { "x-raea-homes": `${W}.${S1}` } })).status], [sha, 404])
 // another of the workspace's servers brings the same home back; one never asked for it, or another workspace's, is refused
 assert.equal(await (await home("", "GET", undefined, homesPass(H2), `${W}.${homesSig(K, "2", W)}`)).text(), "abc")
 assert.equal((await home("", "GET", undefined, homesPass(H2))).status, 401)

@@ -76,7 +76,7 @@ class Door(http.server.BaseHTTPRequestHandler):
         id = id if of == MINE[:32] else f"{of[:1]}/{id}"
         body = self.rfile.read(int(self.headers.get("content-length") or 0))
         code, said, sha = 200, b"{}", ""
-        if self.command == "GET":
+        if self.command in ("GET", "HEAD"):
             code, said, sha = (200, *kept[id]) if id in kept else (404, b"", "")
         elif self.command == "DELETE":
             kept.pop(id, None)
@@ -91,9 +91,10 @@ class Door(http.server.BaseHTTPRequestHandler):
         self.send_header("content-length", str(len(said)))
         self.send_header("x-raea-sha256", sha)
         self.end_headers()
-        self.wfile.write(said)
+        if self.command != "HEAD":
+            self.wfile.write(said)
 
-    do_GET = do_PUT = do_POST = do_DELETE = do
+    do_GET = do_HEAD = do_PUT = do_POST = do_DELETE = do
 
 
 door = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Door)
@@ -180,6 +181,25 @@ assert not a.meta("t-one")["dirty"]
 a.forget("t-one")
 assert web.get("/agents/t-one/x").json()["note"] == "kept"
 assert not (a.dir / "t-one/home/auth.json").exists()
+
+# it says which only it can answer for: up, or not all in R2 yet
+assert a.load()["held"] == ["t-one", "t-two"], a.load()
+a.kill("t-one"); a.at.pop("t-one")
+assert "t-one" in a.load()["held"]
+a.keep()
+assert "t-one" not in a.load()["held"]
+# worked on by another of the workspace's servers since: the copy left here is not opened, R2's is
+import hashlib, subprocess
+(tmp / "elsewhere").mkdir()
+(tmp / "elsewhere/note").write_text("from another server")
+subprocess.run(["tar", "--zstd", "-cf", tmp / "elsewhere.tar.zst", "-C", tmp / "elsewhere", "."], check=True)
+packed = (tmp / "elsewhere.tar.zst").read_bytes()
+kept["t-one"] = (packed, hashlib.sha256(packed).hexdigest())
+assert web.get("/agents/t-one/x").json()["note"] == "from another server"
+a.kill("t-one"); a.keep()
+(a.dir / "t-one/home/here").touch()  # nothing newer there: the copy here is opened as it is
+assert web.get("/agents/t-one/x").json()["note"] == "from another server" and (a.dir / "t-one/home/here").exists()
+web.post("/agents/t-one/note", content="kept")
 
 # a saved home that comes back changed is refused, never opened
 web.get("/agents/t-two/x")

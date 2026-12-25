@@ -100,6 +100,11 @@ class Library:
             return {"state": "running"}
         return {"state": "failed" if out.get("error") else "done", **out}
 
+    def going(self) -> int:
+        """its jobs not answered yet: what of a workspace's library one server is given next (raea cloud), and why it isn't
+        taken away yet"""
+        return sum((d / "job.json").exists() and not (d / "out.json").exists() for d in self.dir.iterdir())
+
     def worker(self):
         while True:
             with self.wake:

@@ -5,7 +5,8 @@ on for a few minutes (server/idle.ts).
 
     agents/ID/home        the project's home: its folder and its agent's session, all a machine leaves behind
     agents/ID/agent.json  {at: last used, saved: when its home was last put in R2, dirty: used since,
-                          homes: whose homes in R2 it is one of, and what opens them (door.ts homesSig)}
+                          homes: whose homes in R2 it is one of, and what opens them (door.ts homesSig),
+                          sha: the hash of R2's copy it was last the same as}
 
 The home is kept in R2 by the door (door.ts /v1/homes), which holds the bucket, under its workspace's key: any server of
 the workspace brings it back. This server opens the homes it was asked for and has no key of the store's. One idle for KEEP_DAYS goes from this disk, sooner when the disk is short, never before it is
@@ -188,6 +189,8 @@ class Agents:
             self.forget(id)
         home.parent.mkdir(exist_ok=True)
         self.note(id, homes=homes)
+        if home.exists() and not self.meta(id).get("dirty") and self.newer(id):  # it has been on another server since
+            self.as_root(home.parent, "rm", "-rf", "home")
         if not home.exists():
             self.bring(id)
         self.note(id, at=time.time(), dirty=True)
@@ -239,7 +242,13 @@ class Agents:
 
     def load(self) -> dict:
         up = len(set(self.at) | self.starting)
-        return {"running": up, "most": MOST, "room": self.room() or (not self.jobs.full() and bool(self.idle())), "free_memory_gb": round(self.memory(), 1)}
+        return {"running": up, "most": MOST, "room": self.room() or (not self.jobs.full() and bool(self.idle())), "free_memory_gb": round(self.memory(), 1), "held": self.held()}
+
+    def held(self) -> list[str]:
+        """the projects only this server can answer for: up now, waiting for a place here, or not yet all in R2. Any
+        other opens anywhere"""
+        waits = [id for id in list(self.refused) if time.time() - self.asked.get(id, 0) < QUIET_S]
+        return sorted({*self.at, *self.starting, *waits, *(d.name for d in self.dir.iterdir() if (d / "home").exists() and self.meta(d.name).get("dirty"))})
 
     # homes, to R2 and back
 
@@ -247,6 +256,18 @@ class Agents:
         homes = self.meta(id)["homes"]
         req = urllib.request.Request(f"{self.door}/v1/homes/{homes.split('.')[0]}/{id}{query}", body, {"x-raea-homes": homes, "authorization": f"Bearer {hmac.new(self.token.encode(), b'homes', 'sha256').hexdigest()}", "user-agent": "raea-host/1"}, method=method)
         return urllib.request.urlopen(req, timeout=300)
+
+    def newer(self, id: str) -> bool:
+        """whether R2's copy is another than the one here was last the same as"""
+        if not self.door:
+            return False
+        try:
+            with self.ask("HEAD", id) as a:
+                return a.headers.get("x-raea-sha256") != self.meta(id).get("sha")
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                return False
+            raise RuntimeError(f"the saved home: {e.code}")
 
     def save(self, id: str):
         """the home into R2 whole: its parts, then the one call that puts them in place of the last. Its machine can start
@@ -280,7 +301,7 @@ class Agents:
                 if not (d / "home").exists():
                     self.ask("DELETE", id).close()
                 elif self.meta(id).get("at", 0) < began:  # not started since
-                    self.note(id, saved=began, dirty=False)
+                    self.note(id, saved=began, dirty=False, sha=h.hexdigest())
         finally:
             tar.unlink(missing_ok=True)  # the folder is this service's, whoever wrote the file
 
@@ -298,6 +319,7 @@ class Agents:
                         h.update(piece)
                         f.write(piece)
                     want = a.headers.get("x-raea-sha256")
+                    self.note(id, sha=want)
                 if h.hexdigest() != want:
                     raise RuntimeError("the saved home came back changed")
                 r = self.as_root(d, "tar", "--zstd", "-xpf", "home.tar.zst", "-C", "home.new")

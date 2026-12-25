@@ -121,6 +121,10 @@ async function homes(req: Request, env: Env, url: URL, of: string, id: string): 
   const r2 = env.HOMES as R2Bucket
   const at = `${of}/${id}.tar.zst`
   const upload = url.searchParams.get("upload")
+  if (req.method === "HEAD") {
+    const o = await r2.head(at)
+    return o ? new Response(null, { headers: { "x-raea-sha256": o.customMetadata?.sha256 ?? "" } }) : refuse(404, "home")
+  }
   if (req.method === "GET") {
     const o = await r2.get(at)
     return o ? new Response(o.body, { headers: { "x-raea-sha256": o.customMetadata?.sha256 ?? "" } }) : refuse(404, "home")

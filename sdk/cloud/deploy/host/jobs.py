@@ -28,6 +28,9 @@ import farm_media
 IMAGE = os.environ.get("RAEA_HOST_IMAGE", "raea-host:1")
 AT_ONCE = int(os.environ.get("RAEA_HOST_AT_ONCE", "2"))
 CPUS = os.environ.get("RAEA_HOST_CPUS", "10")
+# the threads renders and indexing keep to: four are left for agents and this server, so a chat answers while both run
+# (12-24, two full renders: an agent's own work took 5 s in place of 11). Kata gives a machine no CPU share to set
+THREADS = os.environ.get("RAEA_HOST_THREADS", f"0-{max(0, (os.cpu_count() or 1) - 5)}")
 MEMORY = os.environ.get("RAEA_HOST_MEMORY", "18g")
 # Intel's encoder, 13 to 20% faster than libx264; its decoder is exact but no faster (2026-12-24)
 QSV = os.environ.get("RAEA_HOST_QSV", "encode")
@@ -320,7 +323,7 @@ class Jobs:
         """raea in a container that holds one job: its folder to write, its takes and the build to read, one render node"""
         gpu = ["--device", f"{NODE}:{NODE}", "--group-add", str(os.stat(NODE).st_gid)] if os.path.exists(NODE) else []
         return [*self.docker, "run", "--rm", "--init", "--pull=never", "--name", name, "--cap-drop=ALL", "--security-opt=no-new-privileges",
-                "--read-only", "--tmpfs", "/tmp:rw,exec,size=6g,mode=1777", "--memory", MEMORY, "--cpus", CPUS, "--pids-limit=1024",
+                "--read-only", "--tmpfs", "/tmp:rw,exec,size=6g,mode=1777", "--memory", MEMORY, "--cpus", CPUS, f"--cpuset-cpus={THREADS}", "--pids-limit=1024",
                 "--network", os.environ.get("RAEA_HOST_NETWORK", "raea-jobs"), "--user", f"{os.getuid()}:{os.getgid()}", *gpu,
                 "-v", f"{build.dir}:/opt/raea:ro", *self.models, "-v", f"{self.cache}:/cache", "-v", f"{work}:{work}", *(["-v", f"{named}:{named}:ro"] if named else []),
                 *(x for k, v in ENV.items() for x in ("-e", f"{k}={v}")), "-w", str(work), IMAGE, *cmd]

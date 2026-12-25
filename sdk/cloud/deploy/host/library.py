@@ -20,7 +20,7 @@ import urllib.request
 import uuid
 from pathlib import Path
 
-from jobs import IMAGE, put
+from jobs import IMAGE, THREADS, put
 
 AT_ONCE = int(os.environ.get("RAEA_HOST_LIBRARY_AT_ONCE", "2"))
 MOST_S = 3600
@@ -144,7 +144,7 @@ class Library:
         # six threads: a shot in 5.5 s, 22 with one and 7 with fourteen (i5-13500, 2026-12-24); its own guess here is two
         words = ["-e", "RAEA_LIBRARY_WORDS_URL", "-e", "RAEA_LIBRARY_WORDS_PASS", "-e", "RAEA_LIBRARY_THREADS=6"] if kind == "index" else []
         cmd = [*self.docker, "run", "--rm", "--init", "--pull=never", "--name", f"raea-library-{d.name}", "--cap-drop=ALL", "--security-opt=no-new-privileges",
-               "--read-only", "--memory", memory, "--cpus=8", "--cpu-shares=128", "--pids-limit=512", "--network", os.environ.get("RAEA_HOST_NETWORK", "raea-jobs"),
+               "--read-only", "--memory", memory, "--cpus=8", f"--cpuset-cpus={THREADS}", "--cpu-shares=128", "--pids-limit=512", "--network", os.environ.get("RAEA_HOST_NETWORK", "raea-jobs"),
                "--user", f"{os.getuid()}:{os.getgid()}", "-v", f"{d}:/job", "-v", f"{tmp}:/tmp", "-v", f"{MEDIA}:/opt/library_media.py:ro", *words, image, *program, "/job/in.json", f"/job/{name}"]
         try:
             return subprocess.run(cmd, capture_output=True, text=True, errors="replace", timeout=most)

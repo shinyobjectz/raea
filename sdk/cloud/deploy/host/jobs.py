@@ -34,7 +34,7 @@ CACHE_GB = float(os.environ.get("RAEA_HOST_CACHE_GB", "180"))
 FREE_GB = float(os.environ.get("RAEA_HOST_FREE_GB", "40"))
 NODE = "/dev/dri/renderD128"
 TRIES = 2
-ALONE_S = float(os.environ.get("RAEA_HOST_ALONE_S", "120"))  # a job nobody follows for this long is stopped: its agent was, or its machine
+ALONE_S = 120.0  # a job nobody follows for this long is stopped: its agent was, or its machine
 KEEP_S = 3600  # a finished job nobody dropped, as the farm keeps it
 MOST_S = int(os.environ.get("RAEA_HOST_MOST_S", "3600"))
 # as farm.py's image sets them, on this machine's Intel GPU

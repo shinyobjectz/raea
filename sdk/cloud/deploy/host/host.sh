@@ -2,7 +2,7 @@
 # A workspace's own server, from a Mac or CI. HOST_SSH is the command that reaches it as root: at first the provider's
 # way in, and from `connect` on deploy/host/ssh.sh NUMBER, over the server's own tunnel.
 #
-#   HOST_SSH=... deploy/host/host.sh new NUMBER ARCHIVE      a new server, all of it: the five below, then its way in
+#   HOST_SSH=... deploy/host/host.sh new NUMBER ARCHIVE      a new server, all of it: the steps below, in the order it takes them
 #
 #   HOST_SSH=... deploy/host/host.sh setup              made or brought up to date (setup.sh)
 #   HOST_SSH=... deploy/host/host.sh build ARCHIVE      a main build put on it, checked against ARCHIVE.sha256 (build.sh)
@@ -10,6 +10,7 @@
 #   HOST_SSH=... deploy/host/host.sh indexer            the library's indexer, once host/indexer/cloud-build.sh has bundled it
 #   HOST_SSH=... deploy/host/host.sh agent              the image an agent's machine starts from (agent/Dockerfile)
 #   HOST_SSH=... deploy/host/host.sh connect NUMBER     its tunnel, and its workspace's token at the door (connect.sh)
+#   HOST_SSH=... deploy/host/host.sh harden             root by our keys only, the provider's user and desktop off (harden.sh)
 #   HOST_SSH=... deploy/host/host.sh token NUMBER       what the door takes for it (raea cloud makes the same from SERVERS_KEY); needs no server
 #   HOST_SSH=... deploy/host/host.sh health
 set -euo pipefail
@@ -19,7 +20,9 @@ case ${1:-} in
   new)
     [ -s "${3:?a number and an archive}.sha256" ] || { echo "raea host: no $3.sha256" >&2; exit 1; }
     host/indexer/cloud-build.sh
-    for step in setup "build $3" agent models indexer "connect $2" health; do host/host.sh $step; done ;;
+    for step in setup "build $3" agent models indexer "connect $2"; do host/host.sh $step; done
+    export HOST_SSH="$PWD/host/ssh.sh $2"
+    host/host.sh harden && host/host.sh health ;;
   connect) export HOST_SSH; host/connect.sh "${2:?a server number}" ;;
   token) host/connect.sh "${2:?a server number}" token ;;
   setup)
@@ -51,6 +54,7 @@ case ${1:-} in
     [ -n "$rev" ] || { echo "raea host: no commit of integrations/decompose" >&2; exit 1; }
     COPYFILE_DISABLE=1 tar --exclude node_modules -cf - package.json package-lock.json server src image deploy/git deploy/host/agent | $HOST_SSH "rm -rf /srv/raea/agent-src && mkdir -p /srv/raea/agent-src && tar -xf - -C /srv/raea/agent-src --no-same-owner && cd /srv/raea/agent-src \
       && docker build -q --build-arg DECOMPOSE_REV=$rev -t raea-agent:1 -f deploy/host/agent/Dockerfile . > /dev/null && docker image prune -f > /dev/null && echo 'raea host: agent image'" ;;
+  harden) $HOST_SSH 'bash -s' < host/harden.sh ;;
   health) $HOST_SSH '. /etc/raea-host.env; curl -fsS --retry 10 --retry-connrefused --retry-delay 1 -H "authorization: Bearer $RAEA_CLOUD_TOKEN" localhost:8090/v1/health' ;;
-  *) sed -n 2,16p host/host.sh; exit 2 ;;
+  *) sed -n 2,17p host/host.sh; exit 2 ;;
 esac

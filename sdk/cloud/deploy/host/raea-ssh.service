@@ -1,0 +1,16 @@
+[Unit]
+Description=raea host: SSH through its tunnel
+After=network-online.target
+
+[Service]
+DynamicUser=yes
+EnvironmentFile=/etc/raea-host.env
+ExecStart=/opt/raea-host/venv/bin/python -B /opt/raea-host/host/ssh_way.py
+Restart=always
+RestartSec=2
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -5,6 +5,7 @@
 //   SERVERS_KEY   the one secret: every server's two tokens are made from it and its number (tokenOf), so another server
 //                 brings no secret of its own; a server holds its own token, which gives away neither the key nor another's
 //   HOMES         R2: each server's projects at rest (agents.py), a server's under its own number
+//   SSH_NUMBER    a server's ssh_way.py: a VPC service too
 //   HOST_NUMBER   a server: a VPC service. Taken out, its tokens open nothing; a number is never used again
 import { createHmac, timingSafeEqual } from "node:crypto"
 import { hear, KEY, MODEL, send } from "../../../../zoo/providers/groq/groq.ts"
@@ -89,6 +90,18 @@ export const wordsPass = (host: string) => createHmac("sha256", host).update("wo
 /** the pass a server keeps its projects' homes with: its own, under its own number */
 export const homesPass = (host: string) => createHmac("sha256", host).update("homes").digest("hex")
 
+/** the pass a Mac with the key reaches server `n`'s sshd with (ssh.mjs), and the one its ssh_way.py takes */
+export const sshPass = (key: string, n: string) => createHmac("sha256", key).update(`ssh:${n}`).digest("hex")
+const SSH = /^\/v1\/ssh\/(\d+)$/
+async function ssh(req: Request, env: Env, n: string): Promise<Response> {
+  const pass = /^Bearer (.+)$/.exec(req.headers.get("authorization") ?? "")?.[1] ?? ""
+  const at = env[`SSH_${n}`] as Server | undefined
+  if (!hosts(env).length || !same(sshPass(String(env.SERVERS_KEY), n), pass)) return refuse(401, "token")
+  if (!at || req.headers.get("upgrade")?.toLowerCase() !== "websocket") return refuse(at ? 426 : 404, "server")
+  const own = createHmac("sha256", tokenOf(String(env.SERVERS_KEY), "host", n)).update("ssh").digest("hex")
+  return at.fetch("http://host/", { headers: { upgrade: "websocket", authorization: `Bearer ${own}` } }).catch((e) => refuse(502, `${n}: ${e instanceof Error ? e.message : e}`))
+}
+
 /** a home kept in parts (a Worker takes no body over 100 MB) and put in place of the last only when all are there */
 async function homes(req: Request, env: Env, url: URL, id: string): Promise<Response> {
   const pass = /^Bearer (.+)$/.exec(req.headers.get("authorization") ?? "")?.[1] ?? ""
@@ -127,6 +140,8 @@ export default {
     if (url.pathname === "/v1/transcribe" && req.method === "POST") return heard(req, env)
     const rolling = ROLL.exec(url.pathname)
     if (rolling) return roll(req, env, url, rolling)
+    const ssh_ = SSH.exec(url.pathname)
+    if (ssh_) return ssh(req, env, ssh_[1])
     const home = HOME.exec(url.pathname)
     if (home) return homes(req, env, url, home[1])
     const token = /^Bearer (.+)$/.exec(req.headers.get("authorization") ?? "")?.[1] ?? ""

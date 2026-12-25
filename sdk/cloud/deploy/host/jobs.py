@@ -29,8 +29,8 @@ IMAGE = os.environ.get("RAEA_HOST_IMAGE", "raea-host:1")
 AT_ONCE = int(os.environ.get("RAEA_HOST_AT_ONCE", "2"))
 CPUS = os.environ.get("RAEA_HOST_CPUS", "10")
 # the threads renders and indexing keep to: four are left for agents and this server, so a chat answers while both run
-# (12-24, two full renders: an agent's own work took 5 s in place of 11). Kata gives a machine no CPU share to set
-THREADS = os.environ.get("RAEA_HOST_THREADS", f"0-{max(0, (os.cpu_count() or 1) - 5)}")
+# (two full renders: an agent's own work took 5 s in place of 11). Kata gives a machine no CPU share to set
+THREADS = f"0-{max(0, (os.cpu_count() or 1) - 5)}"
 MEMORY = os.environ.get("RAEA_HOST_MEMORY", "18g")
 # Intel's encoder, 13 to 20% faster than libx264; its decoder is exact but no faster (2026-12-24)
 QSV = os.environ.get("RAEA_HOST_QSV", "encode")

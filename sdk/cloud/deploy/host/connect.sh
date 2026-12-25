@@ -29,19 +29,32 @@ tunnel=$(id_of "cfd_tunnel?is_deleted=false&per_page=1000")
 [ -n "$tunnel" ] || { wrangler tunnel create "$name" > /dev/null; tunnel=$(id_of "cfd_tunnel?is_deleted=false&per_page=1000"); }
 api "cfd_tunnel/$tunnel/token" | python3 -c 'import json, sys; print("TUNNEL_TOKEN=" + json.load(sys.stdin)["result"])' \
   | $HOST_SSH 'umask 077; cat > /etc/raea-tunnel.env && systemctl enable -q raea-tunnel && systemctl restart raea-tunnel'
-service=$(id_of "connectivity/directory/services?per_page=1000")
-[ -n "$service" ] || { wrangler vpc service create "$name" --type http --tunnel-id "$tunnel" --ipv4 127.0.0.1 --http-port 8090 > /dev/null; service=$(id_of "connectivity/directory/services?per_page=1000"); }
-
-grep -q "\"HOST_$n\"" wrangler.jsonc || python3 - "HOST_$n" "$service" <<'PY'
+# two private addresses at the server's end of it: itself, and its ssh (ssh_way.py)
+reach() {
+  local name=$1 port=$2 binding=$3 service
+  service=$(id_of "connectivity/directory/services?per_page=1000")
+  [ -n "$service" ] || { wrangler vpc service create "$name" --type http --tunnel-id "$tunnel" --ipv4 127.0.0.1 --http-port "$port" > /dev/null; service=$(id_of "connectivity/directory/services?per_page=1000"); }
+  grep -q "\"$binding\"" wrangler.jsonc || python3 - "$binding" "$service" <<'PY'
 import sys
 s = open("wrangler.jsonc").read()
 last = s.index("]", s.index('"vpc_services"'))
 comma = "" if s[:last].endswith("[") else ", "
 open("wrangler.jsonc", "w").write(f'{s[:last]}{comma}{{ "binding": "{sys.argv[1]}", "service_id": "{sys.argv[2]}" }}{s[last:]}')
 PY
-token host | $HOST_SSH 'umask 077; read -r t; { grep -v "^RAEA_CLOUD_TOKEN=" /etc/raea-host.env || true; echo "RAEA_CLOUD_TOKEN=$t"; } > /etc/raea-host.env.new && mv -f /etc/raea-host.env.new /etc/raea-host.env && systemctl restart raea-host'
+}
+reach "$name" 8090 "HOST_$n"
+reach "$name-ssh" 8094 "SSH_$n"
+token host | $HOST_SSH 'umask 077; read -r t; { grep -v "^RAEA_CLOUD_TOKEN=" /etc/raea-host.env || true; echo "RAEA_CLOUD_TOKEN=$t"; } > /etc/raea-host.env.new && mv -f /etc/raea-host.env.new /etc/raea-host.env && systemctl restart raea-host raea-ssh'
 wrangler deploy -c wrangler.jsonc > /dev/null
 [[ $(secrets) == *'"SERVERS_KEY"'* ]] || wrangler secret put SERVERS_KEY -c wrangler.jsonc < "$key" > /dev/null
 door=https://raea-host-door.shane-6d4.workers.dev
 printf 'header = "authorization: Bearer %s"\n' "$(token door)" | curl -fsS -K - --retry 20 --retry-all-errors --retry-delay 2 "$door/v1/health" | grep -q '"host":true'
+# from here on it is reached through its own tunnel (ssh.sh): its key pinned as it's read over the way in there is now
+kept=~/.config/raea-hosts
+[ -s "$kept/ssh-$n" ] || ssh-keygen -q -t ed25519 -N "" -C "raea-host-$n" -f "$kept/ssh-$n"
+$HOST_SSH 'read -r k; umask 077; mkdir -p ~/.ssh; grep -qxF "$k" ~/.ssh/authorized_keys 2> /dev/null || echo "$k" >> ~/.ssh/authorized_keys' < "$kept/ssh-$n.pub"
+pin=$($HOST_SSH 'cut -d" " -f1,2 /etc/ssh/ssh_host_ed25519_key.pub')
+{ grep -v "^raea-host-$n " "$kept/known_hosts" 2> /dev/null || true; echo "raea-host-$n $pin"; } > "$kept/known_hosts.new" && mv -f "$kept/known_hosts.new" "$kept/known_hosts"
+./ssh.sh "$n" true
+echo "raea host: ssh.sh $n reaches it as root"
 echo "raea host: server $n answers at $door. A workspace goes to it once staff say so: PUT https://api.raea.cloud/v1/admin/servers/WORKSPACE {url, token}, the token from host.sh token $n"

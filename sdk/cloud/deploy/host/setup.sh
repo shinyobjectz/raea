@@ -38,8 +38,8 @@ sed -i 's/^default_memory = .*/default_memory = 1024/' /opt/kata/share/defaults/
 # jobs reach the web (fonts by name) but not each other
 docker network inspect raea-jobs > /dev/null 2>&1 || docker network create -o com.docker.network.bridge.enable_icc=false raea-jobs > /dev/null
 [ -s /etc/raea-host.env ] || (umask 077; echo "RAEA_CLOUD_TOKEN=$(openssl rand -hex 32)" > /etc/raea-host.env)
-cp host/raea-host.service host/raea-tunnel.service /etc/systemd/system/
+cp host/raea-host.service host/raea-tunnel.service host/raea-ssh.service /etc/systemd/system/
 systemctl daemon-reload
-systemctl enable -q raea-host
-systemctl restart raea-host
+systemctl enable -q raea-host raea-ssh
+systemctl restart raea-host raea-ssh
 echo "raea host: set up"

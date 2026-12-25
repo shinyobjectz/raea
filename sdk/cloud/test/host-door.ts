@@ -1,7 +1,7 @@
 // deploy/host/door.ts: each workspace's token reaches its own server and no other, and nothing past a farm's routes
 import { KEY, MODEL } from "../../../zoo/providers/groq/groq.ts"
 import assert from "node:assert/strict"
-import door, { homesPass, rollPass, tokenOf, wordsPass } from "../deploy/host/door.ts"
+import door, { homesPass, rollPass, sshPass, tokenOf, wordsPass } from "../deploy/host/door.ts"
 
 const seen: { to: string; path: string; auth: string | null; body: string }[] = []
 const server = (to: string) => ({ async fetch(u: string, i: RequestInit) {
@@ -71,5 +71,10 @@ assert.deepEqual(await (await ask(`/v1/servers/1/v1/builds/0.2.0-main.0123456789
 for (const t of [a, H, mine, wordsPass(H), ""]) assert.equal((await ask("/v1/servers", t)).status, 401)
 assert.equal((await ask("/v1/servers/3/v1/builds/x", r)).status, 404)
 for (const p of ["/v1/servers/1/v1/jobs", "/v1/servers/1/agents/t-1/v1/shell", "/v1/health"]) assert.equal((await ask(p, r)).status, 401, p)
+
+// its ssh: only the key's own pass for that server opens it, and the server is asked with the one it takes
+const up = { headers: { upgrade: "websocket" } }
+assert.equal((await ask("/v1/ssh/1", sshPass(K, "1"), up)).status, 404, "a server with no ssh_way.py")
+for (const t of [a, H, r, mine, sshPass(K, "2"), ""]) assert.equal((await ask("/v1/ssh/1", t, up)).status, 401)
 
 console.log("host-door: ok")

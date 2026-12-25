@@ -1,6 +1,6 @@
 #!/bin/bash
-# A workspace's own server, from a Mac or CI. HOST_SSH is the command that reaches it as root (ssh root@NAME, or
-# a provider's gateway).
+# A workspace's own server, from a Mac or CI. HOST_SSH is the command that reaches it as root: at first the provider's
+# way in, and from `connect` on deploy/host/ssh.sh NUMBER, over the server's own tunnel.
 #
 #   HOST_SSH=... deploy/host/host.sh new NUMBER ARCHIVE      a new server, all of it: the five below, then its way in
 #

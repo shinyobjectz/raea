@@ -9,7 +9,7 @@ pub fn sound_tl(prog: &Program, tl: &timeline::Timeline, rows: &[Tup], dir: &Pat
 }
 
 /// The edit's sound through the one mixer core: each frame's cues from the rows (`cues_tl`), bounced raw, mastered by
-/// the master row as every render masters (raea_sys_mix::offline::master_mix, the ceiling held after AAC on Apple).
+/// the master row as every render masters (raea_sys_mix::offline::master_mix, the ceiling held after AAC).
 /// RAEA_AUDIO_BOUNCE=OUT.wav keeps the bounce.
 pub fn sound_core(prog: &Program, tl: &timeline::Timeline, rows: &[Tup], dir: &Path) -> Result<Option<raea_io_media::Audio>, String> {
     let cues = cues_tl(prog, tl, rows, dir)?;
@@ -18,11 +18,7 @@ pub fn sound_core(prog: &Program, tl: &timeline::Timeline, rows: &[Tup], dir: &P
     }
     let raw = raea_sys_mix::offline::bounce_raw(&cues, prog.fps)?;
     let mix = rows.iter().find(|t| t.kind == "master").map(|m| (m.vals.get("lufs").map(V::num).unwrap_or(-14.0), m.vals.get("ceiling").map(V::num).unwrap_or(-1.0)));
-    #[cfg(target_vendor = "apple")]
-    let enc: Option<&dyn Fn(&raea_io_media::Audio) -> Result<raea_io_media::Audio, String>> = Some(&raea_io_media::apple::aac_round_trip);
-    #[cfg(not(target_vendor = "apple"))]
-    let enc: Option<&dyn Fn(&raea_io_media::Audio) -> Result<raea_io_media::Audio, String>> = None;
-    let (_, a) = raea_sys_mix::offline::master_mix(&raw, mix, enc);
+    let (_, a) = raea_sys_mix::offline::master_mix(&raw, mix, Some(&raea_io_media::aac_round_trip));
     if let Some(p) = std::env::var_os("RAEA_AUDIO_BOUNCE") {
         raea_sys_mix::write_wav(&a, Path::new(&p))?;
     }

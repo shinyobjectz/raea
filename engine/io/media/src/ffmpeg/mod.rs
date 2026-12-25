@@ -288,6 +288,34 @@ struct Encoder {
     frames: usize,
 }
 
+/// The audio columns as AAC in `out`, beside `video`'s stream as it is when there's one
+fn aac(a: &Audio, video: Option<&Path>, out: &Path) -> R<()> {
+    let raw = out.with_extension("f32");
+    let mut bytes = Vec::with_capacity(a.len() * a.channels.len() * 4);
+    for i in 0..a.len() {
+        for ch in &a.channels {
+            bytes.extend_from_slice(&ch[i].to_le_bytes());
+        }
+    }
+    std::fs::write(&raw, bytes).map_err(|e| e.to_string())?;
+    let mut cmd = cli("ffmpeg", false)?;
+    cmd.args(["-v", "error", "-y", "-f", "f32le", "-ar", &a.rate.to_string(), "-ac", &a.channels.len().to_string(), "-i"]).arg(&raw);
+    if let Some(v) = video {
+        cmd.arg("-i").arg(v).args(["-map", "1:v", "-map", "0:a", "-c:v", "copy", "-movflags", "+faststart", "-shortest"]);
+    }
+    let st = cmd.args(["-c:a", "aac", "-b:a", "256k"]).arg(out).status().map_err(|e| e.to_string());
+    let _ = std::fs::remove_file(&raw);
+    if st?.success() { Ok(()) } else { Err("ffmpeg's AAC failed".into()) }
+}
+
+/// The sound through ffmpeg's AAC as a render's file has it, and back: what its master is held to (aac_round_trip in lib.rs)
+pub fn aac_round_trip(a: &Audio) -> R<Audio> {
+    let p = std::env::temp_dir().join(format!("raea-aac-{}-{:?}.m4a", std::process::id(), std::thread::current().id()));
+    let back = aac(a, None, &p).and_then(|()| Ffmpeg.decode_audio(&p));
+    let _ = std::fs::remove_file(&p);
+    back
+}
+
 impl VideoEncoder for Encoder {
     fn push(&mut self, rgba: &[u8]) -> R<()> {
         self.child
@@ -307,50 +335,7 @@ impl VideoEncoder for Encoder {
         }
         let mut audio_codec = String::new();
         if let Some(a) = audio {
-            // mux: the video stream as is, the audio columns as AAC
-            let raw = self.video.with_extension("f32");
-            let mut bytes = Vec::with_capacity(a.len() * a.channels.len() * 4);
-            for i in 0..a.len() {
-                for ch in &a.channels {
-                    bytes.extend_from_slice(&ch[i].to_le_bytes());
-                }
-            }
-            std::fs::write(&raw, bytes).map_err(|e| e.to_string())?;
-            let st = cli("ffmpeg", false)?
-                .args(["-v", "error", "-y", "-i"])
-                .arg(&self.video)
-                .args([
-                    "-f",
-                    "f32le",
-                    "-ar",
-                    &a.rate.to_string(),
-                    "-ac",
-                    &a.channels.len().to_string(),
-                    "-i",
-                ])
-                .arg(&raw)
-                .args([
-                    "-map",
-                    "0:v",
-                    "-map",
-                    "1:a",
-                    "-c:v",
-                    "copy",
-                    "-c:a",
-                    "aac",
-                    "-b:a",
-                    "128k",
-                    "-movflags",
-                    "+faststart",
-                    "-shortest",
-                ])
-                .arg(&self.out)
-                .status()
-                .map_err(|e| e.to_string())?;
-            let _ = std::fs::remove_file(&raw);
-            if !st.success() {
-                return Err("ffmpeg mux failed".into());
-            }
+            aac(a, Some(&self.video), &self.out)?;
             audio_codec = "aac".into();
         } else {
             std::fs::rename(&self.video, &self.out).map_err(|e| e.to_string())?;

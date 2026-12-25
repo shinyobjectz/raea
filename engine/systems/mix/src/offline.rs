@@ -181,7 +181,7 @@ pub fn master_raw(raw: &raea_io_media::Audio, master: Option<(f64, f64)>) -> rae
     raea_io_media::Audio { rate: raw.rate, channels: vec![l, r] }
 }
 
-/// An encoder's round trip (AAC on Apple), for the overshoot it puts back
+/// An encoder's round trip (AAC), for the overshoot it puts back
 pub type Encode<'a> = Option<&'a dyn Fn(&raea_io_media::Audio) -> Result<raea_io_media::Audio, String>>;
 
 /// What raea masters a piece to when it has no <Mix>: the major platforms' loudness (LUFS) and a -1 dBTP ceiling

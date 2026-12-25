@@ -46,6 +46,15 @@ pub mod segments;
 
 use std::path::Path;
 
+/// The sound through the AAC encoder a render's file is written with, and back: what mastering holds to its ceiling, as
+/// AAC can put the true peak a few tenths over a limiter's
+pub fn aac_round_trip(a: &codec::Audio) -> R<codec::Audio> {
+    #[cfg(all(feature = "apple", target_vendor = "apple"))]
+    return apple::aac_round_trip(a);
+    #[cfg(not(all(feature = "apple", target_vendor = "apple")))]
+    ffmpeg::aac_round_trip(a)
+}
+
 /// `secs` seconds of a file's sound from `start` (decode_audio's time): a seek and a short decode, for streaming a long
 /// take as it plays.
 #[cfg(feature = "soft-audio")]

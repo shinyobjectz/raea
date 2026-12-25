@@ -46,7 +46,7 @@ pub(crate) fn core_sound(s: &Sound) -> raea_sys_mix::Sound {
 }
 
 /// The one mixer core's master for these frames, and their bounce through it: with a <Mix>, the gain raea-runtime-render works out
-/// for it and its ceiling, held after AAC on Apple (raea_sys_mix::offline::master_mix): where the encoder lifts the
+/// for it and its ceiling, held after AAC (raea_sys_mix::offline::master_mix): where the encoder lifts the
 /// true peak over the ceiling, the limiter's ceiling goes down by the overshoot and the frames are bounced again (twice
 /// at most). Live play is given the same (master-gain), so its tap is still the bounce.
 pub(crate) fn core_master(cues: &[raea_sys_mix::offline::Cue], fps: f64, mix: Option<(f64, f64)>, _p: &raea_core_program::ir::Program, _rows: &[raea_core_program::eval::Tup], _dir: &Path) -> R<(Option<(f64, f64)>, raea_io_media::Audio)> {
@@ -54,14 +54,10 @@ pub(crate) fn core_master(cues: &[raea_sys_mix::offline::Cue], fps: f64, mix: Op
 }
 
 /// The master over a raw bounce (raea_sys_mix::offline::master_raw: the limiter live play's master node runs): the gain
-/// to the <Mix>'s loudness from the raw sound, and on Apple the ceiling lowered by any AAC overshoot. Each try is a
+/// to the <Mix>'s loudness from the raw sound, and the ceiling lowered by any AAC overshoot. Each try is a
 /// pass of the limiter over the buffer, not another bounce.
 pub(crate) fn core_master_raw(raw: &raea_io_media::Audio, mix: Option<(f64, f64)>) -> R<(Option<(f64, f64)>, raea_io_media::Audio)> {
-    #[cfg(target_vendor = "apple")]
-    let enc: Option<&dyn Fn(&raea_io_media::Audio) -> R<raea_io_media::Audio>> = Some(&raea_io_media::apple::aac_round_trip);
-    #[cfg(not(target_vendor = "apple"))]
-    let enc: Option<&dyn Fn(&raea_io_media::Audio) -> R<raea_io_media::Audio>> = None;
-    Ok(raea_sys_mix::offline::master_mix(raw, mix, enc))
+    Ok(raea_sys_mix::offline::master_mix(raw, mix, Some(&raea_io_media::aac_round_trip)))
 }
 
 /// master_gain with the one mixer core: core_master's gain and ceiling for the frames, the ones the render's bounce uses.

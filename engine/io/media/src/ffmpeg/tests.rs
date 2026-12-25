@@ -119,3 +119,25 @@ fn quick_sync_paths() {
     o.quality = None;
     assert_eq!(video_args("h264_qsv", &o), ["-c:v", "h264_qsv", "-preset", "medium", "-b:v", "900k", "-maxrate", "1350k", "-bufsize", "1800k"]);
 }
+
+/// A render's own AAC, there and back: as long and as loud as it went in, and near enough that a master can be held to
+/// what a player will hear. At 128 kb/s a street ad mastered to -1 dBTP came back at 0.0.
+#[test]
+fn a_masters_sound_comes_back_through_aac() {
+    if cli("ffmpeg", false).and_then(|mut c| c.arg("-version").output().map_err(|e| e.to_string())).is_err() {
+        return eprintln!("skipped: no ffmpeg here");
+    }
+    let mut seed = 7u32;
+    let one: Vec<f32> = (0..96_000)
+        .map(|i| {
+            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            let t = i as f32 / 48_000.0;
+            0.35 * (t * 440.0 * std::f32::consts::TAU).sin() + 0.35 * (seed as f32 / u32::MAX as f32 - 0.5)
+        })
+        .collect();
+    let a = Audio { rate: 48_000, channels: vec![one.clone(), one].into() };
+    let back = aac_round_trip(&a).expect("ffmpeg's AAC and back");
+    assert!((back.len() as i64 - a.len() as i64).abs() <= 2048, "{} samples of {}", back.len(), a.len());
+    let (was, is) = (crate::audio::true_peak_db(&a), crate::audio::true_peak_db(&back));
+    assert!((is - was).abs() < 1.5 && (crate::audio::lufs(&a) - crate::audio::lufs(&back)).abs() < 0.3, "peak {was:.2} came back {is:.2}");
+}

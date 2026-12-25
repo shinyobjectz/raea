@@ -7,6 +7,7 @@ Kinds: a farm job's command (render, still ...), proxy, index, and agent: a proj
 from __future__ import annotations
 
 import json
+import math
 import threading
 import time
 from pathlib import Path
@@ -62,6 +63,6 @@ class Waits:
             days[d] = {}
             for kind, w in sorted(kinds.items()):
                 w.sort()
-                days[d][kind] = {"n": len(w), "typical_s": w[len(w) // 2], "slow_s": w[int((len(w) - 1) * 0.95)], "longest_s": w[-1]}
+                days[d][kind] = {"n": len(w), "typical_s": w[math.ceil(len(w) * 0.5) - 1], "slow_s": w[math.ceil(len(w) * 0.95) - 1], "longest_s": w[-1]}
         long = [d for d, kinds in days.items() if any(kinds.get(k, {}).get("longest_s", 0) > LONG_S for k in PEOPLE)]
         return {"due": len(long) >= LONG_DAYS, "days": days}

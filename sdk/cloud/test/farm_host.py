@@ -239,6 +239,10 @@ for n, (kind, waited) in enumerate([("render", 601), ("index", 9000), ("agent", 
     w.began(str(n), kind, waited)
     now[0] += 86400
 assert w.week()["due"]  # three days of the five: a library file and exactly ten minutes don't count
+w.began("6", "agent", 2)
+assert w.week()["days"].popitem()[1]["agent"] == {"n": 1, "typical_s": 2, "slow_s": 2, "longest_s": 2}
+w.began("7", "agent", 9)
+assert w.week()["days"].popitem()[1]["agent"] == {"n": 2, "typical_s": 2, "slow_s": 9, "longest_s": 9}
 now[0] += 5 * 86400
 assert not w.week()["due"]
 now[0] += 40 * 86400

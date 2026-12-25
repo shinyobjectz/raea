@@ -1,0 +1,10 @@
+[Unit]
+Description=raea host: its own code and images, from raea's main (update.sh)
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /opt/raea-host/host/update.sh
+TimeoutStartSec=5400
+Nice=10

@@ -1,0 +1,7 @@
+*
+!zoo/ids.tsv
+!sdk/video/src/heard.ts
+!apps/app/package.json
+!apps/app/src/lib
+!apps/app/host
+!sdk/cloud/deploy/host/indexer

@@ -42,13 +42,17 @@ ROOT = Path(os.environ.get("RAEA_HOST_ROOT", "/srv/raea/farm"))
 MODELS = os.environ.get("RAEA_HOST_MODELS", "/srv/raea/models")
 SCENE_PART = 4
 READERS = int(os.environ.get("RAEA_HOST_READERS", "4"))
-SERVER = (HERE / "COMMIT").read_text().strip() if (HERE / "COMMIT").exists() else None  # what host.sh sent it from
 HOLD_S = 20  # a follow is held this long for more, as the farm holds it
 
 
 # what a run asks of the farm (server/farm-door.ts FARM_ROUTES): all an agent's machine has of this server
 FARM_ROUTES = re.compile(r"/v1/(health|words|scene|floor/[A-Za-z0-9_-]+|jobs(/[0-9a-f-]{36}(/(out|media))?)?|blobs/(have|[0-9a-f]{64}))")
 HOP = {"connection", "keep-alive", "transfer-encoding", "te", "trailer", "upgrade", "proxy-authorization", "proxy-authenticate", "host", "content-length", "authorization", "x-raea-homes"}
+
+
+def said(at: Path) -> str | None:
+    """the commit named in this file, read as it's asked: update.sh writes them"""
+    return at.read_text().strip() if at.exists() else None
 
 
 def farm_only(web, agents: vms.Agents, token: str):
@@ -111,7 +115,7 @@ def app(jobs: Jobs, token: str, library: Library | None = None, agents: vms.Agen
     @web.get("/v1/health")
     def health(req: Request):
         build = jobs.build(req.headers.get("x-raea-build"))
-        return {"raea": build.version, "commit": build.name, "farm": True, "host": True, "server": SERVER, "jobs": [], **({"agents": agents.load()} if agents else {}),
+        return {"raea": build.version, "commit": build.name, "farm": True, "host": True, "server": said(HERE / "COMMIT"), "models": said(ROOT.parent / "models" / "COMMIT"), "update_failed": said(ROOT.parent / "update.failed"), "jobs": [], **({"agents": agents.load()} if agents else {}),
                 "device": {"renders": "gpu", "name": jobs.device}, "load": jobs.load(), "waits": jobs.waits.week()}
 
     @web.post("/v1/waits")

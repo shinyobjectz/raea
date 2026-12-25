@@ -1,6 +1,6 @@
 #!/bin/bash
 # A new Ubuntu 24.04 server with an Intel GPU made a workspace's own (farm_host.py): its agents, renders and library. As root, from the
-# folder host.sh sent; run again after any change, it changes only what differs. It opens no port.
+# commit update.sh has here; run again after any change, it changes only what differs. It opens no port.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export DEBIAN_FRONTEND=noninteractive
@@ -15,7 +15,7 @@ chown raea-host: /srv/raea/farm
 chown -R raea-host: /srv/raea/farm/builds
 chmod 700 /srv/raea/farm
 cmp -s host/ssh_way.py /opt/raea-host/host/ssh_way.py && cmp -s host/raea-ssh.service /etc/systemd/system/raea-ssh.service && same_way=1
-cp -r host /opt/raea-host/
+rm -rf /opt/raea-host/host.new && cp -r host /opt/raea-host/host.new && rm -rf /opt/raea-host/host && mv /opt/raea-host/host.new /opt/raea-host/host
 [ -x /opt/raea-host/venv/bin/pip ] || python3 -m venv /opt/raea-host/venv
 /opt/raea-host/venv/bin/pip -q install -r host/requirements.txt
 [ -f /srv/raea/models/ppocr_det.onnx ] || python3 -B host/scene_assets.py /srv/raea/models
@@ -39,9 +39,10 @@ sed -i 's/^default_memory = .*/default_memory = 1024/' /opt/kata/share/defaults/
 # jobs reach the web (fonts by name) but not each other
 docker network inspect raea-jobs > /dev/null 2>&1 || docker network create -o com.docker.network.bridge.enable_icc=false raea-jobs > /dev/null
 [ -s /etc/raea-host.env ] || (umask 077; echo "RAEA_CLOUD_TOKEN=$(openssl rand -hex 32)" > /etc/raea-host.env)
-cp host/raea-host.service host/raea-tunnel.service host/raea-ssh.service /etc/systemd/system/
+cp host/raea-*.service host/raea-*.timer /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable -q raea-host raea-ssh
+systemctl enable -q --now raea-update.timer
 systemctl restart raea-host
 # this may be running over it (ssh.sh): begun again only if it changed, and once this is done
 [ -n "${same_way:-}" ] && systemctl start raea-ssh || systemd-run -q --collect --on-active=3 systemctl restart raea-ssh

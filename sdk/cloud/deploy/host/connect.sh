@@ -58,4 +58,6 @@ pin=$($HOST_SSH 'cut -d" " -f1,2 /etc/ssh/ssh_host_ed25519_key.pub')
 for _ in 1 2 3 4 5 6; do ./ssh.sh "$n" true && break; done
 ./ssh.sh "$n" true
 echo "raea host: ssh.sh $n reaches it as root"
+# what this Mac alone holds, kept in a bucket nothing else reads: a Mac lost isn't the servers lost
+for f in key "ssh-$n" "ssh-$n.pub" known_hosts; do wrangler r2 object put "raea-server-keys/raea-hosts/$f" --file "$kept/$f" --remote > /dev/null; done
 echo "raea host: server $n answers at $door. A workspace goes to it once staff say so: PUT https://api.raea.cloud/v1/admin/servers/WORKSPACE {server: $n}"

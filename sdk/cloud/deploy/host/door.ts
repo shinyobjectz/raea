@@ -73,7 +73,7 @@ async function roll(req: Request, env: Env, url: URL, [, n, path]: RegExpExecArr
   if (!n) {
     return Response.json({ servers: await Promise.all(hosts(env).map(async (h) => {
       const r = await to(h, "/v1/health", { signal: AbortSignal.timeout(20_000) }).then(async (r) => (r.ok ? ((await r.json()) as Record<string, unknown>) : null)).catch(() => null)
-      return { server: h.name, answers: !!r, raea: r?.raea ?? null, commit: r?.commit ?? null, code: r?.server ?? null, due: (r?.waits as { due?: boolean } | undefined)?.due ?? null }
+      return { server: h.name, answers: !!r, raea: r?.raea ?? null, commit: r?.commit ?? null, code: r?.server ?? null, models: r?.models ?? null, failed: r?.update_failed ?? null, due: (r?.waits as { due?: boolean } | undefined)?.due ?? null }
     })) })
   }
   const h = hosts(env).find((x) => x.name === n)

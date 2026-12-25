@@ -1,14 +1,14 @@
 # The computer an agent works on: a virtual machine of its own on its workspace's server, there while its project is at
-# work (deploy/host/agents.py starts it). Built on the server from sdk/cloud (deploy/host/host.sh agent). raea isn't in it:
+# work (deploy/host/agents.py starts it). Built on the server from sdk/cloud (deploy/host/update.sh). raea isn't in it:
 # the server's own build is mounted at /opt/raea, so a new raea needs no new image. The project's home is a folder of the
 # server's, mounted at /home/raea.
 
 # The game kit tools (integrations/decompose): raea-decompose built from raea's source at DECOMPOSE_REV, the last commit
-# that changed integrations/decompose (host.sh finds it), so an image whose commit didn't change them reuses this stage
+# that changed integrations/decompose (update.sh finds it), so an image whose commit didn't change them reuses this stage
 FROM rust:1.99.1-bookworm AS decompose
 ARG RAEA_REPO=shinyobjectz/raea
 ARG DECOMPOSE_REV
-RUN : "${DECOMPOSE_REV:?--build-arg DECOMPOSE_REV (host.sh agent sets it)}" \
+RUN : "${DECOMPOSE_REV:?--build-arg DECOMPOSE_REV (update.sh sets it)}" \
     && git init -q /src && cd /src && git fetch -q --depth 1 "https://github.com/$RAEA_REPO" "$DECOMPOSE_REV" \
     && git -c filter.lfs.smudge= -c filter.lfs.process= -c filter.lfs.required=false checkout -q FETCH_HEAD \
     && cargo build --release --locked -p raea-decompose && ./target/release/raea-decompose --help 2>&1 | grep -q usage

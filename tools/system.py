@@ -354,13 +354,20 @@ def drift():
             raea(f"server {h['server']}'s raea", h["commit"])
             if h.get("due"):
                 say("error", f"server {h['server']}: work waited over ten minutes on several days this week, so its workspace is due another server (docs/system/map.md, \"How a workspace runs\")")
-            behind = out("git", "log", "--format=%h", f"{h['code']}..{main}", "--", "sdk/cloud/deploy/host", "sdk/cloud/server", "sdk/cloud/image") if h["code"] else None
-            if behind is None:
-                say("error", f"server {h['server']}'s own code names no commit of raea's: host.sh setup from a commit of main")
-            elif behind:
-                say("note", f"server {h['server']}'s own code lacks {len(behind.split())} commits of sdk/cloud's: host.sh setup and agent")
+            if h.get("failed"):
+                say("error", f"server {h['server']} put back what it had: {h['failed'][:10]} didn't answer there (journalctl -u raea-update)")
+            # its own code and images, which it takes from main itself (deploy/host/update.sh)
+            lacks = lambda have, *paths: (out("git", "log", "--reverse", "--format=%ct %h", f"{have}..{main}", "--", *paths) if have else None)
+            code = lacks(h["code"], "sdk/cloud/deploy/host", "sdk/cloud/server", "sdk/cloud/image")
+            if code is None:
+                say("error", f"server {h['server']}'s own code names no commit of raea's: host.sh update from a commit of main")
+            elif code:
+                hours = int((time.time() - int(code.split()[0])) / 3600)
+                say("error" if hours >= LATE else "note", f"server {h['server']}'s own code lacks {len(code.splitlines())} commits of sdk/cloud's, the oldest merged {hours} h ago (journalctl -u raea-update)")
             else:
                 print(f"ok    server {h['server']}'s own code {h['code'][:10]}")
+            if lacks(h.get("models"), "zoo/local") != "":
+                say("note", f"server {h['server']}'s models are older than zoo/local: host.sh models")
     else:
         say("note", "servers not read: no RAEA_ROLL_PASS (sdk/cloud/deploy/host/connect.sh 1 roll)")
 

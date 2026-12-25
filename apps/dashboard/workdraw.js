@@ -1,5 +1,5 @@
 // What the working view's desktop draws (workos.js holds what it knows; this draws it, at most once a frame):
-//   the program monitor  the cut it's on, at the moment it's at: the render on the agent's box (its small proxy,
+//   the program monitor  the cut it's on, at the moment it's at: the render on the agent's server (its small proxy,
 //                        worklive.js), else the last round's video, seeked there; a contact sheet as a grid of the
 //                        cut's frames; footage as its own frame at that moment; a picture it's looking at, over it
 //   the source monitor   footage it's working from, small beside the program, while the program shows a cut

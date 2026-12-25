@@ -429,7 +429,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
       When the export is written
       Then `raea check OUT.mp4 --at render` runs on it with its manifest, and its findings end the render's
         output with the line "fix every ERROR above, then render again" when there's one
-      And on a client D hook cut (the box's copy, not in git) it says: an edit point inside a
+      And on a client D hook cut (the agent VM's copy, not in git) it says: an edit point inside a
         word with the pause to move it to, a guest's line 15 dB under with the gainDb that evens it, each effect 18 dB
         under the voice, and the caption over the dog with the clear place under it
       And the box's offload.ts runs nothing of its own after a render: its words, frames and sound calls are gone

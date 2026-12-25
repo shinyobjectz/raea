@@ -1272,7 +1272,7 @@ function turnView(t, ti) {
   return { k: String(ti), asked: came.text, files: came.files, next, ask, who: t.who ? t.who.split("@")[0] : "", meta: t.created_at ? ago(t.created_at * 1000) : "", goal: goalLine(t.asked), live,
     segs, working: working ? (parts.length ? "Working" : "Thinking") : null, end, said: tails(replyOf(t)).rest }
 }
-/** an agent's text as the page links it: a file on the agent's box named as a link reads as the file's name in code,
+/** an agent's text as the page links it: a file on the agent's server named as a link reads as the file's name in code,
  *  since nothing in a browser opens file:// in an agent VM */
 const links = (text) => text.replace(/\[([^\]\n]+)\]\(file:\/\/[^)\s]+\)/g, (_, w) => (w.startsWith("`") ? w : `\`${w}\``))
 

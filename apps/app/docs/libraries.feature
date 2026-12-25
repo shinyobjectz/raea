@@ -160,7 +160,7 @@ Feature: Libraries and search: where media lives, how it's indexed, and how it's
         bundled), and indexing and query embedding both run there. The Mac runs Core ML on CPU and Neural Engine only,
         checked against the fp32 reference by cosine (≥0.999) before use, as SigLIP had to be (coreml-gpu-siglip);
         MLX is the other candidate. A query needs only the 270M text tower, which stays loaded
-      And for files only raea storage or Drive holds (LB6): the same weights in the cloud indexer (Modal ingest).
+      And for files only raea storage or Drive holds (LB6): the same weights in the indexer LIBRARY_INDEXER names (none is set).
         Web search with no device awake embeds its query there too, later
       And never mixed in: Gemini Embedding 2 (Google's per-call API) and Workers AI's embeddinggemma-300m are other
         models in other spaces, so their vectors can't be searched beside these
@@ -277,11 +277,10 @@ Feature: Libraries and search: where media lives, how it's indexed, and how it's
         source's (Drive file ids picked in the Drive Picker, POST /v1/libraries/sources/:sid/drive; raea-api
         reads each one's name, type and sha256Checksum from Drive) with no fragment gets a job (0013 library_jobs,
         src/library/jobs.ts): queued when it is both listed and stored, in either order (storage.ts calls afterUpload)
-      And raea-api hands queued jobs to the cloud indexer (LIBRARY_INDEXER: Modal ingest's POST /v1/library-jobs, with
-        raea's ingest token as LIBRARY_INDEXER_KEY), which answers 202 and runs each as a Modal job of its own, and
+      And raea-api hands queued jobs to an indexer when LIBRARY_INDEXER names one (production sets none, so the files
+        wait for one of their owner's computers, LB6b), which answers 202 and runs each as a job of its own, and
         again from the hourly cron when one was never taken or never answered (2 h token, 3 attempts); a file that
-        failed isn't retried for a day. The Cloudflare Container it ran in until 12-13 is deleted: the indexer is one
-        service
+        failed isn't retried for a day.
       And each job carries its own token (idx_...), good only for its media, its thumbnail and fragment uploads, the
         fragment's hand-in and its own report, and dead once reported: the indexer holds no raea or Google credential.
         A drive file's bytes are streamed from Drive through GET /v1/libraries/jobs/:id/media and never kept
@@ -392,7 +391,7 @@ Feature: Libraries and search: where media lives, how it's indexed, and how it's
       And the desktop indexer: raea library CLI and /host/library, hash → probe → shots → thumbs → embed → labels →
         fragment, through lane, then the folder and volume watchers
       And LB5 search in the app: LibraryView and the feed's search bar on /v1/search, thumbnails from storage
-      And LB6 cloud indexing (done 11-04 on Cloudflare Containers; on Modal ingest since 12-13)
+      And LB6 cloud indexing (done 11-04; no indexer of raea's runs for it now, so LB6b's computers do it)
       And the app's Library model moves off fixtures onto these rows (the mock stays for smoke tests)
 
   Rule: Open questions for Shane
@@ -402,5 +401,5 @@ Feature: Libraries and search: where media lives, how it's indexed, and how it's
         it goes to the cloud (turbopuffer, searchable from the web and other devices) only when made with cloud on,
         or when it holds a cloud or drive source.
       And 3. Decided 11-04: on-device for now; cloud-only files on raea's own Cloudflare Containers (Shane: "can we
-        just use cloudflare?"), never another company's account. Superseded 12-13: the one cloud indexer is raea's
-        Modal ingest, as raea cloud's (raea's docs/system/map.md).
+        just use cloudflare?"), never another company's account. Superseded 12-24: raea runs no indexer for
+        it; a raea cloud workspace's files are indexed on its own server (raea's docs/system/map.md).

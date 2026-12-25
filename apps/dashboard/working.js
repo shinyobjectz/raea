@@ -9,7 +9,7 @@
 //
 // The work is drawn as an editor being used (workos.js; 11-30, Shane: "more timeline and cursor oriented ... show not
 // tell"): the cut it's on in a program monitor, its timeline (pictures, no words), the component it's on alone when
-// it's on one, and the agent's cursor doing each step there. The pictures come from the agent's box (worklive.js). Its steps aren't listed: the top line is all the words there are (the
+// it's on one, and the agent's cursor doing each step there. The pictures come from the agent's server (worklive.js). Its steps aren't listed: the top line is all the words there are (the
 // chapter it's in, raea's last check as a pill, its stops, how long it's been at this stage). The pixel bot is only
 // its mark, beside the chapter and on its cursor. A note you send lifts out of the box below and lands at its cursor.
 // Loops stop while the tab is hidden; with reduced motion, the editor changes without moving.

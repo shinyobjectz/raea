@@ -29,7 +29,7 @@ Feature: raea desktop on the Mac and raea on the web: the feed shipped to people
         raea-feed; files stay under 500 lines
       And deploying raea-api or the web app to production, Stripe live mode, and anything public need Shane's go;
         wrangler dev, Stripe test mode and test accounts don't
-      And cloud nodes run on Shane's Cloudflare Containers, never Fly
+      And cloud nodes run on Shane's Cloudflare Containers
       And when Shane is away, questions go to the orchestrator, then a safe default noted here
 
   Rule: Built in steps, each with a gate

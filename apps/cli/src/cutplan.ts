@@ -59,7 +59,7 @@ export function timing({ at, engineRun, engineJson, isAudio }: TakeIO) {
     return existsSync(kept) ? kept : file;
   }
 
-  /** A take's own jump cuts (raea media cuts, every frame decoded: 43 s for a 4-minute take on a box), found once per take
+  /** A take's own jump cuts (raea media cuts, every frame decoded: 43 s for a 4-minute take on a server), found once per take
    *  and kept by its path, size and time in raea's cache, so the second `raea cut` on a take doesn't decode it again
    *  (12-04: three cuts on one take in a step ran past a box step's 3 minutes, and the run stopped with nothing made) */
   function jumpCuts(take: string): number[] {

@@ -4,7 +4,7 @@
 # GAME is a package id or Google Play link (fetched with raea-game-fetch), or a build someone handed over: an .apk,
 # .xapk, .apkm or a folder of split .apk files. The kit lands in kits/NAME (NAME defaults to the package's last part):
 #   kit.json, models/   the game's 3D entities as glb (raea-decompose: Unity, Godot; Unreal needs tools/ue-export, not
-#                       on a box)
+#                       on a server)
 #   scenes/             the game's scenes rebuilt as it draws them: its levels, characters, props, effects and screens,
 #                       each a glb with its hierarchy and clips and a manifest (ID.json: camera, bounds, every node's
 #                       path and place, its marked points), listed in kit.json's scenes

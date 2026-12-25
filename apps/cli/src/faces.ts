@@ -7,7 +7,7 @@ type Box = { x: number; y: number; w: number; h: number };
 /** footage/faces.json in the project (the index's, `raea index faces`, engine/systems/index faces.rs: each take's faces
  *  a frame a second, as shares of its picture, [centre x, eyes' y, w, h, score] each), read once. A box has no raea-perceive, so
  *  a still per clip found no face there and cost each `raea cut --append` every earlier clip's lookup again (12-05: a
- *  step of 13 cuts ran past a box's 3 minutes, and no cut on a box had a face in its perception.json) */
+ *  step of 13 cuts ran past an agent VM's 3 minutes, and no cut there had a face in its perception.json) */
 let facesKept: Record<string, { w?: number; h?: number; t?: number[]; s?: number[][][] }> | null | undefined;
 function facesFile() {
   if (facesKept === undefined)

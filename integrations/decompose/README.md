@@ -18,9 +18,9 @@ game), as a kit an ad or a scene is built from. The spec is `specs/decompose.fea
 - `tools/game-kit.sh` (`raea-game-kit` in an agent VM): fetch, decompose, and the 2D art, sounds and icon beside the 3D kit,
   with a SUMMARY.md of what is in it. A fetched game's kit is made once per box and linked into each project.
 - `tools/unity-schema.sh`: script field layouts for a Unity release build (its TypeTrees stripped), from the game's
-  own assemblies through Cpp2IL and monoschema (`RAEA_UNITY_SCHEMA` runs it). Not on a box.
+  own assemblies through Cpp2IL and monoschema (`RAEA_UNITY_SCHEMA` runs it). Not on a server.
 - `tools/ue-export`: CUE4Parse in .NET, run as its own process, for Unreal's Paks (`RAEA_UE_EXPORT`,
-  `RAEA_UE_MAPPINGS`; `natives.sh` builds its ACL library). Not on a box.
+  `RAEA_UE_MAPPINGS`; `natives.sh` builds its ACL library). Not on a server.
 - `vendor/unity-rs`: the Unity reader, vendored with raea's patches (`VENDOR.md`).
 
 The agent image (`sdk/cloud/deploy/host/agent/Dockerfile`) builds raea-decompose from this folder and installs the two

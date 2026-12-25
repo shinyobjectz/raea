@@ -54,7 +54,7 @@
 /v1/fingerprints/(fit|jobs|score)\b	nothing: the fingerprint model on Modal was deleted 12-13
 BEVY_TSX_ENGINE	nothing: there is one engine (raea_runtime_native::jsengine::start())
 Fingerprint › Rules\b	the rules files themselves (taste.ts), which rules_read lists and rule_add writes
-LibraryIndexer|raea-indexer\b	the cloud indexer, Modal ingest (sdk/cloud/deploy/modal/ingest.py): raea-api's library jobs go to its POST /v1/library-jobs
+LibraryIndexer|raea-indexer\b|Modal ingest\b|\braea-ingest`? app	a workspace's own server indexes its library (sdk/cloud/deploy/host/library.py); raea-api hands jobs to LIBRARY_INDEXER, when one is set
 RAEA_(ASK_DIR|ASK_ROUTE|CLEF_REPLAY)\b	nothing: the ask stack is gone
 RAEA_(METALFX|EMIT_TAA)_[A-Z_]+	nothing: the MetalFX denoiser and scaler went with Solari (raea GI needs no denoiser)
 RAEA_AUDIO_AUTOSETUP\b	RAEA_LOCAL_AUTOSETUP=0, raea's one switch that keeps every local runner from installing itself; the old name is read for one release (engine/io/assets/src/setup.rs autosetup, tools/ensure.sh) and the farm sets both for a pinned raea (sdk/cloud/deploy/modal/farm.py), until B118 takes it out	engine/io/assets/src/setup.rs tools/ensure.sh sdk/cloud/deploy/modal/farm.py
@@ -152,7 +152,7 @@ story\.write\b|storyWrite\b	story.extract reads a draft back (docs/story.md: a s
 system\.sh census --update\b	nothing: the census holds no numbers to update (it compares with the base commit; docs/system/map.md, "The census")
 text/org	text/typescript (a plan is plan.ts)
 tools/(gate\.sh|no-void\.sh|bench/tsc([^[:alnum:]_]|$))	tools/check (every gate a moon task): the retired gate is tools/retired.sh, the tsc ratchet tools/tsc.sh
-tools/(linux-box|linux-check)\.sh|deploy/(sprites|fly|modal)/|\b(box|busy)\.sh\b|\bfly\.toml\b	nothing: agents and renders run on each workspace's own server (sdk/cloud/deploy/host); CI's engine (ubuntu-24.04) job checks Linux
+tools/(linux-box|linux-check)\.sh|deploy/(sprites|fly|modal)/|\b(box|busy)\.sh\b|\bfly\.toml\b|[Aa]gent's box\b|raea-box|Fly (Machine|Sprite)|fly\.io	nothing: agents and renders run on each workspace's own server (sdk/cloud/deploy/host); CI's engine (ubuntu-24.04) job checks Linux
 tools/bench/(scoreboard\.sh|ci/record\.jq|solids/proto)	nothing: lightspeed's scoreboard went with its harnesses (12-13), and raea/render's solid.ts is the SDK's solids
 tools/names\.(sh|allow)|skills\.glossary\.md|RAEA_GLOSSARY\b	tools/retired.sh, the one retired-names gate: docs/system/glossary.tsv says the word, docs/system/retired.tsv refuses each pattern it retired
 use_jsc\b	no engine flag: GodotJS builds V8 by default (integrations/godot/tools/build)

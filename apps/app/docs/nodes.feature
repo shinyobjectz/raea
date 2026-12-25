@@ -26,8 +26,7 @@ Feature: raea desktop, raea on the web, and nodes: one workspace, agents on any 
     - Sign-in: GitHub's device flow through raea-api (apps/site/api/src/auth.ts), raea's device token and the GitHub
       token in the macOS Keychain (host/auth.ts). No web sign-in, no orgs.
     - Storage: R2 by hash with presigned URLs and an allowance per user (storage.ts, plans.ts), LFS batch API (lfs.ts).
-    - kpop (apps/kpop, retired: its Worker and Sprite are gone and the folder deleted 12-13) was kimi acp in one Fly
-      Sprite behind a Worker; a workspace's own server does its job.
+    - kpop (apps/kpop, retired: deleted 12-13) was kimi acp behind a Worker; a workspace's own server does its job.
 
   Rule: A node is the feed's host, anywhere
     Scenario: What a node is

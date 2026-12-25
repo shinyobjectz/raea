@@ -157,8 +157,16 @@ except Exception:
     pass
 a.keep()
 assert "t-one" in kept and not a.meta("t-one")["dirty"], a.meta("t-one")
-a.forget("t-one")
+# asked for again while its home is on its way to R2: it starts at once, and what it does since is saved next time
 memory[0] = 50
+a.note("t-one", dirty=True)
+put_up, a.ask = a.ask, lambda method, id, *x: (method == "PUT" and web.get("/agents/t-one/x"), put_up(method, id, *x))[1]
+a.save("t-one")
+a.ask = put_up
+assert "t-one" in a.at and a.meta("t-one")["dirty"]
+a.kill("t-one"); a.keep()
+assert not a.meta("t-one")["dirty"]
+a.forget("t-one")
 assert web.get("/agents/t-one/x").json()["note"] == "kept"
 assert not (a.dir / "t-one/home/auth.json").exists()
 

@@ -64,6 +64,7 @@ class Agents:
         self.dir.mkdir(parents=True, exist_ok=True)
         self.lock = threading.Lock()
         self.locks: dict[str, threading.Lock] = {}
+        self.saving = threading.Lock()
         self.at: dict[str, str] = {}  # each machine that is up: its address
         self.starting: set[str] = set()
         self.asking: dict[str, int] = {}  # requests and sockets open to each now
@@ -199,7 +200,7 @@ class Agents:
         return subprocess.run([*self.docker, "run", "--rm", "--pull=never", "--network", "none", "--user", "0", "-v", f"{d}:/d", "-w", "/d", "--entrypoint", cmd[0], IMAGE, *cmd[1:]], capture_output=True, text=True)
 
     def forget(self, id: str):
-        self.as_root(self.dir / id, "rm", "-rf", "home", "home.new", "home.tar.zst")
+        self.as_root(self.dir / id, "rm", "-rf", "home", "home.new", "home.tar.zst", "save.tar.zst")
         shutil.rmtree(self.dir / id, ignore_errors=True)
 
     def drop(self, id: str):
@@ -224,13 +225,19 @@ class Agents:
         return urllib.request.urlopen(req, timeout=300)
 
     def save(self, id: str):
-        """the home into R2 whole: its parts, then the one call that puts them in place of the last"""
+        """the home into R2 whole: its parts, then the one call that puts them in place of the last. Its machine can start
+        again once it's packed: a message sent while a big home is on its way doesn't wait for it"""
         if not self.door:
             return
-        d, began = self.dir / id, time.time()
-        tar = d / "home.tar.zst"
+        d = self.dir / id
+        tar = d / "save.tar.zst"
         try:
-            r = self.as_root(d, "sh", "-c", f"umask 022; tar {' '.join(shlex.quote(f'--exclude={x}') for x in SKIP)} --zstd -cf home.tar.zst -C home .")
+            with self.one(id):
+                # still here, and still: a project deleted while this waited must not come back
+                if id in self.at or not (d / "home").exists() or not self.meta(id).get("dirty"):
+                    return
+                began = time.time()
+                r = self.as_root(d, "sh", "-c", f"umask 022; tar {' '.join(shlex.quote(f'--exclude={x}') for x in SKIP)} --zstd -cf save.tar.zst -C home .")
             if r.returncode:
                 raise RuntimeError(r.stderr.strip()[-300:])
             with open(tar, "rb") as f:
@@ -245,7 +252,11 @@ class Agents:
                         parts.append(json.loads(a.read()))
             with self.ask("POST", id, f"?upload={upload}", json.dumps({"parts": parts}).encode()) as a:
                 a.read()
-            self.note(id, saved=began, dirty=False)
+            with self.one(id):
+                if not (d / "home").exists():
+                    self.ask("DELETE", id).close()
+                elif self.meta(id).get("at", 0) < began:  # not started since
+                    self.note(id, saved=began, dirty=False)
         finally:
             tar.unlink(missing_ok=True)  # the folder is this service's, whoever wrote the file
 
@@ -306,14 +317,13 @@ class Agents:
                 continue
             m = self.meta(id)
             if m.get("dirty") and time.time() - m.get("failed", 0) > 300:
-                with self.one(id):
-                    # still here: a project deleted while this waited must not come back
-                    if id not in self.at and (d / "home").exists():
-                        try:
-                            self.save(id)
-                        except Exception as e:
-                            self.note(id, failed=time.time())
-                            print(f"raea host: {id} not saved: {e!r}", flush=True)
+                try:
+                    with self.saving:
+                        self.save(id)
+                except Exception as e:
+                    if (d / "home").exists():
+                        self.note(id, failed=time.time())
+                    print(f"raea host: {id} not saved: {e!r}", flush=True)
             if self.door and not self.meta(id).get("dirty", True):
                 idle.append((m.get("at", 0), id))
         for at, id in sorted(idle):

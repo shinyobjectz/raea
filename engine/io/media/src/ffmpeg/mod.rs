@@ -290,22 +290,17 @@ struct Encoder {
 
 /// The audio columns as AAC in `out`, beside `video`'s stream as it is when there's one
 fn aac(a: &Audio, video: Option<&Path>, out: &Path) -> R<()> {
-    let raw = out.with_extension("f32");
-    let mut bytes = Vec::with_capacity(a.len() * a.channels.len() * 4);
-    for i in 0..a.len() {
-        for ch in &a.channels {
-            bytes.extend_from_slice(&ch[i].to_le_bytes());
-        }
-    }
-    std::fs::write(&raw, bytes).map_err(|e| e.to_string())?;
+    let bytes: Vec<u8> = (0..a.len()).flat_map(|i| a.channels.iter().flat_map(move |ch| ch[i].to_le_bytes())).collect();
     let mut cmd = cli("ffmpeg", false)?;
-    cmd.args(["-v", "error", "-y", "-f", "f32le", "-ar", &a.rate.to_string(), "-ac", &a.channels.len().to_string(), "-i"]).arg(&raw);
+    cmd.args(["-v", "error", "-y", "-f", "f32le", "-ar", &a.rate.to_string(), "-ac", &a.channels.len().to_string(), "-i", "-"]);
     if let Some(v) = video {
         cmd.arg("-i").arg(v).args(["-map", "1:v", "-map", "0:a", "-c:v", "copy", "-movflags", "+faststart", "-shortest"]);
     }
-    let st = cmd.args(["-c:a", "aac", "-b:a", "256k"]).arg(out).status().map_err(|e| e.to_string());
-    let _ = std::fs::remove_file(&raw);
-    if st?.success() { Ok(()) } else { Err("ffmpeg's AAC failed".into()) }
+    let mut child = cmd.args(["-c:a", "aac", "-b:a", "256k"]).arg(out).stdin(Stdio::piped()).spawn().map_err(|e| e.to_string())?;
+    // (-shortest can end it before it has read all the sound: its exit says whether it failed)
+    let sent = child.stdin.take().ok_or("ffmpeg stdin")?.write_all(&bytes);
+    let st = child.wait().map_err(|e| e.to_string())?;
+    if st.success() { Ok(()) } else { Err(format!("ffmpeg's AAC exited {st} ({sent:?})")) }
 }
 
 /// The sound through ffmpeg's AAC as a render's file has it, and back: what its master is held to (aac_round_trip in lib.rs)

@@ -1,7 +1,7 @@
 // A space's projects as a list, and the first thing the space shows. Each row says what the project is, what's in it
 // and where it stands; starting one is the row at the top. A test's row draws its own matrix, small.
 import { api, esc, boardGroup, statusWord } from "/base.js"
-import { icon, dropdown, toast } from "/ui.js"
+import { icon, dropdown, toast, debounce } from "/ui.js"
 import { keyed } from "/keyed.js"
 import { mediaCount } from "/inbox-event.js"
 import { projectGroups, groupLabel } from "./project-groups.js"
@@ -54,7 +54,7 @@ export function spaceProjects(host,ctx) {
   const q = x => host.querySelector(x), input = q(".sp-search input"), list = q(".fd-list")
   bindMenu(q(".fd-top"),()=>spaceActions(ctx,s))
   dropdown(q("[data-sort]"),()=>SORTS.map(label=>({label,checked:label===sort,onSelect:()=>{sort=label;draw()}})),{align:"end"})
-  let meant = new Set(), asked = 0, timer
+  let meant = new Set(), asked = 0
   function draw() {
     if (!host.isConnected) return
     const query = input.value.trim()
@@ -80,17 +80,17 @@ export function spaceProjects(host,ctx) {
     none.hidden = !!visible.length
     none.textContent = query ? "Nothing found in this space" : "No projects yet"
   }
+  // by meaning too, as the account searches its projects
+  const ask = debounce((query,turn)=>turn===asked && api("/v1/search?scope=projects&q="+encodeURIComponent(query),{ws:ctx.ws}).then(r=>{
+    if (turn!==asked) return
+    meant = new Set((r.data ?? []).filter(x=>x.match).map(x=>x.id))
+    draw()
+  }).catch(()=>{}))
   input.oninput = ()=>{
     const query = input.value.trim(), turn = ++asked
-    clearTimeout(timer)
     meant = new Set()
     draw()
-    // then by meaning, as the account searches its projects
-    if (query.length>2) timer = setTimeout(()=>api("/v1/search?scope=projects&q="+encodeURIComponent(query),{ws:ctx.ws}).then(r=>{
-      if (turn!==asked) return
-      meant = new Set((r.data ?? []).filter(x=>x.match).map(x=>x.id))
-      draw()
-    }).catch(()=>{}),250)
+    if (query.length>2) ask(query,turn)
   }
   list.onclick = e=>{
     const id = e.target.closest("[data-expand]")?.dataset.expand
@@ -103,5 +103,5 @@ export function spaceProjects(host,ctx) {
     startProject(ctx,s,e.target.elements[1].value.trim()).catch(e=>toast(e.message))
   }
   draw()
-  return {draw,close:()=>{clearTimeout(timer);asked++}}
+  return {draw,close:()=>{asked++}}
 }

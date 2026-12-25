@@ -65,7 +65,8 @@ function made(id: string, o: { title: string; state: "waiting" | "working" | "de
 }
 
 // the spaces persona's cuts: videos from RAEA_MOCK_MEDIA when it's set, else drawn stills
-const MEDIA = process.env.RAEA_MOCK_MEDIA ? readdirSync(process.env.RAEA_MOCK_MEDIA).filter((f) => f.endsWith(".mp4")).sort() : []
+export const MEDIA_DIR = process.env.RAEA_MOCK_MEDIA
+const MEDIA = MEDIA_DIR ? readdirSync(MEDIA_DIR).filter((f) => f.endsWith(".mp4")).sort() : []
 const cuts = (names: string[], look = (_: string, i: number) => i) => ({
   names: names.map((n) => `${n}.${MEDIA.length ? "mp4" : "png"}`),
   links: names.map((n, i) => `/${MEDIA.length ? `mock-media/${MEDIA[look(n, i) % MEDIA.length]}` : `mock-pic/${look(n, i)}.svg`}/${n}.${MEDIA.length ? "mp4" : "png"}`),

@@ -82,7 +82,7 @@ export async function configure(ctx, room = null) {
       return updateSpace(ws,{id,purpose:(v.purpose||"").trim(),isolated,components:v.components||[],agent:worker.id,workflows:v.workflows,include:v.include || room?.include || [],version:room?.version || 0})
     },
   })
-  if (result && state.ws===ws) await ctx.reload(id)
+  if (result && state.ws===ws) await ctx.reload("spaces/"+id)
 }
 
 export async function createTool(ctx,key) {
@@ -154,7 +154,7 @@ export function createIdentity(ctx){
   })
 }
 
-export async function startProject(ctx,room=null) {
+export async function startProject(ctx,room=null,text="") {
   const forms=room?room.forms:ctx.boards.filter(b=>b.kind==="form"&&!b.paused)
   const id=await choose({title:room?"Start in "+room.name:"New project",options:[
     {value:"blank",label:"Blank document",icon:icon("file"),hint:"Write or talk through an idea"},
@@ -163,17 +163,17 @@ export async function startProject(ctx,room=null) {
   if(!id||!ctx.alive())return
   const client=room?spaceClient(room):null,tags=room?.tags.project_tags
   if(id!=="blank"){
-    const p=await projectOn(forms.find(w=>w.id===id),"",{form:true,client,tags})
+    const p=await projectOn(forms.find(w=>w.id===id),text,{form:true,client,tags})
     if(p&&!p.mode&&ctx.alive())await ctx.created(p)
     return
   }
-  return blankDocument(ctx,room)
+  return blankDocument(ctx,room,text)
 }
 
-export async function blankDocument(ctx,room){
+export async function blankDocument(ctx,room,text=""){
   const client=room?spaceClient(room):null,tags=room?.tags.project_tags
   const p=await form({title:"Blank document",ok:"Create",fields:[
-    {key:"title",label:"Project title",type:"line",required:true},
+    {key:"title",label:"Project title",type:"line",value:text,required:true},
   ],submit:({title})=>{
     const worker=defaultWorker(ctx.agents,room?.tags.clients,room?.agent)
     if(!worker)throw Error("Choose a default connection in Settings.")

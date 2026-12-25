@@ -11,7 +11,7 @@
 // The API: GET/PATCH /v1/agents/:id (harness/agents.ts), /v1/skills, /v1/skills/import, /v1/market (the tools'
 // catalogue), /v1/composio/{accounts,toolkits,connect}, /v1/integrations.
 import { esc, api, ago, panel } from "/app.js"
-import { toast, dropdown, icon, ask, form, select, providerOf } from "/ui.js"
+import { toast, dropdown, icon, ask, form, select, providerOf, debounce } from "/ui.js"
 import * as B from "/boards.js"
 import { spendHtml, bindSpend } from "./settings-spend.js"
 import { portrait } from "/portraits.js"
@@ -362,7 +362,6 @@ async function skillFromFile(f) {
 
 /* ---------- the sidebar: searching and managing tools and connections ---------- */
 
-const debounce = (f, ms = 220) => { let t = 0; return (...a) => { clearTimeout(t); t = setTimeout(() => f(...a), ms) } }
 const searchBox = (id, ph) => `<label class="agp-search">${icon("search", 15)}<input id="${id}" placeholder="${esc(ph)}" autocomplete="off" spellcheck="false"></label>`
 
 // tools: the catalogue of models and data endpoints (GET /v1/market), by kind

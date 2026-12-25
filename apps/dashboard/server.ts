@@ -142,6 +142,8 @@ Bun.serve({
     // the API's logo route (the studio's logos for tools Composio has no SVG for)
     if (url.pathname.startsWith("/logo/")) { const r = await fetch(`${API}${url.pathname}`); return new Response(r.body, { status: r.status, headers: { "content-type": r.headers.get("content-type") ?? "image/png", "cache-control": "max-age=86400" } }) }
     if (url.pathname === "/effectscatalog.js") return new Response(effectsCatalog(here), { headers: { "content-type": "text/javascript", "cache-control": "no-store" } })
+    // spaces are the signed-in app's; the stand-in has them too (its other personas answer that they have none)
+    if (MOCK && url.pathname === "/startup.js") return new Response(readFileSync(`${here}/startup.js`, "utf8").replace("!LOCAL && !DESKTOP && api(", "api("), { headers: { "content-type": "text/javascript", "cache-control": "no-store" } })
     if (url.pathname === "/assistant/index.js" || /^\/[a-z-]+\.js$/.test(url.pathname)) return new Response(Bun.file(`${here}${url.pathname}`), { headers: { "content-type": "text/javascript", "cache-control": "no-store" } })
     // the pages' own stylesheets (review.css, details.css), beside index.html's shell styles
     if (/^\/[a-z-]+\.css$/.test(url.pathname)) return new Response(Bun.file(`${here}${url.pathname}`), { headers: { "content-type": "text/css", "cache-control": "no-store" } })
@@ -158,6 +160,8 @@ Bun.serve({
     if (MOCK && url.pathname === "/__mock/writes") return Response.json(MOCK.writes)
     if (MOCK && url.pathname === "/__mock/reset" && req.method === "POST") { MOCK.reset(); return Response.json({ ok: true }) }
     if (MOCK && url.pathname === "/__mock/arrive" && req.method === "POST") { const b = await req.json(); MOCK.arrive(b.ws, b.n); return Response.json({ ok: true }) }
+    // cuts for the stand-in's projects from a folder of your own (RAEA_MOCK_MEDIA): media is never kept in git
+    if (MOCK?.MEDIA_DIR && /^\/mock-media\/[\w-]+\.\w+(\/|$)/.test(url.pathname)) return new Response(Bun.file(`${MOCK.MEDIA_DIR}/${url.pathname.split("/")[2]}`))
     if (MOCK && url.pathname.startsWith("/mock-pic/")) { const n = Number(url.pathname.match(/(\d+)/)?.[1] ?? 0); return new Response(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 160"><rect width="90" height="160" fill="hsl(${n * 70 + 20} 55% 55%)"/><text x="45" y="86" font-size="28" text-anchor="middle" fill="#fff" font-family="sans-serif">${n + 1}</text></svg>`, { headers: { "content-type": "image/svg+xml" } }) }
     if (MOCK && url.pathname.startsWith("/v1/")) return MOCK.mockApi(req, url)
     if (url.pathname.startsWith("/v1/")) {

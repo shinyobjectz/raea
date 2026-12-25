@@ -151,9 +151,11 @@ export function leave(parent, useHistory = true) {
   // only an entry this app opened over a page steps back to it: one reached by a link, a typed address or a reload has
   // whatever the tab held before under it
   if (!useHistory || !canGoBack() || !history.state?.under) return swap()
+  // a window whose history doesn't step back (raea.app's has had such) still leaves the address it closed; one that did
+  // is done, so the same page opened again at once stays open
+  const stuck = setTimeout(() => { if (location.hash === was) swap() }, 400)
+  addEventListener("popstate", () => clearTimeout(stuck), { once: true })
   history.back()
-  // a window whose history doesn't step back (raea.app's has had such) still leaves the address it closed
-  setTimeout(() => { if (location.hash === was) swap() }, 400)
 }
 
 /** an old address moved to its new one, in the same entry (no extra step for Back) */

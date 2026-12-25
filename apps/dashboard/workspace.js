@@ -3,7 +3,7 @@ import { backLink } from "/space-navigation.js"
 import { sections, preferences, pluginPages } from "/workspace-path.js"
 import { api, esc, state, statusWord } from "/base.js"
 import { clientMark, leave, setDocTitle, visit } from "/app.js"
-import { projectPath, projectCredit, cleared } from "./space-model.js"
+import { chatURL, projectPath, projectCredit, cleared } from "./space-model.js"
 import { wrap, bindMenu, bindRows, projectActions, chatActions } from "/space-actions.js"
 import { icon, toast } from "/ui.js"
 import { threadURL, preview } from "/space-document.js"
@@ -116,7 +116,7 @@ async function activity(page,ctx,key,id,params) {
     if (!id) {
       const rows=chats.filter(x=>!!x.archived===archive).map(x=>{
         const room=roomFor(x)
-        const url=room && !room.mine.hidden && !archive ? threadURL(room) : "#/activity/chats/"+encodeURIComponent(ref(x))
+        const url=room && !room.mine.hidden && !archive ? chatURL(room) : "#/activity/chats/"+encodeURIComponent(ref(x))
         return {id:ref(x),title:x.title||x.last?.asked||"Chat",x,room,url}
       })
       el.innerHTML=historyLink("Chat history")+(rows.map(r=>wrap(r,row(r.title,projectCredit(null,r.room),r.url,icon("chat"),date(r.x.updated_at)))).join("")||empty(archive?"No archived chats":"No chat history"))

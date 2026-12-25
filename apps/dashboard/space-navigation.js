@@ -34,11 +34,10 @@ export function remember(ctx,arg,panel) {
   if (ctx.position) {
     const stream=find(".sp-stream")
     positions.set(ctx.position,{
-      room:ctx.space?.id,side:ctx.side,project:find(".sp-side input")?.value,
-      query:find(".sp-work .sp-search input")?.value,
+      room:ctx.space?.id,side:ctx.side,query:find(".sp-main .sp-search input")?.value,
       top:find(".sw-scroll,.sp-paper")?.scrollTop,
       expanded:sections().map(el=>el.open),
-      sideTop:find(".sp-tools,.sp-found")?.scrollTop,
+      sideTop:find(".sp-tools")?.scrollTop,
       chat:stream && stream.scrollHeight-stream.clientHeight-stream.scrollTop,
     })
     if (positions.size>32) positions.delete(positions.keys().next().value)
@@ -49,17 +48,16 @@ export function remember(ctx,arg,panel) {
   positions.delete(key)
   return ()=>{
     if (!ctx.alive() || key!==ctx.position || at.room!==ctx.space?.id) return
-    if (at.side && ctx.chat) panel(ctx,at.side)
+    if (at.side && (ctx.chat || ctx.list)) panel(ctx,at.side)
     sections().forEach((el,i)=>{if(at.expanded[i])el.open=true})
-    for (const [selector,value] of [[".sp-side input",at.project],[".sp-work .sp-search input",at.query]]) {
-      const input=find(selector)
-      if (!value || !input || input.value===value) continue
-      input.value=value
+    const input=find(".sp-main .sp-search input")
+    if (at.query && input && input.value!==at.query) {
+      input.value=at.query
       input.dispatchEvent(new Event("input"))
     }
     const stream=find(".sp-stream")
     if (stream && at.chat>0) stream.scrollTop=stream.scrollHeight-stream.clientHeight-at.chat
-    for(const [selector,top] of [[".sw-scroll,.sp-paper",at.top],[".sp-tools,.sp-found",at.sideTop]]) {
+    for(const [selector,top] of [[".sw-scroll,.sp-paper",at.top],[".sp-tools",at.sideTop]]) {
       const el=find(selector)
       if (top && el) el.scrollTop=top
     }

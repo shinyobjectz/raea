@@ -10,8 +10,10 @@ import { load as boards } from "/views.js"
 import { reviewIn } from "/projects.js"
 import { closeReview } from "/review.js"
 import { conversation, startForm } from "/space-chat.js"
+import { spaceProjects } from "/space-projects.js"
+import { matrixPage, projectTest, testOpens } from "/space-matrix.js"
 import { threadURL, documentPage } from "/space-document.js"
-import { inSpace, projectRef, unreadHere } from "/space-model.js"
+import { inSpace, projectRef, unreadHere, chatURL } from "/space-model.js"
 import { configure, skill, create, updateSpace, spaceClient, startProject, blankDocument } from "/space-settings.js"
 import { workspacePage } from "/workspace.js"
 import { panel, summary } from "/space-panels.js"
@@ -56,7 +58,7 @@ function frame(ctx) {
     <nav class="sp-nav" aria-label="Spaces"><div class="sp-bar">
       <button data-ws>${wsMark(name,ws,31)}<strong>${esc(name)}</strong>${icon("chev",12)}</button>
       <button title="New" aria-label="New" data-create>${icon("plus",19)}</button></div>
-    <label class="sp-search">${icon("search",16)}<input type="search" placeholder="Search" aria-label="Search spaces and projects"></label>
+    <label class="sp-search">${icon("search",16)}<input type="search" placeholder="Search all spaces" aria-label="Search spaces and projects"></label>
     <div class="sp-list"></div>
     <div class="sp-bottom"><a data-library href="#/library">${icon("layers",18)} Library</a>
       <a href="#/activity">${icon("inbox")} Activity <b class="sp-count"></b></a>
@@ -97,10 +99,10 @@ async function act(ctx,target) {
   if (!s) return
   if ("list" in d) return spacesList()
   if ("close" in d) return panel(ctx,null)
-  for (const k of ["info","projects"]) if (k in d) return panel(ctx,ctx.side===k ? null : k)
+  if ("info" in d) return panel(ctx,ctx.side ? null : "info")
   if ("pin" in d) return toggle(ctx,s,"pinned")
   if ("edit" in d) return configure(ctx,s)
-  if ("reset" in d) {await ctx.preference(s,{bot:null,session:null});return ctx.reload(s.id)}
+  if ("reset" in d) {await ctx.preference(s,{bot:null,session:null});return ctx.reload(chatURL(s).slice(2))}
   if ("skill" in d) return skill(ctx,byId(ctx.skills,d.skill))
   if ("start" in d) return startProject(ctx,s)
   if (d.flow) return startForm(ctx,byId(s.forms,d.flow))
@@ -116,8 +118,7 @@ async function toggle(ctx,s,key) {
 }
 function close(ctx) {
   appPanel.close()
-  ctx.chat?.close()
-  ctx.chat = null
+  for (const view of ["chat","list","matrix"]) { ctx[view]?.close(); ctx[view] = null }
   ctx.cleanup?.()
   ctx.cleanup = null
   if (ctx.reviewHost) {
@@ -139,7 +140,7 @@ async function show(ctx,arg) {
     const room=agent ? available.find(s=>s.agent===agent) : ctx.space || available.find(s=>s.primary.primary) || available[0]
     if (params.has("compose") || agent) {
       if (room) {
-        arg=ctx.arg="spaces/"+room.id
+        arg=ctx.arg=chatURL(room).slice(2)
         ctx.prefill=params.get("ask")
       } else {
         arg=ctx.arg="spaces"
@@ -161,6 +162,7 @@ async function paint(ctx,arg,restoring) {
   const space = id ? byId(available,id) : available.find(s=>s.mine.pinned) || available.sort((a,b)=>latest(b)-latest(a) || Number(!!b.primary.primary)-Number(!!a.primary.primary))[0]
   ctx.space=section==="spaces" ? space : null
   ctx.project=null
+  const params=new URLSearchParams(query)
   rail(ctx)
   const main = root.querySelector(".sp-main")
   const host=document.createElement("div")
@@ -191,7 +193,11 @@ async function paint(ctx,arg,restoring) {
       if (!p || p.mode) throw Error(standalone?"Project unavailable":"This project is outside the space.")
       ctx.project=p
       setDocTitle(p.title)
-      const dispose=await documentPage(host,ctx,p,restoring?null:new URLSearchParams(query).get("results"))
+      if (space && !params.has("document") && testOpens(p) && projectTest(ctx,p)) {
+        ctx.matrix=matrixPage(host,ctx,p,Number(params.get("cut")))
+        return
+      }
+      const dispose=await documentPage(host,ctx,p,restoring?null:params.get("results"))
       if (host.isConnected) ctx.cleanup=dispose
       else dispose?.()
     } catch(e) {
@@ -201,10 +207,10 @@ async function paint(ctx,arg,restoring) {
       host.insertAdjacentHTML("beforeend",`<p class="sp-empty" role="alert">${esc(e.message)} <button data-refresh>Try again</button></p>`)
       host.querySelector("[data-refresh]").onclick=()=>ctx.reload()
     }
-  } else {
+  } else if (params.has("chat")) {
     ctx.chat = conversation(host,ctx,ctx.prefill)
     ctx.prefill=null
-  }
+  } else ctx.list = spaceProjects(host,ctx)
 }
 async function read(ctx,full) {
   const {ws}=ctx
@@ -218,8 +224,9 @@ async function read(ctx,full) {
   if (!full && ctx.loaded) {
     rail(ctx)
     ctx.chat?.draw()
+    ctx.list?.draw()
+    if (ctx.matrix && !ctx.reviewHost) ctx.matrix.update(byId(ctx.all,ctx.project.id))
     if (ctx.project) ctx.onProduction?.(byId(ctx.all,ctx.project.id))
-    if (ctx.side==="projects" && !ctx.root.querySelector(".sp-side input")?.value) panel(ctx,"projects")
   }
 }
 async function load(ctx,initial) {
@@ -259,11 +266,11 @@ function mount(root,arg,initial) {
       return profiles ??= api("/v1/apps/campaigns",{ws}).then(j=>ctx.profiles=j.profiles || []).catch(()=>{profiles=null;ctx.profiles=[]})
     },
     alive:()=>current===ctx && state.ws===ws && root.isConnected,
-    reload(id){
+    reload(to=ctx.arg){
       if (!ctx.alive()) return
-      if (id && ctx.arg!=="spaces/"+id) history.replaceState(history.state,"","#/spaces/"+id)
+      if (ctx.arg!==to) history.replaceState(history.state,"","#/"+to)
       close(ctx)
-      mount(root,id ? "spaces/"+id : ctx.arg)
+      mount(root,to)
     },
     async refresh() {
       if (ctx.alive() && ctx.loaded) await read(ctx,false).catch(error)
@@ -284,15 +291,13 @@ function mount(root,arg,initial) {
         if (removed) return leave("#/activity/projects",false)
         if(ctx.space && !byId(ctx.space.items,p.id)) return leave(projectPath(ctx.rooms,p.id),false)
       }
-      if (!ctx.chat) await ctx.redraw()
-      else if (ctx.side==="projects") ctx.root.querySelector(".sp-side input")?.dispatchEvent(new Event("input"))
+      if (!ctx.chat && !ctx.list && !ctx.matrix) await ctx.redraw()
     },
     async created(p){
       if (!ctx.alive()) return
       await ctx.refresh()
       const match=[ctx.space,...ctx.rooms].find(s=>s && !s.mine.hidden && byId(s.items,p.id))
       visit(match?threadURL(match):projectPath(ctx.rooms,p.id))
-      if (match) panel(ctx,"projects")
     },
     preference(s,patch) {
       const commit=async()=>{

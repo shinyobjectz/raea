@@ -119,6 +119,7 @@ web.post("/agents/t-one/note", content="kept")
 assert web.get("/agents/t-two/x").status_code == 200
 r = web.get("/agents/t-three/x")
 assert (r.status_code, r.json()["detail"]) == (503, "full") and not a.load()["room"]
+a.refused["t-three"] -= 700  # and has for a while
 memory[0] = 1
 assert web.get("/agents/t-one/x").json()["note"] == "kept"
 
@@ -127,6 +128,10 @@ memory[0] = 50
 a.asked["t-one"] = a.asked["t-two"] = 0
 (a.dir / "t-one/home/busy").touch()
 assert a.load()["room"] and web.get("/agents/t-three/x").status_code == 200 and set(a.at) == {"t-one", "t-three"}
+# how long it waited is kept, with what the platform says of a project it kept queued; one that found a place waited nothing
+assert web.post("/v1/waits", json={"id": "t-far", "waited": 5}).status_code == 200 and web.post("/v1/waits", json={"id": "x"}).status_code == 400
+got = web.get("/v1/health").json()["waits"]
+assert got["due"] is False and [(k["agent"]["n"], k["agent"]["longest_s"] >= 700) for k in got["days"].values()] == [(2, True)], got
 a.asked["t-one"] = a.asked["t-three"] = 0
 with a.use("t-three"):  # a socket open to it
     assert web.get("/agents/t-two/x").status_code == 503

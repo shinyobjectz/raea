@@ -126,4 +126,5 @@ again.start()
 assert until(again, a)["state"] == "done" and "cut off" in until(again, b)["error"]
 for bad in ("fc-01ABC", "../later", "00000000-0000-4000-8000-000000000000"):
     assert again.answer(bad)["state"] == "failed"
+assert again.waits.week()["days"].popitem()[1]["index"]["n"] == 1  # the one that ran; its restart counts no second wait
 print("host-library: ok")

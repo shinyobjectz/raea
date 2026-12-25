@@ -112,7 +112,16 @@ def app(jobs: Jobs, token: str, library: Library | None = None, agents: vms.Agen
     def health(req: Request):
         build = jobs.build(req.headers.get("x-raea-build"))
         return {"raea": build.version, "commit": build.name, "farm": True, "host": True, "server": SERVER, "jobs": [], **({"agents": agents.load()} if agents else {}),
-                "device": {"renders": "gpu", "name": jobs.device}, "load": jobs.load()}
+                "device": {"renders": "gpu", "name": jobs.device}, "load": jobs.load(), "waits": jobs.waits.week()}
+
+    @web.post("/v1/waits")
+    async def waited(req: Request):
+        """a project the platform kept queued while every place here was taken, now started: {id, waited: seconds}"""
+        b = await req.json()
+        if not isinstance(b, dict) or not isinstance(b.get("id"), str) or not isinstance(b.get("waited"), (int, float)):
+            raise HTTPException(400, "id, waited")
+        jobs.waits.began(b["id"][:64], "agent", b["waited"])
+        return {"id": b["id"]}
 
     @web.post("/v1/jobs")
     async def start(req: Request):
@@ -435,7 +444,7 @@ def main():
     os.environ["RAEA_LIBRARY_WORDS_PASS"] = hmac.new(token.encode(), b"words", "sha256").hexdigest()
     jobs = Jobs(ROOT)
     jobs.start()
-    library = Library(ROOT)
+    library = Library(ROOT, waits=jobs.waits)
     library.start()
     agents = vms.Agents(ROOT, jobs, token, os.environ.get("RAEA_HOST_DOOR", ""))
     agents.start()

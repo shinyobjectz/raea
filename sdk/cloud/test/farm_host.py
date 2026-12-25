@@ -148,6 +148,7 @@ class R2(http.server.BaseHTTPRequestHandler):
         asked.append(self.path)
         if self.path == "/slow" and asked.count("/slow") == 1:
             time.sleep(3)
+            return  # the one cut off never gets its take: a server that restarted isn't there to
         self.send_response(200)
         self.end_headers()
         self.wfile.write(b"another file" if self.path == "/bad" else good)
@@ -198,7 +199,16 @@ queued, halfway, worn = send(g, CUT, listed("/ok")), send(g, CUT, listed("/slow"
 h, w = g.get(halfway), g.get(worn)
 h.meta["tries"], w.meta["tries"] = 1, 2
 h.save(), w.save()
-cut = threading.Thread(target=lambda: g.media(h), daemon=True)
+
+
+def cut_off():
+    try:
+        g.media(h)
+    except OSError:
+        pass  # with its server
+
+
+cut = threading.Thread(target=cut_off, daemon=True)
 cut.start()
 until(lambda: "/slow" in asked, "never fetched")
 assert not (h.work / host.farm_media.MANIFEST).exists() and (h.dir / "objects.json").exists()
@@ -215,4 +225,22 @@ text = " ".join(map(str, cmd))
 assert "docker.sock" not in text and "TOKEN" not in text and "--privileged" not in text and "--network raea-jobs" in text
 for flag in ("--read-only", "--cap-drop=ALL", "--security-opt=no-new-privileges", "--memory", "--pids-limit=1024"):
     assert flag in cmd, flag
+
+# how long each waited is kept over a restart, one given up on counts too, and a week of long waits is due a second server
+kinds = f.waits.week()["days"].popitem()[1]
+assert kinds["render"]["n"] >= 5 and any("took" in r for r in f.waits.rows)
+assert f3.waits.week()["days"].popitem()[1]["render"]["n"] == host.AT_ONCE + 1
+assert len(host.Waits(f.root).rows) == len(f.waits.rows)
+now = [1_800_000_000.0]
+w = host.Waits(tmp / "b", lambda: now[0])
+w.rows.clear()
+for n, (kind, waited) in enumerate([("render", 601), ("index", 9000), ("agent", 700), ("render", 600), ("agent", 601)]):
+    assert not w.week()["due"], n
+    w.began(str(n), kind, waited)
+    now[0] += 86400
+assert w.week()["due"]  # three days of the five: a library file and exactly ten minutes don't count
+now[0] += 5 * 86400
+assert not w.week()["due"]
+now[0] += 40 * 86400
+assert not host.Waits(tmp / "b", lambda: now[0]).rows and not (tmp / "b/load.ndjson").read_text()
 print("farm_host: ok")

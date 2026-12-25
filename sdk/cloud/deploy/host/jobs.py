@@ -22,6 +22,7 @@ import uuid
 from pathlib import Path
 
 import farm_media
+from waits import Waits
 
 IMAGE = os.environ.get("RAEA_HOST_IMAGE", "raea-host:1")
 AT_ONCE = int(os.environ.get("RAEA_HOST_AT_ONCE", "2"))
@@ -159,7 +160,7 @@ class Jobs:
         self.dir, self.floors, self.cache = root / "jobs", root / "floors", root / "cache"
         for d in (self.dir, self.floors, self.cache / "xdg", self.cache / "mesa", root / "builds"):
             d.mkdir(parents=True, exist_ok=True)
-        self.blobs = Blobs(root / "blobs")
+        self.blobs, self.waits = Blobs(root / "blobs"), Waits(root)
         self.lock, self.wake = threading.Lock(), threading.Condition()
         self.queue: list[str] = []
         self.running: set[str] = set()
@@ -231,6 +232,7 @@ class Jobs:
         with self.wake:
             if id in self.queue:
                 self.queue.remove(id)
+                self.waits.began(id, j.meta["args"][0], time.time() - j.meta["at"])  # given up on, but it waited
         if id in self.running:
             self.kill(id)  # its worker removes the folder
         else:
@@ -339,7 +341,9 @@ class Jobs:
             return self.end(j, 1, [])
         args, build = j.meta["args"], self.build(j.meta["build"])
         if j.meta["tries"] == 1:
-            j.say(f"raea host: raea {' '.join(args)} ({build.version}); waited {time.time() - j.meta['at']:.1f} s")
+            waited = time.time() - j.meta["at"]
+            j.say(f"raea host: raea {' '.join(args)} ({build.version}); waited {waited:.1f} s")
+            self.waits.began(j.id, args[0], waited)
         else:
             j.say("raea host: restarted, so this runs again")
         if not (j.dir / "before.json").exists():
@@ -349,6 +353,7 @@ class Jobs:
         t = time.time()
         code = self.run(j, self.container(f"raea-job-{j.id}", build, j.work, ["raea", *args], j.dir / "named"))
         j.say(f"raea host: rendered in {time.time() - t:.1f} s, exit {code}")
+        self.waits.ended(j.id, time.time() - t)
         if j.id in self.dropped:
             return
         if code == 0:

@@ -17,7 +17,7 @@ interface Host { name: string; door: string; host: string }  // its workspace's 
 type Env = Record<string, unknown>
 
 /** what raea cloud asks of a server: renders (server/farm-door.ts FARM_ROUTES) and the library (library.py) */
-const ROUTES = /^\/v1\/(frame|embed|(proxy|index)-jobs(\/[0-9a-f-]{36})?|health|scene|floor\/[A-Za-z0-9_-]+|jobs(\/[0-9a-f-]{36}(\/(out|media))?)?|blobs\/(have|[0-9a-f]{64}))$/
+const ROUTES = /^\/v1\/(frame|embed|waits|(proxy|index)-jobs(\/[0-9a-f-]{36})?|health|scene|floor\/[A-Za-z0-9_-]+|jobs(\/[0-9a-f-]{36}(\/(out|media))?)?|blobs\/(have|[0-9a-f]{64}))$/
 
 /** a project's machine on its workspace's server (agents.py): whatever sdk/cloud's server answers there, sockets too */
 const AGENT = /^\/agents\/[a-z0-9][a-z0-9_-]{2,63}(\/|$)/
@@ -62,7 +62,7 @@ async function roll(req: Request, env: Env, url: URL, [, n, path]: RegExpExecArr
   if (!n) {
     return Response.json({ servers: await Promise.all(hosts(env).map(async (h) => {
       const r = await to(h, "/v1/health", { signal: AbortSignal.timeout(20_000) }).then(async (r) => (r.ok ? ((await r.json()) as Record<string, unknown>) : null)).catch(() => null)
-      return { server: h.name, answers: !!r, raea: r?.raea ?? null, commit: r?.commit ?? null, code: r?.server ?? null }
+      return { server: h.name, answers: !!r, raea: r?.raea ?? null, commit: r?.commit ?? null, code: r?.server ?? null, due: (r?.waits as { due?: boolean } | undefined)?.due ?? null }
     })) })
   }
   const h = hosts(env).find((x) => x.name === n)

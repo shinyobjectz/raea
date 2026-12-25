@@ -69,6 +69,7 @@ class Agents:
         self.starting: set[str] = set()
         self.asking: dict[str, int] = {}  # requests and sockets open to each now
         self.asked: dict[str, float] = {}  # when each was last asked something
+        self.refused: dict[str, float] = {}  # when each that waits for a place first found none
 
     # who may ask what
 
@@ -126,10 +127,14 @@ class Agents:
                 while not self.room():
                     idle = self.idle()
                     if self.jobs.full() or not idle:
+                        self.refused.setdefault(id, time.time())
                         raise Full
                     self.end(idle[0])
                 self.starting.add(id)
             try:
+                since = self.refused.pop(id, None)
+                if since:
+                    self.jobs.waits.began(id, "agent", time.time() - since)
                 self.at[id] = self.begin(id)
                 return self.at[id]
             finally:
@@ -209,6 +214,7 @@ class Agents:
             raise ValueError("no such project")
         with self.one(id):
             self.at.pop(id, None)
+            self.refused.pop(id, None)
             self.kill(id)
             if self.door:
                 self.ask("DELETE", id).close()

@@ -21,6 +21,7 @@ import uuid
 from pathlib import Path
 
 from jobs import IMAGE, THREADS, put
+from waits import Waits
 
 AT_ONCE = int(os.environ.get("RAEA_HOST_LIBRARY_AT_ONCE", "2"))
 MOST_S = 3600
@@ -38,8 +39,8 @@ RUNS = {
 
 
 class Library:
-    def __init__(self, root: Path, docker=("docker",)):
-        self.dir, self.docker = root / "library", list(docker)
+    def __init__(self, root: Path, docker=("docker",), waits: Waits | None = None):
+        self.dir, self.docker, self.waits = root / "library", list(docker), waits or Waits(root)
         self.dir.mkdir(parents=True, exist_ok=True)
         self.wake, self.queue = threading.Condition(), []
         self.pass_ = uuid.uuid4().hex
@@ -56,7 +57,7 @@ class Library:
     def add(self, kind: str, body: dict) -> str:
         id = str(uuid.uuid4())
         (self.dir / id).mkdir(mode=0o700)
-        put(self.dir / id / "job.json", {"kind": kind, "tries": 0})
+        put(self.dir / id / "job.json", {"kind": kind, "tries": 0, "at": time.time()})
         put(self.dir / id / "in.json", body)
         with self.wake:
             self.queue.append(id)
@@ -105,10 +106,14 @@ class Library:
                     out = {"error": f"cut off {TRIES} times"}
                 else:
                     put(d / "job.json", {**job, "tries": job["tries"] + 1})
+                    began = time.time()
+                    if not job["tries"]:
+                        self.waits.began(id, job["kind"], began - job.get("at", began))
                     out = self.run(d, job["kind"], "made.json")
                     # Node's fetch can crash as a large file's connection closes; a file's own failure is an answer, not this
                     if job["kind"] == "index" and out.get("error", "").startswith("stopped (1)"):
                         out = self.run(d, job["kind"], "made.json")
+                    self.waits.ended(id, time.time() - began)
                 put(d / "out.json", out)
             except Exception as e:  # this job's own failure
                 put(d / "out.json", {"error": repr(e)[-300:]})

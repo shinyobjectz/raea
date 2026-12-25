@@ -232,9 +232,10 @@ the network gave 280 Mbit/s in and about 200 out; seven projects at once ran as 
 memory free. So a burst waits for renders first, new 4K footage waits for the network, and memory waits last.
 
 **A second server** is due when people wait: projects queue for a VM, or finished cuts queue for the farm, for more
-than ten minutes on several days of a week. It comes by the month and takes days to arrive, so nothing scales by the
+than ten minutes on three of the last seven days. Each server keeps its waits and says when that is so
+(`deploy/host/waits.py`, `/v1/health` `waits`); raea cloud's staff page shows it and `drift` opens an issue. It comes by the month and takes days to arrive, so nothing scales by the
 hour. A project stays whole on one server (its home, footage and renders), so a second one doubles how many projects
-work at once and makes no single project faster. A workspace uses one server today: B329 to B331, and raea-platform's
+work at once and makes no single project faster. A workspace uses one server today: B329, B330, and raea-platform's
 register, hold what is missing.
 
 ## Services and what builds them

@@ -18,6 +18,8 @@ assert.deepEqual(await (await ask("/v1/health", a)).json(), { to: "one" })
 assert.deepEqual(await (await ask("/v1/jobs?args=%5B%22render%22%5D", b, { method: "POST", body: "tar" })).json(), { to: "two" })
 assert.deepEqual(seen.map((s) => [s.to, s.auth, s.path, s.body]), [["one", `Bearer ${H}`, "/v1/health", ""], ["two", `Bearer ${H2}`, "/v1/jobs?args=%5B%22render%22%5D", "tar"]])
 for (const t of ["", "x", H, wordsPass(H), a.slice(1), tokenOf(K, "door", "3"), tokenOf("", "door", "1")]) assert.equal((await ask("/v1/health", t)).status, 401, t)
+assert.equal((await ask("/v1/waits", a, { method: "POST", body: "{}" })).status, 200)
+seen.pop()
 for (const p of ["/v1/shell", "/v1/widen", "/v1/files", "/v1/jobs/../shell", "/"]) assert.equal((await ask(p, a)).status, 404, p)
 assert.equal(seen.length, 2)
 

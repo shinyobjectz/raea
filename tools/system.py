@@ -352,6 +352,8 @@ def drift():
                 say("error", f"server {h['server']} did not answer")
                 continue
             raea(f"server {h['server']}'s raea", h["commit"])
+            if h.get("due"):
+                say("error", f"server {h['server']}: work waited over ten minutes on several days this week, so its workspace is due another server (docs/system/map.md, \"How a workspace runs\")")
             behind = out("git", "log", "--format=%h", f"{h['code']}..{main}", "--", "sdk/cloud/deploy/host", "sdk/cloud/server", "sdk/cloud/image") if h["code"] else None
             if behind is None:
                 say("error", f"server {h['server']}'s own code names no commit of raea's: host.sh setup from a commit of main")

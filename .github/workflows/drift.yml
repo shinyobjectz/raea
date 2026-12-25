@@ -1,5 +1,6 @@
 # What runs against main, once a day (tools/system.sh drift; docs/system/map.md, "Services and what builds them"): each
-# service's own answer about its commit. When a service lacks a commit merged over a day ago, or names none, the run
+# service's own answer about its commit. When a service lacks a commit merged over a day ago, or names none, or a server's
+# work waits so long that its workspace is due another (deploy/host/waits.py), the run
 # fails and an issue holds the findings (one issue, commented while it lasts, closed by the first clean run). The
 # register's rows are added by commits, so whoever takes the issue adds the row (docs/system/broken.tsv) when the cause
 # is a defect and not a late deploy.
@@ -37,7 +38,7 @@ jobs:
         run: |
           rc=0; python3 tools/system.py drift > "$RUNNER_TEMP/drift.txt" 2>&1 || rc=$?
           cat "$RUNNER_TEMP/drift.txt"
-          title="drift: a service is behind main"
+          title="drift: a service needs attention"
           open=$(gh issue list -R "$GITHUB_REPOSITORY" --state open --search "in:title \"$title\"" --json number -q '.[0].number')
           { echo "\`tools/system.sh drift\`, run $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID:"; echo; echo '```'; cat "$RUNNER_TEMP/drift.txt"; echo '```'; } > "$RUNNER_TEMP/body.md"
           # 1 is drift; any other failure is the command's own, and the run fails without an issue

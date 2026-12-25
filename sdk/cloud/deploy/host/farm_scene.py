@@ -132,7 +132,7 @@ class Scene:
         if self.ocr is None:
             from rapidocr_onnxruntime import RapidOCR
 
-            self.ocr = RapidOCR()
+            self.ocr = RapidOCR(intra_op_num_threads=1)  # its own pool takes every core, and reads four times slower for it
         found, _ = self.ocr(im, use_cls=False)
         out = []
         for box, text, score in found or []:

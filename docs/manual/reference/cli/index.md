@@ -76,7 +76,7 @@ Takes, cuts and the camera, from your own media.
 | Verb | What it does |
 | --- | --- |
 | [`raea media`](media.md) | Probe, cut, measure and encode media natively, with no ffmpeg. |
-| [`raea words`](words.md) | What FILE says, word by word, into its words.json beside it: parakeet-mlx on a Mac, the farm's Whisper on a raea cloud agent VM. |
+| [`raea words`](words.md) | What FILE says, word by word, into its words.json beside it: parakeet-mlx on a Mac, the farm's Whisper in a raea cloud agent VM. |
 | [`raea cut`](cut.md) | Cut a take to the lines it says, transcribing it first, and write cuts.ts and words.json. |
 | [`raea frame`](frame.md) | Say how a take fits the edit: a talking take for <FaceFrame>, a screen recording for <ScreenFit>, from where its face is. |
 | [`raea track`](track.md) | Solve a clip's camera on this machine, so 3D can stand in its world with <Matchmove>. |

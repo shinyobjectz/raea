@@ -1,6 +1,6 @@
 // `raea goal tasks` (docs/goal.feature MK43, docs/plan.feature PL2): the brief's plan as tasks, and edits written back
 // where each task is written. The one path every reader takes: the raea app's feed host, an agent's plan tools and
-// raea cloud's box all run this, so nothing reads a plan another way.
+// raea cloud all run this, so nothing reads a plan another way.
 //
 //   raea goal tasks [DIR] [--json]                  the plan the brief's run gives: open tasks by id, or all as JSON
 //   raea goal tasks [DIR] --apply EDITS.json|-      edits by task id (sdk/task PlanEdit[]), applied to that value and

@@ -424,7 +424,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
 
     @needs:MK32
     Scenario: MK34. Render: every render ends with the render moment
-      Given `raea render EDIT.tsx -o OUT.mp4` on a Mac, on Linux or on a raea cloud agent VM (where the render ran on the
+      Given `raea render EDIT.tsx -o OUT.mp4` on a Mac, on Linux or in a raea cloud agent VM (where the render ran on the
         farm and the manifest came back whole)
       When the export is written
       Then `raea check OUT.mp4 --at render` runs on it with its manifest, and its findings end the render's
@@ -554,7 +554,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
         source.ts): the whole plan where it's plain values, else each changed task where it's written
       And a task made by code (a .map, a spread, a variable) is refused, naming its file and line; nothing is written
       And a project with no plan gets plan.ts, and brief.ts imports it and gives it to the brief as `plan`
-      And the raea app's feed host, an agent's plan tools and raea cloud's box all run `raea goal tasks`: one path
+      And the raea app's feed host, an agent's plan tools and raea cloud all run `raea goal tasks`: one path
       And sdk/task/test/source.test.ts and sdk/check/test/tasks.test.ts hold it
 
     Scenario: MK45. `raea goal` is the loop, `raea make` the asset tools, the instruments top-level

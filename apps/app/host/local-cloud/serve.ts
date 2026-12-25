@@ -100,7 +100,7 @@ export function localCloudRoutes(o: { origin: () => string | undefined; ownPage:
   const names: Record<string, string> = {}
   /** the agent registered on the agent server, so a project can run on it */
   const ensureAgent = async (id: string) => {
-    if (!box) throw Object.assign(new Error(osWords("raea cloud's box server isn't running on this Mac")), { status: 503 })
+    if (!box) throw Object.assign(new Error(osWords("raea cloud's agent server isn't running on this Mac")), { status: 503 })
     const a = await (o.resolveAgent ?? macAgent)(id)
     await registerAgent(box.agents, id, a.spawn, a.version)
     names[id] = a.name

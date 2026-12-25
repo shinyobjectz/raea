@@ -19,7 +19,7 @@ case ${1:-} in
   new)
     [ -s "${3:?a number and an archive}.sha256" ] || { echo "raea host: no $3.sha256" >&2; exit 1; }
     host/indexer/cloud-build.sh
-    for step in setup "build $3" models indexer agent "connect $2" health; do host/host.sh $step; done ;;
+    for step in setup "build $3" agent models indexer "connect $2" health; do host/host.sh $step; done ;;
   connect) export HOST_SSH; host/connect.sh "${2:?a server number}" ;;
   token) host/connect.sh "${2:?a server number}" token ;;
   setup)

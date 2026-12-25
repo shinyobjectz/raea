@@ -101,7 +101,7 @@ export function gitOnPath(o: { platform?: NodeJS.Platform; fetch?: typeof fetch;
 }
 
 /** On Windows, the bash beside the git commands run with (gitOnPath: Git for Windows' bin\bash.exe, or raea's own
- *  Git's usr\bin\sh.exe, which is MSYS bash in POSIX mode): what raea cloud's box runs a shell command or an agent's
+ *  Git's usr\bin\sh.exe, which is MSYS bash in POSIX mode): what raea cloud runs a shell command or an agent's
  *  command line with (local-cloud/box.ts RAEA_CLOUD_BASH), as Windows has no /bin/sh. Elsewhere, and with none, undefined. */
 export async function winBash(o: { platform?: NodeJS.Platform; git?: () => Promise<string | undefined> } = {}): Promise<string | undefined> {
   if ((o.platform ?? process.platform) !== "win32") return undefined

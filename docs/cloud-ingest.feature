@@ -58,7 +58,7 @@ Feature: raea cloud: a synced folder is pictured, understood, embedded and organ
       why, on the item and its turbopuffer rows)
       Given the workspace's plan has raea's model (on the plan's pool)
       Then the files are read by it, batched, the spend on the pool
-      Otherwise they are read by the workspace's own connected agent on raea cloud's box (Claude Code on its Claude, or
+      Otherwise they are read by the workspace's own connected agent on raea cloud (Claude Code on its Claude, or
         Antigravity on its Google AI plan), as a background job that never takes a project's turn
       And with neither, files are tagged from their names, folders and types alone, and the library says how to get more
     Scenario: IG7. A person's correction wins

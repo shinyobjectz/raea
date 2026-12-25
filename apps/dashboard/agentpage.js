@@ -79,7 +79,7 @@ const MODELS = [
   ["gemini-4-hydrogen", "Gemini 4 Hydrogen"],
   ["gemini", "Gemini, Google's pick"],
 ]
-/** the coding agent it runs as on raea cloud's box (harness/agents.ts ENGINES; 11-24, Shane: "pair an agent with an
+/** the coding agent it runs as on raea cloud (harness/agents.ts ENGINES; 11-24, Shane: "pair an agent with an
  *  ACP provider like Claude or Antigravity"): automatic follows the model. Each has the models it runs */
 const ENGINES = [
   [null, "Automatic", "models", "Follows its model: Claude's run on Claude Code, Gemini's on Antigravity, GPT's on Codex"],

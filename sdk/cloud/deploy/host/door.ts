@@ -4,7 +4,8 @@
 //
 //   SERVERS_KEY   the one secret: every server's two tokens are made from it and its number (tokenOf), so another server
 //                 brings no secret of its own; a server holds its own token, which gives away neither the key nor another's
-//   HOMES         R2: each server's projects at rest (agents.py), a server's under its own number
+//   HOMES         R2: each workspace's projects at rest (agents.py), under its own key (homesOf), whichever of its servers
+//                 they were on. A server opens the homes of a workspace only with what raea cloud's token brought it
 //   SSH_NUMBER    a server's ssh_way.py: a VPC service too
 //   HOST_NUMBER   a server: a VPC service. Taken out, its tokens open nothing; a number is never used again
 import { createHmac, timingSafeEqual } from "node:crypto"
@@ -21,7 +22,9 @@ const ROUTES = /^\/v1\/(frame|embed|waits|(proxy|index)-jobs(\/[0-9a-f-]{36})?|h
 
 /** a project's machine on its workspace's server (agents.py): whatever sdk/cloud's server answers there, sockets too */
 const AGENT = /^\/agents\/[a-z0-9][a-z0-9_-]{2,63}(\/|$)/
-const HOME = /^\/v1\/homes\/([a-z0-9][a-z0-9_-]{2,63})$/
+const HOME = /^\/v1\/homes\/([0-9a-f]{32})\/([a-z0-9][a-z0-9_-]{2,63})$/
+/** set here for a server, never taken from a caller: whose homes this request may open (KEY.SIGNATURE) */
+const HOMES = "x-raea-homes"
 
 const same = (a: string, b: string) => {
   const [x, y] = [new TextEncoder().encode(a), new TextEncoder().encode(b)]
@@ -31,17 +34,25 @@ const refuse = (status: number, error: string) => Response.json({ error }, { sta
 
 /** a token of server `n`: `door`, its workspace's; `host`, its own (connect.sh makes the same) */
 export const tokenOf = (key: string, what: "door" | "host", n: string) => createHmac("sha256", key).update(`${what}:${n}`).digest("hex")
+/** a workspace's homes in R2: a name that says nothing of whose they are */
+export const homesOf = (key: string, workspace: string) => createHmac("sha256", key).update(`workspace:${workspace}`).digest("hex").slice(0, 32)
+/** what lets server `n` open them, and no other server */
+export const homesSig = (key: string, n: string, homes: string) => createHmac("sha256", key).update(`homes:${n}:${homes}`).digest("hex")
+/** what raea cloud asks with for a workspace on server `n`: DOOR.HOMES.SIGNATURE */
+export const workspaceToken = (key: string, n: string, workspace: string) => ((h) => `${tokenOf(key, "door", n)}.${h}.${homesSig(key, n, h)}`)(homesOf(key, workspace))
 const hosts = (env: Env): Host[] => {
   const key = String(env.SERVERS_KEY ?? "")
   if (key.length < 32) return []
   return Object.keys(env).filter((k) => /^HOST_\d+$/.test(k)).map((k) => k.slice(5)).map((name) => ({ name, door: tokenOf(key, "door", name), host: tokenOf(key, "host", name) }))
 }
 
-/** the server of the workspace this token is */
-export function hostOf(env: Env, token: string): { host: Host; at: Server } | null {
-  const host = hosts(env).find((h) => same(h.door, token))
+/** the server of the workspace this token is, and whose homes it opens there */
+export function hostOf(env: Env, token: string): { host: Host; at: Server; homes?: string } | null {
+  const [door, homes, sig] = token.split(".")
+  const host = hosts(env).find((h) => same(h.door, door))
   const at = host && (env[`HOST_${host.name}`] as Server | undefined)
-  return host && at ? { host, at } : null
+  if (!host || !at || (homes !== undefined && !same(homesSig(String(env.SERVERS_KEY), host.name, homes), sig ?? ""))) return null
+  return { host, at, ...(homes ? { homes: `${homes}.${sig}` } : {}) }
 }
 
 /** the server itself, asking with its words pass for a machine of its own (farm_host.py /v1/words) */
@@ -87,7 +98,7 @@ async function words(req: Request, env: Env, up: (path: string, init: RequestIni
 /** the pass a server's own index jobs have what's said heard with, and nothing else (host.sh pass) */
 export const wordsPass = (host: string) => createHmac("sha256", host).update("words").digest("hex")
 
-/** the pass a server keeps its projects' homes with: its own, under its own number */
+/** the pass a server keeps its projects' homes with, beside the workspace's signature (homesSig) */
 export const homesPass = (host: string) => createHmac("sha256", host).update("homes").digest("hex")
 
 /** the pass a Mac with the key reaches server `n`'s sshd with (ssh.mjs), and the one its ssh_way.py takes */
@@ -103,12 +114,12 @@ async function ssh(req: Request, env: Env, n: string): Promise<Response> {
 }
 
 /** a home kept in parts (a Worker takes no body over 100 MB) and put in place of the last only when all are there */
-async function homes(req: Request, env: Env, url: URL, id: string): Promise<Response> {
+async function homes(req: Request, env: Env, url: URL, of: string, id: string): Promise<Response> {
   const pass = /^Bearer (.+)$/.exec(req.headers.get("authorization") ?? "")?.[1] ?? ""
   const host = hosts(env).find((h) => same(homesPass(h.host), pass))
-  if (!host) return refuse(401, "token")
+  if (!host || !same(`${of}.${homesSig(String(env.SERVERS_KEY), host.name, of)}`, req.headers.get(HOMES) ?? "")) return refuse(401, "token")
   const r2 = env.HOMES as R2Bucket
-  const at = `${host.name}/${id}.tar.zst`
+  const at = `${of}/${id}.tar.zst`
   const upload = url.searchParams.get("upload")
   if (req.method === "GET") {
     const o = await r2.get(at)
@@ -143,14 +154,16 @@ export default {
     const ssh_ = SSH.exec(url.pathname)
     if (ssh_) return ssh(req, env, ssh_[1])
     const home = HOME.exec(url.pathname)
-    if (home) return homes(req, env, url, home[1])
+    if (home) return homes(req, env, url, home[1], home[2])
     const token = /^Bearer (.+)$/.exec(req.headers.get("authorization") ?? "")?.[1] ?? ""
     const words_ = url.pathname === "/v1/words" && req.method === "POST"
-    const found = hostOf(env, token) ?? (words_ ? askedBy(env, token) : null)
+    const found: ReturnType<typeof hostOf> = hostOf(env, token) ?? (words_ ? askedBy(env, token) : null)
     if (!found) return refuse(401, "token")
     const up = (path: string, init: RequestInit) => {
       const headers = new Headers(init.headers)
       headers.set("authorization", `Bearer ${found.host.host}`)
+      headers.delete(HOMES)
+      if (found.homes) headers.set(HOMES, found.homes)
       return found.at.fetch(`http://host${path}`, { ...init, headers })
     }
     try {

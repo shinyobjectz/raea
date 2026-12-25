@@ -200,7 +200,7 @@ flowchart LR
 | server | the workspace's one Intel GPU machine | `host.sh new NUMBER` | never by itself | a cache only |
 | door | the Worker every request to a server goes through (`door.ts`) | - | - | the key all servers' tokens are made from |
 | agent VM | the virtual machine one project's agent works in | the first request to that project | 3 idle minutes | nothing of its own |
-| home | a project's folder and its agent's session | with the project's first VM | with the project | R2 `raea-server-homes`, after each VM ends; on the server 7 days |
+| home | a project's folder and its agent's session | with the project's first VM | with the project | R2 `raea-server-homes`, under its workspace's key, after each VM ends; on the server 7 days |
 | original | a file as it was shot | uploaded or synced | with the library | R2, or the Drive it is synced from |
 | proxy | an original's 540p copy, a keyframe a second, for the agent's eyes only (an agent VM calls it a light copy) | when the file joins the library | with the library | R2, by the original's hash |
 | blob | an original on the server, by its hash, checked as it lands | a render needs it | least recently used, over 180 GB or under 40 GB free | the server |
@@ -235,7 +235,7 @@ memory free. So a burst waits for renders first, new 4K footage waits for the ne
 than ten minutes on three of the last seven days. Each server keeps its waits and says when that is so
 (`deploy/host/waits.py`, `/v1/health` `waits`); raea cloud's staff page shows it and `drift` opens an issue. It comes by the month and takes days to arrive, so nothing scales by the
 hour. A project stays whole on one server (its home, footage and renders), so a second one doubles how many projects
-work at once and makes no single project faster. A workspace uses one server today: B329, B330, and raea-platform's
+work at once and makes no single project faster. A workspace uses one server today: B329 and raea-platform's
 register, hold what is missing.
 
 ## Services and what builds them

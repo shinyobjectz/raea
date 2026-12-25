@@ -1,7 +1,7 @@
 // deploy/host/door.ts: each workspace's token reaches its own server and no other, and nothing past a farm's routes
 import { KEY, MODEL } from "../../../zoo/providers/groq/groq.ts"
 import assert from "node:assert/strict"
-import door, { homesPass, rollPass, sshPass, tokenOf, wordsPass } from "../deploy/host/door.ts"
+import door, { homesOf, homesPass, homesSig, rollPass, sshPass, tokenOf, wordsPass, workspaceToken } from "../deploy/host/door.ts"
 
 const seen: { to: string; path: string; auth: string | null; body: string }[] = []
 const server = (to: string) => ({ async fetch(u: string, i: RequestInit) {
@@ -45,7 +45,21 @@ assert.deepEqual(await (await ask("/agents/t-1/v1/shell?x=1", a, { method: "POST
 assert.equal(seen.at(-1)!.path, "/agents/t-1/v1/shell?x=1")
 for (const p of ["/agents/", "/agents/T/x", "/agents/../v1/widen"]) assert.equal((await ask(p, a)).status, 404, p)
 
-// homes: a server's own under its number, by its own pass and no other
+// raea cloud's token for a workspace says whose homes to open; one made for another server, or by a caller's header, doesn't
+const heads: (string | null)[] = []
+const whose = async (token: string, h: Record<string, string> = {}) => {
+  Object.assign(env, { HOST_1: { fetch: async (u: string, i: RequestInit) => (heads.push(new Headers(i.headers).get("x-raea-homes")), Response.json({})) } })
+  const r = await ask("/agents/t-1/healthz", token, { headers: h })
+  Object.assign(env, { HOST_1: server("one") })
+  return [r.status, heads.pop()]
+}
+const W = homesOf(K, "acme"), S1 = homesSig(K, "1", W)
+assert.deepEqual(await whose(workspaceToken(K, "1", "acme"), { "x-raea-homes": "theirs" }), [200, `${W}.${S1}`])
+assert.deepEqual(await whose(a, { "x-raea-homes": "theirs" }), [200, null])
+for (const t of [`${a}.${W}`, `${a}.${W}.${homesSig(K, "2", W)}`, `${a}.${homesOf(K, "other")}.${S1}`, `.${W}.${S1}`]) assert.equal((await whose(t))[0], 401, t)
+assert.ok(!W.includes("acme") && W !== homesOf(K, "other"))
+
+// homes: a workspace's under its own key, by a server that was asked for them, with its own pass and no other
 const store = new Map<string, { body: string; sha256: string }>(), going = new Map<string, { at: string; sha256: string; parts: string[] }>()
 const up2 = (id: string) => ({ uploadId: id, uploadPart: async (n: number, d: ArrayBuffer) => ((going.get(id)!.parts[n - 1] = Buffer.from(d).toString()), { partNumber: n, etag: "e" }), complete: async () => (store.set(going.get(id)!.at, { body: going.get(id)!.parts.join(""), sha256: going.get(id)!.sha256 }), { size: 1 }) })
 Object.assign(env, { HOMES: {
@@ -55,14 +69,19 @@ Object.assign(env, { HOMES: {
   resumeMultipartUpload: (_: string, id: string) => up2(id),
 } })
 const sha = "a".repeat(64), mine = homesPass(H)
-assert.equal((await ask(`/v1/homes/t-1?start=${sha}`, mine, { method: "POST" })).status, 200)
-for (const [n, d] of [[1, "ab"], [2, "c"]]) await ask(`/v1/homes/t-1?upload=u&part=${n}`, mine, { method: "PUT", body: String(d) })
-assert.equal((await ask("/v1/homes/t-1", mine)).status, 404, "not there before all of it is")
-await ask("/v1/homes/t-1?upload=u", mine, { method: "POST", body: '{"parts":[]}' })
-const back = await ask("/v1/homes/t-1", mine)
-assert.deepEqual([await back.text(), back.headers.get("x-raea-sha256"), [...store.keys()]], ["abc", sha, ["1/t-1.tar.zst"]])
-assert.equal((await ask("/v1/homes/t-1", homesPass(H2))).status, 404)
-for (const t of [a, H, wordsPass(H), ""]) assert.equal((await ask("/v1/homes/t-1", t)).status, 401)
+const home = (query: string, method = "GET", body?: string, pass = mine, given = `${W}.${S1}`, of = W) => ask(`/v1/homes/${of}/t-1${query}`, pass, { method, body, headers: { "x-raea-homes": given } })
+assert.equal((await home(`?start=${sha}`, "POST")).status, 200)
+for (const [n, d] of [[1, "ab"], [2, "c"]]) await home(`?upload=u&part=${n}`, "PUT", String(d))
+assert.equal((await home("")).status, 404, "not there before all of it is")
+await home("?upload=u", "POST", '{"parts":[]}')
+const back = await home("")
+assert.deepEqual([await back.text(), back.headers.get("x-raea-sha256"), [...store.keys()]], ["abc", sha, [`${W}/t-1.tar.zst`]])
+// another of the workspace's servers brings the same home back; one never asked for it, or another workspace's, is refused
+assert.equal(await (await home("", "GET", undefined, homesPass(H2), `${W}.${homesSig(K, "2", W)}`)).text(), "abc")
+assert.equal((await home("", "GET", undefined, homesPass(H2))).status, 401)
+for (const g of ["", W, `${homesOf(K, "other")}.${S1}`]) assert.equal((await home("", "GET", undefined, mine, g)).status, 401)
+assert.equal((await home("", "GET", undefined, mine, undefined, homesOf(K, "other"))).status, 401)
+for (const t of [a, H, wordsPass(H), ""]) assert.equal((await home("", "GET", undefined, t)).status, 401)
 
 // main's builds put on every server by one pass, which opens that alone; and no workspace's token does
 const r = rollPass(K)

@@ -53,13 +53,14 @@ class H(http.server.BaseHTTPRequestHandler):
         n = int(self.headers.get("content-length") or 0); body = self.rfile.read(n).decode()
         if self.path == "/stop": os._exit(0)
         if body: (home / "note").write_text(body); (home / "auth.json").write_text("sign-in")
-        said = json.dumps({"path": self.path, "ok": self.headers.get("authorization") == "Bearer " + os.environ["RAEA_CLOUD_TOKEN"], "note": (home / "note").read_text() if (home / "note").exists() else None, "doing": "a render" if (home / "busy").exists() else None, "mine": self.headers.get("x-raea-agent-home")}).encode()
+        said = json.dumps({"path": self.path, "ok": self.headers.get("authorization") == "Bearer " + os.environ["RAEA_CLOUD_TOKEN"], "note": (home / "note").read_text() if (home / "note").exists() else None, "doing": "a render" if (home / "busy").exists() else None, "mine": self.headers.get("x-raea-agent-home"), **({"homes": 1} if self.headers.get("x-raea-homes") else {})}).encode()
         self.send_response(200); self.send_header("content-length", str(len(said))); self.end_headers(); self.wfile.write(said)
     do_PUT = do_POST = do_GET
 s = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H); print(s.server_port, flush=True); s.serve_forever()
 """)
 
 kept, parts = {}, {}
+MINE, OTHER = "a" * 32 + "." + "1" * 64, "b" * 32 + "." + "2" * 64
 
 
 class Door(http.server.BaseHTTPRequestHandler):
@@ -69,7 +70,10 @@ class Door(http.server.BaseHTTPRequestHandler):
     def do(self):
         from urllib.parse import parse_qs, urlsplit
         u = urlsplit(self.path)
+        of = u.path.split("/")[-2]
+        assert self.headers["x-raea-homes"].startswith(of + ".") and len(of) == 32, self.path
         q, id = {k: v[0] for k, v in parse_qs(u.query).items()}, u.path.split("/")[-1]
+        id = id if of == MINE[:32] else f"{of[:1]}/{id}"
         body = self.rfile.read(int(self.headers.get("content-length") or 0))
         code, said, sha = 200, b"{}", ""
         if self.command == "GET":
@@ -103,7 +107,8 @@ spec.loader.exec_module(served)
 token, jobs, memory = "t" * 40, farm("agents"), [50.0]
 make = lambda: vms.Agents(jobs.root, jobs, token, f"http://127.0.0.1:{door.server_port}", [str(fake)], lambda: memory[0])
 a = make()
-web = TestClient(served.app(jobs, token, None, a), headers={"authorization": f"Bearer {token}"})
+web_of = lambda homes=MINE: TestClient(served.app(jobs, token, None, a), headers={"authorization": f"Bearer {token}", "x-raea-homes": homes})
+web = web_of()
 starts = lambda: (tmp / "up/starts").read_text().split() if (tmp / "up/starts").exists() else []
 
 # started by its first request, once however many ask at the same moment; asked with the machine's own pass
@@ -112,6 +117,7 @@ ts = [threading.Thread(target=lambda: got.append(web.get("/agents/t-one/v1/files
 [t.start() for t in ts]; [t.join() for t in ts]
 assert starts() == ["raea-agent-t-one"] and all(g == {"path": "/v1/files?path=a%2Fb", "ok": True, "note": None, "doing": None, "mine": "x"} for g in got), (starts(), got)
 assert web.get("/agents/t-one/x", headers={"authorization": "Bearer no"}).status_code == 401
+assert web_of("").get("/agents/t-one/x").status_code == 404 and web_of("x").get("/agents/t-new/x").status_code == 404  # nobody said whose
 assert web.get("/agents/..%2Fx/y").status_code == 404 and web.get("/agents/T/y").status_code == 404
 web.post("/agents/t-one/note", content="kept")
 
@@ -155,7 +161,7 @@ a.start()
 assert set(a.at) == {"t-one", "t-two"} and len(starts()) == started
 
 # one that ends is saved without its sign-in; its folder lost, the next request has all of it back
-web = TestClient(served.app(jobs, token, None, a), headers={"authorization": f"Bearer {token}"})
+web = web_of()
 try:
     web.get("/agents/t-one/stop")
 except Exception:
@@ -186,6 +192,13 @@ assert r.status_code == 502 and "changed" in r.json()["detail"], r.text
 a.kill("t-one"); a.keep()
 a.note("t-one", at=0, dirty=False); a.keep()
 assert not (a.dir / "t-one").exists() and "t-one" in kept
+# this server given to another workspace: the last one's is put away, never opened, and is there when it's back
+memory[0] = 50
+theirs = web_of(OTHER)
+assert theirs.get("/agents/t-one/x").json()["note"] is None and "t-one" in kept
+theirs.post("/agents/t-one/note", content="theirs")
+assert web.get("/agents/t-one/x").json()["note"] == "kept" and "b/t-one" in kept
+assert theirs.delete("/agents/t-one").status_code == 404 and "t-one" in kept
 # deleted: nowhere at all
 web.get("/agents/t-one/x")
 assert web.delete("/agents/t-one").json()["dropped"] and "t-one" not in kept and not (a.dir / "t-one").exists()

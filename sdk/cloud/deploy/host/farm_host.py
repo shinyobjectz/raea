@@ -48,7 +48,7 @@ HOLD_S = 20  # a follow is held this long for more, as the farm holds it
 
 # what a run asks of the farm (server/farm-door.ts FARM_ROUTES): all an agent's machine has of this server
 FARM_ROUTES = re.compile(r"/v1/(health|words|scene|floor/[A-Za-z0-9_-]+|jobs(/[0-9a-f-]{36}(/(out|media))?)?|blobs/(have|[0-9a-f]{64}))")
-HOP = {"connection", "keep-alive", "transfer-encoding", "te", "trailer", "upgrade", "proxy-authorization", "proxy-authenticate", "host", "content-length", "authorization"}
+HOP = {"connection", "keep-alive", "transfer-encoding", "te", "trailer", "upgrade", "proxy-authorization", "proxy-authenticate", "host", "content-length", "authorization", "x-raea-homes"}
 
 
 def farm_only(web, agents: vms.Agents, token: str):
@@ -291,9 +291,9 @@ def app(jobs: Jobs, token: str, library: Library | None = None, agents: vms.Agen
 
     client = httpx.AsyncClient(timeout=httpx.Timeout(None, connect=10), limits=httpx.Limits(max_connections=200))
 
-    async def machine(id: str) -> str:
+    async def machine(id: str, homes: str) -> str:
         try:
-            return await asyncio.to_thread(agents.up, id)
+            return await asyncio.to_thread(agents.up, id, homes)
         except vms.Full:
             raise HTTPException(503, "full")
         except ValueError as e:
@@ -302,9 +302,9 @@ def app(jobs: Jobs, token: str, library: Library | None = None, agents: vms.Agen
             raise HTTPException(502, str(e))
 
     @web.delete("/agents/{id}")
-    async def agent_gone(id: str):
+    async def agent_gone(id: str, req: Request):
         try:
-            await asyncio.to_thread(agents.drop, id)
+            await asyncio.to_thread(agents.drop, id, req.headers.get("x-raea-homes", ""))
         except ValueError as e:
             raise HTTPException(404, str(e))
         return {"id": id, "dropped": True}
@@ -320,7 +320,7 @@ def app(jobs: Jobs, token: str, library: Library | None = None, agents: vms.Agen
             raise
 
     async def passed_on(id: str, req: Request, use):
-        at = await machine(id)
+        at = await machine(id, req.headers.get("x-raea-homes", ""))
         headers = [(k, v) for k, v in req.headers.raw if k.decode().lower() not in HOP] + [(b"authorization", f"Bearer {agents.pass_('agent', id)}".encode())]
         # the path as it was asked: a name with an escaped slash or question mark in it stays one name
         raw = req.scope["raw_path"].split(b"/", 3)[3] + (b"?" + req.scope["query_string"] if req.scope["query_string"] else b"")
@@ -352,11 +352,11 @@ def app(jobs: Jobs, token: str, library: Library | None = None, agents: vms.Agen
 
     async def socket_on(ws: WebSocket, id: str, path: str):
         try:
-            at = await machine(id)
+            at = await machine(id, ws.headers.get("x-raea-homes", ""))
         except HTTPException as e:
             await ws.accept()
             return await ws.close(4503 if e.detail == "full" else 4502, str(e.detail)[:120])
-        given = {k: v for k, v in ws.headers.items() if k.startswith("x-raea-")}
+        given = {k: v for k, v in ws.headers.items() if k.startswith("x-raea-") and k not in HOP}
         query = f"?{ws.scope['query_string'].decode()}" if ws.scope["query_string"] else ""
         try:
             async with websockets.connect(f"ws{at[4:]}/{path}{query}", additional_headers={**given, "authorization": f"Bearer {agents.pass_('agent', id)}"}, max_size=None, ping_interval=None, compression=None) as up:

@@ -4,10 +4,11 @@ it is at work, and none otherwise. Nobody makes one, keeps one or counts them: a
 on for a few minutes (server/idle.ts).
 
     agents/ID/home        the project's home: its folder and its agent's session, all a machine leaves behind
-    agents/ID/agent.json  {at: last used, saved: when its home was last put in R2, dirty: used since}
+    agents/ID/agent.json  {at: last used, saved: when its home was last put in R2, dirty: used since,
+                          homes: whose homes in R2 it is one of, and what opens them (door.ts homesSig)}
 
-The home is kept in R2 by the door (door.ts /v1/homes), which holds the bucket: this server has a pass for its own homes
-and no key of the store's. One idle for KEEP_DAYS goes from this disk, sooner when the disk is short, never before it is
+The home is kept in R2 by the door (door.ts /v1/homes), which holds the bucket, under its workspace's key: any server of
+the workspace brings it back. This server opens the homes it was asked for and has no key of the store's. One idle for KEEP_DAYS goes from this disk, sooner when the disk is short, never before it is
 saved; the next request brings it back. A machine sees its own home, raea, the web, and the farm on FARM_PORT with a
 pass of its own; fence.sh keeps it from the rest of this server."""
 from __future__ import annotations
@@ -41,6 +42,7 @@ START_S = 120
 QUIET_S = 30  # asked nothing for this long and doing nothing: its place may go to a project that waits
 PART = 64 << 20  # a home goes to the door in parts: a Worker takes no larger body than 100 MB
 ID = re.compile(r"[a-z0-9][a-z0-9_-]{2,63}")
+HOMES = re.compile(r"[0-9a-f]{32}\.[0-9a-f]{64}")
 # what is made again by itself, and a machine's own leavings
 SKIP = ["./.cache", "./.npm", "./tmp", "node_modules", ".raea-precheck",
         # the workspace's sign-ins, written again for each run (server/agent-env.ts): never kept with a project
@@ -63,7 +65,7 @@ class Agents:
         self.dir, self.jobs, self.token, self.door, self.docker, self.memory = root / "agents", jobs, token, door.rstrip("/"), list(docker), memory
         self.dir.mkdir(parents=True, exist_ok=True)
         self.lock = threading.Lock()
-        self.locks: dict[str, threading.Lock] = {}
+        self.locks: dict[str, threading.RLock] = {}
         self.saving = threading.Lock()
         self.at: dict[str, str] = {}  # each machine that is up: its address
         self.starting: set[str] = set()
@@ -83,9 +85,9 @@ class Agents:
 
     # one project's machine
 
-    def one(self, id: str) -> threading.Lock:
+    def one(self, id: str) -> threading.RLock:
         with self.lock:
-            return self.locks.setdefault(id, threading.Lock())
+            return self.locks.setdefault(id, threading.RLock())
 
     def meta(self, id: str) -> dict:
         try:
@@ -111,16 +113,18 @@ class Agents:
         r = subprocess.run([*self.docker, "port", f"raea-agent-{id}", "8080/tcp"], capture_output=True, text=True)
         return f"http://{r.stdout.split()[0]}" if r.returncode == 0 and r.stdout.strip() else None
 
-    def up(self, id: str) -> str:
+    def up(self, id: str, homes: str) -> str:
         """the address of the project's machine, started now when there is none"""
-        if not ID.fullmatch(id):
+        if not ID.fullmatch(id) or not HOMES.fullmatch(homes):
             raise ValueError("no such project")
         at = self.at.get(id)
-        if at and self.answers(at):
+        if at and self.whose(id, homes) and self.answers(at):
             return at
         with self.one(id):
             at = self.at.get(id)
-            if at and self.answers(at):  # another request started it
+            if at and not self.whose(id, homes):  # this server was another workspace's: theirs is put away first
+                self.end(id)
+            elif at and self.answers(at):  # another request started it
                 return at
             self.at.pop(id, None)
             with self.lock:
@@ -135,10 +139,13 @@ class Agents:
                 since = self.refused.pop(id, None)
                 if since:
                     self.jobs.waits.began(id, "agent", time.time() - since)
-                self.at[id] = self.begin(id)
+                self.at[id] = self.begin(id, homes)
                 return self.at[id]
             finally:
                 self.starting.discard(id)
+
+    def whose(self, id: str, homes: str) -> bool:
+        return self.meta(id).get("homes", homes) == homes
 
     def room(self) -> bool:
         return len(set(self.at) | self.starting) < MOST and self.memory() >= ROOM_GB and not self.jobs.full()
@@ -170,9 +177,17 @@ class Agents:
         subprocess.run([*self.docker, "stop", "-t", "20", f"raea-agent-{id}"], capture_output=True)
         self.kill(id)
 
-    def begin(self, id: str) -> str:
+    def begin(self, id: str, homes: str) -> str:
         self.kill(id)
         home = self.dir / id / "home"
+        if not self.whose(id, homes):
+            try:
+                self.save(id)
+            except OSError as e:
+                raise RuntimeError(f"what was here isn't put away: {e}")
+            self.forget(id)
+        home.parent.mkdir(exist_ok=True)
+        self.note(id, homes=homes)
         if not home.exists():
             self.bring(id)
         self.note(id, at=time.time(), dirty=True)
@@ -208,15 +223,17 @@ class Agents:
         self.as_root(self.dir / id, "rm", "-rf", "home", "home.new", "home.tar.zst", "save.tar.zst")
         shutil.rmtree(self.dir / id, ignore_errors=True)
 
-    def drop(self, id: str):
+    def drop(self, id: str, homes: str):
         """a project deleted: its machine, its home here and in R2"""
-        if not ID.fullmatch(id):
+        if not ID.fullmatch(id) or not HOMES.fullmatch(homes) or not self.whose(id, homes):
             raise ValueError("no such project")
         with self.one(id):
             self.at.pop(id, None)
             self.refused.pop(id, None)
             self.kill(id)
             if self.door:
+                (self.dir / id).mkdir(exist_ok=True)
+                self.note(id, homes=homes)
                 self.ask("DELETE", id).close()
             self.forget(id)
 
@@ -227,7 +244,8 @@ class Agents:
     # homes, to R2 and back
 
     def ask(self, method: str, id: str, query="", body: bytes | None = None):
-        req = urllib.request.Request(f"{self.door}/v1/homes/{id}{query}", body, {"authorization": f"Bearer {hmac.new(self.token.encode(), b'homes', 'sha256').hexdigest()}", "user-agent": "raea-host/1"}, method=method)
+        homes = self.meta(id)["homes"]
+        req = urllib.request.Request(f"{self.door}/v1/homes/{homes.split('.')[0]}/{id}{query}", body, {"x-raea-homes": homes, "authorization": f"Bearer {hmac.new(self.token.encode(), b'homes', 'sha256').hexdigest()}", "user-agent": "raea-host/1"}, method=method)
         return urllib.request.urlopen(req, timeout=300)
 
     def save(self, id: str):
@@ -269,7 +287,6 @@ class Agents:
     def bring(self, id: str):
         """the home as R2 has it, or a new one; held against the hash it was saved with"""
         d = self.dir / id
-        d.mkdir(exist_ok=True)
         new = d / "home.new"
         self.as_root(d, "rm", "-rf", "home.new")
         new.mkdir()

@@ -203,7 +203,7 @@ flowchart LR
 | home | a project's folder and its agent's session | with the project's first VM | with the project | R2 `raea-server-homes`, under its workspace's key, after each VM ends; on the server 7 days |
 | original | a file as it was shot | uploaded or synced | with the library | R2, or the Drive it is synced from |
 | proxy | an original's 540p copy, a keyframe a second, for the agent's eyes only (an agent VM calls it a light copy) | when the file joins the library | with the library | R2, by the original's hash |
-| blob | an original on the server, by its hash, checked as it lands | a render needs it | least recently used, over 180 GB or under 40 GB free | the server |
+| blob | an original on the server, by its hash, checked as it lands; its proxy, index and renders all read this one copy (`originals.py`) | the first of them needs it | least recently used, over 180 GB or under 40 GB free | the server |
 | farm job | one final cut, rendered whole from originals, then checked | an agent's `raea render` | its files sent on; dropped when nobody follows it for 2 minutes | the server, an hour |
 | library job | a proxy, an index or a frame of one file | a file joins the library | its answer read | the server, a day |
 | build | raea itself, from main | `roll.yml` | the newest few stay | the server |
@@ -233,10 +233,10 @@ memory free. So a burst waits for renders first, new 4K footage waits for the ne
 
 **A second server** is due when people wait: projects queue for a VM, or finished cuts queue for the farm, for more
 than ten minutes on three of the last seven days. Each server keeps its waits and says when that is so
-(`deploy/host/waits.py`, `/v1/health` `waits`); raea cloud's staff page shows it and `drift` opens an issue. It comes by the month and takes days to arrive, so nothing scales by the
-hour. A project stays whole on one server (its home, footage and renders), so a second one doubles how many projects
-work at once and makes no single project faster. A workspace uses one server today: B329 and raea-platform's
-register, hold what is missing.
+(`deploy/host/waits.py`, `/v1/health` `waits`); raea cloud's staff page shows it and `drift` opens an issue. It comes
+by the month and takes days to arrive, so nothing scales by the hour. A project stays whole on one server (its home,
+footage and renders), so a second one doubles how many projects work at once and makes no single project faster. A
+workspace uses one server today: raea-platform's register holds what is missing.
 
 ## Services and what builds them
 

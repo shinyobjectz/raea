@@ -1,8 +1,8 @@
 """A library file's proxy and its frame, made with ffmpeg alone: what proxy.py and ingest.py run on Modal and a workspace's
 own render server runs in its jobs (deploy/host/library.py). Nothing here is Modal's, or holds a raea credential.
 
-    python3 library_media.py proxy IN.json OUT.json      IN: {url, put, ticket}
-    python3 library_media.py frame IN.json OUT.jpg       IN: {url, at}
+    python3 library_media.py proxy IN.json OUT.json      IN: {file, sha256, put, ticket}
+    python3 library_media.py frame IN.json OUT.jpg       IN: {file, at}
 """
 import json
 import os
@@ -64,25 +64,11 @@ def _http(method: str, url: str, body=None, json_body=None, timeout=600) -> dict
         return json.loads(r.read() or b"{}")
 
 
-def proxy(url: str, put: str, ticket: str) -> dict:
-    import hashlib
+def proxy(src: str, sha: str, put: str, ticket: str) -> dict:
     import urllib.error
-    import urllib.request
 
     with tempfile.TemporaryDirectory() as d:
-        src, out = os.path.join(d, "in.media"), os.path.join(d, "proxy.mp4")
-        h, got = hashlib.sha256(), 0
-        try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers=AGENT), timeout=300) as r, open(src, "wb") as f:
-                while chunk := r.read(8 << 20):
-                    h.update(chunk)
-                    got += len(chunk)
-                    f.write(chunk)
-        except urllib.error.HTTPError as e:
-            return {"error": f"couldn't fetch the file: {e.code}", "fetched": e.code}
-        except Exception as e:
-            return {"error": f"couldn't fetch the file: {e}"[:300]}
-        sha = h.hexdigest()
+        out, got = os.path.join(d, "proxy.mp4"), os.path.getsize(src)
         info = _probe(src)
         pic = _picture(info)
         fmt = info.get("format", {})
@@ -121,8 +107,6 @@ def proxy(url: str, put: str, ticket: str) -> dict:
 
 
 # ---- a frame ----
-# the largest file fetched for a frame: a phone's minute of 4K is about 400 MB
-MAX_BYTES = 2 << 30
 LONG_SIDE = 640
 
 
@@ -145,48 +129,16 @@ def frame(path: str, at: float) -> bytes:
     raise RuntimeError((r.stderr or b"no frame").decode(errors="replace")[-300:])
 
 
-class Refused(Exception):
-    """why no frame came of it, and the status an API says so with"""
-
-    def __init__(self, status: int, why: str):
-        super().__init__(why)
-        self.status = status
-
-
-def frame_of(url: str, at: float) -> bytes:
-    """a frame of the video at this address"""
-    import urllib.request
-
-    with tempfile.NamedTemporaryFile(suffix=".media") as f:
-        got = 0
-        try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers=AGENT), timeout=120) as r:
-                while chunk := r.read(1 << 20):
-                    got += len(chunk)
-                    if got > MAX_BYTES:
-                        raise Refused(413, "the file is over 2 GB")
-                    f.write(chunk)
-        except Refused:
-            raise
-        except Exception as e:
-            raise Refused(502, f"couldn't fetch the file: {e}")
-        f.flush()
-        try:
-            return frame(f.name, at)
-        except Exception as e:
-            raise Refused(422, f"no frame in it: {e}")
-
-
 if __name__ == "__main__":
     what, given, out = sys.argv[1:]
     with open(given) as g:
         job = json.load(g)
     if what == "proxy":
-        made = json.dumps(proxy(job["url"], job["put"], job["ticket"])).encode()
+        made = json.dumps(proxy(job["file"], job["sha256"], job["put"], job["ticket"])).encode()
     else:
         try:
-            made = frame_of(job["url"], float(job.get("at", 0.1)))
-        except Refused as e:
-            made, out = json.dumps({"error": str(e), "status": e.status}).encode(), out + ".json"
+            made = frame(job["file"], float(job.get("at", 0.1)))
+        except Exception as e:
+            made, out = json.dumps({"error": f"no frame in it: {e}", "status": 422}).encode(), out + ".json"
     with open(out, "wb") as o:
         o.write(made)

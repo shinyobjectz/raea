@@ -391,6 +391,8 @@ def app(jobs: Jobs, token: str, library: Library | None = None, agents: vms.Agen
         b = await req.json()
         if not isinstance(b, dict) or not all(isinstance(b.get(k), str) and b[k].startswith("https://") for k in https):
             raise HTTPException(400, f"{', '.join(https)}: https addresses")
+        if "key" in b and not (isinstance(b["key"], str) and hexes(b["key"], 64)):
+            raise HTTPException(400, "key: the file and its version, hashed")
         return b
 
     @web.post("/v1/proxy-jobs")
@@ -398,14 +400,14 @@ def app(jobs: Jobs, token: str, library: Library | None = None, agents: vms.Agen
         b = await asked(req, "url", "put")
         if not b["put"].endswith("/") or not isinstance(b.get("ticket"), str):
             raise HTTPException(400, "put, ticket")
-        return {"id": library.add("proxy", {k: b[k] for k in ("url", "put", "ticket")})}
+        return {"id": library.add("proxy", {k: b[k] for k in ("url", "put", "ticket", "key") if k in b})}
 
     @web.post("/v1/index-jobs")
     async def index_job(req: Request):
         b = await asked(req, "url")
         if b.get("kind") not in ("video", "image", "audio", "doc"):
             raise HTTPException(400, "kind: video, image, audio, doc")
-        return {"id": library.add("index", {"url": b["url"], "name": str(b.get("name") or "file"), "kind": b["kind"]})}
+        return {"id": library.add("index", {"url": b["url"], "name": str(b.get("name") or "file"), "kind": b["kind"], **({"key": b["key"]} if "key" in b else {})})}
 
     @web.get("/v1/proxy-jobs/{id}")
     @web.get("/v1/index-jobs/{id}")
@@ -444,7 +446,7 @@ def main():
     os.environ["RAEA_LIBRARY_WORDS_PASS"] = hmac.new(token.encode(), b"words", "sha256").hexdigest()
     jobs = Jobs(ROOT)
     jobs.start()
-    library = Library(ROOT, waits=jobs.waits)
+    library = Library(ROOT, waits=jobs.waits, blobs=jobs.blobs)
     library.start()
     agents = vms.Agents(ROOT, jobs, token, os.environ.get("RAEA_HOST_DOOR", ""))
     agents.start()

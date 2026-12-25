@@ -1,5 +1,6 @@
 """The workspace's library on its own server, for index-run.ts (raea-platform) in place of the Modal apps raea-proxy and
-raea-ingest: a video's 540p copy and a frame of it (library_media.py), a file's index (indexer/).
+raea-ingest: a video's 540p copy and a frame of it (library_media.py), a file's index (indexer/). All of them, and
+the renders, read one copy of the file (originals.py): no job here fetches it for itself.
 Each is a container that yields the CPU to a render. A job asked for before a restart is run again after it. Search
 words are answered by one more, the indexer's own server (cloud-server.ts), kept up with its model loaded.
 
@@ -20,13 +21,16 @@ import urllib.request
 import uuid
 from pathlib import Path
 
-from jobs import IMAGE, THREADS, put
+import farm_media
+from jobs import IMAGE, THREADS, Blobs, put
+from originals import Gone, Originals, TooLarge
 from waits import Waits
 
 AT_ONCE = int(os.environ.get("RAEA_HOST_LIBRARY_AT_ONCE", "2"))
 MOST_S = 3600
 KEEP_S = 86400
 TRIES = 2
+FRAME_MOST = 2 << 30  # the largest file fetched for a frame alone: a phone's minute of 4K is about 400 MB
 INDEXER = "raea-library:1"
 SEARCH_PORT = int(os.environ.get("RAEA_HOST_SEARCH_PORT", "8091"))
 MEDIA = Path(__file__).resolve().parent / "library_media.py"
@@ -39,8 +43,10 @@ RUNS = {
 
 
 class Library:
-    def __init__(self, root: Path, docker=("docker",), waits: Waits | None = None):
+    def __init__(self, root: Path, docker=("docker",), waits: Waits | None = None, blobs: Blobs | None = None):
         self.dir, self.docker, self.waits = root / "library", list(docker), waits or Waits(root)
+        self.blobs = blobs or Blobs(root / "blobs")
+        self.originals = Originals(root, self.blobs)
         self.dir.mkdir(parents=True, exist_ok=True)
         self.wake, self.queue = threading.Condition(), []
         self.pass_ = uuid.uuid4().hex
@@ -118,9 +124,24 @@ class Library:
             except Exception as e:  # this job's own failure
                 put(d / "out.json", {"error": repr(e)[-300:]})
             (d / "in.json").unlink(missing_ok=True)
+            shutil.rmtree(d / "named", ignore_errors=True)
             self.sweep()
 
+    def original(self, d: Path, limit=None):
+        """the job's file by its own name in the job's folder, read-only there: a link to the cache, which keeps it while it's named"""
+        job = json.loads((d / "in.json").read_text())
+        if "file" in job:  # in place before a restart
+            return
+        oid = self.originals.bring(job.pop("url"), job.pop("key", None), limit)
+        name = re.sub(r"[^\w.-]+", "_", os.path.basename(job.get("name") or "file"))[-120:] or "file"
+        at = farm_media.named(str(self.blobs.dir), oid, name, str(d / "named"))
+        put(d / "in.json", {**job, "file": f"/job/{os.path.relpath(at, d)}", "sha256": oid})
+
     def run(self, d: Path, kind: str, name: str) -> dict:
+        try:
+            self.original(d)
+        except Gone as e:
+            return {"error": str(e), **({"fetched": e.status} if e.status else {})}
         r = self.container(d, kind, name)
         made = d / name
         if r.returncode or not made.exists():
@@ -133,6 +154,12 @@ class Library:
         d.mkdir(mode=0o700)
         try:
             put(d / "in.json", body)
+            try:
+                self.original(d, limit=FRAME_MOST)
+            except Gone as e:
+                return None, {"status": 502, "error": str(e)}
+            except TooLarge as e:
+                return None, {"status": 413, "error": str(e)}
             r = self.container(d, "frame", "frame.jpg", 300)
             if (d / "frame.jpg").exists() and not r.returncode:
                 return (d / "frame.jpg").read_bytes(), {}
@@ -143,14 +170,14 @@ class Library:
 
     def container(self, d: Path, kind: str, name: str, most=MOST_S):
         image, program, memory = RUNS[kind]
-        tmp = d / "tmp"  # the file itself, on the disk: a take is larger than memory
+        tmp = d / "tmp"  # on the disk: what's made of a take can be larger than memory
         tmp.mkdir(exist_ok=True)
         # what's said goes out through door.ts, by a pass good for that alone: Groq's key is never here
         # six threads: a shot in 5.5 s, 22 with one and 7 with fourteen (i5-13500, 2026-12-24); its own guess here is two
         words = ["-e", "RAEA_LIBRARY_WORDS_URL", "-e", "RAEA_LIBRARY_WORDS_PASS", "-e", "RAEA_LIBRARY_THREADS=6"] if kind == "index" else []
         cmd = [*self.docker, "run", "--rm", "--init", "--pull=never", "--name", f"raea-library-{d.name}", "--cap-drop=ALL", "--security-opt=no-new-privileges",
                "--read-only", "--memory", memory, "--cpus=8", f"--cpuset-cpus={THREADS}", "--cpu-shares=128", "--pids-limit=512", "--network", os.environ.get("RAEA_HOST_NETWORK", "raea-jobs"),
-               "--user", f"{os.getuid()}:{os.getgid()}", "-v", f"{d}:/job", "-v", f"{tmp}:/tmp", "-v", f"{MEDIA}:/opt/library_media.py:ro", *words, image, *program, "/job/in.json", f"/job/{name}"]
+               "--user", f"{os.getuid()}:{os.getgid()}", "-v", f"{d}:/job", "-v", f"{d / 'named'}:/job/named:ro", "-v", f"{tmp}:/tmp", "-v", f"{MEDIA}:/opt/library_media.py:ro", *words, image, *program, "/job/in.json", f"/job/{name}"]
         try:
             return subprocess.run(cmd, capture_output=True, text=True, errors="replace", timeout=most)
         except subprocess.TimeoutExpired:
@@ -169,3 +196,4 @@ class Library:
                     shutil.rmtree(d, ignore_errors=True)
             except OSError:
                 pass
+        self.originals.sweep()

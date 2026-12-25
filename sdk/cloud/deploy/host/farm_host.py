@@ -13,6 +13,7 @@ import hmac
 import json
 import os
 import re
+import signal
 import subprocess
 import sys
 import threading
@@ -71,6 +72,7 @@ def reader():
     """one that measures frames: on the threads renders keep to, and its share of them. OpenCV takes every thread for each
     (four of them ran 80 on this server's 20 while ten ads were asked for)"""
     import cv2
+    signal.signal(signal.SIGTERM, signal.SIG_DFL)  # not the web server's, which a reader never acts on: each restart waited 90 s for it
     if hasattr(os, "sched_setaffinity"):
         os.sched_setaffinity(0, range(int(THREADS.split("-")[1]) + 1))
     os.nice(5)

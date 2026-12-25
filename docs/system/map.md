@@ -176,6 +176,67 @@ public `SystemSet`s; other bricks order against those sets, never against its sy
 `raea_sys_frame::plugin_test!(render, needs, plugins)` (`engine/systems/frame/src/test_app.rs`), which fails when two
 systems, one of them raea's, touch the same data in no fixed order.
 
+## How a workspace runs
+
+One workspace is one server and Cloudflare. **Cloudflare keeps everything; the server works on it and can be wiped.**
+Nothing else runs raea cloud's work: a design that needs a second compute provider, a list of machines, or a machine
+given to an agent by hand is wrong here (`tools/retired.sh` refuses the old names).
+
+```mermaid
+flowchart LR
+  P[person or API] --> A[raea cloud's Worker: projects, queue, keys]
+  A -->|the workspace's server number| D[door]
+  D -->|the tunnel the server opened| S
+  subgraph S[the workspace's server]
+    V[agent VM, one a working project] -->|a project's folder, by hash| F[farm: 2 renders at once]
+    L[library jobs: proxy, index, frame]
+    B[(blobs: originals by hash)] --> F
+  end
+  R[(R2: originals, proxies, finished files, homes)] <--> S
+```
+
+| Name | What it is | Starts | Ends | Kept where |
+|---|---|---|---|---|
+| server | the workspace's one Intel GPU machine | `host.sh new NUMBER` | never by itself | a cache only |
+| door | the Worker every request to a server goes through (`door.ts`) | - | - | the key all servers' tokens are made from |
+| agent VM | the virtual machine one project's agent works in | the first request to that project | 3 idle minutes | nothing of its own |
+| home | a project's folder and its agent's session | with the project's first VM | with the project | R2 `raea-server-homes`, after each VM ends; on the server 7 days |
+| original | a file as it was shot | uploaded or synced | with the library | R2, or the Drive it is synced from |
+| proxy | an original's 540p copy, a keyframe a second, for the agent's eyes only (an agent VM calls it a light copy) | when the file joins the library | with the library | R2, by the original's hash |
+| blob | an original on the server, by its hash, checked as it lands | a render needs it | least recently used, over 180 GB or under 40 GB free | the server |
+| farm job | one final cut, rendered whole from originals, then checked | an agent's `raea render` | its files sent on; dropped when nobody follows it for 2 minutes | the server, an hour |
+| library job | a proxy, an index or a frame of one file | a file joins the library | its answer read | the server, a day |
+| build | raea itself, from main | `roll.yml` | the newest few stay | the server |
+
+**A project, start to end.** Its first request starts its VM and brings its home back from R2. Its footage arrives as
+proxies with their words and contact sheets, so the agent never waits for an original. A look at 12 stills or fewer
+draws in the VM, on its CPU, from proxies, and only those frames. A final cut goes to the farm, which fetches the
+originals it lacks, draws every frame on the GPU and encodes on Quick Sync. A cut whose files haven't changed since its
+last render in the same turn isn't drawn again; any change draws that whole cut again. Finished files go to R2. After 3
+idle minutes the VM ends and its home is saved.
+
+**What one server takes** (an i5-13500 with 64 GB; `sdk/cloud/test/host-map.py` holds the limits to the code):
+
+| Limit | Value |
+|---|---|
+| agent VMs at once | 6 |
+| renders at once | 2 |
+| library jobs at once | 2 |
+| memory left free before a VM starts | 8 GB |
+| footage kept on its disk | 180 GB |
+| disk always left free | 40 GB |
+
+Measured on the first server, 24 and 25 December 2026: ten finished 1080x1920 ads, 6 minutes of video in all, took 14.6
+minutes with their checks (about 25 finished minutes an hour); indexing a minute of 4K took 108 s and its proxy 9.6 s;
+the network gave 280 Mbit/s in and about 200 out; seven projects at once ran as six and one that waited, with 27 GB of
+memory free. So a burst waits for renders first, new 4K footage waits for the network, and memory waits last.
+
+**A second server** is due when people wait: projects queue for a VM, or finished cuts queue for the farm, for more
+than ten minutes on several days of a week. It comes by the month and takes days to arrive, so nothing scales by the
+hour. A project stays whole on one server (its home, footage and renders), so a second one doubles how many projects
+work at once and makes no single project faster. A workspace uses one server today: B329 to B331, and raea-platform's
+register, hold what is missing.
+
 ## Services and what builds them
 
 The target: every service is built by CI from a merged main commit, and answers `/v1/health` with that `commit`.

@@ -102,24 +102,6 @@ fn a_file_s_own_tables_give_ffprobe_s_frame_times() {
     assert!(mov::frame_times(Path::new("a.webm")).is_none());
 }
 
-#[test]
-fn quick_sync_paths() {
-    for (mode, decode, encode) in [("", false, false), ("off", false, false), ("decode", true, false), ("encode", false, true), ("both", true, true)] {
-        assert_eq!(intel::asked(mode, false), Ok(decode));
-        assert_eq!(intel::asked(mode, true), Ok(encode));
-    }
-    assert!(intel::asked("typo", true).is_err());
-    // Quick Sync's own decoders give the wrong frames after a seek
-    for codec in ["h264", "hevc"] {
-        assert!(intel::decode(codec).contains(&"vaapi") && !intel::decode(codec).iter().any(|a| a.ends_with("_qsv")));
-    }
-    assert!(intel::decode("vp9").is_empty());
-    let mut o = EncodeOpts { width: 256, height: 256, fps: 30.0, kbps: 900, quality: Some(0.85), nv12: false, realtime: false };
-    assert_eq!(video_args("h264_qsv", &o), ["-c:v", "h264_qsv", "-preset", "medium", "-global_quality", "13"]);
-    o.quality = None;
-    assert_eq!(video_args("h264_qsv", &o), ["-c:v", "h264_qsv", "-preset", "medium", "-b:v", "900k", "-maxrate", "1350k", "-bufsize", "1800k"]);
-}
-
 /// A render's own AAC, there and back: as long and as loud as it went in, and near enough that a master can be held to
 /// what a player will hear. At 128 kb/s a street ad mastered to -1 dBTP came back at 0.0.
 #[test]

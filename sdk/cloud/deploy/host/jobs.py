@@ -11,9 +11,7 @@ A job runs in a container with no way to this machine but its own folder: no tok
 off by a restart runs again, twice at most."""
 from __future__ import annotations
 
-import functools
 import json
-import mmap
 import os
 import re
 import shutil
@@ -32,8 +30,6 @@ CPUS = os.environ.get("RAEA_HOST_CPUS", "10")
 # (two full renders: an agent's own work took 5 s in place of 11). Kata gives a machine no CPU share to set
 THREADS = f"0-{max(0, (os.cpu_count() or 1) - 5)}"
 MEMORY = os.environ.get("RAEA_HOST_MEMORY", "18g")
-# Intel's encoder, 13 to 20% faster than libx264; its decoder is exact but no faster (2026-12-24)
-QSV = os.environ.get("RAEA_HOST_QSV", "encode")
 CACHE_GB = float(os.environ.get("RAEA_HOST_CACHE_GB", "180"))
 FREE_GB = float(os.environ.get("RAEA_HOST_FREE_GB", "40"))
 NODE = "/dev/dri/renderD128"
@@ -45,7 +41,7 @@ MOST_S = int(os.environ.get("RAEA_HOST_MOST_S", "3600"))
 MODELS = {"RAEA_MODELS": "/models/raea", "RAEA_SAO": "/models/sao"}
 ENV = {**MODELS, "WGPU_BACKEND": "vulkan", "VK_DRIVER_FILES": "/usr/share/vulkan/icd.d/intel_icd.json", "RAEA_CLIP_CHECK": "0",
        "RAEA_AUDIO_MUTE": "1", "RAEA_GOAL_RENDER": "0", "RAEA_PAGE_GOOGLE_FONTS": "1", "RAEA_LOCAL_AUTOSETUP": "0",
-       "RAEA_MEDIA": "ffmpeg", "RAEA_QSV": QSV, "RAEA_RECORD": "off", "LIBVA_DRIVER_NAME": "iHD",
+       "RAEA_MEDIA": "ffmpeg", "RAEA_RECORD": "off",
        "HOME": "/tmp/home", "XDG_RUNTIME_DIR": "/tmp", "XDG_CACHE_HOME": "/cache/xdg", "MESA_SHADER_CACHE_DIR": "/cache/mesa",
        "RAEA_BUNDLE_CACHE": "/tmp/raea-bundles", "RAEA_HOME": "/opt/raea/share/raea", "PATH": "/opt/raea/bin:/usr/local/bin:/usr/bin:/bin"}
 
@@ -79,21 +75,10 @@ def snapshot(d: Path) -> dict:
     return out
 
 
-@functools.lru_cache
-def intel(raea: Path) -> bool:
-    """whether this raea knows Intel's encoder: one from before it takes no notice of RAEA_QSV"""
-    with open(raea, "rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as m:
-        return m.find(b"RAEA_QSV") >= 0
-
-
 class Build:
     def __init__(self, dir: Path):
         self.dir, self.name = dir, dir.name
         self.version = (dir / "VERSION").read_text().strip()
-
-    @property
-    def encoder(self) -> str:
-        return "h264_qsv" if QSV in ("encode", "both") and intel(self.dir / "bin" / "raea") else "libx264"
 
 
 class Blobs:
@@ -340,7 +325,7 @@ class Jobs:
             return self.end(j, 1, [])
         args, build = j.meta["args"], self.build(j.meta["build"])
         if j.meta["tries"] == 1:
-            j.say(f"raea host: raea {' '.join(args)} ({build.version}, {build.encoder}); waited {time.time() - j.meta['at']:.1f} s")
+            j.say(f"raea host: raea {' '.join(args)} ({build.version}); waited {time.time() - j.meta['at']:.1f} s")
         else:
             j.say("raea host: restarted, so this runs again")
         if not (j.dir / "before.json").exists():

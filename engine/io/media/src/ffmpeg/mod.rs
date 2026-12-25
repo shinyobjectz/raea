@@ -9,7 +9,6 @@ use crate::codec::{
     Audio, Backend, EncodeOpts, EncodeStats, Frame, Info, R, VideoDecoder, VideoEncoder, as_of,
 };
 
-mod intel;
 mod mov;
 mod nvidia;
 use nvidia::{nv, NVENC};
@@ -81,7 +80,6 @@ fn video_args(enc: &str, o: &EncodeOpts) -> Vec<String> {
     let q = |q: f32| format!("{:.0}", 30.0 - 20.0 * q.clamp(0.0, 1.0));
     let (nvenc, x264) = (NVENC.map(String::from).to_vec(), ["-c:v", "libx264", "-preset", "medium"].map(String::from).to_vec());
     match (enc, o.quality) {
-        ("h264_qsv", v) => [intel::ENCODER.map(String::from).to_vec(), v.map_or_else(rate, |v| vec!["-global_quality".into(), q(v)])].concat(),
         ("h264_nvenc", Some(v)) => [nvenc, vec!["-rc".into(), "constqp".into(), "-qp".into(), q(v)]].concat(),
         ("h264_nvenc", None) => [nvenc, rate()].concat(),
         ("libx264", Some(v)) => [x264, vec!["-crf".into(), q(v)]].concat(),
@@ -205,13 +203,9 @@ impl Decoder {
         let mut cmd = cli("ffmpeg", false)?;
         cmd.args(["-v", "error"]).args(self.vpx.map(|c| ["-c:v", c]).into_iter().flatten());
         // (a VP8/VP9 with alpha keeps libvpx: NVDEC drops the alpha as ffmpeg's own VP9 decoder does)
-        if self.vpx.is_none() {
-            if intel::on(false)? {
-                cmd.args(intel::decode(&self.info.codec));
-            } else if nv(false) {
-                cmd.args(["-hwaccel", "cuda"]);
-            }
-        }
+        // In software, four threads: ffmpeg's own count held 2 GB a paused 4K HEVC, and drew an ad no sooner
+        cmd.args(if self.vpx.is_none() && nv(false) { ["-hwaccel", "cuda"] } else { ["-threads", "4"] });
+        cmd.args(["-filter_threads", "2"]);
         cmd.args(["-ss", &format!("{start:.6}"), "-i"]).arg(&self.path);
         // NV12 is the source's own planes, so no colour matrix applies to it
         if self.bt709 && !self.nv12 {
@@ -406,13 +400,8 @@ impl Backend for Ffmpeg {
     }
     fn encoder(&self, out: &Path, o: &EncodeOpts) -> R<Box<dyn VideoEncoder>> {
         let video = out.with_extension("video.mp4");
-        let intel = intel::on(true)?;
-        let enc = if intel { "h264_qsv" } else if nv(true) { "h264_nvenc" } else { listed().ok_or("this machine's ffmpeg has no H.264 encoder (libx264, h264_mf or h264_videotoolbox)")? };
-        let mut command = cli("ffmpeg", false)?;
-        if intel {
-            command.args(intel::DEVICE);
-        }
-        let child = command
+        let enc = if nv(true) { "h264_nvenc" } else { listed().ok_or("this machine's ffmpeg has no H.264 encoder (libx264, h264_mf or h264_videotoolbox)")? };
+        let child = cli("ffmpeg", false)?
             .args([
                 "-v",
                 "error",
@@ -431,7 +420,7 @@ impl Backend for Ffmpeg {
             .args(video_args(enc, o))
             .args([
                 "-pix_fmt",
-                if intel { "nv12" } else { "yuv420p" },
+                "yuv420p",
                 "-movflags",
                 "+faststart",
             ])

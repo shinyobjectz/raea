@@ -110,7 +110,7 @@ def app(jobs: Jobs, token: str, library: Library | None = None, agents: vms.Agen
     def health(req: Request):
         build = jobs.build(req.headers.get("x-raea-build"))
         return {"raea": build.version, "commit": build.name, "farm": True, "host": True, "server": SERVER, "jobs": [], **({"agents": agents.load()} if agents else {}),
-                "device": {"renders": "gpu", "name": jobs.device, "encoder": build.encoder}, "load": jobs.load()}
+                "device": {"renders": "gpu", "name": jobs.device}, "load": jobs.load()}
 
     @web.post("/v1/jobs")
     async def start(req: Request):

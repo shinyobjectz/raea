@@ -55,7 +55,7 @@ def farm(name, start=True):
             d.mkdir(parents=True)
             (d / "VERSION").write_text(f"0.2.0-main.{b}\n")
             (d / "bin").mkdir()
-            (d / "bin/raea").write_bytes(b"raea" + (b" RAEA_QSV" if i else b""))
+            (d / "bin/raea").write_bytes(b"raea")
             os.utime(d, (i + 1, i + 1))
     f = host.Jobs(root, [str(fake)])
     if start:
@@ -99,9 +99,6 @@ call = (j.work / "out/cut.floor-call").read_text()
 assert until(lambda: f.floor(call), "no floor") == {"raea": "0.2.0-main.bbbbbbbbbb", "findings": [{"id": "x"}]}
 assert f.floor("0" * 32) is None and f.floor("../../etc") is None and f.get("../a") is None
 assert j.meta["build"] == "bbbbbbbbbb"
-# a build from before Intel's encoder is said to use libx264, not passed off as the other
-assert (f.build("a" * 10).encoder, f.build("b" * 10).encoder) == ("libx264", "h264_qsv")
-assert any("h264_qsv" in x.get("out", "") for x in j.log())
 assert ended(f, send(f, CUT, {"edit.tsx": b"y"}, build="a" * 10 + "0" * 30)).meta["build"] == "aaaaaaaaaa"
 
 # a failed render says why and exits as raea did

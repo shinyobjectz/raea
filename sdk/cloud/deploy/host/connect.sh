@@ -58,4 +58,4 @@ pin=$($HOST_SSH 'cut -d" " -f1,2 /etc/ssh/ssh_host_ed25519_key.pub')
 for _ in 1 2 3 4 5 6; do ./ssh.sh "$n" true && break; done
 ./ssh.sh "$n" true
 echo "raea host: ssh.sh $n reaches it as root"
-echo "raea host: server $n answers at $door. A workspace goes to it once staff say so: PUT https://api.raea.cloud/v1/admin/servers/WORKSPACE {server: }"
+echo "raea host: server $n answers at $door. A workspace goes to it once staff say so: PUT https://api.raea.cloud/v1/admin/servers/WORKSPACE {server: $n}"

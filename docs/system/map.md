@@ -111,6 +111,12 @@ Workflows keep their steps and skill references. A space's purpose gives context
 Changes to guidance or workflow steps remain explicit edits. Check these boundaries with
 `bun test ./apps/dashboard/test/desk.test.ts` and the platform space tests.
 
+A space opens on its projects (`space-projects.js`, its sort and search in `project-list.js`), with its chat at
+`?chat`. A project whose cuts cross two things opens as a testing matrix (`space-matrix.js`) unless it is at work, with
+its document at `?document`. `matrix-model.js` reads the matrix from the cuts' names through `deliver.js` and keeps no
+record of its own. Approvals and comments there are the review's unsent notes, and only the review sends them. Check
+with `bun test ./apps/dashboard/test/space-projects.test.ts`.
+
 ### Project documents
 
 Start with the consuming project's `moon.yml`. Follow its `dependsOn` edges to the brick that already owns the

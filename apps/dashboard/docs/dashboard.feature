@@ -79,3 +79,21 @@ Feature: The dashboard both apps draw keeps work in view, counts one way and nam
       When I right-click the Inbox's page and choose "Clear the whole inbox (N)"
       Then every card leaves it, what waits on me too, with Undo; "Show removed" shows them again
       And each comes back when something new happens on it; the board keeps every project as it is
+
+  Rule: A space opens on its projects, and a test opens as its matrix (12-25)
+    Shane: a list that says what a project is about or contains without overdoing it, with workspaces and spaces kept;
+    of the project layouts, only the testing matrix for now. Proof: test/space-projects.test.ts.
+
+    Scenario: DB9. A space is the list of its projects
+      When I open a space
+      Then I see its projects, what waits on people first, or by date or name when I sort them so
+      And each says what's in it (a test: "48 cuts from 6 hooks, 4 bodies and 2 endings") and where it stands
+      And the top row starts a new project, and Chat is one click away
+      And search reads inside every project of the space and opens the cut it found
+
+    Scenario: DB10. Cuts that cross two things open as a testing matrix
+      Given a project whose cuts are named by hook, body, ending, angle or the campaign workflow's own names
+      When I open it and it isn't at work
+      Then its cuts are a grid of those things, one square a cut, its versions and sizes inside it
+      And I pick a square, a column, a row or everything, then approve or comment on what I picked
+      And nothing is sent until I send it on the review, which carries every comment and what I approved

@@ -8,6 +8,7 @@
 // what was sent. Anything not modelled answers an empty list (GET) or {} (other methods), printed once so a gap shows.
 import { bands } from "./bands"
 import type { Entry } from "./shapes"
+import { readdirSync } from "node:fs"
 
 type J = Record<string, any>
 const H = 3_600_000, DAY = 24 * H
@@ -63,6 +64,40 @@ function made(id: string, o: { title: string; state: "waiting" | "working" | "de
   return { project, entries: es }
 }
 
+// the spaces persona's cuts: videos from RAEA_MOCK_MEDIA when it's set, else drawn stills
+const MEDIA = process.env.RAEA_MOCK_MEDIA ? readdirSync(process.env.RAEA_MOCK_MEDIA).filter((f) => f.endsWith(".mp4")).sort() : []
+const cuts = (names: string[], look = (_: string, i: number) => i) => ({
+  names: names.map((n) => `${n}.${MEDIA.length ? "mp4" : "png"}`),
+  links: names.map((n, i) => `/${MEDIA.length ? `mock-media/${MEDIA[look(n, i) % MEDIA.length]}` : `mock-pic/${look(n, i)}.svg`}/${n}.${MEDIA.length ? "mp4" : "png"}`),
+})
+/** a project whose newest report shows these cuts */
+function showing(m: Made, shown: { names: string[]; links: string[] }, summary: string, input = ""): Made {
+  m.project.reports = [{ step: "Rough cut", summary, at: Date.parse(m.project.updated_at), ...shown }]
+  if (m.project.waiting) Object.assign(m.project.waiting, { summary, links: shown.links, decides: "approve" })
+  m.project.input = input
+  for (const e of m.entries) delete (e as J).media
+  return m
+}
+const HOOKS = ["hostlines", "reaction", "textresponse", "hostquestion", "productdemo", "soundbite"], BODIES = ["vetbill", "dogroast", "ownerstory", "sidebyside"], ENDINGS = ["offer", "guarantee"]
+const spaceWork = () => [
+  showing(made("t-hooks", { title: "Vet bill, every opening", state: "waiting", at: now - H, client: "cl-kibblecrest" }),
+    cuts(HOOKS.flatMap((h, a) => BODIES.flatMap((b, c) => ENDINGS.map((e, d) => `kibblecrest_hook${a + 1}_${h}_body${c + 1}_${b}_ending${d + 1}_${e}_v1_9x16`))), (_, i) => Math.floor(i / 8)),
+    "Every opening over four stories and two endings.", "Find which opening makes dog owners stop, and whether the offer or the guarantee closes better."),
+  showing(made("t-angles", { title: "Fresh food angles", state: "delivered", at: now - 3 * DAY, client: "cl-kibblecrest" }),
+    cuts([1, 2, 3].flatMap((a) => ["a", "b", "c", "d"].filter((h) => a < 3 || h !== "d").map((h) => `kibblecrest_angle${a}_hook${h}_v2_9x16`)), (_, i) => 3 + (i % 4)), "Delivered eleven cuts."),
+  showing(made("t-street", { title: "Street interviews at the dog park", state: "waiting", at: now - 5 * H, client: "cl-kibblecrest" }),
+    cuts(["parkinterview_v1_9x16", "parkinterview_v1_1x1"], () => 6), "One owner's story, cut to 28 seconds. Is the beagle shot too long?"),
+  made("t-recipe", { title: "Recipe reel for the autumn menu", state: "working", at: now - 0.2 * H, client: "cl-kibblecrest" }),
+  made("t-packshot", { title: "Bag turntable", state: "failed", at: now - 26 * H, client: "cl-kibblecrest" }),
+  showing(made("t-founder", { title: "Founder story", state: "delivered", at: now - 9 * DAY, client: "cl-kibblecrest" }), cuts(["founder_v3_16x9"], () => 8), "Delivered one film."),
+  showing(made("t-soda", { title: "Spring soda launch", state: "waiting", at: now - 2 * H, client: "cl-spritzwhistle" }), cuts(["soda_v1_9x16"], () => 7), "The first cut."),
+]
+const spaceOf = (id: string, purpose: string) => ({ id, agent: "ag-main", workflows: ["tr-ads"], include: [], purpose, version: 1, mine: { version: 1 } as J })
+const BOARDS = [
+  { id: "bd-kibble", name: "Kibblecrest", tags: { workflows: [], clients: ["cl-kibblecrest"], agents: [] }, space: spaceOf("bd-kibble", "Ads that get dog owners to switch to fresh food") },
+  { id: "bd-soda", name: "Spritzwhistle", tags: { workflows: [], clients: ["cl-spritzwhistle"], agents: [] }, space: spaceOf("bd-soda", "") },
+]
+
 interface Persona { you: string; people: J[]; agents: J[]; triggers: J[]; clients: J[]; made: Made[]; seen: Map<string, number> }
 const CLIENTS = ["Kibblecrest", "Spritzwhistle", "Thimblecairn", "Ardenquay", "Inkwhorl", "Wrenmarrow"].map((name, i) => ({ id: `cl-${i}`, name }))
 const persona = (you: string, n: number, made: Made[], extra: Partial<Persona> = {}): Persona => ({ you, people: PEOPLE.slice(0, n), agents: AGENTS, triggers: [form("tr-ads", "Ads"), form("tr-hooks", "Hooks")], clients: [], made, seen: new Map(), ...extra })
@@ -98,6 +133,8 @@ const PERSONAS: Record<string, () => Persona> = {
   failing: () => persona("ana@studio.test", 2, Array.from({ length: 12 }, (_, i) => made(`p${i}`, { title: `Retry ${i + 1}: launch cut`, state: "failed", at: now - i * 2 * H }))),
   // five hundred things in its history
   history: () => persona("ana@studio.test", 3, Array.from({ length: 500 }, (_, i) => made(`p${i}`, { title: `Delivery ${i + 1}`, state: "delivered", at: now - i * 2 * H, rounds: i % 3 }))),
+  // two spaces, one with tests to look through
+  spaces: () => persona("ana@studio.test", 3, spaceWork(), { clients: [{ id: "cl-kibblecrest", name: "Kibblecrest" }, { id: "cl-spritzwhistle", name: "Spritzwhistle" }] }),
   // a workspace agent assigned a stop
   agent: () => persona("ana@studio.test", 2, [
     made("p1", { title: "Rough cut for the Reviewer", state: "waiting", at: now - 1 * H, on: REVIEWER }),
@@ -172,6 +209,13 @@ export async function mockApi(req: Request, url: URL): Promise<Response> {
   if (path === "/v1/agents") return list(P.agents)
   // the agents seen over the workspace's MCP server (apps/dashboard/docs/home.feature HM8): the agent persona has Claude Code connected
   if (path === "/v1/mcp/parties") return list(ws === "agent" ? [{ id: `claude-code:${P.you}`, name: `Claude Code (${P.you})` }] : [])
+  if ((ws ?? FIRST) === "spaces" && path === "/v1/boards") return list(BOARDS)
+  if ((ws ?? FIRST) === "spaces" && path === "/v1/boards/spaces") {
+    if (m === "GET") return ok({ enabled: true, spaces: BOARDS.map((b) => b.space) })
+    const s = BOARDS.find((b) => b.id === (body as J)?.id)!.space
+    if ((body as J).mine) s.mine = { ...(body as J).mine, version: s.mine.version + 1 }
+    return ok((body as J).mine ? s.mine : s)
+  }
   if (path === "/v1/clients") return list(P.clients)
   if (path === "/v1/inbox" && m === "GET") {
     const es = entries()

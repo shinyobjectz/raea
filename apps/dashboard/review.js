@@ -122,7 +122,7 @@ let S = null // the open review
 // (a review docked beside a chat that's since been left is no longer open)
 export const reviewing = () => (S?.el?.isConnected ? S.p.id : null)
 /** the open stop's key: its notes and answers wait in this browser under it */
-const reviewKey = (p,demo) => `${p.id}:${p.waiting?.call_id ?? p.passed}${demo ? ":demo" : ""}`
+export const reviewKey = (p,demo) => `${p.id}:${p.waiting?.call_id ?? p.passed}${demo ? ":demo" : ""}`
 const stopKey = () => reviewKey(S.p,S.demo)
 export function stageRevision(p,text) {
   const store=noteStore(reviewKey(p))

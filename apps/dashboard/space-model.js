@@ -53,6 +53,7 @@ export function suggestedForm(forms, draft, hasFootage = false) {
 }
 
 export const threadURL = (space, project) => "#/spaces/" + space.id + (project ? "~" + project.id : "")
+export const chatURL = space => threadURL(space) + "?chat"
 export function projectPath(rooms,id) {
   const room = rooms.find(s => !s.mine.hidden && projectRef(id,s.items))
   return room ? threadURL(room,{id}) : "#/activity/projects/"+encodeURIComponent(id)

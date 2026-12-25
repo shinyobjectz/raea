@@ -185,10 +185,16 @@ fn irradiance_at(hit: vec3<f32>, n: vec3<f32>, keep: u32, seed: ptr<function, u3
 }
 fn light_at(hit: vec3<f32>, n: vec3<f32>, keep: u32, seed: ptr<function, u32>) -> vec4<f32> {
     let k = find(hit, n, keep, seed);
-    if (k != NONE && radiance[k].a > 0.0 && finite(radiance[k].rgb)) {
-        return vec4(radiance[k].rgb, sunlit[k]);
-    }
     let ndl = dot(n, p.sun_dir.xyz);
+    if (k != NONE && radiance[k].a > 0.0 && finite(radiance[k].rgb)) {
+        // the cell's light but its sun, which is the hit's own: a cell's sun is the share of its learning its place
+        // saw the sun, and its place is whichever read claimed it first, so a cell at a sun patch's edge was sunlit or
+        // not by that race, and the light the patch threw on a room's walls settled at another level each run (B095)
+        let theirs = p.sun.xyz * max(dot(cells[k].n.xyz, p.sun_dir.xyz), 0.0) * sunlit[k];
+        let lit = ndl > 0.0 && sees_sun(hit + n * 0.02, p.sun_dir.xyz);
+        let own = select(vec3(0.0), p.sun.xyz * ndl, lit);
+        return vec4(max(radiance[k].rgb - theirs, vec3(0.0)) + own, select(0.0, 1.0, lit));
+    }
     var e = vec4(PI * sky_irradiance(n), 0.0);
     if (ndl > 0.0 && sees_sun(hit + n * 0.02, p.sun_dir.xyz)) {
         e += vec4(p.sun.xyz * ndl, 1.0);

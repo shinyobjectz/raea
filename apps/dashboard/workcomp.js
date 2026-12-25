@@ -1,6 +1,6 @@
 // The component view of the working view (workos.js): while the agent works on one component of the edit (a hook
 // card, a product badge, an end card), the stage and timeline give way to that component alone, as it was last
-// rendered: a still of it from the agent's box (worklive.js; the render's frame cut to the component's box), its
+// rendered: a still of it from the agent's agent VM (worklive.js; the render's frame cut to the component's agent VM), its
 // layers outlined, the agent's cursor on the layer it's changing, the new words typed where they go. A small frame in
 // the corner shows where it sits in the picture. When a new render of the cut lands, the still is the new one. When
 // the agent moves on, the component drops onto its block on the timeline and the editor comes back.
@@ -60,7 +60,7 @@ export function comps(D, H) {
     cv.dataset.k = key; cv.dataset.pic = card.pic; cv.dataset.id = `${comp.key}|${comp.k}`
     const [cx, cy, cw, ch] = card.box
     const ar = (cw * (cut.live.w || 1080)) / (ch * (cut.live.h || 1920))
-    // its still; until the box has made one, the same place in the cut's own frame
+    // its still; until the agent VM has made one, the same place in the cut's own frame
     const art = card.pic ? `<img class="still" src="${card.pic}" alt="">` : frame ? `<img class="crop" src="${frame}" alt="" style="width:${100 / cw}%;height:${100 / ch}%;left:${(-cx / cw) * 100}%;top:${(-cy / ch) * 100}%">` : ""
     const layers = card.texts.map((t, i) => { const [x, y, w, h] = inCard(card, t.box); return `<i class="cv-layer${comp.layer === i ? " on" : ""}" data-i="${i}" style="left:${x * 100}%;top:${y * 100}%;width:${w * 100}%;height:${h * 100}%"></i>` }).join("")
     cv.innerHTML = `<div class="cv-board"><figure class="cv-art${art ? "" : " wait"}" id="wos-cvart" style="--car:${ar.toFixed(4)}">${art}${layers}<i class="cv-h a"></i><i class="cv-h b"></i><i class="cv-h c"></i><i class="cv-h d"></i></figure><div class="cv-type" id="wos-cvtype" hidden><span class="txt"></span><i class="caret"></i></div></div>
@@ -100,7 +100,7 @@ export function comps(D, H) {
     D.drawNow()
     const art2 = q("#wos-cvart"), on = art2?.querySelector(".cv-layer.on") ?? art2
     if (!change) {
-      // no words to type: it works the component's box (a handle taken and let go)
+      // no words to type: it works the component's agent VM (a handle taken and let go)
       if (!D.reduce.matches) art2?.animate([{ transform: "none" }, { transform: "scale(1.018)" }, { transform: "none" }], { duration: 900, easing: "ease-in-out" })
       const r = art2.getBoundingClientRect()
       await H.moveTo(r.right, r.bottom); await H.step(tok, 700)

@@ -9,5 +9,6 @@
   "workers_dev": true,
   "preview_urls": false,
   "vpc_services": [{ "binding": "HOST_1", "service_id": "01a2a9e7-a50c-75c3-a7be-12f34ebae683" }],
+  "r2_buckets": [{ "binding": "HOMES", "bucket_name": "raea-server-homes" }],
   "observability": { "enabled": true }
 }

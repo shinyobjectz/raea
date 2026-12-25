@@ -22,8 +22,7 @@ Feature: Libraries and search: where media lives, how it's indexed, and how it's
       the feed host. raea.app ships the transformers.js closure (tools/raea-app/natives.sh, darwin-arm64 only, 122 MB);
       the weights download on first index into ~/.raea/models.
     - LB1 measured on real footage (below): weights, MARGIN and label thresholds are set from it.
-    - LB6 built (below): cloud and drive sources indexed by the cloud indexer, raea's Modal ingest (raea's
-      sdk/cloud/deploy/modal/ingest.py, its image tools/library-index), raea-api's LIBRARY_INDEXER.
+    - LB6 built (below): cloud and drive sources indexed by the person's own computers (LB6b), or by an indexer raea-api's LIBRARY_INDEXER names (none is set).
       test/library-cloud.sh proves the flow with a fake indexer and fake Drive.
     - raea-api deployed 11-04 (Shane's go): migrations 0012-0013 remote, TURBOPUFFER_API_KEY a secret.
     - Measured on the real service, and built in: every row needs every vector column (so one vector per row, rows

@@ -16,7 +16,6 @@ import { AGY_TOKEN, agyLogin } from "../server/antigravity.ts"
 import { localSources } from "../server/media.ts"
 import { keepAlive } from "../server/alive.ts"
 import { stopWhenIdle } from "../server/idle.ts"
-import { read as readJob } from "../bench/job.ts"
 import { socketDir } from "../server/agent-env.ts"
 
 const L4 = `Devices:
@@ -83,7 +82,7 @@ try {
   rmSync(root, { recursive: true, force: true })
 }
 
-// the box's shell on Windows: its own folder first on PATH, whatever case Windows gave the name; untouched elsewhere
+// the agent VM's shell on Windows: its own folder first on PATH, whatever case Windows gave the name; untouched elsewhere
 assert.deepEqual(shellEnv({ Path: "C:\\w" }, true, "C:\\g\\usr\\bin\\sh.exe"), { Path: "C:\\g\\usr\\bin;C:\\w" })
 assert.deepEqual(shellEnv({ PATH: "C:\\w" }, true, "bash"), { PATH: "C:\\w" })
 assert.deepEqual(shellEnv({ PATH: "/usr/bin" }, false, "/bin/bash"), { PATH: "/usr/bin" })
@@ -353,30 +352,19 @@ exit 0
 }
 
 {
-  // a box hands its renders only to a worker on its own raea (offload.ts): an rc box against a full-release farm stops,
+  // an agent VM hands its renders only to a worker on its own raea (offload.ts): an rc agent VM against a full-release farm stops,
   // naming both, unless RAEA_CLOUD_GPU_ANY_VERSION=1; a worker still reading its version goes
   const why = otherRaea("0.1.17-rc4", "0.1.16", false)
   assert.ok(why && why.includes("0.1.17-rc4") && why.includes("0.1.16"), `not both named: ${why}`)
   assert.equal(otherRaea("0.1.16", "0.1.16", false), undefined)
   assert.equal(otherRaea("0.1.17-rc4", "0.1.16", true), undefined)
   assert.equal(otherRaea("0.1.16", "reading", false), undefined)
-  console.log("ok a box refuses a worker on another raea")
+  console.log("ok an agent VM refuses a worker on another raea")
 }
 
-// the box image and the farm install one commit's main build whole (deploy/fly/Dockerfile, deploy/modal/farm.py): nothing
-// lays files over a release any more (12-10), so a box and the farm can't run different SDKs
+// a run on an agent VM is not root: its user is no sudoer (B068), and its agent starts in the folder its session names
 {
-  for (const f of ["../deploy/fly/Dockerfile", "../deploy/modal/farm.py"]) {
-    const text = readFileSync(new URL(f, import.meta.url), "utf8")
-    assert.doesNotMatch(text, /sdk-overlay|engine-overlay|overlay:/, `${f} lays files over raea again`)
-  }
-  assert.ok(!existsSync(new URL("../image/sdk-overlay", import.meta.url)), "image/sdk-overlay is back")
-  console.log("ok the box image and the farm run one build, with nothing laid over it")
-}
-
-// a run on a box is not root: its user is no sudoer (B068), and its agent starts in the folder its session names
-{
-  assert.doesNotMatch(readFileSync(new URL("../deploy/fly/Dockerfile", import.meta.url), "utf8"), /NOPASSWD|sudoers/, "the box's user is a sudoer again")
+  assert.doesNotMatch(readFileSync(new URL("../deploy/host/agent/Dockerfile", import.meta.url), "utf8"), /NOPASSWD|sudoers/, "the agent VM's user is a sudoer again")
   const work = realpathSync(mkdtempSync(path.join(os.tmpdir(), "raea-dir-")))
   assert.equal(socketDir({}, work), work)
   assert.equal(socketDir({ "x-raea-agent-cwd": "threads/resp_1" }, work), path.join(work, "threads", "resp_1"))
@@ -384,42 +372,22 @@ exit 0
   assert.equal(socketDir({ "x-raea-agent-cwd": path.join(work, "threads", "resp_1") }, work), path.join(work, "threads", "resp_1"))
   for (const out of ["../x", "/etc", "threads/../../x"]) assert.throws(() => socketDir({ "x-raea-agent-cwd": out }, work), /outside the workspace/)
   rmSync(work, { recursive: true, force: true })
-  console.log("ok a box's user is no sudoer, and an agent starts in its session's own folder, never out of the workspace")
+  console.log("ok an agent VM's user is no sudoer, and an agent starts in its session's own folder, never out of the workspace")
 }
 
-// the farm's renders fetch every font family a cut names from Google Fonts, so a brand kit's family is drawn, not DejaVu
-// Sans (12-06)
-{
-  const farm = readFileSync(new URL("../deploy/modal/farm.py", import.meta.url), "utf8")
-  assert.match(farm, /"RAEA_PAGE_GOOGLE_FONTS": "1"/)
-  console.log("ok the farm's renders fetch the fonts a cut names")
-}
-
-// a failed farm job's reading says why: the farm's last line (farm_plan.last_word), the step that failed and raea's words
-{
-  const why = "the first run (frames 0-7 on a T4, timed before the rest go out) failed (exit 1): REFUSED  frame 0: no two readbacks with its tag agreed in 240 updates; no frame was written"
-  const o = readJob([
-    [40.1, "raea farm: 12 frames at 1280x720, 30.0 fps; frame 0 on a T4 in 12.9 s"],
-    [47.0, "raea farm: billed about $0.005: 1 GPU containers up 27 s in all; at most 1.5 of 2 cores busy and 1.9 of 8 GB in one process"],
-    [47.0, `raea farm: the job failed, exit 1: ${why}`],
-  ])
-  assert.equal(o.why, why)
-  assert.equal(o.billed_usd, 0.005)
-  assert.equal(readJob([[1, "raea farm: joined out/a.mp4 in 0.2 s"]]).why, undefined)
-  const idle = readJob([[60, "raea farm: billed about $0.261: 0 GPU and 12 CPU containers up 660 s in all, 240 s of it idle after their last run, and its coordinator and 4 spare ones up 383 s each; at most 4.6 of 4 cores busy and 2.8 of 8 GB in one process"]])
-  assert.deepEqual([idle.billed_usd, idle.cpu_containers, idle.up_s, idle.idle_s, idle.spare_coordinators, idle.coordinator_s, idle.cores, idle.peak_gb], [0.261, 12, 660, 240, 4, 383, 4.6, 2.8])
-  console.log("ok a failed farm job's reading says the step that failed and why, and a bill its idle seconds")
-}
-
-// a box's log names the request that started it or kept it up after a quiet minute, and only that one
+// an agent VM's log names the request that started it or kept it up after a quiet minute, and only that one
 {
   const said: string[] = []
   const server = { getConnections: (f: (e: null, n: number) => void) => f(null, 0), close: () => {} } as never
-  const idle = stopWhenIdle({ server, work: os.tmpdir(), home: os.tmpdir(), busy: () => false, quietMs: 60_000, everyMs: 3_600_000, log: (l) => said.push(l), exit: () => {} })
+  let working = false
+  const idle = stopWhenIdle({ server, work: mkdtempSync(path.join(os.tmpdir(), "raea-idle-")), busy: () => working, quietMs: 60_000, everyMs: 3_600_000, log: (l) => said.push(l), exit: () => {} })
   idle.touch("GET /v1/files/x")
   idle.touch("POST /v1/shell")
   idle.touch()
+  assert.equal(idle.doing(), null)
+  working = true
+  assert.equal(idle.doing(), "the server runs something")
   idle.stop()
   assert.deepEqual(said, ["raea-cloud: kept up by GET /v1/files/x (the first request since it started)"])
-  console.log("ok a box's log names the request that started it, not every one after")
+  console.log("ok a VM's log names the request that started it, not every one after")
 }

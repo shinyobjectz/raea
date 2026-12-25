@@ -13,9 +13,9 @@ game), as a kit an ad or a scene is built from. The spec is `specs/decompose.fea
       raea-decompose export UNITY_DIR OUT [--class N]... [--wav]
       raea-decompose --schema     the kit.json schema it writes (raea-game-kit remakes an older kit)
 
-- `tools/game-fetch.sh` (`raea-game-fetch` on a box): a game's Android build from Google Play through apkeep and an
+- `tools/game-fetch.sh` (`raea-game-fetch` in an agent VM): a game's Android build from Google Play through apkeep and an
   anonymous session from Aurora's token dispenser. Nothing fetched is ever installed or run.
-- `tools/game-kit.sh` (`raea-game-kit` on a box): fetch, decompose, and the 2D art, sounds and icon beside the 3D kit,
+- `tools/game-kit.sh` (`raea-game-kit` in an agent VM): fetch, decompose, and the 2D art, sounds and icon beside the 3D kit,
   with a SUMMARY.md of what is in it. A fetched game's kit is made once per box and linked into each project.
 - `tools/unity-schema.sh`: script field layouts for a Unity release build (its TypeTrees stripped), from the game's
   own assemblies through Cpp2IL and monoschema (`RAEA_UNITY_SCHEMA` runs it). Not on a box.
@@ -23,10 +23,10 @@ game), as a kit an ad or a scene is built from. The spec is `specs/decompose.fea
   `RAEA_UE_MAPPINGS`; `natives.sh` builds its ACL library). Not on a box.
 - `vendor/unity-rs`: the Unity reader, vendored with raea's patches (`VENDOR.md`).
 
-The box image (`sdk/cloud/deploy/fly/Dockerfile`) builds raea-decompose from this folder and installs the two
+The agent image (`sdk/cloud/deploy/host/agent/Dockerfile`) builds raea-decompose from this folder and installs the two
 scripts and apkeep. GPL tools (AssetRipper, FModel) stay outside: nothing here links them.
 
-For an agent on a box: `raea-game-kit <package id or Play link>` makes `kits/NAME`; read its SUMMARY.md first, then
+For an agent in raea cloud: `raea-game-kit <package id or Play link>` makes `kits/NAME`; read its SUMMARY.md first, then
 kit.json for the entities and their kinds and the scenes by role. A scene is `scenes/ID.glb` (the game's hierarchy,
 clips, and each sprite a quad in the game's draw order) with `scenes/ID.json` (camera, bounds, marked points, every
 node by path with its place): stage it with `<Model src animation hide nodes>` under the game's camera, as

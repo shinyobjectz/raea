@@ -1,6 +1,6 @@
-// `raea words` on a raea cloud box: what a take or an export says, word by word. raea's own transcriber is parakeet-mlx
-// (Mac only), so a box had none: agents guessed `raea transcribe` and cut on guessed frames (11-25). raea check's
-// words, say, never and CTA packs hear through this on a box (sdk/check media.ts).
+// `raea words` in an agent VM: what a take or an export says, word by word. raea's own transcriber is parakeet-mlx
+// (Mac only), so an agent VM had none: agents guessed `raea transcribe` and cut on guessed frames (11-25). raea check's
+// words, say, never and CTA packs hear through this on an agent VM (sdk/check media.ts).
 //
 //   raea words FILE [-o OUT.words.json] [--language en]
 //       FILE's sound heard on the farm (POST /v1/words: Whisper large-v3 on Groq, the only transcriber in the cloud)
@@ -44,7 +44,7 @@ function seconds(file: string): number {
 export async function hear(file: string, language?: string, f: typeof fetch = fetch): Promise<Word[]> {
   const url = process.env.RAEA_CLOUD_GPU_URL
   const token = process.env.RAEA_CLOUD_GPU_TOKEN ?? ""
-  if (!url) throw new Error("raea words needs the farm (RAEA_CLOUD_GPU_URL), which hears it with Whisper; this box has none set")
+  if (!url) throw new Error("raea words needs the farm (RAEA_CLOUD_GPU_URL), which hears it with Whisper; none is set here")
   const len = seconds(file)
   const dir = mkdtempSync(path.join(os.tmpdir(), "raea-words-"))
   try {

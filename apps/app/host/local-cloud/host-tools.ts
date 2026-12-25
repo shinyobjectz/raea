@@ -12,7 +12,7 @@ import { storageTool } from "../storage/agent.ts"
 // raea itself (`raea bug`). The rest of the feed's tools lived in v2's page; v3's own places answer for them.
 //
 // Served as Streamable HTTP, JSON answers only, at POST /v1/host-tools?folder=threads/<id> on this host: the Worker
-// adds it to every run's MCP servers (raea cloud's harness/bot.ts, HOST_MCP_URL), with the run's folder on the box, so
+// adds it to every run's MCP servers (raea cloud's harness/bot.ts, HOST_MCP_URL), with the run's folder on the agent server, so
 // a file an agent names is read from where it works. The token is made each start; nothing else on the Mac has it.
 
 // no `ask`: a model's opinion of the work is no check (raea docs/check.feature, 12-04)
@@ -27,7 +27,7 @@ export interface Deps {
 }
 const DEPS: Deps = { storage: storageTool, bug: bugReport }
 
-/** a run's folder on the box as the Worker names it (computer.ts: threads/<id>), under `work`; null for anything else */
+/** a run's folder on the agent server as the Worker names it (computer.ts: threads/<id>), under `work`; null for anything else */
 export function folderIn(work: string, folder: string | null): string | null {
   if (!folder || !/^threads\/[A-Za-z0-9_-]{1,120}$/.test(folder)) return null
   return path.join(work, folder)

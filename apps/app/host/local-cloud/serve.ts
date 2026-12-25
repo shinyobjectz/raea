@@ -79,8 +79,8 @@ export function localCloudRoutes(o: { origin: () => string | undefined; ownPage:
   const dir = o.dir ?? workHome()
   // raea cloud's Worker built for Node (build.mjs): beside this file in a checkout, beside the bundled host in raea.app
   const workerFile = o.worker ?? process.env.RAEA_LOCAL_WORKER ?? path.join(import.meta.dirname, "out", "worker.mjs")
-  // raea cloud's box server (sdk/cloud/server): the computer the workspace's agents work on (box.ts). raea.app ships it
-  // bundled beside its host (box.mjs, v3/ship.mjs); a checkout runs raea's sdk
+  // raea cloud's agent server (sdk/cloud/server): the computer the workspace's agents work on (box.ts). raea.app ships it
+  // bundled beside its host (agent server.mjs, v3/ship.mjs); a checkout runs raea's sdk
   const boxServer = o.boxServer ?? process.env.RAEA_BOX_SERVER ?? [path.join(import.meta.dirname, "box.mjs"), path.resolve(import.meta.dirname, "../../../../sdk/cloud/server/main.ts")].find((f) => existsSync(f)) ?? "box.mjs"
   let box: Box | undefined
   let started: Promise<LocalCloud> | undefined
@@ -98,7 +98,7 @@ export function localCloudRoutes(o: { origin: () => string | undefined; ownPage:
     }
   }
   const names: Record<string, string> = {}
-  /** the agent registered on the box, so a project can run on it */
+  /** the agent registered on the agent server, so a project can run on it */
   const ensureAgent = async (id: string) => {
     if (!box) throw Object.assign(new Error(osWords("raea cloud's box server isn't running on this Mac")), { status: 503 })
     const a = await (o.resolveAgent ?? macAgent)(id)
@@ -126,7 +126,7 @@ export function localCloudRoutes(o: { origin: () => string | undefined; ownPage:
       const worker = await import(pathToFileURL(workerFile).href).catch((e: Error) => {
         throw Object.assign(new Error(osWords(`raea cloud's Worker isn't built for this Mac (node host/local-cloud/build.mjs): ${e.message}`)), { status: 503 })
       })
-      // the box, with the agent the person picked registered on it; without either, projects can't run and their Bot
+      // the agent server, with the agent the person picked registered on it; without either, projects can't run and their Bot
       // says why
       box = await startBox({ work: path.join(dir, "work"), server: boxServer, log: (l) => console.log(`raea local box: ${l}`) }).catch((e: Error) => (console.error("raea local cloud:", e.message), undefined))
       if (box) await ensureAgent(picked()).catch((e: Error) => console.error(`raea local cloud: ${picked()} can't run agents here:`, e.message))
@@ -294,7 +294,7 @@ export function localCloudRoutes(o: { origin: () => string | undefined; ownPage:
           .catch(fail)
         return true
       }
-      // the agent this Mac's projects run on, picked in Settings: registered on the box now, so a turn never waits on it
+      // the agent this Mac's projects run on, picked in Settings: registered on the agent server now, so a turn never waits on it
       if (url === `${LOCAL_PREFIX}-agent`) {
         if (!o.ownPage(req) || req.method !== "POST") {
           res.statusCode = o.ownPage(req) ? 405 : 403

@@ -1,5 +1,5 @@
-// A farm job's media by hash, both sides: server/media.ts on a box's clone of a raea
-// repo, deploy/modal/farm_media.py standing in for the farm in a folder of its own. raea-api's test/repos.sh runs it
+// A farm job's media by hash, both sides: server/media.ts on an agent VM's clone of a raea
+// repo, deploy/host/farm_media.py standing in for the farm in a folder of its own. raea-api's test/repos.sh runs it
 // against a local raea-api, its LFS on a stand-in R2:
 //   node test/media.ts CLONE      with RAEA_AGENT_KEY (or RAEA_TOKEN) signed in for the clone's project
 // Checked: every committed media file goes by hash (none in a tar), the farm's copy of each is its hash, the farm's
@@ -15,14 +15,14 @@ import { excluded, inputs, lfsOf, outputs } from "../server/media.ts"
 
 const clone = process.argv[2]
 if (!clone) throw new Error("node test/media.ts CLONE")
-const modal = path.join(import.meta.dirname, "..", "deploy", "modal")
+const host = path.join(import.meta.dirname, "..", "deploy", "host")
 const fail = (m: string): never => {
   console.error(`FAIL ${m}`)
   process.exit(1)
 }
 // farm_media.FN(*args) in Python, its result as JSON
 const farm = (fn: string, ...args: unknown[]) => {
-  const py = `import json, sys; sys.path.insert(0, ${JSON.stringify(modal)}); import farm_media as fm; a = json.load(sys.stdin); print(json.dumps(fm.${fn}(*a, log=lambda _: None) if "${fn}" != "outputs" else fm.outputs(*a)))`
+  const py = `import json, sys; sys.path.insert(0, ${JSON.stringify(host)}); import farm_media as fm; a = json.load(sys.stdin); print(json.dumps(fm.${fn}(*a, log=lambda _: None) if "${fn}" != "outputs" else fm.outputs(*a)))`
   const r = spawnSync("python3", ["-I", "-c", py], { input: JSON.stringify(args), encoding: "utf8" })
   if (r.status !== 0) fail(`farm_media.${fn}: ${r.stderr.trim().split("\n").pop()}`)
   return JSON.parse(r.stdout)

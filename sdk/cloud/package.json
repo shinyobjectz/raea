@@ -3,7 +3,7 @@
   "license": "FSL-1.1-ALv2",
   "private": true,
   "version": "0.1.1",
-  "description": "raea and an ACP agent on a server of your own (docs/cloud.feature): one image (image/Dockerfile) with raea's Linux release, any agent the ACP registry lists and a small authenticated server, deploy files for Docker, Compose, Fly Machines and Kubernetes, and a TypeScript client (src/).",
+  "description": "raea and an ACP agent on a server of your own (docs/cloud.feature): one image (image/Dockerfile) with raea's Linux release, any agent the ACP registry lists and a small authenticated server, deploy files for Docker, Compose, Kubernetes and Cloudflare, one workspace's own server (deploy/host), and a TypeScript client (src/).",
   "type": "module",
   "main": "src/index.ts",
   "exports": {
@@ -11,7 +11,7 @@
   },
   "files": ["src", "server", "image", "deploy", "README.md"],
   "scripts": {
-    "test": "node test/units.ts && node test/antigravity.ts && node test/codex.ts && node test/memguard.ts && node test/unused-media.ts && node test/stills-here.ts && node test/room.ts && node test/job-stages.ts && node test/farm-blobs.ts && node test/farm-door.ts && node test/farm-parts.ts && node test/host-door.ts && node test/words-at.ts && python3 test/farm_plan.py && python3 test/farm_media.py && python3 test/farm_gate.py && python3 test/farm_words.py && python3 test/farm_host.py && python3 test/host-library.py"
+    "test": "node test/units.ts && node test/antigravity.ts && node test/codex.ts && node test/memguard.ts && node test/unused-media.ts && node test/stills-here.ts && node test/room.ts && node test/job-stages.ts && node test/farm-blobs.ts && node test/farm-door.ts && node test/farm-parts.ts && node test/host-door.ts && node test/words-at.ts && python3 test/farm_media.py && python3 test/farm_words.py && python3 test/farm_host.py && python3 test/host-http.py && python3 test/host-library.py && python3 test/host-agents.py"
   },
   "engines": {
     "node": ">=22.19"

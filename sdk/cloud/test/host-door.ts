@@ -1,7 +1,7 @@
 // deploy/host/door.ts: each workspace's token reaches its own server and no other, and nothing past a farm's routes
 import { KEY, MODEL } from "../../../zoo/providers/groq/groq.ts"
 import assert from "node:assert/strict"
-import door, { tokenOf, wordsPass } from "../deploy/host/door.ts"
+import door, { homesPass, rollPass, tokenOf, wordsPass } from "../deploy/host/door.ts"
 
 const seen: { to: string; path: string; auth: string | null; body: string }[] = []
 const server = (to: string) => ({ async fetch(u: string, i: RequestInit) {
@@ -38,4 +38,38 @@ assert.equal((await ask("/v1/transcribe", wordsPass(H), { method: "POST", body: 
 assert.equal((await ask("/v1/transcribe", wordsPass(H), { method: "POST", body: piece("other") })).status, 400)
 for (const t of [a, H, "", wordsPass("another")]) assert.equal((await ask("/v1/transcribe", t, { method: "POST", body: piece(MODEL) })).status, 401)
 globalThis.fetch = real
+// a project's machine at its address, through its workspace's token alone
+assert.deepEqual(await (await ask("/agents/t-1/v1/shell?x=1", a, { method: "POST", body: "{}" })).json(), { to: "one" })
+assert.equal(seen.at(-1)!.path, "/agents/t-1/v1/shell?x=1")
+for (const p of ["/agents/", "/agents/T/x", "/agents/../v1/widen"]) assert.equal((await ask(p, a)).status, 404, p)
+
+// homes: a server's own under its number, by its own pass and no other
+const store = new Map<string, { body: string; sha256: string }>(), going = new Map<string, { at: string; sha256: string; parts: string[] }>()
+const up2 = (id: string) => ({ uploadId: id, uploadPart: async (n: number, d: ArrayBuffer) => ((going.get(id)!.parts[n - 1] = Buffer.from(d).toString()), { partNumber: n, etag: "e" }), complete: async () => (store.set(going.get(id)!.at, { body: going.get(id)!.parts.join(""), sha256: going.get(id)!.sha256 }), { size: 1 }) })
+Object.assign(env, { HOMES: {
+  get: async (k: string) => (store.has(k) ? { body: store.get(k)!.body, customMetadata: { sha256: store.get(k)!.sha256 } } : null),
+  delete: async (k: string) => void store.delete(k),
+  createMultipartUpload: async (at: string, o: { customMetadata: { sha256: string } }) => (going.set("u", { at, sha256: o.customMetadata.sha256, parts: [] }), up2("u")),
+  resumeMultipartUpload: (_: string, id: string) => up2(id),
+} })
+const sha = "a".repeat(64), mine = homesPass(H)
+assert.equal((await ask(`/v1/homes/t-1?start=${sha}`, mine, { method: "POST" })).status, 200)
+for (const [n, d] of [[1, "ab"], [2, "c"]]) await ask(`/v1/homes/t-1?upload=u&part=${n}`, mine, { method: "PUT", body: String(d) })
+assert.equal((await ask("/v1/homes/t-1", mine)).status, 404, "not there before all of it is")
+await ask("/v1/homes/t-1?upload=u", mine, { method: "POST", body: '{"parts":[]}' })
+const back = await ask("/v1/homes/t-1", mine)
+assert.deepEqual([await back.text(), back.headers.get("x-raea-sha256"), [...store.keys()]], ["abc", sha, ["1/t-1.tar.zst"]])
+assert.equal((await ask("/v1/homes/t-1", homesPass(H2))).status, 404)
+for (const t of [a, H, wordsPass(H), ""]) assert.equal((await ask("/v1/homes/t-1", t)).status, 401)
+
+// main's builds put on every server by one pass, which opens that alone; and no workspace's token does
+const r = rollPass(K)
+assert.deepEqual(((await (await ask("/v1/servers", r)).json()) as { servers: { server: string; answers: boolean }[] }).servers.map((s) => [s.server, s.answers]), [["1", true], ["2", true]])
+assert.deepEqual(await (await ask(`/v1/servers/2/v1/blobs/${sha}?size=3&at=0`, r, { method: "PUT", body: "abc" })).json(), { to: "two" })
+assert.deepEqual([seen.at(-1)!.path, seen.at(-1)!.auth, seen.at(-1)!.body], [`/v1/blobs/${sha}?size=3&at=0`, `Bearer ${H2}`, "abc"])
+assert.deepEqual(await (await ask(`/v1/servers/1/v1/builds/0.2.0-main.0123456789?oid=${sha}`, r, { method: "POST" })).json(), { to: "one" })
+for (const t of [a, H, mine, wordsPass(H), ""]) assert.equal((await ask("/v1/servers", t)).status, 401)
+assert.equal((await ask("/v1/servers/3/v1/builds/x", r)).status, 404)
+for (const p of ["/v1/servers/1/v1/jobs", "/v1/servers/1/agents/t-1/v1/shell", "/v1/health"]) assert.equal((await ask(p, r)).status, 401, p)
+
 console.log("host-door: ok")

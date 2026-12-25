@@ -1,5 +1,5 @@
 [Unit]
-Description=raea's render server for one workspace
+Description=raea's server for one workspace: its agents, renders and library
 After=docker.service network-online.target
 Wants=network-online.target
 Requires=docker.service
@@ -8,6 +8,8 @@ Requires=docker.service
 User=raea-host
 EnvironmentFile=/etc/raea-host.env
 Environment=RAEA_LIBRARY_WORDS_URL=https://raea-host-door.shane-6d4.workers.dev/v1/transcribe
+Environment=RAEA_HOST_DOOR=https://raea-host-door.shane-6d4.workers.dev
+ExecStartPre=+/opt/raea-host/host/fence.sh
 ExecStart=/opt/raea-host/venv/bin/python -B /opt/raea-host/host/farm_host.py
 Restart=always
 RestartSec=2

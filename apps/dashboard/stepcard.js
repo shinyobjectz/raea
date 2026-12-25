@@ -175,7 +175,7 @@ export function stepCard(step, ctx) {
     body.querySelector("[data-stop]").append(stopPick)
     sayStop()
     // who signs it off: the assignee, anyone with the link, a person here, or one of the workspace's agents (on its own
-    // Sprite; never at Spend). The same parties the project form names (whopick.js)
+    // agent VM; never at Spend). The same parties the project form names (whopick.js)
     const whoOptions = () => [
       { value: "assignee", label: "The project's assignee", icon: icon("user", 14) },
       { value: "link", label: "Anyone with the review link", icon: icon("link", 14) },

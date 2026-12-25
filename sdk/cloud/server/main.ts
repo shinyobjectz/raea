@@ -18,9 +18,9 @@
 //   POST /v1/codex-token/ID             {credential, email?} once signed in, else {pending: true}; handed back once
 //   POST /v1/codex-token/check {credential} one short Codex turn on it (or an OpenAI API key): {ok, said}
 //   POST /v1/google-token {screen?}     a Google AI subscription sign-in (Antigravity): {id, url, screen} (google-token.ts)
-//   POST /v1/google-token/ID {address?} the address Google's sign-in landed on, in (none when it ran in the box's own
+//   POST /v1/google-token/ID {address?} the address Google's sign-in landed on, in (none when it ran in the agent VM's own
 //                                       browser): {credential, email?}, handed back once, or {pending: true}
-//   WS   /v1/google-token/ID/screen     the box's own browser for that sign-in, over VNC (google-screen.ts)
+//   WS   /v1/google-token/ID/screen     the agent VM's own browser for that sign-in, over VNC (google-screen.ts)
 //   POST /v1/google-token/check {credential} one short Antigravity turn on it (or a Gemini API key): {ok, said, models}
 //   WS   /v1/acp?agent=ID               one agent process per socket: a text frame is one ACP message to its stdin,
 //                                       each line it prints is one frame back. A caller signing the agent in as one of
@@ -36,7 +36,7 @@
 //                                       in the workspace); without it, the work folder.
 //   POST /v1/jobs?args=JSON             a render job: a folder in (tar.zst), `raea ARGS` on it, followed with
 //   GET  /v1/jobs/ID?from=N             short requests, the files it made read from /out (as often as asked), and
-//   GET  /v1/jobs/ID/out                the job dropped once they have arrived (jobs.ts); how a CPU box hands renders
+//   GET  /v1/jobs/ID/out                the job dropped once they have arrived (jobs.ts); how a CPU agent VM hands renders
 //   DELETE /v1/jobs/ID                  to a GPU worker (offload.ts)
 //
 // Every route but /healthz needs RAEA_CLOUD_TOKEN: `Authorization: Bearer TOKEN`, or ?token= (a browser's WebSocket
@@ -49,7 +49,6 @@ import { timingSafeEqual } from "node:crypto"
 import { existsSync, mkdirSync, readFileSync } from "node:fs"
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http"
 import path from "node:path"
-import { homedir } from "node:os"
 import { keepAlive } from "./alive.ts"
 import { files } from "./files.ts"
 import { stopWhenIdle } from "./idle.ts"
@@ -58,13 +57,13 @@ import { installed, spawnFor } from "./agents.ts"
 import { guard, keepRoom } from "./memguard.ts"
 import { device } from "./gpu.ts"
 import * as jobs from "./jobs.ts"
-import { checkClaude, finishClaudeSignIn, startClaudeSignIn } from "./claude-token.ts"
-import { checkCodex, finishCodexSignIn, renewals, startCodexSignIn } from "./codex-token.ts"
-import { checkGoogle, finishGoogleSignIn, screenPort, startGoogleSignIn } from "./google-token.ts"
+import { checkClaude, claudeSigningIn, finishClaudeSignIn, startClaudeSignIn } from "./claude-token.ts"
+import { checkCodex, codexSigningIn, finishCodexSignIn, renewals, startCodexSignIn } from "./codex-token.ts"
+import { checkGoogle, googleSigningIn, finishGoogleSignIn, screenPort, startGoogleSignIn } from "./google-token.ts"
 import { connect as tcp } from "node:net"
 import { login, loginState } from "./login.ts"
 import { Outside, resolve, WORK } from "./workspace.ts"
-import { DOOR, farmDoor, readTold } from "./farm-door.ts"
+import { DOOR, farmDoor } from "./farm-door.ts"
 import { codexGiven, RUN_DEFAULTS, socketDir, socketEnv, withoutKeys } from "./agent-env.ts"
 import { agentArgs, GOOGLE_AGENT } from "./antigravity.ts"
 
@@ -92,7 +91,7 @@ let version: string | undefined
 /** the agent processes running for open sockets now (GET /v1/health running) */
 const running = new Set<unknown>()
 
-/** the box's build, as setup.sh wrote it (/opt/raea-cloud/BUILD.json); null on a box made before builds were stamped */
+/** the agent VM's build, as setup.sh wrote it (/opt/raea-cloud/BUILD.json); null on an agent VM made before builds were stamped */
 function buildOf(): Record<string, unknown> | null {
   try {
     return JSON.parse(readFileSync(path.join(process.env.RAEA_CLOUD_ROOT ?? "/opt/raea-cloud", "BUILD.json"), "utf8"))
@@ -101,7 +100,7 @@ function buildOf(): Record<string, unknown> | null {
   }
 }
 
-/** raea's version, asked once as the server starts and never on a request: asked synchronously, on a Sprite whose
+/** raea's version, asked once as the server starts and never on a request: asked synchronously, on an agent VM whose
  *  disk was cold it held every request (health included) for 6 s, and up to its 20 s timeout after the restarts on
  *  12-02, which also left it "unknown" for good. "reading" until it answers */
 const raeaVersion = () => version ?? "reading"
@@ -127,7 +126,7 @@ async function body(req: IncomingMessage): Promise<Buffer> {
   return Buffer.concat(parts)
 }
 
-/** An NDJSON answer's headers sent at once, and an empty line ({}) every KEEPALIVE_MS until it ends: the box sits
+/** An NDJSON answer's headers sent at once, and an empty line ({}) every KEEPALIVE_MS until it ends: the agent VM sits
  *  behind Cloudflare, which answers 524 when nothing comes back for 100 s, and `raea check --json` over seven
  *  cuts prints nothing until it's done (11-30, client D's stop at Client sign-off was sent back on it). Readers skip a
  *  line with no out, err or exit. */
@@ -189,13 +188,13 @@ async function shell(req: IncomingMessage, res: ServerResponse) {
 
 const server = createServer(async (req, res) => {
   const url = new URL(req.url ?? "/", "http://raea-cloud")
-  // a request keeps an idle box up (idle.ts), a health read doesn't: the fleet reads every box's, which kept all up (B030)
-  // a request is the box at work from when it starts until it ends: a 19-minute upload counted only its start, and the
-  // box stopped as idle the moment it ended (12-03). One without the box's token keeps nothing up: anyone may send one
-  // to a box's public address.
+  // a request keeps an idle agent VM up (idle.ts), a health read doesn't: the fleet reads every agent VM's, which kept all up (B030)
+  // a request is the agent VM at work from when it starts until it ends: a 19-minute upload counted only its start, and the
+  // agent VM stopped as idle the moment it ended (12-03). One without the agent VM's token keeps nothing up: anyone may send one
+  // to an agent VM's public address.
   const keep = () => (idle?.touch(`${req.method} ${url.pathname}`), res.on("close", () => idle?.touch()))
   if (url.pathname === "/healthz") return res.writeHead(200, { "content-type": "text/plain" }).end("ok")
-  // the farm for this box's own runs (farm-door.ts): the door's pass, not the box's token
+  // the farm for this agent VM's own runs (farm-door.ts): the door's pass, not the agent VM's token
   if (url.pathname.startsWith(`${DOOR}/`)) return (keep(), door.handle(req, res, url))
   if (!authorized(req, url)) return json(res, { error: "unauthorized" }, 401)
   if (url.pathname !== "/v1/health") keep()
@@ -213,29 +212,17 @@ const server = createServer(async (req, res) => {
       const gpu = door.farm
       return json(res, {
         raea: raeaVersion(),
-        // what the box image was built from (deploy/fly/Dockerfile's BUILD.json): the build's id, the commit, whether the tree was dirty
+        // what the agent VM image was built from (BUILD.json, deploy/host/agent/start.sh): the build's id, the commit, whether the tree was dirty
         build: buildOf(),
         agent: def,
         agents: installed().map((a) => ({ id: a.id, version: a.version })),
         workspace: WORK,
         device: device(childEnv()),
         offload: gpu ? { url: gpu, commands: (process.env.RAEA_CLOUD_GPU_COMMANDS ?? "render").split(/\s+/).filter(Boolean) } : null,
-        // when the workspace's own render server was decided on, while the box is on it (PUT /v1/farm)
-        told: door.told,
         jobs: jobs.held(),
-        running: running.size, // agents running now: with jobs, what deploy/fly/busy.sh asks before a restart
+        // what keeps this VM at work now, or null: one doing nothing gives its place to a project that waits (agents.py)
+        doing: idle?.doing() ?? null,
       })
-    }
-    // the workspace's own render server, or the box's own farm again (farm-door.ts)
-    if (url.pathname === "/v1/farm" && req.method === "PUT") {
-      let given: unknown = null
-      try {
-        given = JSON.parse((await body(req)).toString())
-      } catch {}
-      const t = readTold(given)
-      if (typeof t === "string") return json(res, { error: t }, 400)
-      const took = door.tell(t)
-      return json(res, { told: door.told, farm: door.farm ?? null }, took ? 200 : 409)
     }
     if (url.pathname === "/v1/files" && (req.method === "GET" || req.method === "PUT")) return await files(req, res, url, { resolve, work: WORK, json })
     if (url.pathname === "/v1/run" && req.method === "POST") return await run(req, res)
@@ -373,8 +360,8 @@ server.on("upgrade", (req, socket, head) => {
     const beat = keepAlive(ws, agent.id)
     // an agent that has said nothing and been sent nothing for IDLE_AGENT_MS is ended: raea cloud ends a turn whose
     // agent is quiet 30 min (acp-run.ts QUIET_TOOL_MS), and a socket whose caller went away without closing it (an API
-    // restart; the Sprite's proxy kept the box's half open) otherwise kept its agent forever (11-30: two Gemini agents
-    // on raea-3 for 2 h, counted as running, so no box update could go on)
+    // restart; the agent VM's proxy kept the agent VM's half open) otherwise kept its agent forever (11-30: two Gemini agents
+    // on raea-3 for 2 h, counted as running, so no agent VM update could go on)
     let heard = Date.now()
     const idle = setInterval(() => {
       if (Date.now() - heard < IDLE_AGENT_MS) return
@@ -384,8 +371,8 @@ server.on("upgrade", (req, socket, head) => {
     }, Math.min(60_000, IDLE_AGENT_MS / 2))
     ws.on("close", () => (agentSockets.delete(ws), clearInterval(beat), clearInterval(idle)))
     child.on("exit", () => (running.delete(child), clearInterval(idle)))
-    // its stderr to the box's log as before, and along the socket as _raea/stderr notifications, so raea cloud keeps
-    // it with the run's trace (runtrace.ts) instead of only on this box's disk (11-25: raea-1's logs died with it)
+    // its stderr to the agent VM's log as before, and along the socket as _raea/stderr notifications, so raea cloud keeps
+    // it with the run's trace (runtrace.ts) instead of only on this agent VM's disk (11-25: raea-1's logs died with it)
     child.stderr.setEncoding("utf8").on("data", (c: string) => {
       process.stderr.write(c)
       if (ws.readyState === ws.OPEN) ws.send(JSON.stringify({ jsonrpc: "2.0", method: "_raea/stderr", params: { text: c.slice(0, 16_000) } }))
@@ -420,7 +407,7 @@ server.on("upgrade", (req, socket, head) => {
       let stopWatch: (() => void) | undefined
       if (agent.id === GOOGLE_AGENT && env.GEMINI_HOME) stopWatch = watchTurnEnd(env.GEMINI_HOME, () => acpSession, () => heardFromCaller, tellEnd, busy)
       else if (agent.id === "claude-acp" && own && env.CLAUDE_CONFIG_DIR) {
-        // Claude says it itself, through a Stop hook in the socket's own settings (never the box's own home's)
+        // Claude says it itself, through a Stop hook in the socket's own settings (never the agent VM's own home's)
         try {
           const mark = claudeStopHook(env.CLAUDE_CONFIG_DIR)
           // the hook's file is the settings folder's, which every agent on this sign-in shares: while another of
@@ -443,21 +430,22 @@ server.on("upgrade", (req, socket, head) => {
 })
 
 mkdirSync(WORK, { recursive: true })
-// the box kept from running out of memory (memguard.ts: its stops in the box's log and each agent's trace) and disk (room.ts)
+// the agent VM kept from running out of memory (memguard.ts: its stops in the agent VM's log and each agent's trace) and disk (room.ts)
 if (existsSync("/proc/meminfo") && process.env.RAEA_CLOUD_MEMGUARD !== "0")
   guard((line) => {
     process.stderr.write(line + "\n")
     for (const ws of agentSockets) if (ws.readyState === ws.OPEN) ws.send(JSON.stringify({ jsonrpc: "2.0", method: "_raea/stderr", params: { text: line + "\n" } }))
   })
 if (process.env.RAEA_CLOUD_ROOM !== "0") keepRoom(path.join(WORK, "threads"), (line) => process.stderr.write(line + "\n"))
-// a box on a Fly Machine stops itself when nothing is going on, and Fly's proxy starts it at the next request (idle.ts)
+// an agent VM ends itself when nothing is going on, and its server starts it again at the next request (idle.ts)
+const signingIn = () => claudeSigningIn() || codexSigningIn() || googleSigningIn()
 const idleMin = Number(process.env.RAEA_CLOUD_IDLE_STOP_MIN ?? 0)
 const idle =
   idleMin > 0
-    ? stopWhenIdle({ server, work: WORK, home: homedir(), busy: () => running.size > 0 || agentSockets.size > 0, quietMs: idleMin * 60_000 })
+    ? stopWhenIdle({ server, work: WORK, busy: () => running.size > 0 || agentSockets.size > 0 || signingIn(), quietMs: idleMin * 60_000 })
     : null
 // a request may take as long as its body takes to come: Node's 5 minutes cut a home folder's upload off at 408
-// (12-03, a Sprite's home moved to a Fly box). A client still has 60 s to send its headers.
+// (12-03, an agent VM's home moved to a Fly agent VM). A client still has 60 s to send its headers.
 server.requestTimeout = 0
 server.headersTimeout = 60_000
 server.listen(PORT, async () => {

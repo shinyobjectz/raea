@@ -27,7 +27,7 @@ const GOOGLE_CREDENTIAL = "RAEA_GOOGLE_CREDENTIAL"
 /** a ChatGPT sign-in's auth.json (codex-token.ts), written into the socket's CODEX_HOME rather than handed on */
 const CODEX_CREDENTIAL = "RAEA_CODEX_CREDENTIAL"
 
-/** raea's skills, installed once in the box's own home (setup.sh), linked into a socket's own config folders: each
+/** raea's skills, installed once in the agent VM's own home (setup.sh), linked into a socket's own config folders: each
  *  client's agent gets its own home (AGENT_HOMES), which had left them without raea's skills (11-25) */
 const SKILL_DIRS: Record<string, string> = { CLAUDE_CONFIG_DIR: ".claude/skills", CODEX_HOME: ".codex/skills", GEMINI_HOME: ".gemini/skills" }
 function linkSkills(env: Record<string, string>, home: string) {
@@ -99,7 +99,7 @@ export function socketEnv(headers: Record<string, string | string[] | undefined>
  *  300 s (CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT; 12-07, round 43's renders aborted at 300-329 s while the farm drew) */
 export const RUN_DEFAULTS: Record<string, string> = { CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1", BASH_DEFAULT_TIMEOUT_MS: "1800000", BASH_MAX_TIMEOUT_MS: "3600000", MCP_TOOL_TIMEOUT: "1800000", ENABLE_TOOL_SEARCH: "false", CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT: "1800000" }
 
-/** the container's environment less every model key: a socket with its own sign-in never falls back to the box's */
+/** the container's environment less every model key: a socket with its own sign-in never falls back to the agent VM's */
 export const withoutKeys = (env: NodeJS.ProcessEnv) => {
   const out = { ...env }
   for (const k of [...AGENT_KEYS, "GOOGLE_API_KEY", "GOOGLE_APPLICATION_CREDENTIALS"]) delete out[k]

@@ -1,6 +1,6 @@
 //! A take's face track, for <Video framing="face"> (motion.feature, "How a Video fills its box"): where the largest
 //! face is through the take, read from the faces the index found in it (faces.json, written by `raea index faces`:
-//! YuNet on a frame a second, engine/systems/index faces.rs; a raea cloud box runs it on a project's footage). That
+//! YuNet on a frame a second, engine/systems/index faces.rs; a raea cloud agent VM runs it on a project's footage). That
 //! file is the one record of a take's faces on every platform, the farm's Linux included: the render finds no faces
 //! of its own (docs/system/map.md, a fact is made at the index).
 
@@ -54,7 +54,7 @@ pub fn track(take: &Path, edit: &Path) -> Result<Rc<Track>, String> {
 
 /// Where a take's faces.json may be: beside it (footage/NAME.mp4), or in footage/ of a folder above it or above the
 /// composition (a take linked into media/, or read where its link ends: the farm's media cache keeps each take under
-/// its own name, sdk/cloud/deploy/modal/farm_media.py named).
+/// its own name, sdk/cloud/deploy/host/farm_media.py named).
 fn places(take: &Path, edit: &Path) -> Vec<PathBuf> {
     let dir = take.parent().unwrap_or(Path::new(""));
     let above = dir.ancestors().chain(edit.ancestors()).map(|d| d.join("footage").join("faces.json"));

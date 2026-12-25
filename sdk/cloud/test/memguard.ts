@@ -1,4 +1,4 @@
-// The box's memory guard (server/memguard.ts): node test/memguard.ts from sdk/cloud. Offline, on a made-up process
+// The agent VM's memory guard (server/memguard.ts): node test/memguard.ts from sdk/cloud. Offline, on a made-up process
 // table; and on Linux, against a real process that grows past the floor (set high for the test), which it kills.
 import { spawn } from "node:child_process"
 import { existsSync } from "node:fs"
@@ -9,7 +9,7 @@ const assert = (c: unknown, m: string) => {
   if (!c) throw new Error(`not ok: ${m}`)
 }
 
-// the server (1), an agent (2) and its helper (3), a shell (4) running a render (5) and an ffmpeg (6); another box
+// the server (1), an agent (2) and its helper (3), a shell (4) running a render (5) and an ffmpeg (6); another agent VM
 // process (9) outside the server
 const table: Proc[] = [
   { pid: 1, ppid: 0, rssMb: 120, name: "node" },
@@ -51,5 +51,5 @@ if (existsSync("/proc/meminfo")) {
   })
   real.stop()
   assert(code === -9 && lines.length === 1, `the hog was killed by the guard: ${code} ${lines}`)
-  ok(`on this box: a 1.5 GB runaway was stopped (${lines[0].slice(0, 90)}…)`)
+  ok(`here: a 1.5 GB runaway was stopped (${lines[0].slice(0, 90)}…)`)
 }

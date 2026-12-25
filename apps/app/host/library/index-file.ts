@@ -148,7 +148,7 @@ export async function indexFile(api: Client, file: string, rel: string, sha: str
   }
 }
 
-// ---- a fragment kept, not handed to raea-api (workspace-index.ts for Pro and Studio, sdk/cloud/deploy/modal/ingest for
+// ---- a fragment kept, not handed to raea-api (workspace-index.ts for Pro and Studio, sdk/cloud/deploy/host/indexer for
 // Enterprise), documents too: a PDF's text (pdftotext) or a text file (a Google Doc as Drive exports it), in windows
 
 export type FragmentKind = Kind | "doc"

@@ -1,4 +1,4 @@
-# The farm's media by hash (deploy/modal/farm_media.py) against a local HTTP server standing in for R2's signed URLs:
+# The farm's media by hash (deploy/host/farm_media.py) against a local HTTP server standing in for R2's signed URLs:
 # python3 test/farm_media.py from sdk/cloud. Checked: a job's inputs come by hash into the cache once (a second job
 # fetches nothing, but its URL must still open the file), a wrong hash and a path out of the job are refused, its media outputs are found by type and size
 # and PUT to their URLs, and outputs meant for outside the project aren't.
@@ -11,7 +11,7 @@ import sys
 import tempfile
 import threading
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "deploy", "modal"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "deploy", "host"))
 import farm_media as fm  # noqa: E402
 
 ok = lambda m: print(f"ok {m}")

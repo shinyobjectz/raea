@@ -1,4 +1,4 @@
-// What a render leaves on the box (server/media.ts unusedMedia): video and audio no source file names. 12-03: every
+// What a render leaves on the agent VM (server/media.ts unusedMedia): video and audio no source file names. 12-03: every
 // The agency run's first render sent footage/originals/ (several GB) to the farm, a still included, and ran past its
 // 5 minutes. Run: node test/unused-media.ts (prints ok, or FAIL and exits 1)
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs"
@@ -56,7 +56,7 @@ same(unusedMedia(project({ ...takes, "cutdata.ts": `export const data = ${data}`
 same(unusedMedia(project({ ...takes, "edit.tsx": 'const T = (n: string) => "Angle1-Take" + n; take(T("2"), 1, 2); <Video src="footage/x" />' })),
   ["footage/Angle1-Take1.mp4", "footage/Angle2-Take1.mp4", "footage/originals/Angle1-Take1.mov", "footage/originals/Angle1-Take2.mov", "footage/originals/Angle2-Take1.mov", "media/music/bed.mp3"], "a name ending in a one-character string")
 
-// a render's default excludes: the stills a look draws stay on the box (12-08, round 90: client D's 237 MB of them timed
+// a render's default excludes: the stills a look draws stay on the agent VM (12-08, round 90: client D's 237 MB of them timed
 // out six uploads at once), and what a render reads still goes
 const unsent = excluded(FARM_EXCLUDES.split(" "))
 if (!unsent(".raea-precheck/cut_9x16/frame-00009.png") || !unsent("review/stills/cut/frame-00001.png") || !unsent("kits/x.png")) fail("a look's stills go to the farm")

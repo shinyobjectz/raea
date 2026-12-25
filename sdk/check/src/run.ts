@@ -1,5 +1,5 @@
 // `raea check` (docs/check.feature): the one check. Every rule each goal of brief.ts holds at one of four moments, on
-// raea's own engine (raea's Rust runs this file with Node's core) or under node on a box. A brief's `goal` is one goal
+// raea's own engine (raea's Rust runs this file with Node's core) or under node in an agent VM. A brief's `goal` is one goal
 // or several in order (a workflow): each is checked alone, and the report says each one's verdict and the whole's.
 //
 //   raea check [FILE...] [--at edit|render|publish|done] [--goal NAME] [--only ID,...] [--manifest M] [--since ENTRY]

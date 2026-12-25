@@ -22,8 +22,8 @@ generic=(
 )
 # allowed: example home folders, the credits for what raea ports (NOTICE, ported headers), and licence boilerplate. Written
 # split ('Hyper''Frames') so this line doesn't match the names list itself.
-# (/home/sprite and /home/raea are raea cloud's box users, a Sprite's and a Fly Machine's: no person's folder)
-allow='/Users/(a|you|me|name|user|USER|runner)/|/home/(you|user|runner|USER|sprite|raea)/|PERFORMANCE OF'
+# (/home/raea is the user of raea cloud's agent VMs: no person's folder)
+allow='/Users/(a|you|me|name|user|USER|runner)/|/home/(you|user|runner|USER|raea)/|PERFORMANCE OF'
 allow+='|Portions ported from Hyper''Frames \(Apache-2\.0|ports? from Hyper''Frames|github\.com/heygen-com/hyper''frames'
 
 names_file() {

@@ -1,10 +1,10 @@
 // A local workspace's turns, counted for usage statistics. v2 counted a turn
 // where the host itself drove the agent (acp/hub.ts: agent_turn, first_turn_ok). Since v3 (0.1.10) a turn is raea
-// cloud's own Bot talking ACP to the box server on this computer, through the WebSocket run.ts opens for it, and the
+// cloud's own Bot talking ACP to the agent server on this computer, through the WebSocket run.ts opens for it, and the
 // host counted nothing: in 0.1.10 to 0.1.12's first days, 139 people's apps reported no turn at all, worked or failed,
 // so nobody could tell a release whose agents ran from one whose agents didn't (11-29).
 // Here the socket's own messages are read as they pass: a session/prompt request the Bot sends starts a turn, and the
-// box's answer to that id ends it, with ACP's stop reason or the error's class. Never a word of either side is kept.
+// agent server's answer to that id ends it, with ACP's stop reason or the error's class. Never a word of either side is kept.
 import { agentKind, errorClass, milestone, track } from "../telemetry.ts"
 
 export interface Turn {
@@ -14,7 +14,7 @@ export interface Turn {
   error?: string
 }
 
-/** The agent a box socket runs, from its address (/v1/acp?agent=ID); "other" when it names none. */
+/** The agent an agent server socket runs, from its address (/v1/acp?agent=ID); "other" when it names none. */
 export function agentOf(url: string): string {
   try {
     return agentKind(new URL(url).searchParams.get("agent") ?? "")
@@ -23,7 +23,7 @@ export function agentOf(url: string): string {
   }
 }
 
-/** A tap on one ACP socket: `sent` hears what the Bot sends, `got` what the box answers, `closed` the socket's end.
+/** A tap on one ACP socket: `sent` hears what the Bot sends, `got` what the agent server answers, `closed` the socket's end.
  *  `report` is told each turn once. */
 export function turnTap(agent: string, report: (t: Turn) => void = told, now: () => number = Date.now) {
   const open = new Map<string, number>()

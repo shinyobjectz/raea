@@ -28,20 +28,8 @@ export interface Health {
   jobs: { id: string; running: boolean }[]
 }
 
-/** A render farm's choices for one job (deploy/modal/farm.py): at most `gpus` GPUs at once, each a `card` (Modal's
- *  names: L4, L40S, ...), and a price over `maxUsd` (estimated from the first frames) stops it before the rest. */
+/** What a render job is asked for */
 export interface Farm {
-  gpus?: number
-  /** at most this many containers with no GPU at once, for a video with no 3D in it; 0 keeps the job on GPUs */
-  cpus?: number
-  /** false: every frame of a video drawn, none taken from the runs an earlier render of the piece left (kept by their
-   *  frames' keys) */
-  kept?: boolean
-  card?: string
-  maxUsd?: number
-  /** NVIDIA's encoder and decoder (RAEA_NV) for every run: true on, false off; unset, only a piece with 3D in it (CR34).
-   *  On forces the job onto GPUs */
-  nv?: boolean
   /** the job's media outputs stay on the farm for `media` to send to R2 */
   media?: boolean
 }
@@ -109,7 +97,7 @@ async function again<T>(f: () => Promise<T>): Promise<T> {
   }
 }
 
-/** A render job's moments, as the box sees them (job's onStage): the farm took it (its POST answered), its first line
+/** A render job's moments, as the agent VM sees them (job's onStage): the farm took it (its POST answered), its first line
  *  came (its coordinator started), its end was seen, its media went to R2, its files were packed (the answer's headers), its
  *  files arrived. 12-07, round 50: six cuts
  *  at once came back 77, 166 and 234 s after their farm job's own clock had ended, and nothing said where that went. */
@@ -125,8 +113,8 @@ export class RaeaCloud {
     this.token = o.token
   }
 
-  /** A request to the box, its response as it comes, for a caller that reads the body itself (a stream of a file
-   *  into storage); it throws unless the box answers 2xx. */
+  /** A request to the agent VM, its response as it comes, for a caller that reads the body itself (a stream of a file
+   *  into storage); it throws unless the agent VM answers 2xx. */
   async fetch(path: string, init: RequestInit = {}): Promise<Response> {
     const res = await fetch(this.url + path, { ...init, headers: { authorization: `Bearer ${this.token}`, ...init.headers } })
     if (!res.ok) throw new Error(`${init.method ?? "GET"} ${path}: ${res.status} ${await res.text()}`)
@@ -167,17 +155,10 @@ export class RaeaCloud {
   }
 
   /** Starts `raea ARGS` on a folder sent as a tar (zstd, gzip or none), in a folder of its own on the server (a
-   *  render job): its id. `farm` is for raea's render farm (deploy/modal/farm.py), which splits a render across GPUs;
-   *  a single server ignores it. */
+   *  render job): its id */
   async startJob(args: string[], folder: Uint8Array, signal?: AbortSignal, farm: Farm = {}): Promise<string> {
     const q = new URLSearchParams({ args: JSON.stringify(args) })
-    if (farm.gpus !== undefined) q.set("gpus", String(farm.gpus))
-    if (farm.cpus !== undefined) q.set("cpus", String(farm.cpus))
-    if (farm.kept === false) q.set("kept", "0")
-    if (farm.card) q.set("gpu", farm.card)
-    if (farm.maxUsd !== undefined) q.set("max_usd", String(farm.maxUsd))
     if (farm.media) q.set("media", "1")
-    if (farm.nv !== undefined) q.set("nv", farm.nv ? "1" : "0")
     const r = await this.fetch(`/v1/jobs?${q}`, { method: "POST", body: new Blob([folder as Uint8Array<ArrayBuffer>]), headers: { "content-type": "application/octet-stream" }, signal })
     return ((await r.json()) as { id: string }).id
   }
@@ -263,7 +244,7 @@ export class RaeaCloud {
     return this.fetch(`/v1/login${agent ? `?agent=${encodeURIComponent(agent)}` : ""}`).then((r) => r.json())
   }
 
-  /** An ACP session with an agent in the workspace (the one named, else the one the box's RAEA_AGENT names; with neither, the box refuses). */
+  /** An ACP session with an agent in the workspace (the one named, else the one the agent VM's RAEA_AGENT names; with neither, the agent VM refuses). */
   async session(o: { agent?: string; cwd?: string; onPermission?: (p: Permission) => string | Promise<string> } = {}): Promise<Session> {
     const work = (this.ws ??= this.health().then((h) => h.workspace))
     const q = new URLSearchParams({ token: this.token, ...(o.agent ? { agent: o.agent } : {}) })

@@ -42,7 +42,7 @@ export const MERGE = /\b(merge[ds]?|merging|upgrade[ds]?|upgrading|tier(s|ed)?|e
 export const MERGED = /merg|upgrad|evolv|tier|level.?up|combin|fus(e|ion)/i
 type Frame = { frame: number; videos?: Box[]; pictures?: Box[]; text?: { text?: string; family?: string; caption?: boolean; opacity?: number }[] }
 
-/** the kits in a project (kits/NAME/kit.json, a link into the box's cache as raea-game-kit leaves it, or a kit
+/** the kits in a project (kits/NAME/kit.json, a link into the computer's cache as raea-game-kit leaves it, or a kit
  *  fetched from the library elsewhere in the folder), each with how many scenes it carries */
 export function kitsIn(root: string, depth = 3): { dir: string; scenes: Scene[]; schema: number }[] {
   const out: { dir: string; scenes: Scene[]; schema: number }[] = []

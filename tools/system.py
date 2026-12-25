@@ -10,8 +10,7 @@
                                    gate, this file and zoo/prompts/ copied from raea.pin): raea's sink rules, each
                                    rule's count here and at the base; a rule that rose, or a match in a file its
                                    prompts/strict.txt names, fails (exit 1)
-  tools/system.sh drift            what runs against main, as each service says its commit: the boxes and the farms,
-                                   each by build (raea's main; a box's build with no farm, a farm no box runs), the
+  tools/system.sh drift            what runs against main, as each service says its commit: the workspaces' servers, the
                                    platform's API, dashboard and site (their raea.pin against raea's main, their own
                                    commit against the platform's main), the raea app installed
                                    here (against the latest Mac app). Findings print as tools/check prints them;
@@ -309,9 +308,6 @@ PLATFORM = {"api": "https://api.raea.cloud/v1/health", "dashboard": "https://app
 # raea.io's Workers, from the platform's repo with no raea in them: each says only its own commit
 PLATFORM_OWN = {"raea-api": "https://api.raea.io/v1/health", "raea-admin": "https://admin.raea.io/health",
                 "raea-hits": "https://raea.io/v1/hits/health"}
-# raea's Modal apps deployed by hand (sdk/cloud/deploy/modal/stamp.py): /healthz says the commit each was deployed from
-MODAL = {"ingest": "https://raea--raea-ingest-api.us-east.modal.run/healthz",
-         "proxy": "https://raea--raea-proxy-api.us-east.modal.run/healthz"}
 LATE = 24  # hours a merged commit may wait for its deploy; older than that and a service behind it has drifted
 
 
@@ -346,53 +342,25 @@ def drift():
         say("error" if hours >= LATE else "note", f"{name} runs {sha[:10]}, {n} commits behind raea main ({main[:10]}): "
             f"the oldest it lacks ({first[1]}) merged {hours} h ago")
 
-    # the farms by build: deploy/roll.sh deploys raea-farm-SHORT for each main build, and a box reaches its own build's
-    # (sdk/cloud server/farm-door.ts farmOf); raea-farm is the one images from before per-build farms name. Modal's list,
-    # oldest first, with modal signed in to raea's workspace (CI: MODAL_TOKEN_ID; here, the raea profile)
-    env = {**os.environ, **({} if os.environ.get("MODAL_TOKEN_ID") else {"MODAL_PROFILE": os.environ.get("MODAL_PROFILE", "raea")})}
-    listed = subprocess.run(["modal", "app", "list", "--json"], cwd=ROOT, capture_output=True, text=True, env=env) if shutil.which("modal") else None
-    farms = None
-    if listed and listed.returncode == 0:
-        from datetime import datetime
-        farms = [a["description"] for a in sorted(json.loads(listed.stdout), key=lambda a: datetime.fromisoformat(a["created_at"]))
-                 if a.get("state") == "deployed" and re.fullmatch(r"raea-farm(-[0-9a-f]{10})?", a["description"])]
-    else:
-        say("note", "farms not read: no `modal` signed in to raea's workspace")
-
-    apps = json.loads(out("fly", "apps", "list", "--org", "raea", "--json") or "null") if shutil.which("fly") else None
-    if apps is None:
-        say("note", "boxes not read: no `fly` signed in to raea's org")
-    by = {}
-    for app in sorted(a["Name"] for a in apps or [] if a["Name"].startswith("raea-box-") and a["Name"] != "raea-box-image"):
-        for m in json.loads(out("fly", "machines", "list", "-a", app, "--json") or "[]"):
-            tag = (m.get("image_ref") or {}).get("tag", "?")
-            by.setdefault(tag.rsplit("-", 1)[-1], []).append(f"{app.removeprefix('raea-box-')}({m.get('state', '?')})")
-    for build, boxes in sorted(by.items()):
-        raea(f"boxes {' '.join(boxes)}", build)
-        if farms is not None and f"raea-farm-{build}" not in farms:
-            say("note" if "raea-farm" in farms else "error", f"boxes {' '.join(boxes)} run {build}, which has no farm of its "
-                "own (raea-farm-" + build + "): " + ("they render on raea-farm, as an image from before per-build farms "
-                "does, until a roll moves them" if "raea-farm" in farms else "their renders fail until deploy/roll.sh deploys it"))
-    mine = [f for f in farms or [] if f != "raea-farm"]
-    for f in farms or []:
-        users = by.get(f.removeprefix("raea-farm-"), []) if f in mine else []
-        if f == "raea-farm":
-            if all(f"raea-farm-{b}" in farms for b in by):
-                say("warn", "farm raea-farm: every box reaches its own build's farm, so none uses it; the next roll stops it")
+    # each workspace's server: the main build it renders and runs agents on (deploy/roll.sh), and the commit its own code is of
+    if os.environ.get("RAEA_ROLL_PASS"):
+        got = ask("https://raea-host-door.shane-6d4.workers.dev/v1/servers", os.environ["RAEA_ROLL_PASS"])
+        if not got:
+            say("error", "servers: their door did not answer")
+        for h in (got or {}).get("servers", []):
+            if not h["answers"]:
+                say("error", f"server {h['server']} did not answer")
+                continue
+            raea(f"server {h['server']}'s raea", h["commit"])
+            behind = out("git", "log", "--format=%h", f"{h['code']}..{main}", "--", "sdk/cloud/deploy/host", "sdk/cloud/server", "sdk/cloud/image") if h["code"] else None
+            if behind is None:
+                say("error", f"server {h['server']}'s own code names no commit of raea's: host.sh setup from a commit of main")
+            elif behind:
+                say("note", f"server {h['server']}'s own code lacks {len(behind.split())} commits of sdk/cloud's: host.sh setup and agent")
             else:
-                print("ok    farm raea-farm (images from before per-build farms)")
-        elif f == mine[-1]:
-            raea(f"farm {f} (the newest; boxes {' '.join(users) or 'none'})", f.removeprefix("raea-farm-"))
-        elif users:
-            print(f"ok    farm {f} (boxes {' '.join(users)})")
-        elif f not in mine[-2:]:
-            say("warn", f"farm {f}: no box runs its build; the next roll stops it")
-        else:
-            print(f"ok    farm {f} (no box; kept as one of the newest two)")
-
-    for name, url in MODAL.items():
-        h = ask(url)
-        raea(name, h.get("commit")) if h else say("error", f"{name}: {url} did not answer with its commit")
+                print(f"ok    server {h['server']}'s own code {h['code'][:10]}")
+    else:
+        say("note", "servers not read: no RAEA_ROLL_PASS (sdk/cloud/deploy/host/connect.sh 1 roll)")
 
     pins, commits = {}, {}
     for name, url in PLATFORM.items():

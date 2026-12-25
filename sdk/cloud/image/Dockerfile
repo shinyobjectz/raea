@@ -1,6 +1,6 @@
 # raea cloud (docs/cloud.feature): raea's Linux release, the ACP agents named in AGENTS and the server
-# The self-hosted image (docker, compose, Cloudflare's container). raea cloud's own boxes on Fly are built from
-# deploy/fly/Dockerfile (box.sh image), not this file: a package a box needs goes there (12-07, #400 went here).
+# The self-hosted image (docker, compose, Cloudflare's container). raea cloud's own agent VMs start from
+# deploy/host/agent/Dockerfile, not this file: a package an agent VM needs goes there (12-07, #400 went here).
 # (sdk/cloud/server) on one port. Build from sdk/cloud:
 #
 #   docker build --platform linux/amd64 -f image/Dockerfile --build-arg RAEA_VERSION=X.Y.Z \

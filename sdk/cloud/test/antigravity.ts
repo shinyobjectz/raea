@@ -1,4 +1,4 @@
-// B083: the box's Gemini agent, Antigravity, starts signed in on a run's own home, and an image installs each agent at
+// B083: the agent VM's Gemini agent, Antigravity, starts signed in on a run's own home, and an image installs each agent at
 // its pinned version: node test/antigravity.ts
 // (the registry's antigravity-acp became the Antigravity CLI 1.5.29, which reads no GEMINI_HOME and keeps its token
 // elsewhere; every Gemini run on the next image failed at its sign-in, "You are not logged into Antigravity")
@@ -30,9 +30,9 @@ import { transcriptOf } from "../server/turn-end.ts"
   assert.ok(Date.parse(t.token.expiry) < Date.now(), "left expired, so it's refreshed first")
   assert.equal(withAgyToken({ ...old, [AGY_TOKEN]: "{}" })[AGY_TOKEN], "{}", "a sign-in made by 1.5.29 is its own")
   assert.equal(withAgyToken({ "antigravity-acp/acp_token.json": "{}" })[AGY_TOKEN], undefined)
-  const box = mkdtempSync(path.join(os.tmpdir(), "units-box-"))
+  const home = mkdtempSync(path.join(os.tmpdir(), "units-home-"))
   const credential = "agy1:" + Buffer.from(JSON.stringify(old)).toString("base64")
-  const env = socketEnv({ "x-raea-agent-env": JSON.stringify({ RAEA_GOOGLE_CREDENTIAL: credential }), "x-raea-agent-home": "c1" }, box)!
+  const env = socketEnv({ "x-raea-agent-env": JSON.stringify({ RAEA_GOOGLE_CREDENTIAL: credential }), "x-raea-agent-home": "c1" }, home)!
   assert.ok(path.isAbsolute(env.GEMINI_HOME))
   assert.equal(JSON.parse(readFileSync(path.join(env.GEMINI_HOME, AGY_TOKEN), "utf8")).token.refresh_token, "1//r", "the token is where Antigravity reads it")
   assert.equal(env.AGY_CLI_FORCE_FILE_TOKEN_STORAGE, "1")
@@ -40,7 +40,7 @@ import { transcriptOf } from "../server/turn-end.ts"
   assert.ok(agentArgs({ id: "antigravity-acp", args: ["acp"] }, env.GEMINI_HOME).includes(`--gemini-dir=${env.GEMINI_HOME}`))
   // its transcripts, which say when its turn ends, are in its data folder there
   assert.equal(transcriptOf(env.GEMINI_HOME, "s1"), path.join(env.GEMINI_HOME, "antigravity-cli", "brain", "s1", ".system_generated", "logs", "transcript.jsonl"))
-  rmSync(box, { recursive: true, force: true })
+  rmSync(home, { recursive: true, force: true })
   // the sign-in's own browser: the pages it has open, as Chrome's DevTools on its pipe tells them
   const to = new PassThrough()
   const from = new PassThrough()
@@ -65,7 +65,7 @@ import { transcriptOf } from "../server/turn-end.ts"
   const pins = pinned()
   for (const id of ["antigravity-acp", "claude-acp", "kimi-code"]) {
     const e = pins.find((a) => a.id === id)
-    assert.ok(e, `${id} is pinned (the box image installs it)`)
+    assert.ok(e, `${id} is pinned (the agent image installs it)`)
     const npx = e!.distribution.npx?.package
     if (npx) assert.match(npx, new RegExp(`@${e!.version.replace(/[.]/g, "\\.")}$`), `${id}'s npm package is at its pinned version`)
     for (const b of Object.values(e!.distribution.binary ?? {})) assert.match(b.sha256 ?? "", /^[0-9a-f]{64}$/, `${id}'s archive is checked by sha256`)
@@ -81,7 +81,7 @@ import { transcriptOf } from "../server/turn-end.ts"
   await pin(["b"], file, live)
   const after = pinned(file)
   assert.deepEqual(after.map((e) => `${e.id} ${e.version}`), ["a 1", "b 5"], "pinning one leaves the others where they were")
-  assert.deepEqual(Object.keys(after[1].distribution.binary!), ["linux-x86_64"], "only what a box runs on is kept")
+  assert.deepEqual(Object.keys(after[1].distribution.binary!), ["linux-x86_64"], "only what an agent VM runs on is kept")
   rmSync(dir, { recursive: true, force: true })
   console.log("ok agents pin")
 }

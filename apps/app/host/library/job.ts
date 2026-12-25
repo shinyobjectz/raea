@@ -1,6 +1,5 @@
 // One cloud index job (apps/app/docs/libraries.feature LB6), run by one of the person's own computers that claimed it
-// (service.ts claimJobs, LB6b), or for raea's admins by the cloud indexer (sdk/cloud/deploy/modal/ingest.py library_job,
-// or apps/site/api test/fake-indexer.mts on this computer): the file a cloud or drive source holds, fetched with the job's own
+// (service.ts claimJobs, LB6b), or by apps/site/api test/fake-indexer.mts on this computer: the file a cloud or drive source holds, fetched with the job's own
 // token, indexed by the same indexFile the desktop runs, its thumbnails and fragment handed to raea-api with that token,
 // and the job reported done or failed with the seconds it took. Imported, never run: host.mjs bundles it too.
 

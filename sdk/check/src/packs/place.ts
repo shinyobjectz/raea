@@ -21,7 +21,7 @@ import { quote } from "../text.ts"
 import { FACE_SURE } from "./frames.ts"
 import { uiZones } from "../../../video/src/zones.ts"
 
-/** a frame's scene, as the farm reads it (deploy/modal/farm_scene.py), in the pixels of the frame it was sent */
+/** a frame's scene, as the farm reads it (deploy/host/farm_scene.py), in the pixels of the frame it was sent */
 /** the scene reader's reading of a frame's text: [x, y, w, h, text, score] a line (the captions pack) */
 export type TextLine = [number, number, number, number, string, number]
 export type Scene = { w: number; h: number; grid: { cols: number; rows: number; people: string[] }; things: Thing[]; faces: Thing[]; texts?: TextLine[] } | null

@@ -52,34 +52,34 @@ unrender/sam-3d-body	mac	none	-	-	-	-	unverified	Modal only
 unrender/qwen2.5-vl-7b	cloud	bench	transformers CUDA (footage/bench_camera_modal.py)	Qwen/Qwen2.5-VL-7B-Instruct	Modal	Apache-2.0	unverified	the camera bench's VLM arm
 unrender/qwen2.5-vl-7b	mac	none	-	-	-	-	unverified	Modal only
 #
-# --- raea (the engine and its apps). Cloud = the render farm and cloud boxes: Modal volume raea-models (/raea perception, /feed, /library),
-# --- uploaded by zoo/modal/models.sh. Desktop = the release (tools/release/models.tsv) or fetched on first use (raea_zoo::ml::models)
-raea/beat-this	cloud	ships	ONNX Runtime (farm)	beat_this_small0.onnx (CPJKU/beat_this small0, converted)	volume raea-models:/raea/beat-this	MIT	2026-12-06	
+# --- raea (the engine and its apps). Cloud = each workspace's own server: /srv/raea/models (host.sh models),
+# --- sent by sdk/cloud/deploy/host/host.sh models. Desktop = the release (tools/release/models.tsv) or fetched on first use (raea_zoo::ml::models)
+raea/beat-this	cloud	ships	ONNX Runtime (farm)	beat_this_small0.onnx (CPJKU/beat_this small0, converted)	the server's /srv/raea/models/raea/beat-this	MIT	2026-12-06	
 raea/beat-this	desktop	ships	ONNX Runtime (engine/systems/vision song/beatthis.rs)	beat_this_small0.onnx	~/.local/share/raea-models/beat-this; packed by tools/release/models.tsv	MIT	2026-12-06	
-raea/transnetv2	cloud	ships	ONNX Runtime (farm)	transnetv2.onnx	volume raea-models:/raea/transnetv2	MIT	2026-12-06	
+raea/transnetv2	cloud	ships	ONNX Runtime (farm)	transnetv2.onnx	the server's /srv/raea/models/raea/transnetv2	MIT	2026-12-06	
 raea/transnetv2	desktop	ships	ONNX Runtime (engine/systems/vision song/transnet.rs)	transnetv2.onnx	~/.local/share/raea-models/transnetv2	MIT	2026-12-06	how a fresh install gets it is unchecked (not in tools/release/models.tsv)
-raea/htdemucs	cloud	ships	ONNX Runtime (farm)	htdemucs_core.onnx	volume raea-models:/raea/htdemucs	MIT	2026-12-06	
+raea/htdemucs	cloud	ships	ONNX Runtime (farm)	htdemucs_core.onnx	the server's /srv/raea/models/raea/htdemucs	MIT	2026-12-06	
 raea/htdemucs	desktop	ships	ONNX Runtime (engine/systems/vision song/stems.rs)	htdemucs_core.onnx	~/.local/share/raea-models/htdemucs	MIT	2026-12-06	how a fresh install gets it is unchecked
-raea/silero-vad	cloud	ships	ONNX Runtime (farm)	silero_vad.onnx	volume raea-models:/raea/silero-vad and /feed/silero-vad	MIT	2026-12-06	
+raea/silero-vad	cloud	ships	ONNX Runtime (farm)	silero_vad.onnx	the server's /srv/raea/models/raea/silero-vad	MIT	2026-12-06	
 raea/silero-vad	desktop	ships	ONNX Runtime (engine/systems/vision song/vad.rs, engine/systems/speech voice/turns.rs)	silero_vad.onnx	~/.local/share/raea-models/silero-vad	MIT	2026-12-06	
-raea/yamnet	cloud	ships	ONNX Runtime (farm)	yamnet.onnx	volume raea-models:/raea/yamnet	Apache-2.0	unverified	
+raea/yamnet	cloud	ships	ONNX Runtime (farm)	yamnet.onnx	the server's /srv/raea/models/raea/yamnet	Apache-2.0	unverified	
 raea/yamnet	mac	ships	Core ML (perception sound, engine/systems/vision sound.rs)	yamnet.onnx	~/.local/share/raea-models/yamnet	Apache-2.0	unverified	
 raea/yamnet	windows+linux	none	-	-	-	-	unverified	its one runner off the Mac, the index's dense pass, was deleted 12-13 (B092)
-raea/siglip2-224	cloud	ships	ONNX Runtime	onnx-community/siglip2-base-patch16-224-ONNX (vision fp32, text fp16)	volume raea-models:/raea/siglip2-base-p16-224 (models.sh --all), else fetched on first use	Apache-2.0	2026-12-11	
+raea/siglip2-224	cloud	ships	ONNX Runtime	onnx-community/siglip2-base-patch16-224-ONNX (vision fp32, text fp16)	fetched on first use	Apache-2.0	2026-12-11	
 raea/siglip2-224	desktop	ships	ONNX Runtime (engine/systems/index encode/models.rs: the fast pass and search)	onnx-community/siglip2-base-patch16-224-ONNX	~/.local/share/raea-models/siglip2-base-p16-224 when perception has it, else ~/.cache/raea-feed/models/siglip2-base-p16-224 (fetched on first use)	Apache-2.0	2026-12-11	the one SigLIP raea runs (B/16-256 is only the garment model's, raea/garments-siglip2-256)
 raea/yunet	cloud	ships	RTen (engine/systems/vision perceive/face_portable.rs: raea index faces in a box's prep); OpenCV DNN, CPU (the farm's /v1/scene on a render, farm_scene.py)	face_detection_yunet_2023mar.onnx (opencv/face_detection_yunet)	the zoo's model folder on the box, fetched on first use; the farm image's /opt/yunet.onnx	MIT	unverified	the farm's copy is still fetched by its own URL in farm.py (A-FV-6)
 raea/yunet	desktop	ships	RTen (engine/systems/vision perceive/face_portable.rs: raea index faces, raea-perceive faces --backend yunet)	face_detection_yunet_2023mar.onnx (opencv/face_detection_yunet)	~/.cache/raea-feed/models/yunet, fetched on first use	MIT	unverified	
-raea/clap	cloud	ships	ONNX Runtime	Xenova/clap-htsat-unfused (fp32)	volume raea-models:/feed (models.sh --all), else fetched on first use	Apache-2.0	2026-12-13	
+raea/clap	cloud	ships	ONNX Runtime	Xenova/clap-htsat-unfused (fp32)	fetched on first use	Apache-2.0	2026-12-13	
 raea/clap	desktop	none	-	-	-	-	2026-12-13	its one runner on the desktop, the index's dense pass, was deleted 12-13 (B092)
-raea/embeddinggemma-2	cloud	ships	ONNX Runtime	onnx-community/embeddinggemma-2-ONNX (quantized)	volume raea-models:/library (models.sh --all)	Gemma terms	2026-12-06	
+raea/embeddinggemma-2	cloud	ships	ONNX Runtime	onnx-community/embeddinggemma-2-ONNX (quantized)	baked into the indexer's image (sdk/cloud/deploy/host/indexer)	Gemma terms	2026-12-06	
 raea/embeddinggemma-2	desktop	ships	ONNX Runtime (the app library, apps/app/host/library/embed.ts)	onnx-community/embeddinggemma-2-ONNX (quantized)	~/.raea/models or the feed cache	Gemma terms	2026-12-06	
-raea/parakeet	cloud	none	ONNX Runtime	istupakov/parakeet-tdt-0.6b-v3-onnx (int8)	volume raea-models:/feed (models.sh --all)	CC BY 4.0	2026-12-06	Shane 12-03/12-06: in the cloud only Groq Whisper transcribes; the Parakeet app (raea-words) is gone (#372). models.sh --all still copies the file to raea-models:/feed: to stop
+raea/parakeet	cloud	none	ONNX Runtime	istupakov/parakeet-tdt-0.6b-v3-onnx (int8)	fetched on first use	CC BY 4.0	2026-12-06	Shane 12-03/12-06: in the cloud only Groq Whisper transcribes; the Parakeet app (raea-words) is gone (#372). models.sh --all still copies the file to raea-models:/feed: to stop
 raea/parakeet	desktop	ships	ONNX Runtime (engine/systems/speech voice/asr.rs)	istupakov/parakeet-tdt-0.6b-v3-onnx (int8)	~/.cache/raea-feed/models/parakeet-tdt-0.6b-v3	CC BY 4.0	2026-12-06	the desktop keeps Parakeet (Shane 12-06); the cloud is Groq Whisper only
 raea/parakeet-mlx	cloud	none	-	mlx-community/parakeet-tdt-0.6b-v3	-	CC BY 4.0	unverified	MLX runs on a Mac only, and in the cloud only Groq Whisper transcribes (raea/whisper-hosted)
 raea/parakeet-mlx	desktop	ships	MLX, parakeet-mlx (apps/app/host/voice-setup.ts)	mlx-community/parakeet-tdt-0.6b-v3	the Hugging Face cache (~/.cache/huggingface/hub)	CC BY 4.0	unverified	the raea app's dictation on a Mac: the model parakeet-mlx hears with when it is given none, fetched once by the app's voice setup
-raea/pocket-tts	cloud	ships	ONNX Runtime	KevinAHM/pocket-tts-onnx english_2026-04 (int8) + kyutai/pocket-tts-without-voice-cloning voice embeddings; mlx-community/pocket-tts tokenizer	volume raea-models:/feed (models.sh --all)	unread here	2026-12-06	
+raea/pocket-tts	cloud	ships	ONNX Runtime	KevinAHM/pocket-tts-onnx english_2026-04 (int8) + kyutai/pocket-tts-without-voice-cloning voice embeddings; mlx-community/pocket-tts tokenizer	fetched on first use	unread here	2026-12-06	
 raea/pocket-tts	desktop	ships	ONNX Runtime (engine/systems/speech pocket)	KevinAHM/pocket-tts-onnx english_2026-04 (int8) + kyutai/pocket-tts-without-voice-cloning voice embeddings; mlx-community/pocket-tts tokenizer	~/.cache/raea-feed/models/pocket-tts	unread here	2026-12-06	
-raea/smart-turn	cloud	ships	ONNX Runtime	smart-turn-v3	volume raea-models:/feed (models.sh --all)	unread here	unverified	
+raea/smart-turn	cloud	ships	ONNX Runtime	smart-turn-v3	fetched on first use	unread here	unverified	
 raea/smart-turn	desktop	ships	ONNX Runtime (engine/systems/speech voice/)	smart-turn-v3	~/.cache/raea-feed/models/smart-turn-v3	unread here	unverified	
 raea/rtdetr-v2	cloud+desktop	ships	ONNX Runtime (engine/runtime/neural score.rs)	onnx-community/rtdetr_v2_r18vd-ONNX	fetched on first use	Apache-2.0	unverified	where the farm runs it is unchecked
 raea/kimodo	cloud+desktop	ships	PyTorch in a uv environment (integrations/character/crates/motion/src/kimodo/torch.rs: the CUDA build where there's an NVIDIA driver, else CPU)	nvidia/Kimodo-SOMA-RP-v1	~/.cache/raea-feed/models/kimodo (+ kimodo-torch)	unread here	unverified	
@@ -91,15 +91,15 @@ raea/edgetam	mac	ships	Core ML (engine/systems/vision object.rs)	EdgeTAM image e
 raea/edgetam	cloud+windows+linux	none	-	-	-	-	unverified	parity owed: Core ML only
 raea/depth-anything-3-small	mac	ships	Core ML (engine/systems/vision depth.rs)	Depth Anything 3 Small (+ camera head)	~/.local/share/raea-models/depth-anything-3-small	Apache-2.0	unverified	
 raea/depth-anything-3-small	cloud+windows+linux	none	-	-	-	-	unverified	parity owed: Core ML only
-raea/soma	cloud	ships	data (SOMA body model)	SOMA_neutral.npz, template rig	volume raea-models:/raea/soma	see its LICENSE	unverified	
+raea/soma	cloud	ships	data (SOMA body model)	SOMA_neutral.npz, template rig	the server's /srv/raea/models/raea/soma	see its LICENSE	unverified	
 raea/soma	desktop	ships	data	SOMA_neutral.npz, template rig	~/.local/share/raea-models/soma	see its LICENSE	unverified	
-raea/garments	cloud	ships	data	garment-words.npz, soma_sdf.npz	volume raea-models:/raea/garments	ours	unverified	
+raea/garments	cloud	ships	data	garment-words.npz, soma_sdf.npz	the server's /srv/raea/models/raea/garments	ours	unverified	
 raea/garments	desktop	ships	data	garment-words.npz, soma_sdf.npz	~/.local/share/raea-models/garments	ours	unverified	
-raea/overlay-seg	cloud	ships	raea's own (overlay-seg.bpk)	overlay-seg.bpk + cut.json	volume raea-models:/raea/overlay-seg	ours	unverified	
+raea/overlay-seg	cloud	ships	raea's own (overlay-seg.bpk)	overlay-seg.bpk + cut.json	the server's /srv/raea/models/raea/overlay-seg	ours	unverified	
 raea/overlay-seg	desktop	ships	raea's own	overlay-seg.bpk + cut.json	~/.local/share/raea-models/overlay-seg	ours	unverified	
 raea/garments-siglip2-256	mac	ships	ONNX Runtime CPU in Python (integrations/character/tools/garments garment_embed.py)	siglip2-base-p16-256 (onnx)	~/.local/share/raea-models/siglip2-base-p16-256 (SIGLIP_DIR)	Apache-2.0	2026-12-11	the garment words model's own input (CH48c): it was trained on these vectors and reads this text tower; it goes when the model is refitted on raea/siglip2-224 (broken.tsv B041)
 raea/garments-siglip2-256	cloud+windows+linux	none	-	-	-	-	2026-12-11	the garment model sews on the Mac (its drape is MLX)
-raea/nomic-embed	cloud+desktop	found	-	nomic-embed-v1.5 text	volume raea-models:/raea/nomic-embed-v1.5 (--all)	unread here	unverified	use not traced
+raea/nomic-embed	cloud+desktop	found	-	nomic-embed-v1.5 text	fetched on first use	unread here	unverified	use not traced
 raea/whisper-base	cloud	none	-	-	-	-	unverified	cloud words are Whisper large-v3 on Groq only (12-06, Shane): the indexer image has no transcriber of its own
 raea/whisper-base	desktop	found	transformers.js q8 CPU (apps/app host/library/words.ts, off a Mac)	onnx-community/whisper-base	~/.raea/models, fetched on first use	MIT	unverified	use not traced
 raea/qwen3-0.6b	cloud+desktop	found	-	Qwen/Qwen3-0.6B	-	Apache-2.0	unverified	in code, use not traced
@@ -109,9 +109,9 @@ raea/sam2.1-small	cloud+desktop	found	-	facebook/sam2.1-hiera-small	-	Apache-2.0
 raea/whisper-hosted	cloud	ships	hosted API, Groq only (zoo/providers/groq, the farm's /v1/words; server/words.ts; #372)	openai/whisper-large-v3	the provider's	MIT	2026-12-06	the only transcriber in the cloud (Shane 12-03/12-06): no Parakeet, no OpenRouter fallback; rate limits and 5xx retried 3 times
 raea/whisper-hosted	desktop	ships	hosted API (apps/app/host/library/words.ts)	openai/whisper-large-v3	the provider's	MIT	2026-12-06	the app's library words; on-device words are Parakeet (raea/parakeet desktop)
 raea/sao	mac	ships	Core ML (zoo/local/sao run.py; engine/io/assets local.rs make("sao"))	mlboydaisuke/Stable-Audio-Open-Small-CoreML (+ google-t5/t5-base tokenizer)	zoo/local/sao setup.py beside the models	Stability AI Community License (stabilityai/stable-audio-open-small)	unverified	route.rs local_default: audio.sfx with no video; licence read on HF 12-06
-raea/sao	cloud+windows+linux	ships	ONNX Runtime (zoo/local/sao run.py --backend onnx; CUDA when there, else CPU)	atauser001/stable-audio-open-small-onnx	volume raea-models:/models/sao (zoo/modal/sao.py); desktop: zoo/local/sao setup.py	Stability AI Community License	unverified	same weights as three fp32 graphs (cond, dit, dec)
+raea/sao	cloud+windows+linux	ships	ONNX Runtime (zoo/local/sao run.py --backend onnx; CUDA when there, else CPU)	atauser001/stable-audio-open-small-onnx	the server's /srv/raea/models/sao (host.sh models); desktop: zoo/local/sao setup.py	Stability AI Community License	unverified	same weights as three fp32 graphs (cond, dit, dec)
 raea/tokensynth	desktop	ships	torch on the CPU, Core ML on a Mac (zoo/local/tokensynth run.py; engine/io/assets local.rs make("tokensynth"))	KyungsuKim/TokenSynth (token_synth_aug, DAC 44 kHz 8 kbps, CLAP music) with github.com/KyungsuKim42/tokensynth at be7f5fbe	~/.cache/raea-tokensynth ($RAEA_TOKENSYNTH; zoo/local/tokensynth setup.py)	MIT (code and weights)	unverified	a Sampler's notes (tokensynthNote, Tone.tokensynth)
-raea/tokensynth	cloud	ships	torch on CUDA (zoo/local/tokensynth run.py on the farm, RAEA_TOKENSYNTH_DEVICE=cuda)	KyungsuKim/TokenSynth (token_synth_aug, DAC 44 kHz 8 kbps, CLAP music) with github.com/KyungsuKim42/tokensynth at be7f5fbe	volume raea-models:/models/tokensynth (zoo/modal/tokensynth.py)	MIT (code and weights)	unverified	a render's sound pass on the farm (sdk/cloud/deploy/modal/farm.py)
+raea/tokensynth	cloud	none	-	-	-	-	unverified	its 6 GB of torch wants an NVIDIA GPU, which a workspace's server has none of: an instrument is made on a computer
 #
 # --- hosted (raea, cloud and desktop): a provider runs the model and raea sends the request; where = the provider's. Every provider host in code needs a row (zoo/check.sh --code)
 raea/nano-banana-2	cloud+desktop	ships	hosted API, made.app (zoo/providers/made; route.rs made_default), else fal (zoo/providers/fal)	made:nano_banana_2; fal-ai/nano-banana-2, fal-ai/nano-banana-2/edit	the provider's	the provider's terms	unverified	image.generate and image.edit by default; fal when the host has no made key
@@ -138,7 +138,7 @@ raea/cloud-small	desktop	none	-	-	-	-	unverified	raea cloud's own calls run in r
 raea/cloud-media	desktop	none	-	-	-	-	unverified	raea cloud's own calls run in raea cloud
 raea/gpt-6-luna	cloud	ships	hosted API, OpenRouter: Ideate's brain's last fallback (raea-platform's Worker voicebox.ts BRAINS and apps/site/api voice.ts, after raea/glm-5.3-flash and raea/cloud-small), on raea's key	openai/gpt-6-luna	the provider's	the provider's terms	unverified	OpenRouter tries it when the two before it fail
 raea/gpt-6-luna	desktop	none	-	-	-	-	unverified	Ideate's brain on the desktop is the person's own AI
-raea/claude-sonnet-5.5	cloud	ships	hosted API, OpenRouter (raea gen text.generate on cloud boxes; the model zoo/fns.tsv intake.fill, intake.needs, agent.review, agent.draft and brand.profile are scored on: raea cloud asks them of the box agent; note.route, raea cloud's routing of a person's note on a run, asked on raea's key)	anthropic/claude-sonnet-5.5	the provider's	the provider's terms	unverified	
+raea/claude-sonnet-5.5	cloud	ships	hosted API, OpenRouter (raea gen text.generate in raea cloud; the model zoo/fns.tsv intake.fill, intake.needs, agent.review, agent.draft and brand.profile are scored on: raea cloud asks them of the workspace's agent; note.route, raea cloud's routing of a person's note on a run, asked on raea's key)	anthropic/claude-sonnet-5.5	the provider's	the provider's terms	unverified	
 raea/glm-5.3-flash	cloud+desktop	ships	hosted API, OpenRouter (apps/site/loop models.ts: the admin agent; zoo/fns.tsv bench.bevy.write, the Bevy skills bench (sdk/raea/bench/bevy/eval); zoo/fns.tsv workflow.revise, raea cloud's workflow changed by asking)	z-ai/glm-5.3-flash	the provider's	the provider's terms	unverified	pinned, not the moving alias (Shane 11-09)
 raea/cartesia	cloud+desktop	ships	hosted API, Cartesia (raea-platform's Worker voicebox.ts: Ideate hears and speaks through sockets on a token the Worker mints; on the desktop, on the plan the person's raea account pays for)	ink-2 (hearing); sonic-3.6 (speaking)	the provider's	the provider's terms	unverified	Ideate's ears and voice
 raea/minimax-m3	cloud	ships	hosted API, MiniMax, Anthropic-compatible endpoint (apps/site/loop models.ts)	MiniMax-M3	the provider's	the provider's terms	unverified	raea-cloud's agent is MiniMax only (Shane 11-17)

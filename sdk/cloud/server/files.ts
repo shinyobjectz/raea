@@ -1,5 +1,5 @@
 // GET and PUT /v1/files: a file of the work folder read or written, or a folder listed. Both ways stream: a body is
-// never held in memory (12-03: a box's home folder, gigabytes, moved from a Sprite to a Fly Machine in one request).
+// never held in memory (12-03: an agent VM's home folder, gigabytes, moved in one request).
 import { createReadStream, createWriteStream, mkdirSync, readdirSync, renameSync, rmSync, statSync } from "node:fs"
 import type { IncomingMessage, ServerResponse } from "node:http"
 import path from "node:path"

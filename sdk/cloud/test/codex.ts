@@ -1,5 +1,5 @@
-// The box's OpenAI agent, Codex (codex-acp): its device-code sign-in is read off what `codex login --device-auth`
-// prints, the sign-in goes back as one string and is written into a run's own CODEX_HOME, never the box's, and the
+// The agent VM's OpenAI agent, Codex (codex-acp): its device-code sign-in is read off what `codex login --device-auth`
+// prints, the sign-in goes back as one string and is written into a run's own CODEX_HOME, never the agent VM's, and the
 // image installs it with the Codex CLI it drives at pinned versions: node test/codex.ts
 
 import assert from "node:assert/strict"
@@ -36,13 +36,13 @@ const auth = (account: string, refreshed: string, access: string) => JSON.string
   assert.match(credential, /^cdx1:[A-Za-z0-9+/=]+$/)
   assert.equal(emailIn(credential), "a@example.com")
 
-  const box = path.join(dir, "box")
-  const env = socketEnv({ "x-raea-agent-env": JSON.stringify({ RAEA_CODEX_CREDENTIAL: credential }), "x-raea-agent-home": "c1" }, box)!
-  assert.equal(env.CODEX_HOME, path.join(box, ".agent-homes", "c1", "codex"))
+  const root = path.join(dir, "root")
+  const env = socketEnv({ "x-raea-agent-env": JSON.stringify({ RAEA_CODEX_CREDENTIAL: credential }), "x-raea-agent-home": "c1" }, root)!
+  assert.equal(env.CODEX_HOME, path.join(root, ".agent-homes", "c1", "codex"))
   assert.equal(env.RAEA_CODEX_CREDENTIAL, undefined, "the string itself never reaches the agent")
   assert.equal(JSON.parse(readFileSync(path.join(env.CODEX_HOME, "auth.json"), "utf8")).tokens.access_token, "old")
   assert.match(readFileSync(path.join(env.CODEX_HOME, "config.toml"), "utf8"), /cli_auth_credentials_store = "file"/)
-  assert.ok(!existsSync(path.join(box, ".codex")), "never the box's own Codex folder")
+  assert.ok(!existsSync(path.join(root, ".codex")), "never the computer's own Codex folder")
 
   writeFileSync(path.join(env.CODEX_HOME, "auth.json"), auth("acct-1", "2026-12-10T00:00:00Z", "renewed"))
   unpackCredential(credential, env.CODEX_HOME)
@@ -53,11 +53,11 @@ const auth = (account: string, refreshed: string, access: string) => JSON.string
   assert.throws(() => unpackCredential("agy1:e30=", env.CODEX_HOME), /isn't a ChatGPT sign-in/)
 
   // an API key's socket: the key goes to the agent, its folder is ready for the sign-in codex-acp writes
-  const k = socketEnv({ "x-raea-agent-env": JSON.stringify({ OPENAI_API_KEY: "sk-proj-" + "a".repeat(40), RAEA_STEP: "cut" }), "x-raea-agent-home": "c2" }, box)!
+  const k = socketEnv({ "x-raea-agent-env": JSON.stringify({ OPENAI_API_KEY: "sk-proj-" + "a".repeat(40), RAEA_STEP: "cut" }), "x-raea-agent-home": "c2" }, root)!
   assert.equal(k.OPENAI_API_KEY, "sk-proj-" + "a".repeat(40))
   // the step its run is in goes with it (record.rs step), a step's name and nothing else, never in place of a key
-  assert.deepEqual([k.RAEA_STEP, socketEnv({ "x-raea-agent-env": JSON.stringify({ OPENAI_API_KEY: "sk-x", RAEA_STEP: "cut; rm -rf /" }), "x-raea-agent-home": "c2" }, box)!.RAEA_STEP], ["cut", undefined])
-  assert.throws(() => socketEnv({ "x-raea-agent-env": JSON.stringify({ RAEA_STEP: "cut" }), "x-raea-agent-home": "c2" }, box), /names none of/)
+  assert.deepEqual([k.RAEA_STEP, socketEnv({ "x-raea-agent-env": JSON.stringify({ OPENAI_API_KEY: "sk-x", RAEA_STEP: "cut; rm -rf /" }), "x-raea-agent-home": "c2" }, root)!.RAEA_STEP], ["cut", undefined])
+  assert.throws(() => socketEnv({ "x-raea-agent-env": JSON.stringify({ RAEA_STEP: "cut" }), "x-raea-agent-home": "c2" }, root), /names none of/)
   assert.ok(!existsSync(path.join(k.CODEX_HOME, "auth.json")))
   rmSync(dir, { recursive: true, force: true })
   console.log("ok codex sign-in per run")
@@ -98,8 +98,8 @@ const auth = (account: string, refreshed: string, access: string) => JSON.string
   const e = pinned().find((a) => a.id === "codex-acp")!
   assert.match(e.distribution.npx!.package, new RegExp(`@${e.version.replace(/[.]/g, "\\.")}$`))
   assert.ok(e.with?.some((p) => /^@openai\/codex@\d+\.\d+\.\d+$/.test(p)), "the Codex CLI is pinned to one version")
-  const dockerfile = readFileSync(new URL("../deploy/fly/Dockerfile", import.meta.url), "utf8")
-  assert.match(/ARG AGENTS="([^"]*)"/.exec(dockerfile)![1], /\bcodex-acp\b/, "the box image installs it")
+  const dockerfile = readFileSync(new URL("../deploy/host/agent/Dockerfile", import.meta.url), "utf8")
+  assert.match(/ARG AGENTS="([^"]*)"/.exec(dockerfile)![1], /\bcodex-acp\b/, "the agent image installs it")
   const dir = mkdtempSync(path.join(os.tmpdir(), "units-codex-pin-"))
   const file = path.join(dir, "pin.json")
   writeFileSync(file, JSON.stringify({ agents: [{ id: "c", name: "C", version: "1", distribution: { npx: { package: "c@1" } }, with: ["d@2.0.0"] }] }))

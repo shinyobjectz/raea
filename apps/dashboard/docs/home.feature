@@ -62,7 +62,7 @@ Feature: The homepage says what waits on me, what is running and what is new, an
     @done
     Scenario: HM2b. An agent signs off what it was given, never money
       Given a stop that waits on a workspace agent
-      Then that agent reviews it on its own Sprite (boxes.ts boxForAgent), never on another agent's
+      Then that agent reviews it in an agent VM of its own
       And it approves, or sends it back with a note, through the same decision a person makes, recorded as agent:<id>
       And a workflow that gives the Spend step to an agent or an MCP agent is refused when saved
       And an agent's answer at a Spend stop is refused: "Spend is signed off by a person"

@@ -1,12 +1,12 @@
-// A GPU job's media by hash, on the box's side. When the project is a raea repo (its
-// .lfsconfig points at raea's LFS) and this box is signed in (RAEA_AGENT_KEY, an agent key with the repos scope, or
+// A GPU job's media by hash, on the agent VM's side. When the project is a raea repo (its
+// .lfsconfig points at raea's LFS) and this agent VM is signed in (RAEA_AGENT_KEY, an agent key with the repos scope, or
 // RAEA_TOKEN), its media doesn't go to the farm in the tar:
 //   inputs   each LFS file whose copy here is its committed one (or still a pointer) goes by its object id, with a
 //            download URL raea's LFS signs for it; the farm fetches it from R2 itself (farm_media.py). A media file
 //            changed here and not pushed goes in the tar as before.
 //   outputs  the job's media stays on the farm; raea's LFS signs an upload URL for each, the farm PUTs it to R2, the
 //            upload is verified (so it counts in the account's storage), and here it becomes a pointer file, so its
-//            bytes never pass through this box. `git lfs pull PATH` brings one here when something wants it.
+//            bytes never pass through this agent VM. `git lfs pull PATH` brings one here when something wants it.
 
 import { createHash } from "node:crypto"
 import { spawnSync } from "node:child_process"
@@ -35,7 +35,7 @@ export interface Lfs {
   token: string
 }
 
-/** The project's raea LFS and this box's sign-in, or why its media goes in the tar. */
+/** The project's raea LFS and this agent VM's sign-in, or why its media goes in the tar. */
 export function lfsOf(root: string): Lfs | string {
   if (process.env.RAEA_CLOUD_GPU_MEDIA === "0") return "RAEA_CLOUD_GPU_MEDIA=0"
   const token = process.env.RAEA_AGENT_KEY ?? process.env.RAEA_TOKEN
@@ -75,7 +75,7 @@ const isPointer = (file: string) => {
 }
 
 /** what a render never sends to the farm (RAEA_CLOUD_GPU_EXCLUDE sends another list): kits/ (raea-game-kit) is a link
- *  into the box's shared cache, hundreds of MB, that the farm can't follow (11-21: the dangling link hung farm jobs); the
+ *  into the agent VM's shared cache, hundreds of MB, that the farm can't follow (11-21: the dangling link hung farm jobs); the
  *  stills a look draws (the render tool's look before the farm in .raea-precheck/, the agent's in review/stills/) are
  *  for the agent alone. 12-08, round 90: client D's .raea-precheck held 237 MB of PNGs, more than its footage, and every
  *  render sent them; six cuts' uploads at once timed out at the farm (408) and the whole render failed */
@@ -250,7 +250,7 @@ export async function farmInputs(root: string, farm: FarmBlobs, skip: (p: string
   let sent = 0
   const todo = media.filter((m, i) => !have.has(m.oid) && media.findIndex((x) => x.oid === m.oid) === i)
   if (todo.length) said(`sending ${todo.length} media files (${(todo.reduce((n, m) => n + m.size, 0) / 1e6).toFixed(1)} MB) to the farm's cache, once`)
-  // four at a time: one by one, 50 takes took minutes on a box whose uplink sits mostly idle; each by one render of
+  // four at a time: one by one, 50 takes took minutes on an agent VM whose uplink sits mostly idle; each by one render of
   // this machine's at a time (sendOnce)
   const claims = path.join(path.dirname(store), "sending")
   let next = 0
@@ -266,7 +266,7 @@ export async function farmInputs(root: string, farm: FarmBlobs, skip: (p: string
 
 /** A hash sent to the farm by one render of this machine's at a time, true when this one sent it. A batch's renders
  *  are processes of their own, and each asked the farm what it holds before any had sent anything: 12-08, round 77,
- *  client D's five cuts each sent the same 62 files (138 MB), 690 MB at once up one box's link, 43 s before each job left,
+ *  client D's five cuts each sent the same 62 files (138 MB), 690 MB at once up one agent VM's link, 43 s before each job left,
  *  and their files came back 40 s late. The first to claim a hash (a folder made in `dir`: atomic) sends it and marks it
  *  sent; the others wait for the claim to go, and skip it when it was sent after they asked the farm (`asked`). A claim
  *  whose sender has died is taken over, and past `waitMs` a render sends it itself. */

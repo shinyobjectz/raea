@@ -4,7 +4,7 @@
 //
 // Two sources, one look:
 //   - what a run's calls named in the session's folder (out/cuts/a1_v1_9x16.mp4): a tile each, its picture a small
-//     JPEG the box makes (GET /v1/chats/:bot/:session/file?thumb=1, raea media still), never the file itself
+//     JPEG the agent VM makes (GET /v1/chats/:bot/:session/file?thumb=1, raea media still), never the file itself
 //   - what a project's stop handed over (its signed links): the stop's own files, under its "Waiting on you"
 // A tile of a file the project delivered opens the project's review beside the chat (onReview: comments, markup,
 // approve, the canvas), the same page the Inbox opens. Anything else opens over the page: a video or sound plays from a
@@ -100,7 +100,7 @@ async function dataUrl(res) {
 }
 
 const thumbs = new Map() // key -> Promise<data URL | null>
-/** a file's small picture (480 px, made on its box): its data URL, "gone" when the folder doesn't hold it, or null when
+/** a file's small picture (480 px, made on its agent VM): its data URL, "gone" when the folder doesn't hold it, or null when
  *  there's no picture of it to show */
 export function thumbOf(v, path) {
   const k = keyOf(v, path)

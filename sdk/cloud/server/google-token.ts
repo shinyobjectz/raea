@@ -1,21 +1,21 @@
-// A Google AI subscription (Google One AI Pro or Ultra) for the box's Gemini agent, Google Antigravity (the ACP
+// A Google AI subscription (Google One AI Pro or Ultra) for the agent VM's Gemini agent, Google Antigravity (the ACP
 // registry's antigravity-acp; what its pinned version reads is antigravity.ts). Since 2026-06-18 Gemini CLI refuses
 // personal Google sign-ins, and Antigravity is where Google sends them; it is also where Pro and Ultra get Gemini 4
-// Neon. Its sign-in on a box is `agy acp --login`: it prints Google's link, whose last step sends the browser to
+// Neon. Its sign-in on an agent VM is `agy acp --login`: it prints Google's link, whose last step sends the browser to
 // Antigravity's own page (antigravity.google/oauth-callback), and reads back the code that page shows or the page's
-// whole address. The person signs in in their own browser and pastes either back; the box hands it to the login.
+// whole address. The person signs in in their own browser and pastes either back; the agent VM hands it to the login.
 //
 // Off macOS Antigravity keeps its Google token as one file under its folder (antigravity.ts AGY_TOKEN). After a
 // sign-in that file goes back to the caller once, as one string (agy1:BASE64 of {path under the folder: text}), and is
 // never kept here: each sign-in runs in a folder of its own that's removed when it ends, and one left waiting is
 // stopped after 15 minutes. An agent socket that's given the string (x-raea-agent-env RAEA_GOOGLE_CREDENTIAL, main.ts)
 // has it written into its own GEMINI_HOME before Antigravity starts.
-// Where the box has a Chrome (google-screen.ts) the sign-in can run in a browser on the box instead, which the person
+// Where the agent VM has a Chrome (google-screen.ts) the sign-in can run in a browser on the agent VM instead, which the person
 // works from the dashboard: the address Google's last step lands on is read off that browser, and nothing is pasted.
 //   POST /v1/google-token {screen?}          {id, url, screen}: a sign-in started, the link to open, and whether it
-//                                            runs in the box's own browser (WS /v1/google-token/ID/screen shows it)
+//                                            runs in the agent VM's own browser (WS /v1/google-token/ID/screen shows it)
 //   POST /v1/google-token/ID {address?}      {credential, email?}: with the address the browser landed on (or the code
-//                                            it shows); with none, once the box's browser has landed there
+//                                            it shows); with none, once the agent VM's browser has landed there
 //                                            ({pending: true} while it hasn't, after waiting up to 25 s); or {error}
 //   POST /v1/google-token/check {credential} {ok, said, models, current}: one short turn on a credential or a Gemini
 //                                            API key (AIza…)
@@ -205,10 +205,12 @@ interface SignIn {
   back: string
   state: string
   timer: NodeJS.Timeout
-  /** the box's own browser for it, when it runs there */
+  /** the agent VM's own browser for it, when it runs there */
   screen?: Screen
 }
 const waiting = new Map<string, SignIn>()
+/** a person is part way through a sign-in here: its process is this VM's, so the VM stays */
+export const googleSigningIn = () => waiting.size > 0
 
 function end(id: string) {
   const s = waiting.get(id)
@@ -252,7 +254,7 @@ export async function startGoogleSignIn(env: NodeJS.ProcessEnv, o: { screen?: bo
   }
   s.back = link.back
   s.state = link.state
-  // the box's own browser, when asked for and there is one; else the person signs in in theirs and pastes
+  // the agent VM's own browser, when asked for and there is one; else the person signs in in theirs and pastes
   if (o.screen && canShow()) {
     try {
       s.screen = await openScreen(dir, link.url)
@@ -272,7 +274,7 @@ export function screenPort(id: string): number | undefined {
 export async function finishGoogleSignIn(id: string, address?: string): Promise<{ credential: string; email?: string } | { pending: true }> {
   const s = waiting.get(id)
   if (!s) throw new Error("that sign-in has ended (they last 15 minutes): start again")
-  // the box's own browser: the address it landed on, once Google's last step has sent it to Antigravity's page; the
+  // the agent VM's own browser: the address it landed on, once Google's last step has sent it to Antigravity's page; the
   // caller asks again while it hasn't
   const landed = () => s.screen?.pages().find((u) => u.startsWith(s.back + "?"))
   if (!address) await until(() => !!landed() || s.exit !== undefined, 25_000)

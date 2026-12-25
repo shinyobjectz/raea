@@ -1,4 +1,4 @@
-# raea's cloud indexer image (sdk/cloud/deploy/modal/ingest.py, the one indexer): Node, ffmpeg (raea-media.sh's media
+# raea's cloud indexer image (the one indexer, on each server: ../library.py): Node, ffmpeg (raea-media.sh's media
 # verbs) and EmbeddingGemma 2's weights, with the desktop's indexer bundled by cloud-build.sh into build/ (job.mjs:
 # apps/app host/library/job.ts, raea-api's library jobs; cloud-cli.mjs and cloud-server.mjs: raea cloud's). What's said
 # is Whisper large-v3 on Groq and nothing else (RAEA_LIBRARY_WORDS=groq: a container without its Groq key fails the job).

@@ -31,7 +31,7 @@ function render() {
   if (data?.error) return void (root.innerHTML = `<div class="page"><div class="empty">${esc(data.error)}</div></div>`)
   if (!data) return void (root.innerHTML = `<div class="page"><div class="empty">Loading…</div></div>`)
   const t = data.totals, h = data.health
-  const down = [...(h.box?.ok === false ? [`Agent box: ${h.box.note}`] : []), ...Object.entries(h.keys ?? {}).filter(([, ok]) => !ok).map(([k]) => `${k} key missing`), ...Object.entries(h.bindings ?? {}).filter(([, ok]) => !ok).map(([k]) => `${k} not bound`), ...(h.errors ?? []).map((e) => `${e.workspace}: ${e.error}`)]
+  const down = [...(h.servers ?? []).filter((s) => !s.ok).map((s) => `${s.workspace}'s server: ${s.note}`), ...Object.entries(h.keys ?? {}).filter(([, ok]) => !ok).map(([k]) => `${k} key missing`), ...Object.entries(h.bindings ?? {}).filter(([, ok]) => !ok).map(([k]) => `${k} not bound`), ...(h.errors ?? []).map((e) => `${e.workspace}: ${e.error}`)]
   const rows = (data.workspaces ?? []).filter((w) => !q || `${w.name} ${w.id} ${w.plan ?? ""}`.toLowerCase().includes(q))
   if (root.closest(".sp-work")) {
     root.innerHTML=`<div class="sw-admin">${down.length?`<p>${esc(down.join(" · "))}</p>`:""}
@@ -48,7 +48,7 @@ function render() {
       <div><b>${money(t.charged_usd)}</b><span>Charged · ${money(t.margin_usd)} margin</span></div>
       <div class="${t.failed_7d || t.stuck ? "warn" : ""}"><b>${t.failed_7d + t.stuck}</b><span>${t.failed_7d} failed · ${t.stuck} stuck</span></div>
     </div>
-    ${down.length ? `<div class="ad-down">${icon("power", 15)}<span>${down.map(esc).join(" · ")}</span></div>` : `<div class="ad-ok">${icon("check", 15)}<span>Every service answering: agent box${h.box?.ms ? ` (${h.box.ms} ms)` : ""}, ${Object.keys(h.keys ?? {}).join(", ")}</span></div>`}
+    ${down.length ? `<div class="ad-down">${icon("power", 15)}<span>${down.map(esc).join(" · ")}</span></div>` : `<div class="ad-ok">${icon("check", 15)}<span>Every service answering: ${(h.servers ?? []).length} server${(h.servers ?? []).length === 1 ? "" : "s"}, ${Object.keys(h.keys ?? {}).join(", ")}</span></div>`}
     ${evalsBlock(rows)}
     <div class="set ad-list">${rows.map((w) => `<button class="ad-row" data-ws="${esc(w.id)}">${mark(w)}
       <span class="ad-n"><b>${esc(w.name)}</b><small>${own(w) ? "raea's own" : esc(w.id)}${w.last_activity ? ` · active ${ago(ms(w.last_activity))}` : " · no activity yet"}</small></span>

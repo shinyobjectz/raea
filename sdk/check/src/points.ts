@@ -68,7 +68,7 @@ export function clipCheck(src: string, tin: number, tout: number, words: media.W
 
 /** Clips of a take ([from, to], its seconds) each held to `clipCheck`: "clean" as given; "moved" to the span `raea check
  *  TAKE IN-OUT` would say to use; "cut" when that has none, or its span fails too. `raea cut` writes what this gives,
- *  so `raea check` passes its clips (12-13: it called 4 of 5 cut words on each of two street takes on a box). */
+ *  so `raea check` passes its clips (12-13: it called 4 of 5 cut words on each of two street takes in raea cloud). */
 export function checked(clips: { from: number; to: number }[], src: string, words: media.Word[], l: media.Levels): [number, number, "clean" | "moved" | "cut" | "unverified"][] {
   let gaps: Gaps | undefined
   const check = (a: number, b: number) => clipCheck(src, a, b, words, slice(l, a - 0.5, b + 0.5))

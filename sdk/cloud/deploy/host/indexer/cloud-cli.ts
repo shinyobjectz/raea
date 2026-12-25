@@ -1,4 +1,4 @@
-// One file indexed as a Modal job (sdk/cloud/deploy/modal/ingest.py index_job): node cloud-cli.mjs IN OUT reads
+// One file indexed as a job of its own (../library.py): node cloud-cli.mjs IN OUT reads
 // {url, name, kind} from IN and writes {fragment, posters, seconds} or {error, fetched?} to OUT. A file of any length:
 // a job has no HTTP request to time out, unlike cloud-server.ts's /v1/index.
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"

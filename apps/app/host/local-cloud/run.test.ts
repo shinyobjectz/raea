@@ -130,7 +130,7 @@ test("on Windows the box's agent is started without a shell, and its preload is 
   expect(boxArgs("/a b/loopback.mjs", "/s.mjs")).toEqual(["--import", "file:///a%20b/loopback.mjs", "/s.mjs"])
 })
 
-// the box server is raea's own (sdk/cloud/server): there when this checkout sits in raea's tree
+// the agent server is raea's own (sdk/cloud/server): there when this checkout sits in raea's tree
 const boxServer = path.resolve(import.meta.dirname, "../../../../sdk/cloud/server/main.ts")
 test.skipIf(!existsSync(built) || !existsSync(boxServer))("a project runs on the Mac's box: its agent's turn in the response's folder, then the plan's checkpoint", async () => {
   const dir = tmp()

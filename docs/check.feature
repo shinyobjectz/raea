@@ -24,7 +24,7 @@ Feature: one check (12-04, Shane: "fix how every agent checks its work ... all t
     And the verbs it replaced are refused with where they went (CK8)
 
   Scenario: CK1 run once, after the render
-    Given a render that wrote OUT.mp4 (on this machine, or on raea cloud's farm and checked by the box that sent it)
+    Given a render that wrote OUT.mp4 (on this machine, or on raea cloud's farm and checked by the agent VM that sent it)
     When it ends
     Then `raea check OUT.mp4 --at render` runs once and keeps OUT.check.json beside it
     And publish and done read OUT.check.json while it's no older than OUT.mp4 or its manifest, and never run its rules again
@@ -47,7 +47,7 @@ Feature: one check (12-04, Shane: "fix how every agent checks its work ... all t
 
   Scenario: CK4 no model's opinion, no ritual in the loop
     Then no check asks a model what it thinks of the work, and no check waits for the agent to say it looked
-    And a check that can't run on a machine (Mac, Linux, Windows, a raea cloud box) is removed, not left waiting
+    And a check that can't run on a machine (Mac, Linux, Windows, a raea cloud agent VM) is removed, not left waiting
 
   Scenario: CK5 a brief that can't break the check
     Given brief.ts with `goal: [steps, cut({...})]`, `goal: steps` or `goal: cut({...})`

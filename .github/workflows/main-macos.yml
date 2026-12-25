@@ -1,8 +1,8 @@
 # raea's macOS build of each main commit (Apple Silicon), by release.yml's own Mac steps and checks (tools/release.sh with
 # RAEA_MAIN_BUILD=1), kept 90 days as the run's raea-macos artifact: unsigned, never published, no tag, no release.
 # For trying main on a Mac without building it there: gh run download RUN -R shinyobjectz/raea -n raea-macos.
-# A workflow of its own, not a job in main.yml: roll.sh, box.sh and farm.py take main.yml's newest successful run, so a
-# Mac job there would hold the farm and the boxes back while it builds, and stop them when it fails.
+# A workflow of its own, not a job in main.yml: roll.sh takes main.yml's newest successful run, so a
+# Mac job there would hold the servers back while it builds, and stop them when it fails.
 name: main-macos
 
 on:

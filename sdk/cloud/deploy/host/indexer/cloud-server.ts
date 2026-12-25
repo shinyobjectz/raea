@@ -1,4 +1,4 @@
-// raea cloud's indexer server on Modal (sdk/cloud/deploy/modal/ingest.py runs it as a web server): every call but
+// raea cloud's indexer server, on each workspace's server (../library.py keeps it up): every call but
 // /healthz carries Authorization: Bearer RAEA_INGEST_TOKEN.
 //   POST /v1/index {url, name, kind}   a file at an address anyone can fetch (a Composio download's s3url), indexed
 //                                      (cloud.ts fragmentOf): {fragment, posters, seconds}. One at a time a container

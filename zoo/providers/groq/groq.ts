@@ -1,4 +1,4 @@
-// Groq for a Worker, as groq_words.py is for the farm: what's said in a piece of sound, by Whisper large-v3, the only
+// Groq for a Worker: what's said in a piece of sound, by Whisper large-v3, the only
 // transcriber in raea's cloud. The door to the workspaces' own servers calls it (sdk/cloud/deploy/host/door.ts).
 import { env, raea } from "../../ids.ts"
 

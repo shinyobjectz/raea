@@ -1,5 +1,5 @@
 """The workspace's library on its own server, for index-run.ts (raea-platform) in place of the Modal apps raea-proxy and
-raea-ingest: a video's 540p copy and a frame of it (deploy/modal/library_media.py), a file's index (deploy/modal/ingest).
+raea-ingest: a video's 540p copy and a frame of it (library_media.py), a file's index (indexer/).
 Each is a container that yields the CPU to a render. A job asked for before a restart is run again after it. Search
 words are answered by one more, the indexer's own server (cloud-server.ts), kept up with its model loaded.
 
@@ -28,7 +28,7 @@ KEEP_S = 86400
 TRIES = 2
 INDEXER = "raea-library:1"
 SEARCH_PORT = int(os.environ.get("RAEA_HOST_SEARCH_PORT", "8091"))
-MEDIA = Path(__file__).resolve().parent.parent / "modal" / "library_media.py"
+MEDIA = Path(__file__).resolve().parent / "library_media.py"
 # a job's own program: IN and OUT are files of its folder
 RUNS = {
     "proxy": (IMAGE, ["python3", "-B", "/opt/library_media.py", "proxy"], "4g"),

@@ -14,7 +14,7 @@ One image runs on a CPU or an NVIDIA GPU and says which (`/v1/health`'s `device`
 
 ```
 A. one server             agent + raea  ── on a GPU host, or a CPU host
-B. a box and a worker     agent + raea (CPU, always on, cheap) ── raea render ──▶ GPU worker (asleep when idle)
+B. a server and a worker    agent + raea (CPU, always on, cheap) ── raea render ──▶ GPU worker (asleep when idle)
                           RAEA_CLOUD_GPU_URL                        /v1/jobs: the project in, what it made back
 ```
 
@@ -32,7 +32,7 @@ curl -H "authorization: Bearer $RAEA_CLOUD_TOKEN" localhost:8080/v1/health
 `AGENTS` takes any ids the [ACP registry](https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json)
 lists, several at once: `claude-acp`, `codex-acp`, `kimi-code`, `gemini`, `opencode`, `goose`, ... Each is installed
 from its registry entry (npm at the registry's version, or its Linux archive checked by sha256), and raea's skill is
-installed for it on every start. A socket names its agent (`?agent=`); `RAEA_AGENT` names one for sockets that don't. With neither, there is no agent: the box never picks one itself.
+installed for it on every start. A socket names its agent (`?agent=`); `RAEA_AGENT` names one for sockets that don't. With neither, there is no agent: the server never picks one itself.
 `RAEA_AGENT_CMD` runs an agent the registry doesn't list, by its command line.
 
 Signing the agent in:
@@ -88,7 +88,6 @@ outside the workspace are refused, symlinks out of it too. The agent and raea ne
 |---|---|---|---|
 | Docker, Compose | `deploy/compose.yaml` | a named volume | end to end (test/smoke.sh) |
 | Compose with an NVIDIA GPU | `+ deploy/compose.gpu.yaml` | a named volume | not yet on a GPU host |
-| Fly Machines | `deploy/fly.toml` | a Fly volume; the Machine stops when idle | config only |
 | Kubernetes | `deploy/k8s.yaml` | a PersistentVolumeClaim | config only |
 | Any Linux VM | `docker run`, as above | a named volume | as Docker |
 
@@ -129,42 +128,36 @@ X11's libraries beside it (`libxext6 libx11-6 libgl1 libegl1` on Debian). With l
 NVIDIA's OpenGL over llvmpipe for a CPU render and fail, so the image sets `WGPU_BACKEND=vulkan` and the entrypoint
 hides EGL's vendors when it renders on the CPU.
 
-**A. One server on a GPU.** Give the container an NVIDIA GPU: `compose.gpu.yaml`, `nvidia.com/gpu: 1` on Kubernetes,
-or `deploy/modal/raea_cloud.py`. The image asks for the graphics capability, so the NVIDIA runtime mounts the Vulkan
+**A. One server on a GPU.** Give the container an NVIDIA GPU: `compose.gpu.yaml`, or `nvidia.com/gpu: 1` on Kubernetes.
+The image asks for the graphics capability, so the NVIDIA runtime mounts the Vulkan
 driver.
 
-**B. A CPU box that hands its renders to a GPU worker.** The agent lives on a small always-on CPU server; renders go
-to a GPU that sleeps when idle. Deploy a worker (Modal below, or `deploy/k8s.gpu.yaml`), then set on the box:
+**B. A CPU server that hands its renders to a GPU worker.** The agent lives on a small always-on CPU server; renders go
+to a GPU that sleeps when idle. Deploy a worker (`deploy/k8s.gpu.yaml`), then set on the CPU server:
 
 ```bash
-RAEA_CLOUD_GPU_URL=https://you--raea-cloud-server.modal.run
+RAEA_CLOUD_GPU_URL=https://your-worker.example
 RAEA_CLOUD_GPU_TOKEN=<the worker's token>
 ```
 
-From then on, `raea render` on the box (from the agent, its shell or `/v1/run`) sends the render's project (its
+From then on, `raea render` there (from the agent, its shell or `/v1/run`) sends the render's project (its
 folder, or the nearest one above with `package.json`, `raea.lock` or `brief.ts`; without `.git` or `out/`) to the
 worker as a job, prints its output as it comes and lands the files it made back in the project. Every other raea
-command runs on the box. The worker's token stays with the box's server: what it starts (the agent, its shell, raea)
+command runs there. The worker's token stays with the server: what it starts (the agent, its shell, raea)
 is given the server's own address for the worker and a pass good only there (`/host/farm`, `server/farm-door.ts`),
-which opens a job, its files and the farm's readings, never a worker's shell or files. An input outside the project renders on the box, with a line saying why;
+which opens a job, its files and the farm's readings, never a worker's shell or files. An input outside the project renders there, with a line saying why;
 `RAEA_CLOUD_GPU_ROOT` sends a wider folder. A worker that doesn't answer fails the render, unless
-`RAEA_CLOUD_GPU_FALLBACK=cpu`; so does one on another raea version than the box, naming both, unless
+`RAEA_CLOUD_GPU_FALLBACK=cpu`; so does one on another raea version, naming both, unless
 `RAEA_CLOUD_GPU_ANY_VERSION=1`. The project's `out/` goes to the worker empty, and raea renders only into a folder
 that exists, so render into `out/` or another folder the project has.
 
 The same jobs work from your own code: `cloud.job(["render", "edit.tsx", "-o", "out/a.mp4"], projectTar)`.
 
-### A GPU on Modal
+## A workspace's own server
 
-```bash
-cd sdk/cloud
-modal secret create raea-cloud RAEA_CLOUD_TOKEN=$(openssl rand -hex 32)
-RAEA_VERSION=X.Y.Z modal deploy deploy/modal/raea_cloud.py   # an L4, else A10G, else T4; RAEA_CLOUD_GPU=L40S (or a list) for others
-```
-
-Modal builds the image from `image/Dockerfile`. One container takes every request (a job is followed on the
-container that runs it); it starts on a request and stops after five idle minutes (`RAEA_CLOUD_IDLE`), so you pay
-for the minutes it renders.
+raea cloud gives each workspace one server with an Intel GPU (`deploy/host/`): it runs the workspace's agents, each in a
+virtual machine of its own while it works, and does its renders, proxies, index and search. `deploy/host/host.sh new
+NUMBER ARCHIVE` makes a new Ubuntu server into one; what's kept is in R2, so its disk is only a cache.
 
 ## Known limits
 
@@ -178,8 +171,8 @@ for the minutes it renders.
 ## Test it
 
 `npm test` runs the parts that need no container or farm: the server's pure parts (test/units.ts), the memory guard,
-what a render sends the farm (unused-media, farm-blobs), and the farm's planner, media and volume gate (test/farm_*.py,
-with ffmpeg on the PATH). CI runs it on every pull request.
+what a render sends the farm (unused-media, farm-blobs), and a workspace's own server (test/farm_*.py and
+test/host-*, with ffmpeg on the PATH). CI runs it on every pull request.
 
 `test/smoke.sh X.Y.Z` builds the image (with that raea release), starts it with a stand-in agent (test/echo-agent.mjs) and checks the token,
 the path rules, a render through `/v1/run` and an ACP turn.

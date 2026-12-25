@@ -1,5 +1,5 @@
 // raea cloud's use of the library indexer (docs/cloud-ingest.feature IG5, IG8): the desktop's own indexFile (apps/app
-// host/library/index-file.ts) on a synced file, run on Modal (sdk/cloud/deploy/modal/ingest.py) instead of handing
+// host/library/index-file.ts) on a synced file, run on the workspace's server (../library.py) instead of handing
 // its fragment to the API worker; a stand-in client keeps what it would upload, and the fragment comes back with its
 // posters, for raea cloud to write to turbopuffer in raea-api's layout (apps/site/api src/library/tpuf.ts).
 //

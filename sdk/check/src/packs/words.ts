@@ -1,5 +1,5 @@
-// The words pack (docs/goal.feature MK37; the box's words check of 11-25): whether an export says what its cut meant
-// it to, word by word. raea hears the export (raea words; the farm's Whisper on a box) and holds it to the lines its cut
+// The words pack (docs/goal.feature MK37; raea cloud's words check of 11-25): whether an export says what its cut meant
+// it to, word by word. raea hears the export (raea words; the farm's Whisper in an agent VM) and holds it to the lines its cut
 // should say, OUT.lines.txt beside it: a word missing or cut short is an error; a word heard differently, speech fading
 // under a crossfade, or a word running into the first or last frame is a warning (Shane, 11-25: "cuts where it applies
 // crossfades on audio that make it so you can't hear it, and cuts where it will cut early over someone speaking").

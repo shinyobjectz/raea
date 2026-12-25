@@ -429,4 +429,4 @@ export function balance(heard: Heard[], fps: number): Finding[] {
   return out
 }
 
-/** the take a manifest names, on this box: its own path, or the part after a farm job's work/ under the project */
+/** the take a manifest names, on this computer: its own path, or the part after a farm job's work/ under the project */

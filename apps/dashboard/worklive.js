@@ -1,5 +1,5 @@
-// The edit as it stands on the agent's box, for the working view (workos.js): GET /v1/projects/:id/live, asked every
-// few seconds while the page is seen (src/harness/live.ts; the box reads raea's own render manifests, live-box.ts).
+// The edit as it stands on the agent's agent VM, for the working view (workos.js): GET /v1/projects/:id/live, asked every
+// few seconds while the page is seen (src/harness/live.ts; the agent VM reads raea's own render manifests, live-box.ts).
 // It's what gives the view real pictures before any stop has delivered a video:
 //   each render's small proxy       the program monitor's picture and the timeline's filmstrips
 //   its clips                       the cut's real clips in order, each with its in and out point
@@ -91,7 +91,7 @@ export function mountLive(D, ctx) {
   function next() {
     clearTimeout(timer)
     if (!alive || report?.ended) return
-    // sooner while the box is still making pictures or a render runs
+    // sooner while the agent VM is still making pictures or a render runs
     timer = setTimeout(ask, report?.busy || report?.rendering?.length ? 2500 : 6000)
   }
   const vis = () => { if (!document.hidden) ask() }

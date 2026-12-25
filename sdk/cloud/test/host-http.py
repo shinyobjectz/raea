@@ -58,4 +58,37 @@ assert "out/cut.mp4" in names, names
 assert web.delete(f"/v1/jobs/{r['id']}").status_code == 200 and web.get(f"/v1/jobs/{r['id']}").status_code == 404
 assert web.post("/v1/jobs", params={"args": '"x"'}, content=b"").status_code == 400
 assert web.get("/v1/shell").status_code == 404
+
+# a main build brought as a blob (deploy/roll.sh): in place whole and used from then on; the oldest go but one in use
+at = Path(tempfile.mkdtemp())
+docker = at / "docker"
+docker.write_text(f'#!/bin/sh\n[ "$1" = ps ] && echo x || echo "/home {f.root}/builds/aaaaaaaaaa "\n')
+docker.chmod(0o755)
+os.environ["PATH"] = f"{at}:{os.environ['PATH']}"
+
+
+def build(short, says=None):
+    b, v = io.BytesIO(), f"0.2.0-main.{short}"
+    with tarfile.open(fileobj=b, mode="w:gz") as t:
+        x = f"#!/bin/sh\necho {says or v}\n".encode()
+        i = tarfile.TarInfo(f"raea-{v}/bin/raea"); i.size, i.mode = len(x), 0o755; t.addfile(i, io.BytesIO(x))
+    d = b.getvalue(); o = hashlib.sha256(d).hexdigest()
+    assert web.put(f"/v1/blobs/{o}?size={len(d)}", content=d).status_code == 200
+    r = web.post(f"/v1/builds/{v}?oid={o}")
+    return r.status_code if r.status_code != 400 or says else r.text
+
+
+assert build("cccccccccc", "0.2.0-main.other") == 400 and web.get("/v1/health").json()["commit"] == "bbbbbbbbbb", "one that isn't what it says is refused"
+assert web.post(f"/v1/builds/0.2.0-main.cccccccccc?oid={'0' * 64}").status_code == 404
+import time
+aged = lambda n: os.utime(f.root / "builds" / (n * 10), (time.time() - 1000 + ord(n),) * 2)  # what orders them
+aged("a"), aged("b")
+for n in "cdef":
+    got = build(n * 10)
+    assert got == 200, got
+    assert web.get("/v1/health").json()["commit"] == n * 10
+    aged(n)
+left = sorted(d.name[0] for d in (f.root / "builds").iterdir())
+assert left == ["a", "d", "e", "f"], left
+assert not list(f.root.glob("build.*"))
 print("host-http: ok")

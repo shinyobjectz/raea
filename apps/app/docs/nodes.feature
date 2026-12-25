@@ -27,7 +27,7 @@ Feature: raea desktop, raea on the web, and nodes: one workspace, agents on any 
       token in the macOS Keychain (host/auth.ts). No web sign-in, no orgs.
     - Storage: R2 by hash with presigned URLs and an allowance per user (storage.ts, plans.ts), LFS batch API (lfs.ts).
     - kpop (apps/kpop, retired: its Worker and Sprite are gone and the folder deleted 12-13) was kimi acp in one Fly
-      Sprite behind a Worker; raea cloud's boxes (Fly Machines since 12-03) do its job.
+      Sprite behind a Worker; a workspace's own server does its job.
 
   Rule: A node is the feed's host, anywhere
     Scenario: What a node is
@@ -200,7 +200,7 @@ Feature: raea desktop, raea on the web, and nodes: one workspace, agents on any 
         raea-api-cloudnode with its registry images, its image's source (container/), test/cloud.sh and
         raea-api's @cloudflare/containers dependency
       And what was built, kept for the record (the code is in git history before 12-13): a cloud node per paying
-        person, made on demand on Cloudflare Containers (Shane 10-29: his own Cloudflare, not kpop's Fly Sprite), its
+        person, made on demand on Cloudflare Containers (Shane 10-29: his own Cloudflare, not kpop's), its
         awake time recorded
       And a new paid test user gets a node, signs kimi in by device code, runs a turn, and the node sleeps after
       And status 10-31 (docs/app.feature AP1): built and passing on wrangler dev, not deployed. src/cloud.ts's

@@ -41,7 +41,7 @@ export function parseSummary(text: string): Gpu[] {
 const RANK = { discrete: 0, integrated: 1, virtual: 2, other: 3, cpu: 4 }
 
 /** The device raea renders on: the best Vulkan device that isn't the CPU's, or on a Mac its own GPU (`mac`, the chip's
- *  name), which wgpu reaches through Metal with no Vulkan loader to list it (12-05: the desktop's local box said it
+ *  name), which wgpu reaches through Metal with no Vulkan loader to list it (12-05: the desktop's local agent VM said it
  *  "renders on the CPU (llvmpipe)" on an M5 Pro) */
 export function pick(gpus: Gpu[], mac?: string): Pick<Device, "renders" | "name"> {
   const best = [...gpus].sort((a, b) => RANK[a.type] - RANK[b.type])[0]

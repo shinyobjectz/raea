@@ -1,6 +1,6 @@
 // raea cloud's smoke test against a running server (docs/cloud.feature CL12), with test/echo-agent.mjs as its agent:
-//   node test/smoke.ts URL TOKEN [BOX_URL BOX_TOKEN]
-// BOX is a second server that hands its renders to the first (RAEA_CLOUD_GPU_URL; CL15). smoke.sh starts the
+//   node test/smoke.ts URL TOKEN [AGENT_URL AGENT_TOKEN]
+// AGENT is a second server that hands its renders to the first (RAEA_CLOUD_GPU_URL; CL15). smoke.sh starts the
 // containers and runs this. Each check prints one line; the exit code is the number that failed.
 import { spawnSync } from "node:child_process"
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
@@ -8,8 +8,8 @@ import os from "node:os"
 import path from "node:path"
 import { RaeaCloud, type Update } from "../src/index.ts"
 
-const [url, token, boxUrl, boxToken] = process.argv.slice(2)
-if (!url || !token) throw new Error("usage: node test/smoke.ts URL TOKEN [BOX_URL BOX_TOKEN]")
+const [url, token, agentUrl, agentToken] = process.argv.slice(2)
+if (!url || !token) throw new Error("usage: node test/smoke.ts URL TOKEN [AGENT_URL AGENT_TOKEN]")
 const cloud = new RaeaCloud({ url, token })
 let failed = 0
 const check = async (name: string, f: () => Promise<string>) => {
@@ -146,23 +146,23 @@ await check("a job's files: the same on a second read, gone once dropped", async
   expect(d === 200 && g === 404, `DELETE ${d}, then GET out ${g}`)
   return `${a.length} bytes twice, DELETE ${d}, then ${g}`
 })
-if (boxUrl && boxToken) {
-  const box = new RaeaCloud({ url: boxUrl, token: boxToken })
-  await check("a CPU box hands its renders to the worker", async () => {
-    const h = await box.health()
-    expect(h.offload?.url, `the box has no worker: ${JSON.stringify(h.offload)}`)
+if (agentUrl && agentToken) {
+  const agent = new RaeaCloud({ url: agentUrl, token: agentToken })
+  await check("a CPU agent hands its renders to the worker", async () => {
+    const h = await agent.health()
+    expect(h.offload?.url, `the agent has no worker: ${JSON.stringify(h.offload)}`)
     let log = ""
-    const init = await box.run(["init"], { cwd: "smoke/q", onOutput: (t) => (log += t) })
+    const init = await agent.run(["init"], { cwd: "smoke/q", onOutput: (t) => (log += t) })
     expect(init === 0, `raea init exit ${init}: ${log.slice(-400)}`)
     const before = (await cloud.health()).jobs.length
-    const r = await box.run(["render", "edit.tsx", "--frame", "15", "-o", "out/handed.png"], { cwd: "smoke/q", onOutput: (t) => (log += t) })
+    const r = await agent.run(["render", "edit.tsx", "--frame", "15", "-o", "out/handed.png"], { cwd: "smoke/q", onOutput: (t) => (log += t) })
     expect(r === 0, `render exit ${r}: ${log.slice(-600)}`)
     expect(/raea cloud: rendering on .*sent/.test(log) && /done on the GPU worker/.test(log), `not handed on: ${log.slice(-600)}`)
-    const png = await box.read("smoke/q/out/handed.png")
+    const png = await agent.read("smoke/q/out/handed.png")
     expect(png[0] === 0x89 && png[1] === 0x50, "not a PNG")
     // the worker dropped the job once its files were fetched
     expect((await cloud.health()).jobs.length === before, "the worker still holds the job")
-    return `${log.match(/raea cloud: rendering on [^\n]*/)?.[0]}; out/handed.png ${png.length} bytes on the box`
+    return `${log.match(/raea cloud: rendering on [^\n]*/)?.[0]}; out/handed.png ${png.length} bytes on the agent`
   })
 }
 await check("ACP turn with the stand-in agent", async () => {

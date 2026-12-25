@@ -1,5 +1,5 @@
 // A session's Files (Shane 11-14, v2's Source: "one system for adding files and inspecting things"; its to-do list,
-// 11-13; and Tidy, what raea's scan says isn't connected): what the session's folder on its box holds, opened from the
+// 11-13; and Tidy, what raea's scan says isn't connected): what the session's folder on its agent VM holds, opened from the
 // chat's header. Read from GET /v1/chats/:bot/:session/source (bot.ts sessionSource):
 //   To do       the tasks of the folder's brief's plan (raea's task list, `raea goal tasks`), read by the server (bot.ts sessionSource)
 //   Tidy        `raea project scan`'s findings, each with its file and its fix, in words
@@ -79,7 +79,7 @@ export async function filesInto(host, v, openMedia, memory, acp) {
   }
   if (!host.isConnected) return
   host.innerHTML = `<div class="sf sf-docked" data-testid="session-files">
-    <p class="sf-where">${icon("folder", 13)}<span>${esc(s.folder ?? "")}</span>${acp ? `<button type="button" class="sf-acp" title="The agent's ACP session on its box: copy the id">${acp.live ? "ACP · live" : `ACP · ${esc(acp.id.slice(0, 8))}`}${icon("copy", 12)}</button>` : ""}</p>
+    <p class="sf-where">${icon("folder", 13)}<span>${esc(s.folder ?? "")}</span>${acp ? `<button type="button" class="sf-acp" title="The agent's ACP session: copy the id">${acp.live ? "ACP · live" : `ACP · ${esc(acp.id.slice(0, 8))}`}${icon("copy", 12)}</button>` : ""}</p>
     ${memory ? `<div class="sf-memory"></div>` : ""}
     ${shelfHtml(s.files ?? [])}
     <h3>To do</h3>${todoHtml(s.plan)}

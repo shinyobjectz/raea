@@ -152,7 +152,7 @@ def trim(words: list[dict], db: np.ndarray, gap: float | None = None) -> list[di
 def pcm(mp3: bytes, rate: int = 16000) -> np.ndarray:
     """the sound as mono samples in [-1, 1] at `rate`, decoded by ffmpeg; raises with ffmpeg's words when it can't.
     File in, file out, no pipes: on Modal (gVisor) a piece fed to ffmpeg's stdin by subprocess.run(input=...) stalled
-    once it passed a pipe's buffer, so every 60 s piece hung the farm's /v1/words until the box gave up (12-06)."""
+    once it passed a pipe's buffer, so every 60 s piece hung the farm's /v1/words until the agent VM gave up (12-06)."""
     import os
     import subprocess
     import tempfile

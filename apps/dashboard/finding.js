@@ -2,7 +2,7 @@
 // chats.js, sessionfiles.js): what `raea check` leaves in review/goal.json, `raea check -o` and FILE.check.json
 // hold, and `raea project scan --json` prints. raea writes one shape, v2 (engine/core/facts finding.rs):
 //   {id, source, severity, where: {file, goal, frames, seconds, about}, what, fix, evidence: {measure, by}}
-// and a box on an older raea still writes the flat v1 one: {check, level, file, goal, seconds, about, frames, says, fix,
+// and an older raea still writes the flat v1 one: {check, level, file, goal, seconds, about, frames, says, fix,
 // by}. This is a copy of raea/check's readFinding (sdk/check/src/check.ts): v2 when `what` is a string, else v1, its
 // check as the source (raea's ids are `${source}#hash`, the source being the check's name: "count", "quotes",
 // "sound"...). One difference: a v1 `file` is where the finding is (raea check's report wrote the deliverable

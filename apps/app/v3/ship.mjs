@@ -3,7 +3,7 @@
 //   index.html                   static files beside it (its pictures and sprite; its fonts are in app.css)
 //   out/worker.mjs               raea cloud's Worker for Node (host/local-cloud/build.mjs: needs a raea-platform
 //                                checkout, RAEA_PLATFORM), read by the host's local cloud (local-cloud/serve.ts)
-//   box.mjs, box-server.mjs,     raea cloud's box server (raea's sdk/cloud/server) bundled, and what keeps it on
+//   agent server.mjs, agent server-server.mjs,     raea cloud's agent server (raea's sdk/cloud/server) bundled, and what keeps it on
 //   loopback.mjs                 127.0.0.1 (local-cloud/box.ts): the computer a local workspace's agents work on
 //   node v3/ship.mjs OUT
 import { execFileSync } from "node:child_process"
@@ -49,7 +49,7 @@ for (const [need, why] of needs)
   if (!worker.includes(need)) throw new Error(`raea cloud's Worker (RAEA_PLATFORM=${process.env.RAEA_PLATFORM ?? "~/raea-platform"}) lacks ${why}: build it from raea-platform's desktop-0110`)
 cpSync(path.join(app, "host/local-cloud/out/worker.mjs"), path.join(out, "out/worker.mjs"))
 
-// the box server, bundled (its ws is CommonJS: the bundle gets a require of its own). box.mjs only imports it: its
+// the agent server, bundled (its ws is CommonJS: the bundle gets a require of its own). agent server.mjs only imports it: its
 // modules' own "run as a command" checks (agents.ts, offload.ts: import.meta.url against the script node ran) would
 // all be true in a bundle node ran itself
 const banner = "import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);"

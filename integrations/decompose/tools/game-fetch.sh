@@ -1,5 +1,5 @@
 #!/bin/bash
-# raea-game-fetch: a mobile game's Android build onto this box, for taking its assets apart (raea-game-kit).
+# raea-game-fetch: a mobile game's Android build onto this computer, for taking its assets apart (raea-game-kit).
 #   raea-game-fetch GAME [OUT]
 # GAME is a package id (com.example.puzzle) or a Google Play link (…/details?id=…). OUT defaults to
 # games/<package> in the current folder; a build already there is kept. Google Play first, through an anonymous session

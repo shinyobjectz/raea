@@ -4,7 +4,7 @@
     jobs/ID/work, named   the project, and its takes by name (hard links into blobs/, farm_media.named)
     jobs/ID/log.ndjson    its output; exit: its code, written last
     blobs/OID             media by hash, the oldest unused let go over CACHE_GB
-    builds/COMMIT         raea's main builds, unpacked; the newest runs a job whose box names none
+    builds/COMMIT         raea's main builds, unpacked; the newest runs a job whose agent VM names none
     floors/CALL           a finished cut's floor, measured beside the job's end
 
 A job runs in a container with no way to this machine but its own folder: no token, no Docker, no other job. One cut
@@ -38,7 +38,9 @@ TRIES = 2
 KEEP_S = 3600  # a finished job nobody dropped, as the farm keeps it
 MOST_S = int(os.environ.get("RAEA_HOST_MOST_S", "3600"))
 # as farm.py's image sets them, on this machine's Intel GPU
-ENV = {"WGPU_BACKEND": "vulkan", "VK_DRIVER_FILES": "/usr/share/vulkan/icd.d/intel_icd.json", "RAEA_CLIP_CHECK": "0",
+# raea's own models, sent once (host.sh models): what no public source serves, and the sound effects' model
+MODELS = {"RAEA_MODELS": "/models/raea", "RAEA_SAO": "/models/sao"}
+ENV = {**MODELS, "WGPU_BACKEND": "vulkan", "VK_DRIVER_FILES": "/usr/share/vulkan/icd.d/intel_icd.json", "RAEA_CLIP_CHECK": "0",
        "RAEA_AUDIO_MUTE": "1", "RAEA_GOAL_RENDER": "0", "RAEA_PAGE_GOOGLE_FONTS": "1", "RAEA_LOCAL_AUTOSETUP": "0",
        "RAEA_MEDIA": "ffmpeg", "RAEA_QSV": QSV, "RAEA_RECORD": "off", "LIBVA_DRIVER_NAME": "iHD",
        "HOME": "/tmp/home", "XDG_RUNTIME_DIR": "/tmp", "XDG_CACHE_HOME": "/cache/xdg", "MESA_SHADER_CACHE_DIR": "/cache/mesa",
@@ -181,7 +183,7 @@ class Jobs:
         return Job(d) if re.fullmatch(r"[0-9a-f-]{36}", id) and (d / "job.json").exists() else None
 
     def build(self, name=None) -> Build:
-        """the box's own build when it names one held here, else the newest"""
+        """the agent VM's own build when it names one held here, else the newest"""
         held = sorted((d for d in (self.root / "builds").iterdir() if (d / "VERSION").exists()), key=lambda d: d.stat().st_mtime)
         named = [d for d in held if name and hexes(name[:10], 10) and d.name == name[:10]]
         if not held:
@@ -201,7 +203,7 @@ class Jobs:
         return d / id
 
     def add(self, id: str, args: list, media: bool, key: str, build) -> str:
-        """the job for this folder: the one already here when a box sends the same bytes again (its answer was lost)"""
+        """the job for this folder: the one already here when an agent VM sends the same bytes again (its answer was lost)"""
         with self.lock:
             for d in self.dir.iterdir():
                 j = Job(d)
@@ -225,7 +227,7 @@ class Jobs:
         return id
 
     def drop(self, id: str):
-        """one box done with it: a job still running is stopped, and the last one's folder goes"""
+        """one agent VM done with it: a job still running is stopped, and the last one's folder goes"""
         with self.lock:
             j = self.get(id)
             if not j:
@@ -258,7 +260,7 @@ class Jobs:
     def start(self):
         for d in sorted(self.dir.iterdir(), key=lambda d: d.stat().st_mtime):
             j = Job(d)
-            if not j.meta:  # cut off while it was unpacked: its box had no id yet
+            if not j.meta:  # cut off while it was unpacked: its agent VM had no id yet
                 shutil.rmtree(d, ignore_errors=True)
             elif j.exit is None:
                 self.kill(j.id)
@@ -309,17 +311,22 @@ class Jobs:
     def kill(self, id: str):
         subprocess.run([*self.docker, "rm", "-f", f"raea-job-{id}"], capture_output=True)
 
+    @property
+    def models(self) -> list:
+        at = self.root.parent / "models"
+        return ["-v", f"{at}:/models:ro"] if at.exists() else []
+
     def container(self, name: str, build: Build, work: Path, cmd: list, named: Path | None = None) -> list:
         """raea in a container that holds one job: its folder to write, its takes and the build to read, one render node"""
         gpu = ["--device", f"{NODE}:{NODE}", "--group-add", str(os.stat(NODE).st_gid)] if os.path.exists(NODE) else []
         return [*self.docker, "run", "--rm", "--init", "--pull=never", "--name", name, "--cap-drop=ALL", "--security-opt=no-new-privileges",
                 "--read-only", "--tmpfs", "/tmp:rw,exec,size=6g,mode=1777", "--memory", MEMORY, "--cpus", CPUS, "--pids-limit=1024",
                 "--network", os.environ.get("RAEA_HOST_NETWORK", "raea-jobs"), "--user", f"{os.getuid()}:{os.getgid()}", *gpu,
-                "-v", f"{build.dir}:/opt/raea:ro", "-v", f"{self.cache}:/cache", "-v", f"{work}:{work}", *(["-v", f"{named}:{named}:ro"] if named else []),
+                "-v", f"{build.dir}:/opt/raea:ro", *self.models, "-v", f"{self.cache}:/cache", "-v", f"{work}:{work}", *(["-v", f"{named}:{named}:ro"] if named else []),
                 *(x for k, v in ENV.items() for x in ("-e", f"{k}={v}")), "-w", str(work), IMAGE, *cmd]
 
     def one(self, j: Job):
-        with self.lock:  # read anew: a box that sent the same bytes since is counted in it
+        with self.lock:  # read anew: an agent VM that sent the same bytes since is counted in it
             j.meta = j.read("job.json", j.meta)
             spent = j.meta["tries"] >= TRIES
             if not spent:
@@ -371,7 +378,7 @@ class Jobs:
         return code
 
     def end(self, j: Job, code: int, changed: list):
-        """its files listed and its media hashed, then its exit: a box that sees the exit finds all of them"""
+        """its files listed and its media hashed, then its exit: an agent VM that sees the exit finds all of them"""
         media = farm_media.outputs(str(j.work), changed) if j.meta["media"] else []
         kept = {m["path"] for m in media}
         put(j.dir / "media.json", media)
@@ -379,7 +386,7 @@ class Jobs:
         put(j.dir / "exit", code)
 
     def measure(self, j: Job, build: Build):
-        """farm.py's floor_here: the cut and its manifest linked aside, measured while the box fetches the rest"""
+        """farm.py's floor_here: the cut and its manifest linked aside, measured while the agent VM fetches the rest"""
         a = j.meta["args"]
         if a[0] != "render" or "-o" not in a or "--manifest" not in a:
             return

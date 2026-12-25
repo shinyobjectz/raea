@@ -19,7 +19,7 @@ import tempfile
 PROXY_SHORT = 540
 PROXY_LIGHT_BPS = 2_500_000
 PART = 64 << 20
-# every proxy says what it is in its comment tag, and ffmpeg carries the tag into what's made from it: a box's renders
+# every proxy says what it is in its comment tag, and ffmpeg carries the tag into what's made from it: an agent VM's renders
 # and publishes read it (raea-platform harness/light.ts) so nothing made from a proxy is shown to a person as a final
 LIGHT_TAG = "raea-light-copy"
 AGENT = {"user-agent": "raea-ingest/1"}

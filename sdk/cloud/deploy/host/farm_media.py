@@ -1,11 +1,11 @@
 # A farm job's media by hash: its inputs come from R2 by their Git LFS object ids,
-# through URLs raea's LFS signed for the box that sent the job, into a cache on the farm's volume keyed by hash, so a
+# through URLs raea's LFS signed for the agent VM that sent the job, into a cache on the farm's volume keyed by hash, so a
 # file is fetched once across every job and each is checked against its hash; the job's own media (a render, a
-# sound) goes to R2 the same way, PUT to URLs signed for it, and the box writes only pointer files. The farm never holds
+# sound) goes to R2 the same way, PUT to URLs signed for it, and the agent VM writes only pointer files. The farm never holds
 # a raea credential, only signed URLs that each reach one object.
 #
 #   .raea-cloud-media.json   in the job's folder, from the box: {"objects": [{"path", "oid", "size", "href", "header"}]}
-#                            An object with no href is one the box sent the farm itself (PUT /v1/blobs/OID, farm.py:
+#                            An object with no href is one the agent VM sent the farm itself (PUT /v1/blobs/OID, farm.py:
 #                            a project not in raea's LFS, 11-25): it is used from the cache, and only from there
 #   fetch(work, cache, ...)  each object into the cache (once), then into its path in the job's folder
 #   outputs(work, changed)   the job's media among what it made or changed: [{"path", "oid", "size"}]
@@ -105,7 +105,7 @@ def fetch(work, cache, log=print, download=get, check=probe):
         if len(oid) != 64 or any(c not in "0123456789abcdef" for c in oid) or not inside(work, path):
             raise ValueError(f"media: {path!r} ({oid}) isn't a path in the job or an object id")
         # size 0: a library original whose size raea cloud doesn't know (it comes with its link); its hash alone says
-        # it's the one. What the box sent (no link) is held only at its own size
+        # it's the one. What the agent VM sent (no link) is held only at its own size
         have = size_of(os.path.join(cache, oid))
         held[id(o)] = have is not None and (have == size or (size <= 0 and bool(o.get("href"))))
     # a hash alone doesn't open the cache: the job's URL, signed for its account, has to answer for each file it holds.
@@ -126,7 +126,7 @@ def fetch(work, cache, log=print, download=get, check=probe):
         oid, path, size = o["oid"], o["path"], int(o["size"])
         blob = os.path.join(cache, oid)
         if not o.get("href"):
-            # sent by the box over the farm's own token (PUT /v1/blobs), checked against its hash as it came
+            # sent by the agent VM over the farm's own token (PUT /v1/blobs), checked against its hash as it came
             if not held[id(o)]:
                 raise ValueError(f"media: {path} ({oid[:12]}…) was never sent to the farm")
             cached += size
@@ -160,7 +160,7 @@ def fetch(work, cache, log=print, download=get, check=probe):
             os.symlink(named(cache, oid, path, names), dest)
         except OSError:
             shutil.copyfile(blob, dest)
-    # with its own wall and CPU: a box's four cuts at once took 9-18 s of CPU here with nothing from R2 (round 80), where
+    # with its own wall and CPU: an agent VM's four cuts at once took 9-18 s of CPU here with nothing from R2 (round 80), where
     # the same lookups on an idle farm take hundredths of a second
     log(f"raea farm: {len(objects)} media files by hash, {fetched / 1e6:.1f} MB from R2, {cached / 1e6:.1f} MB already here,"
         f" in {time.time() - t0:.1f} s (CPU {time.process_time() - c0:.1f} s)")
@@ -173,9 +173,9 @@ WRITES = ("-o", "--out", "--audio", "--manifest")
 
 def unlink_written(work, args, log=print):
     """Each link into the cache at a path the command writes (its -o file or folder, --audio, --manifest) taken out of
-    the job before it runs, so it writes a file of its own. A file the box had there already (last render's stills in
+    the job before it runs, so it writes a file of its own. A file the agent VM had there already (last render's stills in
     review/) came by hash as a link to the cache: the render wrote through the link into the cache's blob, so the cache
-    held new bytes under the old hash, and the link went back to the box, which found no such file (12-07, round 44's 3D
+    held new bytes under the old hash, and the link went back to the agent VM, which found no such file (12-07, round 44's 3D
     run: review/frame-0000N.png -> /farm/blobs/named/..., five reads failed). The number taken out."""
     n = 0
     for flag, value in zip(args, args[1:]):
@@ -228,7 +228,7 @@ def is_media(path, size):
 
 def outputs(work, changed):
     """The job's media among the files it made or changed (paths relative to work), each with its hash and size. Files
-    meant for outside the project (.raea-cloud-out) aren't: they go back whole, to be moved where the box asked."""
+    meant for outside the project (.raea-cloud-out) aren't: they go back whole, to be moved where the agent VM asked."""
     out = []
     for rel in changed:
         p = os.path.join(work, rel)

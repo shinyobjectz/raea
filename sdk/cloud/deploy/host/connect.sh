@@ -23,6 +23,7 @@ if [ ! -s "$key" ]; then
 fi
 token() { python3 -c 'import hashlib, hmac, sys; print(hmac.new(open(sys.argv[1]).read().strip().encode(), sys.argv[2].encode(), hashlib.sha256).hexdigest())' "$key" "$1:$n"; }
 [ "${2:-}" != token ] || { token door; exit; }
+[ "${2:-}" != roll ] || { python3 -c 'import hashlib, hmac, sys; print(hmac.new(open(sys.argv[1]).read().strip().encode(), b"roll", hashlib.sha256).hexdigest())' "$key"; exit; }
 
 tunnel=$(id_of "cfd_tunnel?is_deleted=false&per_page=1000")
 [ -n "$tunnel" ] || { wrangler tunnel create "$name" > /dev/null; tunnel=$(id_of "cfd_tunnel?is_deleted=false&per_page=1000"); }
@@ -43,4 +44,4 @@ wrangler deploy -c wrangler.jsonc > /dev/null
 [[ $(secrets) == *'"SERVERS_KEY"'* ]] || wrangler secret put SERVERS_KEY -c wrangler.jsonc < "$key" > /dev/null
 door=https://raea-host-door.shane-6d4.workers.dev
 printf 'header = "authorization: Bearer %s"\n' "$(token door)" | curl -fsS -K - --retry 20 --retry-all-errors --retry-delay 2 "$door/v1/health" | grep -q '"host":true'
-echo "raea host: server $n answers at $door. A workspace goes to it once staff say so: PUT https://api.raea.cloud/v1/admin/hosts/WORKSPACE {url, token}, the token from host.sh token $n; DELETE is the way back"
+echo "raea host: server $n answers at $door. A workspace goes to it once staff say so: PUT https://api.raea.cloud/v1/admin/servers/WORKSPACE {url, token}, the token from host.sh token $n"

@@ -217,7 +217,7 @@ fn open_window(app: &AppHandle, url: &str, headless: bool, probe: Option<PathBuf
 
 fn stop_host(app: &AppHandle) {
     let Some(mut child) = app.state::<Host>().0.lock().unwrap().take() else { return };
-    // asked to stop first (it closes its agents and its box server), then stopped
+    // asked to stop first (it closes its agents and their server), then stopped
     #[cfg(unix)]
     unsafe {
         libc::kill(child.id() as i32, libc::SIGTERM);

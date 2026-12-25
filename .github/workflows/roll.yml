@@ -1,10 +1,8 @@
-# raea cloud onto main's newest build (sdk/cloud/deploy/roll.sh): after each main build, every hour, and by hand. The
-# build's farm goes up (one a build: a box reaches its own build's), then each box that is idle moves; one that is
-# working (deploy/fly/busy.sh says what working is) stays on its build and its farm until a later run, and a farm no box
-# runs is stopped, but the newest two. A box that can't be asked is left where it is, and the run fails naming it.
+# Every workspace's server onto main's newest build (sdk/cloud/deploy/roll.sh): after each main build, every hour, and by
+# hand. A server uses it from its next job and its next agent on, so nothing that's running is cut off; one that couldn't
+# take it fails the run, named by its number.
 #
-# Needs FLY_API_TOKEN (an org token for raea's Fly org: it builds the box image and updates each box's Machine),
-# MODAL_TOKEN_ID and MODAL_TOKEN_SECRET (raea's Modal workspace). Without them it says so and moves nothing.
+# Needs RAEA_ROLL_PASS, which opens that and nothing else at the servers' door (sdk/cloud/deploy/host/connect.sh 1 roll).
 name: roll
 
 on:
@@ -27,48 +25,15 @@ jobs:
   roll:
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 30
     env:
       GH_TOKEN: ${{ github.token }}
-      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
-      MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
-      MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
-      # the newest image builder the farm was measured on (deploy/modal/guard.sh)
-      MODAL_IMAGE_BUILDER_VERSION: "2025.06"
+      RAEA_ROLL_PASS: ${{ secrets.RAEA_ROLL_PASS }}
     steps:
-      - name: Tokens
-        id: can
-        run: |
-          if [ -n "$FLY_API_TOKEN" ] && [ -n "$MODAL_TOKEN_ID" ]; then echo "go=1" >> "$GITHUB_OUTPUT"
-          else echo "::warning::FLY_API_TOKEN or MODAL_TOKEN_ID isn't set: nothing moved"; fi
       - uses: actions/checkout@v4
-        if: steps.can.outputs.go
         with:
           lfs: false
-      - uses: superfly/flyctl-actions/setup-flyctl@master
-        if: steps.can.outputs.go
-      # the action installs `flyctl`; roll.sh and box.sh call it `fly`, as its own installer names it
-      - name: fly
-        if: steps.can.outputs.go
-        run: |
-          mkdir -p "$RUNNER_TEMP/bin" && ln -sf "$(command -v flyctl)" "$RUNNER_TEMP/bin/fly"
-          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
-      - uses: actions/setup-python@v5
-        if: steps.can.outputs.go
-        with:
-          python-version: "3.12"
       - name: Roll (deploy/roll.sh)
-        if: steps.can.outputs.go
-        working-directory: sdk/cloud
         run: |
-          pip install -q modal==1.5.2
-          # raea's workspace only (deploy/modal/guard.sh's rule): the token's workspace already runs a farm
-          modal app list --json | python3 -c 'import json, sys; sys.exit(0 if any(a.get("description", "").startswith("raea-farm") and a.get("state") == "deployed" for a in json.load(sys.stdin)) else 1)' \
-            || { echo "roll: the Modal token's workspace has no deployed farm (raea-farm-*): not raea's"; exit 1; }
-          mkdir -p "$HOME/.config/raea-cloud"
-          printf 'RAEA_FLY_ORG=raea\n' > "$RUNNER_TEMP/fly.env"
-          export RAEA_FLY_ENV=$RUNNER_TEMP/fly.env
-          rc=0; bash deploy/roll.sh || rc=$?
-          if [ "$rc" = 3 ]; then echo "::notice::a box was working and stays on its build and its farm (the log says which): the next run moves it"; exit 0; fi
-          [ "$rc" != 4 ] || echo "::error::a box did not answer and was left on its build (the log's finding says which); the others and the farm moved"
-          exit "$rc"
+          if [ -z "$RAEA_ROLL_PASS" ]; then echo "::error::RAEA_ROLL_PASS isn't set: nothing moved"; exit 1; fi
+          bash sdk/cloud/deploy/roll.sh

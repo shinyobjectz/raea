@@ -1,4 +1,4 @@
-// A ChatGPT subscription (Plus, Pro, Business) for the box's OpenAI agent, Codex (the ACP registry's codex-acp, whose
+// A ChatGPT subscription (Plus, Pro, Business) for the agent VM's OpenAI agent, Codex (the ACP registry's codex-acp, whose
 // npm package carries the Codex CLI it drives). Codex's own headless sign-in is a device code: `codex login
 // --device-auth` prints auth.openai.com's link and a one-time code, the person opens the link in their own browser,
 // signs in to ChatGPT and types the code, and Codex writes its sign-in to auth.json in its folder (CODEX_HOME). The
@@ -31,14 +31,14 @@ export const OPENAI_KEY = /^sk-(?!ant-)[A-Za-z0-9_-]{20,}$/
 export const CODEX_AGENT = "codex-acp"
 /** what never reaches Codex from the container: its own keys and folder */
 const OPENAI_ENV = ["OPENAI_API_KEY", "CODEX_API_KEY", "CODEX_HOME", "OPENAI_BASE_URL"]
-/** Codex keeps its sign-in in auth.json, never the system's keyring (a box has none) */
+/** Codex keeps its sign-in in auth.json, never the system's keyring (an agent VM has none) */
 const CONFIG = 'cli_auth_credentials_store = "file"\n'
 
 /** the Codex CLI codex-acp installed beside itself (its package depends on @openai/codex at the version it pins) */
 export function codexBin(): string {
   const a = installed().find((s) => s.id === CODEX_AGENT)
   const bin = a && path.join(path.dirname(a.command), "codex")
-  if (!bin || !existsSync(bin)) throw new Error("Codex isn't installed on this box (its image's AGENTS has no codex-acp)")
+  if (!bin || !existsSync(bin)) throw new Error("Codex isn't installed here (its image's AGENTS has no codex-acp)")
   return bin
 }
 
@@ -148,6 +148,8 @@ interface SignIn {
   timer: NodeJS.Timeout
 }
 const waiting = new Map<string, SignIn>()
+/** a person is part way through a sign-in here: its process is this VM's, so the VM stays */
+export const codexSigningIn = () => waiting.size > 0
 
 function end(id: string) {
   const s = waiting.get(id)

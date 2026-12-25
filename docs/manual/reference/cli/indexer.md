@@ -12,7 +12,7 @@ open for the raea app, one JSON ask a line on stdin. Nothing leaves the machine.
 
 `faces` reads where the faces are in each take (YuNet, a frame a second), keeps that in the index by the take's
 sha256, and writes it into faces.json beside the takes, the file `raea cut`, `raea frame` and
-`<Video framing="face">` read. raea cloud's boxes run the same step on a project's footage.
+`<Video framing="face">` read. raea cloud runs the same step on a project's footage.
 
 <!-- generated:begin by tools/manual-ref/cli.ts from `raea help --json`; edit only the flag descriptions -->
 

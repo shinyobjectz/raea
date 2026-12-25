@@ -762,7 +762,7 @@ function watchApp() {
 // (a change a plan doesn't include, custom branding, is the plan's card with the way to it: plan.js)
 const act = async (fn, said) => { try { await fn(); if (said) toast(said); await load() } catch (e) { refused(e, "brand") } }
 
-/** a sign-in's state: answering, not answering (and why), or not checked because the box didn't answer (it still runs) */
+/** a sign-in's state: answering, not answering (and why), or not checked because its server didn't answer (it still runs) */
 const unchecked = (m) => /^couldn't check/i.test(m.note ?? "")
 const pillOf = (m) => (m.ok && unchecked(m) ? `<span class="pill" title="${esc(m.note)}">Couldn't check</span>` : `<span class="pill${m.ok ? " ok" : " wait"}">${m.ok ? "Answering" : esc(m.note || "Not answering")}</span>`)
 

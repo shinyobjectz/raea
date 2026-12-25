@@ -17,7 +17,7 @@
 // the cut's pictures workframes.js.
 //
 // Two sources. What it does comes from the live stream (workread.js reads it). What the edit looks like comes from
-// the agent's box (worklive.js: every render's clips, lines, components and a small proxy of it, the footage's
+// the agent's agent VM (worklive.js: every render's clips, lines, components and a small proxy of it, the footage's
 // filmstrips, a running render's progress), so there are pictures before any stop has delivered one. What neither
 // carries is left out, never made up. A command, a path or a file name is never shown (11-25).
 //
@@ -86,7 +86,7 @@ export function mountDesk(el, ctx) {
     byFile: new Map(), // a footage file's name -> its record (a clip's source on the timeline)
     looks: new Map(), // a picture the agent made lately, by its file's name -> { url }
     look: null, // the one it's looking at now, over the program
-    rendering: null, // a render running on its box now: { key, frames, done }
+    rendering: null, // a render running on its agent VM now: { key, frames, done }
     comp: null, // the component it's on, alone: { key, k, layer }
     pins: new Map(), // cut key -> [{ t, pic }]: frames it pulled, at their times
     stills: new Map(), // a frame it asked for, by its file's name -> { src, at }
@@ -147,7 +147,7 @@ export function mountDesk(el, ctx) {
     later: () => later(),
     drawNow: () => { if (dirty) { cancelAnimationFrame(dirty); dirty = 0 } draw() },
     setAspect: (a) => { if (Math.abs(a - M.aspect) > 0.01) { M.aspect = a; root.style.setProperty("--ar", a) } },
-    // a render's progress: its real frames done when the box says (worklive.js), else a guess that never arrives
+    // a render's progress: its real frames done when the agent VM says (worklive.js), else a guess that never arrives
     renderP: () => { const r = M.render; if (!r) return 0; if (r.done) return 1; const g = M.rendering; return g?.frames ? Math.min(0.99, g.done / g.frames) : Math.min(0.94, 1 - Math.exp(-(Date.now() - r.at) / 40000)) },
     /** a step's moment arrives: the view goes there (unless a newer step has moved it on) */
     land: (b) => { if (M.view.want?.id === b.id) { M.view.t = M.view.want.t; M.view.want = null; const c = M.cuts.get(M.view.key); if (c) c.lastT = M.view.t } later() },

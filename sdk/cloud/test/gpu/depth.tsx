@@ -1,7 +1,6 @@
 // The farm's depth check (12-06): a cube standing on a table, seen from above. Drawn right, the whole cube is in front
 // of the table; on the farm's NVIDIA driver 620.70.06 the table drew over all of it but its top (the farther surface
-// over the nearer), so 3D is drawn in software there (deploy/modal/farm_plan.py THREE_D_ON_GPU). Before setting that
-// True again, render this on a GPU (`raea render depth.tsx --at 0 -o out` on the farm) and look: the cube's front face
+// over the nearer), so a new GPU or driver renders this first (`raea render depth.tsx --at 0 -o out` on the farm) and look: the cube's front face
 // shows whole.
 import { AbsoluteFill, Composition, registerRoot } from "raea";
 import { Camera3d } from "raea/camera";

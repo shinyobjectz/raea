@@ -1,4 +1,4 @@
-// Light copies on the box, originals on the farm (server/originals.ts, docs/cloud.feature CL17-CL20): node
+// Light copies on the agent VM, originals on the farm (server/originals.ts, docs/cloud.feature CL17-CL20): node
 // test/originals.ts from sdk/cloud.
 // Checked: a light copy the render reads goes as its original by its link (the light copy's own bytes never go); one
 // the render doesn't read goes nowhere; a link that has ended, or an entry with no hash, falls back to the original's

@@ -1,9 +1,10 @@
-"""One workspace's own render server: the farm's API (deploy/modal/farm.py) on one machine, so a box uses it unchanged
-(RAEA_CLOUD_GPU_URL, server/farm-door.ts). A cut is rendered whole, in a container of its own (jobs.py); its media,
-words and scene go through the farm's own modules. It listens on this machine only: door.ts reaches it by a tunnel.
+"""One workspace's own server: its agents (agents.py), renders (jobs.py) and library (library.py) on one machine. An agent's
+`raea render` reaches it as its farm (RAEA_CLOUD_GPU_URL, server/farm-door.ts); a cut is rendered whole, in a container
+of its own. It listens on this machine only: door.ts reaches it by a tunnel.
 
     RAEA_CLOUD_TOKEN   its token, known to door.ts alone
     RAEA_HOST_ROOT     jobs, blobs, builds and caches (/srv/raea/farm)
+    RAEA_HOST_DOOR     door.ts, for what this server has no key of its own for: words heard, homes kept (agents.py)
 """
 import asyncio
 import base64
@@ -11,18 +12,25 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import subprocess
 import sys
+import threading
 import time
+import urllib.error
+import urllib.request
 import uuid
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Request
+import httpx
+import websockets
+from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import JSONResponse, PlainTextResponse, Response, StreamingResponse
 
 HERE = Path(__file__).resolve().parent
-sys.path[:0] = [str(HERE), str(HERE.parent / "modal")]
+sys.path.insert(0, str(HERE))
+import agents as vms
 import farm_media
 import farm_scene
 import farm_words
@@ -33,10 +41,33 @@ ROOT = Path(os.environ.get("RAEA_HOST_ROOT", "/srv/raea/farm"))
 MODELS = os.environ.get("RAEA_HOST_MODELS", "/srv/raea/models")
 SCENE_PART = 4
 READERS = int(os.environ.get("RAEA_HOST_READERS", "4"))
+SERVER = (HERE / "COMMIT").read_text().strip() if (HERE / "COMMIT").exists() else None  # what host.sh sent it from
 HOLD_S = 20  # a follow is held this long for more, as the farm holds it
 
 
-def app(jobs: Jobs, token: str, library: Library | None = None) -> FastAPI:
+# what a run asks of the farm (server/farm-door.ts FARM_ROUTES): all an agent's machine has of this server
+FARM_ROUTES = re.compile(r"/v1/(health|words|scene|floor/[A-Za-z0-9_-]+|jobs(/[0-9a-f-]{36}(/(out|media))?)?|blobs/(have|[0-9a-f]{64}))")
+HOP = {"connection", "keep-alive", "transfer-encoding", "te", "trailer", "upgrade", "proxy-authorization", "proxy-authenticate", "host", "content-length", "authorization"}
+
+
+def farm_only(web, agents: vms.Agents, token: str):
+    """the farm as an agent's machine reaches it (fence.sh): its own pass, those routes, and nothing else"""
+    async def asgi(scope, receive, send):
+        if scope["type"] == "lifespan":
+            return await web(scope, receive, send)
+        if scope["type"] != "http":
+            return
+        given = dict(scope["headers"]).get(b"authorization", b"").decode("latin-1").removeprefix("Bearer ")
+        no = 401 if not agents.farm_pass(given) else 404 if not FARM_ROUTES.fullmatch(scope["path"]) else 0
+        if no:
+            return await JSONResponse({"error": "token" if no == 401 else "route"}, status_code=no)(scope, receive, send)
+        headers = [(k, v) for k, v in scope["headers"] if k != b"authorization"] + [(b"authorization", f"Bearer {token}".encode())]
+        await web({**scope, "headers": headers}, receive, send)
+
+    return asgi
+
+
+def app(jobs: Jobs, token: str, library: Library | None = None, agents: vms.Agents | None = None) -> FastAPI:
     web = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     readers = ProcessPoolExecutor(READERS)
 
@@ -68,7 +99,7 @@ def app(jobs: Jobs, token: str, library: Library | None = None) -> FastAPI:
     @web.get("/v1/health")
     def health(req: Request):
         build = jobs.build(req.headers.get("x-raea-build"))
-        return {"raea": build.version, "commit": build.name, "farm": True, "host": True, "jobs": [],
+        return {"raea": build.version, "commit": build.name, "farm": True, "host": True, "server": SERVER, "jobs": [], **({"agents": agents.load()} if agents else {}),
                 "device": {"renders": "gpu", "name": jobs.device, "encoder": build.encoder}, "load": jobs.load()}
 
     @web.post("/v1/jobs")
@@ -181,6 +212,23 @@ def app(jobs: Jobs, token: str, library: Library | None = None) -> FastAPI:
         os.replace(tmp, jobs.blobs.dir / oid)
         return {"oid": oid, "bytes": n}
 
+    @web.post("/v1/builds/{version}")
+    async def new_build(version: str, req: Request):
+        """a main build that came as a blob (roll.sh), used from the next job and the next agent on"""
+        oid = req.query_params.get("oid", "")
+        if not hexes(oid, 64) or not (jobs.blobs.dir / oid).exists():
+            raise HTTPException(404, "no such blob")
+
+        def put():
+            with open(jobs.blobs.dir / oid, "rb") as archive:
+                return subprocess.run(["bash", str(HERE / "build.sh"), version, oid], stdin=archive, capture_output=True, text=True, env={**os.environ, "RAEA_HOST_ROOT": str(jobs.root)})
+
+        r = await asyncio.to_thread(put)
+        if r.returncode:
+            raise HTTPException(400, r.stderr.strip()[-300:] or f"exit {r.returncode}")
+        (jobs.blobs.dir / oid).unlink(missing_ok=True)
+        return {"raea": version}
+
     @web.post("/v1/scene")
     async def scene(req: Request):
         body = await req.json()
@@ -200,7 +248,122 @@ def app(jobs: Jobs, token: str, library: Library | None = None) -> FastAPI:
         except RuntimeError as e:
             raise HTTPException(400, str(e))
 
-    # the workspace's library (library.py), as deploy/modal/proxy.py and ingest.py answer for it
+    @web.post("/v1/words")
+    async def words(req: Request):
+        """an agent's machine has a piece heard: by door.ts, which has the transcriber's key and asks widen here"""
+        language = req.query_params.get("language", "")
+        ask = urllib.request.Request(f"{agents.door}/v1/words" + (f"?language={language}" if re.fullmatch("[a-z]{2}", language) else ""), await req.body(),
+                                     {"authorization": f"Bearer {os.environ.get('RAEA_LIBRARY_WORDS_PASS', '')}", "content-type": "audio/mpeg", "user-agent": "raea-host/1"})
+
+        def go():
+            try:
+                with urllib.request.urlopen(ask, timeout=180) as r:
+                    return r.status, r.read()
+            except urllib.error.HTTPError as e:
+                return e.code, e.read()
+
+        code, said = await asyncio.to_thread(go)
+        return Response(said, code, media_type="application/json")
+
+    # the workspace's agents, each project's machine at its own address (agents.py)
+
+    client = httpx.AsyncClient(timeout=httpx.Timeout(None, connect=10), limits=httpx.Limits(max_connections=200))
+
+    async def machine(id: str) -> str:
+        try:
+            return await asyncio.to_thread(agents.up, id)
+        except vms.Full:
+            raise HTTPException(503, "full")
+        except ValueError as e:
+            raise HTTPException(404, str(e))
+        except RuntimeError as e:
+            raise HTTPException(502, str(e))
+
+    @web.delete("/agents/{id}")
+    async def agent_gone(id: str):
+        try:
+            await asyncio.to_thread(agents.drop, id)
+        except ValueError as e:
+            raise HTTPException(404, str(e))
+        return {"id": id, "dropped": True}
+
+    @web.api_route("/agents/{id}/{path:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE"])
+    async def agent(id: str, path: str, req: Request):
+        use = agents.use(id)
+        use.__enter__()
+        try:
+            return await passed_on(id, req, use)
+        except BaseException:
+            use.__exit__(None, None, None)
+            raise
+
+    async def passed_on(id: str, req: Request, use):
+        at = await machine(id)
+        headers = [(k, v) for k, v in req.headers.raw if k.decode().lower() not in HOP] + [(b"authorization", f"Bearer {agents.pass_('agent', id)}".encode())]
+        # the path as it was asked: a name with an escaped slash or question mark in it stays one name
+        raw = req.scope["raw_path"].split(b"/", 3)[3] + (b"?" + req.scope["query_string"] if req.scope["query_string"] else b"")
+        body = None if req.method in ("GET", "DELETE") else req.stream()
+        if body is not None and (n := req.headers.get("content-length")):
+            headers.append((b"content-length", n.encode()))
+        try:
+            r = await client.send(client.build_request(req.method, httpx.URL(at).copy_with(raw_path=b"/" + raw), headers=headers, content=body), stream=True)
+        except httpx.TransportError as e:
+            raise HTTPException(502, f"the machine: {e!r}")
+
+        async def back():
+            try:
+                async for piece in r.aiter_raw():
+                    yield piece
+            finally:
+                use.__exit__(None, None, None)
+                await r.aclose()
+
+        keep = {k: v for k, v in r.headers.items() if k.lower() not in HOP - {"content-length"}}
+        return StreamingResponse(back(), r.status_code, headers=keep)
+
+    @web.websocket("/agents/{id}/{path:path}")
+    async def agent_socket(ws: WebSocket, id: str, path: str):
+        if ws.headers.get("authorization", "").removeprefix("Bearer ") != token:
+            return await ws.close(4401)
+        with agents.use(id):
+            await socket_on(ws, id, path)
+
+    async def socket_on(ws: WebSocket, id: str, path: str):
+        try:
+            at = await machine(id)
+        except HTTPException as e:
+            await ws.accept()
+            return await ws.close(4503 if e.detail == "full" else 4502, str(e.detail)[:120])
+        given = {k: v for k, v in ws.headers.items() if k.startswith("x-raea-")}
+        query = f"?{ws.scope['query_string'].decode()}" if ws.scope["query_string"] else ""
+        try:
+            async with websockets.connect(f"ws{at[4:]}/{path}{query}", additional_headers={**given, "authorization": f"Bearer {agents.pass_('agent', id)}"}, max_size=None, ping_interval=None, compression=None) as up:
+                await ws.accept()
+
+                async def there():
+                    while (m := await ws.receive())["type"] == "websocket.receive":
+                        await up.send(m["text"] if m.get("text") is not None else m["bytes"])
+
+                async def here():
+                    async for m in up:
+                        await (ws.send_text(m) if isinstance(m, str) else ws.send_bytes(m))
+
+                done, rest = await asyncio.wait([asyncio.create_task(there()), asyncio.create_task(here())], return_when=asyncio.FIRST_COMPLETED)
+                for t in [*done, *rest]:
+                    t.cancel()
+                    try:
+                        await t
+                    except (asyncio.CancelledError, websockets.ConnectionClosed, WebSocketDisconnect, RuntimeError):
+                        pass
+                try:
+                    await ws.close(up.close_code if up.close_code and up.close_code >= 3000 else 1000, (up.close_reason or "")[:120])
+                except RuntimeError:
+                    pass  # the caller had gone
+        except (OSError, websockets.InvalidHandshake) as e:
+            await ws.accept()
+            await ws.close(4502, repr(e)[:120])
+
+    # the workspace's library (library.py)
 
     async def asked(req: Request, *https: str) -> dict:
         b = await req.json()
@@ -261,7 +424,12 @@ def main():
     jobs.start()
     library = Library(ROOT)
     library.start()
-    uvicorn.run(app(jobs, token, library), host="127.0.0.1", port=int(os.environ.get("PORT", "8090")), log_level="warning")
+    agents = vms.Agents(ROOT, jobs, token, os.environ.get("RAEA_HOST_DOOR", ""))
+    agents.start()
+    web = app(jobs, token, library, agents)
+    farm = uvicorn.Server(uvicorn.Config(farm_only(web, agents, token), host=vms.GATEWAY, port=vms.FARM_PORT, log_level="warning", lifespan="off"))
+    threading.Thread(target=farm.run, daemon=True).start()
+    uvicorn.run(web, host="127.0.0.1", port=int(os.environ.get("PORT", "8090")), log_level="warning", ws_max_size=256 << 20, ws_ping_interval=None)
 
 
 if __name__ == "__main__":

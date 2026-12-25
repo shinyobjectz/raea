@@ -17,7 +17,7 @@ Each check runs at its moments. raea runs `raea check` itself at the last three;
 | Moment | When | Who runs it |
 | --- | --- | --- |
 | `edit` | while a composition is being made | the agent or a person, as `raea check --at edit` |
-| `render` | a render's export is written | `raea render`, on a Mac and on a raea cloud box |
+| `render` | a render's export is written | `raea render`, on a Mac and on a raea cloud agent VM |
 | `publish` | the agent hands a video over | raea cloud's publish tool |
 | `done` | the agent's turn ends; a raea cloud stop or delivery | the Stop hook; raea cloud |
 

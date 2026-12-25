@@ -3,13 +3,13 @@ Feature: raea cloud: raea and an ACP agent on a server of your own (sdk/cloud)
   Shane, 2026-11-10: "getting the kpop concept and its docker image up and running as a true module called cloud and
   would support the many configurations we could set up for deployment of raea engine to the cloud with acp agent.
   this is more of a developer thing for now".
-  kpop proved the idea on one Fly Sprite: an agent in the cloud next to raea, spoken to over ACP through a small relay,
+  kpop proved the idea on one small cloud computer: an agent in the cloud next to raea, spoken to over ACP through a small relay,
   with a TypeScript client. The cloud node image (apps/site/api/container) proved raea renders in a Linux container
   on Mesa's llvmpipe. sdk/cloud makes them one module a developer deploys on their own account, wherever they run
   containers. raea sells no cloud compute: the server, the GPU and the agent's subscription are the developer's.
   Shane, later that day: "i mean the point is we provide a way to deploy raea to gpu and cpu". So one image runs on
   either and says which it's using, a GPU is a deploy target proven on a real NVIDIA card, and a cheap always-on CPU
-  box (the agent's) hands its renders to a GPU worker that sleeps when idle.
+  agent VM (the agent's) hands its renders to a GPU worker that sleeps when idle.
 
   Background:
     Given one image, raea-cloud: Node 24 on Debian trixie, raea's Linux release (x86_64, checked against its .sha256),
@@ -66,7 +66,7 @@ Feature: raea cloud: raea and an ACP agent on a server of your own (sdk/cloud)
       Then deploy/compose.yaml runs it with the home folder on a named volume, and deploy/compose.gpu.yaml adds an
         NVIDIA GPU (graphics capability, so Vulkan sees it)
     Scenario: CL10. The platforms
-      Then deploy/ has a Fly Machines app (a volume, stopped when idle, woken by a request) and Kubernetes manifests
+      Then deploy/ has Kubernetes manifests
         (a PersistentVolumeClaim, a Secret, a Deployment and a Service)
       And where the disk doesn't outlive the container (Cloudflare Containers, Cloud Run), RAEA_CLOUD_STATE names an
         S3-compatible object (R2, S3) the home folder is restored from on start and saved to on stop
@@ -80,7 +80,7 @@ Feature: raea cloud: raea and an ACP agent on a server of your own (sdk/cloud)
 
   Rule: it renders on a GPU or a CPU
     Scenario: CL13. One image for both, and it says which
-      Given a container given an NVIDIA GPU (Compose's gpu overlay, Kubernetes' nvidia.com/gpu, Modal), an AMD card in
+      Given a container given an NVIDIA GPU (Compose's gpu overlay, Kubernetes' nvidia.com/gpu), an AMD card in
         /dev/dri, or none
       Then the entrypoint opens NVIDIA's Vulkan driver when the host passed one in (the host's ICD file, else the
         image's, naming the library the NVIDIA runtime mounts), and raea renders on it; otherwise on Mesa (radv for
@@ -95,36 +95,28 @@ Feature: raea cloud: raea and an ACP agent on a server of your own (sdk/cloud)
         of its own; GET /v1/jobs/ID?from=N follows its output in requests of 20 s at most (a serverless platform's
         proxy cuts longer ones); GET /v1/jobs/ID/out returns the files it made or changed, as often as asked, and
         DELETE /v1/jobs/ID drops the job once they have arrived (one nobody drops goes an hour after it ends)
-      And deploy/modal/raea_cloud.py runs the image on a Modal GPU (an L4, else an A10G, else a T4, unless
-        RAEA_CLOUD_GPU names others or none), one container that starts on a request and stops after five idle
-        minutes, the token in a Modal secret
-    Scenario: CL15. A CPU box hands its renders to a GPU worker
-      Given RAEA_CLOUD_GPU_URL and RAEA_CLOUD_GPU_TOKEN on a CPU box (the agent's, always on, cheap)
+    Scenario: CL15. A CPU server hands its renders to a GPU worker
+      Given RAEA_CLOUD_GPU_URL and RAEA_CLOUD_GPU_TOKEN on a CPU server (the agent's)
       Then `raea render` there, from the agent, its shell or /v1/run, sends the render's project to the worker as a
         job and lands what it made back in the project; its paths are made relative to the project, an output outside
-        it is moved to its place after, and an input outside it renders on the box with a line saying why
+        it is moved to its place after, and an input outside it renders there with a line saying why
       And a worker that can't be reached fails the render unless RAEA_CLOUD_GPU_FALLBACK=cpu
-      And a worker on another raea version than the box's fails the render before anything is sent, naming both,
+      And a worker on another raea version fails the render before anything is sent, naming both,
         unless RAEA_CLOUD_GPU_ANY_VERSION=1
-      And every other raea command runs on the box
+      And every other raea command runs there
 
-    Scenario: CL16. raea cloud's boxes are Fly Machines
-      Given the boxes were Sprites, which ran at most 10 at once, read their disk in about 26 ms a
-        read and stopped at 8 cores and 16 GB (12-03)
-      Then each box is a Fly app of its own (raea-box-N for the box raea-N) with one Machine of deploy/fly/Dockerfile,
-        8 dedicated cores and 16 GB, and a volume for its home folder: the agents' sign-ins, ~/.raea-cloud.env, ~/work
-      And the volume starts at 30 GB and Fly grows it 40 GB at a time once it is 60% full (up to 500), as a footage
-        bot's fills while most bots keep under 12 GB (12-13)
-      And its work folder is /home/sprite/work as on a Sprite (the image links /home/sprite to /home/raea), so a moved
-        project's folders and paths are the same
-      And the server exits when the box has been idle RAEA_CLOUD_IDLE_STOP_MIN minutes (no request, connection,
-        process working in ~/work, or hold file touched lately: server/idle.ts), the Machine stays stopped, and Fly's
-        proxy starts it again at the next request
-      And deploy/fly/box.sh makes a box (up) and lists raea cloud's boxes (list); deploy/roll.sh alone puts the boxes on
-        a new raea: that build's farm first (one a build, raea-farm-BUILD), then each box that is idle, and neither
-        restarts a box that is working or can't be asked (deploy/fly/busy.sh); such a box stays on its build and renders
-        on its build's farm (server/farm-door.ts farmOf) until a later roll moves it
-      And a file PUT to a box streams to disk and lands whole, never held in memory
+    Scenario: CL16. raea cloud gives each workspace one server of its own
+      Given one server with an Intel GPU a workspace, and Cloudflare for what's kept (footage, files, history, the database)
+      When a project's agent is first asked for something
+      Then the server starts a virtual machine for that project alone (deploy/host/agents.py), its folder brought back
+        from R2 when the server doesn't hold it, and no one ever picks or lists one
+      And the machine reaches the web and the server's render routes with a pass of its own, and nothing else: no other
+        project, no key of raea's, not the server itself (deploy/host/fence.sh)
+      And it ends once nothing has gone on for 3 minutes (server/idle.ts), its folder saved to R2 without its sign-ins
+      And at most 6 run at once and none starts with less than 8 GB of memory left: a project past that takes the place of
+        one that is only waiting, or waits its turn
+      And a new main build is used from the next render and the next agent on (deploy/roll.sh), so nothing is cut off
+      And a file PUT to it streams to disk and lands whole, never held in memory
 
   Rule: it is proven end to end
     Scenario: CL12. A stand-in agent, then a real one
@@ -134,11 +126,11 @@ Feature: raea cloud: raea and an ACP agent on a server of your own (sdk/cloud)
       And with Kimi Code signed in, one real turn renders a title card with raea in the container, and the file
         comes back through /v1/files
 
-  Rule: a box edits on light copies, the farm renders from originals (12-05)
-    Scenario: CL17. Nothing on the box takes a light copy's place
+  Rule: an agent edits on light copies, the farm renders from originals (12-05)
+    Scenario: CL17. Nothing takes a light copy's place
       Given raea cloud brought a run's footage as 540p light copies (footage/NAME.mp4, listed in .raea-cloud/light.txt)
       Then every look the agent takes (a still, a frame, a probe, a check of its words) reads the light copy
-      And no file ever replaces footage/NAME.mp4 on the box, before a render or after one
+      And no file ever replaces footage/NAME.mp4 there, before a render or after one
 
     Scenario: CL18. A farm render reads each light copy as its original, fetched by the farm
       Given .raea-cloud/originals.json names a light copy's original: its hash, size and a link that hasn't ended
@@ -146,17 +138,17 @@ Feature: raea cloud: raea and an ACP agent on a server of your own (sdk/cloud)
       Then its media manifest names the original under the light copy's path, with its link, and the light copy's own
         bytes go nowhere
       And the farm fetches the original from the library into its cache, checks it against its hash, and keeps it for
-        every later render; the box never downloads it, hashes it or sends it
+        every later render; the agent VM never downloads it, hashes it or sends it
       And a light copy the render doesn't read is left out, its original included
       And a size raea cloud doesn't know goes as 0, which the farm takes with a link and never without one
 
-    Scenario: CL19. An original with no link goes from the box
+    Scenario: CL19. An original with no link goes from the agent VM
       Given a light copy whose original has no hash, or whose link ends within 5 minutes
       When its original is in footage/originals/ under the light copy's name (any extension)
       Then the render sends that file by its own hash, under the light copy's path
       And only a farm with its media cache gets an original by its file (by LFS or in the tar it would go as the light
         copy), and only that farm an original of unknown size: for any other the take is rendered as its light copy
-      And .raea-cloud/proxies/ never goes in a render's tar, and an original no source names stays on the box
+      And .raea-cloud/proxies/ never goes in a render's tar, and an original no source names stays there
 
     Scenario: CL20. A render that read a light copy says so
       Given a light copy with no original either way

@@ -40,7 +40,7 @@ a {{kind}} goal
 a workflow of {{n}}: {{names}}
 
 ## no_check_verb
-this box's raea has no `raea check`: update it (box.sh latest)
+the raea here has no `raea check`: put a newer one on its server
 
 ## not_run
 raea check couldn't run in the folder{{raea}}

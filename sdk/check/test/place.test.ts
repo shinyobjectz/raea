@@ -8,7 +8,7 @@ import { placeReport, textOnText, textOver } from "../src/packs/place.ts"
 
 test("the place pack's model", async () => {
   // Text placement (server/place.ts) on three frames of street interviews, read by the farm's scene models
-  // (deploy/modal/farm_scene.py; the fixture holds only their boxes and grids): node test/place.ts
+  // (deploy/host/farm_scene.py; the fixture holds only their boxes and grids): node test/place.ts
   // 11-29 (client D): a caption laid over the dog the shot is about, a checklist on a woman's lap, beside a sign that is the
   // ad's own hook
 

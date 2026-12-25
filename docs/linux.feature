@@ -114,15 +114,6 @@ Feature: The Linux engine, as fast as it can be in the cloud
       And a piece whose 3D starts later (tools/bench/rerender's shot 3 alone) renders as before
 
     @needs:LX6,RR10
-    Scenario: LX6b. The cloud keeps its pipeline cache, and the first frame comes in under 1.5 s
-      # RR10 owns the cache (engine/gpu/device's pipelines.rs, Vulkan through wgpu's PipelineCache); this keeps it across the
-      # cloud's containers, whose home folder starts empty each time.
-      Given the plan
-        | crate | file                                 | lines | job                                                                  |
-        | -     | sdk/cloud/deploy/modal/raea_cloud.py | 90    | a Modal Volume as the pipeline cache's folder, one folder per GPU kind and driver version |
-      Then on the LX1 host the RR0 film's first frame comes at most 1.5 s after the spawn with a warm cache and 3 s cold
-      And the six-chunk row's start-ups sum to at most a third of today's 50.4 s
-
     @needs:LX1
     Scenario: LX7. The clipping check never makes a render wait
       Given the plan
@@ -152,30 +143,7 @@ Feature: The Linux engine, as fast as it can be in the cloud
   Rule: The cloud worker
 
     @needs:LX0
-    Scenario: LX10. The GPU kinds, chosen by what a finished film costs
-      Given the plan
-        | crate | file                               | lines | job                                                                    |
-        | -     | sdk/cloud/deploy/modal/raea_cloud.py | 90  | the default list ordered by LX0's cost a film (A10G, L40S, L4 on 11-11's numbers, replacing L4, A10G, T4), and a compute card (H100, H200, B200, A100) refused with the measured reason unless RAEA_CLOUD_GPU_ANY=1 |
-      Then LX0's table for the RR0 film and the GPU-heavy row is in this scenario, with each kind's cost a film
-      And the list is re-chosen whenever LX3-LX7 change where a frame's time goes
-
-    Scenario: LX11. The image runs the raea it was asked for
-      # 11-11: RAEA_VERSION=0.1.1-rc5 built an image whose raea said 0.1.1-rc3: Modal reused its cached layer.
-      Given the plan
-        | crate | file                                 | lines | job                                                                 |
-        | -     | sdk/cloud/deploy/modal/raea_cloud.py | 90    | the version made part of the image's identity (a layer built from it, so a new version builds a new layer) |
-        | -     | sdk/cloud/image/entrypoint.sh        | 110   | RAEA_EXPECT_VERSION checked against `raea --version` at start: a mismatch is an error, never a quiet older raea |
-      Then deploying with a new RAEA_VERSION serves that version (/v1/health says it) on its first request
-
     @needs:LX1
-    Scenario: LX12. A cold worker in under 4 s, and hidden from the agent
-      Given the plan
-        | crate | file                              | lines | job                                                                       |
-        | -     | sdk/cloud/image/entrypoint.sh     | 110   | a render worker (RAEA_CLOUD_ROLE=worker) skips agents and skills, and checks the GPU beside the server's start, not before it |
-        | -     | sdk/cloud/src/index.ts            | 220   | the client wakes the GPU worker (GET /healthz) when an agent session opens, so the first render meets a warm worker |
-      Then ten cold starts on Modal answer /healthz in at most 4 s at the median (8.1 s on 11-11)
-      And in CL12's smoke test the agent's first render never waits for a worker to start
-
     @needs:LX5
     Scenario: LX13. As many renders a GPU as it holds
       Given the plan

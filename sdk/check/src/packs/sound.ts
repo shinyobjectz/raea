@@ -1,4 +1,4 @@
-// The sound pack (docs/goal.feature MK37; the box's sound check of 11-29): what a cut's sound gets wrong that a listener
+// The sound pack (docs/goal.feature MK37; raea cloud's sound check of 11-29): what a cut's sound gets wrong that a listener
 // hears at once, measured from the edit itself (its render manifest) against each source take's own words and level, so
 // it can't be passed by editing what the cut is "meant" to say (Shane on client D: "a lot of it is audio cuts, fading out
 // words, putting in audio that is too low to hear but whisper picks up ... i dont really hear any sound effects").

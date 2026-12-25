@@ -48,7 +48,7 @@ windows() {
 echo "machines: the engine $version on: ${machines[*]} (logs: $logs)"
 pids=()
 for m in "${machines[@]}"; do
-  case $m in windows) ;; *) echo "machines: windows, not $m (the Linux box was a Sprite, gone with them)"; exit 2 ;; esac
+  case $m in windows) ;; *) echo "machines: windows, not $m"; exit 2 ;; esac
   "$m" > "$logs/$m.log" 2>&1 &
   pids+=($!)
 done

@@ -1,4 +1,4 @@
-// A render job's moments as the box sees them (src/index.ts job onStage): taken, first, ended, files, in that order,
+// A render job's moments as the agent VM sees them (src/index.ts job onStage): taken, first, ended, files, in that order,
 // against a stand-in farm. Run: node test/job-stages.ts (prints ok, or FAIL and exits 1)
 import http from "node:http"
 import { RaeaCloud, type JobStage } from "../src/index.ts"

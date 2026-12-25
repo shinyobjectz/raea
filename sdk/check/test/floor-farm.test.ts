@@ -1,4 +1,4 @@
-// A cut's floor measured on the farm beside its render's end (sdk/cloud farm.py floor_here) is fetched by the box's
+// A cut's floor measured on the farm beside its render's end (sdk/cloud deploy/host/jobs.py) is fetched by the agent VM's
 // check instead of measured there (packs/floor.ts floorAhead, FETCH_SH), against a stand-in farm in a process of its
 // own (floorAheadOr's wait holds this one): 202 while measuring, then the findings; a refusal is the floor's note
 import { afterAll, beforeAll, expect, test } from "bun:test"

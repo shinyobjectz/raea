@@ -1,5 +1,5 @@
 // Render jobs (docs/cloud.feature CL14, CL15): a folder sent in, `raea ARGS` run on it here, and the files the run
-// made or changed sent back. A CPU box hands its renders to a GPU worker this way (bin/raea, offload.ts); anyone can
+// made or changed sent back. A CPU agent VM hands its renders to a GPU worker this way (bin/raea, offload.ts); anyone can
 // use it to render on this server without a workspace. A job runs in the background and is followed by short
 // requests, so a platform's request timeout (a serverless GPU's proxy) never cuts a long render.
 //

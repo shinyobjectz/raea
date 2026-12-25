@@ -1,5 +1,5 @@
-// The box's shell on any OS (main.ts /v1/shell, agents.ts RAEA_AGENT_CMD). In raea cloud's image it's Linux's bash and
-// /bin/sh; on a person's own computer (raea.app's local cloud, apps/app host/local-cloud/box.ts) it can be Windows,
+// The agent VM's shell on any OS (main.ts /v1/shell, agents.ts RAEA_AGENT_CMD). In raea cloud's image it's Linux's bash and
+// /bin/sh; on a person's own computer (raea.app's local cloud, apps/app host/local-cloud/server.ts) it can be Windows,
 // where there's no /bin/sh: RAEA_CLOUD_BASH names a bash (the one beside Git for Windows, or raea's own Git's), and a
 // run is stopped with its children by taskkill, as Windows has no process groups to signal.
 import { spawn, type ChildProcess } from "node:child_process"

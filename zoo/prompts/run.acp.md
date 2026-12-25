@@ -1,4 +1,4 @@
-owner: raea cloud (raea-platform apps/site/cloud/src/api/acp-run.ts and respond.ts, at its raea.pin); reader: a box agent over ACP (its first prompt, a session picked up again, a call it handed back and a tool it called after it stopped for sign-off), and a bot whose call the caller didn't answer or whose paid tool waits on its Spend sign-off
+owner: raea cloud (raea-platform apps/site/cloud/src/api/acp-run.ts and respond.ts, at its raea.pin); reader: an agent VM's agent over ACP (its first prompt, a session picked up again, a call it handed back and a tool it called after it stopped for sign-off), and a bot whose call the caller didn't answer or whose paid tool waits on its Spend sign-off
 
 ## stopped
 You've stopped for sign-off: end your turn now, and say nothing more. Their answer comes as your next message.

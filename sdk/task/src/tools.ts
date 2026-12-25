@@ -2,7 +2,7 @@
 // app offers them to every agent it launches. Any host answers them the same way: it says how to read the plan (the
 // value the project's brief gives when it runs) and how to make edits on it, and these turn a tool's input into plan
 // edits (edit.ts) and its answer into the open tasks with their ids. Every host reads and writes through `raea make
-// tasks`, so the raea app and a raea cloud box keep a project's tasks the same way.
+// tasks`, so the raea app and a raea cloud agent VM keep a project's tasks the same way.
 import { planDigest } from "./digest.ts"
 import type { PlanFile } from "./doc.ts"
 import { applyEdits, type PlanEdit, type TaskFields } from "./edit.ts"

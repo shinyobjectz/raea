@@ -1,5 +1,5 @@
 // raea's one finding, read by the Worker and the dashboard alike (board-simple/finding.js): the flat v1 an older raea
-// on a box writes and raea's v2 read as the same v2, with raea's own ids
+// on an agent VM writes and raea's v2 read as the same v2, with raea's own ids
 import { expect, test } from "bun:test"
 import { findingId, findingsOf } from "../finding.js"
 

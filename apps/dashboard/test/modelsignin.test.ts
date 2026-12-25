@@ -31,7 +31,7 @@ mock.module("/app.js", () => ({
 mock.module("/modelcost.js", () => ({ sharingWords: () => "", usd: (n: number) => `$${n}`, monthRows: () => "", subscriptionWords: () => "" }))
 const { connectCodex, CHATGPT_SECURITY, DEVICE_CODE_OFF } = await import("../modelsignin.js")
 
-/** what raea cloud answers when the box's codex printed ChatGPT's refusal (as recorded 12-14) */
+/** what raea cloud answers when the agent VM's codex printed ChatGPT's refusal (as recorded 12-14) */
 const refused = () => Object.assign(new Error("device code sign-in is off"), { name: "ApiError", status: 400, code: DEVICE_CODE_OFF })
 const h = { act: async (fn: () => Promise<void>) => { try { await fn() } catch (e) { toasts.push(`Couldn't: ${(e as Error).message}`) } }, load: () => {} }
 const reset = () => ((steps.length = 0), (toasts.length = 0), (calls = []), (answers = []))
@@ -68,7 +68,7 @@ test("closing the step ends it; the refusal while waiting shows the same step", 
   expect(toasts).not.toContain("Codex connected")
 })
 
-test("any other refusal still says what the box said", async () => {
+test("any other refusal still says what the server said", async () => {
   reset()
   answer = () => Object.assign(new Error("Codex didn't print a sign-in code: error sending request"), { status: 400, code: null })
   await connectCodex(h)

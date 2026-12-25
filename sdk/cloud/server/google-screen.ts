@@ -1,8 +1,8 @@
 // The Google sign-in's own browser (11-24, Shane: "I don't want people having to do it themselves"). The sign-in runs in
-// a Chrome on the box, on a virtual display of its own, and the person sees and works it from the dashboard over VNC
+// a Chrome on the agent VM, on a virtual display of its own, and the person sees and works it from the dashboard over VNC
 // (RFB, carried on a WebSocket: main.ts /v1/google-token/ID/screen), 2-step verification and all (checked 11-24 on
 // Shane's account). Google's last step lands that Chrome on Antigravity's own page, and the server reads the address
-// off it (pages(): Chrome's DevTools on a pipe only the server holds, never a port another process on the box could
+// off it (pages(): Chrome's DevTools on a pipe only the server holds, never a port another process on the agent VM could
 // reach) and hands it to Antigravity's login (google-token.ts), so nothing is pasted.
 //
 // Each sign-in gets its own display, Chrome profile (in the sign-in's folder, so the Google session it holds is removed
@@ -55,7 +55,7 @@ export function devtoolsPages(to: Writable, from: Readable): () => string[] {
 
 const which = (bin: string) => spawnSync("sh", ["-c", `command -v ${bin}`], { encoding: "utf8" }).stdout.trim()
 const chrome = () => process.env.RAEA_CHROME || CHROMES.map(which).find(Boolean) || ""
-/** whether this box can show a sign-in: Chrome, a virtual display and a VNC server */
+/** whether this agent VM can show a sign-in: Chrome, a virtual display and a VNC server */
 export const canShow = () => !!chrome() && !!which("Xvfb") && !!which("x11vnc")
 
 const until = async (ok: () => boolean, ms: number) => {
@@ -107,7 +107,7 @@ const windowUp = (n: number) => {
 /** a Chrome on a display of its own at url, served over VNC on 127.0.0.1; its profile is under dir */
 export async function openScreen(dir: string, url: string): Promise<Screen> {
   const bin = chrome()
-  if (!bin) throw new Error("no Chrome on this box")
+  if (!bin) throw new Error("no Chrome here")
   const n = freeDisplay()
   const port = 5900 + n
   const kids: ChildProcess[] = []
@@ -120,7 +120,7 @@ export async function openScreen(dir: string, url: string): Promise<Screen> {
     kids.push(x)
     if (!(await until(() => existsSync(`/tmp/.X11-unix/X${n}`) || x.exitCode !== null, 10_000)) || x.exitCode !== null) throw new Error("the virtual display didn't start")
     const env = { ...process.env, DISPLAY: `:${n}` }
-    // no sandbox: the box's container has no user namespaces for it (test-type keeps Chrome from warning about that in
+    // no sandbox: the agent VM's container has no user namespaces for it (test-type keeps Chrome from warning about that in
     // a bar across Google's page; pages can't see either flag); the window is an app window (no tabs or address
     // bar), the whole screen, and keeps its passwords in its profile (no keyring to ask about)
     const browser = spawn(
@@ -150,7 +150,7 @@ export async function openScreen(dir: string, url: string): Promise<Screen> {
       if (!ok) await new Promise((r) => setTimeout(r, 200))
     }
     if (!ok) throw new Error("the sign-in's screen didn't start")
-    // the page, not a black screen: a fresh Chrome profile takes a while on the box's CPU (about 20 s seen 11-24)
+    // the page, not a black screen: a fresh Chrome profile takes a while on the agent VM's CPU (about 20 s seen 11-24)
     for (let t = 0; t < 45_000 && !windowUp(n); t += 300) await new Promise((r) => setTimeout(r, 300))
   } catch (e) {
     stop()

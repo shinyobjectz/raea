@@ -1273,7 +1273,7 @@ function turnView(t, ti) {
     segs, working: working ? (parts.length ? "Working" : "Thinking") : null, end, said: tails(replyOf(t)).rest }
 }
 /** an agent's text as the page links it: a file on the agent's box named as a link reads as the file's name in code,
- *  since nothing in a browser opens file:// on a Sprite */
+ *  since nothing in a browser opens file:// in an agent VM */
 const links = (text) => text.replace(/\[([^\]\n]+)\]\(file:\/\/[^)\s]+\)/g, (_, w) => (w.startsWith("`") ? w : `\`${w}\``))
 
 function turnHtml(t, ti, turns) {

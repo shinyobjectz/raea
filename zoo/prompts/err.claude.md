@@ -19,7 +19,7 @@ that isn't a Claude token (sk-ant-oat01-…, from claude setup-token), an Anthro
 keys can't be stored here: the Worker needs CLOUD_SEAL_KEY
 
 ## theres_no_agent_box
-there's no agent box to sign in on
+there's no server to sign in on
 
 ## device_code_sign_in_off
 ChatGPT refused the sign-in: device code sign-in is off for this ChatGPT account. Turn it on in ChatGPT's Security settings ({{url}}), then start the sign-in again

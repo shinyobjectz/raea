@@ -1,5 +1,5 @@
-// A render of a few stills is drawn on the box, not sent to the farm (server/offload.ts stillsHere). 12-07, round 50:
-// five stills drew in 0.6 s on the farm and came back after 104.8 s; drawn on the box, 14.7 s.
+// A render of a few stills is drawn on the agent VM, not sent to the farm (server/offload.ts stillsHere). 12-07, round 50:
+// five stills drew in 0.6 s on the farm and came back after 104.8 s; drawn on the agent VM, 14.7 s.
 // Run: node test/stills-here.ts (prints ok, or FAIL and exits 1)
 import { joinAt, stillsHere } from "../server/offload.ts"
 

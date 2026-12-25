@@ -1,4 +1,4 @@
-// Settings › Models' sign-ins (settings.js): Claude by claude.com's code, a link or a pasted key; Gemini in the box's own
+// Settings › Models' sign-ins (settings.js): Claude by claude.com's code, a link or a pasted key; Gemini in the agent VM's own
 // browser (googlesignin.js), by Google's pasted address, or a Gemini key; Codex by OpenAI's device code or an OpenAI key
 // (Shane: "antigravity + claude + codex/chatgpt login"). Each is kept by the API (harness/claude.ts) after one
 // short turn on it answers. `h` is the page's: act(fn, said) runs a change and reloads, load() reloads.
@@ -7,7 +7,7 @@ import { api } from "/app.js"
 import { sharingWords, usd } from "/modelcost.js"
 export { monthRows, subscriptionWords } from "/modelcost.js"
 
-/** the tab a sign-in opens in, while the box starts it (it can take a few seconds): the provider's mark in a turning
+/** the tab a sign-in opens in, while the agent VM starts it (it can take a few seconds): the provider's mark in a turning
  *  ring and what's happening, in the dashboard's type and colours, light or dark; it goes on to claude.com or Google
  *  once the sign-in is ready. Opened on the click, as Safari blocks a tab opened after an await */
 function connectingTab(who) {
@@ -21,7 +21,7 @@ function connectingTab(who) {
 @font-face{font-family:Geist;src:url(${font}) format("woff2");font-weight:100 900;font-display:swap}
 :root{--page:#f9f7f3;--card:#fff;--ink:#141416;--ink-3:#75747b;--line:#e6e5e1;--ring:#141416}
 @media (prefers-color-scheme:dark){:root{--page:#121214;--card:#1c1c1f;--ink:#f3f2ef;--ink-3:#9a99a0;--line:#2c2c30;--ring:#f3f2ef}}
-*{box-sizing:border-box}html,body{height:100%;margin:0}
+*{agent VM-sizing:border-agent VM}html,body{height:100%;margin:0}
 body{display:grid;place-items:center;background:var(--page);color:var(--ink);font:15px/1.5 Geist,ui-sans-serif,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 main{display:grid;justify-items:center;gap:22px;padding:32px;text-align:center}
 .mark{position:relative;width:88px;height:88px;display:grid;place-items:center}
@@ -39,7 +39,7 @@ p{margin:6px 0 0;color:var(--ink-3);min-height:1.5em;transition:opacity .3s}
 <div><h1>Connecting ${p.name}</h1><p id="say">Starting a secure sign-in…</p></div>
 </main><div class="brand">raea cloud</div></body></html>`)
   tab.document.close()
-  // what it says while it waits: the box is starting the sign-in, then it's on its way to the provider
+  // what it says while it waits: the agent VM is starting the sign-in, then it's on its way to the provider
   const lines = [[2500, `Getting ${p.site}'s sign-in ready…`], [7000, "Almost there. This can take a few seconds."], [16000, "Still working on it. Keep this tab open."]]
   for (const [ms, line] of lines) setTimeout(() => { try { const el = tab.document.getElementById("say"); if (el) el.textContent = line } catch {} }, ms)
   return tab
@@ -63,7 +63,7 @@ export function connectClaude(h) {
       return
     }
     if (how !== "me") return
-    // the tab is opened now, on the click (Safari blocks one opened after the box answers), and pointed at claude.com
+    // the tab is opened now, on the click (Safari blocks one opened after the agent VM answers), and pointed at claude.com
     // once the sign-in has started; if it was blocked anyway, the next step has the link as a button
     const tab = connectingTab("claude")
     try {
@@ -118,14 +118,14 @@ export function connectGemini(h) {
       return
     }
     if (how !== "google") return
-    // in raea cloud's own browser, shown here (googlesignin.js): nothing to copy or paste. A box without one falls
+    // in raea cloud's own browser, shown here (googlesignin.js): nothing to copy or paste. An agent VM without one falls
     // back to the person's browser and the pasted address, below
     const { googleScreen } = await import("/googlesignin.js")
     const made = await googleScreen()
     if (!made) return
     if (!made.fallback) { toast("Gemini connected"); h.load(); return }
     const si = made.fallback
-    // as with Claude: the tab opens on the click, and goes to Google once the box has a sign-in for it
+    // as with Claude: the tab opens on the click, and goes to Google once the agent VM has a sign-in for it
     const tab = connectingTab("google")
     let back
     try {
@@ -162,7 +162,7 @@ async function turnOnDeviceCodes() {
   return !!again
 }
 
-/** Codex on a ChatGPT plan, by Codex's own device code (the box runs `codex login --device-auth`): the person opens
+/** Codex on a ChatGPT plan, by Codex's own device code (the agent VM runs `codex login --device-auth`): the person opens
  *  OpenAI's page, signs in and types the code shown here, and it connects once they have; or an OpenAI API key. A
  *  ChatGPT account with device code sign-in off is told where to turn it on, and can start again from there */
 export function connectCodex(h) {
@@ -197,7 +197,7 @@ async function codexSignIn(h) {
     ok: "Connect",
   })
   if (!v) return false
-  // the box waits up to 25 s a call for the sign-in to land; asked again until it has (the code's 15 minutes at most)
+  // the agent VM waits up to 25 s a call for the sign-in to land; asked again until it has (the code's 15 minutes at most)
   let off = false
   await h.act(async () => {
     for (let i = 0; i < 40; i++) {

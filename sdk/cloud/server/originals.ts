@@ -1,13 +1,13 @@
-// Light copies on the box, originals on the farm (docs/cloud.feature CL17-CL20). raea cloud brings a run's footage onto
-// its box as 540p light copies (footage/NAME.mp4, listed in .raea-cloud/light.txt): every look the agent takes reads
-// them, and nothing on the box ever puts anything else in their place. A render on the farm reads each one's full-size
+// Light copies on the agent VM, originals on the farm (docs/cloud.feature CL17-CL20). raea cloud brings a run's footage onto
+// its agent VM as 540p light copies (footage/NAME.mp4, listed in .raea-cloud/light.txt): every look the agent takes reads
+// them, and nothing on the agent VM ever puts anything else in their place. A render on the farm reads each one's full-size
 // original instead, resolved here as the render is sent:
 //
 //   by its link   .raea-cloud/originals.json, written by raea cloud at the run's start and again before each render:
 //                 {"footage/NAME.mp4": {"sha256", "bytes", "url", "expires"}}. The farm fetches the original from the
-//                 library itself and keeps it by its hash, so the box never downloads it or sends it on (12-05, client D
-//                 run 24: each run's box fetched 2.4 GB of originals and hashed and sent them to the farm again)
-//   by its file   footage/originals/NAME.EXT, fetched onto the box for a take the library has no hash for: sent in the
+//                 library itself and keeps it by its hash, so the agent VM never downloads it or sends it on (12-05, client D
+//                 run 24: each run's agent VM fetched 2.4 GB of originals and hashed and sent them to the farm again)
+//   by its file   footage/originals/NAME.EXT, fetched onto the agent VM for a take the library has no hash for: sent in the
 //                 light copy's place, by its own hash
 //
 // A light copy with neither is rendered as itself and named in the render's manifest ("originals": {"light": [...]}),

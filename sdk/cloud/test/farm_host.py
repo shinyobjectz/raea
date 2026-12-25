@@ -14,7 +14,7 @@ import uuid
 from pathlib import Path
 
 CLOUD = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(CLOUD / "deploy" / "host"), str(CLOUD / "deploy" / "modal")]
+sys.path.insert(0, str(CLOUD / "deploy" / "host"))
 os.environ.setdefault("RAEA_HOST_FREE_GB", "0")  # the laptop's disk is not what is tested
 import jobs as host
 
@@ -89,7 +89,7 @@ def ended(f, id):
 
 CUT = ["render", "edit.tsx", "-o", "out/cut.mp4", "--manifest", "out/cut.render.json"]
 
-# a cut: its files listed, its floor measured beside its end, the newest build unless the box names one held here
+# a cut: its files listed, its floor measured beside its end, the newest build unless the agent VM names one held here
 f = farm("a")
 j = ended(f, send(f, CUT, {"edit.tsx": b"x"}))
 assert j.exit == 0, j.log()
@@ -117,7 +117,7 @@ assert f.get(one)
 f.drop(one)
 assert not f.get(one)
 
-# sent again just as it starts: the worker's older copy of its record doesn't lose the second box
+# sent again just as it starts: the worker's older copy of its record doesn't lose the second agent VM
 f2 = farm("twice", False)
 one = send(f2, CUT, {"edit.tsx": b"race"})
 older = f2.get(one)

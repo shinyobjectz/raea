@@ -7,4 +7,4 @@ owner: raea cloud (raea-platform apps/site/cloud/src/harness/acp.ts, at its raea
 {{agent}} doesn't offer the model {{model}} (it offers {{offered}})
 
 ## box_didnt_open_agent
-the box didn't open an agent: {{status}} {{body}}
+the agent VM didn't open an agent: {{status}} {{body}}

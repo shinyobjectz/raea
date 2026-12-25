@@ -1,6 +1,6 @@
 // The ACP agents a raea cloud runs (docs/cloud.feature CL2, CL3): any agent the ACP registry lists
 // (github.com/agentclientprotocol/registry), installed when the image is built from its entry as pinned in
-// agents.pin.json, never the registry's latest: an agent's new release reaches the boxes only when its entry is pinned
+// agents.pin.json, never the registry's latest: an agent's new release reaches the agent VMs only when its entry is pinned
 // again on purpose and merged (B083: the registry's antigravity-acp turned into the Antigravity CLI 1.5.29, which keeps
 // its sign-in elsewhere, and every Gemini run on the next image failed at its sign-in). An npx entry is
 // installed with npm at the pinned version; a binary entry is fetched from its linux archive and checked by sha256; a
@@ -153,10 +153,10 @@ export function spawnFor(id?: string): Spawn {
   const cmd = process.env.RAEA_AGENT_CMD
   if (cmd && (!want || want === "custom")) return { id: "custom", version: "", command: sh(), args: ["-c", cmd], env: {} }
   const all = installed()
-  // no default (11-24, Shane): an agent runs only when it's named, by the request (?agent=) or the box's RAEA_AGENT,
+  // no default (11-24, Shane): an agent runs only when it's named, by the request (?agent=) or the agent VM's RAEA_AGENT,
   // never whichever is installed first, so a run is never on a model nobody picked
   const ids = all.map((a) => a.id).join(", ") || "none"
-  if (!want) throw new Error(`no agent named: pass ?agent=ID, or set RAEA_AGENT on the box (installed: ${ids})`)
+  if (!want) throw new Error(`no agent named: pass ?agent=ID, or set RAEA_AGENT (installed: ${ids})`)
   const s = all.find((a) => a.id === want)
   if (!s) throw new Error(`${want} isn't installed in this image (installed: ${ids})`)
   return s

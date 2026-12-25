@@ -1,4 +1,4 @@
-owner: sdk/check (raea check's runner, on raea's V8 or under node on a box) and engine/runtime/check (its Rust sources); reader: an agent running raea check, when it refuses what it was given or can't run
+owner: sdk/check (raea check's runner, on raea's V8 or under node in an agent VM) and engine/runtime/check (its Rust sources); reader: an agent running raea check, when it refuses what it was given or can't run
 
 ## check.found_outside_system
 found() is for a check's system: raea check runs it on each frame

@@ -1,4 +1,4 @@
-# Groq's words widened onto their sound (deploy/modal/farm_words.py): python3 test/farm_words.py from sdk/cloud (needs
+# Groq's words widened onto their sound (deploy/host/farm_words.py): python3 test/farm_words.py from sdk/cloud (needs
 # numpy and ffmpeg). A synthetic street: a noise floor and bursts of "speech". Checked: a word Groq starts 300 ms after
 # its sound starts in the gap before it, a word it ends early ends in the gap after it, two words said with no gap
 # between them keep their meeting point, no word is narrowed or runs into the next, a word with no sound under it (over
@@ -9,7 +9,7 @@ import subprocess
 import sys
 import tempfile
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "deploy", "modal"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "deploy", "host"))
 try:
     import numpy as np
 except ImportError:

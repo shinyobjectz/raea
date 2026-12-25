@@ -1,5 +1,5 @@
 // What a check reads that costs (raea/check's Need: words, levels, scene, sheet), got once a file and kept beside it
-// (docs/goal.feature MK30). `raea words` hears (on a raea cloud box the farm's Whisper, through the box's own `raea`),
+// (docs/goal.feature MK30). `raea words` hears (in a raea cloud agent VM the farm's Whisper, through its own `raea`),
 // and the farm sees (RAEA_CLOUD_GPU_URL: POST /v1/scene, people, faces, things and words in the shot). A need nothing
 // here can meet throws `Unmet`, which makes its check wait and say why, as a render need does.
 import { spawnSync } from "node:child_process"
@@ -23,7 +23,7 @@ export class Unmet extends Error {
   override name = "Unmet"
 }
 
-/** the raea binary this runs beside: RAEA_REAL (the box's wrapper sets it), else `raea` on the PATH */
+/** the raea binary this runs beside: RAEA_REAL (an agent VM's wrapper sets it), else `raea` on the PATH */
 export const RAEA = process.env.RAEA_REAL ?? "raea"
 const farm = () => (process.env.RAEA_CLOUD_GPU_URL ? { url: process.env.RAEA_CLOUD_GPU_URL.replace(/\/$/, ""), token: process.env.RAEA_CLOUD_GPU_TOKEN ?? "" } : null)
 
@@ -178,7 +178,7 @@ async function post(route: string, body: Uint8Array | string, type: string): Pro
 const firstLine = (s: string | null | undefined) => (s ?? "").split("\n").map((l) => l.trim()).find(Boolean)?.slice(0, 160) ?? ""
 
 /** what a file says, word by word: its words.json beside it when no older than it, else heard by `raea words` and
- *  written there. On a raea cloud box that is the box's own `raea` (sdk/cloud server/words.ts, the farm's Whisper), not
+ *  written there. In a raea cloud agent VM that is its own `raea` (sdk/cloud server/words.ts, the farm's Whisper), not
  *  the binary this runs beside, whose transcriber is the Mac's */
 export async function words(file: string, anyAge = false): Promise<Word[]> {
   const kept = anyAge ? [`${stem(file)}.words.json`, `${file}.words.json`].find(existsSync) : freshBeside(file, "words.json")
@@ -219,7 +219,7 @@ export const BLACK = `blackdetect=d=${BLACK_MIN}:pix_th=0.10:pic_th=0.999`
 /** one decode of a whole video for both of what a check reads from its every frame: the stretches its picture is black
  *  (ffmpeg's blackdetect at the video's own rate, BLACK: floor.ts) and, with `stills`, the
  *  scene reader's stills (scene()). 12-08, round 64: each decoded a delivered 1080x1920 cut whole, 24 and 25 CPU-s,
- *  where one decode giving both took 25, and a round's six cuts are checked at once on one box */
+ *  where one decode giving both took 25, and a round's six cuts are checked at once on one computer */
 export function decode(file: string, stills: boolean): { dir: string | null; blacks: [number, number][] } {
   const at = changed(file)
   const had = decoded.get(file)

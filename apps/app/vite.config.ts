@@ -31,7 +31,7 @@ function host(): Plugin {
 // Excalidraw's fonts served by the app (src/whiteboard/assets.ts points it at excalidraw-assets/): copied from the package
 // when they're missing, so 13 MB of woff2 stays out of git. Always into the app's own public/: the
 // Blitz build's publicDir is blitz/static, but the host serves the app's public/ in raea's window and in a release, so
-// a release built from a clean tree (0.1.7's Windows and Linux apps, on a Sprite) shipped without them.
+// a release built from a clean tree (0.1.7's Windows and Linux apps) shipped without them.
 function excalidrawFonts(): Plugin {
   return {
     name: "raea-excalidraw-fonts",

@@ -106,8 +106,8 @@ jobs:
           for f in target/check/*-tests.json; do grep -q '"severity": "error"' "$f" && tail -n 700 "${f%.json}.log"; done; true
 
   cloud:
-    # sdk/cloud's tests that need no container or farm (its npm test): the box server's pure parts and memory guard,
-    # what a render sends the farm, and the farm's planner (its encode on ffmpeg), media and volume gate
+    # sdk/cloud's tests that need no container or farm (its npm test): the agent server's pure parts and memory guard,
+    # what a render sends the farm, and a workspace's own server (its Docker stood in for)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -127,11 +127,14 @@ jobs:
           printf 'http://archive.ubuntu.com/ubuntu/\tpriority:1\nhttp://azure.archive.ubuntu.com/ubuntu/\tpriority:2\n' | sudo tee /etc/apt/apt-mirrors.txt
           o="-o Acquire::Retries=5 -o Acquire::http::Timeout=30"
           sudo -E apt-get $o update -q
-          sudo -E apt-get $o install -y -q --no-install-recommends ffmpeg python3-numpy
+          sudo -E apt-get $o install -y -q --no-install-recommends ffmpeg python3-numpy python3-venv zstd
         timeout-minutes: 8
       - name: sdk/cloud tests
         working-directory: sdk/cloud
-        run: npm ci --no-fund --no-audit --loglevel=error && npm test
+        run: |
+          python3 -m venv --system-site-packages "$RUNNER_TEMP/py" && "$RUNNER_TEMP/py/bin/pip" -q install fastapi==0.121.2 httpx==0.28.1 websockets==15.0.1
+          export PATH="$RUNNER_TEMP/py/bin:$PATH"
+          npm ci --no-fund --no-audit --loglevel=error && npm test
 
   engine:
     # a fresh clone builds as the README says (public #14): the toolchain from rust-toolchain.toml, --locked

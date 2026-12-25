@@ -30,7 +30,7 @@ Headless: it needs nothing running and opens no window. Takes no arguments besid
 | Flag | Takes | What it does |
 | --- | --- | --- |
 | `--code` | – | Write the `AGENTS.md` for a piece made from code (motion graphics, a 3D scene or a game) with no footage to cut. |
-| `--farm` | – | Write an `AGENTS.md` whose render line is raea cloud's render tool on the GPU farm (a raea cloud box), not raea on this machine. |
+| `--farm` | – | Write an `AGENTS.md` whose render line is raea cloud's render tool on the GPU farm (a raea cloud agent VM), not raea on this machine. |
 | `--layout` | `feature` | Lay a new project out by feature, as a Bevy project is: `space.json`, `package.json`, `src/main.tsx` and a file a feature. `feature` is the one layout. |
 
 <!-- generated:end -->

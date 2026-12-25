@@ -72,7 +72,7 @@ Each export is checked once as it ends (`raea check`: real faults only, each ERR
   draws frames to look at.
   {{checked}}
 - Type is the brand's faces, their files in media/fonts/ and each named in an `@font-face`. A family that isn't
-  carried so or on this box (`fc-list : family`) is drawn in DejaVu Sans: no Mac or Windows fonts here.
+  carried so or on this computer (`fc-list : family`) is drawn in DejaVu Sans: no Mac or Windows fonts here.
 - Music and sound effects come only from the `mcp__raea__generate` tool (that full name). When it refuses (no
   credit), the piece has none: never a tone, chord, pad or drone made with ffmpeg or a synth. Say so in your report.
 

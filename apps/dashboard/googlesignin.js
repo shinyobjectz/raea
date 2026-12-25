@@ -1,14 +1,14 @@
 // Sign in with Google, in the dashboard (11-24, Shane: "I don't want people having to do it themselves"). The Google
-// sign-in runs in a browser on raea cloud's box (sdk/cloud server/google-screen.ts), and this sheet shows that browser
+// sign-in runs in a browser on raea cloud's agent VM (sdk/cloud server/google-screen.ts), and this sheet shows that browser
 // live (noVNC's viewer, novnc.js, over the API's ticketed WebSocket: src/harness/google-screen.ts). The person signs
-// in there as anywhere, 2-step verification and all; Google's last step lands on the box itself, so nothing is copied
+// in there as anywhere, 2-step verification and all; Google's last step lands on the agent VM itself, so nothing is copied
 // or pasted. Meanwhile the sheet asks the API whether it's done (POST .../sign-in/ID with no address) and closes on
 // the connection it made.
 import { step } from "/sheet.js"
 import { api } from "/app.js"
 import { geminiLogo } from "/ui.js"
 
-/** the screen's size on the box: the viewer scales it down to fit the sheet */
+/** the screen's size on the server: the viewer scales it down to fit the sheet */
 const W = 960, H = 760
 
 const css = `
@@ -34,8 +34,8 @@ const style = () => {
   document.head.append(s)
 }
 
-/** a Google sign-in in the box's own browser, started and shown at once (Chrome takes a while to come up on the box,
- *  so the sheet opens first): the connection it made; { fallback: si } when the box has no browser for it (the caller
+/** a Google sign-in in the agent VM's own browser, started and shown at once (Chrome takes a while to come up on the agent VM,
+ *  so the sheet opens first): the connection it made; { fallback: si } when the agent VM has no browser for it (the caller
  *  goes on with the person's own browser and the pasted address); or undefined if it was closed first. `keep` is what
  *  the connection is kept as (label, client) */
 export function googleScreen(keep = {}) {
@@ -56,10 +56,10 @@ export function googleScreen(keep = {}) {
       const tell = (html) => { say.innerHTML = html }
 
       let si
-      // a box that was asleep takes longer to wake (about 40 s seen 11-24): say so rather than look stuck
+      // an agent VM that was asleep takes longer to wake (about 40 s seen 11-24): say so rather than look stuck
       const slow = setTimeout(() => { if (!si && !stopped) wait.querySelector("span").textContent = "Waking up raea cloud's computer. The first sign-in can take up to a minute." }, 8000)
       const start = api("/v1/settings/models/google/sign-in", { method: "POST", body: JSON.stringify({ screen: true }) })
-      // the box's browser, live, once it's up; the view takes the keyboard and pointer while it's focused
+      // the agent VM's browser, live, once it's up; the view takes the keyboard and pointer while it's focused
       Promise.all([start, import("/novnc.js")]).then(([s, { RFB }]) => {
         si = s
         clearTimeout(slow)
@@ -81,7 +81,7 @@ export function googleScreen(keep = {}) {
         waitDone()
       }, (e) => { wait.querySelector(".gsi-ring").hidden = true; wait.querySelector("span").textContent = `Couldn't start the sign-in: ${e.message}` })
 
-      // ask until the box has a credential (the API waits up to 25 s a time), then keep it
+      // ask until the agent VM has a credential (the API waits up to 25 s a time), then keep it
       const waitDone = async () => {
         while (!stopped) {
           try {

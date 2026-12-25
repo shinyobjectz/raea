@@ -13,7 +13,7 @@ import time
 from pathlib import Path
 
 CLOUD = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(CLOUD / "deploy" / "host"), str(CLOUD / "deploy" / "modal")]
+sys.path.insert(0, str(CLOUD / "deploy" / "host"))
 import library as host
 
 tmp = Path(tempfile.mkdtemp())

@@ -3,9 +3,9 @@
 // and the same pages as a cloud one. What Cloudflare gave it is made here:
 //   Durable Objects (Account, Directory)   an object per name, its SQL on a SQLite file (node:sqlite), its alarm a timer
 //   R2 (env.FILES)                          files under <dir>/files, their metadata beside them
-//   a project's Bot                         raea cloud's own Bot, its computer the box server on this Mac (box.ts) and
+//   a project's Bot                         raea cloud's own Bot, its computer the agent server on this Mac (box.ts) and
 //                                           its agent the Mac's own Claude Code when the workspace connected no Claude
-//   a Worker's WebSocket (fetch + upgrade)  a Node WebSocket, with no headers: the box then runs the agent on its own
+//   a Worker's WebSocket (fetch + upgrade)  a Node WebSocket, with no headers: the agent server then runs the agent on its own
 //                                           environment (the Mac's sign-in), not a key handed over
 // Everything lives under one folder (~/.raea/local-cloud by default). The host reaches it with a key of its own
 // (CLOUD_DEV_TOKEN: the Worker's staff key), made once and kept in that folder; the page never sees it.
@@ -24,11 +24,11 @@ import { agentOf, turnTap } from "./turns.ts"
 type Row = Record<string, unknown>
 type Worker = { default: { fetch(req: Request, env: unknown, ctx: unknown): Promise<Response> }; Account: new (ctx: unknown, env: unknown) => object; Directory: new (ctx: unknown, env: unknown) => object; Bot: new (ctx: unknown, env: unknown) => object }
 
-/** the box's agent offered when a workspace connected no Claude: the box's own command (RAEA_AGENT_CMD, "custom"),
+/** the agent server's agent offered when a workspace connected no Claude: the agent server's own command (RAEA_AGENT_CMD, "custom"),
  *  on its own environment (env {} sends no keys) */
 
-// Two things a Worker does that Node doesn't, both installed once for the whole host when a box is there:
-// A Worker opens a WebSocket by fetch with `upgrade: websocket` and reads res.webSocket (harness/acp.ts, to the box);
+// Two things a Worker does that Node doesn't, both installed once for the whole host when an agent server is there:
+// A Worker opens a WebSocket by fetch with `upgrade: websocket` and reads res.webSocket (harness/acp.ts, to the agent server);
 // Node's fetch has no such thing, so those requests open a Node WebSocket instead, without the headers (the token is
 // in the URL too). Installed once, for the whole host; every other fetch is untouched.
 let socketsShimmed = false
@@ -54,7 +54,7 @@ function shimSockets() {
       ws.addEventListener("error", () => no(new Error(`couldn't open a WebSocket to ${url.split("?")[0]}`)), { once: true })
     })
     const wrapped = new WeakMap<object, (e: Event) => void>()
-    // the box's agent socket: its turns counted as they pass, for usage statistics (turns.ts); nothing is changed
+    // the agent server's agent socket: its turns counted as they pass, for usage statistics (turns.ts); nothing is changed
     const tap = /\/v1\/acp(\?|$)/.test(url) ? turnTap(agentOf(url)) : null
     if (tap) {
       ws.addEventListener("message", (e) => tap.got((e as MessageEvent).data))
@@ -413,10 +413,10 @@ export function bucketOn(dir: string, windows = process.platform === "win32") {
   }
 }
 
-/** a project's bot when there's no box to run it on (it didn't start): every call answered so */
+/** a project's bot when there's no agent server to run it on (it didn't start): every call answered so */
 class NoBot {
   async fetch() {
-    return Response.json({ error: { type: "api_error", message: osWords("This Mac has no computer for its agents: raea cloud's box server didn't start (see the host's log).") } }, { status: 503 })
+    return Response.json({ error: { type: "api_error", message: osWords("This Mac has no computer for its agents: raea cloud's agent server didn't start (see the host's log).") } }, { status: 503 })
   }
 }
 
@@ -464,14 +464,14 @@ export async function localCloud(o: {
   if (o.ideate) env.VOICE_LOCAL = o.ideate
   if (o.publish) Object.assign(env, { PUBLISH_API: o.publish.api, PUBLISH_KEY: o.publish.key })
   if (o.hostTools) Object.assign(env, o.hostTools)
-  // the box a project's agent works on (box.ts), as a Sprite is reached in the cloud
+  // the agent server a project's agent works on (box.ts), as an agent VM is reached in the cloud
   if (o.box) Object.assign(env, { RAEA_CLOUD_URL: o.box.url, RAEA_CLOUD_TOKEN: o.box.token, RAEA_CLOUD_WORK: o.box.work })
   await mkdir(path.join(o.dir, "files"), { recursive: true })
   for (const d of ["account", "directory", "bot"]) await mkdir(path.join(o.dir, d), { recursive: true })
   const accounts = namespace(path.join(o.dir, "account"), (ctx) => new o.worker.Account(ctx, env))
   const directory = namespace(path.join(o.dir, "directory"), (ctx) => new o.worker.Directory(ctx, env))
   // the Account's answer to "which agent does this bot run" (/v1/internal/agent): with no Claude connected in the
-  // workspace, the one this Mac's person picked (o.agentFor), when it's registered on the box (box.ts)
+  // workspace, the one this Mac's person picked (o.agentFor), when it's registered on the agent server (box.ts)
   env.ACCOUNT = {
     ...accounts,
     get(id: { name: string }) {

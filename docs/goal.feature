@@ -323,7 +323,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
       Then raea cloud has "Scene from references" (plan, spend, first cut, deliver), "Kit from style" (reference
         sheet, spend, deliver) and "Shots of a scene" (framing, deliver) as skill templates (GET|POST
         /v1/skills/templates), each with a workflow whose agent steps are checked by a `raea check` line: run as
-        `raea check --at done --json` on the box in the project's folder, "says done" holding on its done and on each
+        `raea check --at done --json` in the agent VM in the project's folder, "says done" holding on its done and on each
         named gate and file
 
     @needs:MK19 @done
@@ -353,7 +353,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
       2. One contract: `make` on brief.ts. cut, goal, scene, kit and shot are presets of it: each turns its default
          packs on, and the brief switches any pack and adds its own checks.
       3. One runner, `raea check`, at four moments: edit (the hook after a save), render (every render's end,
-         on a Mac and on a box), publish (raea cloud's publish tool) and done (the Stop hook, raea cloud's stops and
+         on a Mac and in an agent VM), publish (raea cloud's publish tool) and done (the Stop hook, raea cloud's stops and
          delivery). Nothing else decides.
       4. The guidance is in the rules: a pack's finding says what to change. The prose that said it before is gone.
       5. What this makes legacy is deleted, not aliased (MK41).
@@ -400,7 +400,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
       Given a project folder, with or without brief.ts
       When `raea check [FILE...] [--at edit|render|publish|done] [--json] [--only ID,...]` runs
       Then raea runs sdk/check/src/run.ts on its own engine with Node's core (raea_runtime_native::js::run_node, which resolves
-        raea/* and @raea/* from sdk/tsconfig.base.json), the same file a box can run with node: it imports brief.ts,
+        raea/* and @raea/* from sdk/tsconfig.base.json), the same file an agent VM can run with node: it imports brief.ts,
         picks the rules whose `at` has the moment, runs them over the files the moment names (the files given; at
         publish and done, every deliverable and every video or still made under out/), and prints each finding with
         its fix
@@ -424,7 +424,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
 
     @needs:MK32
     Scenario: MK34. Render: every render ends with the render moment
-      Given `raea render EDIT.tsx -o OUT.mp4` on a Mac, on Linux or on a raea cloud box (where the render ran on the
+      Given `raea render EDIT.tsx -o OUT.mp4` on a Mac, on Linux or on a raea cloud agent VM (where the render ran on the
         farm and the manifest came back whole)
       When the export is written
       Then `raea check OUT.mp4 --at render` runs on it with its manifest, and its findings end the render's
@@ -439,7 +439,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
       Given raea cloud's publish tool (apps/site/cloud harness/tools/video.ts) and a video the agent made (anything
         outside media/, which is what it was handed)
       When the agent publishes it
-      Then the tool runs `raea check FILE --at publish` on the box and refuses on an error, quoting each finding
+      Then the tool runs `raea check FILE --at publish` in the agent VM and refuses on an error, quoting each finding
         with its fix, so a cut that fails can't reach a review
       And no ritual holds it: the seen and look waits, which held a video until the agent wrote what it saw, went
         12-04 (check.feature CK4)
@@ -489,7 +489,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
         each raea cloud agent's stored plan.org (its projects, triggers and settings; GET|PUT /v1/agents/:id/plan.org)
       Then a project's tasks are its brief's `plan` (MK44), and the raea app's to-do list shows them
       And raea cloud keeps an agent's projects, triggers and settings as rows in its Account's SQLite, no file: its plan
-        tool answers JSON, and a project's own tasks are its brief's on the box (`raea goal tasks --json`)
+        tool answers JSON, and a project's own tasks are its brief's in the agent VM (`raea goal tasks --json`)
       And a plan.org is moved once, the first time it's read: a folder's by the raea app into plan.ts imported by
         brief.ts (kept as .raea/plan.org.was), a stored one by raea cloud into rows; @raea/task/from-org is that move and
         nothing else reads Org
@@ -502,7 +502,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
     Scenario: MK41. What this made legacy is deleted, and nothing still points at it
       # What it replaced: `raea make status`'s gates in Rust (cut-plan, goal-plan, apps/make status.rs), `raea check
       # PROJECT`'s taste rules and project checks (apps/direction), `raea notes check`'s asks (apps/direction notes/),
-      # `raea check VIDEO`'s floor (engine/runtime/check), the box's `raea words check`, `raea frames check` and `raea
+      # `raea check VIDEO`'s floor (engine/runtime/check), raea cloud's `raea words check`, `raea frames check` and `raea
       # sound check` (sdk/cloud/server), and raea cloud's own gates (make-checks.ts, the naming and count checks, the
       # publish gate) beside five method paragraphs in every project's first message.
       Then these are gone, with no alias: `raea make status`, `raea notes check`, `raea words check`, `raea frames
@@ -521,7 +521,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
     @needs:MK41
     Scenario: MK42. Released, then client D re-cut on it
       Given the release that carries MK30-MK41 (published when Shane says "publish") on the
-        boxes and the farm
+        agent VMs and the farm
       When client D (the agency, project t-ev5errj2) is reopened with a note
       Then its agent re-cuts all 7, and each passes `raea check --at publish` before it reaches the review
 
@@ -577,7 +577,7 @@ Feature: Goal: the loop every piece of work runs, one goal or a workflow of them
         verdict and the whole's, `--goal NAME` checks one, and the Stop hook names the goals still open
       And a list is a workflow inline; a shared one is a `workflow({ name, steps })` module the brief imports (so it's
         registered and run), and a brief can be one step of a bigger workflow by naming its step
-      And raea cloud's workflows are the same module, read on the box, so a workflow means one thing on the desktop
+      And raea cloud's workflows are the same module, read in the agent VM, so a workflow means one thing on the desktop
         and in the cloud: a workflow project's agent steps are written into its folder as workflow.ts on its first run
         (each a `rules()` goal named for its step, `after` the one before, its checks `says` rules), brief.ts imports it
         as its `goal`, and each stop is held to the goals of the steps it shows (raea-platform steps.ts workflowModule,

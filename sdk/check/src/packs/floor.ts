@@ -57,7 +57,7 @@ const aheadKey = (abs: string, manifest: string | undefined) => `${abs}|${manife
 
 /** A made video's floor measure, started in the background before the check's words and scene are waited on (run.ts);
  *  its findings are read when the floor check's turn comes (floorAheadOr). 12-07: an agency cut's check took 78 s on
- *  a box, 44 s of it the floor, measured only when its turn came. raea's runtime has no async spawn, so the measure runs
+ *  one computer, 44 s of it the floor, measured only when its turn came. raea's runtime has no async spawn, so the measure runs
  *  through sh, detached from the check. */
 export function floorAhead(f: FileFacts): void {
   if (!f.made || f.kind !== "video" || bookkeeping(f.path)) return
@@ -67,7 +67,7 @@ export function floorAhead(f: FileFacts): void {
   sweep("raea-floor-ahead-")
   const dir = mkdtempSync(path.join(os.tmpdir(), "raea-floor-ahead-"))
   const args = [f.abs, ...(m ? ["--manifest", m] : [])]
-  // the farm's measure of this cut, made beside its render's end (sdk/cloud farm.py floor_here), fetched rather than
+  // the farm's measure of this cut, made beside its render's end (sdk/cloud deploy/host/jobs.py), fetched rather than
   // measured here: its call is named beside the cut, newer than it
   const call = `${stem(f.abs)}.floor-call`
   const url = process.env.RAEA_CLOUD_GPU_URL?.replace(/\/$/, "")

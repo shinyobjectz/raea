@@ -176,7 +176,7 @@ test("a CTA heard whole lands when a heard word is two of the brief's: example.c
   const cta = { text: "Go to example.com today and use code SAVE60 for $60 off your first year.", from: "Go to example.com today and use code SAVE60 for $60 off your first year." }
   const d = project(contract({ cta, cuts: [{ id: "a1_s1" }] }))
   put(d, "media/brief.txt", `${BRIEF}"Go to example.com today and use code SAVE60 for $60 off your first year."\n`)
-  // as the box's transcript wrote it: the site one word, the money in digits, the code misheard
+  // as the transcript wrote it: the site one word, the money in digits, the code misheard
   deliver(d, S1, "go to example.com today and use code PET60 for $60 off for your first year")
   put(d, S1.replace(/\.mp4$/, ".render.json"), JSON.stringify({ fps: 30, frames: [{ frame: 0, text: [{ text: "client D", opacity: 1 }] }] }))
   expect(of(await run(d), "cta")).toEqual([])

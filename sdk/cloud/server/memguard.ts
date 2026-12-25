@@ -1,8 +1,8 @@
-// The box's memory, kept from running out (11-25): The agency's agent, its renders failing on the farm, found raea's
-// own binary and rendered a cut of 4K interviews on the box's CPU; the 8 GB box ran out and stopped answering, every
-// agent's socket with it. A box is a VM whose processes share one cgroup that can't be split, so there's no kernel
-// cap to set: like earlyoom, this looks at the box's free memory every second and, when it runs low, kills the
-// largest thing the box's agents started (a render, an ffmpeg), never the server and never an agent itself (they're
+// The agent VM's memory, kept from running out (11-25): The agency's agent, its renders failing on the farm, found raea's
+// own binary and rendered a cut of 4K interviews on the agent VM's CPU; the 8 GB agent VM ran out and stopped answering, every
+// agent's socket with it. An agent VM is a VM whose processes share one cgroup that can't be split, so there's no kernel
+// cap to set: like earlyoom, this looks at the agent VM's free memory every second and, when it runs low, kills the
+// largest thing the agent VM's agents started (a render, an ffmpeg), never the server and never an agent itself (they're
 // a few hundred MB; only a process over MIN_RSS is a candidate). The command it was part of fails, said in its
 // output by the shell ("Killed"), and the agent carries on.
 import { readdirSync, readFileSync } from "node:fs"
@@ -20,7 +20,7 @@ export interface Proc {
   name: string
 }
 
-/** every process on the box (Linux /proc) */
+/** every process on the agent VM (Linux /proc) */
 export function procs(root = "/proc"): Proc[] {
   const out: Proc[] = []
   for (const d of readdirSync(root)) {
@@ -39,7 +39,7 @@ export function procs(root = "/proc"): Proc[] {
   return out
 }
 
-/** the box's memory: total and available, in MB */
+/** the agent VM's memory: total and available, in MB */
 export function memory(file = "/proc/meminfo"): { totalMb: number; availableMb: number } {
   const m = readFileSync(file, "utf8")
   const kb = (k: string) => Number(new RegExp(`${k}:\\s+(\\d+) kB`).exec(m)?.[1] ?? 0)
@@ -66,7 +66,7 @@ export interface Guard {
   stop(): void
 }
 
-/** watch the box's memory and kill the largest runaway under `root` (this server) when it runs low; `said` hears why */
+/** watch the agent VM's memory and kill the largest runaway under `root` (this server) when it runs low; `said` hears why */
 export function guard(said: (line: string) => void, o: { root?: number; everyMs?: number; keep?: () => Set<number>; mem?: typeof memory; list?: typeof procs; kill?: (pid: number) => void } = {}): Guard {
   const root = o.root ?? process.pid
   const mem = o.mem ?? memory
@@ -79,7 +79,7 @@ export function guard(said: (line: string) => void, o: { root?: number; everyMs?
       const v = victim(list(), root, o.keep?.())
       if (!v) return
       kill(v.pid)
-      said(`raea cloud: the box was running out of memory (${Math.round(m.availableMb)} MB of ${Math.round(m.totalMb)} MB left), so ${v.name} (pid ${v.pid}, ${(v.rssMb / 1024).toFixed(1)} GB) was stopped. Render on the GPU with raea render, not on this box`)
+      said(`raea cloud: this computer was running out of memory (${Math.round(m.availableMb)} MB of ${Math.round(m.totalMb)} MB left), so ${v.name} (pid ${v.pid}, ${(v.rssMb / 1024).toFixed(1)} GB) was stopped. Render on the GPU with raea render, not here`)
     } catch (e) {
       said(`raea cloud: the memory guard: ${(e as Error).message}`)
     }
@@ -88,5 +88,5 @@ export function guard(said: (line: string) => void, o: { root?: number; everyMs?
   return { stop: () => clearInterval(t) }
 }
 
-/** the box's disk, kept as its memory is (room.ts) */
+/** the agent VM's disk, kept as its memory is (room.ts) */
 export { keepRoom } from "./room.ts"

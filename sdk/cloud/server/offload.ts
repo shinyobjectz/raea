@@ -1,4 +1,4 @@
-// raea on a CPU box with its renders on a GPU worker (docs/cloud.feature CL15). image/raea.sh runs this for
+// raea on a CPU agent VM with its renders on a GPU worker (docs/cloud.feature CL15). image/raea.sh runs this for
 // `raea render ...` when RAEA_CLOUD_GPU_URL names a raea cloud server on a GPU (RAEA_CLOUD_GPU_TOKEN its token):
 //
 //   1. the render's project goes there as tar.zst: the folder of its composition, or the nearest one above it with
@@ -8,12 +8,12 @@
 //      it comes;
 //   3. the files it made or changed land back here: an output path outside the folder (-o /tmp/x.mp4) is written
 //      there as .raea-cloud-out-N-NAME at its top and moved to its place after.
-// In a raea repo, with this box signed in, the project's media goes by hash instead (media.ts, CR23): the farm fetches
+// In a raea repo, with this agent VM signed in, the project's media goes by hash instead (media.ts, CR23): the farm fetches
 // it from R2, and the media the render makes goes to R2 from the farm, here only as pointer files.
 //
 // A render that reads a path outside its project (an input, --words, ...) can't go: it runs here, on the CPU, and
 // says why. So does every render when the worker can't be reached and RAEA_CLOUD_GPU_FALLBACK=cpu; otherwise that
-// fails, so a box meant to render on a GPU never quietly renders on its CPU.
+// fails, so an agent VM meant to render on a GPU never quietly renders on its CPU.
 
 import { spawnSync } from "node:child_process"
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, utimesSync, writeFileSync } from "node:fs"
@@ -61,7 +61,7 @@ export function projectRoot(composition: string, cwd: string, stop = os.homedir(
   }
 }
 
-/** the most stills a render draws here, on the box's CPU, instead of on the farm (RAEA_CLOUD_STILLS_HERE; 0 sends all) */
+/** the most stills a render draws here, on the agent VM's CPU, instead of on the farm (RAEA_CLOUD_STILLS_HERE; 0 sends all) */
 const STILLS_HERE = Number(process.env.RAEA_CLOUD_STILLS_HERE ?? 12)
 
 /** Why a render of a few stills is drawn here, or null for one that goes to the farm. 12-07, round 50: five of client D's
@@ -158,7 +158,7 @@ async function main() {
     }
     const other = otherRaea((spawnSync(REAL, ["--version"], { encoding: "utf8" }).stdout ?? "").trim(), h.raea)
     if (other) {
-      // a farm on another raea can't read this box's bundle; with the fallback asked for, render here, as when it's down
+      // a farm on another raea can't read this agent VM's bundle; with the fallback asked for, render here, as when it's down
       if (process.env.RAEA_CLOUD_GPU_FALLBACK === "cpu") local(args, `the GPU worker at ${url} ${other}`, p.root)
       throw new Error(`the GPU worker at ${url} ${other} (RAEA_CLOUD_GPU_FALLBACK=cpu renders here instead)`)
     }
@@ -218,10 +218,7 @@ async function main() {
     if (viaFarm && cached.length) say(`${cached.length} media files (${mb(cached)} MB) go by hash from the farm's cache${viaFarm.sent ? `, ${(viaFarm.sent / 1e6).toFixed(1)} MB of it sent now` : ""}`)
     else if (cached.length) say(`${cached.length} media files (${mb(cached)} MB) go by hash: the farm fetches them from R2`)
     else if (typeof lfs === "string" && existsSync(path.join(p.root, ".lfsconfig"))) say(`media goes in the tar: ${lfs}`)
-    // a render farm's choices (deploy/modal/farm.py): RAEA_CLOUD_GPUS, RAEA_CLOUD_GPU_KIND (the card: it went as "gpu",
-    // which the client never read, so a named card never reached the farm), RAEA_CLOUD_MAX_USD, RAEA_CLOUD_NV (1 or 0)
-    const n = (v?: string) => (v ? Number(v) : undefined)
-    const farm = { gpus: n(process.env.RAEA_CLOUD_GPUS), cpus: n(process.env.RAEA_CLOUD_CPUS), kept: process.env.RAEA_CLOUD_KEPT === "0" ? false : undefined, card: process.env.RAEA_CLOUD_GPU_KIND || undefined, maxUsd: n(process.env.RAEA_CLOUD_MAX_USD), nv: process.env.RAEA_CLOUD_NV === "1" ? true : process.env.RAEA_CLOUD_NV === "0" ? false : undefined, media: typeof lfs !== "string" }
+    const farm = { media: typeof lfs !== "string" }
     let finish: (() => Promise<number>) | undefined
     const media = typeof lfs === "string" ? undefined : async (made: Parameters<typeof outputs>[2]) => {
       const o = await outputs(p.root, lfs, made)
@@ -262,7 +259,7 @@ async function main() {
       const bytes = await finish()
       say(`its media (${(bytes / 1e6).toFixed(1)} MB) went from the farm to R2; here it's pointers (git lfs pull PATH brings one here)`)
     }
-    // the cut's floor, measured on the farm as its render ended (farm.py floor_here) and come back in this job's files:
+    // the cut's floor, measured on the farm as its render ended (deploy/host/jobs.py) and come back in this job's files:
     // newer than the cut here, which came after it, so the check reads it rather than measure again (goal floor.ts floorOf)
     {
       const oi = args.indexOf("-o")
@@ -275,7 +272,7 @@ async function main() {
       }
     }
     say(`done on the GPU worker in ${((performance.now() - t0) / 1000).toFixed(1)} s, exit ${exit}`)
-    // where the time went, as this box saw it (a job's own clock starts in its coordinator): taken, its first line,
+    // where the time went, as this agent VM saw it (a job's own clock starts in its coordinator): taken, its first line,
     // its end, its media, its files, each in seconds from the send
     say(`the job's moments here: ${stamps.join(", ")} s`)
     // 11-25: an agent kept its words in out/words/ and four renders failed on "No such file" with no reason given
@@ -313,16 +310,16 @@ async function main() {
   }
 }
 
-/** Why a render can't go to a worker that runs another raea than this box (its frames drawn by one engine and its cut
- *  checked by another: a farm on a full release drew an rc box's compositions wrong), or nothing. Both are named;
+/** Why a render can't go to a worker that runs another raea than this agent VM (its frames drawn by one engine and its cut
+ *  checked by another: a farm on a full release drew an rc agent VM's compositions wrong), or nothing. Both are named;
  *  RAEA_CLOUD_GPU_ANY_VERSION=1 lets it go anyway. A worker still reading its own version is let through. */
-export function otherRaea(box: string, worker: string, any = process.env.RAEA_CLOUD_GPU_ANY_VERSION === "1"): string | undefined {
+export function otherRaea(here: string, worker: string, any = process.env.RAEA_CLOUD_GPU_ANY_VERSION === "1"): string | undefined {
   const version = /^\d+\.\d+\.\d+\S*$/
-  if (any || box === worker || !version.test(box) || !version.test(worker)) return undefined
-  return `runs raea ${worker} and this box raea ${box}: deploy the farm on ${box} (RAEA_VERSION=${box}), or put the box on ${worker} (RAEA_CLOUD_GPU_ANY_VERSION=1 sends it anyway)`
+  if (any || here === worker || !version.test(here) || !version.test(worker)) return undefined
+  return `runs raea ${worker} and this computer raea ${here}: put both on one version (RAEA_CLOUD_GPU_ANY_VERSION=1 sends it anyway)`
 }
 
-/** raea's one check on a finished render, as the box runs it */
+/** raea's one check on a finished render, as the agent VM runs it */
 export const CHECK_ARGS = (made: string) => ["check", made, "--at", "render"]
 
 /** The render's check run by `raea` at `real`: 0 when it passes, 1 when it found an ERROR, and the check's own exit

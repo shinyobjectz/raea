@@ -1,4 +1,4 @@
-// A Claude subscription's token, made by Claude Code's own sign-in (`claude setup-token`) on this box, so a person
+// A Claude subscription's token, made by Claude Code's own sign-in (`claude setup-token`) on this agent VM, so a person
 // signs in with nothing but a browser: raea cloud asks for a sign-in, shows them the claude.com link it prints, they
 // sign in there and paste back the code Anthropic shows, and Claude Code prints the token (a year long, for Claude
 // Code's use only). The token goes back to the caller once and is never kept here: each sign-in runs in a config
@@ -24,6 +24,8 @@ interface SignIn {
 }
 
 const waiting = new Map<string, SignIn>()
+/** a person is part way through a sign-in here: its process is this VM's, so the VM stays */
+export const claudeSigningIn = () => waiting.size > 0
 
 /** a program on a terminal (200x60), its input from our stdin and its screen to our stdout. script(1) was here first,
  *  but Claude Code never took Enter after a long code through it; written to the terminal directly, it does */

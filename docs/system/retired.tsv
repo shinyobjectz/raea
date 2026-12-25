@@ -20,6 +20,7 @@
 (VITE_RAEA_DEVICE|V3_TARGET|V3_TEST_[A-Z]+|V3_PROBE|V3_CLICK|PolledEventSource|rewriteHas|out-ipad|apps/ipad)\b	nothing: the iPad app (its page, VITE_RAEA_DEVICE's device sign-in) and the Blitz window's page are gone (cut 12-13); v3/build.mjs builds the Tauri app's page only, and the window's check hooks went with v3/check.sh
 (["'`]@?raea/ask["'`]|sdk/raea/src/ask)\b	nothing: raea/ask is gone (a model's opinion is no check; raea check)
 (["'`]raea/(ui|feathers)["'`]|@raea/render/feathers|sdk/raea/src/(ui|feathers)\.ts|bevy3d/(ui(-[a-z-]+)?\.tsx?|feathers/))	nothing: Bevy UI and Feathers authoring is gone (cut 12-13: nothing imported it); a page is HTML and CSS drawn by the page runtime, and Bevy's own Text2d (with its TextSpan) is raea/sprite's
+([Aa]gent|[Cc]loud) box(es)?\b|\b([Ff]ly|raea cloud's|cloud's) ([Mm]achines?|[Ss]prites?|boxes)\b	server (a workspace's one machine) or agent VM (where an agent works, there only while it does)
 ([Jj]itless|[Jj][Ii][Tt]-less)	V8 with its JIT (docs/decisions/one-js-engine.md says what would bring an interpreter-only iOS base back)
 ([Tt]he|raea's) quick[- ]check\b	raea check: nothing is checked after a save, and a render checks its own output
 (\blyria\(|\bGRADES\b|\bgradeLook\b|wgsl::ui_bind|ui_bind\.rs|ui/prompt-mark|character/tools/idol|clips/backends|garments/outfit\.py)	nothing: lyria() and fish() left raea/asset, the grade presets went with the no-predefined-looks rule, raea-sys-shader's ui_bind is wgsl::bind (rebind_in), and prompt-mark, the IDOL ONNX port, the clip search backends and outfit.py are deleted (12-13)
@@ -46,6 +47,7 @@
 (suggestChannel|scrubOf|scrubFor|useScrub|FeedWaiting|TileBones|MoreReading|shortDay|/host/suggest)\b	nothing: the raea app's v2 feed cards (feed/cards.tsx, WatchMedia, their scrub sheets and loading shapes) and the channel-naming route went once the dashboard drew the feed; a render's filmstrip is /host/thumbs; sdk/task's shortDay had no caller
 (tools/(l2|settle-nudge|frame-pure-3d|setup)\.sh|tools/bench/(l2-skip\.txt|p26-baseline|lightspeed|speed/run\.sh|cloud/run\.sh)|tools/(sdk-fields|bevy-defaults)([^[:alnum:]_-]|$)|docs/lightspeed\.feature|raea ci (time|energy|graphics|patches)([^[:alnum:]_-]|$))	nothing: L2, P26's baselines, lightspeed, the speed benches and the full-control tools ran in no gate (deleted 12-13); a check that matters is a moon task in .moon/tasks/check.yml
 --ask (flags|unsure)\b	nothing: score --ask is gone (readings and postmortem keep --ask N)
+/home/sprite\b	/home/raea, the agent's user
 /host/(fingerprint|judge)\b	nothing: the app's fingerprint page and the box's critic were deleted 12-13
 /v1/(references/(boards|overview)|fingerprints/(brand|app)|internal/fingerprints)\b	nothing: the cloud's reference boards (fingerprints) were deleted 12-13; a brand is its client (GET /v1/clients), references and rules are a client's or the workspace's (/v1/references, /v1/rules)
 /v1/faces	/v1/scene (its faces)
@@ -79,6 +81,7 @@ SolariSettings\b	nothing: <SolariLighting> takes no props; it is <Camera3d trace
 \b[Jj][Uu][Dd][Gg]([Ee]|[Ee][Dd]|[Ee][Ss]|[Ii][Nn][Gg]|[Ee]?[Mm][Ee][Nn][Tt][Ss]?)?\b	check (in a run or raea check), check model (Clef asked in a check), notice (the engine's faults seen as a viewer would), rank (a blind ordering), read (a model reading media), critique (the agent's own pass), or weigh, decide and tell in plain prose: judge is the eval layer's word only (docs/system/glossary.tsv, judge). Kept besides: vendored code and skill packs (their authors' words), the refusal test of the gone raea make judge, the dashboard's read of the check tool group's id until 0.2.0 (apps/dashboard/base.js toolId, for one release: B124), a decompiled film's colour role, and raea-sys-gi (the render session's, to reword there)	tools/evals/** zoo/fns/cut.judge/** zoo/fns/cut.pair/** zoo/fns.ts zoo/fns.rs zoo/fns.tsv zoo/python/zoo_fns.py vendor/** */vendor/** skills/*/pack/** apps/cli/src/tests.rs apps/dashboard/base.js skills/video-decompiler/library/standins/meeting.tsx engine/systems/gi/src/lib.rs
 \bdocs/(blender|capcut|character|creatures|drawn-characters|forma|godot|hands|layers|playables|wear)\.feature	the integration's own specs folder (integrations/NAME/specs/; character, creatures, drawn-characters, hands and wear under integrations/character/specs/)
 \bflow_(board|write|run)\b	nothing: the feed's ComfyUI flow boards went with ComfyUI (cut 12-13); whiteboard_write and whiteboard_read for a board
+\braea-(farm|box)-[0-9<N]|\b(RAEA_FLY_[A-Z]+|FLY_API_TOKEN|RAEA_FARM_APP)\b	a workspace's own server (sdk/cloud/deploy/host, raea-platform harness/servers.ts): there is no list of agent computers, and one build of raea a server
 \bsdk/guides\b	skills/raea (each guide has one copy there; raea guide prints it): a path the regroup, the skills' move or tools/check retired is named nowhere
 ask: "(flags|unsure)"	nothing: no check asks a model again (docs/check.feature CK4)
 ask\.feature\b	docs/check.feature (a model's opinion is no check)
@@ -128,7 +131,7 @@ raea notes check\b	raea check [EDIT.tsx] --only notes (raea check's notes source
 raea rune\b	raea app check APP.tsx (the web target, Blitz on Bevy)
 raea scene (lint|explain|faults|light|stage|lod)\b	raea check EDIT.tsx (raea check's scene source: scene.contact, scene.stage, scene.lod, scene.light, scene.clearance, scene.faults, scene.motion; --world for its facts; --real KEY / --fine KEY for a verdict; tools/bench/notice for training)
 raea sound check	raea check: its sound pack
-raea transcribe\b	raea words; a raea cloud box keeps `raea transcribe` as an alias of its own `raea words`, where sdk/cloud/image/raea.sh and sdk/cloud/server/words.ts say why	sdk/cloud/image/raea.sh sdk/cloud/server/words.ts
+raea transcribe\b	raea words; a raea cloud agent VM keeps `raea transcribe` as an alias of its own `raea words`, where sdk/cloud/image/raea.sh and sdk/cloud/server/words.ts say why	sdk/cloud/image/raea.sh sdk/cloud/server/words.ts
 raea words check	raea check: its words pack holds an export to CUT.lines.txt
 raea world\b	raea check EDIT.tsx --world (a composition's frames as facts: --frames N|A-B|A,B, --find JSON, --json)
 raea-runtime-(cut|goal)-plan	sdk/check (raea check's packs)
@@ -149,7 +152,7 @@ story\.write\b|storyWrite\b	story.extract reads a draft back (docs/story.md: a s
 system\.sh census --update\b	nothing: the census holds no numbers to update (it compares with the base commit; docs/system/map.md, "The census")
 text/org	text/typescript (a plan is plan.ts)
 tools/(gate\.sh|no-void\.sh|bench/tsc([^[:alnum:]_]|$))	tools/check (every gate a moon task): the retired gate is tools/retired.sh, the tsc ratchet tools/tsc.sh
-tools/(linux-box|linux-check)\.sh|deploy/sprites/	nothing: the Linux probe Sprite and the Sprites org's scripts are gone (the boxes moved to Fly on 12-03); CI's engine (ubuntu-24.04) job checks Linux, sdk/cloud/deploy/fly/box.sh makes boxes
+tools/(linux-box|linux-check)\.sh|deploy/(sprites|fly|modal)/|\b(box|busy)\.sh\b|\bfly\.toml\b	nothing: agents and renders run on each workspace's own server (sdk/cloud/deploy/host); CI's engine (ubuntu-24.04) job checks Linux
 tools/bench/(scoreboard\.sh|ci/record\.jq|solids/proto)	nothing: lightspeed's scoreboard went with its harnesses (12-13), and raea/render's solid.ts is the SDK's solids
 tools/names\.(sh|allow)|skills\.glossary\.md|RAEA_GLOSSARY\b	tools/retired.sh, the one retired-names gate: docs/system/glossary.tsv says the word, docs/system/retired.tsv refuses each pattern it retired
 use_jsc\b	no engine flag: GodotJS builds V8 by default (integrations/godot/tools/build)

@@ -1,4 +1,4 @@
-// A box's media by hash into the farm's own cache (server/media.ts farmInputs, 11-25), against a local stand-in for
+// An agent VM's media by hash into the farm's own cache (server/media.ts farmInputs, 11-25), against a local stand-in for
 // the farm's POST /v1/blobs/have and PUT /v1/blobs/OID: node test/farm-blobs.ts from sdk/cloud.
 // Checked: a project's footage and large files go by hash and its code and small files stay in the tar; the first
 // render sends each once (streamed, checked against its hash), the next sends nothing and hashes nothing again; a
@@ -96,7 +96,7 @@ const known = JSON.parse(readFileSync(store, "utf8")) as Record<string, unknown>
 assert(Object.keys(known).length === 4, `one entry a file (logo.png rewritten in place is the same file), not a path: ${Object.keys(known).length}`)
 ok("a new folder that links the same footage hashes and sends nothing again")
 
-// a batch's renders asking at once (each its own process on a box; here one process, the same claims): each file is
+// a batch's renders asking at once (each its own process on an agent VM; here one process, the same claims): each file is
 // sent by one of them, and the others wait for it (12-08, round 77: five cuts each sent the same 138 MB)
 const batch = mkdtempSync(path.join(tmpdir(), "farm-blobs-batch-"))
 mkdirSync(path.join(batch, "media"))

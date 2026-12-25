@@ -4,7 +4,7 @@
 import { expect, test } from "bun:test"
 import { askedLinks, askedOf, changeLine, cleanVerdict, cutNumbers, cutOf, learnWords, linesOf, partOf, readCall, readOutput } from "../workread.js"
 
-const W = "/home/sprite/work/threads/resp_dbf07716b43be867c553fb248ead3b7d"
+const W = "/home/raea/work/threads/resp_dbf07716b43be867c553fb248ead3b7d"
 const exec = (command_line: string) => ({ sessionUpdate: "tool_call", kind: "execute", title: command_line, rawInput: { command_line, working_dir: W } })
 
 test("a cut is named by the convention, its versions one cut", () => {
@@ -20,7 +20,7 @@ test("the project's parts in words; the agent's scratch and raea's own files are
   expect(partOf(`${W}/scripts/build_cuts_data.py`)).toMatchObject({ label: "Cut list", group: "edit" })
   expect(partOf(`${W}/brief.ts`)).toMatchObject({ label: "The brief", group: "brief" })
   expect(partOf(`${W}/media/refs/Brackenvole_Angle1_Video2.mp4`)).toMatchObject({ label: "Angle 1 · Video 2", group: "footage" })
-  expect(partOf("/home/sprite/.agent-homes/driftquarrel/gemini/.gemini/antigravity-acp/brain/x/scratch/build_cuts.py")).toBeNull()
+  expect(partOf("/home/raea/.agent-homes/driftquarrel/gemini/.gemini/antigravity-acp/brain/x/scratch/build_cuts.py")).toBeNull()
   expect(partOf("/opt/raea/share/raea/sdk/check/src/packs/place.ts")).toBeNull()
   expect(partOf(`${W}/previews/fb_test/c5/f158.jpg`)).toBeNull()
 })

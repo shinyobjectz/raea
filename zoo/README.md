@@ -10,7 +10,6 @@ here, side by side.
 | `ids.tsv` | the ids code sends to a vendor or fetches from Hugging Face, by zoo key (each one also in that key's weights column) |
 | `capabilities.tsv` | what the dashboard and the Workers ask for (search, transcribe, Ideate's voice, generation, a step's checks...), by the zoo keys that answer it and the API paths that ask; `gen.py` writes `routes.json` from it: each capability's targets, those where one of its keys ships. The desktop's local Worker answers what its machine has and forwards the rest to raea cloud; the dashboard shows a capability only where it has a route |
 | `providers/` | one client per hosted vendor, a folder each (`providers.tsv` lists them with their hosts and key variables): the Rust ones are `raea-zoo`'s modules, beside a vendor's TypeScript or Python client where a bench or the farm needs one |
-| `modal/` | the Modal apps that serve or deliver raea's own models (SAO, TokenSynth, Hugging Face weights into a volume, `models.sh`); the render farm is a service and stays in `sdk/cloud/deploy/modal` |
 | `local/` | the local runners: what raea installs on this machine the first time it's asked for (`<name>/setup.py`, run through uv, on `local_setup.py`) and runs out of process: the models SAO and TokenSynth (their rows below), and the solvers that share their installer but have no weights, so no row (goo: MLS-MPM and SPH; splat: COLMAP and Brush; matchmove: COLMAP). `raea_io_assets::runner` finds them here and `setup.sh NAME` sets one up by hand, the release ships the folder whole, and `check.sh --code` fails a runner anywhere else |
 | `gen.py` | writes the typed keys from the three tables: `ids.rs` (Rust), `ids.ts` (TypeScript), `python/zoo_ids.py`; and, with `gen_fns.py`, the typed prompt functions; generated, never edited |
 | `lib.rs`, `Cargo.toml` | the `raea-zoo` crate: the typed keys and the Rust clients |
@@ -103,7 +102,7 @@ can't be imported (a build script under node, a Vite config, a browser game), a 
 
 | target | what it is | where models live |
 |---|---|---|
-| `cloud` | Modal: the render farm and cloud boxes (`sdk/cloud/deploy/modal`), and projects' Modal apps (unrender's `raea-unrender`) | volume `raea-models` (`/raea`, `/feed`, `/library`, uploaded by `zoo/modal/models.sh`); a project's own volumes |
+| `cloud` | each workspace's own server (`sdk/cloud/deploy/host`), and unrender's Modal app `raea-unrender` | the server's `/srv/raea/models` (`host.sh models`); a project's own volumes |
 | `mac` | the desktop app and CLI on Apple silicon: Core ML and MLX allowed | `~/.local/share/raea-models` (perception), `~/.cache/raea-feed/models` (fetched on first use), `~/.raea/models` (the app library) |
 | `windows` | the desktop app and CLI on Windows | the same folders, ONNX Runtime from `onnxruntime.dll` beside the exe |
 | `linux` | the CLI on Linux | the same folders |
@@ -122,7 +121,7 @@ can't be imported (a build script under node, a Vite config, a browser game), a 
    model, a different build (MLX for CUDA, int8 for bf16), or `none` or `planned` with the reason. Desktop work owes the
    cloud the same. A note with `parity owed` lists what's still open; `check.sh` prints them.
 4. **Delivery stays in its one place.** What a release packs is `tools/release/models.tsv` (URL and sha256); what goes
-   up to Modal is `zoo/modal/models.sh`. Both carry only models with a row here for that target.
+   to a server is `sdk/cloud/deploy/host/host.sh models`. Both carry only models with a row here for that target.
 
 5. **Nothing outside zoo/ names a vendor or a model id.** Code calls the vendor's client here (`raea_zoo::fal`,
    `zoo/providers/openrouter/openrouter.ts`, ...) and names a model by its zoo key: `raea_zoo::raea::nano_banana_2::MADE`

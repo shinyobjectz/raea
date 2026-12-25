@@ -1,4 +1,4 @@
-// The frames pack (docs/goal.feature MK37; the box's frames check of 11-25): what an export's pictures get wrong that a
+// The frames pack (docs/goal.feature MK37; raea cloud's frames check of 11-25): what an export's pictures get wrong that a
 // viewer sees at once, measured (Shane: "it cuts out faces all the time and also does split frame shots when they make
 // no sense", "it makes text too small on some things, we should have a text/glyph readability check").
 //

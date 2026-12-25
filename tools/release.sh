@@ -61,7 +61,7 @@ untar() {
 raea_bin=$bin/raea; [ -f "$raea_bin.exe" ] && raea_bin=$raea_bin.exe
 # The gate reads the raea app (apps/app), in raea's own tree since 11-16, so skills.sh reads the app REF holds
 if [ "${RAEA_MAIN_BUILD:-}" = 1 ]; then
-  # a main build (.github/workflows/main.yml): raea's own boxes and farm run it, nobody downloads it, it is never
+  # a main build (.github/workflows/main.yml): the workspaces' servers run it, nobody downloads it, it is never
   # published; the skills gate is a release's, run when one is tagged
   echo "release.sh: a main build of $(git rev-parse --short "$ref"); the skills gate runs when a release is tagged"
 else

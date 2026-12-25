@@ -14,6 +14,7 @@ mkdir -p /srv/raea/farm/builds /srv/raea/models /opt/raea-host
 chown raea-host: /srv/raea/farm
 chown -R raea-host: /srv/raea/farm/builds
 chmod 700 /srv/raea/farm
+cmp -s host/ssh_way.py /opt/raea-host/host/ssh_way.py && cmp -s host/raea-ssh.service /etc/systemd/system/raea-ssh.service && same_way=1
 cp -r host /opt/raea-host/
 [ -x /opt/raea-host/venv/bin/pip ] || python3 -m venv /opt/raea-host/venv
 /opt/raea-host/venv/bin/pip -q install -r host/requirements.txt
@@ -42,6 +43,6 @@ cp host/raea-host.service host/raea-tunnel.service host/raea-ssh.service /etc/sy
 systemctl daemon-reload
 systemctl enable -q raea-host raea-ssh
 systemctl restart raea-host
-# this may be running over it (ssh.sh): begun again once this is done
-systemd-run -q --collect --on-active=3 systemctl restart raea-ssh
+# this may be running over it (ssh.sh): begun again only if it changed, and once this is done
+[ -n "${same_way:-}" ] && systemctl start raea-ssh || systemd-run -q --collect --on-active=3 systemctl restart raea-ssh
 echo "raea host: set up"

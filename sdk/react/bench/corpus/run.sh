@@ -18,12 +18,11 @@
 # Generation is off: paid models refused (RAEA_GEN_PAID=0) and no local SAO, so only sounds already made play.
 # Outputs go to /tmp/raea-corpus (work/ is emptied after each edit; logs/ keeps each edit's logs for diagnosis).
 # Build first: lane build -- cargo build --release -p raea.
-cd "$(dirname "$0")/../.." || exit 2
-REPO=$(cd .. && pwd)
-. "$REPO/tools/bench/lib/compare.sh"
-LIST=${1:-bench/corpus/list.txt}
+cd "$(dirname "$0")/../../../.." || exit 2
+. tools/bench/lib/compare.sh
+LIST=${1:-sdk/react/bench/corpus/list.txt}
 FILTER=${2:-}
-BIN=$PWD/target/release/raea
+BIN=${RAEA_BIN:-$PWD/target/release/raea}
 LOGS=$HOME/Library/Logs/raea/raea
 mkdir -p /tmp/raea-corpus/work /tmp/raea-corpus/logs
 W=/tmp/raea-corpus/work
@@ -42,6 +41,9 @@ take() {
   HELD=1
   HELD_AT=$(date +%s)
 }
+# undrawn LOG FILE: the render made no file, or failed for more than what raea check says of the edit's design (a render
+# checks its own work now, and exits 1 on small type; this harness asks whether the engine drew it)
+undrawn() { [ ! -s "$2" ] || { [ "$RC" != 0 ] && ! grep -q '^FAILED  raea check --at render' "$1"; }; }
 give() { if [ "$HELD" = 1 ]; then rmdir /tmp/raea-measure.lock; HELD=0; fi; }
 trap give EXIT
 trap 'exit 130' INT TERM
@@ -86,13 +88,13 @@ while IFS= read -r line || [ -n "$line" ]; do
   p=$(echo "${line%%#*}" | xargs)
   [ -n "$p" ] || continue
   [ -z "$FILTER" ] || [[ "$p" == *"$FILTER"* ]] || continue
-  case "$p" in "~/"*) edit="$HOME/${p#\~/}" ;; /*) edit=$p ;; *) edit="$REPO/$p" ;; esac
+  case "$p" in "~/"*) edit="$HOME/${p#\~/}" ;; /*) edit=$p ;; *) edit="$PWD/$p" ;; esac
   # a short name: the last two folders, or for an eval space its run and scenario (and the space when not eval)
   name=$(echo "$p" | awk -F/ '{n=NF; s=$(n-1); if (n>2) s=$(n-2)"/"s; for (i=1;i<=n;i++) if ($i=="spaces") { s=$(i-2)"/"$(i-1); if ($(i+1)!="eval") s=s"/"$(i+1) } print s}' | sed 's|/project--|/|; s|/ugc--|/|; s|/app--|/|')
   if [ ! -f "$edit" ]; then echo "SKIP  $name: not on this Mac ($p)"; skip=$((skip + 1)); continue; fi
   KIND=timeline
   CONF=""
-  eval "$(python3 tools/bench/corpus/info.py "$edit")"
+  eval "$(python3 sdk/react/bench/corpus/info.py "$edit")"
   slug=$(echo "$p" | tr '/~' '__' | tr -cd 'A-Za-z0-9_.-' | tail -c 120)
   L=/tmp/raea-corpus/logs/$slug
   mkdir -p "$L"
@@ -103,7 +105,7 @@ while IFS= read -r line || [ -n "$line" ]; do
   # 1. the render
   # shellcheck disable=SC2086
   run "$L/render.log" 900 "$BIN" render "$edit" -o "$W/out.mp4" $CONF
-  if [ "$RC" != 0 ] || [ ! -s "$W/out.mp4" ]; then
+  if undrawn "$L/render.log" "$W/out.mp4"; then
     bad="render failed (exit $RC, ${SECS} s): ${CRASH:-$(why "$L/render.log")}"
   else
     n=$(grep -o 'APPLIED  [0-9]* frames' "$L/render.log" | grep -o '[0-9]*' | head -1)
@@ -142,7 +144,7 @@ while IFS= read -r line || [ -n "$line" ]; do
         if [ ! -s "$W/play-$f.png" ]; then line="$line $f:no-snapshot"; worst=0; continue; fi
         # shellcheck disable=SC2086
         run "$L/frame-$f.log" 600 env RAEA_READBACK=rgba "$BIN" render "$edit" --frame "$f" -o "$W/render-$f.png" $CONF
-        if [ "$RC" != 0 ] || [ ! -s "$W/render-$f.png" ]; then line="$line $f:render-failed"; worst=0; bad="frame $f render failed: ${CRASH:-$(why "$L/frame-$f.log")}"; continue; fi
+        if undrawn "$L/frame-$f.log" "$W/render-$f.png"; then line="$line $f:render-failed"; worst=0; bad="frame $f render failed: ${CRASH:-$(why "$L/frame-$f.log")}"; continue; fi
         s=$(ssim "$W/render-$f.png" "$W/play-$f.png")
         [ -n "$s" ] || s="0(sizes $(dims "$W/render-$f.png") vs $(dims "$W/play-$f.png"))"
         line="$line $f:$s"

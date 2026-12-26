@@ -1,4 +1,4 @@
-owner: the benches (sdk/raea/bench/bevy/eval/run.py, tools/bench/realtime/stage/page.tsx, tools/bench/notice); reader: the bench's model, or a driver over the stage page's actions
+owner: the benches (pretty-please/optimize/bevy.py, tools/bench/realtime/stage/page.tsx, tools/bench/notice); reader: the bench's model, or a driver over the stage page's actions
 
 ## bevy.craft
 Read a craft file by name.

@@ -1,9 +1,7 @@
 // Slash commands reach the agent as commands (Shane 11-16: "skills or commands like /goal ... dont seem to actually
-// work"): which words are one (acp/protocol.ts commandOf, ui/commands.ts agentCommand), and a New chat's first line that
-// is raea's /goal setting the chat's goal (chat/sessions.ts startChat).
+// work"): which words are one (acp/protocol.ts commandOf, ui/commands.ts agentCommand).
 import { describe, expect, it } from "vitest"
 import { commandOf } from "@/acp/protocol"
-import { goalStart } from "@/chat/goal"
 import { agentCommand } from "./commands"
 
 const CLAUDE = ["compact", "context", "model", "raea", "goal", "stripe:explain-error"].map((name) => ({ name, description: "" }))
@@ -44,31 +42,5 @@ describe("the box's search", () => {
     expect(at("/raea then more")).toBeNull()
     // the caret where it's being typed, mid-text
     expect(tokenAt("say /ra and go", 7)).toEqual({ kind: "/", start: 4, query: "ra" })
-  })
-})
-
-describe("a New chat's first line", () => {
-  it("that is /goal sets the chat's goal, named by its condition, and asks the agent to work toward it", async () => {
-    const { firstPrompts, startChat } = await import("@/chat/sessions")
-    const { world } = await import("@/model/data")
-    const threads = new Map<string, unknown>()
-    const set = (id: string, f: (t: never) => unknown) => threads.set(id, f(threads.get(id) as never))
-    const member = { id: "a-test-goal", name: "Claude", role: "", provider: "claude" }
-    const id = startChat("ws-test", member as never, "p-test", "/goal the trailer is posted with captions", set as never)
-    const plain = startChat("ws-test", member as never, "p-test", "/raea a teaser", set as never)
-    try {
-      const t = threads.get(id) as { goal?: { text: string; status: string }; title: string }
-      expect(t.goal).toMatchObject({ text: "the trailer is posted with captions" })
-      expect(t.title).not.toMatch(/^\/goal/)
-      expect(firstPrompts.get(id)).toBe(goalStart(t.goal as never))
-      // anything else goes as written
-      expect((threads.get(plain) as { goal?: unknown }).goal).toBeUndefined()
-      expect(firstPrompts.get(plain)).toBe("/raea a teaser")
-    } finally {
-      for (const c of [id, plain]) {
-        firstPrompts.delete(c)
-        world.connections.splice(world.connections.findIndex((x) => x.id === c), 1)
-      }
-    }
   })
 })

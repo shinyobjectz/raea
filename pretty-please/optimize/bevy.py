@@ -8,11 +8,11 @@ three frames, its middle frame isn't blank, and its source holds to the row's ex
 Tokens and cost come from OpenRouter's usage. Writes OUT/results.json and prints the table.
 The library's "before" arm (the motion files before it, at a commit of the private history before public raea) can't
 be read from this repository, so only the library as it is now is measured.
-   run.py [--samples N] [--out DIR]
+   pretty-please/optimize/bevy.py [--samples N] [--out DIR]
 """
 import concurrent.futures as cf, json, os, pathlib, re, subprocess, sys
 
-ROOT = pathlib.Path(__file__).resolve().parents[5]
+ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "zoo/python"), str(ROOT / "zoo/providers/openrouter")]
 import openrouter_chat, zoo_fns, zoo_prompts  # noqa: E402
 

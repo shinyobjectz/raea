@@ -1,7 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { posterOpen } from "@/feed/outside"
-import { primaryOf } from "@/chat/provider"
-import { handedOver, startTask } from "@/feed/tasks"
+import { askAgent, handedOver } from "@/chat/ask"
 import { critiqueItem, polish, polishPlay } from "@/agent/critique"
 import { handEdit, recordPlay, type HandEdit } from "@/agent/edit"
 import { answerTaste, type TasteDeps } from "@/agent/taste"
@@ -10,7 +9,7 @@ import { forgetFrames } from "@/agent/noteFrames"
 import { myName, signedInName } from "@/lib/me"
 import { addAgentLine } from "@/brief/format"
 import { agentsIn, channelWorkspace, openSession, raeaAgent, sessionIn } from "@/model/agents"
-import { DEFAULT_WORKSPACE, HAS_DEFAULT, rememberProjects, rememberWorkspaces, workspaceNameOf, workspaceOf } from "@/model/workspace"
+import { DEFAULT_WORKSPACE, HAS_DEFAULT, rememberProjects, rememberWorkspaces, workspaceNameOf } from "@/model/workspace"
 import { agentId, hydrateAgents, saveAgent } from "@/model/saved-agents"
 import { applyMarks, applyParents, applyTitles, fromDisk, goneFrom, leftDisk, outsideWorkspace, slug, type Listed } from "@/model/disk"
 import { useSettings } from "@/settings/store"
@@ -151,7 +150,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return () => clearInterval(t)
   }, [outsideOpen, update])
   // the workspaces made on this computer, as settings has them when the disk's list comes back
-  const { settings, set: setSetting, setThread } = useSettings()
+  const { settings, set: setSetting } = useSettings()
   const latestSettings = useRef(settings)
   latestSettings.current = settings
   // the kept items, read once when the page opens, merged over the built-in ones (a kept copy wins); and the workspaces
@@ -367,8 +366,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }
       // posted from outside raea: the edits go to its poster's inbox as one line, each with its place, and are marked
       // sent once it has them (docs/agents.feature A3b). A poster whose session is no longer open reads no inbox: the
-      // round then goes to the workspace's own agent in a session the feed shows at work, and the item is that
-      // session's from then on. An author named over a connection (A4b: no inbox) is that connection's, as any item:
+      // round then opens a new chat with it (chat/ask.ts), as every later note on the item does. An author named over a connection (A4b: no inbox) is that connection's, as any item:
       // it was sent to an inbox it doesn't have, and its edits waited for good (Shane 11-13: "reestablish connection to the agent
       // if not already established in case the window was closed or something happened to the session and thus we
       // should see the agent running in the raea ui")
@@ -380,23 +378,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             (open) => {
               sent(false)
               if (open) return
-              const project = world.projects.find((p) => p.id === item.project)
-              if (!project) return
-              const ws = workspaceOf(project)
-              const { member, model } = primaryOf(ws, latestSettings.current)
-              // no AI picked (there is no default, chat/provider.ts): the edits stay on the item, as they were sent
-              if (!member) return console.warn(`${by.name}'s session is closed, and no AI is picked to take its edits`)
               const source = "source" in item && typeof item.source === "string" ? item.source : undefined
-              const prompt = `${notePrompt(item, { text })}\n\n(${handedOver(by.name, source)})`
-              const conn = startTask(ws, member, item.project, text, setThread, prompt, undefined, model)
-              update(itemId, (i) => ({ ...i, connection: conn, by: i.by && { ...i.by, gone: true } }))
+              askAgent(`${notePrompt(item, { text })}\n\n(${handedOver(by.name, source)})`)
+              update(itemId, (i) => ({ ...i, by: i.by && { ...i.by, gone: true } }))
             },
             (e: Error) => console.warn(`the edits didn't reach ${by.name}:`, e.message),
           )
       }
       sent(true)
     },
-    [addNote, update, setThread],
+    [addNote, update],
   )
   /** what an agent's work reads and writes as it goes: the newest items and brief, never the ones of one render */
   function agentDeps(project: string): TasteDeps {

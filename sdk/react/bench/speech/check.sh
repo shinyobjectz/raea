@@ -11,14 +11,14 @@
 # Plus each play's speech report (first audio, real-time factor, waits). Plays measure timing: run it holding the
 # measurement lock. Build first (cargo build --release; RAEA_BIN names another binary).
 #   sdk/react/bench/speech/check.sh
-cd "$(dirname "$0")/../.."
+cd "$(dirname "$0")/../../../.."
 BIN=${RAEA_BIN:-$PWD/../../target/release/raea}
 OUT=${TMPDIR:-/tmp}/raea-speech-check
 rm -rf "$OUT"; mkdir -p "$OUT"
 # the outputs are a few WAVs (about 15 MB each) and two small MP4s: gone when the check ends unless RAEA_SPEECH_KEEP=1
 [ "${RAEA_SPEECH_KEEP:-0}" = 1 ] || trap 'rm -rf "$OUT"' EXIT
 export RAEA_SPEECH_CACHE=$OUT/cache
-E=tools/bench/speech/game/edit.tsx
+E=sdk/react/bench/speech/game/edit.tsx
 status=0
 # a fresh render (cache off: Pocket makes every line here)
 RAEA_SPEECH_CACHE=off RAEA_AUDIO_BOUNCE=$OUT/render.wav $BIN render $E -o $OUT/render.mp4 > $OUT/render.log 2>&1 || { echo "render failed (see $OUT/render.log)"; exit 1; }

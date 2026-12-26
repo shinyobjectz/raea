@@ -2,7 +2,7 @@
 // workspace's agent templates on top of one. A chat outside every project is the workspace's own session
 // (`ws-<workspace>`), never mixed with sessions in projects. There is no default: a chat runs on what the person picked,
 // here or as the primary (Settings → Agents, or Your AI in onboarding); until then nothing starts, and the place they
-// asked from shows the pick (chat/PickPrimary.tsx). A default was Kimi and put people who had picked Claude on it (Shane
+// asked from shows the pick. A default was Kimi and put people who had picked Claude on it (Shane
 // 11-14); nor is any AI first but Claude Code: menus list them in the catalog's one order (plugins/catalog.ts AGENT_ORDER).
 import { world } from "@/model/data"
 import { agentsIn, providerAgent } from "@/model/agents"
@@ -33,7 +33,7 @@ export function chatMember(workspace: string, on?: string): Agent | undefined {
 /** The primary (raea docs/agents.feature A6a): what the workspace's own chats run on, at its root, and every chat,
  *  feed message and task where the person picks nothing else. A provider on a model, or one of the person's agents;
  *  set in Settings → Agents or Your AI (settings.chatOn, and chatModel for the provider's model). No member until it is
- *  picked: the caller asks for one (chat/PickPrimary.tsx), never runs something the person didn't choose. */
+ *  picked: the caller asks for one, never runs something the person didn't choose. */
 export function primaryOf(workspace: string, s: { chatOn?: string; chatModel?: Record<string, string> }): { member?: Agent; model?: string } {
   const member = chatMember(workspace, s.chatOn)
   // an agent runs its own model (launch.model); a provider, the one picked for it

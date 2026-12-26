@@ -11,7 +11,7 @@
 # Needs target/release/raea and a player, best the game profile's (target/game: fat LTO, ~74 MB; the release
 # build's ships ~128 MB, and export-game takes whichever is newer):
 #   cargo build --release && cargo build --profile game -p raea-app-game --bin raea-game --features player
-cd "$(dirname "$0")/../.." || exit 1
+cd "$(dirname "$0")/../../../.." || exit 1
 REACT=$(pwd)
 ROOT=$(cd .. && pwd)
 . "$ROOT/tools/bench/lib/compare.sh"

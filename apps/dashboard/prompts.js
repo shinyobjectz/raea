@@ -15,10 +15,8 @@ export const PROMPTS = {
   "bench.notice.usage": {"version": "bench.notice.usage@5d1e7adb60d1", "text": "notice faults EDIT.tsx [--composition ID] [--frames N] [--seed N] [--json] | notice clip CLIP.json|FOLDER... [--real KEY]... [--fine KEY]... [--fine-from N] [--fine-upto N] [--real-from N] [--real-upto N] [--by NAME] [--seed N] [--json] | notice train [FOLDER]   (a composition's verdicts: raea check EDIT.tsx --only scene.faults|scene.motion --real KEY --fine KEY)"},
   "calls.wear.bake": {"version": "calls.wear.bake@dd9b414979d3", "text": "a .glb's weathering causes baked once and kept (raea/wear): a second UV set on the model, and four maps over it (sky, sun, cavity, edge; run-off, deposit, touch; height over the ground, element, open sky; December's sun, driven snow, litter)"},
   "chat.goal.start": {"version": "chat.goal.start@dca21a5cd6ad", "text": "{{mark}} The person set a goal for this chat: {{goal}}\n\nWork toward it now; when it takes more than one step, plan the steps in the project's plan first. Each time you stop, raea {{held}}"},
-  "chat.goal.held_by_reply": {"version": "chat.goal.held_by_reply@978c7d9a94f9", "text": "asks you to check the goal, and keeps you going until you reply with a line that starts \"GOAL MET:\" and how you checked."},
   "chat.goal.held_by_check": {"version": "chat.goal.held_by_check@e5c23ac76d38", "text": "runs `raea check` in this folder and keeps you going until it passes: saying it's done doesn't end it. So before you start, write the goal as rules in the project's brief.ts for raea check to hold you to: `goal: rules({ aim: \"their words\", rules: [...] })` from \"raea/brief\", each rule a command that must pass (`run`) or a file you deliver (`file`). If brief.ts already has a goal this is about, add this one beside it (`goal` takes a list) or add what it lacks to that one."},
   "chat.goal.check": {"version": "chat.goal.check@5f1862aeaa79", "text": "{{mark}} Check {{n}} of the goal: {{goal}}\n\n{{state}}"},
-  "chat.goal.check_reply": {"version": "chat.goal.check_reply@438c85835f3a", "text": "Before you stop, check it against what you've actually done and can show (a passing run, a file, a posted item), not what you meant to do. If it is met, say so on a line of its own that starts \"GOAL MET:\", with how you checked. If it isn't, keep working toward it now."},
   "chat.goal.check_open": {"version": "chat.goal.check_open@84bc974d36e9", "text": "`raea check` says it isn't met yet:\n{{open}}\n\nWork on what's open now. A rule that can't hold as written is the person's to change: say so and why, and don't weaken it yourself."},
   "check_model.state.hook": {"version": "check_model.state.hook@8b6f48607625", "text": "The first three seconds of a short social video edited from real footage."},
   "check_model.state.video": {"version": "check_model.state.video@a867264717f1", "text": "A short social video edited from a creator's real footage."},
@@ -2662,7 +2660,7 @@ export const PROMPTS = {
 };
 
 /** a hash over every key's version: the registry's words, in one name a run can record */
-export const BUNDLE = "ec833d966e53";
+export const BUNDLE = "96a4a384ce92";
 
 /** KEY's text with each {{var}} filled from VARS */
 export function say(key, ...vars) {

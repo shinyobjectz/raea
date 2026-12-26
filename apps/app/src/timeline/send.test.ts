@@ -34,11 +34,11 @@ describe("a sitting's edits, as the agent is told them", () => {
     expect(applied).toContain("Already applied in reel-v3.tsx. These are done: don't redo them, undo them or ask about them.\n1. Split")
     expect(applied).toContain('not yet in the code. They are decisions, not suggestions: make them in reel-v3.tsx exactly as listed')
     expect(applied).toContain('1. Keyed scale of "Scene 2" to 1.2 at frame 10 of the clip, ease [0.2,0,0,1]')
-    expect(applied).toContain("post it with feed_post as the version that replaces this item")
+    expect(applied).toContain("then show it: raea show FILE --replaces i-reel-2")
     // only cuts: nothing is left for it to make
     const only = editsPrompt({ id: "i-reel-2", title: "Reel" }, made, { applied: "reel-v3.tsx", fps: 30 })
     expect(only).not.toContain("not yet in the code")
-    expect(only).toContain("post a further version with feed_post only if you change something")
+    expect(only).toContain("show a further version (raea show FILE --replaces i-reel-2) only if you change something")
   })
 
   it("are all decisions to apply when the film has no composition here", () => {

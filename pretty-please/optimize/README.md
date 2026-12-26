@@ -15,4 +15,7 @@ they arrive live, and prints every piece read wrong and every pair joined or kep
 is held out: it is read once a prompt is final, never while one is written. A client's notes are labelled in a private
 repo and passed by path.
 
+`bevy.py` asks whether the Bevy guides teach: a model writes one composition a brief, with the guides to read, and each
+answer is rendered and held to its row. It spends money and scores a model, so no gate runs it.
+
 Each file's header gives its usage; the pull request that added them (#753) lists the CLI.

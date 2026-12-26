@@ -142,7 +142,7 @@ export interface Thread {
   outside?: { id: string; harness: string; name: string }
   /** what the person set with /goal (src/chat/goal.ts): its agent keeps working until it says the goal is met */
   goal?: Goal
-  /** the voice notes sent in it, by file (chat/voiceNote.ts): how long each runs and its waveform, to play it back */
+  /** the voice notes sent in it, by file: how long each runs and its waveform, to play it back */
   voices?: Record<string, { duration: number; peaks: number[] }>
 }
 

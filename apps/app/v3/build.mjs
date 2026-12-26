@@ -35,7 +35,8 @@ writeFileSync(path.join(out, "app.css"), sheet)
 
 // its two pages giving way to the one entry
 let base = typeof viteConfig === "function" ? await viteConfig({ command: "build", mode: "production" }) : viteConfig
-base = mergeConfig(base, { define: { "process.env.NODE_ENV": '"production"' }, publicDir: false, build: { assetsInlineLimit: () => true, cssCodeSplit: false } })
+const app0 = mergeConfig(base, { define: { "process.env.NODE_ENV": '"production"' } })
+base = mergeConfig(app0, { publicDir: false, build: { assetsInlineLimit: () => true, cssCodeSplit: false } })
 delete base.build.rollupOptions?.input
 await build(mergeConfig(base, {
   configFile: false,
@@ -91,6 +92,28 @@ await build(mergeConfig(base, {
     rollupOptions: { output: { codeSplitting: false } },
   },
 }))
+// the frame an artifact or a plugin's view runs in (src/artifacts/SandboxFrame.tsx): a page of its own, sandboxed with no
+// origin, so its script is a plain one (a module would need CORS)
+await build(mergeConfig({ ...app0, build: {} }, {
+  configFile: false,
+  logLevel: "warn",
+  root: app,
+  publicDir: false,
+  build: {
+    outDir: out,
+    emptyOutDir: false,
+    minify: false,
+    target: "esnext",
+    assetsInlineLimit: () => true,
+    cssCodeSplit: false,
+    lib: { entry: path.join(app, "src/artifacts/frame.ts"), formats: ["iife"], name: "raeaArtifact", fileName: () => "artifact.js", cssFileName: "artifact" },
+    rollupOptions: { output: { codeSplitting: false } },
+  },
+}))
+const frame = readFileSync(path.join(app, "artifact.html"), "utf8")
+const dev = '<script type="module" src="/src/artifacts/frame.ts"></script>'
+if (!frame.includes(dev)) throw new Error("v3: artifact.html no longer loads its frame the way this build replaces")
+writeFileSync(path.join(out, "artifact.html"), frame.replace("</head>", '  <link rel="stylesheet" href="/artifact.css">\n  </head>').replace(dev, '<script src="/artifact.js"></script>'))
 // what the dashboard styles bare that raea.app's pages use too, taken off inside them before their own rules: class names
 // that are Tailwind's utilities (its .grid has 190 px columns, which hid the icon of every button laid out as a grid,
 // 11-24) and elements (its aside is a sheet held off the window's right edge, so a post's accounts and caption were
@@ -117,4 +140,7 @@ const css = readFileSync(path.join(out, "app.css"), "utf8").replace(/url\((['"]?
 writeFileSync(path.join(out, "app.css"), css)
 // the webview's page: the dashboard's markup comes from the script (desktop.ts sets the body)
 writeFileSync(path.join(out, "index.html"), `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>raea</title><link rel="stylesheet" href="/app.css"></head><body><script src="/app.js"></script></body></html>\n`)
+// a page the app shows in a frame that isn't built is an empty frame, and nothing says so (it happened: artifact.html)
+for (const [, page] of readFileSync(path.join(out, "app.js"), "utf8").matchAll(/src: ?"\/([\w-]+\.html)"/g))
+  if (!existsSync(path.join(out, page))) throw new Error(`v3: the app shows /${page} in a frame, and this build doesn't make it`)
 console.log(`built ${path.relative(app, out)}/app.js`)

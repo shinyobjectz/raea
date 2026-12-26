@@ -29,7 +29,7 @@ import { usePalette } from "./palette"
 import { usePlayCut } from "./playcut"
 import { editsPrompt, isCut } from "./send"
 import type { Composition } from "./composition"
-import { useTell } from "./useTell"
+import { tellAgent } from "./tell"
 import { type Edited, keptTimeline } from "./state"
 import { EnergySpan, SpectrumSpan, type TrackView, WaveSpan, WordsSpan } from "./Views"
 import { fileSpan, useFilePeaks } from "./filePeaks"
@@ -56,7 +56,6 @@ export function WatchTimeline({ item, media, duration, onSeek, playing, onToggle
   const comments = notes.flatMap((n) => (n.pin?.t === undefined ? [] : [{ id: n.id, at: Math.round(n.pin.t * fps), color: authorInfo(n.author).color, line: n.text.split("\n")[0] }]))
   const { film, making, failed, make } = useFilm(media)
   const { handEdit } = useStore()
-  const tellAgent = useTell()
   const cuts = film.cuts
   const source = useMemo(() => fromRender({ frames: Math.max(1, Math.round(duration * fps)), fps, cuts: (cuts ?? []).map((c) => Math.round(c * fps)), captions: film.captions?.map((c) => ({ text: c.text, start: c.start * fps, end: c.end * fps })) }), [duration, fps, cuts, film.captions])
   const beats = useMemo(() => film.beats?.beats.map((b) => Math.round(b * fps)), [film.beats, fps])

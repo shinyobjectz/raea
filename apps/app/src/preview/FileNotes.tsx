@@ -5,11 +5,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import { ago } from "@/lib/format";
 import { world } from "@/model/data";
-import { workspaceNameOf, workspaceOf } from "@/model/workspace";
-import { primaryOf } from "@/chat/provider";
-import { PickPrimary, useHeld } from "@/chat/PickPrimary";
-import { startTask, taskPrompt } from "@/feed/tasks";
-import { useSettings } from "@/settings/store";
+import { workspaceNameOf } from "@/model/workspace";
+import { askAgent, taskPrompt } from "@/chat/ask";
 import Send from "~icons/solar/plain-2-linear";
 import type { Picked } from "./stage";
 
@@ -66,7 +63,6 @@ export function useFileNotes({
   const [notes, setNotes] = useState<FileNote[]>([]);
   const [draft, setDraft] = useState("");
   const [on, setOn] = useState<string | null>(null);
-  const [sent, setSent] = useState<Record<string, string>>({});
   const box = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
     let up = true;
@@ -107,43 +103,25 @@ export function useFileNotes({
       : undefined;
     void note("add", { note: { text, pin } }).then(() => setDraft(""));
   };
-  // a note handed to an agent (PV5): a task in the project's feed, taken at once by what New chat runs on, with where
-  // the note is pinned and the file that keeps the notes
-  const { settings, setThread } = useSettings();
-  // with no AI picked yet (there is no default) the note waits for the pick shown under Notes
-  const primary = p ? primaryOf(workspaceOf(p), settings) : undefined;
+  // a note handed to an agent (PV5): a new chat with it, where it's pinned and the file that keeps the notes
   const send = (n: FileNote) => {
-    if (!p || !primary) return;
-    if (!primary.member) return hold(n);
+    if (!p) return;
     const where3 = n.pin?.point
       ? ` It is pinned to ${n.pin.name ?? "a part"} at ${n.pin.point.map((x) => x.toFixed(2)).join(", ")} (metres, the model's own space).`
       : n.pin?.at !== undefined
         ? ` It is about the moment ${n.pin.at.toFixed(1)} s.`
         : "";
     const words = `A note on ${rel}: "${n.text}".${where3} The file's notes are kept in the project's .raea notes folder; mark this one done there when it is.`;
-    const ws = workspaceOf(p);
-    const conn = startTask(
-      ws,
-      primary.member,
-      project,
-      words.replace(/\s*\n+\s*/g, " "),
-      setThread,
-      taskPrompt(words, p.name),
-      undefined,
-      primary.model,
-    );
-    setSent((m) => ({ ...m, [n.id]: conn }));
+    askAgent(taskPrompt(words, p.name));
   };
-  const { hold, held } = useHeld(!!primary?.member, send);
 
   // the notes, with no heading: none written yet, nothing shows above the box
   const list = (
     <section
-      className={cn("border-t border-line p-4", !notes.length && !held && "hidden")}
+      className={cn("border-t border-line p-4", !notes.length && "hidden")}
       data-testid="asset-notes"
       data-count={notes.length}
     >
-      {held && <PickPrimary why="Pick the AI that takes it" className="mb-2 flex flex-wrap items-center gap-1.5 text-2xs text-ink-3" />}
       <ul className="space-y-2">
         {notes.map((n) => (
           <li
@@ -172,29 +150,15 @@ export function useFileNotes({
                 </span>
               )}
               <span>{ago(n.when)}</span>
-              {sent[n.id] ? (
-                <a
-                  href={`#/session/${sent[n.id]}`}
-                  onClick={(e) => (
-                    e.preventDefault(),
-                    (location.hash = `#/session/${sent[n.id]}`)
-                  )}
-                  className="ml-auto text-accent"
-                  data-testid={`note-sent-${n.id}`}
-                >
-                  With an agent
-                </a>
-              ) : (
-                <button
-                  type="button"
-                  className="ml-auto hover:text-ink"
-                  onClick={() => send(n)}
-                  disabled={!p}
-                  data-testid={`note-send-${n.id}`}
-                >
-                  Ask an agent
-                </button>
-              )}
+              <button
+                type="button"
+                className="ml-auto hover:text-ink"
+                onClick={() => send(n)}
+                disabled={!p}
+                data-testid={`note-send-${n.id}`}
+              >
+                Ask an agent
+              </button>
               <button
                 type="button"
                 className="hover:text-ink"

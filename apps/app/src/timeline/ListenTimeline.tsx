@@ -14,11 +14,10 @@ import { type Clip, clipEdits, clips, fromTracks, type SoundTrack, type Timeline
 import { SpectrumSpan, type TrackView, WaveSpan, WordsSpan } from "./Views"
 import { editsPrompt } from "./send"
 import type { Edited } from "./state"
-import { useTell } from "./useTell"
+import { tellAgent } from "./tell"
 
 export function ListenTimeline({ item, media, duration, time, onSeek, playing, onToggle, fps = 30, tail, onShown }: { /** what the bar ends with: the loudness */ tail?: React.ReactNode; /** whether it is drawn (a sound with tracks to show): it is the transport then, and the view draws none */ onShown?: (shown: boolean) => void; item: ListenItem; media: string; duration: number; time: number; onSeek: (seconds: number) => void; playing: boolean; onToggle: () => void; fps?: number }) {
   const { handEdit } = useStore()
-  const tellAgent = useTell()
   const [tracks, setTracks] = useState<SoundTrack[]>()
   useEffect(() => {
     let live = true

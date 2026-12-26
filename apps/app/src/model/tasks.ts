@@ -29,12 +29,12 @@ export function reopened(c: Comment): Comment {
 /** How an agent plans a round of notes (Shane 11-14, of the person's notes listed word for word as to-dos: "fix how
  *  claude makes these todos or any agent these dont help and make no sense and make sure plannign is now integral"):
  *  the work they ask for, as tasks in the project's plan in the agent's own words, each FROM the notes it answers, so
- *  the to-do list (feed/todo.ts) shows those tasks in place of the round. `outside`: an agent outside raea, which edits
- *  the plan with `raea goal tasks` and marks notes with `raea show`. */
-export function planNotesLine(itemId: string, outside: boolean): string {
-  const where = outside ? "in the project's plan, brief.ts's `plan`, with `raea goal tasks --apply` (the raea skill's plan.md)" : "with plan_add, in the project's plan"
-  const from = outside ? `props: { FROM: "${itemId}#ID ..." }, the notes it answers, space-separated` : `from: the notes it answers as "${itemId}#ID", space-separated`
-  const settle = outside ? `raea show --on ${itemId} --done ID --note LINE` : `comment_task with state "done" and a line`
+ *  the to-do list (feed/todo.ts) shows those tasks in place of the round. The agent edits the plan with
+ *  `raea goal tasks` and marks notes with `raea show`. */
+export function planNotesLine(itemId: string): string {
+  const where = "in the project's plan, brief.ts's `plan`, with `raea goal tasks --apply` (the raea skill's plan.md)"
+  const from = `props: { FROM: "${itemId}#ID ..." }, the notes it answers, space-separated`
+  const settle = `raea show --on ${itemId} --done ID --note LINE`
   return `Plan them first, ${where}: write the work these notes ask for as tasks in your own words, saying what you'll change, where, and what done looks like ("Rebuild the jaw hinge so the mouth opens without tearing", not "jaw looks broken"). One task for notes that are one fix, its steps as checks. Give each task ${from}, so the person's to-do list shows your tasks in place of their notes. A note that asks for nothing (an approval, a thank-you) gets no task: settle it with ${settle}. Then work the tasks in order, marking and closing each in the plan as you go.`
 }
 
@@ -56,8 +56,8 @@ export function taskLines(item: Pick<Item, "id" | "type" | "comments">, ids: str
     : [`The person's notes on item ${item.id}:`, ...cs.map((c) => `- ${c.id}${c.pin ? ` [${pinLabel(c.pin, item)}]` : ""}: ${flat(c.text)}${ref(c)}`)]
   return [
     ...lines,
-    planNotesLine(item.id, false),
-    `As you start a note's work, call comment_task with item ${item.id}, its id in comments and state "working" (sub: the subagent's name, when you split them among subagents). Post the next version with feed_post answers: [the ids it settles], or call comment_task with state "done" and a one-line note when a note is settled another way or can't be.`,
+    planNotesLine(item.id),
+    `As you start a note's work, run raea show --on ${item.id} --working ID. Settle it with raea show FILE --replaces ${item.id} --done ID when the next version does, or raea show --on ${item.id} --done ID --note LINE when it's settled another way or can't be.`,
   ].join("\n")
 }
 

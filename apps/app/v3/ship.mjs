@@ -1,6 +1,6 @@
 // What raea.app ships for v3, into one folder that tools/raea-app/build.sh copies into the bundle (RAEA_APP_PAGE=v3):
 //   page/app.js, app.css,        the Tauri app's page (v3/build.mjs), the index.html the host serves, and the dashboard's
-//   index.html                   static files beside it (its pictures and sprite; its fonts are in app.css)
+//   index.html, artifact.*       static files beside it (its pictures and sprite; its fonts are in app.css)
 //   out/worker.mjs               raea cloud's Worker for Node (host/local-cloud/build.mjs: needs a raea-platform
 //                                checkout, RAEA_PLATFORM), read by the host's local cloud (local-cloud/serve.ts)
 //   agent server.mjs, agent server-server.mjs,     raea cloud's agent server (raea's sdk/cloud/server) bundled, and what keeps it on
@@ -24,7 +24,7 @@ mkdirSync(path.join(out, "page"), { recursive: true })
 
 // the page
 run(process.execPath, ["v3/build.mjs"])
-for (const f of ["app.js", "app.css", "index.html"]) cpSync(path.join(app, "v3/out", f), path.join(out, "page", f))
+for (const f of ["app.js", "app.css", "index.html", "artifact.html", "artifact.js", "artifact.css"]) cpSync(path.join(app, "v3/out", f), path.join(out, "page", f))
 // the dashboard's static files, from the same folder build.mjs read its modules from (this checkout's apps/dashboard)
 const cloud = process.env.V3_CLOUD ?? path.join(repo, "apps/dashboard")
 const dist = path.join(cloud, "dist")

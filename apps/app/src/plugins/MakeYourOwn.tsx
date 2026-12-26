@@ -12,16 +12,12 @@ import Cursor from "~icons/solar/cursor-linear"
 import Cards from "~icons/solar/widget-4-linear"
 import Layers from "~icons/solar/layers-minimalistic-linear"
 import Question from "~icons/solar/question-circle-linear"
-import { primaryOf } from "@/chat/provider"
-import { PickPrimary } from "@/chat/PickPrimary"
-import { startChat } from "@/chat/sessions"
+import { askAgent } from "@/chat/ask"
 import { cn } from "@/lib/cn"
-import { useSettings } from "@/settings/store"
 import { control } from "@/ui/form/Field"
 import { FormDialog } from "@/ui/form/FormDialog"
 import { Button } from "@/ui/primitives"
 import { change } from "./installed"
-import { useInDesk } from "./data"
 import { osWords } from "@/lib/machine"
 
 /** Where a plugin shows up, as the person would say it; "any" lets the agent choose. */
@@ -124,115 +120,79 @@ function MakeCard({ icon: Icon, title, line, action, onClick, testId }: { icon: 
   )
 }
 
-/** Two steps: what it should do (and where it shows), then who builds it; Start opens the chat that does. */
+/** What it should do and where it shows; Start opens a new chat with the ask in its box. */
 function BuildWizard({ open, from, onOpenChange }: { open: boolean; from?: string; onOpenChange: (o: boolean) => void }) {
-  const { settings, setThread } = useSettings()
-  const desk = useInDesk()
   const [what, setWhat] = useState("")
   const [where, setWhere] = useState<Where>("any")
-  const [step, setStep] = useState<1 | 2>(1)
   const [error, setError] = useState<string>()
-  const { member, model } = primaryOf(settings.workspace, settings)
   const close = (o: boolean) => {
     onOpenChange(o)
-    if (!o) (setStep(1), setError(undefined))
+    if (!o) setError(undefined)
   }
   const submit = () => {
     if (!what.trim()) return setError("Say what it should do: a sentence is enough")
-    // raea.app v3: a chat with the workspace's agent, the ask written in its box (raea cloud's chats.js #/chats/new?ask=)
-    if (desk) {
-      close(false)
-      setWhat("")
-      location.hash = `#/chats/new?ask=${encodeURIComponent(buildPrompt(what, where, from))}`
-      return
-    }
-    if (step === 1) return (setError(undefined), setStep(2))
-    // no AI picked yet (there is no default): step 2 shows the pick, and Start waits for it
-    if (!member) return setError("Pick the AI that builds it")
-    const conn = startChat(settings.workspace, member, undefined, buildPrompt(what, where, from), setThread, model)
     close(false)
     setWhat("")
-    location.hash = `#/session/${conn}`
+    askAgent(buildPrompt(what, where, from))
   }
   return (
     <FormDialog
       open={open}
       onOpenChange={close}
       title="Build a plugin with your agent"
-      description={step === 1 ? "What should it do? Your agent writes it as a raea package and hands it to you to approve." : "Your agent builds it in a chat of its own, where you can steer it."}
+      description="What should it do? Your agent writes it as a raea package and hands it to you to approve."
       onSubmit={submit}
       error={error}
       testId="plugin-wizard"
       footer={
-        <>
-          {step === 2 && <Button onClick={() => setStep(1)}>Back</Button>}
-          <Button type="submit" variant="primary" data-testid="plugin-wizard-next">
-            {step === 1 && !desk ? "Next" : "Start building"}
-          </Button>
-        </>
+        <Button type="submit" variant="primary" data-testid="plugin-wizard-next">
+          Start building
+        </Button>
       }
     >
-      {step === 1 ? (
-        <>
-          {from && (
-            <p className="truncate rounded-md border border-line bg-side px-2.5 py-1.5 font-mono text-2xs text-ink-3" data-testid="plugin-wizard-from">
-              From {from}
-            </p>
-          )}
-          <label className="block space-y-1.5">
-            <span className="text-xs text-ink-2">What it does</span>
-            <textarea
-              value={what}
-              onChange={(e) => setWhat(e.target.value)}
-              rows={3}
-              autoFocus
-              placeholder="Show my Frame.io comments beside the feed, and post my replies back"
-              className={cn(control, "resize-none py-2 text-sm")}
-              data-testid="plugin-wizard-what"
-            />
-          </label>
-          <div className="space-y-1.5">
-            <span className="text-xs text-ink-2">Where it shows up</span>
-            <div role="radiogroup" aria-label="Where it shows up" className="grid grid-cols-2 gap-1.5">
-              {WHERE.map((w) => (
-                <button
-                  key={w.value}
-                  type="button"
-                  role="radio"
-                  aria-checked={where === w.value}
-                  onClick={() => setWhere(w.value)}
-                  className={cn(
-                    "flex items-start gap-2 rounded-lg border p-2.5 text-left transition-colors duration-150",
-                    where === w.value ? "border-accent/60 bg-selected" : "border-line hover:border-line-strong",
-                    w.value === "any" && "col-span-2",
-                  )}
-                  data-testid={`plugin-wizard-where-${w.value}`}
-                >
-                  <w.icon className={cn("mt-px size-4 shrink-0", where === w.value ? "text-accent" : "text-ink-3")} />
-                  <span className="min-w-0">
-                    <span className="block text-xs text-ink">{w.label}</span>
-                    <span className="block text-2xs leading-4 text-ink-4">{w.line}</span>
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
-        </>
-      ) : (
-        <div className="space-y-3 text-xs text-ink-2" data-testid="plugin-wizard-review">
-          {!member && <PickPrimary why="Pick the AI that builds it" />}
-          <div className="rounded-lg border border-line bg-side p-3">
-            <p className="text-ink">{what.trim()}</p>
-            <p className="mt-1 text-2xs text-ink-4">{WHERE.find((w) => w.value === where)!.label}{from ? ` · from ${from}` : ""}</p>
-          </div>
-          <ol className="list-decimal space-y-1 pl-4 text-ink-3">
-            <li>{member?.name ?? "The AI you pick"} writes it in a folder of its own and checks it.</li>
-            <li>It shows you the folder; you add it here and read what it adds and may do.</li>
-            <li>It runs once you approve it, and reloads as it's changed.</li>
-          </ol>
-          {member && <p className="text-2xs text-ink-4">Runs on {member.name}, as New chat would; change that in New chat.</p>}
-        </div>
+      {from && (
+        <p className="truncate rounded-md border border-line bg-side px-2.5 py-1.5 font-mono text-2xs text-ink-3" data-testid="plugin-wizard-from">
+          From {from}
+        </p>
       )}
+      <label className="block space-y-1.5">
+        <span className="text-xs text-ink-2">What it does</span>
+        <textarea
+          value={what}
+          onChange={(e) => setWhat(e.target.value)}
+          rows={3}
+          autoFocus
+          placeholder="Show my Frame.io comments beside the feed, and post my replies back"
+          className={cn(control, "resize-none py-2 text-sm")}
+          data-testid="plugin-wizard-what"
+        />
+      </label>
+      <div className="space-y-1.5">
+        <span className="text-xs text-ink-2">Where it shows up</span>
+        <div role="radiogroup" aria-label="Where it shows up" className="grid grid-cols-2 gap-1.5">
+          {WHERE.map((w) => (
+            <button
+              key={w.value}
+              type="button"
+              role="radio"
+              aria-checked={where === w.value}
+              onClick={() => setWhere(w.value)}
+              className={cn(
+                "flex items-start gap-2 rounded-lg border p-2.5 text-left transition-colors duration-150",
+                where === w.value ? "border-accent/60 bg-selected" : "border-line hover:border-line-strong",
+                w.value === "any" && "col-span-2",
+              )}
+              data-testid={`plugin-wizard-where-${w.value}`}
+            >
+              <w.icon className={cn("mt-px size-4 shrink-0", where === w.value ? "text-accent" : "text-ink-3")} />
+              <span className="min-w-0">
+                <span className="block text-xs text-ink">{w.label}</span>
+                <span className="block text-2xs leading-4 text-ink-4">{w.line}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
     </FormDialog>
   )
 }

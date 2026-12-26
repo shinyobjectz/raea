@@ -12,7 +12,7 @@
 #   sdk/react/bench/games/gate.sh [SECONDS] [GAME...]     (default 300 s, pong and platformer; arena3d and room3d are the 3D ones)
 # Build first: lane build -- cargo build --release -p raea.
 set -e
-cd "$(dirname "$0")/../.."
+cd "$(dirname "$0")/../../../.."
 SECONDS_RUN=${1:-300}
 [ $# -gt 0 ] && shift
 GAMES=${*:-pong platformer}
@@ -24,7 +24,7 @@ for g in $GAMES; do
   [ "$g" = platformer ] && keys="ArrowRight,ArrowRight+ArrowUp,ArrowRight,"
   [ "$g" = arena3d ] && keys="ArrowRight,ArrowUp,ArrowLeft+ArrowUp,ArrowDown,"
   [ "$g" = room3d ] && keys="ArrowRight,ArrowRight,ArrowUp,ArrowLeft,ArrowLeft,ArrowDown,"
-  RAEA_INPUT_KEYS="$keys" RAEA_AUDIO_MUTE=1 target/release/raea play "tools/bench/games/$g/edit.tsx" --input --offscreen \
+  RAEA_INPUT_KEYS="$keys" RAEA_AUDIO_MUTE=1 target/release/raea play "sdk/react/bench/games/$g/edit.tsx" --input --offscreen \
     --size 1280x720 --seconds "$SECONDS_RUN" --json "$OUT/$g.json" > "$OUT/$g.log" 2>&1 || { echo "$g: the run failed (see $OUT/$g.log)"; status=1; continue; }
   # the verdict, from the run's JSON: jq takes the numbers out (one tab-separated line), awk checks and prints
   jq -r '

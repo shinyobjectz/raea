@@ -215,7 +215,7 @@ export function editsPrompt(item: { id: string; title: string }, steps: Edited[]
   const head = `Edits made by hand on the timeline of "${item.title}" (item ${item.id}).`
   const cut = o.segments?.length ? `The film now plays these frames of the render in order (${o.fps} fps): ${o.segments.map(([a, b]) => `${a}-${b}`).join(", ")}.` : ""
   if (!o.applied) {
-    return [head, "They are decisions, not suggestions: apply them exactly as listed.", lines(steps).join("\n"), cut, "What is yours to do: make them in the composition, check the result, and post it with feed_post as the version that replaces this item."].filter(Boolean).join("\n\n")
+    return [head, "They are decisions, not suggestions: apply them exactly as listed.", lines(steps).join("\n"), cut, `What is yours to do: make them in the composition, check the result, then show it: raea show FILE --replaces ${item.id}.`].filter(Boolean).join("\n\n")
   }
   const done = lines(steps, o.all ? undefined : isCut), rest = o.all ? [] : lines(steps, (op) => !isCut(op))
   return [
@@ -224,7 +224,7 @@ export function editsPrompt(item: { id: string; title: string }, steps: Edited[]
     cut,
     rest.length ? `Also decided on the timeline and not yet in the code. They are decisions, not suggestions: make them in ${o.applied} exactly as listed (a key is a property's value at a frame of its clip; an ease is a cubic bezier's two handles).\n${rest.join("\n")}` : "",
     rest.length
-      ? "What is yours to do: make the edits that aren't in the code yet, check the result, carry the change to what depends on it (captions, sound or beats timed to the old cut), and post it with feed_post as the version that replaces this item."
-      : "What is yours to do: check the result, carry the change to what depends on it (captions, sound or beats timed to the old cut), and post a further version with feed_post only if you change something.",
+      ? `What is yours to do: make the edits that aren't in the code yet, check the result, carry the change to what depends on it (captions, sound or beats timed to the old cut), then show it: raea show FILE --replaces ${item.id}.`
+      : `What is yours to do: check the result, carry the change to what depends on it (captions, sound or beats timed to the old cut), and show a further version (raea show FILE --replaces ${item.id}) only if you change something.`,
   ].filter(Boolean).join("\n\n")
 }

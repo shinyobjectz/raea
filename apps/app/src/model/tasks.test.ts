@@ -118,8 +118,8 @@ describe("a comment's task", () => {
     const it = item([c("a", { sent: "n-1", pin: { kind: "time", t: 3 } }), c("b", { sent: "n-1" })])
     const lines = taskLines(it, ["a", "b"])
     expect(lines).toMatch(/- a \[\S+\]: fix a\n- b: fix b/)
-    expect(lines).toMatch(/comment_task with item i-1/)
-    expect(lines).toMatch(/feed_post answers/)
+    expect(lines).toMatch(/raea show --on i-1 --working ID/)
+    expect(lines).toMatch(/raea show FILE --replaces i-1 --done ID/)
     expect(taskLines(it, undefined)).toBe("")
   })
 

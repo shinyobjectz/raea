@@ -412,7 +412,7 @@ pub mod cut_pair {
     impl Input for In<'_> { const FN: &'static Fn = &FN; fn json(&self) -> serde_json::Value { serde_json::json!({ "rubric": self.rubric, "brief": self.brief, "references": self.references, "a": self.a, "b": self.b }) } }
 }
 
-/// bench.bevy.write (sdk/raea/bench/bevy/eval/run.py: one composition from a 3D or game brief, the other craft guides read through the bench's craft tool (its evals are the bench's briefs; the bench renders each answer and holds it to the row))
+/// bench.bevy.write (pretty-please/optimize/bevy.py: one composition from a 3D or game brief, the other craft guides read through the bench's craft tool (its evals are the bench's briefs; the bench renders each answer and holds it to the row))
 pub mod bench_bevy_write {
     use super::*;
     pub const FN: Fn = Fn { id: "bench.bevy.write", version: "bench.bevy.write@39477b4209ec", key: "raea/glm-5.3-flash", model: "z-ai/glm-5.3-flash", output: Output::Json,

@@ -15,7 +15,7 @@ import { changed, length as lengthOf, type Range, without } from "./sdk"
 import { editsPrompt } from "./send"
 import { useSequences } from "./seq"
 import type { Edited } from "./state"
-import { useTell } from "./useTell"
+import { tellAgent } from "./tell"
 
 /** `now`: the playhead, in seconds, read when an edit is drafted (the seconds around it first): read then, not as a
  *  value the view would have to render again for at each tick of a playing film */
@@ -25,19 +25,18 @@ export function useComposition(item: WatchItem | undefined, now: () => number, f
   const seq = useSequences(src, fps)
   const { handEdit } = useStore()
   const { open } = useNav()
-  const tellAgent = useTell()
   const rate = seq?.real.fps ?? fps
   const frameAt = useRef({ now, rate })
   frameAt.current = { now, rate }
   const frame = useCallback(() => Math.round(frameAt.current.now() * frameAt.current.rate), [])
   const edits = seq?.edits
   const pending = useMemo<HandEdit | null>(() => (edits?.length ? { sequences: edits as SeqOp[], fps: rate } : null), [edits, rate])
-  const live = useRef({ item, seq, open, tellAgent, steps: [] as Edited[] })
-  live.current = { item, seq, open, tellAgent, steps: seq?.steps ?? [] }
+  const live = useRef({ item, seq, open, steps: [] as Edited[] })
+  live.current = { item, seq, open, steps: seq?.steps ?? [] }
   // the version rendered and posted, its agent told what was done, and the new version opened: the edits are in it
   const finish = useCallback(
     async (e: HandEdit) => {
-      const { item, seq, tellAgent, steps } = live.current
+      const { item, seq, steps } = live.current
       if (!item) return
       const next = await handEdit(item, e)
       await tellAgent(item, editsPrompt(item, steps, { applied: `${next.title} (${next.source?.split("/").pop() ?? "its next version"})`, fps: e.fps ?? 30, all: true })).catch((err: Error) => console.warn("the agent wasn't told of the timeline's edits:", err.message))

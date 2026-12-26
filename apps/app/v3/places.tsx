@@ -176,11 +176,14 @@ function openLayer(item: Shown): () => void {
   under?.away()
   let off = () => {}
   const close = () => {
+    removeEventListener("hashchange", close)
     off()
     layer.remove()
     open--
     if (under && under === staged) under.back()
   }
+  // a page opened from it (the chat a note went to) is under it: the layer steps aside
+  addEventListener("hashchange", close)
   off = mount(
     <Providers>
       {isComposition(item) ? <CompositionEditor project={item.project} id={item.id} root={item.root} onBack={close} /> : <DetailView id={item.id} onBack={close} backTo="the review" />}

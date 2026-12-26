@@ -2,8 +2,7 @@
 // verb they ask for (on its host: the zoo's note.classify, on the person's OpenRouter key) and hands the agent
 // `{verb, part, moment, words}` over ACP; the agent answers with the verb's guide in hand and posts the next version,
 // which answers the note. The person never sees the verb.
-import { sentTo } from "@/chat/fromItem"
-import { continueTask } from "@/feed/tasks"
+import { askAgent } from "@/chat/ask"
 import { critiqueItem, polish, polishPlay } from "@/agent/critique"
 import { correct, type TasteDeps } from "@/agent/taste"
 import { world } from "@/model/data"
@@ -22,7 +21,7 @@ async function host<T>(body: Record<string, unknown>): Promise<T> {
   return (await res.json()) as T
 }
 
-/** The turn an outside AI gets for a note: which item, where on it, the words, and how to answer (feed_post replacing
+/** The turn an outside AI gets for a note: which item, where on it, the words, and how to answer (`raea show`, replacing
  *  it); a note that sends edit comments lists them as tasks to mark (model/tasks.ts). `refs`: where each note's picture
  *  is, by comment id or the note's own (noteFrames.ts frameRefs). */
 export function notePrompt(item: Pick<Item, "id" | "title" | "type" | "comments">, note: Pick<Note, "text" | "pin" | "comments"> & { id?: string }, refs: Record<string, string> = {}): string {
@@ -30,7 +29,7 @@ export function notePrompt(item: Pick<Item, "id" | "title" | "type" | "comments"
   const tasks = taskLines(item, note.comments, note.text, refs)
   const own = !note.comments?.length && note.id && refs[note.id] ? `${refs[note.id][0].toUpperCase()}${refs[note.id].slice(1)}` : ""
   const marks = [...marksLines(note.pin), ...(own ? [own] : [])]
-  return `A note on "${item.title}" (item ${item.id})${at}:\n${note.text}${marks.length ? `\n${marks.join("\n")}` : ""}\n\nMake the next version for this note with raea, keeping what works, and post it with feed_post as a ${item.type} item that replaces ${item.id}.${tasks ? `\n\n${tasks}` : ""}`
+  return `A note on "${item.title}" (item ${item.id})${at}:\n${note.text}${marks.length ? `\n${marks.join("\n")}` : ""}\n\nMake the next version for this note with raea, keeping what works, then show it: raea show FILE --replaces ${item.id}.${tasks ? `\n\n${tasks}` : ""}`
 }
 
 /** What's sent on an item posted from outside raea, to the inbox its poster follows (docs/agents.feature A3b): one
@@ -51,7 +50,7 @@ export async function toPoster(item: Item, text: string, comments: Comment[] = [
     ...(marksLines(pin).length ? { marks: marksLines(pin) } : {}),
     ...(comments.length ? { comments: comments.map((c) => ({ id: c.id, text: c.text, kind: c.kind ?? "note", ...(c.pin ? { pin: c.pin, at: pinLabel(c.pin, item) } : {}), ...(marksLines(c.pin).length ? { marks: marksLines(c.pin) } : {}), ...(pics[c.id] ? { picture: pics[c.id].path } : {}) })) } : {}),
     // the work they ask for goes in the plan first, in its own words, each task FROM the notes it answers
-    ...(comments.length ? { plan: planNotesLine(item.id, true) } : {}),
+    ...(comments.length ? { plan: planNotesLine(item.id) } : {}),
     // each edit is a task the person watches: how its poster marks them (docs/review.feature R3)
     ...(comments.length ? { tasks: `raea show --on ${item.id} --working ID as you start one; --done ID [--note LINE] when it's settled, or raea show FILE --replaces ${item.id} --done ID... with the version that settles them` } : {}),
   }
@@ -74,11 +73,11 @@ async function sendLine(inbox: string, line: Record<string, unknown>) {
 export async function routeNote(d: NoteDeps, note: Note) {
   const item = d.item()
   // posted from outside raea: the note goes to its poster's inbox, never to a connection it borrowed (A3b)
-  // (one the workspace's agent took over when its poster's session had gone goes to that agent's session)
+  // (one whose poster's session has gone goes to a new chat, below)
   if (item?.by?.inbox && !item.by.gone) return void (note.author.kind === "person" ? await toPoster(item, note.text, [], note.pin) : undefined)
   const conn = item && world.connections.find((c) => c.id === item.connection)
   const agent = conn && world.agents.find((a) => a.id === conn.agent)
-  if (!item || !agent || note.author.kind !== "person") return
+  if (!item || note.author.kind !== "person") return
   const part = note.pin?.kind === "place" ? note.pin.part : undefined
   // the picture each comment was written on, with what was drawn on it (noteFrames.ts): its path goes with the note,
   // and the comment keeps it so settling the comment removes it (store.tsx)
@@ -87,16 +86,15 @@ export async function routeNote(d: NoteDeps, note: Note) {
   const kept = Object.keys(pics).filter((id) => id !== note.id)
   if (kept.length) d.updateItem(item.id, (i) => ({ ...i, comments: (i.comments ?? []).map((c) => (pics[c.id] ? { ...c, frame: pics[c.id].path } : c)) }))
   const refs = frameRefs(pics)
-  // an outside AI (Claude, Codex, Gemini over ACP) is handed the note before any classifying, so it isn't lost when the
-  // host can't classify (nothing opens that session yet: register row B337)
-  const outside = !!(conn && (agent.launch || agent.provider))
-  if (outside) continueTask(item.connection, item.project, note.text, agent.name, notePrompt(item, note, refs))
+  // only the sample world's agents answer here (below); any other item's note opens a chat with it, before any
+  // classifying, so it isn't lost when the host can't classify
+  const sample = agent && !agent.launch && !agent.provider ? agent : undefined
+  if (!sample) askAgent(notePrompt(item, note, refs))
   const said = await host<{ verb: string; part?: string }>({ op: "classify", words: note.text, part, item: `${item.title} (${item.type})` })
   d.updateItem(item.id, (i) => ({ ...i, notes: i.notes.map((n) => (n.id === note.id ? { ...n, verb: said.verb } : n)) }))
   // a note is a correction unless it only asks for a review: the taste loop reads it against the earlier ones
   if (said.verb !== "critique") void correct(d, item, { by: "note", said: note.text, verb: said.verb, part: said.part }).catch((e: Error) => console.warn("the taste loop didn't run:", e.message))
-  if (outside) return
-  if (item.connection) sentTo(item.connection)
+  if (!sample) return
 
   // a render an agent made answers "is it good?" with a critique, and "polish it" from the latest one
   if ((item.type === "watch" || item.type === "play") && said.verb === "critique") return void (await critiqueItem(d, item))
@@ -107,7 +105,7 @@ export async function routeNote(d: NoteDeps, note: Note) {
   const controls = (item.component.controls ?? []).flatMap((c) => (c.kind === "toggle" ? [] : [{ id: c.id, label: c.label, min: c.range.min, max: c.range.max, default: c.range.default }]))
   if (!controls.length) return
   // the session the note went to is the one working, not every session of its agent
-  const busy = item.connection || agent.id
+  const busy = item.connection || sample.id
   d.setWorking(busy, `Answering a note on ${item.title}`)
   try {
     const values = Object.fromEntries(Object.entries(item.component.values ?? {}).filter((e): e is [string, number] => typeof e[1] === "number"))
@@ -115,7 +113,7 @@ export async function routeNote(d: NoteDeps, note: Note) {
       op: "answer",
       project: item.project,
       brief: d.brief(),
-      role: agent.role,
+      role: sample.role,
       item: `${item.title} (${item.type})`,
       note: { verb: said.verb, part: said.part, words: note.text },
       controls,

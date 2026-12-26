@@ -1,5 +1,5 @@
 """OpenRouter's chat completions from Python, for the benches that ask hosted models (sdk/story/models,
-sdk/raea/bench/bevy/eval). raea gen's own OpenRouter client is the Rust one beside this (mod.rs).
+pretty-please/optimize/bevy.py). raea gen's own OpenRouter client is the Rust one beside this (mod.rs).
 
     import sys; sys.path.insert(0, str(ROOT / "zoo/providers/openrouter")); import openrouter_chat
     openrouter_chat.chat({"model": ..., "messages": [...]}, title="story-eval", timeout=180, tries=3, backoff=2)

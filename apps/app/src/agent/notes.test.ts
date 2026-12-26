@@ -1,14 +1,14 @@
-import { describe, expect, it as test } from "vitest"
+import { describe, expect, it as test, vi } from "vitest"
 import { notePrompt } from "./notes"
 
 // The turn an outside AI (Claude over ACP) gets for a person's note: the item, where the note points, the words, and
-// the feed_post that answers it, so version 2 replaces the item it was made from.
+// the raea show that answers it, so version 2 replaces the item it was made from.
 describe("notePrompt", () => {
   const item = { id: "i-acp-1", title: "Logo sting", type: "watch" as const }
   test("names the item and the version that answers it", () => {
     const p = notePrompt(item, { text: "Make it warmer and a little slower." })
     expect(p).toContain('A note on "Logo sting" (item i-acp-1):\nMake it warmer and a little slower.')
-    expect(p).toContain("post it with feed_post as a watch item that replaces i-acp-1")
+    expect(p).toContain("raea show FILE --replaces i-acp-1")
   })
   test("names the picture it was written on, once: a comment's beside its id, a note's own under its words", () => {
     const withComment = { ...item, comments: [{ id: "cm-1", text: "Brighter here", pin: { kind: "time" as const, t: 3 } }] } as unknown as Parameters<typeof notePrompt>[0]
@@ -47,32 +47,25 @@ describe("notePrompt", () => {
   })
 })
 
-// A note for an agent whose session isn't open in this page (the window was closed since, or the session ended): the
-// feed's runner is handed the session to open again with the note as its first message (Shane 11-13: "reestablish
-// connection to the agent if not already established ... we should see the agent running").
-describe("routeNote without an open session", () => {
-  test("starts the agent's session again with the note, and holds it as its first message", async () => {
-    const { routeNote } = await import("./notes")
-    const { world } = await import("@/model/data")
-    const { firstPrompts } = await import("@/chat/sessions")
-    const agent = { id: "a-test-reopen", name: "Reopen", role: "", provider: "claude" }
-    const conn = { id: "c-test-reopen", agent: agent.id, project: "p-test" }
-    world.agents.push(agent as never)
-    world.connections.push(conn as never)
-    const item = { id: "i-test-reopen", title: "Cut one", type: "watch", project: "p-test", connection: conn.id, notes: [], comments: [] }
-    const note = { id: "n-1", text: "Warmer, please", author: { kind: "person" as const, name: "me" }, when: "" }
-    // the host's classify isn't there in a test: the note must have gone to the runner before it is asked
-    const fetched = globalThis.fetch
-    globalThis.fetch = (() => Promise.reject(new Error("no host"))) as typeof fetch
-    try {
-      await routeNote({ item: () => item as never, updateItem: () => {}, setWorking: () => {}, brief: () => "" } as never, note as never).catch(() => {})
-      expect(firstPrompts.get(conn.id)).toContain('A note on "Cut one" (item i-test-reopen)')
-      expect(firstPrompts.get(conn.id)).toContain("Warmer, please")
-    } finally {
-      globalThis.fetch = fetched
-      firstPrompts.delete(conn.id)
-      world.agents.splice(world.agents.indexOf(agent as never), 1)
-      world.connections.splice(world.connections.indexOf(conn as never), 1)
-    }
-  })
+// A note on an item nobody's session is behind (it has no inbox, or its poster's session has gone) opens a new chat with
+// it: it was marked sent and went nowhere (B337).
+describe("routeNote with no session to hear it", () => {
+  for (const [who, by] of [["an item with no poster", undefined], ["an item whose poster has gone", { name: "Claude", inbox: "claude-code-1", gone: true }]] as const)
+    test(`${who}: a new chat with the note in its box`, async () => {
+      const { routeNote } = await import("./notes")
+      const item = { id: "i-test-open", title: "Cut one", type: "watch", project: "p-test", connection: "", by, notes: [], comments: [] }
+      const note = { id: "n-1", text: "Warmer, please", author: { kind: "person" as const, name: "me" }, when: "" }
+      const at = { hash: "" }
+      vi.stubGlobal("location", at)
+      // the host's classify isn't there in a test: the note must have gone before it is asked
+      vi.stubGlobal("fetch", () => Promise.reject(new Error("no host")))
+      try {
+        await routeNote({ item: () => item as never, updateItem: () => {}, setWorking: () => {}, brief: () => "" } as never, note as never).catch(() => {})
+        const words = decodeURIComponent(at.hash.replace("#/chats/new?ask=", ""))
+        expect(words).toContain('A note on "Cut one" (item i-test-open)')
+        expect(words).toContain("Warmer, please")
+      } finally {
+        vi.unstubAllGlobals()
+      }
+    })
 })

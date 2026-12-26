@@ -35,6 +35,11 @@ tasks:
     command: "tools/check --gate docs -- python3 tools/docs.py"
     inputs: ["**/*"]
     outputs: ["target/check/docs.json"]
+  scripts:
+    description: "every check a person runs by hand (one that needs a GPU, a screen or minutes) still starts in the right folder and finds the files it names"
+    command: "tools/check --gate scripts -- sh -c 'python3 tools/test_scripts.py && python3 tools/scripts.py'"
+    inputs: ["**/*"]
+    outputs: ["target/check/scripts.json"]
   zoo:
     description: "every model the code names has a zoo row, and no vendor's host or key is named outside zoo/"
     command: "tools/check --gate zoo -- bash zoo/check.sh --code"

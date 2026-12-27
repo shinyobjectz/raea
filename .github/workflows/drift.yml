@@ -73,6 +73,10 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.2
+      # the app's host runs on Node 24 (ci.yml's gates); the runner's own is older
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
       - name: What raea links and the tests call
         run: |
           sudo apt-get update -qq

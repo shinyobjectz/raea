@@ -143,7 +143,6 @@ import { version } from "react";
     let script = raea_bundle::script::Script {
         js: d.join("js"),
         motion: d.join("sdk/raea/src"),
-        shell: d.join("nope.ts"),
         aliases: [("~lib".to_string(), d.join("lib/aliased.ts"))].into_iter().collect(),
         stubs: vec!["fs".into()],
     };

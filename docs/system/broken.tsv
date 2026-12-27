@@ -2,7 +2,7 @@
 # shell command run from the root that exits 0 once the defect is gone ("-" until someone finds one). The fix comes with a
 # test in a gate (.moon/tasks/check.yml), and deletes the row; git log -S'ID' has it afterwards.
 # An id is B and the number below, which you then raise by one; the lane that merges second takes the next one.
-# next: B341
+# next: B342
 id	fix	status	what	evidence	probe
 B004	14	open	sdk/video/src/zones.ts is a hand copy of the check's zones() and has drifted (the check has TikTok, Reels and Shorts rows)	sdk/video/src/zones.ts:2	! test -f sdk/video/src/zones.ts || grep -q 'generated' sdk/video/src/zones.ts
 B012	5	open	GPU telemetry labels errors with a 'quads' compositor that no longer exists	engine/gpu/device/src/telemetry.rs:36	! grep -q '"quads"' engine/gpu/device/src/telemetry.rs
@@ -149,3 +149,4 @@ B335	-	open	A planned walk's standing knee buckles: motionLint finds LeftShin an
 B336	-	open	A thing picked up and dropped where it stood doesn't fall back onto the table it was on: it ends 0.48 m off the table's top. Failing since before 11-15; the test is marked test.failing	sdk/raea/conformance/character.test.ts, a thrown thing	! grep -q 'register row B336' sdk/raea/conformance/character.test.ts
 B339	-	open	Two games make more Rust allocations a frame than their budgets: pong 687 (609) and arena3d 4,640 (3,904), measured twice on main's release build of 12-26. The guard had started in the wrong folder since its move, so the rise went unseen; platformer is within its budget	sdk/react/bench/games/zeroheap.sh, zeroheap_budget.json (budgets of 10-31)	-
 B340	-	open	raea play --baked draws a slide over the element after it: in the corpus deck the page number and progress bar are gone from frame 178 until the last slide fades out, and the render has them (SSIM 0.996 at 180, main's release build of 12-26). Live play loses them near frame 90 too	sdk/react/bench/corpus/fixtures/deck/edit.tsx, held by sdk/react/bench/corpus/run.sh	-
+B341	-	open	Eight of codecs.test.ts's tests (decode, encode, remux through the engine) can't run from this repository: they read take-h264.mp4, take-hevc.mov and music-bed.m4a, footage kept out of the public repo. They pass where it is (12-26, main's build). They need clips made for them, with their own counts, then a line in tools/with-engine.sh	sdk/raea/conformance/codecs.test.ts fixture()	grep -q codecs.test.ts tools/with-engine.sh

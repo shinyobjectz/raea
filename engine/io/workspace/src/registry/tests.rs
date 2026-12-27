@@ -126,16 +126,6 @@ fn versions_share_a_stem() {
     assert_eq!(stem("x-v.tsx"), "x-v");
 }
 
-/// A real folder's registry, printed: `RAEA_SCAN_DIR=~/Studio/x cargo test -p raea-io-workspace real_folder -- --ignored --nocapture`.
-#[test]
-#[ignore]
-fn real_folder() {
-    let Some(dir) = std::env::var_os("RAEA_SCAN_DIR") else { return };
-    let t = std::time::Instant::now();
-    let r = scan(Path::new(&dir));
-    println!("{}\n({} ms)", r.text(), t.elapsed().as_millis());
-}
-
 #[test]
 fn a_project_in_the_layout_reaches_shared_and_says_whats_out_of_place() {
     // docs/layout.feature LY2, LY3: @shared/ resolves and isn't "outside"; a relative climb into shared/ is told its

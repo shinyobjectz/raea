@@ -92,8 +92,12 @@ describe.skipIf(!engine)("solids: geometry (engine)", () => {
     expect(sign.expr).toContain("text3d(");
   });
   test("a freed solid can't be used again", () => {
-    const b = manifold.box(1, 1, 1);
+    // a size no other test makes: the same expression is one solid, gone when its last holder frees it
+    const b = manifold.box(1.03, 1, 1);
+    const again = manifold.box(1.03, 1, 1);
     b.free();
+    expect(again.volume()).toBeCloseTo(1.03, 6);
+    again.free();
     expect(() => b.volume()).toThrow();
   });
 });

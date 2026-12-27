@@ -64,26 +64,10 @@ fn every_rect_in_a_pass_is_the_rect_alone() {
     assert_eq!((rect(hidden).width, rect(hidden).height), (0.0, 0.0));
 }
 
-/// A page as big as the app's (a few thousand elements, twenty deep): the pass's time against each element alone.
-/// `cargo test -p raea-sys-page --test rects --release -- --ignored --nocapture`
+/// A page as big as the app's (a few thousand elements, twenty deep): one pass gives each element the box it has alone.
 #[test]
-#[ignore]
 fn a_big_page_in_one_pass() {
     let row = (0..20).fold("<span>clip</span>".to_string(), |inner, _| format!("<div>{inner}</div>"));
     let doc = laid_out(&format!("<!doctype html><html><body>{}</body></html>", row.repeat(150)));
-    let ids = elements(&doc);
-    let time = |f: &dyn Fn()| {
-        let t = std::time::Instant::now();
-        for _ in 0..20 {
-            f();
-        }
-        t.elapsed().as_secs_f64() * 1000.0 / 20.0
-    };
-    let alone = time(&|| ids.iter().for_each(|&id| _ = std::hint::black_box(doc.get_client_bounding_rect(id))));
-    let pass = time(&|| {
-        let mut memo = RectMemo::default();
-        ids.iter().for_each(|&id| _ = std::hint::black_box(doc.get_client_bounding_rect_in(id, &mut memo)))
-    });
-    println!("{} elements: {alone:.2} ms alone, {pass:.2} ms in one pass", ids.len());
-    assert_eq!(differences(&doc, &ids), Vec::<String>::new());
+    assert_eq!(differences(&doc, &elements(&doc)), Vec::<String>::new());
 }

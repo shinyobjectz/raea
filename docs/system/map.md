@@ -50,7 +50,8 @@ that enters by a move.
 | a pull request | the gates its change touches; every crate's tests on Linux and sdk/cloud's tests, unless the change can't reach them | `ci.yml`, its `changes` job |
 | a push to main | the secrets and names guard, and the Linux build the servers take. Main takes only a pull request brought up to date with it, so what lands was tested as it lands | `ci.yml`, `main.yml` |
 | every night, and by hand | every gate and every test, on Linux and on a Mac | `ci.yml` |
-| by hand | a Mac build of a commit | `main-macos.yml` |
+| every day | each service's commit against main; the tests that need raea itself (`tools/with-engine.sh`), on main's newest Linux build | `drift.yml` |
+| by hand | a Mac build of a commit, and those tests on it, the ones that draw too | `main-macos.yml` |
 
 A test earns its place by failing when behaviour breaks. What scores work, or says how much of something there is, is an
 evaluation: it lives in `pretty-please/optimize`, and never holds up a merge.

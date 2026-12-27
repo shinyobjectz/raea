@@ -5,6 +5,8 @@
 # register's rows are added by commits, so whoever takes the issue adds the row (docs/system/broken.tsv) when the cause
 # is a defect and not a late deploy.
 #
+# And what a pull request can't test: with-engine, the tests that need raea itself, on main's newest Linux build.
+#
 # Reads the workspaces' servers with RAEA_ROLL_PASS, roll.yml's, and the platform's services without a token. Not read here, a note in the output: the platform's own main (a private repo).
 name: drift
 
@@ -14,6 +16,7 @@ on:
   workflow_dispatch:
 
 permissions:
+  actions: read
   contents: read
   issues: write
 
@@ -49,3 +52,30 @@ jobs:
             gh issue close "$open" -R "$GITHUB_REPOSITORY" --comment "Every service read is on main again."
           fi
           exit "$rc"
+  with-engine:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      # main's newest Linux build, and the commit it was made from: its tests are that commit's
+      - id: build
+        run: |
+          read -r run sha < <(gh run list -R "$GITHUB_REPOSITORY" -w main.yml -b main -s success -L 1 --json databaseId,headSha -q '.[0] | "\(.databaseId) \(.headSha)"')
+          [ -n "$run" ] || { echo "with-engine: main has no Linux build"; exit 1; }
+          gh run download "$run" -R "$GITHUB_REPOSITORY" -n raea-linux -D "$RUNNER_TEMP/build"
+          mkdir "$RUNNER_TEMP/raea" && tar -xzf "$RUNNER_TEMP"/build/raea-*.tar.gz -C "$RUNNER_TEMP/raea" --strip-components 1
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.build.outputs.sha }}
+          lfs: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.2
+      - name: What raea links and the tests call
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg libasound2t64 libgl1 libegl1 libvulkan1 libwayland-client0 libxkbcommon0 libgtk-3-0t64 > /dev/null
+          "$RUNNER_TEMP/raea/bin/raea" --version
+      - run: bash tools/with-engine.sh "$RUNNER_TEMP/raea/bin/raea" --no-gpu

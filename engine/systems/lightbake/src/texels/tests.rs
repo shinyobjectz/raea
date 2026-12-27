@@ -132,26 +132,3 @@ fn a_worn_models_request_gives_its_wear_atlas() {
     let t = texels(&set(), &req).unwrap();
     assert_eq!(t.layout, raea_sys_atlas::layout(&set(), &req).unwrap());
 }
-
-/// The measured run (docs/bake.feature BK2): RAEA_BAKE_GLB's texels at 64 a metre, how many are inside, and the time.
-/// `cargo test -p raea-sys-lightbake measured -- --ignored --nocapture`
-#[test]
-#[ignore]
-fn measured() {
-    let glb = std::fs::read(std::env::var("RAEA_BAKE_GLB").expect("RAEA_BAKE_GLB: a .glb")).unwrap();
-    let t0 = std::time::Instant::now();
-    let layout = raea_sys_atlas::layout(&glb, &request(64.0, 4096)).unwrap();
-    let t1 = std::time::Instant::now();
-    let t = texels(&glb, &request(64.0, 4096)).unwrap();
-    let inside = t.inside.iter().filter(|&&i| i).count();
-    if let Ok(out) = std::env::var("RAEA_BAKE_OUT") {
-        // the atlas: grey where a texel is in the open, red where it's inside, black where there's none (a PPM)
-        let mut img = vec![0u8; (layout.w * layout.h * 3) as usize];
-        for (x, &i) in t.layout.texels.iter().zip(&t.inside) {
-            let k = 3 * (x.y as usize * layout.w as usize + x.x as usize);
-            img[k..k + 3].copy_from_slice(if i { &[230, 40, 30] } else { &[150, 150, 150] });
-        }
-        std::fs::write(out, [format!("P6 {} {} 255\n", layout.w, layout.h).into_bytes(), img].concat()).unwrap();
-    }
-    println!("{}x{} {} texels, {} inside ({:.2}%), offset {:.1e} m; layout {:.2} s, texels with it {:.2} s", layout.w, layout.h, t.layout.texels.len(), inside, 100.0 * inside as f64 / t.layout.texels.len() as f64, t.offset, (t1 - t0).as_secs_f64(), t1.elapsed().as_secs_f64());
-}

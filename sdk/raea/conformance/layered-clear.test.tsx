@@ -1,5 +1,5 @@
 // A layered Canvas3D's clearColor (docs/bevy-parity.md, 2d/transparency_2d): the 3D clears to it instead of
-// transparent, so its translucent parts blend over it as Bevy's do over its ClearColor, not over the page (engine/runtime/react
+// transparent, so its translucent parts blend over it as Bevy's do over its ClearColor (engine/runtime/react
 // holders.rs scene_clear). Runs where the release binary and ffmpeg are built.
 import { expect, test } from "bun:test";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
@@ -24,12 +24,13 @@ function pixels(scene: string): { corner: number[]; middle: number[] } {
   }
 }
 
-test.skipIf(!existsSync(BIN) || !ffmpeg)("with clearColor the 3D clears to it and a half-white square blends over it, not the page", () => {
+test.skipIf(!existsSync(BIN) || !ffmpeg)("with clearColor the 3D clears to it and a half-white square blends over it", () => {
   const { corner, middle } = pixels("scene.tsx");
-  expect(corner).toEqual([0, 0, 0]);
-  // grey: white over black, none of the page's red under it
+  expect(corner).toEqual([0, 0, 255]);
+  // half white over blue: red and green alike, and more blue than either
   expect(middle[1]).toBeGreaterThan(100);
   expect(Math.abs(middle[0] - middle[1])).toBeLessThan(4);
+  expect(middle[2]).toBeGreaterThan(middle[0] + 50);
 }, 120_000);
 
 test.skipIf(!existsSync(BIN) || !ffmpeg)("without clearColor the 3D clears transparent and the page shows under it", () => {

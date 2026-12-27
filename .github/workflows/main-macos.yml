@@ -111,3 +111,8 @@ jobs:
             dist/raea-${{ steps.pack.outputs.version }}-macos-arm64.tar.gz.sha256
           retention-days: 90
           if-no-files-found: error
+      # after the upload: a stale test turns the run red, and the build is still there to try
+      - name: The tests that need raea itself (tools/with-engine.sh)
+        run: |
+          mkdir "$RUNNER_TEMP/raea" && tar -xzf dist/raea-*-macos-arm64.tar.gz -C "$RUNNER_TEMP/raea" --strip-components 1
+          bash tools/with-engine.sh "$RUNNER_TEMP/raea/bin/raea"

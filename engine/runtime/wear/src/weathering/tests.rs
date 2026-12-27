@@ -1,7 +1,6 @@
 //! Synthetic fronts checked by number: walls with and without an overhang on a ground, a slab's arris, walls facing
 //! south and north, and the bake end to end (the same bytes twice, TEXCOORD_1 on every primitive).
 
-use std::path::Path;
 
 use parry3d::glamx::Vec3;
 use serde_json::{Value, json};
@@ -253,17 +252,6 @@ fn each_texel_carries_its_class_and_the_gutters_a_real_one() {
             assert!(elements.contains(&px[1]), "texel {i} has element {}, no chart's", px[1]);
         }
     }
-}
-
-/// A bake of a real file, run by hand: RAEA_WEAR_SRC (a .glb), RAEA_WEAR_REQ (a request .json), RAEA_WEAR_STORE.
-///   cargo test --release -p raea-runtime-wear -- --ignored bake_a_file --nocapture
-#[test]
-#[ignore]
-fn bake_a_file() {
-    let var = |k: &str| std::env::var(k).unwrap_or_else(|_| panic!("{k} not set"));
-    let req: Value = serde_json::from_str(&std::fs::read_to_string(var("RAEA_WEAR_REQ")).unwrap()).unwrap();
-    let out = bake(Path::new(&var("RAEA_WEAR_STORE")), Path::new(&var("RAEA_WEAR_SRC")), &req).unwrap();
-    println!("{out:#}");
 }
 
 

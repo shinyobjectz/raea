@@ -1,8 +1,7 @@
-//! A script's bundle (raea's bundle_entry: tests, renders' helper scripts, the shell's), with the engine's
+//! A script's bundle (raea's bundle_entry: tests, renders' helper scripts), with the engine's
 //! resolution on top of Rolldown's own, as react/js/bundle.ts did on bun's: `raea`, its subpaths and the `@raea/`
 //! packages are the SDK's sources, as sdk/tsconfig.base.json's paths name them; `bun:test`, `vitest` and `@jest/globals` are the engine's test API (sdk/react/js/shims/
-//! test.ts); `@raea/shell` is raea's own; Node's built-ins raea carries (sdk/react/js/shims/node) resolve
-//! there, one listed as a stub is a module that throws when used, any other fails the bundle with its importer named;
+//! test.ts); Node's built-ins raea carries (sdk/react/js/shims/node) resolve there, one listed as a stub is a module that throws when used, any other fails the bundle with its importer named;
 //! the packages the engine carries (react, mediabunny, bevy-react...) resolve to its copies from anywhere, so a bundle
 //! has one of each, and any other bare import the importer's own folders can't satisfy falls back to them.
 use rolldown_common::ModuleType;
@@ -21,8 +20,6 @@ pub struct Script {
     pub js: PathBuf,
     /// sdk/raea/src
     pub motion: PathBuf,
-    /// sdk/shell/src/index.ts
-    pub shell: PathBuf,
     /// `--alias SPEC=PATH`; a SPEC ending in `/` (`three/=DIR`) is a package and every subpath of it, resolved from DIR
     /// (a folder whose node_modules holds it) wherever it's imported, so the bundle has one copy
     pub aliases: HashMap<String, PathBuf>,
@@ -96,7 +93,6 @@ impl Plugin for ScriptResolve {
         }
         match spec {
             "bun:test" | "vitest" | "@jest/globals" => return Ok(path_id(&s.js.join("shims/test.ts"))),
-            "@raea/shell" => return Ok(path_id(&s.shell)),
             _ => {}
         }
         // the workspace's shared code (docs/layout.feature LY2), from where the importer is: not a package

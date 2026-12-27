@@ -95,8 +95,8 @@ Each top folder holds one kind of thing. `tools/layers.sh` fails a project whose
 | Folder | Holds | Never |
 |---|---|---|
 | `apps/` | the programs people run (projects) and their entry points (bases: CLI verbs, host shells); a brick only as a part of the one project folder it sits in, used by nothing outside it (the dashboard's `ai/`, `assistant/`, `document/` and `deck/`: slices of the one app, as Feature-Sliced Design keeps a feature, not packages) | a brick another folder uses |
-| `engine/` | the Rust engine's bricks by layer (`core`, `io`, `gpu`, `systems`, `runtime`; the layer is the folder's), and the sandbox's WASI tools (`runtime/sandbox/rtools`: a module the sandbox brick runs, not a program a person or service runs) | a base; a program people run or a service deploys (its page host and its web and shape wasm are `apps/`); TypeScript packages |
-| `sdk/` | the TypeScript packages (`@raea/*`), their bases (`sdk/shell`, `sdk/web`), the cloud's deploy (`sdk/cloud`) | Rust crates |
+| `engine/` | the Rust engine's bricks by layer (`core`, `io`, `gpu`, `systems`, `runtime`; the layer is the folder's) | a base; a program people run or a service deploys (its page host and its web and shape wasm are `apps/`); TypeScript packages |
+| `sdk/` | the TypeScript packages (`@raea/*`), their base (`sdk/web`), the cloud's deploy (`sdk/cloud`) | Rust crates |
 | `integrations/` | `<name>/`: one outside tool or engine's whole connection (Rust, TypeScript, skill, spec), one copy each | a second copy of an integration anywhere |
 | `skills/` | every skill and craft guide agents read, one copy each | a second copy of a guide |
 | `zoo/` | every model and how it runs: the registry, the hosted vendors' clients, the Modal apps, and `local/`, what raea installs on first use and runs on this machine | a vendor host, key variable or model id written elsewhere (`zoo/check.sh --code`) |

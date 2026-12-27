@@ -25,9 +25,9 @@ scripts = ["surfaces", "raea-runtime-render/scripts"]
 # raea keeps it; the game player takes it only when asked (raea-app-game `--features player,surfaces`, which export-game checks)
 surfaces = []
 modules = ["raea-runtime-native/modules", "raea-runtime-bundle/modules"]
-# the network (the engine's http(s) assets, the shell's net.*: ureq + rustls): raea keeps it; the game player
+# the network (the engine's http(s) assets: ureq + rustls): raea keeps it; the game player
 # goes without and reads the fonts its export packaged (raea_runtime_live::game::FONTS)
-network = ["raea-runtime-render/network", "raea-runtime-native/net"]
+network = ["raea-runtime-render/network"]
 
 [dependencies]
 # its usage, a key of the prompt registry (zoo/prompts/cli.md)
@@ -44,7 +44,7 @@ raea-io-assets = { path = "../../io/assets" }
 raea-io-home = { path = "../../io/home" }
 raea-io-trace = { path = "../../io/trace" }
 # the one native-call layer (registry, generated types and web shims) and the JS engine React runs on (V8)
-raea-runtime-native = { path = "../native", default-features = false, features = ["shell"] }
+raea-runtime-native = { path = "../native" }
 # the same Bevy and feature set as raea-runtime-render, so the two share one build
 bevy = { version = "=0.20.0", default-features = false, features = ["std", "default_app", "default_font", "multi_threaded", "3d_bevy_render", "ui_bevy_render", "png", "tonemapping_luts", "ktx2", "zstd_rust", "jpeg", "webp", "gif", "bmp", "system_font_discovery"] }
 serde_json = { version = "1", features = ["raw_value"] }

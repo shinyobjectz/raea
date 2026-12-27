@@ -361,7 +361,6 @@ pub mod ffi {
             let script = opts.get("script").filter(|s| s.is_object()).map(|s| super::script::Script {
                 js: path(&s["js"]),
                 motion: path(&s["motion"]),
-                shell: path(&s["shell"]),
                 aliases: s["aliases"].as_object().map(|m| m.iter().map(|(k, v)| (k.clone(), path(v))).collect()).unwrap_or_default(),
                 stubs: s["stubs"].as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(str::to_string)).collect()).unwrap_or_default(),
             });

@@ -65,7 +65,7 @@ pub fn bundle_entry(entry: &str, out: &Path, extra: &[&str]) -> R<()> {
         }
         let root = raea_io_home::home();
         let opts = json!({
-            "script": {"js": js, "motion": root.join("sdk/raea/src"), "shell": root.join("sdk/shell/src/index.ts"),
+            "script": {"js": js, "motion": root.join("sdk/raea/src"),
                 "aliases": aliases, "stubs": stubs},
             "defines": defines,
             "minify": minify,

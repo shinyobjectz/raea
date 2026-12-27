@@ -10,7 +10,7 @@ description = "raea/wear's cause maps baked from a glTF's geometry (rain, run-of
 # its usage, a key of the prompt registry (zoo/prompts/cli.md)
 raea-zoo-prompts = { path = "../../../zoo/prompts/rs" }
 # the native-call registry
-raea-runtime-native = { path = "../native", default-features = false, features = ["shell"] }
+raea-runtime-native = { path = "../native" }
 # the composition's asset store, where a bake is kept
 raea-io-assets = { path = "../../io/assets" }
 # a bake's time counted as made on first use, not as settling

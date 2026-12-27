@@ -40,13 +40,11 @@ raea-runtime-export = { path = "../../engine/runtime/export" }
 raea-runtime-live = { path = "../../engine/runtime/live" }
 raea-core-alloc = { path = "../../engine/core/alloc" }
 raea-runtime-render = { path = "../../engine/runtime/render", default-features = false }
-raea-runtime-native = { path = "../../engine/runtime/native", default-features = false, features = ["shell", "modules"] }
+raea-runtime-native = { path = "../../engine/runtime/native", features = ["modules"] }
 raea-io-trace = { path = "../../engine/io/trace" }
 raea-io-media = { path = "../../engine/io/media", default-features = false, features = ["apple"] }
 # npm packages for a project (`raea add|remove|install`): raea's own package manager
 raea-io-npm = { path = "../../engine/io/npm" }
-# the agent's sandbox (WASI tools on Wasmtime/Pulley) as wsx.* native calls
-raea-runtime-sandbox-wsx = { path = "../../engine/runtime/sandbox/wsx" }
 serde = "1"
 serde_json = "1"
 # `raea light check` (docs/realism.feature LT1)

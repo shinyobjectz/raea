@@ -126,56 +126,6 @@ export interface NativeCalls {
   "frame.scale": { args: { frame: number; width: number; height: number }; answer: { frame: number; width: number; height: number } };
   /** an engine frame rotated, flipped, cropped and resized (a new frame): mediabunny's transformations, natively */
   "frame.transform": { args: { frame: number; rotation?: number; flip?: boolean; crop?: { left: number; top: number; width: number; height: number }; width: number; height: number; fit?: "fill" | "contain" | "cover" }; answer: { frame: number; width: number; height: number } };
-  /** a command starts: what follows is its row */
-  "fs.begin": { args: { id: number; cmd: string }; answer: null };
-  /** a path's mode set */
-  "fs.chmod": { args: { id: number; path: string; mode: number }; answer: null };
-  /** a file (or with recursive, a folder) copied */
-  "fs.cp": { args: { id: number; src: string; dest: string; recursive?: boolean }; answer: null };
-  /** the command ends: its action row */
-  "fs.end": { args: { id: number; exit?: number; error?: string }; answer: Record<string, unknown> | null };
-  /** whether a path is there (links followed) */
-  "fs.exists": { args: { id: number; path: string }; answer: boolean };
-  /** a hard link made */
-  "fs.link": { args: { id: number; existing: string; path: string }; answer: null };
-  /** the project's action rows (the last n) */
-  "fs.log": { args: { id: number; last?: number }; answer: Record<string, unknown>[] };
-  /** a path's facts, a link itself */
-  "fs.lstat": { args: { id: number; path: string }; answer: { isFile: boolean; isDirectory: boolean; isSymbolicLink: boolean; mode: number; size: number; mtimeMs: number; dev: number; ino: number } };
-  /** a folder made */
-  "fs.mkdir": { args: { id: number; path: string; recursive?: boolean; exclusive?: boolean; mode?: number }; answer: null };
-  /** a path moved */
-  "fs.mv": { args: { id: number; src: string; dest: string }; answer: null };
-  /** a project folder opened as a filesystem (made if missing) */
-  "fs.open": { args: { root: string }; answer: { id: number; root: string } };
-  /** every path in the project (to a limit) */
-  "fs.paths": { args: { id: number; limit?: number }; answer: string[] };
-  /** the host's: a link in the folder to a real path anywhere (a space's media), read-only through the shell */
-  "fs.place_link": { args: { id: number; path: string; target: string }; answer: null };
-  /** a file's bytes, base64 */
-  "fs.read": { args: { id: number; path: string }; answer: string };
-  /** a folder's entries, by name */
-  "fs.readdir": { args: { id: number; path: string }; answer: { name: string; isFile: boolean; isDirectory: boolean; isSymbolicLink: boolean }[] };
-  /** a link's target (a project path when it points inside) */
-  "fs.readlink": { args: { id: number; path: string }; answer: string };
-  /** a path with every link followed */
-  "fs.realpath": { args: { id: number; path: string }; answer: string };
-  /** the last undone command's changes made again */
-  "fs.redo": { args: { id: number }; answer: Record<string, unknown> | null };
-  /** a file, link or folder removed */
-  "fs.rm": { args: { id: number; path: string; recursive?: boolean; force?: boolean }; answer: null };
-  /** a path's facts, links followed */
-  "fs.stat": { args: { id: number; path: string }; answer: { isFile: boolean; isDirectory: boolean; isSymbolicLink: boolean; mode: number; size: number; mtimeMs: number; dev: number; ino: number } };
-  /** a link made (an absolute target is a project path) */
-  "fs.symlink": { args: { id: number; target: string; path: string }; answer: null };
-  /** a path's state kept as it is now, before a tool outside the filesystem changes it (so the command's row has it, and undo can restore it) */
-  "fs.touch": { args: { id: number; path: string }; answer: null };
-  /** the last command's changes taken back (null when there's none) */
-  "fs.undo": { args: { id: number }; answer: Record<string, unknown> | null };
-  /** a path's modification time set */
-  "fs.utimes": { args: { id: number; path: string; mtimeMs: number }; answer: null };
-  /** bytes written (or appended) to a file */
-  "fs.write": { args: { id: number; path: string; data: string; append?: boolean; exclusive?: boolean; mode?: number }; answer: null };
   /** a layer drawn by Godot's Movie Maker (<GodotShot>): a raea/godot script's scene or a project's scene recorded frame for frame, made once and kept (0000.png on in dir) */
   "godot.shot": { args: { project?: string; script?: string; scene?: string; args?: string[]; fps: number; width: number; height: number; frames: number }; answer: { dir: string; frames: number } };
   /** an environment variable of the host process (null when unset) */
@@ -184,8 +134,6 @@ export interface NativeCalls {
   "host.has": { args: { name: string }; answer: boolean };
   /** the host's platform */
   "host.platform": { args: {}; answer: "macos" | "ios" | "linux" | "windows" | "other" };
-  /** HTML as Markdown (htmd: headings, lists, links, emphasis, code; scripts and styles dropped) */
-  "html.markdown": { args: { html: string }; answer: string };
   /** JavaScript or TypeScript run as an ES module in a fresh isolate (imports only inside root, native calls only from allow) */
   "js.run": { args: { root: string; cwd: string; file?: string; code?: string; ts?: boolean; argv?: string[]; env?: Record<string, string>; stdin?: string; allow?: string[]; timeoutMs?: number }; answer: { exit: number; stdout: string; stderr: string } };
   /** a clip's camera solved (COLMAP; made once per clip content and params, in the composition's asset store) */
@@ -214,10 +162,6 @@ export interface NativeCalls {
   "ml.result": { args: { job: string }; answer: Record<string, { type: string; shape: number[]; data: string | number[] }> };
   /** a model run on these inputs (waits for it): its outputs */
   "ml.run": { args: { id: number; inputs: Record<string, { type: string; shape: number[]; data: string | number[] }>; outputs?: string[] }; answer: Record<string, { type: string; shape: number[]; data: string | number[] }> };
-  /** an HTTP request under a policy (body base64 both ways) */
-  "net.fetch": { args: { policy: number; url: string; method?: string; headers?: Record<string, string>; body?: string; followRedirects?: boolean; maxRedirects?: number; timeoutMs?: number }; answer: { status: number; statusText: string; headers: Record<string, string>; body: string; url: string; redirectChain: { status: number; statusText: string; headers: Record<string, string> }[] } };
-  /** a network policy (allowed URL prefixes and methods; headers injected at the boundary, secrets from the host's environment) */
-  "net.policy": { args: { allow: { prefix: string; methods?: string[]; headers?: Record<string, string>; secretHeaders?: Record<string, string> }[]; timeoutMs?: number; maxRedirects?: number; maxBytes?: number }; answer: { id: number } };
   /** every element's boxes as the page that draws the frame lays it out now (docs/layout-reads.feature LR1): JSON {vw, vh, n: [id, x, y, w, h, scroll x y w h, padding l t r b, border l t r b, z per element], o: [id, offsetLeft, offsetTop, offsetWidth, offsetHeight, offsetParent, inline per element]}, keyed by React id, and s: {id: {property: computed value}} for the elements in `styles` (LR5); the composition's thread waits for it */
   "page.layout": { args: { styles?: number[] }; answer: string };
   /** the box (x, y, w, h in frame px) a camera in a page element draws its view in, as last laid out; null when it draws under the whole frame (3D picking in the box) */
@@ -290,14 +234,10 @@ export interface NativeCalls {
   "speech.made": { args: { text: string; voice?: string; seed?: number; temperature?: number }; answer: { seconds: number; done: boolean } };
   /** every line asked for (first audio, real-time factor, cached) and the frames' waits on the worker */
   "speech.stats": { args: {}; answer: unknown };
-  /** SQL run by SQLite on a database file (or ":memory:") */
-  "sqlite.exec": { args: { path: string; sql: string; readonly?: boolean }; answer: { sets: { columns: string[]; rows: (number | string | null | { blob: string })[][] }[]; error: string | null; changes: number } };
   /** stat channels on for the rest of the run: a RAEA_ variable's name without RAEA_, in lower case (bevy_passes, bake_trace), or all; at a composition's top level, before the Engine opens */
   "stats.on": { args: { channels: string[] }; answer: { chosen: string[] } };
   /** the run so far: its stat channels, each timed pass's runs and mean and worst ms, each counter */
   "stats.read": { args: {}; answer: { chosen: string[]; passes: Record<string, { n: number; mean_ms: number; max_ms: number }>; counters: Record<string, number> } };
-  /** tar on project files: create, extract (paths kept inside) or list, gzipped or not */
-  "tar.run": { args: { root: string; cwd: string; create?: boolean; extract?: boolean; list?: boolean; gzip?: boolean; file: string; members?: string[]; dir?: string; verbose?: boolean }; answer: { stdout: string } };
   /** a URL parsed by the WHATWG rules (null when invalid) */
   "url.parse": { args: { url: string; base?: string }; answer: { href: string; origin: string; protocol: string; username: string; password: string; host: string; hostname: string; port: string; pathname: string; search: string; hash: string } | null };
   /** a URL with one part set, as the URL setters do (an invalid value leaves it unchanged) */
@@ -324,10 +264,6 @@ export interface NativeCalls {
   "web.digest": { args: { algo: string; data: string }; answer: string };
   /** n random bytes (the OS's), base64 */
   "web.random": { args: { n: number }; answer: string };
-  /** one WASI tool run in the project folder under fuel and memory limits */
-  "wsx.run": { args: { tool: string; args: string[]; project?: string; fuel?: number; memMb?: number }; answer: { exit: number; stdout: string; stderr: string; fuel: number; ms: number; stopped: string | null } };
-  /** the sandbox's WASI tools */
-  "wsx.tools": { args: {}; answer: string[] };
   /** zlib (or raw) deflate, base64 */
   "zlib.deflate": { args: { data: string; level?: number; raw?: boolean }; answer: string };
   /** gzip (all members) inflated, base64 */

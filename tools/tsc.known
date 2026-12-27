@@ -14,26 +14,6 @@ integrations/playable/sdk/src/host/main.tsx: TS2307: Cannot find module 'react-d
 integrations/playable/sdk/src/host/tone.ts: TS2307: Cannot find module 'tone' or its corresponding type declarations.
 sdk/raea/src/prelude.ts: TS2308: Module "./3d" has already exported a member named 'FogFalloff'. Consider explicitly re-exporting to resolve the ambiguity.
 sdk/render/src/index.ts: TS2308: Module "./3d" has already exported a member named 'FogFalloff'. Consider explicitly re-exporting to resolve the ambiguity.
-sdk/shell/src/commands.ts: TS2307: Cannot find module 'just-bash/browser' or its corresponding type declarations.
-sdk/shell/src/commands.ts: TS7006: Parameter 'a' implicitly has an 'any' type.
-sdk/shell/src/commands.ts: TS7006: Parameter 'args' implicitly has an 'any' type.
-sdk/shell/src/commands.ts: TS7006: Parameter 'args' implicitly has an 'any' type.
-sdk/shell/src/commands.ts: TS7006: Parameter 'args' implicitly has an 'any' type.
-sdk/shell/src/commands.ts: TS7006: Parameter 'args' implicitly has an 'any' type.
-sdk/shell/src/commands.ts: TS7006: Parameter 'args' implicitly has an 'any' type.
-sdk/shell/src/commands.ts: TS7006: Parameter 'args' implicitly has an 'any' type.
-sdk/shell/src/commands.ts: TS7006: Parameter 'args' implicitly has an 'any' type.
-sdk/shell/src/commands.ts: TS7006: Parameter 'args' implicitly has an 'any' type.
-sdk/shell/src/commands.ts: TS7006: Parameter 'c' implicitly has an 'any' type.
-sdk/shell/src/commands.ts: TS7006: Parameter 'ctx' implicitly has an 'any' type.
-sdk/shell/src/commands.ts: TS7006: Parameter 'ctx' implicitly has an 'any' type.
-sdk/shell/src/commands.ts: TS7006: Parameter 'ctx' implicitly has an 'any' type.
-sdk/shell/src/commands.ts: TS7006: Parameter 'ctx' implicitly has an 'any' type.
-sdk/shell/src/commands.ts: TS7006: Parameter 'ctx' implicitly has an 'any' type.
-sdk/shell/src/commands.ts: TS7006: Parameter 'ctx' implicitly has an 'any' type.
-sdk/shell/src/commands.ts: TS7006: Parameter 'ctx' implicitly has an 'any' type.
-sdk/shell/src/fs.ts: TS2307: Cannot find module 'just-bash/browser' or its corresponding type declarations.
-sdk/shell/src/index.ts: TS2307: Cannot find module 'just-bash/browser' or its corresponding type declarations.
 sdk/ui/src/dom/element.ts: TS2531: Object is possibly 'null'.
 sdk/ui/src/platform/audio.ts: TS2353: Object literal may only specify known properties, and 'id' does not exist in type '{ ev: string; data?: string | undefined; binary?: boolean | undefined; code?: number | undefined; reason?: string | undefined; clean?: boolean | undefined; protocol?: string | undefined; error?: boolean | undefined; }'.
 sdk/ui/src/platform/audio.ts: TS2353: Object literal may only specify known properties, and 'id' does not exist in type '{ ev: string; data?: string | undefined; binary?: boolean | undefined; code?: number | undefined; reason?: string | undefined; clean?: boolean | undefined; protocol?: string | undefined; error?: boolean | undefined; }'.

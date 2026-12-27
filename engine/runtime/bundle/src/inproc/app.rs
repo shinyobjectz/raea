@@ -59,7 +59,7 @@ pub fn bundle(app: &Path, home: &Path, props: &str) -> Result<(String, String), 
     let wrote = std::fs::write(&entry_file, entry(&app, props)).and_then(|_| std::fs::write(work.join("tsconfig.json"), tsconfig(home)));
     let r = wrote.map_err(|e| e.to_string()).and_then(|_| {
         let opts = serde_json::json!({
-            "script": {"js": home.join("sdk/react/js"), "motion": home.join("sdk/raea/src"), "shell": home.join("sdk/shell/src/index.ts"), "aliases": ui(home), "stubs": []},
+            "script": {"js": home.join("sdk/react/js"), "motion": home.join("sdk/raea/src"), "aliases": ui(home), "stubs": []},
             "defines": {},
         });
         super::bundle(&entry_file, opts)

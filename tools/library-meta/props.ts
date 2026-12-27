@@ -2,7 +2,7 @@
 // (the type of its first parameter, or COMPONENTProps), its type as written, the default its destructuring gives it,
 // and the doc comment above it. Members of an interface it extends, or of a type it intersects, count when they're
 // in the same file. A default that's a constant of the file (`slant = SLANT`) is shown as that constant's value.
-import ts from "../../sdk/shell/node_modules/typescript/lib/typescript.js";
+import ts from "../manual-ref/node_modules/typescript/lib/typescript.js";
 
 export type Prop = { name: string; type: string; default?: string; says?: string; required?: boolean };
 

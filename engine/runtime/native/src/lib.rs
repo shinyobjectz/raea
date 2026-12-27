@@ -1,11 +1,11 @@
 //! raea's one native-call layer. TypeScript running on raea's V8 (raea render, run and test, the host app's
 //! composition scripts) reaches Rust through one function, `__raea_call(name, json) -> json`; every
 //! name it can call is registered here once, with the TypeScript types of its arguments and answer, by whichever crate
-//! implements it (raea-runtime-react's solids, worlds and coders; the sandbox's commands; the web shims' own calls below). A
+//! implements it (raea-runtime-react's solids, worlds and coders; the web shims' own calls below). A
 //! host links the crates it wants and calls their `register()`; `typescript()` writes the types the SDK imports, so a
 //! call that doesn't exist, or takes the wrong arguments, fails to type-check.
 //!
-//! The registry needs no JS engine (the sandbox links it without one); `host::install` binds it into one.
+//! `host::install` binds it into one.
 
 use std::sync::Arc;
 
@@ -52,15 +52,13 @@ pub mod modules;
 
 pub use raea_core_wire::calls::{Call, Handler, R, dec64, enc64, register, s};
 
-/// The shell's own calls (the web shims', fs, net, sql, archive, js.run) in the registry, once; everything here that
+/// This crate's own calls (the web shims', js.run) in the registry, once; everything here that
 /// reads the registry seeds it first.
 fn seed() {
     static SEEDED: std::sync::Once = std::sync::Once::new();
     SEEDED.call_once(|| {
-        #[allow(unused_mut)] // the shell's calls and js.run join only with their features
+        #[allow(unused_mut)] // js.run joins only with its feature
         let mut all: Vec<Call> = web_calls();
-        #[cfg(feature = "shell")]
-        all.extend(raea_io_host::shell::calls());
         #[cfg(feature = "modules")]
         all.push(Call {
             name: "js.run".into(),

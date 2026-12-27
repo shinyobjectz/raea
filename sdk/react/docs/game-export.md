@@ -81,7 +81,7 @@ The player finds its game in `../Resources/game`, or in `game/` beside the execu
 
 `apps/game/src/bin/raea-game.rs` calls `raea_app_game::player_main`; the export that packages its game is
 `raea_runtime_live::game`. It links only what play needs, built with
-`--no-default-features` so the agent sandbox (wsx) and the in-process browser are left out. It runs the same `Live` as
+`--no-default-features` so the in-process browser is left out. It runs the same `Live` as
 `raea play` and the legacy app's stage, opened from the prebuilt bundle (`Live::open_bundle`; no bun):
 
 - V8 runs the game, linked into the player (docs/decisions/one-js-engine.md).

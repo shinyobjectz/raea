@@ -116,8 +116,6 @@ members = [
     "tools/skillcheck",
 ]
 exclude = [
-    "engine/runtime/sandbox/rtools",
-    "engine/runtime/sandbox/wsx",
     "integrations/decompose/vendor/unity-rs/crates/unity-rs-core",
 ]
 

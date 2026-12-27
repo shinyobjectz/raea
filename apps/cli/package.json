@@ -2,7 +2,7 @@
   "name": "@raea/cli",
   "license": "FSL-1.1-ALv2",
   "private": true,
-  "description": "raea: the agent's one command for editing video as a React + TypeScript project, inside @raea/shell",
+  "description": "raea: the agent's one command for editing video as a React + TypeScript project",
   "type": "module",
   "main": "src/index.ts",
   "scripts": {

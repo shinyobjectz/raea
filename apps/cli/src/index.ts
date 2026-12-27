@@ -125,7 +125,7 @@ async function workspaceAbove(c: Ctx, from: string): Promise<string | undefined>
   return undefined;
 }
 
-/** The `raea` command's handler (the shell wraps it with just-bash's defineCommand, so this package needs no dependency). */
+/** The `raea` command's handler (this package needs no dependency). */
 export function raeaHandler(host?: Host, engine?: Engine) {
   return async (args: string[], ctx: unknown) => {
     const c = ctx as unknown as Ctx;

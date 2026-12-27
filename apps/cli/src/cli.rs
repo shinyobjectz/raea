@@ -1,18 +1,6 @@
 use super::*;
 use raea_zoo_prompts::Prompt;
 
-/// The sandbox's WASI tools (RAEA_SANDBOX_TOOLS, else raea/sandbox/modules) as wsx.* calls, in the current folder.
-pub fn register_sandbox() {
-    let dir = std::env::var_os("RAEA_SANDBOX_TOOLS").map(PathBuf::from).unwrap_or_else(|| raea_io_home::home().join("engine/runtime/sandbox/modules"));
-    if !dir.is_dir() {
-        return;
-    }
-    match raea_runtime_sandbox_wsx::Sandbox::new(&dir) {
-        Ok(sb) => raea_runtime_sandbox_wsx::register(sb, std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."))),
-        Err(e) => eprintln!("raea: the sandbox's tools didn't load ({}): {e}", dir.display()),
-    }
-}
-
 pub fn cli(args: &[String]) -> i32 {
     // the media verbs (`media probe|still|sheet|...`, `ffmpeg`, `ffprobe`: raea-media, no ffmpeg binary) and an HTML
     // composition's render are raea-runtime-media's (engine/runtime/media/src/command.rs)
@@ -37,9 +25,6 @@ pub fn cli(args: &[String]) -> i32 {
     }
     raea_runtime_react::native::register();
     raea_runtime_react::startup_mark("native calls registered");
-    if matches!(args.first().map(String::as_str), Some("run" | "test" | "types")) {
-        register_sandbox();
-    }
     // a play or a render leaves its session to look back at (raea_io_trace: ~/Library/Logs/raea/raea/)
     let traced = matches!(args.first().map(String::as_str), Some("play" | "render"));
     if traced {

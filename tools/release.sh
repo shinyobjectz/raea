@@ -149,7 +149,7 @@ done
 [ ${#pkgs[@]} -gt 0 ] || { echo "release: no @raea packages in sdk/tsconfig.base.json at $ref" >&2; exit 1; }
 # the committed files raea reads at run time
 # (@raea/ui, the page's DOM every render goes through, isn't an @raea/<name> path, so it's named here)
-git archive "$ref" sdk/tsconfig.base.json sdk/ui/src sdk/ui/package.json sdk/ui/bevy sdk/raea/src sdk/raea/library sdk/raea/package.json sdk/react/js/src sdk/react/js/lite sdk/react/js/shims sdk/react/js/package.json sdk/react/js/tsconfig.json sdk/shell/src \
+git archive "$ref" sdk/tsconfig.base.json sdk/ui/src sdk/ui/package.json sdk/ui/bevy sdk/raea/src sdk/raea/library sdk/raea/package.json sdk/react/js/src sdk/react/js/lite sdk/react/js/shims sdk/react/js/package.json sdk/react/js/tsconfig.json \
   "${pkgs[@]}" \
   zoo/local zoo/prompts.ts integrations/character/tools/clothes integrations/character/tools/garments tools/ensure.sh engine/systems/fixes/raea.tsv integrations/playable/examples docs/sdk-coverage.md apps/cli/template/theme.css ':(glob)apps/cli/src/*.ts' \
   | tar -x -C "$stage/share/raea"

@@ -1,4 +1,0 @@
-id: "sdk-shell"
-language: "typescript"
-layer: "library"
-tags: [sdk, base, public]

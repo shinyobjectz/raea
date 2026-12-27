@@ -7,7 +7,7 @@
 (@raea/asset|sdk/asset)\b	@raea/app/assets (sdk/app/src/assets.ts) and @raea/modelling/glb (sdk/modelling/src/glb.ts); raea/asset to an author
 (@raea/dev_tools|sdk/dev_tools)\b	@raea/video/views (sdk/video/src/views.tsx; raea/views to an author)
 (@raea/ml|sdk/ml)\b	@raea/app/ml (sdk/app/src/ml.ts; raea/ml to an author)
-(@raea/motion|sdk/motion|raea[-_]motion|motiondb)\b	raea: one command and one package (sdk/raea); the motion names went in the 10-21 regroup (docs/system/glossary.tsv, raea-motion)	sdk/shell/conformance/shell.test.ts sdk/shell/shell.feature
+(@raea/motion|sdk/motion|raea[-_]motion|motiondb)\b	raea: one command and one package (sdk/raea); the motion names went in the 10-21 regroup (docs/system/glossary.tsv, raea-motion)
 (@raea/room|sdk/room)\b	@raea/render/room (sdk/render/src/room.tsx and room/; raea/room to an author)
 (@raea/rune|sdk/rune)\b	nothing: the native target's props are gone; style with CSS on the web target (Blitz on Bevy)
 (@raea/wear|integrations/character/wear)\b	@raea/character/wear (integrations/character/sdk/src/wear; raea/wear to an author)

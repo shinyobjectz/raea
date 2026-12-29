@@ -10,7 +10,7 @@ import type { IncomingMessage, ServerResponse } from "node:http"
 import { homedir } from "node:os"
 import path from "node:path"
 import { pathToFileURL } from "node:url"
-import { registry, spawnFor } from "../acp/registry.ts"
+import { entryFor, registry, spawnFor, type RegistryAgent } from "../acp/registry.ts"
 import { acpBrain } from "../ideate/brain.ts"
 import { accountVoice } from "../ideate/account.ts"
 import { liveStage, stageRoute } from "../stage/run.ts"
@@ -39,11 +39,16 @@ export const workerWs = (id: string | null | undefined) => (id === "mac" ? HOME 
 export const pageWs = (id: string) => (id === HOME ? "mac" : `mac-${id}`)
 
 /** an ACP agent of the Mac's, by its registry id (host/acp/registry.ts: Claude Code's adapter running the person's own
- *  `claude`, Codex, Kimi...): its name and how it's started (installed first when it has to be, as v2 did on picking) */
-async function macAgent(id: string): Promise<{ name: string; version?: string; spawn: { command: string; args: string[]; env?: Record<string, string> } }> {
-  const a = (await registry()).find((x) => x.id === id)
+ *  `claude`, Codex, Kimi, Antigravity...): its name and how it's started (installed first when it has to be, as v2 did
+ *  on picking). entryFor, as hub and Your AI look an AI up: the registry's "gemini" entry is Gemini CLI, which Google
+ *  no longer serves to personal accounts, so the id raea calls "gemini" runs its successor, Antigravity (SUCCESSORS). */
+export async function macAgent(
+  id: string,
+  o: { entries?: () => Promise<RegistryAgent[]>; spawn?: typeof spawnFor } = {},
+): Promise<{ name: string; version?: string; spawn: { command: string; args: string[]; env?: Record<string, string> } }> {
+  const a = entryFor(await (o.entries ?? registry)(), id)
   if (!a) throw Object.assign(new Error(`${id} isn't in the ACP registry`), { status: 400 })
-  return { name: a.name, version: a.version, spawn: await spawnFor(a) }
+  return { name: a.name, version: a.version, spawn: await (o.spawn ?? spawnFor)(a) }
 }
 /** the agent this Mac's projects run on when the person hasn't picked one */
 export const DEFAULT_AGENT = "claude-acp"

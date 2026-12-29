@@ -2,10 +2,11 @@ import { existsSync, mkdtempSync, readdirSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { expect, test } from "vitest"
+import type { RegistryAgent } from "../acp/registry"
 import { boxArgs, boxSpawn, registerAgent, startBox } from "./box"
 import { FixedLengthStream } from "./fixed-length"
 import { bucketOn, diskName, keyName, localCloud, storageOn } from "./run"
-import { headerSafe, pageWs, workerWs } from "./serve"
+import { headerSafe, macAgent, pageWs, workerWs } from "./serve"
 
 // raea cloud's Worker on the Mac (run.ts): Durable Object storage on SQLite, R2 on disk, and the Worker itself when
 // it's built (build.mjs needs a raea-platform checkout; without one that test is skipped)
@@ -84,6 +85,20 @@ test("a streamed file reaches R2 through a FixedLengthStream, as the Worker send
 test("a local workspace's ids: the page's mac / mac-<id>, the Worker's default / <id>", () => {
   expect([workerWs("mac"), workerWs("mac-studio"), workerWs("northwind"), workerWs(null)]).toEqual(["default", "studio", undefined, undefined])
   expect([pageWs("default"), pageWs("studio")]).toEqual(["mac", "mac-studio"])
+})
+
+test("the Mac's local box runs Google's AI as Antigravity, not the registry's Gemini CLI entry that personal accounts can't use", async () => {
+  const gemini: RegistryAgent = { id: "gemini", name: "Gemini CLI", version: "0.74.1", distribution: { npx: { package: "@google/gemini-cli@0.74.1", args: ["--acp"] } } }
+  const agy: RegistryAgent = { id: "antigravity-acp", name: "Google Antigravity", version: "1.6.2", distribution: { binary: { "darwin-aarch64": { archive: "https://x/agy.tar.gz", cmd: "./antigravity", args: ["acp", "--process-per-session"] } } } }
+  const kimi: RegistryAgent = { id: "kimi", name: "Kimi CLI", version: "1.52.0", distribution: { npx: { package: "@moonshot-ai/kimi-code@2.10.0", args: ["acp"] } } }
+  const entries = async () => [gemini, agy, kimi]
+  const started: string[] = []
+  const spawn = async (a: RegistryAgent) => (started.push(a.id), { command: `/${a.id}`, args: a.distribution.binary?.["darwin-aarch64"]?.args ?? [] })
+  expect(await macAgent("gemini", { entries, spawn })).toEqual({ name: "Google Antigravity", version: "1.6.2", spawn: { command: "/antigravity-acp", args: ["acp", "--process-per-session"] } })
+  // an AI with no successor still starts its own entry, and an id the registry doesn't list is refused
+  expect((await macAgent("kimi", { entries, spawn })).name).toBe("Kimi CLI")
+  expect(started).toEqual(["antigravity-acp", "kimi"])
+  await expect(macAgent("cursor", { entries, spawn })).rejects.toMatchObject({ status: 400 })
 })
 
 const built = path.join(import.meta.dirname, "out", "worker.mjs")

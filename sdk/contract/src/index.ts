@@ -51,8 +51,9 @@ export type Workspace = { id: string; name: string; where: "cloud" | "local" }
  *  is, how its requests are signed in, and the pages and calls only the desktop has. `Shown` is a project `raea show`
  *  made on this computer (apps/app v3/places.tsx). */
 export type Desktop<Shown = unknown> = {
-  /** the app's settings were saved (apps/app src/settings/store.tsx): the agent picked there runs this computer's projects */
-  settingsSaved?: (s: { chatOn?: string; scheme?: unknown }) => void
+  /** the app's settings were saved (apps/app src/settings/store.tsx): the agent picked there runs this computer's projects,
+   *  on the model picked for it (by its provider's id) */
+  settingsSaved?: (s: { chatOn?: string; model?: string; scheme?: unknown }) => void
   welcome?: () => void
   updates?: () => void
   api: string

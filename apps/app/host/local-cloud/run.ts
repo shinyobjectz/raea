@@ -432,6 +432,15 @@ export interface LocalCloud {
   close(): void
 }
 
+/** What the Account's /v1/internal/agent answers on this Mac: the agent this Mac's person picked (serve.ts: agentFor),
+ *  when it's registered on the agent server, with the model picked for it (Settings → Your AI). The Worker sets that
+ *  model on the session (session/set_config_option), as it does with an AI connected to a cloud workspace; without it the
+ *  AI runs its own default model. */
+export function localAgent(pick: { id: string; label: string; model?: string } | undefined, registered: string[]) {
+  if (!pick || !registered.includes(pick.id)) return undefined
+  return { id: pick.id, env: {} as Record<string, string>, home: "mac", label: osWords(`${pick.label} on this Mac`), ...(pick.model ? { model: pick.model } : {}) }
+}
+
 /** raea cloud's Worker on this Mac, its state under dir; worker is out/worker.mjs's module (build.mjs) */
 export async function localCloud(o: {
   dir: string
@@ -442,8 +451,8 @@ export async function localCloud(o: {
   publish?: { api: string; key: string }
   /** the tools only this computer answers (host-tools.ts), which the Worker gives every run (raea cloud's bot.ts) */
   hostTools?: { HOST_MCP_URL: string; HOST_MCP_TOKEN: string }
-  /** the agent this Mac's projects run on, by its registry id and name (serve.ts: the person's pick) */
-  agentFor?: () => { id: string; label: string } | undefined
+  /** the agent this Mac's projects run on, by its registry id and name, and the model picked for it (serve.ts: the person's pick) */
+  agentFor?: () => { id: string; label: string; model?: string } | undefined
   /** Ideate here (host/ideate): the person's own AI as its brain, and their raea account as its voice's meter (raea
    *  cloud's harness/voice-minutes.ts VoiceMeter; ideate/account.ts) */
   ideate?: { complete(body: Record<string, unknown>, signal?: AbortSignal): Promise<Response>; look?(question: string, signal?: AbortSignal): Promise<string>; account?: ReturnType<typeof import("../ideate/account.ts").accountVoice>; agent?(): { name: string; model?: string } }
@@ -484,9 +493,9 @@ export async function localCloud(o: {
                 const r = await t.fetch(req)
                 if (!o.box || new URL(req.url).pathname !== "/v1/internal/agent" || !r.ok) return r
                 const j = (await r.clone().json()) as { agent?: unknown }
-                const pick = o.agentFor?.()
-                if (j.agent || !pick || !o.box.registered().includes(pick.id)) return r
-                return Response.json({ agent: { id: pick.id, env: {}, home: "mac", label: osWords(`${pick.label} on this Mac`) } })
+                const agent = localAgent(o.agentFor?.(), o.box.registered())
+                if (j.agent || !agent) return r
+                return Response.json({ agent })
               },
       })
     },

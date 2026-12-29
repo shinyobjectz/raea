@@ -4,7 +4,7 @@ import path from "node:path"
 import { expect, test } from "vitest"
 import { boxArgs, boxSpawn, registerAgent, startBox } from "./box"
 import { FixedLengthStream } from "./fixed-length"
-import { bucketOn, diskName, keyName, localCloud, storageOn } from "./run"
+import { bucketOn, diskName, keyName, localAgent, localCloud, storageOn } from "./run"
 import { headerSafe, pageWs, workerWs } from "./serve"
 
 // raea cloud's Worker on the Mac (run.ts): Durable Object storage on SQLite, R2 on disk, and the Worker itself when
@@ -84,6 +84,17 @@ test("a streamed file reaches R2 through a FixedLengthStream, as the Worker send
 test("a local workspace's ids: the page's mac / mac-<id>, the Worker's default / <id>", () => {
   expect([workerWs("mac"), workerWs("mac-studio"), workerWs("northwind"), workerWs(null)]).toEqual(["default", "studio", undefined, undefined])
   expect([pageWs("default"), pageWs("studio")]).toEqual(["mac", "mac-studio"])
+})
+
+test("the local Worker's agent answer carries the model picked for this Mac's AI, so a session is set to it", () => {
+  const pick = { id: "opencode", label: "OpenCode", model: "opencode-go/deepseek-v4.1-flash" }
+  expect(localAgent(pick, ["opencode"])).toMatchObject({ id: "opencode", home: "mac", model: "opencode-go/deepseek-v4.1-flash" })
+  expect(typeof localAgent(pick, ["opencode"])?.label).toBe("string")
+  // no model picked: the AI runs its own default model (none named)
+  expect(localAgent({ id: "opencode", label: "OpenCode" }, ["opencode"])?.model).toBeUndefined()
+  // not picked, or not registered on the agent server yet: the Account's own answer stands
+  expect(localAgent(pick, [])).toBeUndefined()
+  expect(localAgent(undefined, ["opencode"])).toBeUndefined()
 })
 
 const built = path.join(import.meta.dirname, "out", "worker.mjs")

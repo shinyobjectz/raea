@@ -80,13 +80,14 @@ async function signIn(): Promise<string | null> {
   return null
 }
 
-/** the agent this Mac's projects run on is the one picked in Settings (chatOn): the host registers it on the box
- *  (local-cloud/serve.ts /host/local-agent), told once per change */
+/** the agent this Mac's projects run on is the one picked in Settings (chatOn), on the model picked for it (chatModel):
+ *  the host registers it on the box (local-cloud/serve.ts /host/local-agent), told once per change */
 let toldAgent = ""
-function tellAgent(id: string | undefined) {
-  if (!id || id === toldAgent) return
-  toldAgent = id
-  void fetch("/host/local-agent", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id }) })
+function tellAgent(id: string | undefined, model?: string) {
+  const told = id ? `${id}\n${model ?? ""}` : ""
+  if (!told || told === toldAgent) return
+  toldAgent = told
+  void fetch("/host/local-agent", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id, ...(model ? { model } : {}) }) })
     .then(async (r) => (r.ok ? undefined : console.error(`raea: ${id} can't run this Mac's projects:`, await r.text())))
     .catch(() => (toldAgent = ""))
 }
@@ -104,7 +105,7 @@ async function hostAsk(route: string, body?: unknown): Promise<unknown> {
 ;(globalThis as { raeaDesktop?: Desk }).raeaDesktop = {
   host: hostAsk,
   fetch: routed,
-  settingsSaved: (s) => (tellAgent(s.chatOn), pickScheme(s.scheme as Pick)),
+  settingsSaved: (s) => (tellAgent(s.chatOn, s.model), pickScheme(s.scheme as Pick)),
   // onboarding, v2's (src/onboarding), once the dashboard is up (entry.ts)
   welcome: () => void onboarding(),
   updates: () => void updates(),
@@ -362,9 +363,10 @@ export const ready: Promise<void> = Promise.all([
 ])
   .then(() => {
     localStorage.setItem("board-ws", open())
-    // the agent picked before this start (Settings keeps it in the page's storage)
+    // the agent picked before this start, on the model picked for it (Settings keeps them in the page's storage)
     try {
-      tellAgent((JSON.parse(localStorage.getItem("raea.settings") ?? "{}") as { chatOn?: string }).chatOn)
+      const s = JSON.parse(localStorage.getItem("raea.settings") ?? "{}") as { chatOn?: string; chatModel?: Record<string, string> }
+      tellAgent(s.chatOn, s.chatOn ? s.chatModel?.[s.chatOn] : undefined)
     } catch {
       // no settings saved yet: Claude Code, the host's default
     }

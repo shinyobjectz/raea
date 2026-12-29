@@ -215,9 +215,14 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     } catch {
       // storage blocked: settings last for this visit only
     }
-    // raea.app v3 (v3/desktop.ts): the agent picked here runs this Mac's own projects
-    // (one of the person's agents runs on its AI: the AI is what's told)
-    ;(globalThis as { raeaDesktop?: { settingsSaved?: (s: { chatOn?: string; scheme?: Settings["scheme"] }) => void } }).raeaDesktop?.settingsSaved?.({ chatOn: chatMember(settings.workspace, settings.chatOn)?.provider, scheme: settings.scheme })
+    // raea.app v3 (v3/desktop.ts): the agent picked here runs this Mac's own projects, on the model picked for it
+    // (one of the person's agents runs on its AI: the AI and its model are what's told)
+    const on = chatMember(settings.workspace, settings.chatOn)?.provider
+    ;(globalThis as { raeaDesktop?: { settingsSaved?: (s: { chatOn?: string; model?: string; scheme?: Settings["scheme"] }) => void } }).raeaDesktop?.settingsSaved?.({
+      chatOn: on,
+      model: on ? settings.chatModel?.[on] : undefined,
+      scheme: settings.scheme,
+    })
   }, [settings])
 
   const set = useCallback(

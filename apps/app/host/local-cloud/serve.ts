@@ -88,14 +88,24 @@ export function localCloudRoutes(o: { origin: () => string | undefined; ownPage:
   const tools = hostTools({ work: path.join(dir, "work"), agent: () => picked() })
   // the door the Worker publishes through (publish-door.ts): this host holds the device's token
   const door = o.publishToken ? publishDoor({ token: o.publishToken }) : undefined
-  // the person's pick (Settings, sent by the page: POST /host/local-agent), kept in <dir>/agent.json
+  // the person's pick (Settings, sent by the page: POST /host/local-agent), kept in <dir>/agent.json: the AI's registry
+  // id and, when a model was picked for it, that model (Settings → Your AI)
   const pickFile = path.join(dir, "agent.json")
-  const picked = (): string => {
+  const pickOf = (): { id?: string; model?: string } => {
     try {
-      return (JSON.parse(readFileSync(pickFile, "utf8")) as { id?: string }).id || DEFAULT_AGENT
+      const p = JSON.parse(readFileSync(pickFile, "utf8")) as { id?: unknown; model?: unknown }
+      return { ...(typeof p.id === "string" && p.id ? { id: p.id } : {}), ...(typeof p.model === "string" && p.model ? { model: p.model } : {}) }
     } catch {
-      return DEFAULT_AGENT
+      return {}
     }
+  }
+  const picked = (): string => pickOf().id || DEFAULT_AGENT
+  /** the agent this Mac's projects run on, and the model picked for it: the Worker sets that model on the session
+   *  (run.ts localAgent), as it does for an AI connected to a cloud workspace */
+  const pickedAgent = () => {
+    const id = picked()
+    const model = pickOf().model
+    return { id, label: names[id] ?? id, ...(model ? { model } : {}) }
   }
   const names: Record<string, string> = {}
   /** the agent registered on the agent server, so a project can run on it */
@@ -130,7 +140,7 @@ export function localCloudRoutes(o: { origin: () => string | undefined; ownPage:
       // says why
       box = await startBox({ work: path.join(dir, "work"), server: boxServer, log: (l) => console.log(`raea local box: ${l}`) }).catch((e: Error) => (console.error("raea local cloud:", e.message), undefined))
       if (box) await ensureAgent(picked()).catch((e: Error) => console.error(`raea local cloud: ${picked()} can't run agents here:`, e.message))
-      const c = await localCloud({ dir, worker, origin: o.origin(), box, publish: door && o.origin() ? door.env(o.origin()!) : undefined, hostTools: o.origin() ? tools.env(o.origin()!) : undefined, agentFor: () => ({ id: picked(), label: names[picked()] ?? picked() }), ideate: { complete: (b, s) => brain.complete(b, s), look: (q, s) => standIn(q, s) ?? brain.look(q, s), account: voice, agent: () => ({ name: names[picked()] ?? agentWords(picked()), model: brain.model() }) } })
+      const c = await localCloud({ dir, worker, origin: o.origin(), box, publish: door && o.origin() ? door.env(o.origin()!) : undefined, hostTools: o.origin() ? tools.env(o.origin()!) : undefined, agentFor: pickedAgent, ideate: { complete: (b, s) => brain.complete(b, s), look: (q, s) => standIn(q, s) ?? brain.look(q, s), account: voice, agent: () => ({ name: names[picked()] ?? agentWords(picked()), model: brain.model() }) } })
       // v2's workspaces moved in, once (to the end), before the page is answered (migrate.ts): their folders are only
       // read, their files cloned. RAEA_LOCAL_MIGRATE=0 skips it (checks on a scratch local cloud); RAEA_V2_ROOT names another root
       if (process.env.RAEA_LOCAL_MIGRATE !== "0" && !movedAlready(dir)) {
@@ -303,12 +313,17 @@ export function localCloudRoutes(o: { origin: () => string | undefined; ownPage:
         }
         void read(req)
           .then(async (b) => {
-            const id = String((JSON.parse(b.toString("utf8") || "{}") as { id?: unknown }).id ?? "")
+            const body = JSON.parse(b.toString("utf8") || "{}") as { id?: unknown; model?: unknown }
+            const id = String(body.id ?? "")
             if (!/^[\w.-]{1,80}$/.test(id)) throw Object.assign(new Error("name an agent by its registry id"), { status: 400 })
-            if (id === picked() && box?.registered().includes(id)) return { id, label: names[id] ?? id }
+            // the model picked for it (Settings → Your AI): one of its model option's values when it has a model option;
+            // none clears it, and the AI runs its own default model
+            const model = body.model === undefined || body.model === null || body.model === "" ? undefined : body.model
+            if (model !== undefined && (typeof model !== "string" || !/^[\w./:@+-]{1,160}$/.test(model))) throw Object.assign(new Error("name a model by its id"), { status: 400 })
+            if (id === picked() && model === pickOf().model && box?.registered().includes(id)) return { id, label: names[id] ?? id }
             await cloud()
             const out = await ensureAgent(id)
-            await writeFile(pickFile, JSON.stringify({ id }))
+            await writeFile(pickFile, JSON.stringify({ id, ...(model ? { model } : {}) }))
             // Ideate thinks on the agent picked: the one it had is let go
             void brain.close()
             return out

@@ -20,6 +20,7 @@ import { posted } from "../keep.ts"
 import { list as listPackages } from "../packages.ts"
 import { type Command, login, loginState, stopLogin, stopLogins } from "./login.ts"
 import { keyEnv } from "../keys.ts"
+import { openCodeOwnSignIn } from "./opencode.ts"
 import { agentKind, commandOf, errorClass, milestone, setupResult, track } from "../telemetry.ts"
 import { keepAgentSession, keptAgent, keptKey } from "../sessions.ts"
 import { outsideOpen } from "../outside.ts"
@@ -67,6 +68,8 @@ async function spawnOf(l: Launch): Promise<Spawn> {
   const a = entryFor(await registry(), l.registry)
   if (!a) throw new Error(`${l.registry} isn't in the ACP registry`)
   const s = await spawnFor(a)
+  // OpenCode signed in to an account of its own keeps its own default model: raea's OpenRouter key stays out of its env
+  if (a.id === "opencode" && keyed.OPENROUTER_API_KEY && (await openCodeOwnSignIn(async () => s))) delete keyed.OPENROUTER_API_KEY
   return { ...s, args: [...s.args, ...args], env: env(s.env) }
 }
 

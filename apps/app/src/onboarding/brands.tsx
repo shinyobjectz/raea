@@ -3,14 +3,14 @@ import Claude from "~icons/lobe/claude-color"
 import Gemini from "~icons/lobe/gemini-color"
 import Kimi from "~icons/lobe/kimi-color"
 import OpenAI from "~icons/lobe/openai"
-import OpenRouter from "~icons/lobe/openrouter"
+import OpenCode from "~icons/lobe/opencode"
 import { cn } from "@/lib/cn"
 import { useInked } from "@/ui/ink"
 
 // Each AI's own mark (LobeHub's icons, MIT, @lobehub/icons-static-svg, compiled as JSX by vite.config.ts's "lobe"
 // collection: raea's window doesn't draw SVG set as HTML): the brand's colours where it has them, and the ink colour
 // (currentColor, set inline: ui/ink.ts) for the one-colour marks, so they read on the dark ground in raea's window too.
-const MARK: Record<string, ComponentType<SVGProps<SVGSVGElement>>> = { "claude-acp": Claude, "codex-acp": OpenAI, kimi: Kimi, gemini: Gemini, opencode: OpenRouter }
+const MARK: Record<string, ComponentType<SVGProps<SVGSVGElement>>> = { "claude-acp": Claude, "codex-acp": OpenAI, kimi: Kimi, gemini: Gemini, opencode: OpenCode }
 
 /** Whether raea has this AI's mark. */
 export const hasBrand = (id: string) => id in MARK

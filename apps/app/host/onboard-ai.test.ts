@@ -4,6 +4,7 @@ import path from "node:path"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 import { savedRegion } from "./acp/kimi.ts"
 import { stopLogins } from "./acp/login.ts"
+import { forgetOpenCodeSignIn } from "./acp/opencode.ts"
 import { keys } from "./keys.ts"
 import { PRESETS, yourAI, type Connect } from "./onboard-ai.ts"
 import { AGENT_ORDER } from "../src/plugins/catalog.ts"
@@ -25,6 +26,7 @@ const until = async (c: () => Connect, done: (c: Connect) => boolean) => {
 afterEach(() => {
   for (const k of Object.keys(process.env)) if (k.startsWith("RAEA_AGENT_CMD_")) delete process.env[k]
   stopLogins()
+  forgetOpenCodeSignIn()
 })
 
 describe("Your AI", () => {
@@ -39,6 +41,35 @@ describe("Your AI", () => {
     const c = await until(() => ai.status("claude-acp"), (c) => c.phase === "ready" || c.phase === "failed")
     expect(c).toMatchObject({ phase: "ready", name: "Stand-in AI" })
     expect(c.seconds).toBeGreaterThanOrEqual(1)
+  })
+
+  it("finds OpenCode on this Mac with no OpenRouter key, and connects it on its own sign-in without starting OpenRouter's", async () => {
+    as("opencode", "opencode-go")
+    for (const id of ["claude-acp", "codex-acp", "kimi", "gemini"]) as(id, "ready")
+    let asked = 0
+    const signIn = (async () => (asked++, { url: "https://openrouter.example/auth", expires: Date.now() + 10_000, done: Promise.resolve("sk-or-v1-unused"), cancel: () => {} })) as never
+    const k = keys(new Map())
+    const ai = yourAI({ keys: k, timeout: 10_000, signIn })
+    expect((await ai.find()).agents.find((a) => a.id === "opencode")).toMatchObject({ label: "OpenCode", found: true, probe: { state: "ready", models: { current: "opencode-go/gemini-4-argon" } } })
+    ai.connect("opencode")
+    expect(await until(() => ai.status("opencode"), (c) => c.phase === "ready" || c.phase === "failed")).toMatchObject({ phase: "ready" })
+    expect(asked).toBe(0)
+    expect(await k.get("openrouter")).toBeNull()
+  })
+
+  it("starts OpenRouter's sign-in for OpenCode only when OpenCode has no sign-in of its own and no OpenRouter key is kept", async () => {
+    as("opencode", "opencode")
+    for (const id of ["claude-acp", "codex-acp", "kimi", "gemini"]) as(id, "ready")
+    let asked = 0
+    const key = "sk-or-v1-" + "b".repeat(32)
+    const signIn = (async () => (asked++, { url: "https://openrouter.example/auth?x=1", expires: Date.now() + 10_000, done: Promise.resolve(key), cancel: () => {} })) as never
+    const k = keys(new Map())
+    const ai = yourAI({ keys: k, timeout: 10_000, signIn })
+    expect((await ai.find()).agents.find((a) => a.id === "opencode")).toMatchObject({ label: "OpenCode", found: true, probe: { state: "ready" } })
+    ai.connect("opencode")
+    expect(await until(() => ai.status("opencode"), (c) => c.phase === "ready" || c.phase === "failed")).toMatchObject({ phase: "ready" })
+    expect(asked).toBe(1)
+    expect(await k.get("openrouter")).toBe(key)
   })
 
   it("says the agent's own words when its first answer fails: its plan used up, not \"Internal error\"", async () => {

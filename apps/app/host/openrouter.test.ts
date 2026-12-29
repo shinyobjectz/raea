@@ -1,10 +1,13 @@
+import os from "node:os"
+import path from "node:path"
 import { expect, test } from "vitest"
-import { keys } from "./keys.ts"
+import { keyEnv, keys } from "./keys.ts"
 import { yourAI } from "./onboard-ai.ts"
 import { openRouterSignIn } from "./openrouter.ts"
+import { forgetOpenCodeSignIn } from "./acp/opencode.ts"
 
-// OpenRouter in Your AI: its PKCE sign-in in the browser ends at this device's
-// localhost listener, the code is swapped with the verifier for a key, and the key is kept before OpenCode starts.
+// OpenRouter in Your AI: its PKCE sign-in in the browser ends at this device's localhost listener, the code is swapped
+// with the verifier for a key, and the key is kept for OpenCode when it has no sign-in of its own.
 
 const exchange = (seen: Record<string, unknown>[]) =>
   (async (url: string, init?: RequestInit) => {
@@ -35,27 +38,30 @@ test("connecting OpenRouter with no key signs in first, then keeps the key for O
   // every AI stood in (none of this computer's own is looked for, fetched or started: find() probes each one found)
   const ids = ["OPENCODE", "CLAUDE_ACP", "CODEX_ACP", "KIMI", "GEMINI"]
   for (const id of ids) process.env[`RAEA_AGENT_CMD_${id}`] = JSON.stringify([`/nonexistent/${id.toLowerCase()}`])
+  // OpenCode installed with no sign-in of its own: only its free models, so OpenRouter's sign-in is what it waits for
+  const stand = [process.execPath, path.join(import.meta.dirname, "acp/fixtures/ai-agent.mjs"), path.join(os.tmpdir(), "raea-openrouter-standin"), "opencode"]
+  process.env.RAEA_AGENT_CMD_OPENCODE = JSON.stringify(stand)
   try {
-    const ai = yourAI({ keys: keys(store), fetch: exchange([]), timeout: 2_000 })
+    forgetOpenCodeSignIn()
+    const ai = yourAI({ keys: keys(store), fetch: exchange([]), timeout: 5_000 })
     const c = ai.connect("opencode")
     while (!c.login?.url) await new Promise((ok) => setTimeout(ok, 20))
     expect(c).toMatchObject({ phase: "login", browser: true })
     const u = new URL(c.login!.url!)
     const back = new URL(u.searchParams.get("callback_url")!)
     await fetch(`http://127.0.0.1:${back.port}${back.pathname}?code=C2&state=${u.searchParams.get("state")}`)
-    while (c.phase === "login") await new Promise((ok) => setTimeout(ok, 20))
+    while (c.phase !== "ready" && c.phase !== "failed") await new Promise((ok) => setTimeout(ok, 20))
     expect(store.get("openrouter")).toBe("sk-or-v1-00000000000000000000000000000000")
-    // found from now on because its key is here, not because OpenCode is installed
-    expect((await ai.find()).agents.find((a) => a.id === "opencode")).toMatchObject({ label: "OpenRouter", found: true })
+    expect((await ai.find()).agents.find((a) => a.id === "opencode")).toMatchObject({ label: "OpenCode", found: true, probe: { state: "ready" } })
   } finally {
     for (const id of ids) delete process.env[`RAEA_AGENT_CMD_${id}`]
   }
 })
 
-test("an OpenRouter key starts OpenCode on an OpenRouter model, not OpenCode's own", async () => {
-  const { keyEnv, OPENROUTER_MODEL } = await import("./keys.ts")
-  const env = await keyEnv(keys(new Map([["openrouter", "sk-or-v1-00000000000000000000000000000000"]])))
-  expect(env.OPENROUTER_API_KEY).toBe("sk-or-v1-00000000000000000000000000000000")
-  expect(JSON.parse(env.OPENCODE_CONFIG_CONTENT)).toEqual({ model: OPENROUTER_MODEL })
+test("an OpenRouter key reaches agents as OPENROUTER_API_KEY, with no model forced on OpenCode", async () => {
+  const OR = "sk-or-v1-" + "a".repeat(32)
+  const env = await keyEnv(keys(new Map([["openrouter", OR]])))
+  expect(env).toEqual({ OPENROUTER_API_KEY: OR })
+  expect(env.OPENCODE_CONFIG_CONTENT).toBeUndefined()
   expect(await keyEnv(keys(new Map()))).toEqual({})
 })

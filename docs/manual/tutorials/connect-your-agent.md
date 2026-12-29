@@ -19,9 +19,9 @@ never sees or keeps that login.
 ## Pick your agent in Plugins
 
 Open Plugins in the sidebar. The Agents section lists the agents raea knows: Claude, ChatGPT through Codex, Kimi,
-Gemini, and OpenCode, which reaches any model on OpenRouter. Pick the one you pay for and press Connect. raea installs
-it if this computer doesn't have it yet, and opens its sign-in in your browser. Once it's signed in, raea sends it one
-short prompt, to check that it answers.
+Gemini, and OpenCode, which runs on your OpenCode account (OpenCode Go, Zen, or a provider you added there) or on an
+OpenRouter key. Pick the one you pay for and press Connect. raea installs it if this computer doesn't have it yet, and
+opens its sign-in in your browser. Once it's signed in, raea sends it one short prompt, to check that it answers.
 
 ## Bring your own
 

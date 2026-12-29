@@ -16,6 +16,9 @@
 //   quota     like codex-acp on a ChatGPT plan that's used up: a session opens, and a turn fails with JSON-RPC's
 //             "Internal error", its words in data (a Windows PC, 11-17: "Quota exceeded. Check your plan and billing
 //             details.")
+//   opencode  like OpenCode signed in to nothing (2.3.2, as probed 12-29): no credentials needed, a session opens on
+//             its free models (opencode/big-pickle, opencode/*-free) and its one auth method is OpenCode's own login
+//   opencode-go  the same, signed in to OpenCode Go: the models include opencode-go/* beside the free ones
 // Like claude-agent-acp, a terminal login is offered only to a client that says it can run one: auth.terminal (the
 // method without its command) or _meta "terminal-auth" (with it). Told neither, it offers none.
 import { existsSync, writeFileSync } from "node:fs"
@@ -61,8 +64,18 @@ if (mode === "login") {
                   { id: "gemini-api-key", name: "Gemini API key" },
                   { id: "agent-platform", name: "Gemini Enterprise Agent Platform" },
                 ]
-              : []
+              : mode === "opencode" || mode === "opencode-go"
+                ? [{ id: "opencode-login", name: "Login with opencode" }]
+                : []
   const claudeLike = mode === "claude" || mode === "expired"
+  // OpenCode's session reports its models as a config option (probe.ts modelsOf): only the free ones signed out
+  const opencode = mode === "opencode" || mode === "opencode-go"
+  const opencodeModels = () => [
+    { value: "opencode/big-pickle", name: "opencode/Big Pickle" },
+    { value: "opencode/deepseek-v4.1-flash-free", name: "opencode/DeepSeek V4.1 Flash Free" },
+    ...(mode === "opencode-go" ? [{ value: "opencode-go/gemini-4-argon", name: "opencode-go/Gemini 4 Argon" }] : []),
+  ]
+  const sessionConfig = opencode ? [{ id: "model", name: "Model", category: "model", type: "select", currentValue: mode === "opencode-go" ? "opencode-go/gemini-4-argon" : "opencode/big-pickle", options: opencodeModels() }] : undefined
   createInterface({ input: process.stdin }).on("line", (l) => {
     const m = JSON.parse(l)
     if (m.method === "initialize")
@@ -76,7 +89,7 @@ if (mode === "login") {
         writeFileSync(path.join(dir, "authenticating"), String(process.pid))
         const t = setInterval(() => existsSync(path.join(dir, "entered")) && (clearInterval(t), writeFileSync(creds, "ok"), (authed = true), send({ id: m.id, result: {} })), 50)
       } else send({ id: m.id, error: { code: -32000, message: "Authentication required" } })
-    } else if (m.method === "session/new") send(signedIn() || claudeLike ? { id: m.id, result: { sessionId: "s-1" } } : { id: m.id, error: { code: -32000, message: "Authentication required" } })
+    } else if (m.method === "session/new") send(signedIn() || claudeLike || opencode ? { id: m.id, result: { sessionId: "s-1", ...(sessionConfig ? { configOptions: sessionConfig } : {}) } } : { id: m.id, error: { code: -32000, message: "Authentication required" } })
     else if (m.method === "session/prompt") {
       if (claudeLike && !existsSync(creds)) return send({ id: m.id, error: { code: -32000, message: "Authentication required" } })
       if (mode === "quota") return send({ id: m.id, error: { code: -32603, message: "Internal error", data: { message: "Quota exceeded. Check your plan and billing details.", codexErrorInfo: "usageLimitExceeded" } } })

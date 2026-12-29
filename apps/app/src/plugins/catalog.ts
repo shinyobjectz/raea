@@ -42,7 +42,7 @@ export const PLUGINS: Plugin[] = [
   { id: "codex-acp", name: "ChatGPT", category: "agents", line: "OpenAI's Codex over ACP, signed in with your ChatGPT plan.", how: { kind: "acp", preset: "codex-acp", harness: "codex-acp" }, also: "openai codex gpt" },
   { id: "kimi", name: "Kimi", category: "agents", line: "Moonshot's Kimi Code over ACP, signed in with your Kimi membership.", how: { kind: "acp", preset: "kimi", harness: "kimi" }, also: "moonshot kimi acp" },
   { id: "gemini", name: "Gemini", category: "agents", line: "Google's Antigravity over ACP, signed in with your Google account or a Gemini API key.", how: { kind: "acp", preset: "gemini", harness: "gemini" }, also: "google gemini cli antigravity" },
-  { id: "opencode", name: "OpenCode", category: "agents", line: "Every OpenRouter model through OpenCode, on one OpenRouter key.", how: { kind: "acp", preset: "opencode" }, also: "openrouter opencode" },
+  { id: "opencode", name: "OpenCode", category: "agents", line: "OpenCode, signed in with your own account (OpenCode Go, Zen, or a provider you added there) or with an OpenRouter key.", how: { kind: "acp", preset: "opencode" }, also: "opencode go zen openrouter" },
   { id: "grokbot", name: "Grok Bot", category: "agents", line: "xAI's Grok Bot app. It works on a computer of its own, so raea gives it the raea skill and it runs raea here.", how: { kind: "app", app: "grokbot" }, also: "grok xai grokbot desktop app" },
   { id: "custom-acp", name: "Your own agent", category: "agents", line: "Any command that speaks ACP over stdio, started in the project's folder.", how: { kind: "custom-acp" }, also: "acp custom command stdio" },
 

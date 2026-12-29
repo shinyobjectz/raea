@@ -16,8 +16,9 @@ import type * as Wire from "../../../host/wire.ts"
 // its own sign-in (a code copied and the page opened, or the agent's page in the browser), then one test question it
 // must answer before it's called connected. A failure says which part and the fix, with another AI one click away.
 // Any number can be connected (Shane, 11-05): each one ready joins "Your AIs", one of them the main AI that makes the
-// first project, and "Connect another AI" goes back to the cards. OpenRouter signs in in the browser and hands this
-// device a key (host/openrouter.ts) that OpenCode runs on.
+// first project, and "Connect another AI" goes back to the cards. OpenCode is an AI of its own (OpenCode Go, Zen, or
+// OpenRouter): signed in to neither, OpenRouter signs in in the browser and hands this device a key (host/openrouter.ts)
+// that OpenCode runs on; with an OpenCode sign-in of its own, that account is kept.
 
 const c = COPY.ai
 type Id = keyof typeof c.options

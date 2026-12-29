@@ -1,5 +1,4 @@
 import { store } from "./secret-store.ts"
-import { raea } from "../../../zoo/ids.ts"
 
 // AI keys someone pastes in Your AI: kept on this computer only (the Mac's login
 // Keychain, or DPAPI-sealed files on Windows: secret-store.ts), never
@@ -12,7 +11,7 @@ export const KEY_ENV: Record<string, string> = {
   openai: "OPENAI_API_KEY",
   google: "GEMINI_API_KEY",
   moonshot: "MOONSHOT_API_KEY",
-  // every model on one key, run through OpenCode (onboard-ai.ts PRESETS)
+  // OpenRouter: models through OpenCode when it has no sign-in of its own (acp/opencode.ts), and raea's pictures
   openrouter: "OPENROUTER_API_KEY",
   // not an AI: made.app makes images and video for `raea gen` (raea io/gen-core made.rs), whichever AI asks
   made: "MADE_API_KEY",
@@ -58,18 +57,14 @@ function check(provider: string, key: string): string {
   return key.trim()
 }
 
-/** The environment that carries every stored key to an agent raea starts. */
+/** The environment that carries every stored key to an agent raea starts. OpenCode's goes through acp/opencode.ts
+ *  (openCodeEnv): its own sign-in keeps its own default model, and OpenCode opens on an OpenRouter model by itself
+ *  when OPENROUTER_API_KEY is the only way in, so no model is forced on it. */
 export async function keyEnv(k: Keys = keys()): Promise<Record<string, string>> {
   const out: Record<string, string> = {}
   for (const [p, name] of Object.entries(KEY_ENV)) {
     const v = await k.get(p)
     if (v) out[name] = v
   }
-  // OpenRouter runs on OpenCode, which would otherwise answer on its own free models: start it on an OpenRouter model
-  // (one it lists with only this key; the person can switch models in OpenCode)
-  if (out.OPENROUTER_API_KEY && !process.env.OPENCODE_CONFIG_CONTENT) out.OPENCODE_CONFIG_CONTENT = JSON.stringify({ model: OPENROUTER_MODEL })
   return out
 }
-
-/** OpenCode's first model when OpenRouter is the way in: the zoo's Claude Sonnet */
-export const OPENROUTER_MODEL = `openrouter/${raea.claude_sonnet_5_5.openrouter}`

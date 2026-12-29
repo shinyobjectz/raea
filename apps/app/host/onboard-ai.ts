@@ -8,6 +8,7 @@ import { removeDir } from "./acp/command.ts"
 import { kimiRegion, saveRegion, type KimiRegion } from "./acp/kimi.ts"
 import { type Command, login, loginInput, loginState, stopLogin, terminalCommand } from "./acp/login.ts"
 import { errorText, probe, type Models, type Probe } from "./acp/probe.ts"
+import { openCodeEnv, openCodeOwnSignIn } from "./acp/opencode.ts"
 import type * as Wire from "./wire.ts"
 import type { AgentOption } from "../src/model/types.ts"
 import { entryFor, installed, kimiBinary, registry, spawnFor, type Spawn } from "./acp/registry.ts"
@@ -46,15 +47,16 @@ import { say } from "../../../zoo/prompts.ts"
 // A preset's launch is its ACP registry entry; RAEA_AGENT_CMD_<ID> (a JSON array: command and args) replaces it, which
 // is how a test gives an agent that's broken on purpose.
 
-// OpenRouter isn't an agent: its key runs OpenCode (the ACP registry's "opencode"), which reads OPENROUTER_API_KEY and
-// offers every OpenRouter model; it counts as found only once its key is here. Listed in the catalog's one order.
-export const PRESETS: readonly { id: string; label: string; bin: string; key?: string }[] = [
+// OpenCode is an AI of its own (acp/opencode.ts): signed in with the person's OpenCode account (OpenCode Go, Zen, a
+// provider they added there), or run on an OpenRouter key raea keeps — which it reads as OPENROUTER_API_KEY only when
+// it has no sign-in of its own. It's here when its command is. Listed in the catalog's one order.
+export const PRESETS: readonly { id: string; label: string; bin: string }[] = [
   { id: "claude-acp", label: "Claude", bin: "claude" },
   { id: "codex-acp", label: "ChatGPT", bin: "codex" },
   { id: "kimi", label: "Kimi", bin: "kimi" },
   // Google's AI runs Antigravity (registry.ts SUCCESSORS): it's here when Antigravity's CLI is, whose sign-in it shares
   { id: "gemini", label: "Google Gemini", bin: "agy" },
-  { id: "opencode", label: "OpenRouter", bin: "opencode", key: "openrouter" },
+  { id: "opencode", label: "OpenCode", bin: "opencode" },
 ].sort((a, b) => AGENT_ORDER.indexOf(a.id) - AGENT_ORDER.indexOf(b.id))
 
 /** the connect state machine, shared with the onboarding screen (wire.ts) */
@@ -100,6 +102,10 @@ export function yourAI(o: { keys?: Keys; timeout?: number; fetch?: typeof fetch;
     return spawnFor(a, { progress })
   }
 
+  /** The keys an agent is started with. OpenCode's own sign-in decides whether an OpenRouter key raea keeps goes with
+   *  them (acp/opencode.ts): its own default model stands when it is signed in to its own account. */
+  const envFor = (id: string, spawn: Spawn): Promise<Record<string, string>> => (id === "opencode" ? openCodeEnv(k, async () => spawn, o.timeout) : keyEnv(k))
+
   /** each AI raea can start (or only those `ids` names): here or not, and signed in or not */
   async function find(ids?: string[]) {
     const agents = await Promise.all(
@@ -107,7 +113,7 @@ export function yourAI(o: { keys?: Keys; timeout?: number; fetch?: typeof fetch;
         // Claude on Windows counts as here only as its claude.exe, the one the adapter can run (registry.ts): npm's
         // claude.cmd alone counted, and the look then fetched Claude Code's own installer unasked.
         // Kimi counts as here only as a Kimi raea runs (registry.ts kimiBinary): the old Kimi CLI alone is fetched over
-        const found = p.key ? !!(await k.get(p.key)) : !!override(p.id) || !!(p.id === "kimi" ? kimiBinary() : installed(p.id, process.platform === "win32" && p.id === "claude-acp" ? "claude.exe" : p.bin))
+        const found = !!override(p.id) || !!(p.id === "kimi" ? kimiBinary() : installed(p.id, process.platform === "win32" && p.id === "claude-acp" ? "claude.exe" : p.bin))
         if (!found) return { id: p.id, label: p.label, found }
         // an install it needs (an npx package, an archive) goes on, but the list doesn't wait on it past the probe's own
         // timeout: it says so, and the next look or Connect finds the install it started (npx.ts, one at a time)
@@ -119,7 +125,7 @@ export function yourAI(o: { keys?: Keys; timeout?: number; fetch?: typeof fetch;
             ? { state: "failed", part: "start", error: `still being fetched after ${Math.round(wait / 1000)} s`, ms: wait }
             : s instanceof Error
               ? { state: "failed", part: "start", error: s.message, ms: 0 }
-              : await keyEnv(k).then((env) => probe(s, { env, timeout: o.timeout }))
+              : await envFor(p.id, s).then((env) => probe(s, { env, timeout: o.timeout }))
         keep(p.id, r)
         return { id: p.id, label: p.label, found, probe: r }
       }),
@@ -164,24 +170,25 @@ export function yourAI(o: { keys?: Keys; timeout?: number; fetch?: typeof fetch;
     }
     const set = (p: Partial<Connect>) => void (live() && (Object.assign(c, p), tell(p)))
     const fail = (part: Connect["part"], error: string) => set({ phase: "failed", part, error })
-    // OpenRouter: its key first, by its own sign-in in the browser (openrouter.ts); the page opens login.url
-    const keyed = PRESETS.find((p) => p.id === c.id)?.key
-    if (keyed === "openrouter" && !(await k.get(keyed))) {
-      const s = await (o.signIn ?? openRouterSignIn)({ fetch: o.fetch }).catch((e: Error) => e)
-      if (s instanceof Error) return fail("login", s.message)
-      set({ phase: "login", browser: true, login: { url: s.url, expires: s.expires } })
-      const key = await s.done.catch((e: Error) => e)
-      if (key instanceof Error) return fail("login", key.message === "cancelled" ? "the sign-in was stopped" : key.message)
-      await k.set(keyed, key)
-      set({ phase: "install", login: undefined, browser: undefined })
-    }
     let spawn: Spawn
     try {
       spawn = await spawnOf(c.id, (got, total) => set({ got, total }))
     } catch (e) {
       return fail("install", (e as Error).message)
     }
-    const env = await keyEnv(k)
+    // OpenCode with no sign-in of its own and no OpenRouter key kept here: OpenRouter's sign-in in the browser
+    // (openrouter.ts) gives it models, as before, and the page opens login.url. Signed in to OpenCode (OpenCode Go,
+    // Zen, a provider added there) it keeps its own account, and no browser sign-in is opened for it.
+    if (c.id === "opencode" && !(await k.get("openrouter")) && !(await openCodeOwnSignIn(async () => spawn, o.timeout))) {
+      const s = await (o.signIn ?? openRouterSignIn)({ fetch: o.fetch }).catch((e: Error) => e)
+      if (s instanceof Error) return fail("login", s.message)
+      set({ phase: "login", browser: true, login: { url: s.url, expires: s.expires } })
+      const key = await s.done.catch((e: Error) => e)
+      if (key instanceof Error) return fail("login", key.message === "cancelled" ? "the sign-in was stopped" : key.message)
+      await k.set("openrouter", key)
+      set({ phase: "install", login: undefined, browser: undefined })
+    }
+    const env = await envFor(c.id, spawn)
     let p = await probe(spawn, { env, timeout: o.timeout, method, signal })
     if (!live()) return
     if (p.state === "login") {
@@ -258,7 +265,7 @@ export function yourAI(o: { keys?: Keys; timeout?: number; fetch?: typeof fetch;
     let m = models.get(id)
     if (!m) {
       m = spawnOf(id)
-        .then((s) => keyEnv(k).then((env) => probe(s, { env, timeout: o.timeout })))
+        .then((s) => envFor(id, s).then((env) => probe(s, { env, timeout: o.timeout })))
         .then((r) => (r.state === "ready" ? offered(r) : (models.delete(id), undefined)), () => (models.delete(id), undefined))
       models.set(id, m)
     }
@@ -272,7 +279,7 @@ export function yourAI(o: { keys?: Keys; timeout?: number; fetch?: typeof fetch;
     const run = (naming.get(id) ?? Promise.resolve())
       .catch(() => {})
       .then(() => spawnOf(id))
-      .then((s) => keyEnv(k).then((env) => lightAsk(s, NAME_ASK(first), { env, timeout: o.timeout })))
+      .then((s) => envFor(id, s).then((env) => lightAsk(s, NAME_ASK(first), { env, timeout: o.timeout })))
       .then((r) => ({ name: cleanName(r.text), ...(r.model ? { model: r.model } : {}) }))
     naming.set(id, run)
     return run

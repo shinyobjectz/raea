@@ -1,6 +1,10 @@
 #!/usr/bin/env bun
 // A client's own part, from nothing to ready:
 //   part get NAME [DIR]       a client's code, for somebody who builds it. It asks you to sign in to raea in your browser, the first time
+//   part who                  every workspace, and the applications each has
+//   part screen DIR           begins an application: DIR is WORKSPACE/screens/NAME
+//   part put DIR [WORDS]      a new version of it, to look at. WORDS say what's new
+//   part live DIR N           everybody in its workspace has version N. 0 takes it down
 //   part new DIR              makes one, or adds what's missing to a workspace that's there. Nothing in it is changed
 //   part dev DIR [PORT]       raea itself, on this computer, with the part in it. What you save is there at once
 //   part check DIR [--data BACKUP.zip]   whether it can go live: with the live data too, when it's given a backup of it
@@ -16,7 +20,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
-import { get, key } from "./get.mjs";
+import { get, key, live, put, screen, who } from "./get.mjs";
 import { assemble } from "./parts.mjs";
 import { up } from "./up.mjs";
 
@@ -130,14 +134,28 @@ export async function check(dir, data) {
 if (import.meta.main) {
   const [what, where, ...more] = process.argv.slice(2),
     dir = where && resolve(where);
-  if (where && (what === "get" || what === "key")) {
+  const does = {
+    who,
+    key: () => key(where, more[0], more[1]),
+    get: async () => {
+      const at = await get(where, resolve(more[0] ?? where));
+      // one that's only just been begun has nothing in it
+      if (!existsSync(join(at, "AGENTS.md"))) make(at);
+      linked(at);
+      console.log(`${at} is ready: AGENTS.md in it says how to go on.`);
+    },
+    screen: () => {
+      screen(dir);
+      console.log(`${dir} is ready: open its index.html with bun to see it.`);
+    },
+    put: () => put(dir, more.join(" ")),
+    live: () => live(dir, +more[0]),
+  }[what];
+  if (does && (where || what === "who")) {
     try {
-      if (what === "key") await key(where, more[0], more[1]);
-      else {
-        const at = await get(where, resolve(more[0] ?? where));
-        linked(at);
-        console.log(`${at} is ready: AGENTS.md in it says how to go on.`);
-      }
+      if (what === "live" && !/^\d+$/.test(more[0] ?? ""))
+        throw new Error("which version? 0 takes it down");
+      await does();
       process.exit(0);
     } catch (e) {
       console.error(e.message);
@@ -148,7 +166,7 @@ if (import.meta.main) {
     console.error(
       readFileSync(import.meta.path, "utf8")
         .match(/^\/\/.*$/gm)
-        .slice(0, 5)
+        .slice(0, 9)
         .join("\n")
         .replace(/^\/\/ ?/gm, ""),
     );

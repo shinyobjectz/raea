@@ -11,10 +11,11 @@ import { tmpdir } from "node:os";
 import { join, real } from "./path.ts";
 import { fileURLToPath } from "node:url";
 import { models, MODELS } from "../zoo/models.ts";
-import { page as told, pages } from "./edit/project.ts";
+import { page as told, pages, Refused } from "./edit/project.ts";
 import { bucket, keeper, workspacesIn } from "./keep.ts";
 import { gate, has, KINDS } from "./outside.ts";
 import { served } from "./player/build.ts";
+import { type Ask, screens } from "./screens.ts";
 import { walled } from "./wall.ts";
 
 const CLI = fileURLToPath(new URL("./cli.mjs", import.meta.url)),
@@ -56,6 +57,7 @@ type Person = {
   admin: boolean /** what they signed in by */;
   email?: string;
   builds?: boolean;
+  client?: boolean;
 };
 
 export function door(
@@ -131,8 +133,9 @@ export function door(
         name: them.name,
         admin: them.role === "admin",
         email: by,
-        // never somebody who only sees what they're sent
-        builds: them.builds && them.role?.toLowerCase() !== "client" && !them.spaces.length,
+        // somebody who only sees what they're sent
+        client: them.role?.toLowerCase() === "client" || them.spaces.length > 0,
+        builds: them.builds,
       }
     );
   };
@@ -209,13 +212,14 @@ export function door(
       | undefined;
     if (!by) return json({ error: "sign in first" }, 401);
     const who = names().includes(name) ? within(name, by) : undefined;
-    if (!who?.admin && !who?.builds)
+    if (!who?.admin && (!who?.builds || who.client))
       return json({ error: `you don't build for ${name}: ask whoever runs it` }, 403);
     if (!code || !codeKey) return json({ error: "nobody's code is kept here" }, 404);
     const r = await fetch(code, {
       method: "POST",
       headers: { authorization: `Bearer ${codeKey}`, "content-type": "application/json" },
-      body: JSON.stringify({ of: name }),
+      // raea's own people begin one where there's none
+      body: JSON.stringify({ of: name, make: staff.includes(by) }),
       signal: AbortSignal.timeout(20e3),
     });
     console.error(`${who.name} has a key to ${name}'s code: ${r.status}`);
@@ -254,6 +258,36 @@ export function door(
       cookie("raea", seal({ email: is.user.email.toLowerCase() }, DAYS * 86400), DAYS * 86400),
       cookie("raea-way", "", 0),
     );
+  }
+  const theirs = screens(join(own, "screens")),
+    /** Whether somebody looks after every workspace: on a computer of your own, you do. */
+    runs = (by?: string) => !asks || (!!by && staff.includes(by));
+  /** What raea's own people do for any workspace, from its Admin page or by their agent. */
+  async function administer(by: string | undefined, req: Request) {
+    if (!runs(by)) return json({ error: "this is for whoever looks after raea" }, by ? 403 : 401);
+    try {
+      if (req.method === "POST") {
+        const it = (await req.json()) as Ask;
+        if (!names().includes(it.of)) throw new Refused(`there's no workspace called ${it.of}`);
+        const is = theirs.do(it, within(it.of, by)!.name);
+        console.error(`${by ?? person}: ${it.do} ${it.of}/${it.id}`);
+        return json(is);
+      }
+      return json(
+        names().map((of) => {
+          const { title, factors } = told(join(root, of, "workspace.md"));
+          return {
+            of,
+            title,
+            logo: factors.logo && `/@${encodeURIComponent(of)}/files/${factors.logo}`,
+            screens: theirs.list(of),
+          };
+        }),
+      );
+    } catch (e) {
+      if (e instanceof Refused) return json({ error: e.message }, 400);
+      throw e;
+    }
   }
   const plain = (says: string, does: string, to: string, status: number) =>
     new Response(
@@ -373,6 +407,21 @@ export function door(
     if (address?.startsWith("https:") && req.headers.get("x-forwarded-proto") === "http")
       return leave(`${new URL(address).origin}${url.pathname}${url.search}`);
     if (asks && url.pathname === "/sign-in") return signIn(url, req);
+    // what somebody's agent reads first. It says nothing that isn't in raea's own repo
+    if (url.pathname === "/agents.md")
+      return new Response(
+        readFileSync(new URL("../clouds/start.md", import.meta.url), "utf8").replaceAll(
+          "APP",
+          address ?? url.origin,
+        ),
+        { headers: { "content-type": "text/markdown; charset=utf-8" } },
+      );
+    if (url.pathname === "/admin/api")
+      return administer(
+        opened(req.headers.get("authorization")?.replace(/^Bearer /, ""))?.builds ??
+          opened(kept(req, "raea"))?.email,
+        req,
+      );
     if (asks && req.method === "POST") {
       if (url.pathname === "/sign-in/code") return terminal(req);
       const its = /^\/@([a-z][a-z0-9]*)\/code$/.exec(url.pathname);
@@ -409,6 +458,33 @@ export function door(
             "/sign-in",
             403,
           );
+    }
+    if (path === "api/screens")
+      return json({
+        // whether they've an Admin page
+        runs: runs(by),
+        // where everything here is, for an agent to be told
+        from: address ?? url.origin,
+        of: who.client
+          ? []
+          : theirs
+              .list(name)
+              .flatMap(({ id, title, icon, live }) => (live ? [{ id, title, icon, live }] : [])),
+      });
+    const [, id, n] = /^screens\/([a-z][a-z0-9-]*)(?:\/(\d+))?$/.exec(path ?? "") ?? [];
+    if (id) {
+      // one that isn't live is only for whoever makes them
+      const its = !who.client && (!n || runs(by)) && theirs.page(name, id, n ? +n : undefined);
+      return its
+        ? new Response(its, {
+            headers: {
+              "content-type": "text/html; charset=utf-8",
+              "content-security-policy":
+                "sandbox allow-scripts allow-forms allow-popups allow-downloads; frame-ancestors 'self'",
+              "cache-control": "no-store",
+            },
+          })
+        : json({ error: "there’s no such application" }, 404);
     }
     if (path === "api/workspaces")
       return json(

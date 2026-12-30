@@ -990,6 +990,7 @@ function workspace(root: string, socket = false) {
     if (what !== "api") return nothing();
     if (rest[0] === "events") return hearing((w) => w.changed === space && { changed: space });
     if (rest[0] === "workspaces") return json([]);
+    if (rest[0] === "screens") return json({ of: [] });
     if (!rest[0]) return json(await faced([[space, project]], who));
     const [, name] = rest,
       {
@@ -1118,6 +1119,7 @@ function workspace(root: string, socket = false) {
       if (what !== "api") return nothing();
       if (!space) return json(everything(who));
       if (space === "workspaces") return json([]);
+      if (space === "screens") return json({ of: [] });
       if (space === "events") return hearing();
       if (space === "logos") return picture(`${rest[0]}`);
       // what only this workspace has, and a change to it

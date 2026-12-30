@@ -37,6 +37,7 @@ import {
   Tips,
 } from "./parts.tsx";
 import { Project } from "./project.tsx";
+import { Admin, Screen, screenIcon } from "./screens.tsx";
 import { Search } from "./search.tsx";
 import { Settings } from "./settings.tsx";
 import { Projects, Sent, Waits } from "./space.tsx";
@@ -106,6 +107,11 @@ function Rail() {
                 },
               })),
               [
+                !!here().screens.runs && {
+                  name: "Admin",
+                  icon: "lock",
+                  run: () => go("~admin"),
+                },
                 here().workspaces.length > 0 && {
                   name: "New workspace",
                   icon: "plus",
@@ -135,6 +141,16 @@ function Rail() {
         </For>
         <Line name="New space" icon="plus" go={newSpace} />
       </div>
+      <For each={here().screens.of} keyed={(s) => s.id}>
+        {(s) => (
+          <Line
+            name={s().title}
+            icon={screenIcon(s().icon)}
+            on={at()[0] === "~screen" && at()[1] === s().id}
+            go={() => go("~screen", s().id)}
+          />
+        )}
+      </For>
       <Line name="Engine" icon="engine" on={at()[0] === "~engine"} go={() => go("~engine")} />
       <Line name="Library" icon="library" on={at()[0] === "~library"} go={() => go("~library")} />
       <Line
@@ -277,6 +293,12 @@ function Inside() {
           <Switch fallback={<Projects spaces={here().spaces} />}>
             <Match when={at()[0] === "~settings"}>
               <Settings at={at()[1]} of={at()[2]} />
+            </Match>
+            <Match when={at()[0] === "~admin" && here().screens.runs}>
+              <Admin />
+            </Match>
+            <Match when={at()[0] === "~screen" && `${at()[1]}/${at()[2] ?? ""}`} keyed>
+              {(which) => <Screen id={which.split("/")[0]} n={which.split("/")[1] || undefined} />}
             </Match>
             <Match when={at()[0] === "~engine"}>
               <Engine fresh={at()[1] === "~new"} />

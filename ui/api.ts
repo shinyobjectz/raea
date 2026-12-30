@@ -50,6 +50,12 @@ export type Workspace = Flow & {
   name: string;
   /** every one there is here, if there's more than this */
   workspaces: { at: string; name: string; logo?: string; here: boolean }[];
+  /** the applications made for this workspace, and whether whoever's here looks after every workspace */
+  screens: {
+    runs?: boolean;
+    from?: string;
+    of: { id: string; title: string; icon: string; live: number }[];
+  };
   logo?: string;
   person: string;
   /** whoever something was made for, who has a link to that and nothing else */
@@ -104,7 +110,7 @@ export const RATE = 48000;
 
 /** Where this workspace is: / by itself, or /@name/ beside others. */
 export const HOME = location.pathname;
-const answer = async (r: Response) => {
+export const answer = async (r: Response) => {
   // their time here is up, or somebody took them out
   if (r.status === 401) location.reload();
   const is = await r.json();
@@ -116,12 +122,12 @@ const post = (to: string, body?: object, more: RequestInit = {}) =>
   fetch(`${HOME}api/${to}`, { method: "POST", body: body && JSON.stringify(body), ...more });
 export const workspace = async (): Promise<Workspace> => {
   // the door knows which others there are, where there is one
-  const [is, workspaces] = await Promise.all(
-    ["api", "api/workspaces"].map((f) =>
+  const [is, workspaces, screens] = await Promise.all(
+    ["api", "api/workspaces", "api/screens"].map((f) =>
       surely((signal) => fetch(`${HOME}${f}`, { signal }).then(answer)),
     ),
   );
-  return { ...is, workspaces };
+  return { ...is, workspaces, screens };
 };
 /** What's read from the server. When it's read again, what there was stays until the new is here, so nothing goes blank
  *  meanwhile. What it's `of` is another thing altogether, such as another space, and is waited for. */

@@ -71,6 +71,14 @@ Feature: A client's own part
     Then what each client's part has spent is counted, and it stops at what they agreed to
 
   @done
+  Scenario: An application for one workspace
+    Given somebody who looks after raea, whose agent has read /agents.md and signed in as them
+    When the agent puts a version of a screen there
+    Then only they can look at it, until they say it's live
+    And then it's in the sidebar of everybody in that workspace, and in no other
+    And it's walled off: it can't read raea, or any other workspace
+
+  @done
   Scenario: Somebody builds for a client
     Given a page in People that says `builds: yes`
     When they run `part get NAME` and say yes in their browser

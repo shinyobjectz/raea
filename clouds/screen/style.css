@@ -1,0 +1,51 @@
+/* raea is quiet: greys, one weight for what matters, no colour that doesn't mean something. It has to work on a phone, and in the dark. */
+:root {
+  color-scheme: light;
+  --page: #fff;
+  --card: #f6f6f6;
+  --line: #e4e4e4;
+  --ink: #111;
+  --soft: #666;
+  font:
+    14px / 1.5 Geist,
+    system-ui,
+    sans-serif;
+}
+:root.dark {
+  color-scheme: dark;
+  --page: #111;
+  --card: #1b1b1b;
+  --line: #2c2c2c;
+  --ink: #f2f2f2;
+  --soft: #a0a0a0;
+}
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+}
+main {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 24px;
+}
+h2 {
+  margin: 24px 0 8px;
+  font-size: 14px;
+}
+button.row {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+small {
+  color: var(--soft);
+}

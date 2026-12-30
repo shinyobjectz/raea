@@ -196,18 +196,29 @@ async function measured(el: El) {
       [m.transform[4], m.transform[5], m.width, m.height] as [number, number, number, number];
   return { page, images, root, rect, reach };
 }
+/** A line of text: where it is, the element it's in, and how far from see-through. */
+export type Run = { text: string; at: [number, number, number, number]; of: El; seen: number };
 /** Every line of text in an element, and where it is. */
 export async function lines(el: El) {
   const { root, rect } = await measured(el),
-    runs: { text: string; at: [number, number, number, number] }[] = [];
-  const read = (m: typeof root) => {
-    const [a, , , d, e, f] = m.transform;
+    runs: Run[] = [];
+  const read = (m: typeof root, of: El | undefined, over: number) => {
+    const [a, , , d, e, f] = m.transform,
+      seen = over * (of && !(of as any).surface ? Number(of.props.style?.opacity ?? 1) : 1),
+      // its words are its own children, which are measured with it
+      inner = of?.children.filter((c) => c.text === undefined),
+      all = [inner, of?.children].find((l) => l?.length === m.children.length);
     for (const r of m.runs)
       if (r.text.trim())
-        runs.push({ text: r.text, at: [e + r.x * a, f + r.y * d, r.width * a, r.height * d] });
-    m.children.forEach(read);
+        runs.push({
+          text: r.text,
+          at: [e + r.x * a, f + r.y * d, r.width * a, r.height * d],
+          of: of ?? el,
+          seen,
+        });
+    m.children.forEach((c, i) => read(c, all?.[i], seen));
   };
-  if (root) read(root);
+  if (root) read(root, el, 1);
   return { box: root ? rect(root) : [0, 0, 0, 0], runs };
 }
 /** An element where the page puts it, its box, and the part of the page its ink covers. */

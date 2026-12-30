@@ -9,6 +9,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { length, moved, outside } from "../../sdk/draw.ts";
 import { hasToBe, unlike } from "../../sdk/edit/so.ts";
+import { slow } from "../../sdk/slow.ts";
 
 const sdk = fileURLToPath(new URL("../../sdk/", import.meta.url)),
   dir = mkdtempSync(join(tmpdir(), "raea-draw-")),
@@ -105,6 +106,53 @@ test("a check says in a line what stopped a scene, and whose file it's in", () =
     raea("check", "inside.tsx").said,
     /broken .*inside\.tsx.*footage is in a <div>.*<><Cut \/><div>/,
   );
+});
+
+test("words are looked at all through a film, and not only as it comes on", () => {
+  const words = (name, inside) => {
+    writeFileSync(
+      join(dir, name),
+      `import { film, useFrame } from "raea";
+const at = (left, top, size = 60) => ({ position: "absolute", left, top, "font-size": size + "px" });
+const View = () => { const f = useFrame(); return <div style={{ position: "absolute", inset: 0 }}>${inside}</div>; };
+export default film({ width: 1080, height: 1080, fps: 30, frames: 150, view: View });`,
+    );
+    return raea("check", name).said;
+  };
+  // each comes on two seconds in, in a page that's there from the start
+  const late = (style, text) =>
+      `<div style={{ ...${style}, opacity: f() > 60 ? 1 : 0 }}>${text}</div>`,
+    title = `<div style={at(100, 100)}>Open today</div>`;
+  assert.match(
+    words("a.tsx", title + late("at(110, 110)", "Closed now")),
+    /"Open today" and "Closed now"/,
+  );
+  assert.match(
+    words("b.tsx", late("at(900, 500)", "Doors&nbsp;open")),
+    /"Doors.open" runs off the picture/,
+  );
+  assert.match(
+    words("c.tsx", late("at(100, 500, 14)", "Terms apply")),
+    /too small .*"Terms apply" \(\d+ px\)/,
+  );
+  const blink = `<div style={{ ...at(100, 100), opacity: f() > 60 && f() < 80 ? 1 : 0 }}>Bring your own cup on Friday</div>`;
+  assert.match(words("d.tsx", blink), /gone before .*"Bring your own cup on Friday"/);
+  // coming in from the side, a line close under another, and one in another's place are as they should be
+  const fine = `<div style={{ ...at(0, 100), translate: Math.min(0, f() * 40 - 900) + "px 0px" }}>Slides in</div>
+    <div style={{ ...at(100, 300), "line-height": 0.9 }}>One line<br />over another</div>${late("at(100, 600)", "Second")}
+    <div style={{ ...at(100, 600), opacity: f() > 60 ? 0 : 1 }}>First</div>`;
+  assert.match(words("e.tsx", fine), /0 broken, 0 to look at/);
+});
+
+test("a slow film says what all of it will take, once it's worth knowing", () => {
+  const film = { width: 64, height: 64, frames: 360 };
+  assert.equal(slow(100, film, 360), "");
+  assert.equal(slow(1000, film, 360), "a frame takes 1.0 s, so all 360 take about 6 minutes");
+  assert.match(
+    slow(8000, { ...film, rays: 64 }, 360),
+    /48 minutes: with rays: 16 it's about 12 minutes$/,
+  );
+  assert.doesNotMatch(slow(8000, { ...film, rays: 8 }, 360), /with rays/);
 });
 
 test("music's notes can be written in any order", () => {

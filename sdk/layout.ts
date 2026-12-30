@@ -1,5 +1,5 @@
-// What's wrong with where a scene's words are, found while it's run through with nothing drawn: off the picture, wrapped
-// unlike the rest, or over a face.
+// What's wrong with where a scene's words are, found while it's run through with nothing drawn: off the picture, over
+// each other or a face, small, gone too soon, or wrapped unlike the rest.
 import { info, shown } from "./footage";
 import { families, lines } from "./paint";
 import { CLEAR } from "./edit/say";
@@ -42,6 +42,124 @@ async function faces(files: Loaded["files"]): Promise<Rect[]> {
   return out;
 }
 
+/** Words as they're read: every line that's in one element, for as long as it says the same. */
+type Read = { of: El; text: string; at: Rect; line: number; from: number; to: number };
+const LOOKS = 4; // times a second the words are looked at
+const quoted = (t: string) => `"${t.length > 40 ? `${t.slice(0, 38)}…` : t}"`;
+const area = ([, , w, h]: Rect) => Math.max(w * h, 1);
+/** What's hard to read: words over words, cut off, small, or gone too soon. It looks at what's written all through a film, and
+ *  not only as it comes on, as most have one page with everything in it. */
+function reading() {
+  const now = new Map<El, Read>(),
+    faults = new Map<string, { at: number; what: string[] }>();
+  const fault = (kind: string, at: number, what: string) => {
+    const all = faults.get(kind) ?? faults.set(kind, { at, what: [] }).get(kind)!;
+    if (!all.what.includes(what)) all.what.push(what);
+  };
+  // counting up is the same words, and so is a line that's being written
+  const same = (a: string, b: string) => {
+    const [x, y] = [a, b].map((t) => t.replace(/[\d.,:]+/g, "0"));
+    return y.startsWith(x) || x.startsWith(y);
+  };
+  const gone = (r: Read, spoken: boolean) => {
+    const words = r.text.split(/\s+/).filter((w) => /[\p{L}\d]/u.test(w)).length,
+      up = (r.to - r.from) / world.fps + 1 / LOOKS;
+    if (!spoken && words > 2 && up < 0.3 + words * 0.22)
+      fault("soon", r.from, `${quoted(r.text)} (${words} words in ${up.toFixed(1)} s)`);
+  };
+  const frame = async () => {
+    const { W, H, fps } = world,
+      every = Math.max(1, Math.round(fps / LOOKS));
+    if (world.frame % every) return;
+    const f = world.frame,
+      blocks = new Map<El, Read>();
+    let spoken = false;
+    for (const s of world.surfaces) {
+      spoken ||= !!s.clip || !!(s.el as any).caption;
+      const { opacity = 1, scale, rotate, translate } = s.el.props.style ?? {};
+      // what's moved as a whole by more than a shift is somewhere else than it was laid
+      if (s.clip || scale !== undefined || rotate !== undefined) continue;
+      const [dx = 0, dy = 0] = `${translate ?? 0}`.split(" ").map((v) => parseFloat(v) || 0);
+      for (const r of (await lines(s.el)).runs) {
+        const seen = r.seen * Number(opacity),
+          [x, y, w, h] = r.at,
+          at: Rect = [x + dx, y + dy, w, h],
+          b = blocks.get(r.of);
+        if (seen < 0.5 || w < 2 || h < 2) continue;
+        if (!b) blocks.set(r.of, { of: r.of, text: r.text.trim(), at, line: h, from: f, to: f });
+        else {
+          const [X, Y] = [Math.min(b.at[0], at[0]), Math.min(b.at[1], at[1])];
+          b.at = [
+            X,
+            Y,
+            Math.max(b.at[0] + b.at[2], x + dx + w) - X,
+            Math.max(b.at[1] + b.at[3], y + dy + h) - Y,
+          ];
+          b.text += ` ${r.text.trim()}`;
+        }
+        if (r.text.trim().length > 2 && h / 1.2 < Math.min(W, H) * 0.024)
+          fault("small", f, `${quoted(r.text.trim())} (${Math.round(h / 1.2)} px)`);
+      }
+    }
+    // a scene may make its page anew for every frame: then the words say which is which
+    const before = new Map<Read, Read>(),
+      left = new Set(now.values());
+    for (const b of blocks.values()) {
+      const a =
+        now.get(b.of) ??
+        [...left].find((a) => a.text === b.text && !blocks.has(a.of)) ??
+        [...left].find((a) => a.text.length > 2 && !blocks.has(a.of) && same(a.text, b.text));
+      if (!a || !same(a.text, b.text)) continue;
+      left.delete(a);
+      before.set(b, a);
+      b.from = a.from;
+    }
+    for (const a of left) gone(a, spoken);
+    const settled = [...blocks.values()].filter((b) => {
+      const a = before.get(b);
+      return b.text.length > 2 && a && Math.hypot(a.at[0] - b.at[0], a.at[1] - b.at[1]) < 1;
+    });
+    // the letters themselves, without the room a line has over and under them
+    const ink = ({ at: [x, y, w, h], line }: Read): Rect => [
+      x,
+      y + line * 0.25,
+      w,
+      h - line * 0.45,
+    ];
+    for (const [i, a] of settled.entries()) {
+      const [x, y, w, h] = ink(a);
+      if (
+        meet([x, y, w, h], [0, 0, W, H]) > 0 &&
+        (x < -2 || y < -2 || x + w > W + 2 || y + h > H + 2)
+      )
+        fault("off", a.from, quoted(a.text));
+      for (const b of settled.slice(i + 1))
+        if (a.text !== b.text && meet(ink(a), ink(b)) > Math.min(area(ink(a)), area(ink(b))) * 0.15)
+          fault("over", f, `${quoted(a.text)} and ${quoted(b.text)}`);
+    }
+    for (const [b, a] of before) if (a.text.length > b.text.length) b.text = a.text;
+    now.clear();
+    for (const [of, b] of blocks) now.set(of, b);
+  };
+  const SAYS: Record<string, string> = {
+    over: "words are over other words",
+    small: "words are too small to read on a phone",
+    soon: "words are gone before they can be read",
+  };
+  const found = () =>
+    [...faults].map(([kind, { at, what }]) => {
+      const some = `${what.slice(0, 3).join(", ")}${what.length > 3 ? ` and ${what.length - 3} more` : ""}`;
+      return {
+        level: "look",
+        at: (at * 48000) / world.fps,
+        what:
+          kind === "off"
+            ? `${some} run${what.length > 1 ? "" : "s"} off the picture`
+            : `${SAYS[kind]}: ${some}`,
+      };
+    });
+  return { frame, found };
+}
 /** Call `frame` for each frame, then `found`. Each thing is looked at as it comes on, and again when it has settled. */
 export function layout(files?: Loaded["files"], read = false, last = 0) {
   const born = new Map<Surface, number>(),
@@ -55,7 +173,9 @@ export function layout(files?: Loaded["files"], read = false, last = 0) {
       missing.set(name, world.frame);
     el.children.forEach(fonts);
   };
+  const words = reading();
   const frame = async () => {
+    await words.frame();
     // all that's written, twice a second and at the end
     if (read && (world.frame % SETTLED === SETTLED - 1 || world.frame === last)) {
       const now: string[] = [];
@@ -126,12 +246,11 @@ export function layout(files?: Loaded["files"], read = false, last = 0) {
         `"${under[0].text}"${under.length > 1 ? ` and ${under.length - 1} more` : ""} would be under TikTok's, Instagram's or YouTube's own buttons and captions in an ad: keep words between ${Math.ceil(H * CLEAR.top)} and ${Math.floor(H * CLEAR.bottom)} down, and ${Math.ceil(W * CLEAR.side)} from the sides`,
       );
     for (const l of all) {
-      if (l.off !== undefined) say(l, `"${l.off}" runs off the picture`);
       if (l.face) say(l, `"${l.text}" is over a face`);
       if (l.caption && l.rows > usual)
         say(l, `the caption "${l.text}" takes ${l.rows} lines, and most take ${usual}`);
     }
-    return out;
+    return [...out, ...words.found()];
   };
   return { frame, found, written };
 }

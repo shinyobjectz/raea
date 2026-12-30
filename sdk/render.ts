@@ -15,6 +15,7 @@ import { unlike } from "./edit/so";
 import { type Drawn, guess, late, slow, took } from "./slow";
 import { layout } from "./layout";
 import type { Piece, Told } from "./live";
+import { lanes } from "./lanes";
 import { joined, shelf, soundName } from "./pieces";
 import { type Heard, world } from "./scene";
 import { mix, wav } from "./sound";
@@ -134,7 +135,8 @@ export async function write(film: Film, out: string, how: How) {
       "it doesn't say how long it is: a film with no <Cut> has frames, as in film({ fps: 30, frames: 120 }), and a game is played with --record, then rendered with --input",
     );
   await prepare(film, how.models ?? []);
-  const known = film.frames ? await rehearse(film) : undefined,
+  const made = tell && lanes(),
+    known = film.frames ? await rehearse(film, made && (async () => made.see())) : undefined,
     events = (f: number) => played?.events.filter((e) => e[0] === f);
   if (out.endsWith(".png")) {
     const all = [
@@ -208,7 +210,7 @@ export async function write(film: Film, out: string, how: How) {
       return mixed.map((c) => md5(new Uint8Array(c.buffer, c.byteOffset, c.byteLength)));
     };
   let name = known?.heard.length ? soundName(film, known.heard) : undefined;
-  tell?.({ film: { width: W, height: H, fps, pieces: all, sound: name } });
+  tell?.({ film: { width: W, height: H, fps, pieces: all, sound: name, bars: await made!.all() } });
   let sound = name ? encode(name, known!.heard) : undefined;
   sound?.then(() => tell?.({ there: name! })).catch(() => {});
   // the same picture for a while is one piece, however often it comes

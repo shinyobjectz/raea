@@ -4123,6 +4123,78 @@ section.watch {
     color: var(--on-main);
   }
 }
+.lanes {
+  flex: none;
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  max-width: 896px;
+  max-height: 176px;
+  padding: 8px;
+  overflow-y: auto;
+  border-radius: var(--large);
+  background: var(--sunk);
+  box-shadow: var(--sink);
+  > div {
+    position: relative;
+    height: calc(var(--rows) * var(--tag-size));
+  }
+  .kinds {
+    width: 24px;
+    color: var(--soft);
+  }
+  .kinds span {
+    position: absolute;
+    top: calc(var(--row) * var(--tag-size));
+    width: 24px;
+    height: var(--tag-size);
+  }
+  .bars {
+    flex: 1;
+    min-width: 0;
+  }
+  button {
+    position: absolute;
+    top: calc(var(--row) * var(--tag-size) + 1px);
+    height: calc(var(--tag-size) - 2px);
+    min-width: 4px;
+    padding: 0 6px;
+    overflow: hidden;
+    border-radius: var(--small);
+    background: var(--key);
+    box-shadow: var(--rise);
+    color: var(--soft);
+    font: var(--note);
+    line-height: calc(var(--tag-size) - 2px);
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    transition:
+      left var(--slow),
+      width var(--slow),
+      top var(--slow),
+      opacity var(--slow);
+    @starting-style {
+      opacity: 0;
+    }
+  }
+  .picture {
+    background: var(--fill);
+  }
+  .on {
+    color: var(--ink);
+  }
+  .head {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    border-radius: var(--round);
+    background: var(--ink);
+    translate: -1px 0;
+    pointer-events: none;
+  }
+}
 .track {
   position: relative;
   flex: 1;

@@ -2,6 +2,7 @@
 import type { JSX } from "@solidjs/web";
 import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
 import type { Screen } from "./drawn.ts";
+import { Lanes } from "./lanes.tsx";
 import { live, type State } from "./live.ts";
 import { clock, Face, Icon, IconButton } from "./parts.tsx";
 
@@ -307,6 +308,9 @@ export function Player(p: {
             }
           />
         </div>
+        <Show when={made()?.bars?.length ? made()!.bars : undefined}>
+          {(bars) => <Lanes of={bars()} length={length()} now={p.now} onSeek={seek} />}
+        </Show>
       </div>
     </>
   );

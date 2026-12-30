@@ -12,9 +12,20 @@ import type { Site } from "./player/player.ts";
 const CLI = fileURLToPath(new URL("./cli.mjs", import.meta.url));
 /** Frames from one on, up to another, and the name of what they show. */
 export type Piece = { from: number; to: number; name: string };
+/** Something a film is made of, by name, from one frame up to another. */
+export type Bar = { lane: "picture" | "words" | "sound"; name: string; from: number; to: number };
 /** What's told while a video is made: how it's put together, and then each piece and the sound as they're there. */
 export type Told =
-  | { film: { width: number; height: number; fps: number; pieces: Piece[]; sound?: string } }
+  | {
+      film: {
+        width: number;
+        height: number;
+        fps: number;
+        pieces: Piece[];
+        sound?: string;
+        bars: Bar[];
+      };
+    }
   | { there: string };
 /** What a page hears: that there's a film to have, by a number it has to itself (0 is none), how the video is put together, each piece as it's there, and how it ended. */
 export type Heard = Told | { site: number } | { done: true } | { wrong: string } | { none: true };

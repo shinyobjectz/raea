@@ -2,7 +2,7 @@
 // not fast enough, the server makes it in pieces: they go into the picture as they come, and one that has changed takes the
 // old one's place while it plays.
 import { HOME } from "./api.ts";
-import type { Heard, Piece } from "../sdk/live.ts";
+import type { Bar, Heard, Piece } from "../sdk/live.ts";
 import { type Site, unpack } from "../sdk/player/player.ts";
 import { type Drawn, drawn, draws, type Says } from "./drawn.ts";
 
@@ -13,6 +13,8 @@ export type State = {
   length: number;
   /** the stretches that are there as they are now, in seconds */
   ready: [from: number, to: number][];
+  /** what it's made of, in seconds */
+  bars?: Bar[];
   /** nothing's left to make */
   done: boolean;
   /** the page draws it itself, so there's nothing to wait for */
@@ -195,8 +197,9 @@ export function live(
     if ("site" in is) return void draw(is.site);
     if ("film" in is) {
       film = is.film;
-      const { fps, pieces } = film;
+      const { fps, pieces, bars } = film;
       tell({
+        bars: bars.map((b) => ({ ...b, from: b.from / fps, to: b.to / fps })),
         url,
         length: pieces.at(-1)!.to / fps,
         done: false,

@@ -1,5 +1,4 @@
-# What a change has to pass: no client's name and no secret in it, its types and form, and every test on each system
-# raea is for. main takes nothing that hasn't.
+# Check every change for private names and secrets. A README edit alone can stop there.
 name: ci
 on:
   pull_request:
@@ -15,6 +14,8 @@ jobs:
   guard:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    outputs:
+      readme_only: ${{ steps.changes.outputs.readme_only }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -23,14 +24,23 @@ jobs:
           v=8.30.1
           curl -fsSL --retry 3 --retry-all-errors https://github.com/gitleaks/gitleaks/releases/download/v$v/gitleaks_${v}_linux_x64.tar.gz | tar -xz -C /usr/local/bin gitleaks
       # the names are in a private list, which somebody else's pull request can't read: there it's only the patterns
-      - env:
+      - id: changes
+        env:
           NAMES: ${{ secrets.RAEA_GUARD_NAMES }}
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           if [ -n "$NAMES" ]; then printf '%s\n' "$NAMES" > "$RUNNER_TEMP/names"; export RAEA_GUARD_NAMES="$RUNNER_TEMP/names"; fi
-          git cat-file -e "$BASE^{commit}" 2>/dev/null || BASE=$(git rev-parse HEAD~1)
+          if git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            if [[ $(git diff --name-status --no-renames "$BASE" HEAD) == $'M\tREADME.md' ]]; then
+              echo "readme_only=true" >> "$GITHUB_OUTPUT"
+            fi
+          else
+            BASE=$(git rev-parse HEAD~1)
+          fi
           tests/guard.sh range "$BASE..HEAD"
   gates:
+    needs: guard
+    if: &full needs.guard.outputs.readme_only != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -42,17 +52,18 @@ jobs:
       - run: bunx biome format . && bunx tsc -p . && bunx tsc -p ui
       - run: bun test tests/unit/style.test.mjs
       - run: deploy/engine/rays.sh same
-  engine:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-15, ubuntu-24.04, windows-2025]
-    runs-on: ${{ matrix.os }}
+  # GitHub evaluates job conditions before expanding a matrix. Keep the required
+  # check names even when a README edit skips the runners.
+  macos:
+    name: engine (macos-15)
+    needs: guard
+    if: *full
+    runs-on: macos-15
     timeout-minutes: 25
-    defaults:
+    defaults: &defaults
       run:
         shell: bash
-    steps:
+    steps: &engine
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
         with:
@@ -86,3 +97,19 @@ jobs:
           # with no graphics chip, Chrome draws WebGPU in software only when it's asked to
           CHROME_FLAGS: --enable-unsafe-webgpu --ignore-gpu-blocklist ${{ runner.os == 'Linux' && '--enable-features=Vulkan --use-angle=vulkan --use-vulkan=native' || '' }}
         run: ${{ runner.os == 'Linux' && 'xvfb-run -a' || '' }} bun test --parallel=2 --timeout 240000 tests/unit
+  linux:
+    name: engine (ubuntu-24.04)
+    needs: guard
+    if: *full
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults: *defaults
+    steps: *engine
+  windows:
+    name: engine (windows-2025)
+    needs: guard
+    if: *full
+    runs-on: windows-2025
+    timeout-minutes: 25
+    defaults: *defaults
+    steps: *engine

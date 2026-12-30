@@ -1,5 +1,5 @@
 // A scene drawn by following its light, and the picture made smooth after. This one source is made into what each chip runs
-// best (rays.sh): `trace` for a Mac asks its own ray tracing hardware what a ray meets, and everywhere else a tree of boxes
+// best: `trace` asks the chip's own ray tracing what a ray meets, and for WebGPU (rays.sh) a tree of boxes
 // is walked here. ../rays.ts fills these and picks between the two.
 struct Point { float4 p; float4 n; };                    // where it is and its u, which way it faces and its v
 struct Thing { float4 r[3]; float4 was[3]; uint4 of; };  // object to world, now and a frame ago; its shape's first triangle and tree,
@@ -52,9 +52,9 @@ float chance() { dice = pcg(dice); return float(dice >> 8) / 16777216.0; }
 struct Hit { float t; uint thing, triangle; float2 uv; };
 static const uint SOLID = 1, LETS = 2, ALL = 3;  // things that let no light through, those that let some, and both
 #ifdef CHIP
-// Metal's own `intersector`, and not the query HLSL has: Apple's chips hold less for one while it's searching, and it's faster
+// on a Mac Metal's own `intersector`, and not the query every other has: Apple's chips hold less for one while it's searching, and it's faster
 /** How far off it is, whose it is, and which triangle; where on that is in uv. */
-uint3 asks(RaytracingAccelerationStructure world, float3 o, float3 d, float far, bool any, uint which, inout float2 uv) {
+uint3 asks_metal(RaytracingAccelerationStructure world, float3 o, float3 d, float far, bool any, uint which, inout float2 uv) {
   __requirePrelude(R"(
 uint3 asks_chip(raytracing::instance_acceleration_structure world, float3 o, float3 d, float far, bool any, uint which, thread float2* uv) {
   raytracing::intersector<raytracing::triangle_data, raytracing::instancing> i;
@@ -66,6 +66,19 @@ uint3 asks_chip(raytracing::instance_acceleration_structure world, float3 o, flo
   return uint3(as_type<uint>(h.distance), h.instance_id, h.primitive_id);
 })");
   __intrinsic_asm "asks_chip";
+}
+uint3 asks(RaytracingAccelerationStructure world, float3 o, float3 d, float far, bool any, uint which, inout float2 uv) {
+  __target_switch {
+  case metal: return asks_metal(world, o, d, far, any, which, uv);
+  default:
+    RayQuery<RAY_FLAG_FORCE_OPAQUE | RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES> q;
+    RayDesc ray = {o, 0, d, far};
+    q.TraceRayInline(world, any ? RAY_FLAG_ACCEPT_FIRST_HIT_AND_END_SEARCH : RAY_FLAG_NONE, which, ray);
+    while (q.Proceed()) {}
+    if (q.CommittedStatus() != COMMITTED_TRIANGLE_HIT) return uint3(0, 0xffffffffu, 0);
+    uv = q.CommittedTriangleBarycentrics();
+    return uint3(asuint(q.CommittedRayT()), q.CommittedInstanceIndex(), q.CommittedPrimitiveIndex());
+  }
 }
 bool meets(float3 o, float3 d, float far, bool any, uint which, out Hit h) {
   h = {};

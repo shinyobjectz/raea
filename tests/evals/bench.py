@@ -254,6 +254,8 @@ def concept(seed, kind=None, reach=None):
         tech = f"One MP4 cut from {clip.name}, {w}x{h}, about {must['seconds']} seconds, 30 fps."
     else:
         tech = f"One MP4, {w}x{h}, exactly {seconds} seconds, {fps} fps."
+        if kind == "3d":  # the client says what's seen and never how it's made, so this has to
+            must["solid"], tech = True, tech + " It's to be real 3D."
     with dspy.context(lm=thinks(r.choice(["claude", "codex"]), "low")):
         what = KINDS[kind] + (f". It has to have {r.choice(HARD)}" if kind == "3d" and reach > 1 else "")
         if kind == "cut":
@@ -402,6 +404,9 @@ def measured(at, c, r, log, engine):
     if m["kind"] == "video":
         must["seconds"] = bool(seen) and all(abs(s["seconds"] - m["seconds"]) <= m.get("loose", 0.12) for s in seen)
         must["fps"] = bool(seen) and all(abs(s["fps"] - m["fps"]) < 0.1 for s in seen)
+    if m.get("solid"):
+        must["solid"] = any(re.search(r"<(mesh|model|primitive|instancedMesh)\b|\bMesh\(", f.read_text(errors="replace"))
+                            for f in at.rglob("*.*") if f.suffix in (".ts", ".tsx", ".js", ".jsx", ".mjs") and "node_modules" not in f.parts)
     if m["n"] > 1:
         must["differ"] = len({hashlib.sha256(f.read_bytes()).digest() for f in files}) == len(files) > 1
     lines = [x["line"] for x in r["calls"]]

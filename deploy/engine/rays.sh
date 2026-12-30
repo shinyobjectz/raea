@@ -1,19 +1,27 @@
 #!/usr/bin/env bash
-# What sdk/rays/rays.slang is for each chip, and a Mac's library that runs it on its own ray tracing.
-#   deploy/engine/rays.sh code            writes sdk/rays/rays.metal and rays.wgsl, after a change to the Slang
-#   deploy/engine/rays.sh same            whether they're what the Slang makes
-#   deploy/engine/rays.sh library FOLDER  a Mac's rays.dylib, into FOLDER
+# sdk/rays/rays.slang for WebGPU, and the library that runs it on a chip's own ray tracing (rays/rays.cpp).
+#   deploy/engine/rays.sh code            writes sdk/rays/rays.wgsl, after a change to the Slang
+#   deploy/engine/rays.sh same            whether it's what the Slang makes
+#   deploy/engine/rays.sh library FOLDER  the library and the Slang compiler it needs, into FOLDER
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 at=$here/../../sdk/rays
-if [ "${1:?code, same or library}" = library ]; then
-  MACOSX_DEPLOYMENT_TARGET=14.0 clang++ -std=c++20 -O2 -fobjc-arc -shared -fvisibility=hidden "$here/rays.mm" -o "${2:?FOLDER}/rays.dylib" \
-    -framework Metal -framework Foundation -install_name @loader_path/rays.dylib
-  strip -x "$2/rays.dylib"
-  exit
-fi
 work=$(mktemp -d)
 trap 'rm -rf "${work:?}"' EXIT
+if [ "${1:?code, same or library}" = library ]; then
+  to=${2:?FOLDER}
+  mkdir -p "$to"
+  MACOSX_DEPLOYMENT_TARGET=14.0 cmake -S "$here/rays" -B "$work" -DCMAKE_BUILD_TYPE=Release ${RHI:+-DFETCHCONTENT_SOURCE_DIR_RHI="$RHI"} >"$work/said" || { cat "$work/said"; exit 1; }
+  cmake --build "$work" --config Release --target rays --parallel >"$work/said" || { tail -40 "$work/said"; exit 1; }
+  slang=$work/_deps/slang-src
+  case "$(uname -s)" in
+    Darwin) cp "$work/rays.dylib" "$slang"/lib/libslang-compiler.0.*.dylib "$to/" ;;
+    Linux) cp "$work/rays.so" "$slang"/lib/libslang-compiler.so.0.* "$slang"/lib/libslang-glslang-*.so "$to/" ;;
+    *) cp "$work/Release/rays.dll" "$slang"/bin/slang-compiler.dll "$slang"/bin/slang-glslang*.dll "$to/" ;;
+  esac
+  cp "$slang/LICENSE" "$to/slang-LICENSE.txt"
+  exit
+fi
 v=2026.24.2
 if [ -z "${SLANGC:-}" ]; then
   case "$(uname -s)" in
@@ -26,11 +34,8 @@ if [ -z "${SLANGC:-}" ]; then
   SLANGC=$work/bin/slangc
 fi
 make() { "$SLANGC" "$at/rays.slang" "${@:3}" -target "$1" -stage compute -line-directive-mode none -o "$work/$2"; }
-make metal rays.metal -DCHIP -entry trace
 for e in trace keep share show; do
   make wgsl "$e.wgsl" -entry "$e"
   { echo "//// $e" && cat "$work/$e.wgsl"; } >>"$work/rays.wgsl"
 done
-for f in rays.metal rays.wgsl; do
-  if [ "$1" = same ]; then cmp "$work/$f" "$at/$f"; else cp "$work/$f" "$at/$f"; fi
-done
+if [ "$1" = same ]; then cmp "$work/rays.wgsl" "$at/rays.wgsl"; else cp "$work/rays.wgsl" "$at/rays.wgsl"; fi

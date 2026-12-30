@@ -3,7 +3,7 @@
 # FFmpeg it goes with. It's told of Dawn by the headers of the very one @kmamal/gpu was made from.
 #   deploy/engine/frames.sh FOLDER
 # It wants a C++ compiler, python3 and FFmpeg's own headers: a Mac's are in FFMPEG_HEADERS. On Ubuntu:
-#   apt install g++ python3-venv libavfilter-dev libavformat-dev libva-dev
+#   apt install g++ pkg-config python3-venv libavfilter-dev libavformat-dev libva-dev
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 to=$(mkdir -p "${1:?FOLDER}" && cd "$1" && pwd)
@@ -32,7 +32,8 @@ if [ "$(uname -s)" = Darwin ]; then
     -install_name @loader_path/frames.dylib
   strip -x "$to/frames.dylib"
 else
-  # shellcheck disable=SC2046
-  g++ "${flags[@]}" "$here/frames.cpp" -o "$to/frames.so" $(pkg-config --cflags --libs libavformat libavcodec libavfilter libavutil libva) -ldl
+  with=$(pkg-config --cflags --libs libavformat libavcodec libavfilter libavutil libva)
+  # shellcheck disable=SC2086
+  g++ "${flags[@]}" "$here/frames.cpp" -o "$to/frames.so" $with -ldl
   strip --strip-unneeded "$to/frames.so"
 fi

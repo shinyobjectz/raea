@@ -99,7 +99,7 @@ raea render flight.tsx standard.png --at 0:00 --in parked=yes
 raea render flight.tsx traced.png   --at 0:00 --in parked=yes,rays=on
 ```
 
-Ray tracing takes longer, so try a single frame before rendering a whole film. The [ray tracer](sdk/rays/rays.slang) is written in [Slang](https://shader-slang.org). It uses hardware ray tracing on supported Macs and WebGPU elsewhere.
+Ray tracing takes longer, so try a single frame before rendering a whole film. The [ray tracer](sdk/rays/rays.slang) is written in [Slang](https://shader-slang.org). The same source runs on the chip's own ray tracing where it has it, through Metal on a Mac and Vulkan on Windows and Linux, and on WebGPU everywhere else.
 
 ## Use it with an agent, or in your product
 

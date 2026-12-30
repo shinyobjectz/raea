@@ -1,5 +1,5 @@
-// A film whose 3D is drawn by following its light: `rays: true`. rays/rays.slang does it. raea asks what the chip can do: a
-// Mac's own ray tracing finds what the light meets, and on any other chip WebGPU does. Then WebGPU smooths it, everywhere the
+// A film whose 3D is drawn by following its light: `rays: true`. rays/rays.slang does it. raea asks what the chip can do: its
+// own ray tracing finds what the light meets, and where it has none WebGPU does. Then WebGPU smooths it, everywhere the
 // same, and it's laid in the film's own scene, so pages, footage and effects go over it as ever.
 import * as THREE from "three/webgpu";
 import {
@@ -31,7 +31,8 @@ const entries = Object.fromEntries(
 /** `paths` is how many ways light could have come are tried for each dot. `live` keeps what a game showed a frame ago. */
 export async function rays(W: number, H: number, paths: number, live: boolean) {
   const APART = live ? ROUNDS.slice(0, 4) : ROUNDS,
-    own = chip(),
+    asked = chip(),
+    own = typeof asked === "string" ? undefined : asked,
     pack = packer(!own),
     pipes = Object.fromEntries(
       await Promise.all(
@@ -132,7 +133,7 @@ export async function rays(W: number, H: number, paths: number, live: boolean) {
   };
   return {
     /** Which way it's done here. */
-    by: own ? "the chip's own ray tracing" : "WebGPU",
+    by: own ? `${own.name}'s own ray tracing` : `WebGPU (${asked})`,
     laid,
     /** Follows the light of a frame, once everything in it is in its place. */
     async trace(scene: THREE.Scene, camera: THREE.PerspectiveCamera) {

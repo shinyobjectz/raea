@@ -117,8 +117,8 @@ writeFileSync(
 const headers = join(resolve(ffmpeg), "include");
 if (platform !== "linux")
   cpSync(ffmpeg, join(to, "bin"), { recursive: true, filter: (f) => resolve(f) !== headers });
-// a Mac's own ray tracing
-if (platform === "darwin") run(["bash", join(here, "rays.sh"), "library", join(to, "bin")]);
+// the chip's own ray tracing
+run(["bash", join(here, "rays.sh"), "library", join(to, "bin")]);
 // what draws on a video's own frames, for the FFmpeg beside it or a Linux's own. Windows' go by way of FFmpeg
 if (platform !== "win32")
   run(["bash", join(here, "frames.sh"), join(to, "bin")], {

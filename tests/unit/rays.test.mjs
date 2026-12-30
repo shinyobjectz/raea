@@ -6,6 +6,7 @@ import { copyFileSync, existsSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { after, test } from "node:test";
+import { suffix } from "bun:ffi";
 import { fileURLToPath } from "node:url";
 import { ffmpegNow } from "../../sdk/ffmpeg.ts";
 import { tree } from "../../sdk/rays/pack.ts";
@@ -66,14 +67,12 @@ test("light goes where it would, among the film's own pages", () => {
       c.map((x) => (x > 128 ? 1 : 0)).join(""),
     ),
   );
-  const chip =
-    process.platform === "darwin" &&
-    process.env.PATH.split(delimiter).some((d) => existsSync(join(d, "rays.dylib")));
+  const chip = process.env.PATH.split(delimiter).some((d) => existsSync(join(d, `rays.${suffix}`)));
   if (!chip) return;
   const own = draw("own", { RAYS: "24" });
-  // GitHub's Macs are virtual, and have none to ask
-  if (process.env.CI && /followed by WebGPU/.test(own.said)) return;
-  assert.match(own.said, /the chip's own ray tracing/);
+  // plenty of chips have none to ask, and then that's what's said
+  if (/no ray tracing of its own|no graphics chip answers/.test(own.said)) return;
+  assert.match(own.said, /'s own ray tracing/);
   assert.ok(apart(own, any) < 2, `the same picture both ways: ${apart(own, any)}`);
 });
 test("what light can't be followed in is said", () => {

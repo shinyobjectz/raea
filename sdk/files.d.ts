@@ -1,4 +1,4 @@
-declare module "*.metal" {
+declare module "*.slang" {
   const code: string;
   export default code;
 }

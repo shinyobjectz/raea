@@ -55,58 +55,51 @@ These are each tool's own render command on an M5 Pro. A script made for one cam
 
 ## A film is code
 
-Words, footage, 3D and sound go in one scene, written in [Solid](https://www.solidjs.com) and [Three.js](https://threejs.org), which agents already know. A game is the same thing with no length.
+<p align="center"><a href=".github/readme/flight.tsx"><img src=".github/readme/flight.webp" width="100%" alt="Pip, a black cat in flying goggles, winks and rolls a little red plane upside down through the clouds."></a></p>
 
-<p align="center"><img src=".github/readme/oranges.webp" width="420" alt="An orange grows into the middle of the picture under the words Fresh on Monday"></p>
-
-<details>
-<summary><b>All of its code</b></summary>
+Pip gives you a wink. Now watch the wingtips. As the plane rolls, the camera pulls back to keep them in frame. Both moves follow the same number, `progress`, which goes from 0 to 1 between frames 14 and 82.
 
 ```tsx
-import { film, spring, useFrame } from "raea";
-
-function Oranges() {
-  const frame = useFrame();
-  const up = () => spring(frame() / 30);
-  return (
-    <>
-      <div style={{ position: "absolute", inset: 0, background: "#ffe3c2" }} />
-      <perspectiveCamera position={[0, 0.4, 6]} lookAt={[0, 0, 0]} args={[40]} />
-      <ambientLight intensity={1.2} />
-      <directionalLight position={[3, 5, 4]} intensity={3} />
-      <mesh scale={up()}>
-        <sphereGeometry args={[1.2, 64, 64]} />
-        <meshStandardMaterial color="#ff7a1a" roughness={0.45} />
-      </mesh>
-      <div style={{ position: "absolute", top: 90, width: 1080, textAlign: "center", fontSize: 100, opacity: up() }}>
-        Fresh on Monday
-      </div>
-    </>
-  );
-}
-
-export default film({ width: 1080, height: 1080, fps: 30, frames: 90, view: Oranges });
+const progress = roll === "off" ? 0 : ramp(frame, 14, 82);
+const wide = sin(PI * progress) ** 2;
+camera.position.set(0, 2.3, 12.8 + 10 * wide);
+plane.rotateX(-2 * PI * easeInOut(progress));
 ```
+
+**Try it yourself.** Save [flight.tsx](.github/readme/flight.tsx). That one file draws everything from Pip’s goggles to the clouds. Run these commands in the same folder to make the film above, then a second take that keeps the wink and skips the roll.
+
+```sh
+raea render flight.tsx flight.mp4 --in rays=on
+raea render flight.tsx cruise.mp4 --in rays=on,roll=off
+```
+
+A scene can mix text, footage, sound and 3D using [Solid](https://www.solidjs.com) and [Three.js](https://threejs.org). Run `raea page flight.tsx` to see your changes as you save. Try changing the red paint to `#6236ff`.
+
+<details>
+<summary>Web pages, games and video export</summary>
+
+- `raea page flight.tsx site` builds a website that plays the scene directly in the browser.
+- Save [the sample game](sdk/help/game.tsx) as `game.tsx` and run `raea play game.tsx` to play it in a window.
+- `raea render scene.tsx ad.mp4 --all` renders every version and size in a [project](https://renderanything.ai/docs/versions).
+
+Video export runs on your GPU without a browser. On Macs and on Linux with Intel graphics, video stays on the GPU from the source footage to the finished file. Other systems use FFmpeg, which takes longer.
 
 </details>
 
-```sh
-raea render scene.tsx ad.mp4          # a video
-raea render scene.tsx ad.mp4 --all    # every version of it
-raea page scene.tsx                   # in your browser, following each change as you save
-raea page scene.tsx site              # a small website that plays it, with nothing rendered
-raea play game.tsx                    # a game, in a window
-```
-
-It draws with your graphics chip and needs no browser. On a Mac, and on Linux with Intel graphics, video stays on the chip from the footage to the finished file. Elsewhere it goes by way of FFmpeg, which is slower.
-
 ### Real light, when you want it
 
-<p align="center"><img src=".github/readme/light.webp" width="100%" alt="Oranges, a glass ball and a mirror ball, twice. On the left the mirror is black and nothing has a shadow. On the right the mirror has the room in it, the glass bends what's behind it and throws light on the floor, and the oranges colour the ground."></p>
+Park the plane and look under the wheels. On the left, the floor is plain blue. On the right, the wheels cast soft shadows and the propeller reflects in the floor.
 
-It's [the same scene](.github/readme/light.tsx) twice. On the right it has `rays: true`, so raea follows the light: reflections, glass, soft shadows, and colour that spills from one thing to the next.
+<p align="center"><img src=".github/readme/parked.webp" width="100%" alt="The same parked plane with the same camera and lights. Ray tracing on the right adds shadows and reflections of the wheels, wings and propeller on the blue floor."></p>
 
-It's written once, in [Slang](https://shader-slang.org), and raea asks your computer what it has. A Mac traces on its own ray tracing hardware. Anything else that can draw does it with WebGPU, and the picture is the same. It's slower than normal drawing: at 1080p, a scene that takes 0.01 seconds a frame takes about 0.2 on an M5 Pro, 0.5 there with WebGPU, and several on a server's Intel chip.
+The camera, lights and materials stay put. The second command sets `rays: true` in [the same scene](.github/readme/flight.tsx), so raea traces the light as it bounces between surfaces.
+
+```sh
+raea render flight.tsx standard.png --at 0:00 --in parked=yes
+raea render flight.tsx traced.png   --at 0:00 --in parked=yes,rays=on
+```
+
+Ray tracing takes longer, so try a single frame before rendering a whole film. The [ray tracer](sdk/rays/rays.slang) is written in [Slang](https://shader-slang.org). It uses hardware ray tracing on supported Macs and WebGPU elsewhere.
 
 ## Use it with an agent, or in your product
 

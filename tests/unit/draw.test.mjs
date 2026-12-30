@@ -6,10 +6,11 @@ import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 import { length, moved, outside } from "../../sdk/draw.ts";
 import { hasToBe, unlike } from "../../sdk/edit/so.ts";
 
-const sdk = new URL("../../sdk/", import.meta.url).pathname,
+const sdk = fileURLToPath(new URL("../../sdk/", import.meta.url)),
   dir = mkdtempSync(join(tmpdir(), "raea-draw-")),
   raea = (...args) => {
     const p = spawnSync(process.execPath, [join(sdk, "cli.mjs"), ...args], {
@@ -34,9 +35,8 @@ const sdk = new URL("../../sdk/", import.meta.url).pathname,
   dot = (file, x, y) => [
     ...execFileSync(
       "ffmpeg",
-      `-v error -i ${join(dir, file)} -vf crop=1:1:${x}:${y} -f rawvideo -pix_fmt rgb24 -`.split(
-        " ",
-      ),
+      `-v error -i ${file} -vf crop=1:1:${x}:${y} -f rawvideo -pix_fmt rgb24 -`.split(" "),
+      { cwd: dir },
     ),
   ],
   like = (a, b) =>

@@ -156,6 +156,8 @@ fn chance_0() -> f32
     return f32((_S2 >> (u32(8)))) / 1.6777216e+07f;
 }
 
+var<workgroup> sums_0 : array<vec4<f32>, i32(64)>;
+
 struct From_0
 {
      p_2 : vec3<f32>,
@@ -1691,9 +1693,8 @@ fn coloured_0( c_12 : vec4<f32>) -> u32
 
 @compute
 @workgroup_size(8, 8, 1)
-fn trace(@builtin(global_invocation_id) part_1 : vec3<u32>)
+fn trace(@builtin(global_invocation_id) part_1 : vec3<u32>, @builtin(local_invocation_index) mine_1 : u32)
 {
-    var square_0 : f32;
     var id_0 : vec3<u32> = part_1 + vec3<u32>(u32(0), job_0.step_0, u32(0));
     var _S186 : u32 = id_0.x;
     var _S187 : bool;
@@ -1719,11 +1720,10 @@ fn trace(@builtin(global_invocation_id) part_1 : vec3<u32>)
     var _S191 : f32 = chance_0();
     var _S192 : f32 = chance_0();
     var _S193 : vec2<f32> = vec2<f32>(_S191, _S192);
+    sums_0[mine_1] = vec4<f32>(vec4<i32>(i32(0)));
     var i_6 : u32 = u32(0);
     var there_0 : f32 = 0.0f;
     var ink_6 : vec3<f32> = _S189;
-    var light_10 : vec3<f32> = _S189;
-    var square_1 : f32 = 0.0f;
     loop
     {
         if((i_6 < (job_0.paths_0)))
@@ -1772,56 +1772,49 @@ fn trace(@builtin(global_invocation_id) part_1 : vec3<u32>)
         }
         var _S196 : f32 = there_0 + 1.0f;
         var ink_7 : vec3<f32> = ink_6 + s_5.ink_2;
-        var light_11 : vec3<f32>;
         if((all((isfinite_0(s_5.light_1)))))
         {
             var _S197 : vec3<f32> = min(s_5.light_1, vec3<f32>(24.0f) * s_5.ink_2);
             var _S198 : f32 = bright_0(_S197);
-            var square_2 : f32 = square_1 + _S198 * _S198;
-            light_11 = light_10 + _S197;
-            square_0 = square_2;
-        }
-        else
-        {
-            light_11 = light_10;
-            square_0 = square_1;
+            sums_0[mine_1] = sums_0[mine_1] + vec4<f32>(_S197, _S198 * _S198);
         }
         there_0 = _S196;
         ink_6 = ink_7;
-        light_10 = light_11;
-        square_1 = square_0;
         i_6 = i_6 + u32(1);
     }
+    var light_10 : vec3<f32> = sums_0[mine_1].xyz;
+    var square_0 : f32 = sums_0[mine_1].w;
     var k_11 : f32 = 1.0f / max(there_0, 1.0f);
     var x_14 : Dot_0 = Dot_x24init_0(vec2<u32>(u32(0)), u32(0), 0.0f, u32(0), u32(0), u32(0), 0.0f);
     var _S199 : vec3<f32> = vec3<f32>(k_11);
     var _S200 : vec3<f32> = max(ink_6 * _S199, vec3<f32>(0.019999999552965164f));
     x_14.light_0 = packed_0(vec4<f32>(light_10 * _S199 / _S200, 1.0f));
     x_14.facing_0 = facing_2(first_2.n_1);
+    var _S201 : f32;
     if((there_0 > 0.0f))
     {
-        square_0 = first_2.far_1;
+        _S201 = first_2.far_1;
     }
     else
     {
-        square_0 = 1.0e+09f;
+        _S201 = 1.0e+09f;
     }
-    x_14.far_0 = square_0;
+    x_14.far_0 = _S201;
     var m_4 : vec2<u32> = f32tof16_0(first_2.moved_1);
     x_14.moved_0 = ((m_4.x) | ((((m_4.y) << (u32(16))))));
     x_14.thing_0 = first_2.thing_1;
     x_14.ink_1 = coloured_0(vec4<f32>(_S200, there_0 / f32(job_0.paths_0)));
     var mean_0 : f32 = bright_0(light_10) * k_11;
-    var _S201 : f32 = bright_0(_S200);
-    x_14.luck_0 = max(square_1 * k_11 - mean_0 * mean_0, 0.0f) * k_11 / max(_S201 * _S201, 9.9999997473787516e-05f);
-    var _S202 : u32 = _S188 * job_0.w_0 + _S186;
-    dots_0[_S202].light_0 = x_14.light_0;
-    dots_0[_S202].facing_0 = x_14.facing_0;
-    dots_0[_S202].far_0 = x_14.far_0;
-    dots_0[_S202].moved_0 = x_14.moved_0;
-    dots_0[_S202].thing_0 = x_14.thing_0;
-    dots_0[_S202].ink_1 = x_14.ink_1;
-    dots_0[_S202].luck_0 = x_14.luck_0;
+    var _S202 : f32 = bright_0(_S200);
+    x_14.luck_0 = max(square_0 * k_11 - mean_0 * mean_0, 0.0f) * k_11 / max(_S202 * _S202, 9.9999997473787516e-05f);
+    var _S203 : u32 = _S188 * job_0.w_0 + _S186;
+    dots_0[_S203].light_0 = x_14.light_0;
+    dots_0[_S203].facing_0 = x_14.facing_0;
+    dots_0[_S203].far_0 = x_14.far_0;
+    dots_0[_S203].moved_0 = x_14.moved_0;
+    dots_0[_S203].thing_0 = x_14.thing_0;
+    dots_0[_S203].ink_1 = x_14.ink_1;
+    dots_0[_S203].luck_0 = x_14.luck_0;
     return;
 }
 

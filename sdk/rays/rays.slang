@@ -393,14 +393,18 @@ float3 faces(uint u) {
 uint coloured(float4 c) { uint4 b = uint4(round(sqrt(saturate(c)) * 255)); return b.x | (b.y << 8) | (b.z << 16) | (b.w << 24); }
 float4 colour(uint u) { float4 c = float4(u & 255, (u >> 8) & 255, (u >> 16) & 255, u >> 24) / 255.0; return c * c; }
 
+/** The light and how it varies, in memory: Apple's newest chips now and then lose a sum they keep at hand through a ray, for 32
+ *  dots at once, which are then black. */
+groupshared float4 sums[64];
 [shader("compute")] [numthreads(8, 8, 1)]
-void trace(uint3 part : SV_DispatchThreadID) {
+void trace(uint3 part : SV_DispatchThreadID, uint mine : SV_GroupIndex) {
   // some rows at a time, or a slow chip's driver would think it had stopped
   uint3 id = part + uint3(0, job.step, 0);
   if (id.x >= job.w || id.y >= job.h) return;
   dice = pcg(id.y * job.w + id.x + pcg(job.seed * 9781u + 1u));
-  float3 light = 0, ink = 0; float there = 0, square = 0; Seen first = {}; first.thing = 0xffffffffu; first.n = job.now.z.xyz;
+  float3 ink = 0; float there = 0; Seen first = {}; first.thing = 0xffffffffu; first.n = job.now.z.xyz;
   float2 turn = float2(chance(), chance());
+  sums[mine] = 0;
   for (uint i = 0; i < job.paths; i++) {
     // spread evenly over the dot, the same in each, so an edge is clean. The first goes through its middle
     float2 within = job.paths == 1 ? float2(chance(), chance()) : frac(0.5 + float(i) * float2(0.7548776662, 0.5698402910));
@@ -410,8 +414,9 @@ void trace(uint3 part : SV_DispatchThreadID) {
     if (s.thing == 0xffffffffu) continue;
     if (there == 0 || (s.straight && !first.straight)) first = s;
     there++; ink += s.ink;
-    if (all(isfinite(s.light))) { float3 l = min(s.light, 24 * s.ink); light += l; square += bright(l) * bright(l); }
+    if (all(isfinite(s.light))) { float3 l = min(s.light, 24 * s.ink); sums[mine] += float4(l, bright(l) * bright(l)); }
   }
+  float3 light = sums[mine].rgb; float square = sums[mine].w;
   float k = 1 / max(there, 1); Dot x = {}; ink = max(ink * k, 0.02);
   x.light = packed(float4(light * k / ink, 1)); x.facing = facing(first.n); x.far = there > 0 ? first.far : FAR;
   uint2 m = f32tof16(first.moved); x.moved = m.x | (m.y << 16); x.thing = first.thing; x.ink = coloured(float4(ink, there / job.paths));

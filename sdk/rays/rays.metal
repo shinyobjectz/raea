@@ -145,6 +145,7 @@ struct KernelContext_0
     const uint device* pictures_0;
     Dot_natural_0 device* dots_0;
     uint dice_0;
+    array<float4, int(64)> threadgroup* sums_0;
 };
 
 float chance_0(KernelContext_0 thread* kernelContext_0)
@@ -1447,9 +1448,8 @@ uint coloured_0(float4 c_11)
     return (((_S203.x) | ((_S203.y) << 8U)) | ((_S203.z) << 16U)) | ((_S203.w) << 24U);
 }
 
-[[kernel]] void trace(uint3 part_1 [[thread_position_in_grid]], Job_0 constant* job_1 [[buffer(0)]], metal::raytracing::acceleration_structure<metal::raytracing::instancing> world_1 [[buffer(1)]], const Thing_natural_0 device* things_1 [[buffer(4)]], const Lamp_natural_0 device* lamps_2 [[buffer(6)]], const packed_uint4 device* triangles_1 [[buffer(3)]], const Point_natural_0 device* points_1 [[buffer(2)]], const Stuff_natural_0 device* stuffs_1 [[buffer(5)]], const uint device* pictures_1 [[buffer(7)]], Dot_natural_0 device* dots_1 [[buffer(8)]])
+[[kernel]] void trace(uint3 sv_groupthreadid_0 [[thread_position_in_threadgroup]], uint3 part_1 [[thread_position_in_grid]], Job_0 constant* job_1 [[buffer(0)]], metal::raytracing::acceleration_structure<metal::raytracing::instancing> world_1 [[buffer(1)]], const Thing_natural_0 device* things_1 [[buffer(4)]], const Lamp_natural_0 device* lamps_2 [[buffer(6)]], const packed_uint4 device* triangles_1 [[buffer(3)]], const Point_natural_0 device* points_1 [[buffer(2)]], const Stuff_natural_0 device* stuffs_1 [[buffer(5)]], const uint device* pictures_1 [[buffer(7)]], Dot_natural_0 device* dots_1 [[buffer(8)]])
 {
-    float square_0;
     thread KernelContext_0 kernelContext_12;
     (&kernelContext_12)->job_0 = job_1;
     (&kernelContext_12)->world_0 = world_1;
@@ -1460,6 +1460,9 @@ uint coloured_0(float4 c_11)
     (&kernelContext_12)->stuffs_0 = stuffs_1;
     (&kernelContext_12)->pictures_0 = pictures_1;
     (&kernelContext_12)->dots_0 = dots_1;
+    threadgroup array<float4, int(64)> sums_1;
+    (&kernelContext_12)->sums_0 = &sums_1;
+    uint sv_groupindex_0 = (sv_groupthreadid_0[int(2)] * 8U + sv_groupthreadid_0[int(1)]) * 8U + sv_groupthreadid_0[int(0)];
     uint3 id_0 = part_1 + uint3(0U, job_1->step_0, 0U);
     uint _S204 = id_0.x;
     bool _S205;
@@ -1485,11 +1488,10 @@ uint coloured_0(float4 c_11)
     float _S209 = chance_0(&kernelContext_12);
     float _S210 = chance_0(&kernelContext_12);
     float2 _S211 = float2(_S209, _S210);
+    (*(&kernelContext_12)->sums_0)[sv_groupindex_0] = float4(int4(int(0)) );
     uint i_5 = 0U;
     float there_0 = 0.0f;
     float3 ink_6 = _S207;
-    float3 light_10 = _S207;
-    float square_1 = 0.0f;
     for(;;)
     {
         if(i_5 < ((&kernelContext_12)->job_0->paths_0))
@@ -1538,56 +1540,49 @@ uint coloured_0(float4 c_11)
         }
         float _S215 = there_0 + 1.0f;
         float3 ink_7 = ink_6 + _S214.ink_0;
-        float3 light_11;
         if(all(isfinite(_S214.light_0)))
         {
             float3 _S216 = min(_S214.light_0, float3(24.0f)  * _S214.ink_0);
             float _S217 = bright_0(_S216);
-            float square_2 = square_1 + _S217 * _S217;
-            light_11 = light_10 + _S216;
-            square_0 = square_2;
-        }
-        else
-        {
-            light_11 = light_10;
-            square_0 = square_1;
+            (*(&kernelContext_12)->sums_0)[sv_groupindex_0] = (*(&kernelContext_12)->sums_0)[sv_groupindex_0] + float4(_S216, _S217 * _S217);
         }
         there_0 = _S215;
         ink_6 = ink_7;
-        light_10 = light_11;
-        square_1 = square_0;
         i_5 = i_5 + 1U;
     }
+    float3 light_10 = (*(&kernelContext_12)->sums_0)[sv_groupindex_0].xyz;
+    float square_0 = (*(&kernelContext_12)->sums_0)[sv_groupindex_0].w;
     float k_9 = 1.0f / max(there_0, 1.0f);
     thread Dot_0 x_9 = Dot_x24init_0(uint2(0U) , 0U, 0.0f, 0U, 0U, 0U, 0.0f);
     float3 _S218 = float3(k_9) ;
     float3 _S219 = max(ink_6 * _S218, float3(0.019999999552965164f) );
     (&x_9)->light_2 = packed_0(float4(light_10 * _S218 / _S219, 1.0f));
     (&x_9)->facing_0 = facing_2((&first_1)->n_0);
+    float _S220;
     if(there_0 > 0.0f)
     {
-        square_0 = (&first_1)->far_0;
+        _S220 = (&first_1)->far_0;
     }
     else
     {
-        square_0 = 1.0e+09f;
+        _S220 = 1.0e+09f;
     }
-    (&x_9)->far_2 = square_0;
+    (&x_9)->far_2 = _S220;
     uint2 m_3 = f32tof16_0((&first_1)->moved_0);
     (&x_9)->moved_2 = (m_3.x) | ((m_3.y) << 16U);
     (&x_9)->thing_2 = (&first_1)->thing_0;
     (&x_9)->ink_3 = coloured_0(float4(_S219, there_0 / float((&kernelContext_12)->job_0->paths_0)));
     float mean_0 = bright_0(light_10) * k_9;
-    float _S220 = bright_0(_S219);
-    (&x_9)->luck_0 = max(square_1 * k_9 - mean_0 * mean_0, 0.0f) * k_9 / max(_S220 * _S220, 9.9999997473787516e-05f);
-    Dot_natural_0 device* _S221 = (&kernelContext_12)->dots_0+(_S206 * job_1->w_1 + _S204);
-    _S221->light_2 = packed_uint2(x_9.light_2) ;
-    _S221->facing_0 = x_9.facing_0;
-    _S221->far_2 = x_9.far_2;
-    _S221->moved_2 = x_9.moved_2;
-    _S221->thing_2 = x_9.thing_2;
-    _S221->ink_3 = x_9.ink_3;
-    _S221->luck_0 = x_9.luck_0;
+    float _S221 = bright_0(_S219);
+    (&x_9)->luck_0 = max(square_0 * k_9 - mean_0 * mean_0, 0.0f) * k_9 / max(_S221 * _S221, 9.9999997473787516e-05f);
+    Dot_natural_0 device* _S222 = (&kernelContext_12)->dots_0+(_S206 * job_1->w_1 + _S204);
+    _S222->light_2 = packed_uint2(x_9.light_2) ;
+    _S222->facing_0 = x_9.facing_0;
+    _S222->far_2 = x_9.far_2;
+    _S222->moved_2 = x_9.moved_2;
+    _S222->thing_2 = x_9.thing_2;
+    _S222->ink_3 = x_9.ink_3;
+    _S222->luck_0 = x_9.luck_0;
     return;
 }
 

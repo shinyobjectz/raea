@@ -8,9 +8,11 @@ import { clear, folder, lend } from "./clear.mjs";
 const { root, put } = folder("screens"),
   desk = folder("kit"),
   person = (email, more = "") => `---\nname: ${email.split("@")[0]}\nemail: ${email}\n${more}---\n`;
-for (const w of ["oak", "elm"]) put(`${w}/workspace.md`, `---\nname: ${w}\n---\n`);
+for (const w of ["oak", "elm"]) put(`${w}/workspace.md`, `---\nname: ${w}\nlogo: logo.png\n---\n`);
 put("oak/people/ann.md", person("ann@oak.example", "role: admin\n"));
 put("oak/people/di.md", person("di@oak.example", "role: client\nspaces: [cedar]\n"));
+put("oak/people/bo.md", person("bo@oak.example"));
+put("oak/logo.png", "LOGO");
 put("elm/people/cy.md", person("cy@elm.example", "role: admin\n"));
 let who = "zed@raea.example";
 const workos = Bun.serve({
@@ -61,8 +63,10 @@ const get = (path, cookie = "", o = {}) =>
     get("admin/api", cookie, { method: "POST", body: JSON.stringify(body), headers }),
   page = "<!doctype html><title>SHOTS</title>",
   shots = { of: "oak", id: "shots" };
-const [zed, ann, di, cy] = await Promise.all(
-  ["zed@raea.example", "ann@oak.example", "di@oak.example", "cy@elm.example"].map(signIn),
+const [zed, ann, di, cy, bo] = await Promise.all(
+  ["zed@raea.example", "ann@oak.example", "di@oak.example", "cy@elm.example", "bo@oak.example"].map(
+    signIn,
+  ),
 );
 
 test("only raea's own people make one, and nobody sees it until it's live", async () => {
@@ -103,7 +107,7 @@ test("only raea's own people make one, and nobody sees it until it's live", asyn
   assert.equal((await tell(zed, { do: "live", ...shots, n: 2 })).status, 400, "no such version");
   await tell(zed, { do: "live", ...shots, n: 1 });
   assert.deepEqual((await list(ann)).of, [
-    { id: "shots", title: "Shot list", icon: "layers", live: 1 },
+    { id: "shots", title: "Shot list", icon: "layers", live: 1, edits: false },
   ]);
   const seen = await get("@oak/screens/shots", ann);
   assert.match(await seen.text(), /SHOTS/);
@@ -129,6 +133,58 @@ test("a name can't lead anywhere else, and what's live isn't deleted from under 
   await tell(zed, { do: "live", ...shots, n: 0 });
   assert.equal((await get("@oak/screens/shots", ann)).status, 404);
   assert.equal((await tell(zed, { do: "remove", ...shots })).status, 200);
+});
+
+test("who may open one, and who may change it", async () => {
+  const plan = { of: "oak", id: "plan" },
+    sees = async (c) => (await get("@oak/screens/plan", c)).status === 200,
+    allow = (some, people, c = zed) => tell(c, { do: "allow", ...plan, some, people });
+  await tell(zed, { do: "put", ...plan, page });
+  await tell(zed, { do: "live", ...plan, n: 1 });
+  assert.deepEqual([await sees(ann), await sees(bo), await sees(di)], [true, true, false]);
+  // only who's named, a client among them, and not even who runs the workspace otherwise
+  assert.equal((await allow(true, { di: "open" })).status, 200);
+  assert.deepEqual(
+    [await sees(ann), await sees(bo), await sees(di), await sees(cy)],
+    [false, false, true, false],
+  );
+  assert.equal((await get("@oak/screens/plan/1", di)).status, 404);
+  // and sees whose it is, with nothing else of the workspace
+  assert.equal((await get("@oak/files/logo.png", di)).status, 200);
+  for (const f of ["workspace.md", "people/ann.md", "people", "..%2Felm%2Flogo.png", ""])
+    assert.notEqual((await get(`@oak/files/${f}`, di)).status, 200, f);
+  for (const people of [
+    { nobody: "open" },
+    { bo: "own" },
+    { __proto__: null, constructor: "open" },
+  ])
+    assert.equal((await allow(true, people)).status, 400);
+  // whoever changes it puts versions of that one there and live, and does nothing else
+  await tell(zed, { do: "put", ...shots, page });
+  await allow(false, { bo: "edit", di: "edit" });
+  assert.equal((await tell(bo, { do: "put", ...plan, page })).status, 200);
+  assert.equal((await get("@oak/screens/plan/2", bo)).status, 200);
+  assert.equal((await get("@oak/screens/plan/2", ann)).status, 404);
+  assert.equal((await tell(bo, { do: "live", ...plan, n: 2 })).status, 200);
+  for (const ask of [
+    { do: "put", ...shots, page },
+    { do: "put", of: "oak", id: "new", page },
+    { do: "put", of: "elm", id: "plan", page },
+    { do: "remove", ...plan },
+    { do: "allow", ...plan, some: false, people: { bo: "edit" } },
+  ])
+    assert.equal((await tell(bo, ask)).status, 403, JSON.stringify(ask));
+  const his = await (await get("admin/api", bo)).json();
+  assert.deepEqual(
+    his.map((w) => [w.of, w.screens.map((s) => s.id), w.people]),
+    [["oak", ["plan"], []]],
+  );
+  assert.equal((await tell(di, { do: "put", ...plan, page })).status, 403, "a client never does");
+  await allow(false, {});
+  assert.equal((await tell(bo, { do: "put", ...plan, page })).status, 403, "once it's taken back");
+  await tell(zed, { do: "live", ...plan, n: 0 });
+  await tell(zed, { do: "remove", ...plan });
+  await tell(zed, { do: "remove", ...shots });
 });
 
 test("an agent does all of it with the kit", async () => {

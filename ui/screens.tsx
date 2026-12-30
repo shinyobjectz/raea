@@ -1,21 +1,39 @@
 // Applications: screens made for one workspace, shown here walled off from the rest of the page. And the Admin page, where raea's own
 // people say which version of each is live, and hand their agent what it needs to make one.
-import { createEffect, createSignal, For, onCleanup, Show } from "solid-js";
-import { answer, here, HOME, steady } from "./api.ts";
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  For,
+  Match,
+  onCleanup,
+  Show,
+  Switch,
+  untrack,
+} from "solid-js";
+import { answer, file, free, here, HOME, set, steady, type Workspace, write } from "./api.ts";
+import { agent } from "./ai.tsx";
+import { many } from "./arrange.ts";
 import { ICONS } from "./icons.ts";
 import { go } from "./main.tsx";
 import {
   act,
+  AppLogo,
   Button,
   choices,
+  Glow,
   Icon,
   IconButton,
   type IconName,
   Logo,
   None,
   Part,
+  Photo,
   Row,
+  Say,
+  Seg,
   Tag,
+  tell,
   Top,
 } from "./parts.tsx";
 import type { Ask, Screen as Is } from "../sdk/screens.ts";
@@ -35,20 +53,25 @@ const says = new Intl.RelativeTimeFormat("en", { numeric: "auto" }),
   };
 const night = matchMedia("(prefers-color-scheme: dark)");
 
-/** One of them, at the version that's live, or at one that's only being looked at. */
-export function Screen(p: { id: string; n?: string }) {
+/** What an application is told. */
+type Told = Pick<Workspace, "name" | "person" | "spaces">;
+/** An application, walled off. A small one is only to look at. */
+function Frame(p: { src: string; title: string; told?: Told; small?: boolean }) {
   let frame!: HTMLIFrameElement;
-  const is = () => here().screens.of.find((s) => s.id === p.id),
-    tell = () =>
+  const [ready, setReady] = createSignal(false),
+    say = (is?: Told) =>
+      is &&
       // it's nobody's page, so there's no address to say it's for: only this frame is told
       frame?.contentWindow?.postMessage(
         {
           raea: {
-            workspace: here().name,
-            person: here().person,
-            dark: night.matches,
-            spaces: here()
-              .spaces.filter((s) => !s.archived)
+            workspace: is.name,
+            person: is.person,
+            dark: getComputedStyle(document.documentElement).colorScheme.includes("light dark")
+              ? night.matches
+              : getComputedStyle(document.documentElement).colorScheme.includes("dark"),
+            spaces: is.spaces
+              .filter((s) => !s.archived)
               .map(({ name, title, projects }) => ({
                 name,
                 title,
@@ -62,161 +85,574 @@ export function Screen(p: { id: string; n?: string }) {
       ),
     said = (e: MessageEvent) => {
       if (!frame || e.source !== frame.contentWindow) return;
-      if (e.data?.raea === "ready") tell();
+      if (e.data?.raea === "ready") {
+        setReady(true);
+        say(p.told);
+      }
       // only to somewhere there is
-      if (e.data?.raea === "open") {
+      if (e.data?.raea === "open" && !p.small) {
         const space = here().spaces.find((s) => s.name === e.data.space),
           project = space?.projects.find((x) => x.name === e.data.project);
         if (space) go(space.name, ...(project ? [project.name] : []));
       }
-    };
+    },
+    again = () => say(p.told);
   addEventListener("message", said);
-  night.addEventListener("change", tell);
+  night.addEventListener("change", again);
   onCleanup(() => {
     removeEventListener("message", said);
-    night.removeEventListener("change", tell);
+    night.removeEventListener("change", again);
   });
-  createEffect(() => here().spaces, tell);
+  createEffect(
+    () => [ready(), p.told] as const,
+    ([is, told]) => {
+      if (is) say(told);
+    },
+  );
+  return (
+    <iframe
+      ref={frame}
+      class={{ small: !!p.small }}
+      title={p.title}
+      inert={p.small}
+      tabindex={p.small ? -1 : undefined}
+      loading={p.small ? "lazy" : undefined}
+      sandbox="allow-scripts allow-forms allow-popups allow-downloads"
+      src={p.src}
+    />
+  );
+}
+/** What's pasted to an agent: how to begin, and what it's for. */
+const words = (what: string) =>
+  `Read ${here().screens.from}/agents.md and do what it says, to connect this computer to Render Anything. ${what}`;
+const copy = (what: string) =>
+  void act(navigator.clipboard.writeText(words(what)), "Copied. Paste it into Claude or Codex");
+const change = (of: string, id: string, title: string) =>
+  copy(`Then ask me what to change in the application ${title} (${of}/screens/${id}).`);
+
+/** One of them, at the version that's live, or at one that's only being looked at. */
+export function Screen(p: { id: string; n?: string; onBack?: () => void }) {
+  const is = () => here().screens.of.find((s) => s.id === p.id),
+    of = () => decodeURIComponent(HOME.replace(/^\/@|\/$/g, ""));
   return (
     <div class="scroll screen">
       <Top
         title={is()?.title ?? p.id}
-        onBack={p.n ? () => go("~admin") : undefined}
-        by={p.n ? <Tag>Version {p.n}, only for you to look at</Tag> : undefined}
-      />
+        logo={
+          <span class="round square">
+            <Icon name={screenIcon(is()?.icon ?? "")} />
+          </span>
+        }
+        onBack={p.onBack ?? (p.n ? () => history.back() : undefined)}
+        by={p.n ? <Tag tone="soon">Version {p.n}, not live</Tag> : undefined}
+      >
+        <Show when={is()?.edits}>
+          <Button
+            icon="copy"
+            tip="Copies what your agent needs"
+            onClick={() => change(of(), p.id, is()!.title)}
+          >
+            <span class="long">Edit with your agent</span>
+            <span class="short">Edit</span>
+          </Button>
+        </Show>
+      </Top>
       <Show
         when={p.n || is()}
-        fallback={<None>This isn't here any more. Whoever looks after raea can put it back.</None>}
+        fallback={<None>This isn't here any more, or isn't open to you.</None>}
       >
-        <iframe
-          ref={frame}
+        <Frame
           title={is()?.title ?? p.id}
-          sandbox="allow-scripts allow-forms allow-popups allow-downloads"
+          told={here()}
           src={`${HOME}screens/${p.id}${p.n ? `/${p.n}` : `?${is()?.live}`}`}
         />
       </Show>
     </div>
   );
 }
+/** The ones somebody at a client may open, over what they were sent. */
+export const Theirs = () => (
+  <Show when={here().screens.of.length}>
+    <div class="wraps">
+      <For each={here().screens.of} keyed={(s) => s.id}>
+        {(s) => (
+          <Button icon={screenIcon(s().icon)} onClick={() => go("~screen", s().id)}>
+            {s().title}
+          </Button>
+        )}
+      </For>
+    </div>
+  </Show>
+);
 
-type Place = { of: string; title: string; logo?: string; screens: Is[] };
+type Who = {
+  name: string;
+  title: string;
+  email?: string;
+  role?: string;
+  photo?: string;
+  spaces: string[];
+};
+type Place = { of: string; title: string; logo?: string; screens: Is[]; people: Who[] };
 const admin = (ask?: Ask) =>
-  fetch("/admin/api", ask && { method: "POST", body: JSON.stringify(ask) }).then(answer);
+    fetch("/admin/api", ask && { method: "POST", body: JSON.stringify(ask) }).then(answer),
+  home = (of: string) => `/@${encodeURIComponent(of)}/`,
+  live = (s: Is) => s.versions.find((v) => v.n === s.live);
+const [turn, setTurn] = createSignal(0);
+/** Does something, and reads it all again. */
+const does = (it: Promise<unknown>, says?: string) =>
+  act(
+    it.then(() => setTurn((n) => n + 1)),
+    says,
+  );
+const last = <T,>(is: () => T | undefined) => createMemo<T | undefined>((was) => is() ?? was);
 
-export function Admin() {
-  const [turn, setTurn] = createSignal(0),
-    all = steady<Place[]>(() => {
+/** Every workspace, one of them, or one of its applications. */
+export function Admin(p: { of?: string; id?: string }) {
+  const all = steady<Place[]>(() => {
       turn();
       return admin();
     }),
-    tell = (ask: Ask, says: string) =>
-      void act(
-        admin(ask).then(() => setTurn((n) => n + 1)),
-        says,
-      ),
-    words = () =>
-      `Read ${here().screens.from}/agents.md and do what it says, to connect this computer to Render Anything as an admin. Then ask me which workspace I want an application for, and what it should do.`;
+    at = () => all().find((w) => w.of === p.of),
+    place = last(at),
+    is = () =>
+      all()
+        .find((w) => w.of === p.of)
+        ?.screens.find((s) => s.id === p.id);
+  return (
+    <Switch fallback={<Every of={all()} />}>
+      <Match when={is()}>{(s) => <One at={place()!} is={s()} />}</Match>
+      <Match when={at()}>{(w) => <Space at={w()} />}</Match>
+    </Switch>
+  );
+}
+/** People, close together. */
+const Crowd = (p: { of: Who[] }) => (
+  <span class="crowded">
+    <For each={p.of.slice(0, 5)} keyed={(x) => x.name}>
+      {(x) => <Photo src={x().photo} />}
+    </For>
+    {p.of.length > 5 && <small>+{p.of.length - 5}</small>}
+  </span>
+);
+function Every(p: { of: Place[] }) {
   return (
     <div class="scroll">
       <Top title="Admin" />
-      <div class="page settings admin">
+      <div class="page tiled admin">
         <section class="card hand">
+          <span class="wraps">
+            <AppLogo of={agent("claude").logo} />
+            <AppLogo of={agent("codex").logo} />
+          </span>
           <div>
-            <b>Give this to your agent</b>
-            <p>{words()}</p>
-            <small>
-              Paste it into Claude or Codex on your computer. It signs in as you, in your browser,
-              then builds, shows you, and puts live what you say yes to.
-            </small>
+            <b>Make something with your agent</b>
+            <p>
+              Paste this into Claude or Codex on your computer. It signs in as you, asks what you
+              want, and shows you before anything is live.
+            </p>
           </div>
           <Button
             kind="main"
             icon="copy"
-            onClick={() => void act(navigator.clipboard.writeText(words()), "Copied")}
+            onClick={() =>
+              copy("Then ask me which workspace I want an application for, and what it should do.")
+            }
           >
             Copy
           </Button>
         </section>
-        <For each={all()} keyed={(w) => w.of}>
-          {(w) => (
-            <Part
-              title={
-                <>
-                  <Logo src={w().logo} name={w().title} /> {w().title}
-                </>
-              }
-            >
-              <div class="rows">
-                <For
-                  each={w().screens}
-                  keyed={(s) => s.id}
-                  fallback={<p class="nothing">No applications</p>}
-                >
-                  {(s) => <One of={w().of} is={s()} tell={tell} />}
-                </For>
-              </div>
-            </Part>
-          )}
-        </For>
+        <div class="tiles">
+          <For each={p.of} keyed={(w) => w.of}>
+            {(w) => (
+              <button type="button" class="tile card" onClick={() => go("~admin", w().of)}>
+                <span class="art place" aria-hidden="true">
+                  <Show when={w().logo}>{(src) => <Glow src={src()} />}</Show>
+                  <Logo src={w().logo} name={w().title} />
+                  <Crowd of={w().people} />
+                </span>
+                <b>
+                  {w().title}
+                  <Icon name="next" />
+                </b>
+                <small class="cut">
+                  {w().screens.length ? many(w().screens.length, "application") : "No applications"}
+                  , {w().people.length === 1 ? "one person" : `${w().people.length} people`}
+                </small>
+              </button>
+            )}
+          </For>
+        </div>
       </div>
     </div>
   );
 }
-function One(p: { of: string; is: Is; tell: (ask: Ask, says: string) => void }) {
-  const newest = () => p.is.versions[0],
-    shown = () => p.is.versions.find((v) => v.n === p.is.live),
-    look = (n: number) => {
-      location.href = `/@${encodeURIComponent(p.of)}/#/~screen/${p.is.id}/${n}`;
-    },
-    live = (n: number) =>
-      p.tell(
-        { do: "live", of: p.of, id: p.is.id, n },
-        n ? `Version ${n} is live` : `${p.is.title} is down`,
-      );
+/** What another workspace's applications are told, so a small one looks as it does there. */
+const toldOf = (of: () => string) => {
+  const [is, setIs] = createSignal<Told>();
+  createEffect(of, (name) => {
+    void fetch(`${home(name)}api`)
+      .then((r) => (r.ok ? r.json() : undefined))
+      .then(setIs, () => {});
+  });
+  return is;
+};
+const Stands = (p: { is: Is }) => (
+  <Tag tone={live(p.is) ? "good" : "calm"}>{live(p.is) ? "Live" : "Not live"}</Tag>
+);
+function Space(p: { at: Place }) {
+  const told = toldOf(() => p.at.of);
   return (
-    <Row
-      wide
-      lead={
-        <span class="middle">
-          <Icon name={screenIcon(p.is.icon)} />
-        </span>
+    <div class="scroll">
+      <Top
+        title={p.at.title}
+        logo={<Logo src={p.at.logo} name={p.at.title} />}
+        onBack={() => go("~admin")}
+      >
+        <Button
+          onClick={() => {
+            location.href = home(p.at.of);
+          }}
+        >
+          Open workspace
+        </Button>
+      </Top>
+      <div class="page tiled admin">
+        <Part title="Applications">
+          <div class="tiles">
+            <For each={p.at.screens} keyed={(s) => s.id}>
+              {(s) => (
+                <button
+                  type="button"
+                  class="tile card"
+                  onClick={() => go("~admin", p.at.of, s().id)}
+                >
+                  <span class="art seen" aria-hidden="true">
+                    <Frame
+                      small
+                      title={s().title}
+                      told={told()}
+                      src={`${home(p.at.of)}screens/${s().id}/${s().live ?? s().versions[0].n}`}
+                    />
+                  </span>
+                  <b>
+                    <Icon name={screenIcon(s().icon)} />
+                    {s().title}
+                    <Stands is={s()} />
+                  </b>
+                  <small class="cut">
+                    {s().some
+                      ? `Open to ${many(Object.keys(s().people ?? {}).length, "person").replace("persons", "people")}`
+                      : "Open to everyone who works here"}
+                  </small>
+                </button>
+              )}
+            </For>
+            <button
+              type="button"
+              class="tile card new"
+              onClick={() =>
+                copy(
+                  `Then ask me what application I want for the workspace ${p.at.title} (${p.at.of}), and what it should do.`,
+                )
+              }
+            >
+              <span class="art" aria-hidden="true">
+                <span class="round">
+                  <Icon name="plus" />
+                </span>
+              </span>
+              <b>New application</b>
+              <small class="cut">Copies what your agent needs to make one</small>
+            </button>
+          </div>
+        </Part>
+        <Part title="People" n={p.at.people.length}>
+          <div class="rows">
+            <For each={p.at.people} keyed={(x) => x.name}>
+              {(x) => (
+                <Row lead={<Photo src={x().photo} />} title={x().title} says={x().email}>
+                  <Pick
+                    name={`What ${x().title} may do`}
+                    of={ROLES}
+                    at={ROLES.some((r) => r.is === x().role) ? x().role! : ""}
+                    onPick={(role) =>
+                      void does(
+                        roled(p.at, x(), role),
+                        role === "client" ? `Now choose what ${x().title} sees` : undefined,
+                      )
+                    }
+                  />
+                  <IconButton
+                    icon="next"
+                    name={`${x().title}’s page`}
+                    onClick={() => {
+                      location.href = `${home(p.at.of)}#/~settings/people/${encodeURIComponent(x().name)}`;
+                    }}
+                  />
+                </Row>
+              )}
+            </For>
+            <Invite at={p.at} roles={ROLES} />
+          </div>
+        </Part>
+      </div>
+    </div>
+  );
+}
+
+type Option = { is: string; says: string; icon: IconName };
+const ROLES: Option[] = [
+    { is: "", says: "Works here", icon: "user" },
+    { is: "admin", says: "Runs it", icon: "star" },
+    { is: "client", says: "Client", icon: "eye" },
+  ],
+  NONE: Option = { is: "", says: "No access", icon: "lock" },
+  OPEN: Option = { is: "open", says: "Can open", icon: "eye" },
+  EDIT: Option = {
+    is: "edit",
+    says: "Can edit",
+    icon: "pen",
+  };
+/** One of a few things somebody may do. */
+const Pick = (p: { name: string; of: Option[]; at: string; onPick: (is: string) => void }) => {
+  const is = () => p.of.find((o) => o.is === p.at) ?? p.of[0];
+  return (
+    <button
+      type="button"
+      class="solid may"
+      aria-label={`${p.name}: ${is().says}`}
+      onClick={(e) =>
+        choices(e, [
+          p.of.map((o) => ({
+            name: o.says,
+            icon: o.icon,
+            hint: o.is === is().is ? "✓" : undefined,
+            run: () => {
+              if (o.is !== is().is) p.onPick(o.is);
+            },
+          })),
+        ])
       }
-      title={p.is.title}
-      says={`Version ${newest().n}, ${ago(newest().at)}, ${newest().by}${newest().says ? `: ${newest().says}` : ""}`}
-      onOpen={() => look(newest().n)}
-      opens={`Look at ${p.is.title}, version ${newest().n}`}
     >
-      <Tag tone={shown() ? "good" : "calm"}>
-        {shown() ? (shown() === newest() ? "Live" : `${shown()!.n} is live`) : "Not live"}
-      </Tag>
-      <Show when={shown() !== newest()}>
-        <Button onClick={() => live(newest().n)}>Put live</Button>
-      </Show>
-      <IconButton
-        icon="more"
-        name={`More for ${p.is.title}`}
-        onClick={(e) =>
-          choices(e, [
-            p.is.versions
-              .filter((v) => v.n !== p.is.live)
-              .slice(0, 8)
-              .map((v) => ({
-                name: `Put version ${v.n} live`,
-                hint: ago(v.at),
-                run: () => live(v.n),
-              })),
-            [
-              shown() && { name: "Take it down", icon: "mute" as const, run: () => live(0) },
-              !shown() && {
-                name: "Delete",
-                icon: "trash" as const,
-                run: () =>
-                  p.tell({ do: "remove", of: p.of, id: p.is.id }, `${p.is.title} is deleted`),
-              },
-            ],
-          ])
-        }
+      <Icon name={is().icon} />
+      {is().says}
+      <Icon name="chevron" />
+    </button>
+  );
+};
+const roled = async (at: Place, x: Who, role: string) => {
+  const page = [home(at.of), "people", `${x.name}.md`];
+  await set("role", role || undefined, ...page);
+  // nobody's let in further before what they were held to is gone, or held to nothing
+  if (role !== "client") await set("spaces", undefined, ...page);
+};
+/** Somebody new, by their email: what they may do is said before they're let in. */
+function Invite(p: { at: Place; roles: Option[]; onIn?: (name: string) => Promise<unknown> }) {
+  const [role, setRole] = createSignal(untrack(() => p.roles[0].is));
+  return (
+    <div class="row across invite">
+      <span class="round">
+        <Icon name="plus" />
+      </span>
+      <Say
+        name="Invite somebody by their email"
+        placeholder="name@company.com"
+        does="Invite"
+        icon="send"
+        onSay={async (said) => {
+          const email = said.trim().toLowerCase();
+          if (!/^\S+@\S+\.\S+$/.test(email)) return tell("That isn’t an email.", { wrong: true });
+          const had = p.at.people.find((x) => x.email?.toLowerCase() === email);
+          if (had && !p.onIn) return tell(`${had.title} is here already.`, { wrong: true });
+          const title = email
+              .replace(/@.*/, "")
+              .replace(/[._-]+/g, " ")
+              .replace(/\b\p{L}/gu, (c) => c.toUpperCase()),
+            link = `${here().screens.from}${home(p.at.of)}`;
+          return does(
+            (async () => {
+              let name = had?.name;
+              if (!name) {
+                // whoever was taken out still has their name
+                const all = (await (await fetch(file(home(p.at.of), "people"))).json()) as string[];
+                name = free(
+                  title,
+                  (Array.isArray(all) ? all : []).map((f) => ({ name: f.replace(/\.\w+$/, "") })),
+                );
+                await write(
+                  `---\nname: ${title}\nemail: ${email}\n${role() ? `role: ${role()}\n` : ""}---\n`,
+                  home(p.at.of),
+                  "people",
+                  `${name}.md`,
+                );
+              }
+              await p.onIn?.(name);
+              await navigator.clipboard.writeText(link).catch(() => {});
+            })(),
+            `${had?.title ?? title} can sign in with that email. Their link is copied, to send to them.`,
+          );
+        }}
       />
-    </Row>
+      <Show when={p.roles.length > 1}>
+        <Pick name="What they may do" of={p.roles} at={role()} onPick={setRole} />
+      </Show>
+    </div>
+  );
+}
+
+/** One application: how it looks, who it's for, and every version of it. */
+function One(p: { at: Place; is: Is }) {
+  const told = toldOf(() => p.at.of),
+    newest = () => p.is.versions[0],
+    shown = () => p.is.live ?? newest().n,
+    look = (n: number) => {
+      location.href = `${home(p.at.of)}#/~screen/${p.is.id}${n === p.is.live ? "" : `/${n}`}`;
+    },
+    put = (n: number) =>
+      void does(
+        admin({ do: "live", of: p.at.of, id: p.is.id, n }),
+        n ? `Version ${n} is live` : `${p.is.title} is down`,
+      ),
+    allow = (some: boolean, people: Record<string, string>) =>
+      admin({ do: "allow", of: p.at.of, id: p.is.id, some, people }),
+    has = (x: Who) => p.is.people?.[x.name] ?? "",
+    /** what each may be given: everybody who works there can open it already, unless it's only for some */
+    given = (x: Who) => [
+      ...(p.is.some || x.role === "client" ? [NONE] : []),
+      { ...OPEN, is: p.is.some || x.role === "client" ? "open" : "" },
+      ...(x.role === "client" ? [] : [EDIT]),
+    ],
+    give = (x: Who, may: string) => {
+      const { [x.name]: _, ...rest } = p.is.people ?? {};
+      void does(allow(!!p.is.some, may ? { ...rest, [x.name]: may } : rest));
+    };
+  return (
+    <div class="scroll">
+      <Top
+        title={p.is.title}
+        logo={
+          <span class="round square">
+            <Icon name={screenIcon(p.is.icon)} />
+          </span>
+        }
+        by={<Stands is={p.is} />}
+        onBack={() => go("~admin", p.at.of)}
+      >
+        <Button
+          icon="copy"
+          tip="Copies what your agent needs"
+          onClick={() => change(p.at.of, p.is.id, p.is.title)}
+        >
+          <span class="long">Edit with your agent</span>
+          <span class="short">Edit</span>
+        </Button>
+        <Show when={p.is.live !== newest().n}>
+          <Button kind="main" onClick={() => put(newest().n)}>
+            Put version {newest().n} live
+          </Button>
+        </Show>
+        <IconButton
+          icon="more"
+          name={`More for ${p.is.title}`}
+          onClick={(e) =>
+            choices(e, [
+              [
+                p.is.live
+                  ? { name: "Take it down", icon: "mute" as const, run: () => put(0) }
+                  : {
+                      name: "Delete",
+                      icon: "trash" as const,
+                      run: () =>
+                        void does(
+                          admin({ do: "remove", of: p.at.of, id: p.is.id }),
+                          `${p.is.title} is deleted`,
+                        ).then(() => go("~admin", p.at.of)),
+                    },
+              ],
+            ])
+          }
+        />
+      </Top>
+      <div class="page settings admin">
+        <button type="button" class="card preview" onClick={() => look(shown())}>
+          <Frame
+            small
+            title={p.is.title}
+            told={told()}
+            src={`${home(p.at.of)}screens/${p.is.id}/${shown()}`}
+          />
+          <span class="pill calm">
+            <Icon name="wide" /> Open version {shown()}
+          </span>
+        </button>
+        <Part title="Who it’s for">
+          <Seg
+            name="Who it’s for"
+            of={[
+              { is: "all", says: "Everyone who works here", icon: "user" },
+              { is: "some", says: "Only who I choose", icon: "lock" },
+            ]}
+            at={p.is.some ? "some" : "all"}
+            onPick={(to) => void does(allow(to === "some", p.is.people ?? {}))}
+          />
+          <div class="rows">
+            <For each={p.at.people} keyed={(x) => x.name}>
+              {(x) => (
+                <Row
+                  lead={<Photo src={x().photo} />}
+                  title={x().title}
+                  says={x().role === "client" ? "Client" : x().email}
+                >
+                  <Pick
+                    name={`What ${x().title} may do with it`}
+                    of={given(x())}
+                    at={has(x())}
+                    onPick={(may) => give(x(), may)}
+                  />
+                </Row>
+              )}
+            </For>
+            <Invite
+              at={p.at}
+              // somebody new has this and nothing else of the workspace
+              roles={[{ ...OPEN, is: "client" }]}
+              onIn={(name) =>
+                allow(!!p.is.some, { ...p.is.people, [name]: p.is.people?.[name] ?? "open" })
+              }
+            />
+          </div>
+          <small>
+            Somebody invited here sees this application, and nothing else in {p.at.title}.
+          </small>
+        </Part>
+        <Part title="Versions" n={p.is.versions.length}>
+          <div class="rows">
+            <For each={p.is.versions} keyed={(v) => v.n}>
+              {(v) => (
+                <Row
+                  lead={
+                    <Photo
+                      src={p.at.people.find((x) => [x.name, x.title].includes(v().by))?.photo}
+                    />
+                  }
+                  title={v().says || `Version ${v().n}`}
+                  says={`Version ${v().n}, ${v().by}, ${ago(v().at)}`}
+                  opens={`Look at version ${v().n}`}
+                  onOpen={() => look(v().n)}
+                >
+                  <Show
+                    when={v().n === p.is.live}
+                    fallback={<Button onClick={() => put(v().n)}>Put live</Button>}
+                  >
+                    <Tag tone="good">Live</Tag>
+                  </Show>
+                </Row>
+              )}
+            </For>
+          </div>
+        </Part>
+      </div>
+    </div>
   );
 }

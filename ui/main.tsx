@@ -217,7 +217,11 @@ function Theirs() {
     project = () => space()?.projects.find((x) => x.name === at()[1])?.name,
     was = last(space);
   return (
-    <Show when={project()} keyed fallback={<Sent />}>
+    <Show
+      when={project()}
+      keyed
+      fallback={at()[0] === "~screen" ? <Screen id={at()[1]} onBack={() => go("")} /> : <Sent />}
+    >
       {(name) => (
         <Project
           space={was()!}
@@ -295,7 +299,7 @@ function Inside() {
               <Settings at={at()[1]} of={at()[2]} />
             </Match>
             <Match when={at()[0] === "~admin" && here().screens.runs}>
-              <Admin />
+              <Admin of={at()[1]} id={at()[2]} />
             </Match>
             <Match when={at()[0] === "~screen" && `${at()[1]}/${at()[2] ?? ""}`} keyed>
               {(which) => <Screen id={which.split("/")[0]} n={which.split("/")[1] || undefined} />}

@@ -22,6 +22,10 @@ export type Screen = {
   live?: number;
   /** the newest first */
   versions: Version[];
+  /** whether only who's named may open it. Otherwise everybody who works in the workspace may, but never a client who isn't named */
+  some?: boolean;
+  /** by the name of their page: who may open it, and who may change it too */
+  people?: Record<string, "open" | "edit">;
 };
 /** What's asked of them. `n` is a version, and 0 is none. */
 export type Ask =
@@ -36,7 +40,14 @@ export type Ask =
       page: string;
     }
   | { do: "live"; of: string; id: string; n: number }
+  | { do: "allow"; of: string; id: string; some: boolean; people: Record<string, string> }
   | { do: "remove"; of: string; id: string };
+/** Whether somebody may open an application, or change it. */
+export function may(is: Screen, who: { name: string; client?: boolean }, what: "open" | "edit") {
+  const has = Object.hasOwn(is.people ?? {}, who.name) ? is.people![who.name] : undefined;
+  if (what === "edit") return has === "edit" && !who.client;
+  return !!has || (!is.some && !who.client);
+}
 
 const ID = /^[a-z][a-z0-9-]{0,40}$/,
   /** as much as a page may be, so a video left in one is noticed */
@@ -61,6 +72,7 @@ export function screens(root: string) {
         .sort((a, b) => a.title.localeCompare(b.title));
   return {
     list,
+    read,
     /** A version's page: the live one, unless another is asked for. */
     page(of: string, id: string, n?: number) {
       const is = read(of, id),
@@ -107,6 +119,14 @@ export function screens(root: string) {
         if (is.live) throw new Refused("take it down first");
         rmSync(at(of, id), { recursive: true });
         return;
+      }
+      if (ask.do === "allow") {
+        const people = Object.entries(ask.people ?? {});
+        if (people.some(([, may]) => may !== "open" && may !== "edit"))
+          throw new Refused("somebody may open it, or edit it");
+        const next = { ...is, some: !!ask.some, people: Object.fromEntries(people) } as Screen;
+        write(of, next);
+        return next;
       }
       if (ask.do !== "live") throw new Refused("there's nothing called that to do");
       if (ask.n && !is.versions.some((v) => v.n === ask.n))

@@ -79,6 +79,13 @@ Feature: A client's own part
     And it's walled off: it can't read raea, or any other workspace
 
   @done
+  Scenario: Who an application is for
+    Given an application, and its page in Admin
+    Then it's for everybody who works in the workspace, or only for who's chosen
+    And somebody asked in there by their email sees that application and nothing else
+    And somebody who may edit it puts its versions live, by their own agent, and can do nothing to another
+
+  @done
   Scenario: Somebody builds for a client
     Given a page in People that says `builds: yes`
     When they run `part get NAME` and say yes in their browser

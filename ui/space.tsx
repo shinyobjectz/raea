@@ -52,6 +52,7 @@ import {
 import { archive, dueIn, pressing } from "./project.tsx";
 import { says as startsWhen, Lead } from "./starts.tsx";
 import { Timeline } from "./timeline.tsx";
+import { Theirs } from "./screens.tsx";
 
 const TABS = {
   "": ["Projects", "clapper"],
@@ -521,8 +522,12 @@ export function Sent() {
       >
         <Button onClick={() => void leave()}>Sign out</Button>
       </Top>
-      <Show when={all().length} fallback={<None>What’s sent to you will be here.</None>}>
+      <Show
+        when={all().length || here().screens.of.length}
+        fallback={<None>What’s sent to you will be here.</None>}
+      >
         <div class="page">
+          <Theirs />
           <For each={here().spaces} keyed={(s) => s.name}>
             {(s) => (
               <Show when={all().some((l) => l.space.name === s().name)}>

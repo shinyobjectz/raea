@@ -15,7 +15,7 @@ import { page as told, pages, Refused } from "./edit/project.ts";
 import { bucket, keeper, workspacesIn } from "./keep.ts";
 import { gate, has, KINDS } from "./outside.ts";
 import { served } from "./player/build.ts";
-import { type Ask, screens } from "./screens.ts";
+import { type Ask, may, screens } from "./screens.ts";
 import { walled } from "./wall.ts";
 
 const CLI = fileURLToPath(new URL("./cli.mjs", import.meta.url)),
@@ -212,7 +212,12 @@ export function door(
       | undefined;
     if (!by) return json({ error: "sign in first" }, 401);
     const who = names().includes(name) ? within(name, by) : undefined;
-    if (!who?.admin && (!who?.builds || who.client))
+    // who changes one application needs the code it's in
+    if (
+      !who ||
+      (!who.admin && !who.builds && !theirs.list(name).some((s) => may(s, who, "edit"))) ||
+      who.client
+    )
       return json({ error: `you don't build for ${name}: ask whoever runs it` }, 403);
     if (!code || !codeKey) return json({ error: "nobody's code is kept here" }, 404);
     const r = await fetch(code, {
@@ -262,28 +267,60 @@ export function door(
   const theirs = screens(join(own, "screens")),
     /** Whether somebody looks after every workspace: on a computer of your own, you do. */
     runs = (by?: string) => !asks || (!!by && staff.includes(by));
-  /** What raea's own people do for any workspace, from its Admin page or by their agent. */
+  /** What's done with applications, from the Admin page or by somebody's agent. raea's own people do anything, in any workspace. Whoever was
+   * asked to change one may put versions of that one there, and live. */
   async function administer(by: string | undefined, req: Request) {
-    if (!runs(by)) return json({ error: "this is for whoever looks after raea" }, by ? 403 : 401);
+    if (asks && !by) return json({ error: "sign in first" }, 401);
+    const all = runs(by),
+      /** the ones they may change */
+      its = (of: string) => {
+        const who = within(of, by);
+        return who ? theirs.list(of).filter((s) => all || may(s, who, "edit")) : [];
+      },
+      no = () => json({ error: "this is for whoever looks after raea" }, 403);
     try {
       if (req.method === "POST") {
-        const it = (await req.json()) as Ask;
-        if (!names().includes(it.of)) throw new Refused(`there's no workspace called ${it.of}`);
+        const it = (await req.json()) as Ask,
+          there = names().includes(it.of);
+        if (!all) {
+          if (!there || !["put", "live"].includes(it.do)) return no();
+          if (!its(it.of).some((s) => s.id === it.id)) return no();
+        }
+        if (!there) throw new Refused(`there's no workspace called ${it.of}`);
+        if (it.do === "allow") {
+          const known = new Set(pages(join(root, it.of), "people").map((p) => p.name)),
+            odd = Object.keys(it.people ?? {}).find((p) => !known.has(p));
+          if (odd !== undefined) throw new Refused(`there's nobody called ${odd} there`);
+        }
         const is = theirs.do(it, within(it.of, by)!.name);
         console.error(`${by ?? person}: ${it.do} ${it.of}/${it.id}`);
         return json(is);
       }
-      return json(
-        names().map((of) => {
-          const { title, factors } = told(join(root, of, "workspace.md"));
-          return {
-            of,
-            title,
-            logo: factors.logo && `/@${encodeURIComponent(of)}/files/${factors.logo}`,
-            screens: theirs.list(of),
-          };
-        }),
-      );
+      const places = names().flatMap((of) => {
+        const screens = its(of);
+        if (!all && !screens.length) return [];
+        const { title, factors } = told(join(root, of, "workspace.md")),
+          files = `/@${encodeURIComponent(of)}/files/`;
+        return {
+          of,
+          title,
+          logo: factors.logo && `${files}${factors.logo}`,
+          screens,
+          people: all
+            ? pages(join(root, of), "people")
+                .filter((p) => !p.archived)
+                .map(({ name, title, email, role, photo, spaces }) => ({
+                  name,
+                  title,
+                  email,
+                  role,
+                  spaces,
+                  photo: photo && `${files}${photo}`,
+                }))
+            : [],
+        };
+      });
+      return all || places.length ? json(places) : no();
     } catch (e) {
       if (e instanceof Refused) return json({ error: e.message }, 400);
       throw e;
@@ -465,16 +502,22 @@ export function door(
         runs: runs(by),
         // where everything here is, for an agent to be told
         from: address ?? url.origin,
-        of: who.client
-          ? []
-          : theirs
-              .list(name)
-              .flatMap(({ id, title, icon, live }) => (live ? [{ id, title, icon, live }] : [])),
+        of: theirs.list(name).flatMap((s) => {
+          const edits = runs(by) || may(s, who, "edit");
+          return s.live && (edits || may(s, who, "open"))
+            ? [{ id: s.id, title: s.title, icon: s.icon, live: s.live, edits }]
+            : [];
+        }),
       });
     const [, id, n] = /^screens\/([a-z][a-z0-9-]*)(?:\/(\d+))?$/.exec(path ?? "") ?? [];
     if (id) {
       // one that isn't live is only for whoever makes them
-      const its = !who.client && (!n || runs(by)) && theirs.page(name, id, n ? +n : undefined);
+      const is = theirs.read(name, id),
+        edits = !!is && (runs(by) || may(is, who, "edit")),
+        its =
+          is &&
+          (edits || (!n && may(is, who, "open"))) &&
+          theirs.page(name, id, n ? +n : undefined);
       return its
         ? new Response(its, {
             headers: {

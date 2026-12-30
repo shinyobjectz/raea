@@ -437,10 +437,9 @@ export const person = (who: string): { name: string; photo?: string; client?: bo
   const w = here().people.find((x) => [x.name, x.title].includes(who));
   return { name: w?.title ?? who, photo: w?.photo && file(w.photo) };
 };
-export const Face = (p: { who: string }) => (
-  <span class="face">
-    {person(p.who).photo ? <img src={person(p.who).photo} alt="" /> : <Icon name="user" />}
-  </span>
+export const Face = (p: { who: string }) => <Photo src={person(p.who).photo} />;
+export const Photo = (p: { src?: string }) => (
+  <span class="face">{p.src ? <img src={p.src} alt="" /> : <Icon name="user" />}</span>
 );
 
 /** Hears keys for as long as whatever asks is on the page. */

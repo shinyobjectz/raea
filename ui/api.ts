@@ -54,7 +54,13 @@ export type Workspace = Flow & {
   screens: {
     runs?: boolean;
     from?: string;
-    of: { id: string; title: string; icon: string; live: number }[];
+    of: {
+      id: string;
+      title: string;
+      icon: string;
+      live: number /** whether they may change it */;
+      edits: boolean;
+    }[];
   };
   logo?: string;
   person: string;
@@ -287,7 +293,9 @@ export const settled = () =>
     Promise.allSettled([...read.values()].map((x) => x.is)),
   );
 export const file = (...parts: string[]) =>
-  `${HOME}files/${parts
+  // in another workspace, when that's said first: /@oak/
+  `${parts[0].startsWith("/@") ? parts[0] : HOME}files/${parts
+    .filter((p) => !p.startsWith("/@"))
     .flatMap((p) => p.split("/"))
     .map(encodeURIComponent)
     .join("/")}`;

@@ -909,6 +909,9 @@ function workspace(root: string, socket = false) {
             .map((x): To => [space, x.name]),
         );
     if (what === "files") {
+      // whose workspace it is, for somebody who hasn't been sent anything yet
+      if (req.method === "GET" && rest.length === 1 && rest[0] === settings().logo)
+        return shown(join(root, rest[0]), url);
       // a logo or a post a report rests on is there by any project that shows it
       for (const to of sent.filter(
         ([space, project]) =>

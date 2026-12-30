@@ -2,10 +2,10 @@
 // space changes, again: only the pieces it shows in are made then. The page is told what the film is as well, and one that
 // can draws it itself, in a frame that holds the film's code in; the pieces are for any that can't.
 import { type ChildProcess, spawn } from "node:child_process";
-import { readdirSync, readFileSync, statSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
-import { basename, dirname, join } from "./path.ts";
+import { filmIn } from "./edit/project.ts";
+import { basename, dirname } from "./path.ts";
 import type { Bundle } from "./player/build.ts";
 import type { Site } from "./player/player.ts";
 
@@ -30,15 +30,6 @@ type Live = {
   site?: Uint8Array<ArrayBuffer>;
 };
 
-/** The film in a project's folder that was changed last. */
-const sceneIn = (dir: string) =>
-  readdirSync(dir)
-    .filter(
-      (f) => f.endsWith(".tsx") && /export default film\(/.test(readFileSync(join(dir, f), "utf8")),
-    )
-    .map((f) => ({ f, at: statSync(join(dir, f)).mtimeMs }))
-    .sort((a, b) => b.at - a.at)[0]?.f;
-
 /** `site` makes what the page is given of a film, or nothing if it asks for files that aren't the page's to see. */
 export function lives(
   halt: (child: ChildProcess) => void,
@@ -62,7 +53,7 @@ export function lives(
         l.said.push(what);
         for (const page of l.pages) page(what);
       },
-      scene = sceneIn(l.dir);
+      scene = filmIn(l.dir)?.file;
     if (!scene) return tell({ none: true });
     const child = spawn(
       process.execPath,

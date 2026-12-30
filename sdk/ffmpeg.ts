@@ -44,9 +44,13 @@ export const ffmpegPipe = (args: string[], stdio: StdioOptions): ChildProcess =>
 
 let writes: string[] | undefined;
 /** What writes video on this computer: its graphics chip's own part where that works, or else whatever this FFmpeg has. Being
- *  on the list says nothing of the chip, so each is tried on a few frames. */
-export function encoder(): string[] {
-  if (APPLE) return ["-c:v", "h264_videotoolbox", "-allow_sw", "1"];
+ *  on the list says nothing of the chip, so each is tried on a few frames. A Mac's chip writes only so many videos at once
+ *  for all its programs, and FFmpeg asks for it twice for each: one told it may do with software (`-allow_sw`) gets the chip
+ *  the first time and not the second, and writes a video nothing can read. So it's the chip alone for whoever `waits` for
+ *  it, as raea's own writer does (frames.cpp), and software for the others. */
+export function encoder(waits = false): string[] {
+  if (APPLE)
+    return ["-c:v", "h264_videotoolbox", waits ? "-allow_sw" : "-require_sw", waits ? "0" : "1"];
   const vaapi = `-vaapi_device ${DEVICE} -vf hwupload -c:v h264_vaapi -g 60`,
     all = DEVICE
       ? // Intel's encoder on its own leaves the chip's cores to the drawing. At this bit rate it looks the same

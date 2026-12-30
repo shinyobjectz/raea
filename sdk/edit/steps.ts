@@ -168,6 +168,8 @@ export type Stage = {
   posting?: { places: Posting[]; files: string[]; text: string };
   /** who has read which version of its report */
   read?: { on: number; who: string }[];
+  /** when the film it's made from was last changed, if there is one */
+  film?: number;
 };
 export function stage(p: Project, log: Edit[] = p.log()): Stage & { steps: Step[] } {
   const { products, steps } = flow(dirname(p.space)),

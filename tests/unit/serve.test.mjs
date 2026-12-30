@@ -174,7 +174,10 @@ test("a video is watched while it's made, and only what a change is about is mad
   assert.match(new TextDecoder().decode((await first.read()).value), /"none":true/);
   await first.cancel();
 
+  const stands = async () => (await ok("api/cedar/stage", { project: "live" })).film;
+  assert.equal(await stands(), undefined);
   await put(at, seen("green"));
+  assert.ok((await stands()) > 0, "a page that's open knows there's a film to watch");
   const watched = await fetch(new URL("api/cedar/live?project=live", s.url)),
     lines = watched.body.pipeThrough(new TextDecoderStream()).getReader();
   let rest = "";

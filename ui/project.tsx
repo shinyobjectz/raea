@@ -139,12 +139,17 @@ export function Project(p: {
     version = () => made().find((r) => r.id === old()) ?? made().at(-1),
     which = () => `${p.name} ${video()?.id}`,
     stood = () => `${which()} ${made().at(-1)?.id}`,
-    /** the video as it is now, made while it's watched: from when an agent works on it until it's made a version of it,
+    /** the video as it is now, made while it's watched: from when somebody works on it until there's a version of that,
      *  and when it's picked */
     live = () =>
       !guest() &&
       kind(version()?.file ?? ".mp4") === "video" &&
-      (old() === NOW || (old() === undefined && begun() === stood())),
+      (old() === NOW ||
+        (old() === undefined &&
+          (made().length
+            ? begun() === stood()
+            : // the first one, unless what an agent has to know first is asked on the card that's there before it
+              !!loaded().stage.film && !loaded().stage.asks.some((a) => !a.answer)))),
     aged = (r?: Video["versions"][number]) =>
       r === made().at(-1) ? "Newest" : `Version ${made().indexOf(r!) + 1}`,
     number = (v?: Video) => videos().indexOf(v!) + 1,
@@ -563,6 +568,13 @@ export function Project(p: {
       if (on) setBegun(untrack(stood));
     },
   );
+  // it may be worked on from somewhere else too: by an agent on their computer, or in an editor
+  createEffect(
+    () => [p.name, loaded().stage.film] as const,
+    (is, was) => {
+      if (was && is[0] === was[0] && is[1] && is[1] !== was[1]) setBegun(untrack(stood));
+    },
+  );
   createEffect(
     () => p.name,
     () => {
@@ -762,6 +774,11 @@ export function Project(p: {
             </ol>
           </Pop>
           {/* before anything's made, what's next is on the card in the middle */}
+          <Show when={quiet() && live() && !working() && !place().mine}>
+            <Button kind="main" icon="send" onClick={() => void work()}>
+              Start
+            </Button>
+          </Show>
           <Show when={!quiet() || (place().mine && !place().asked && !working())}>
             {working() ? (
               <Button icon="stop" onClick={() => void act(stop(job()!.id), "Stopped")}>

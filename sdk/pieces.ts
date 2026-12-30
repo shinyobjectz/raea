@@ -114,10 +114,17 @@ export const soundName = (film: Film, heard: Heard[]) =>
     ]),
   )}.m4a`;
 /** Where the pieces are: a new one wherever footage comes in or goes, so what moves in time as a whole keeps its pieces. */
-export function pieces(film: Film, looks: Look[], clips: Planned[], depth: boolean): Piece[] {
+export function pieces(
+  film: Film,
+  looks: Look[],
+  clips: Planned[],
+  depth: boolean,
+  /** what writes them: two that aren't written alike can't be in one video */
+  straight: boolean,
+): Piece[] {
   const { fps = 30 } = film,
     { code, project } = (globalThis as any).raea ?? {},
-    all = hash(base(film), depth),
+    all = hash(base(film), depth, straight),
     whole = hash(code ?? "", project?.cut ?? "", project?.factors ?? "", film.frames);
   const names = looks.map((l) =>
       hash(
@@ -156,10 +163,18 @@ export function pieces(film: Film, looks: Look[], clips: Planned[], depth: boole
 /** Pieces, one after another, as one file that's still coming: each is told when it begins, and only the first has a
  *  beginning of its own. FFmpeg would look into each picture by picture before it joined them. */
 export function* joined(files: string[], fps: number) {
-  let frames = 0;
+  let frames = 0,
+    how: Buffer | undefined;
   for (const file of files) {
     const b = readFileSync(file),
-      before = frames;
+      before = frames,
+      at = b.indexOf("avcC"),
+      its = b.subarray(at, at - 4 + b.readUInt32BE(at - 4));
+    // the video says once how all of it is to be read. The odd one is made again next time
+    if (!its.equals((how ??= its))) {
+      rmSync(file);
+      throw new Error("a part of the video wasn't written as the others are: render it again");
+    }
     let scale = 0,
       begin = 0;
     const boxes = (from: number, to: number) => {

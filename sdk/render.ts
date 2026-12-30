@@ -7,7 +7,7 @@ import { once } from "node:events";
 import { renameSync, rmSync, writeFileSync } from "node:fs";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
-import { chip, inPlace, still, video } from "./gpu";
+import { chip, still, straight, video } from "./gpu";
 import type { Film } from "./index";
 import type { Event } from "./input";
 import { writer as onChip } from "./frames";
@@ -120,6 +120,7 @@ export type How = {
 export async function write(film: Film, out: string, how: How) {
   const { width: W, height: H, fps = 30 } = film,
     { played, prints, tell } = how,
+    direct = !prints && straight(film),
     frames = film.frames ?? played?.frames,
     t0 = performance.now(),
     drawing: Drawn = { film: how.file ?? "", chip, rays: film.rays },
@@ -231,7 +232,7 @@ export async function write(film: Film, out: string, how: How) {
       /** What writes a piece. It has its name once it's whole. */
       opened = (p: Piece) => {
         const part = unfinished(kept.at(p.name));
-        if (inPlace && !prints) {
+        if (direct) {
           const w = onChip(part, W, H, fps, `movflags=${PARTS}`);
           return { part, frame: () => w.frame(picture()), end: w.end };
         }
@@ -317,7 +318,7 @@ export async function write(film: Film, out: string, how: How) {
   }
   if (!known) for (const f of [all[0].name, name]) if (f) rmSync(kept.at(f), { force: true });
   kept.tidy();
-  return `${frames} frames in ${seconds()} on ${chip} (${drawn} drawn${inPlace ? " in place" : ""}: ${Object.entries(
+  return `${frames} frames in ${seconds()} on ${chip} (${drawn} drawn${direct ? " in place" : ""}: ${Object.entries(
     cost,
   )
     .map(([k, v]) => `${k} ${(v / Math.max(drawn, 1)).toFixed(1)} ms`)

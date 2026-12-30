@@ -4,7 +4,7 @@ import { createSignal, flush } from "solid-js";
 import * as THREE from "three/webgpu";
 import { convertToTexture, pass, screenUV, vec4 } from "three/tsl";
 import { advance, type Clip, info, openWhole, type Planned, plan } from "./footage";
-import { canvas, device } from "./gpu";
+import { canvas, device, straight } from "./gpu";
 import { Clock, type Film } from "./index";
 import { type Event, forget, take } from "./input";
 import { loadModel } from "./model";
@@ -121,7 +121,7 @@ export async function rehearse(film: Film, each?: () => Promise<void>) {
     cuts = await plan(world.filmed),
     depth = world.depth;
   dry.end();
-  return { cuts, heard, depth, pieces: pieces(film, looks, cuts, depth) };
+  return { cuts, heard, depth, pieces: pieces(film, looks, cuts, depth, straight(film)) };
 }
 
 /** Three.js finds how large a thing is when it might first draw it, and keeps to that however it moves its points later. */

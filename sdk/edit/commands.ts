@@ -20,6 +20,7 @@ import {
   type Word,
 } from "./cut.ts";
 import {
+  filmIn,
   answers,
   type By,
   type Finding,
@@ -818,6 +819,7 @@ const LIST: {
           posting: { places, files: toPost(videosOf(p)), text: caption(p) },
         }),
         read: readers(p.space, basename(p.dir)),
+        film: filmIn(p.dir)?.at,
         ...(is && {
           shared: {
             link: linkOf(is.token),

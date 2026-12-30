@@ -1478,3 +1478,13 @@ export function lineage(cut: Cut, id: number) {
 /** What was done about a note: edits made for it, or words. */
 export const answers = (log: Edit[], note: number, on = standing(log)) =>
   log.filter((e) => e.note === note && on.has(e.id));
+
+/** The film in a project's folder that was changed last, and when that was. */
+export const filmIn = (dir: string) =>
+  readdirSync(dir)
+    .filter(
+      (f) => f.endsWith(".tsx") && /export default film\(/.test(readFileSync(path(dir, f), "utf8")),
+    )
+    .map((file) => ({ file, at: statSync(path(dir, file)).mtimeMs }))
+    .sort((a, b) => b.at - a.at)
+    .at(0);

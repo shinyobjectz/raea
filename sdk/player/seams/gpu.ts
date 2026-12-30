@@ -13,6 +13,7 @@ export const device = await adapter.requestDevice({
 });
 /** A browser hands its frames over itself. */
 export const inPlace = false;
+export const straight = () => false;
 
 export type Shot = GPUTexture;
 /** A frame, and when the chip was done with it: until then there's nothing to show. */

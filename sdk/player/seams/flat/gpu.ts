@@ -17,6 +17,7 @@ export const chip = `${gl.getParameter(gl.RENDERER)}`;
 /** Three.js would draw with it. */
 export const device = undefined;
 export const inPlace = false;
+export const straight = () => false;
 
 export type Shot = { texture: WebGLTexture; into: WebGLFramebuffer; width: number; height: number };
 export type Drawn = {

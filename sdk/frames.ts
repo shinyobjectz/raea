@@ -2,11 +2,12 @@
 // part writes it. None is ever copied out. The library that does it is deploy/engine/frames.cpp; without it, or on a chip
 // that can't, FFmpeg brings each frame here and takes it back.
 import { dlopen, type Pointer, ptr } from "bun:ffi";
+import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
 import { delimiter, join } from "node:path";
 import * as THREE from "three/webgpu";
-import { DEVICE, encoder } from "./ffmpeg.ts";
+import { APPLE, DEVICE, encoder } from "./ffmpeg.ts";
 
 const shapes = {
   frames_begin: { args: ["cstring", "cstring"], returns: "i32" },
@@ -173,9 +174,15 @@ fn light(c: vec3f) -> f32 { return dot(c, vec3f(0.2126, 0.7152, 0.0722)); }
 }`;
 let passes: GPURenderPipeline[] | undefined;
 const empties = new Map<number, GPUTextureView[]>();
+/** Whether a video of this size can be written like that. A Mac's chip takes none that's larger, and in a virtual machine
+ *  there's no chip to wait for. */
+export const writes = (W: number, H: number) =>
+  !APPLE ||
+  (Math.max(W, H) <= 4096 &&
+    `${spawnSync("sysctl", ["-n", "kern.hv_vmm_present"]).stdout}`.trim() !== "1");
 /** A video being written, in H.264: what's drawn goes on the encoder's own frames. */
 export function writer(file: string, W: number, H: number, fps: number, into: string) {
-  const by = encoder()
+  const by = encoder(true)
       .join(" ")
       .match(/-c:v (\S+)(.*)/)!,
     how = `${by[2]} -bf 0 -b 20M -maxrate 30M -bufsize 40M`

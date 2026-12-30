@@ -214,6 +214,7 @@ test("a place is three numbers or Three.js's own, even one that's used again for
 test("a slow film says what all of it will take, once it's worth knowing", () => {
   const film = { width: 64, height: 64, frames: 360 };
   assert.equal(slow(100, film, 360), "");
+  assert.equal(slow(200, film, 3600), "");
   assert.equal(slow(1000, film, 360), "a frame takes 1.0 s, so all 360 take about 6 minutes");
   assert.match(
     slow(8000, { ...film, rays: 64 }, 360),

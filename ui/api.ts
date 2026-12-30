@@ -100,6 +100,8 @@ export type Workspace = Flow & {
   /** what raea has of its own for a step to use, and what generating came to this month */
   own: { id: string; name: string }[];
   generated: number;
+  /** the same, on accounts of the workspace's own */
+  yours: number;
   /** whether raea can write to somebody by itself */
   mails: boolean;
   spaces: Space[];

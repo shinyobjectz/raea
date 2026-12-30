@@ -5,6 +5,7 @@ import { createSignal, For, Match, Show, Switch } from "solid-js";
 import { Ai, agent, signedIn, works } from "./ai.tsx";
 import { file, here, picture, setPicture, there, whose } from "./api.ts";
 import { many } from "./arrange.ts";
+import { Generating } from "./generating.tsx";
 import { mark } from "./library.tsx";
 import { go, logo } from "./main.tsx";
 import { Market } from "./market.tsx";
@@ -44,6 +45,9 @@ export function Settings(p: { at?: string; of?: string }) {
       </Match>
       <Match when={p.at === "own"}>
         <Own at={p.of} />
+      </Match>
+      <Match when={p.at === "generating" && here().admin}>
+        <Generating />
       </Match>
       <Match when={p.at === "spending"}>
         <Spending />
@@ -170,6 +174,16 @@ function Home() {
             </Tile>
           </Show>
           <Show when={here().admin}>
+            <Tile
+              name="Generating"
+              says="Whose models make things"
+              art="mine"
+              onOpen={() => go("~settings", "generating")}
+            >
+              <span class="plate middle card">
+                <Icon name="sparkle" />
+              </span>
+            </Tile>
             <Mine />
           </Show>
           <Tile
@@ -219,15 +233,19 @@ function Mine() {
 }
 
 const dollars = (n: number) => `$${n.toFixed(n % 1 && n < 100 ? 2 : 0)}`;
+/** What was made, whoever's account it was on. */
+const makes = () => here().generated + here().yours;
 const total = () => Object.values(here().spent).reduce((a, b) => a + b, 0);
+/** And the rest, which adding up in another order can't make less than nothing. */
+const others = () => Math.max(0, +(total() - makes()).toFixed(6));
 /** How much of the month's money is gone: what was made, and what was looked up. Whole when there's no limit. */
 const Meter = () => {
   const of = () => here().limit || total() || 1,
     wide = (n: number) => ({ width: `${Math.min(100, (n / of()) * 100)}%` });
   return (
     <span class="meter">
-      {!!here().generated && <i style={wide(here().generated)} />}
-      {total() > here().generated && <i class="looked" style={wide(total() - here().generated)} />}
+      {!!makes() && <i style={wide(makes())} />}
+      {!!others() && <i class="looked" style={wide(others())} />}
     </span>
   );
 };
@@ -298,7 +316,8 @@ function Spending() {
             {here().own.some((x) => x.id === "generate") && (
               <li>Generated {dollars(here().generated)}</li>
             )}
-            <li>Lookups and Ideate {dollars(total() - here().generated)}</li>
+            {!!here().yours && <li>Generated on your own accounts {dollars(here().yours)}</li>}
+            <li>Lookups and Ideate {dollars(others())}</li>
           </ul>
         </header>
         <div class="rows">
@@ -323,7 +342,7 @@ function Spending() {
                 brand = here().identities.find((i) => i.name === who),
                 is = brand ?? space;
               return {
-                title: is?.title ?? who,
+                title: is?.title ?? (who === "~api" ? "Your own programs" : who),
                 logo: brand ? mark(brand) : space && logo(space),
                 onOpen: space && (() => go(space.name)),
               };
@@ -348,8 +367,8 @@ function Spending() {
         <Show when={here().own.some((x) => x.id === "generate")}>
           <p class="line">
             Pictures, film, voices and music that models make are paid for by raea and added up
-            here, for the invoice. One can’t cost more than $5, and raea asks before a project goes
-            past $15.
+            here, for the invoice, unless they’re made on an account of your own. One can’t cost
+            more than $5, and raea asks before a project goes past $15.
           </p>
         </Show>
       </div>

@@ -1108,6 +1108,13 @@ export function loaded(p: Project, factors: Factors = {}) {
     factors: all,
     given: Object.fromEntries(Object.entries(all).map(([k, v]) => [k, given[k]?.[v]])),
     identity: name ? identity(dirname(p.space), name) : undefined,
+    /** those who are in it, by the factor that says who */
+    cast: Object.fromEntries(
+      Object.entries(all).flatMap(([k, v]) => {
+        const is = k !== "identity" && /^[\w-]+$/.test(v) && identity(dirname(p.space), v);
+        return is ? [[k, is]] : [];
+      }),
+    ),
     has: [...hasToBe(brief), ...hasToBe(now(stage(p))?.text ?? "")],
     named: pointed,
     gone,

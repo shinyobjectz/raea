@@ -1,6 +1,9 @@
 // raea serve: a workspace over HTTP, the same in the cloud and on a computer of your own. A workspace is a folder of
 // spaces, and what's asked of a space is a raea command, so there's nothing here that the command line doesn't have. A
 // folder of workspaces has a door (door.ts), which says who's asking.
+import { programmed } from "./api.ts";
+import { KEYS, kept, type Program } from "./keys.ts";
+import { makers } from "./makers.ts";
 import { type ChildProcess, spawn, spawnSync } from "node:child_process";
 import {
   appendFileSync,
@@ -491,14 +494,19 @@ function workspace(root: string, socket = false) {
   /** A file by where it is in the workspace, for the page to ask for. */
   const at = (f?: string | string[]) =>
     typeof f === "string" && f.startsWith(root + sep) ? relative(root, f) : undefined;
-  const everything = (who: Who) => ({
+  const everything = async (who: Who) => ({
     ...settings(),
     ...who,
     spaces: spacesIn(root).map((name) => ({
       ...projectsIn(join(root, name)),
       watching: watching(join(root, name)),
     })),
-    identities: identities(root).map((i) => ({ ...i, logo: at(i.logo) })),
+    identities: identities(root).map((i) => ({
+      ...i,
+      logo: at(i.logo),
+      pictures: [i.pictures ?? []].flat().flatMap((f) => at(f) ?? []),
+      voice: at(i.voice),
+    })),
     people: pages(root, "people").map((p) => ({ ...p, photo: p.photo && `people/${p.photo}` })),
     skills: pages(root, "skills"),
     ...flow(root),
@@ -518,10 +526,12 @@ function workspace(root: string, socket = false) {
     apps: has("apps") ? connected : undefined,
     /** what raea has of its own for a step to use, with nothing to connect */
     own: [
-      ...(has("made") ? [{ id: "generate", name: "Generation" }] : []),
+      ...((await makers()).length ? [{ id: "generate", name: "Generation" }] : []),
       ...(has("phone") ? [{ id: "phone", name: "Phone" }] : []),
     ],
     generated: spent(root, "what").generate ?? 0,
+    /** the same, on accounts of the workspace's own */
+    yours: spent(root, "what").yours ?? 0,
     /** whether raea can write to somebody by itself */
     mails: has("mail"),
     jobs: jobs(),
@@ -1076,6 +1086,7 @@ function workspace(root: string, socket = false) {
       listeners.add(mine);
       return () => listeners.delete(mine);
     });
+  const program = programmed(root);
   async function answer(
     req: Request,
     url: URL,
@@ -1084,6 +1095,13 @@ function workspace(root: string, socket = false) {
   ): Promise<Response> {
     try {
       if (what === "for") return await guest(req, url, [space, ...rest]);
+      // a client's own program, which only the door can say it is. On a computer of your own it's raea generate
+      if (what === "v1" && socket) {
+        const name = req.headers.get("x-raea-program");
+        if (!name) return json({ error: "it needs a key" }, 401);
+        const most = +(req.headers.get("x-raea-most") ?? 0) || Number.POSITIVE_INFINITY;
+        return await program(req, url, [space, ...rest], { name, most } as Program);
+      }
       if (socket && !who.person) return json({ error: "sign in first" }, 401);
       const them = pages(root, "people").find((x) => x.name === who.person);
       if (!who.admin && (!them || them.archived)) return json({ error: "sign in first" }, 401);
@@ -1120,11 +1138,15 @@ function workspace(root: string, socket = false) {
       }
       if (req.method === "GET" && PAGE.includes(what)) return page(what);
       if (what !== "api") return nothing();
-      if (!space) return json(everything(who));
+      if (!space) return json(await everything(who));
       if (space === "workspaces") return json([]);
       if (space === "screens") return json({ of: [] });
       if (space === "events") return hearing();
       if (space === "logos") return picture(`${rest[0]}`);
+      // whose models it makes things with. Behind the door, it's the door that has the keys
+      if (space === "makers" && !socket)
+        return json(await kept("makers", req, { file: KEYS(), of: "", by: who.person, far: true }));
+      if (space === "programs" && !socket) return json([]);
       // what only this workspace has, and a change to it
       if (space === "own") {
         runs(who, "do that");

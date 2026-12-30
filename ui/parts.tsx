@@ -1,7 +1,7 @@
 // The small things every screen is made of.
 import { type Block, type Line, type Inline, marked, report } from "../sdk/edit/report.ts";
 import type { JSX } from "@solidjs/web";
-import { createSignal, For, onCleanup, Show } from "solid-js";
+import { createSignal, For, onCleanup, Show, untrack } from "solid-js";
 import "./pip.js";
 import { file, here, picture, set, settled } from "./api.ts";
 import type { Axis } from "./arrange.ts";
@@ -791,6 +791,8 @@ export async function act(what: Promise<unknown>, says?: string, undo?: () => vo
   try {
     await what;
     if (says) tell(says, { undo });
+    // what went wrong before is over with
+    else if (untrack(told)?.wrong) setTold();
     return true;
   } catch (e) {
     tell((e as Error).message, { wrong: true });
@@ -858,15 +860,21 @@ export const Said = () => (
         </div>
       )}
     </Show>
-    <Show when={told()}>
+    <Show when={told()} keyed>
       {(t) => (
-        <div class={["toast across", { wrong: !!t().wrong }]} role={t().wrong ? "alert" : "status"}>
-          <span>{t().says}</span>
-          <Show when={t().undo}>
+        <div
+          class={["toast across", { wrong: !!t.wrong }]}
+          role={t.wrong ? "alert" : "status"}
+          popover="manual"
+          // over whatever is being filled in, which is over the page
+          ref={(d) => queueMicrotask(() => d.isConnected && d.showPopover())}
+        >
+          <span>{t.says}</span>
+          <Show when={t.undo}>
             <button
               type="button"
               onClick={() => {
-                t().undo!();
+                t.undo!();
                 setTold();
               }}
             >

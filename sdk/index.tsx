@@ -55,9 +55,12 @@ export const useFactor = (name: string): Record<string, string> | undefined => {
     ? undefined
     : { ...(globalThis as any).raea?.project?.given?.[name], value };
 };
-/** Who the video is for, by its factor `identity`: whatever their identity.md gives, as `useIdentity()?.logo`. */
-export const useIdentity = (): Record<string, any> | undefined =>
-  (globalThis as any).raea?.project?.identity;
+/** Who the video is for, by its factor `identity`: whatever their identity.md gives, as `useIdentity()?.logo`. Any other
+ *  factor can name one too, so a cast is a matrix: with `who: [mara, joe]`, `useIdentity("who")` is whose turn it is. */
+export const useIdentity = (factor = "identity"): Record<string, any> | undefined => {
+  const p = (globalThis as any).raea?.project;
+  return factor === "identity" ? p?.identity : p?.cast?.[factor];
+};
 /** A film: its size and what's in it. It's as long as the cut, and `tail` seconds more, unless it has `frames` of its own. A
  *  file's default export. */
 export const film = ({ tail = 0, ...f }: Film & { tail?: number }): Film => ({

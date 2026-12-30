@@ -532,12 +532,17 @@ export function* opened(space: string): Generator<[name: string, Project]> {
     }
   }
 }
+/** What an identity can be: who work is for, or who and what is in it. */
+export const KIND = ["brand", "person", "product", "place"] as const;
 export type Identity = { name: string; title: string; about: string } & Record<
   string,
   string | string[]
 >;
-/** Who or what something is for: a brand, a product. It has whatever its identity.md gives it, and a file beside that is
- *  given by its whole path. It's put on work as a factor, `identity=acme`, in any space, and it learns nothing. */
+export const kindOf = (i: Identity): (typeof KIND)[number] =>
+  KIND.find((k) => k === i.kind) ?? "brand";
+/** Who or what something is for or goes by: a brand, a person, a product, a place. It has whatever its identity.md gives
+ *  it, and a file beside that is given by its whole path. It's put on work as a factor, `identity=acme`, in any space, and
+ *  it learns nothing. */
 export function identity(root: string, name: string): Identity | undefined {
   const dir = path(root, "identities", name),
     file = (v: string) => (existsSync(path(dir, v)) ? path(dir, v) : v);

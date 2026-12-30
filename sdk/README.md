@@ -18,7 +18,7 @@ raea render GAME.tsx OUT.mp4 --input KEYS  the game as it was played
 raea help                                  everything that edits a cut
 ```
 
-`raea serve` answers for a workspace, in the cloud and on a computer of your own alike. A workspace is a folder: each space is a folder in it, and `identities/NAME/identity.md` is a brand, a product or whatever else work is for, put on it in any space as the factor `identity=NAME` and read in a scene with `useIdentity()`. An identity only carries what it's given; spaces are what learn.
+`raea serve` answers for a workspace, in the cloud and on a computer of your own alike. A workspace is a folder: each space is a folder in it, and `identities/NAME/identity.md` is who work is for or who and what is in it: its `kind` is brand, person, product or place. A brand is put on work in any space as the factor `identity=NAME` and read in a scene with `useIdentity()`. Any other factor can name one too: with `who: [mara, joe]`, `useIdentity("who")` is whose turn it is. An identity only carries what it's given; spaces are what learn.
 
 | Asked | What it gives |
 |---|---|
@@ -27,6 +27,8 @@ raea help                                  everything that edits a cut
 | `POST /api/stop/N` | Stops a job |
 | `GET /api/events` | What changed, as it changes |
 | `GET`, `PUT` `/files/SPACE/...` | A file. Writing `space.md`, `brief.md` or `identity.md` is what makes a space, a project or an identity |
+
+On somebody's own computer, `raea generate` is what any script or program calls, with their own keys and nothing of raea's in between. In the cloud a client's own programs ask at `/v1`, with a key made in Settings: [`clouds/api.md`](../clouds/api.md) is all of it, and the door shows it at `/api.md`.
 
 `add` and `render` are jobs: each runs in a process of its own, so one that fails takes nothing with it, and they wait their turn. Turns are the computer's, so a render typed in a terminal waits in the same line. `RAEA_AT_ONCE` says how many go at once. On a computer of your own it only answers that computer.
 
@@ -47,6 +49,8 @@ A folder is made when there's something to go in it.
 | `sdk/paint.ts` | Boxes, text and pictures to pixels, by Takumi |
 | `sdk/footage.ts`, `sdk/model.ts` | Video and models in |
 | `sdk/serve.ts`, `sdk/turns.ts` | `raea serve`, and the turns heavy work waits for |
+| `sdk/makers.ts`, `sdk/keys.ts` | Models, whoever has them: made.app, fal.ai, OpenRouter or any address that answers as OpenAI's does, each saying the same four things (what it has, what one would cost, make it, how it's going). And whose key it's asked with: `MADE_API_KEY`, `FAL_KEY`, `OPENROUTER_API_KEY`, or `RAEA_MAKER_AT` and `RAEA_MAKER_KEY`. Behind the door only those in `RAEA_MAKERS` are on raea's account, and a workspace's own go before them |
+| `sdk/generate.ts`, `sdk/cast.ts`, `sdk/api.ts` | `raea generate`: which model, priced, made and written down; the identities it goes by; and the same for a client's programs |
 | `sdk/ffmpeg.ts` | The only place FFmpeg is called: every file read or written goes through it |
 | `sdk/sound.ts`, `sdk/music.ts` | The mixer and its loudness, and Tone.js without a browser |
 | `sdk/edit/cut.ts` | Sources and edits to a timeline: a calculation, with no files |

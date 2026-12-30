@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 import { models, MODELS } from "../zoo/models.ts";
 import { page as told, pages, Refused } from "./edit/project.ts";
 import { bucket, keeper, workspacesIn } from "./keep.ts";
+import { kept as keyed, placeOf, type Program, programs } from "./keys.ts";
 import { gate, has, KINDS } from "./outside.ts";
 import { served } from "./player/build.ts";
 import { type Ask, may, screens } from "./screens.ts";
@@ -326,6 +327,8 @@ export function door(
       throw e;
     }
   }
+  /** Where a workspace's own accounts are kept, and the programs that may ask here for it. */
+  const secrets = (what: "makers" | "programs", of: string) => join(own, what, `${of}.json`);
   const plain = (says: string, does: string, to: string, status: number) =>
     new Response(
       `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>raea</title><style>:root{color-scheme:light dark}body{display:grid;gap:16px;place-content:center;justify-items:center;min-height:90vh;font:15px system-ui;text-align:center}a{color:inherit}</style><b>${says.replace(/[<&]/g, "")}</b><a href="${to}">${does}</a>`,
@@ -350,7 +353,7 @@ export function door(
     // what it asks of others goes by here, where the keys are
     if (!gates.has(name)) {
       const unix = join(at, "door.sock"),
-        fetch = gate(name);
+        fetch = gate(name, secrets("makers", name));
       rmSync(unix, { force: true });
       gates.set(name, Bun.serve({ unix, idleTimeout: 0, maxRequestBodySize: 1e9, fetch } as any));
     }
@@ -393,10 +396,23 @@ export function door(
     for (const n of names()) if (!running.has(n)) begin(n);
   });
 
-  async function pass(name: string, who: Person | undefined, req: Request, path: string) {
+  async function pass(
+    name: string,
+    who: Person | undefined,
+    req: Request,
+    path: string,
+    program?: Program,
+  ) {
     const headers = new Headers(req.headers);
-    for (const h of ["cookie", "host", "origin", "accept-encoding", "x-raea-email"])
+    for (const h of [
+      ...["cookie", "host", "origin", "accept-encoding", "authorization"],
+      ...["x-raea-email", "x-raea-program", "x-raea-most"],
+    ])
       headers.delete(h);
+    if (program) {
+      headers.set("x-raea-program", program.name);
+      headers.set("x-raea-most", `${program.most}`);
+    }
     headers.set("x-raea-person", encodeURIComponent(who?.name ?? ""));
     headers.set("x-raea-admin", who?.admin ? "yes" : "no");
     if (who?.email) headers.set("x-raea-email", who.email);
@@ -420,6 +436,9 @@ export function door(
     }
     if (keep && what === "api" && /^(add|render|check|work|step|answer)$/.test(rest[0] ?? ""))
       await keep.back(`${name}/${space}`);
+    // whoever's generated with is one of these, and may have been put away since
+    if (keep && (program || (what === "api" && rest[0] === "work")))
+      await keep.back(`${name}/identities`);
     const r = await fetch(`http://raea/${path}`, {
       unix: running.get(name)!.at,
       method: req.method,
@@ -445,14 +464,28 @@ export function door(
       return leave(`${new URL(address).origin}${url.pathname}${url.search}`);
     if (asks && url.pathname === "/sign-in") return signIn(url, req);
     // what somebody's agent reads first. It says nothing that isn't in raea's own repo
-    if (url.pathname === "/agents.md")
+    const says = { "/agents.md": "../clouds/start.md", "/api.md": "../clouds/api.md" }[
+      url.pathname
+    ];
+    if (says)
       return new Response(
-        readFileSync(new URL("../clouds/start.md", import.meta.url), "utf8").replaceAll(
+        readFileSync(new URL(says, import.meta.url), "utf8").replaceAll(
           "APP",
           address ?? url.origin,
         ),
         { headers: { "content-type": "text/markdown; charset=utf-8" } },
       );
+    // a client's own program has a key of its own, and nothing but /v1 with it
+    if (url.pathname.startsWith("/v1/")) {
+      const its = placeOf(req),
+        program =
+          its &&
+          names().includes(its.of) &&
+          programs(secrets("programs", its.of), its.of).whose(its.key);
+      return program
+        ? pass(its.of, undefined, req, `${url.pathname.slice(1)}${url.search}`, program)
+        : json({ error: "that isn't a key: one is made in Settings, under Generating" }, 401);
+    }
     if (url.pathname === "/admin/api")
       return administer(
         opened(req.headers.get("authorization")?.replace(/^Bearer /, ""))?.builds ??
@@ -495,6 +528,18 @@ export function door(
             "/sign-in",
             403,
           );
+    }
+    if (path === "api/makers" || path === "api/programs") {
+      if (!who.admin) return json({ error: "this is for whoever runs the workspace" }, 403);
+      const what = path === "api/makers" ? "makers" : "programs",
+        at = { file: secrets(what, name), of: name, by: who.name, far: runs(by) };
+      try {
+        return json(await keyed(what, req, at));
+      } catch (e) {
+        if (e instanceof Refused || e instanceof SyntaxError)
+          return json({ error: e.message }, 400);
+        throw e;
+      }
     }
     if (path === "api/screens")
       return json({

@@ -537,7 +537,14 @@ textarea {
   color: inherit;
   font: inherit;
 }
-input:is(:not([type]), [type="date"], [type="time"], [type="email"]),
+input:is(
+  :not([type]),
+  [type="date"],
+  [type="time"],
+  [type="email"],
+  [type="password"],
+  [type="url"]
+),
 select,
 textarea {
   width: 100%;
@@ -575,6 +582,11 @@ select {
   gap: 8px;
   min-width: 0;
   font-weight: 500;
+  > span {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
   > :not(span) {
     font-weight: 400;
   }
@@ -5105,6 +5117,20 @@ footer.columns {
     margin-top: 8px;
   }
 }
+/* what somebody or something looks like */
+.looks {
+  --wide: 144px;
+  img {
+    aspect-ratio: 3 / 4;
+    object-fit: cover;
+    background: var(--sunk);
+  }
+  figcaption {
+    display: flex;
+    justify-content: space-between;
+    text-transform: capitalize;
+  }
+}
 .about {
   gap: 48px;
   > header {
@@ -5886,9 +5912,10 @@ footer.columns {
 }
 .toast {
   position: fixed;
-  bottom: 24px;
-  left: 50%;
+  inset: auto auto 24px 50%;
   z-index: 9;
+  margin: 0;
+  border: 0;
   gap: 16px;
   max-width: calc(100vw - 32px);
   min-height: 40px;

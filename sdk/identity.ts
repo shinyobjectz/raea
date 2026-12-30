@@ -134,9 +134,15 @@ export function purse(root: string, whose: string) {
       `${new Date().toISOString()},${whose},${what},${+usd.toFixed(6)}\n`,
     );
   return {
-    check() {
-      if (Object.values(spent(root)).reduce((a, b) => a + b, 0) >= limit)
-        throw new Refused(`This month’s limit, $${limit}, is spent.`);
+    /** Whether there's any left, or enough for something at this price. */
+    check(usd = 0) {
+      const had = Object.values(spent(root)).reduce((a, b) => a + b, 0);
+      if (had >= limit || had + usd > limit)
+        throw new Refused(
+          had >= limit
+            ? `This month’s limit, $${limit}, is spent.`
+            : `That would go past this month’s limit, $${limit}.`,
+        );
     },
     pay(what: string, usd: number) {
       if (usd > 0) put(what, usd);

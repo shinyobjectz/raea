@@ -69,7 +69,7 @@ raea page SCENE.tsx [--port 4200]        a film or a game in a browser, which fo
 raea page SCENE.tsx FOLDER               the same as a folder, for any place that serves files: nothing is rendered
 raea work [claude|codex|opencode]        has an agent do what the project needs: its brief, or the notes to answer
 raea send                                does a step that only sends something, to where the step says
-raea generate MODEL TEXT OUT.png         a picture, film, voice or music, made by a model (raea generate video lists them)
+raea generate MODEL TEXT OUT.png         a picture, film, voice or music, made by a model (raea generate video lists them), --with FILE or @IDENTITY
 raea phone open|see|play|film|done        the workspace's own Android phone, where there's one
 raea own [NAME WHAT=…]                   what this workspace has that no other does, or one of them done
 raea research [AGENT]                    in a space: what those it watches run, sorted by its factors

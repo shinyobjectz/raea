@@ -5,7 +5,7 @@ import { type Draft, type Picked, type Question, SIZES } from "../sdk/edit/form.
 import { here, type Space, there, whose } from "./api.ts";
 import { many } from "./arrange.ts";
 import { bring, Picker } from "./files.tsx";
-import { known } from "./library.tsx";
+import { buyers } from "./library.tsx";
 import { act, Chip, Field, Held, Icon } from "./parts.tsx";
 import { ByLink, bytes } from "./share.tsx";
 import { inOrder } from "./tree.ts";
@@ -121,7 +121,7 @@ export const Footage = (p: Of & { form: Question[]; only?: boolean }) => (
 /** Who it could be for: the space's own identities, or anybody's while it has none. */
 const who = (space: Space) => {
   const own = whose(space);
-  return own.length ? known().filter((i) => own.includes(i.name)) : known();
+  return own.length ? buyers().filter((i) => own.includes(i.name)) : buyers();
 };
 export const asksWho = (space: Space) => who(space).length > 1;
 export const Who = (p: Of) => (

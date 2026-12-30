@@ -3,10 +3,10 @@
 import { createMemo, createSignal, For, Show } from "solid-js";
 import type { Found, Post } from "../sdk/identity.ts";
 import type { Identity } from "../sdk/edit/project.ts";
-import { ask, busy, changed, file, folder, here, listed, stop, there, write } from "./api.ts";
+import { ask, busy, changed, file, folder, here, listed, set, stop, there, write } from "./api.ts";
 import { joined, flipped } from "./arrange.ts";
 import { go } from "./main.tsx";
-import { known, mark } from "./library.tsx";
+import { buyers, mark, WHAT, what } from "./library.tsx";
 import { begins } from "./starts.tsx";
 import {
   act,
@@ -42,38 +42,211 @@ async function identify(where: string): Promise<string> {
   await write(`---\nname: ${it}\n---\n`, "identities", at, "identity.md");
   return at;
 }
-export const NewIdentity = (p: { onClose: () => void; onMade?: (name: string) => unknown }) => (
-  <Ask
-    title="Where are they online?"
-    does="Continue"
-    onClose={p.onClose}
-    onDo={async ({ where }) => {
-      const at = await identify(where);
-      await (p.onMade ? p.onMade(at) : go("~library", "identities", at));
-    }}
-  >
-    <p>Their website, app store page, TikTok, Instagram or YouTube. raea finds the rest.</p>
-    <input
-      name="where"
-      autofocus
-      required
-      aria-label="Their link"
-      placeholder="acme.com"
-      autocomplete="off"
-    />
-  </Ask>
-);
+/** Somebody or something with only a name so far. */
+async function called(name: string, kind: string) {
+  const at = folder(name);
+  if (!at) throw new Error("It needs a name.");
+  if (here().identities.some((i) => i.name === at))
+    throw new Error("There’s an identity by that name already.");
+  await write(`---\nname: ${name.trim()}\nkind: ${kind}\n---\n`, "identities", at, "identity.md");
+  return at;
+}
+export const NewIdentity = (p: { onClose: () => void; onMade?: (name: string) => unknown }) => {
+  // whoever a space is for is a brand. In the library it can be anybody or anything
+  const [is, setIs] = createSignal<keyof typeof WHAT>("brand"),
+    brand = () => is() === "brand";
+  return (
+    <Ask
+      title="New identity"
+      does="Continue"
+      onClose={p.onClose}
+      onDo={async ({ where, name }) => {
+        const at = brand() ? await identify(where) : await called(name, is());
+        await (p.onMade ? p.onMade(at) : go("~library", "identities", at));
+      }}
+    >
+      {!p.onMade && (
+        <Seg
+          name="What it is"
+          at={is()}
+          onPick={setIs}
+          of={(Object.keys(WHAT) as (keyof typeof WHAT)[]).map((k) => ({ is: k, says: WHAT[k] }))}
+        />
+      )}
+      <p>
+        {brand()
+          ? "Their website, app store page, TikTok, Instagram or YouTube. raea finds the rest."
+          : "Somebody or something that’s to look the same in every picture and film raea makes."}
+      </p>
+      {brand() ? (
+        <input
+          name="where"
+          autofocus
+          required
+          aria-label="Their link"
+          placeholder="acme.com"
+          autocomplete="off"
+        />
+      ) : (
+        <input
+          name="name"
+          autofocus
+          required
+          aria-label="Name"
+          placeholder={
+            { person: "Mara", product: "The blue cup", place: "The kitchen" }[is() as "person"]
+          }
+          autocomplete="off"
+        />
+      )}
+    </Ask>
+  );
+};
+/** What a picture of each can be of. The file is called that, and the model is told it. */
+const SHOWS = {
+  person: ["Face", "Front", "Back", "Side", "Expressions", "Sheet"],
+  product: ["Front", "Back", "Side", "Detail", "In use"],
+  place: ["Wide", "From the other side", "Detail", "Map"],
+} as const;
+/** What a person, a product or a place looks and sounds like, and whether somebody real has agreed to it. */
+export function Looks(p: { identity: Identity }) {
+  const page = () => ["identities", p.identity.name, "identity.md"],
+    pictures = () => [p.identity.pictures ?? []].flat(),
+    named = (f: string) => f.split("/").at(-1)!,
+    kind = () => what(p.identity) as keyof typeof SHOWS,
+    put_ = (l: string[]) => put(page(), "pictures", listed(l.map(named)));
+  const add = (says: string, accept: string, then: (f: File, name: string) => Promise<unknown>) => {
+    const i = Object.assign(document.createElement("input"), { type: "file", accept });
+    i.onchange = () => {
+      const f = i.files?.[0];
+      if (!f) return;
+      const first = folder(says),
+        end = /\.\w+$/.exec(f.name)?.[0].toLowerCase() ?? "",
+        // a new file has a name of its own, so what was made by the old one still says what it was made by
+        taken = [...pictures(), one(p.identity.voice) ?? ""].map((x) =>
+          named(x).replace(/\.\w+$/, ""),
+        );
+      let name = first;
+      for (let n = 2; taken.includes(name); n++) name = `${first}-${n}`;
+      void act(then(f, `${name}${end}`));
+    };
+    i.click();
+  };
+  const shows = (e: MouseEvent) =>
+    choices(e, [
+      SHOWS[kind()].map((says) => ({
+        name: says,
+        run: () =>
+          add(says, "image/png,image/jpeg,image/webp", async (f, name) => {
+            await write(f, "identities", p.identity.name, name);
+            await set("pictures", listed([...pictures().map(named), name]), ...page());
+          }),
+      })),
+    ]);
+  return (
+    <>
+      <Part title="Pictures">
+        <div class="works looks">
+          <For each={pictures()}>
+            {(f, i) => (
+              <figure>
+                <img src={file(f)} alt="" />
+                <figcaption class="across">
+                  {named(f)
+                    .replace(/\.\w+$/, "")
+                    .replaceAll("-", " ")}
+                  <IconButton
+                    icon="more"
+                    name="More"
+                    onClick={(e) =>
+                      choices(e, [
+                        [
+                          i() > 0 && {
+                            name: "Put first",
+                            icon: "send",
+                            run: () => void put_([f, ...pictures().filter((x) => x !== f)]),
+                          },
+                          {
+                            name: "Take out",
+                            icon: "trash",
+                            danger: true,
+                            run: () => void put_(pictures().filter((x) => x !== f)),
+                          },
+                        ],
+                      ])
+                    }
+                  />
+                </figcaption>
+              </figure>
+            )}
+          </For>
+        </div>
+        <Button icon="plus" onClick={shows}>
+          Add a picture
+        </Button>
+        <p class="line">
+          The first one matters most. Plain light and a plain background stay truest, since the
+          light in a picture follows it everywhere.
+        </p>
+      </Part>
+      <Show when={kind() === "person"}>
+        <Part title="Voice">
+          <Show when={one(p.identity.voice)}>
+            {(v) => <audio controls preload="none" src={file(v())} aria-label="Their voice" />}
+          </Show>
+          <Button
+            icon="mic"
+            onClick={() =>
+              add("voice", "audio/mpeg,audio/wav", async (f, name) => {
+                await write(f, "identities", p.identity.name, name);
+                await set("voice", name, ...page());
+              })
+            }
+          >
+            {p.identity.voice ? "Change it" : "Add a recording"}
+          </Button>
+        </Part>
+        <Part title="Who they are">
+          <Seg
+            name="Who they are"
+            at={p.identity.made === "yes" ? "made" : "real"}
+            onPick={(x) => void put(page(), "made", x === "made" ? "yes" : undefined)}
+            of={[
+              { is: "real", says: "Somebody real" },
+              { is: "made", says: "Made up" },
+            ]}
+          />
+          <Show when={p.identity.made !== "yes"}>
+            <Field name="How they agreed to it, and when">
+              <input
+                value={one(p.identity.agreed) ?? ""}
+                placeholder="Signed our form, 2 May"
+                autocomplete="off"
+                onChange={(e) =>
+                  void put(page(), "agreed", e.currentTarget.value.trim() || undefined)
+                }
+              />
+            </Field>
+            <Show when={!p.identity.agreed}>
+              <p class="line">Nothing is made with them until this is filled in.</p>
+            </Show>
+          </Show>
+        </Part>
+      </Show>
+    </>
+  );
+}
 /** The line of a space's page that says who it's for. */
 export const forWhom = (l: string[]) => (l.length > 1 ? listed(l) : (l[0] as string | undefined));
 /** A new space: who it's for, of the identities there are or somebody new, and what to call it. */
 export const NewSpace = (p: { onClose: () => void }) => {
   const [who, setWho] = createSignal<string[]>([]),
-    [fresh, setFresh] = createSignal(!known().length),
+    [fresh, setFresh] = createSignal(!buyers().length),
     [where, setWhere] = createSignal(""),
     weekly = () => there(here().products).filter((x) => x.weekly),
     // it's called what they are, until somebody says otherwise
     called = () =>
-      known().find((i) => i.name === who()[0])?.title ??
+      buyers().find((i) => i.name === who()[0])?.title ??
       where()
         .trim()
         .replace(/^https?:\/\/|^www\./g, "")
@@ -110,7 +283,7 @@ export const NewSpace = (p: { onClose: () => void }) => {
       <fieldset>
         <legend>Who is it for?</legend>
         <div class="whom">
-          <For each={known()}>
+          <For each={buyers()}>
             {(i) => (
               <button
                 type="button"

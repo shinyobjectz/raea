@@ -21,7 +21,7 @@ import {
   write,
 } from "./api.ts";
 import { joined } from "./arrange.ts";
-import { Findings, forWhom, Kit, Looking, More, NewIdentity } from "./identity.tsx";
+import { Findings, forWhom, Kit, Looking, Looks, More, NewIdentity } from "./identity.tsx";
 import { go, logo } from "./main.tsx";
 import {
   None,
@@ -36,6 +36,7 @@ import {
   Picture,
   put,
   Say,
+  Seg,
   Sheet,
   tell,
   Top,
@@ -46,7 +47,21 @@ const KINDS = { identities: "Identities", files: "Files", skills: "Skills" } as 
 type Kind = keyof typeof KINDS;
 /** The identities there are, less those put away. */
 export const known = () => there(here().identities);
-export const mark = (i: Identity) => (typeof i.logo === "string" ? file(i.logo) : undefined);
+/** What one is, in words. A brand is who work is for, and the others are who and what is in it. */
+export const WHAT = {
+  brand: "Brand",
+  person: "Person",
+  product: "Product",
+  place: "Place",
+} as const;
+export const what = (i: Identity) =>
+  (Object.keys(WHAT) as (keyof typeof WHAT)[]).find((k) => k === i.kind) ?? "brand";
+/** Those a space can be for. */
+export const buyers = () => known().filter((i) => ["brand", "product"].includes(what(i)));
+export const mark = (i: Identity) => {
+  const is = i.logo ?? i.pictures?.[0];
+  return typeof is === "string" ? file(is) : undefined;
+};
 /** One of what's kept: what it looks like, over what it's called. */
 const Card = (p: {
   art: JSX.Element;
@@ -65,6 +80,7 @@ export function Library(p: { kind?: Kind }) {
   const [making, setMaking] = createSignal<"identity" | "skill">(),
     [skill, setSkill] = createSignal<Written>(),
     [q, setQ] = createSignal(""),
+    [only, setOnly] = createSignal<keyof typeof WHAT | "all">("all"),
     has = (s: string) => s.toLowerCase().includes(q().trim().toLowerCase()),
     pics = createMemo(async () =>
       (await load(here().spaces)).flatMap((l) => still(l, face(l)) ?? []),
@@ -74,12 +90,14 @@ export function Library(p: { kind?: Kind }) {
   );
   const Identities = () => (
     <For
-      each={known().filter((i) => has(i.title))}
+      each={known().filter(
+        (i) => has(i.title) && (!p.kind || only() === "all" || what(i) === only()),
+      )}
       keyed={(i) => i.name}
       fallback={
         <Empty what="Nobody">
-          Nobody yet. An identity is who the work is for: their logo, colours, voice and what they
-          sell.
+          Nobody yet. An identity is who the work is for, or who and what is in it: a brand, a
+          person, a product, a place.
         </Empty>
       }
     >
@@ -156,6 +174,22 @@ export function Library(p: { kind?: Kind }) {
           placeholder={p.kind && `Search ${KINDS[p.kind].toLowerCase()}`}
           onText={setQ}
         />
+        <Show when={p.kind === "identities" && new Set(known().map(what)).size > 1}>
+          <div>
+            <Seg
+              name="What to show"
+              at={only()}
+              onPick={setOnly}
+              of={[
+                { is: "all" as const, says: "All" },
+                { is: "brand", says: "Brands" },
+                { is: "person", says: "People" },
+                { is: "product", says: "Products" },
+                { is: "place", says: "Places" },
+              ]}
+            />
+          </div>
+        </Show>
         {p.kind || q().trim() ? (
           <div class="cards">
             <Show when={!p.kind || p.kind === "identities"}>
@@ -303,7 +337,7 @@ function Whom(p: { space: Space }) {
         icon="plus"
         onClick={(e) =>
           choices(e, [
-            known()
+            buyers()
               .filter((i) => !is().includes(i.name))
               .map((i) => ({
                 name: i.title,
@@ -360,7 +394,7 @@ export function About(p: { space?: Space; identity?: Identity }) {
   return (
     <div class="scroll">
       <Top
-        title={p.space ? "Space" : "Identity"}
+        title={p.space ? "Space" : WHAT[what(p.identity!)]}
         onBack={() => (p.space ? go(p.space.name) : go("~library", "identities"))}
       >
         <Show when={p.identity}>{(i) => <More identity={i()} />}</Show>
@@ -385,12 +419,16 @@ export function About(p: { space?: Space; identity?: Identity }) {
             />
             <textarea
               aria-label="What it’s about"
-              placeholder="What they do, in a sentence"
+              placeholder={
+                p.identity && what(p.identity) !== "brand"
+                  ? "What a picture can’t show: how tall, how they move, what it’s like there"
+                  : "What they do, in a sentence"
+              }
               rows="2"
               value={rest()}
               onChange={(e) => void keep(e.currentTarget.value.trim(), facts())}
             />
-            <Show when={p.identity}>
+            <Show when={p.identity && what(p.identity) === "brand"}>
               <fieldset class="colours" aria-label="Colours">
                 <For each={colours()}>
                   {(c, i) => (
@@ -421,6 +459,9 @@ export function About(p: { space?: Space; identity?: Identity }) {
         </header>
         <Show when={p.identity}>{(i) => <Looking identity={i()} />}</Show>
         <Show when={p.space}>{(s) => <Whom space={s()} />}</Show>
+        <Show when={p.identity && what(p.identity) !== "brand" && p.identity}>
+          {(i) => <Looks identity={i()} />}
+        </Show>
         <Part title={`What raea should know about ${is().title}`}>
           <Say
             name="Tell it something"
@@ -466,8 +507,10 @@ export function About(p: { space?: Space; identity?: Identity }) {
         <Show when={p.identity}>
           {(i) => (
             <>
-              <Findings identity={i()} />
-              <Kit identity={i()} />
+              <Show when={what(i()) === "brand"}>
+                <Findings identity={i()} />
+                <Kit identity={i()} />
+              </Show>
             </>
           )}
         </Show>

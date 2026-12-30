@@ -2,6 +2,7 @@
 // the door's. A workspace asks it by a socket of its own, so nothing that runs in there can read a key, or use an
 // account that's another workspace's. With no door, on a computer of your own, it's the same with the keys that are there.
 import { type App, merge, posts } from "./market.ts";
+import { KEYS, known, makersOf, MAKERS, type Maker, onward } from "./keys.ts";
 import { part } from "./own.ts";
 import { accountOf, zernio } from "./zernio.ts";
 
@@ -10,8 +11,6 @@ const TO = {
   groq: ["GROQ_API_KEY", "https://api.groq.com/openai/v1"],
   /** looks brands, posts and ads up */
   monid: ["MONID_API_KEY", "https://api.monid.ai/v1"],
-  /** pictures, film, voices and music, made by models */
-  made: ["MADE_API_KEY", "https://www.made.app/api"],
   /** the quick model an idea is talked through with */
   brain: ["OPENROUTER_API_KEY", "https://openrouter.ai/api/v1"],
   /** says what a picture or a few words are like */
@@ -33,12 +32,12 @@ const TO = {
 export type Kind = keyof typeof TO;
 export const KINDS = Object.keys(TO) as Kind[],
   /** what the keys are called */
-  SECRET = Object.values(TO).map(([key]) => key);
+  SECRET = [
+    ...Object.values(TO).map(([key]) => key),
+    ...Object.values(MAKERS).map(({ env }) => env as string),
+  ];
 
-const phones = () => (process.env.RAEA_PHONES ?? "").split(/[\s,]+/),
-  /** all of made.app's that a workspace has any use for: the rest is the account's, which is everyone's */
-  MAKES =
-    /^(GET v1\/models|POST v1\/(cost|generations|media)|GET v1\/generations\/[\w-]+|POST v1\/(generations\/[\w-]+\/cancel|media\/[\w-]+\/confirm))$/;
+const phones = () => (process.env.RAEA_PHONES ?? "").split(/[\s,]+/);
 /** Which of them there are here, for a workspace. */
 export const has = (kind: Kind, workspace = process.env.RAEA_WORKSPACE ?? "mine") =>
   process.env.RAEA_DOOR
@@ -65,8 +64,8 @@ let market: { at: number; has: Promise<App[]> } | undefined;
 const some = (all: Headers, ...names: string[]) =>
   Object.fromEntries(names.flatMap((h) => (all.has(h) ? [[h, all.get(h)!]] : [])));
 const no = (error: string, status = 400) => Response.json({ error }, { status });
-/** What answers one workspace. */
-export function gate(workspace: string) {
+/** What answers one workspace. `keys` is the file its own accounts with those who make things are in. */
+export function gate(workspace: string, keys = KEYS()) {
   const user = `${process.env.COMPOSIO_PREFIX ?? ""}${workspace}`,
     at = (kind: Kind) =>
       process.env.RAEA_OUTSIDE ? `${process.env.RAEA_OUTSIDE}/${kind}` : TO[kind][1];
@@ -216,10 +215,32 @@ export function gate(workspace: string) {
       return { url: is.binary_data.url };
     },
   };
+  /** Asks one of those who make things, by the key this workspace has there. */
+  const makes = async (id: Maker, req: Request, { search }: URL, rest: string[]) => {
+    const k = makersOf(keys).find((x) => x.id === id);
+    if (!k) return no(`${MAKERS[id].name} isn't set up here`, 503);
+    const to = onward(k, { method: req.method, path: rest.join("/"), search });
+    if (!to) return no("there's nothing like that", 404);
+    const r = await fetch(to.url, {
+      method: req.method,
+      headers: { ...to.headers, ...some(req.headers, "content-type", "idempotency-key") },
+      body: req.method === "GET" ? undefined : await req.arrayBuffer(),
+      // an address somebody gave us may not send us on to another
+      redirect: id === "mine" ? "manual" : "follow",
+      // a picture is made while it's waited for
+      signal: AbortSignal.any([req.signal, AbortSignal.timeout(600e3)]),
+    });
+    return new Response(r.body, {
+      status: r.status,
+      headers: some(r.headers, "content-type", "retry-after"),
+    });
+  };
   let its: ReturnType<typeof part>;
   const answer = async (req: Request): Promise<Response> => {
     const url = new URL(req.url),
       [, kind, ...rest] = url.pathname.split("/") as [string, Kind, ...string[]];
+    if ((kind as string) === "makers") return Response.json(known(keys));
+    if (Object.hasOwn(MAKERS, kind)) return makes(kind as unknown as Maker, req, url, rest);
     if (!Object.hasOwn(TO, kind) || kind === "zernio") return no("there's nothing like that", 404);
     const key = process.env[TO[kind][0]];
     if (!key) return no(`${kind} isn't set up here`, 503);
@@ -273,8 +294,6 @@ export function gate(workspace: string) {
         return no("the phone isn't there just now: try again in a minute", 503);
       }
     }
-    if (kind === "made" && !MAKES.test(`${req.method} ${rest.join("/")}`))
-      return no("there's nothing like that", 404);
     // which index it is gets said here, so nobody can ask for another workspace's
     const index = { write: "", query: "/query" }[rest.join("/")];
     if (kind === "index" && (index === undefined || req.method !== "POST"))

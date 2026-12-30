@@ -128,8 +128,7 @@ const within = (space: string, from: string) => {
 export function open(file: string, from = dirname(file)) {
   const space = dirname(full(file)),
     dir = within(space, from),
-    // turns aren't taken in order, so of many writers one may wait long. Who ended has let go of it
-    db = new DatabaseSync(file, { timeout: 60000, enableForeignKeyConstraints: true });
+    db = new DatabaseSync(file, { timeout: 10000, enableForeignKeyConstraints: true });
   try {
     db.exec("PRAGMA synchronous = FULL; BEGIN IMMEDIATE");
     const { application_id: app } = db.prepare("PRAGMA application_id").get() as any,
@@ -141,7 +140,9 @@ export function open(file: string, from = dirname(file)) {
       no(`${file} was made by an older raea: move it away and raea add the clips again`);
     else if (v > VERSION) no(`${file} was made by a newer raea: update raea to open it`);
     const id = projectAt(db, space, dir);
-    db.exec("COMMIT");
+    // turns aren't taken in order, so of many writers one may wait long, and who ended has let go. A damaged file can look as
+    // if somebody had it, so it's not for opening one
+    db.exec("COMMIT; PRAGMA busy_timeout = 60000");
     return new Project(db, space, dir, id);
   } catch (e: any) {
     db.close();

@@ -37,6 +37,10 @@ const url = { type: "string" },
         requiredMedia: ["image"],
       },
       { id: "nano_banana_3", kind: "image", name: "Nano Banana 3" },
+      {
+        ...{ id: "nano_banana_2", kind: "image", name: "Nano Banana 2", defaultResolution: "0.5K" },
+        costPerResolution: { "0.5K": 0.06, "1K": 0.08, "2K": 0.12 },
+      },
     ],
     fal: [
       FAL("bytedance/seedance-2.6/text-to-video", seconds),
@@ -247,6 +251,23 @@ test("one that can't take what's given is passed over, and it's said when none c
   await expect(one({ with: ["voice.mp3"], model: "nano-banana-3" })).rejects.toThrow();
   await expect(one({ model: "nothing-9" })).rejects.toThrow("there's no nothing-9 here");
   await expect(one({ seconds: 5, set: { duration: 30 } })).rejects.toThrow("no duration to set");
+});
+test("a picture is never smaller than it need be without being asked", async () => {
+  for (const [size, is] of [
+    [undefined, "1K"],
+    ["2k", "2K"],
+    ["0.5K", "0.5K"],
+  ]) {
+    asked = [];
+    await generate(dir, {
+      model: "nano-banana-2",
+      prompt: "A cup",
+      out: `${is}.png`,
+      size,
+      price: true,
+    });
+    expect(sent("POST made/v1/cost")[1].resolution).toBe(is);
+  }
 });
 test("what has no price beforehand isn't made", async () => {
   has("fal");

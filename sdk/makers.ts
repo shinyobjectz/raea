@@ -174,7 +174,7 @@ const made: Source = {
           price: m.pricing?.display,
           shapes: m.aspectRatios,
           seconds: span(m.durations),
-          sizes: Object.keys(m.costPerSecondByResolution ?? {}),
+          sizes: Object.keys(m.costPerSecondByResolution ?? m.costPerResolution ?? {}),
           takes: Object.fromEntries(
             roles.map((r) => [
               ROLES[r] ?? r,
@@ -212,7 +212,11 @@ const made: Source = {
       kind: w.kind,
       aspect_ratio: w.shape,
       duration: w.seconds,
-      resolution: w.size,
+      // a picture nobody gave a size is never the half-sized one some begin with
+      resolution:
+        one.sizes?.find((s) => s.toLowerCase() === w.size?.toLowerCase()) ??
+        w.size ??
+        (one.is.defaultResolution === "0.5K" ? "1K" : undefined),
       medias: w.files.length
         ? await Promise.all(
             w.files.map(async ({ role, at }) => ({

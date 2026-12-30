@@ -16,8 +16,8 @@ if [ "${1:?code, same or library}" = library ]; then
   slang=$work/_deps/slang-src
   case "$(uname -s)" in
     Darwin) cp "$work/rays.dylib" "$slang"/lib/libslang-compiler.0.*.dylib "$to/" ;;
-    Linux) cp "$work/rays.so" "$slang"/lib/libslang-compiler.so.0.* "$slang"/lib/libslang-glslang-*.so "$to/" ;;
-    *) cp "$work/Release/rays.dll" "$slang"/bin/slang-compiler.dll "$slang"/bin/slang-glslang*.dll "$to/" ;;
+    Linux) cp "$work/rays.so" "$slang"/lib/libslang-compiler.so.0.* "$to/" ;;
+    *) cp "$work/Release/rays.dll" "$slang"/bin/slang-compiler.dll "$to/" ;;
   esac
   cp "$slang/LICENSE" "$to/slang-LICENSE.txt"
   exit

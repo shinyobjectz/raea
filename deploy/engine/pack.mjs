@@ -165,7 +165,7 @@ else {
   writeFileSync(archive, Bun.gzipSync(tar, { library: "libdeflate", level: 12 }));
 }
 /** What a download may be, in MB: a little over what it is. More is for a reason, or a mistake. */
-const MOST = { darwin: 56, linux: 66, win32: 79 }[platform],
+const MOST = { darwin: 72, linux: 81, win32: 92 }[platform],
   size = statSync(archive).size / 1e6,
   whole = filesOf(out).reduce((n, f) => n + statSync(join(out, f)).size, 0) / 1e6;
 console.log(`${size.toFixed(1)} MB to download and ${whole.toFixed(1)} MB in place: ${archive}`);

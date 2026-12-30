@@ -51,7 +51,12 @@ export function strange(req: Request, address?: string) {
 }
 /** What a workspace's own raea is told of the world outside. The door's own keys stay with it. */
 const TOLD = /^(PATH|LANG|TZ|TMPDIR|SDL_AUDIODRIVER|RAEA_(AT_ONCE|VIDEO_DEVICE))$/;
-type Person = { name: string; admin: boolean /** what they signed in by */; email?: string };
+type Person = {
+  name: string;
+  admin: boolean /** what they signed in by */;
+  email?: string;
+  builds?: boolean;
+};
 
 export function door(
   root: string,
@@ -63,6 +68,9 @@ export function door(
       WORKOS_CLIENT_ID: client,
       WORKOS_API: workos = "https://api.workos.com",
       RAEA_URL: address,
+      // where keys to clients' code come from: clouds/code
+      RAEA_CODE: code,
+      RAEA_CODE_KEY: codeKey,
     } = process.env,
     // on a computer of your own there's nobody to ask
     asks = !!(secret && client),
@@ -118,7 +126,15 @@ export function door(
         admin: true,
         email: by,
       };
-    return them && { name: them.name, admin: them.role === "admin", email: by };
+    return (
+      them && {
+        name: them.name,
+        admin: them.role === "admin",
+        email: by,
+        // never somebody who only sees what they're sent
+        builds: them.builds && them.role?.toLowerCase() !== "client" && !them.spaces.length,
+      }
+    );
   };
 
   // whoever has a page here is somebody WorkOS lets in, though it lets nobody sign up. It writes to no one
@@ -138,6 +154,73 @@ export function door(
         if (r?.ok || r?.status === 422 || r?.status === 409) known.add(email);
       }),
     );
+  const workosSays = async (path: string, body: object) => {
+    const r = await fetch(`${workos}/user_management/${path}`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ client_id: client, ...body }),
+      signal: AbortSignal.timeout(20e3),
+    });
+    return (await r.json()) as any;
+  };
+  /** Whose a code is. */
+  async function whose(body: object) {
+    const is = await workosSays("authenticate", body);
+    // somebody in several organizations there has to be in one of them, and which makes no difference here
+    return is.code === "organization_selection_required"
+      ? workosSays("authenticate", {
+          client_secret: secret,
+          grant_type: "urn:workos:oauth:grant-type:organization-selection",
+          pending_authentication_token: is.pending_authentication_token,
+          organization_id: is.organizations[0].id,
+        })
+      : is;
+  }
+  /** Somebody's terminal, which can't be sent to a page and back: it shows them a short code to say yes to in their browser, and asks here
+   * until they have. What it's given is good for the code of the workspaces they build for, and isn't a way in to anything else. */
+  async function terminal(req: Request) {
+    const { code: device } = (await req.json()) as { code?: string };
+    if (!device) {
+      await introduce();
+      const is = await workosSays("authorize/device", {});
+      return is.device_code
+        ? json({
+            code: is.device_code,
+            says: is.user_code,
+            at: is.verification_uri_complete,
+            every: is.interval ?? 5,
+          })
+        : json({ error: "signing in from a terminal isn't answering" }, 502);
+    }
+    const is = await whose({
+      grant_type: "urn:ietf:params:oauth:grant-type:device_code",
+      device_code: device,
+    });
+    const why = is.error ?? is.code;
+    if (why === "authorization_pending" || why === "slow_down") return json({ wait: why }, 202);
+    if (!is.user?.email || is.user.email_verified === false)
+      return json({ error: "that didn't sign you in: try again" }, 403);
+    return json({ hand: seal({ builds: is.user.email.toLowerCase() }, DAYS * 86400) });
+  }
+  /** A key to one workspace's code, for somebody who builds it. Asked each time, so taking them out is the end of it. */
+  async function codeOf(name: string, req: Request) {
+    const by = opened(req.headers.get("authorization")?.replace(/^Bearer /, ""))?.builds as
+      | string
+      | undefined;
+    if (!by) return json({ error: "sign in first" }, 401);
+    const who = names().includes(name) ? within(name, by) : undefined;
+    if (!who?.admin && !who?.builds)
+      return json({ error: `you don't build for ${name}: ask whoever runs it` }, 403);
+    if (!code || !codeKey) return json({ error: "nobody's code is kept here" }, 404);
+    const r = await fetch(code, {
+      method: "POST",
+      headers: { authorization: `Bearer ${codeKey}`, "content-type": "application/json" },
+      body: JSON.stringify({ of: name }),
+      signal: AbortSignal.timeout(20e3),
+    });
+    console.error(`${who.name} has a key to ${name}'s code: ${r.status}`);
+    return json(await r.json(), r.status);
+  }
   /** To WorkOS, and back with whose email it is. */
   async function signIn(url: URL, req: Request) {
     const back = `${address ?? url.origin}/sign-in`,
@@ -161,23 +244,7 @@ export function door(
       );
     }
     if (!way || way.mark !== url.searchParams.get("state")) return leave("/sign-in");
-    const ask = async (body: object) => {
-      const r = await fetch(`${workos}/user_management/authenticate`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ client_id: client, client_secret: secret, ...body }),
-        signal: AbortSignal.timeout(20e3),
-      });
-      return (await r.json()) as any;
-    };
-    let is = await ask({ grant_type: "authorization_code", code });
-    // somebody in several organizations there has to be in one of them, and which makes no difference here
-    if (is.code === "organization_selection_required")
-      is = await ask({
-        grant_type: "urn:workos:oauth:grant-type:organization-selection",
-        pending_authentication_token: is.pending_authentication_token,
-        organization_id: is.organizations[0].id,
-      });
+    const is = await whose({ grant_type: "authorization_code", code, client_secret: secret });
     if (!is.user?.email || is.user.email_verified === false) {
       console.error(`nobody was signed in: ${is.code ?? is.error ?? "no email"}`);
       return plain("That didn’t sign you in", "Try again", "/sign-in", 403);
@@ -306,6 +373,11 @@ export function door(
     if (address?.startsWith("https:") && req.headers.get("x-forwarded-proto") === "http")
       return leave(`${new URL(address).origin}${url.pathname}${url.search}`);
     if (asks && url.pathname === "/sign-in") return signIn(url, req);
+    if (asks && req.method === "POST") {
+      if (url.pathname === "/sign-in/code") return terminal(req);
+      const its = /^\/@([a-z][a-z0-9]*)\/code$/.exec(url.pathname);
+      if (its) return codeOf(its[1], req);
+    }
     if (asks && url.pathname === "/sign-out")
       return leave("/sign-in", ...(req.method === "POST" ? [cookie("raea", "", 0)] : []));
     const by = asks ? (opened(kept(req, "raea"))?.email as string | undefined) : undefined,

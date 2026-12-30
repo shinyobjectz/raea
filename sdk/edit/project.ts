@@ -572,6 +572,8 @@ export const pages = (root: string, folder: "people" | "skills") =>
     /** a person's: what they sign in by, and whether they run the workspace */
     email: factors.email,
     role: factors.role,
+    /** whether they make the workspace's own part (clouds/) */
+    builds: /^(yes|true)$/i.test(factors.builds ?? ""),
     /** the spaces somebody who's a client here is for: they see what they were sent in those, and nothing else */
     spaces: lists.spaces ?? [],
     /** whether they're written to when something waits for them */

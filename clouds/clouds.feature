@@ -71,6 +71,13 @@ Feature: A client's own part
     Then what each client's part has spent is counted, and it stops at what they agreed to
 
   @done
+  Scenario: Somebody builds for a client
+    Given a page in People that says `builds: yes`
+    When they run `part get NAME` and say yes in their browser
+    Then they have that client's code, and git has a new key for it each time it asks
+    And once they're taken out, it has none
+
+  @done
   Scenario: A client's own clients sign in
     Given somebody who may see what they're sent in some of the spaces
     Then they have every project they were sent there, and comment on it and approve it

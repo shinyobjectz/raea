@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
 // A client's own part, from nothing to ready:
+//   part get NAME [DIR]       a client's code, for somebody who builds it. It asks you to sign in to raea in your browser, the first time
 //   part new DIR              makes one, or adds what's missing to a workspace that's there. Nothing in it is changed
 //   part dev DIR [PORT]       raea itself, on this computer, with the part in it. What you save is there at once
 //   part check DIR [--data BACKUP.zip]   whether it can go live: with the live data too, when it's given a backup of it
@@ -15,6 +16,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
+import { get, key } from "./get.mjs";
 import { assemble } from "./parts.mjs";
 import { up } from "./up.mjs";
 
@@ -128,11 +130,25 @@ export async function check(dir, data) {
 if (import.meta.main) {
   const [what, where, ...more] = process.argv.slice(2),
     dir = where && resolve(where);
+  if (where && (what === "get" || what === "key")) {
+    try {
+      if (what === "key") await key(where, more[0], more[1]);
+      else {
+        const at = await get(where, resolve(more[0] ?? where));
+        linked(at);
+        console.log(`${at} is ready: AGENTS.md in it says how to go on.`);
+      }
+      process.exit(0);
+    } catch (e) {
+      console.error(e.message);
+      process.exit(1);
+    }
+  }
   if (!dir || !["new", "dev", "check"].includes(what)) {
     console.error(
       readFileSync(import.meta.path, "utf8")
         .match(/^\/\/.*$/gm)
-        .slice(0, 4)
+        .slice(0, 5)
         .join("\n")
         .replace(/^\/\/ ?/gm, ""),
     );

@@ -17,7 +17,7 @@ A part holds no keys. For what's in another app, a lookup or an email, a tool sa
 
 `part` is `bun RAEA/clouds/part.mjs`, where RAEA is a checkout of raea. `RAEA/clouds/example` is a whole one to go by, and `RAEA/clouds/part/rows.ts` has every kind of row.
 
-raea puts it live once `part check` passes: that isn't yours to do.
+Then commit it and `git push`. raea puts it live once `part check` passes: that isn't yours to do.
 
 Once it's live, a table has data in it. To change its shape, add the new field as `v.optional`, fill it, and only then take the old one out. `part check . --data BACKUP.zip` tries it on a copy of the live data.
 

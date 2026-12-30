@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import { length, moved, outside } from "../../sdk/draw.ts";
 import { hasToBe, unlike } from "../../sdk/edit/so.ts";
 import { ffmpegNow } from "../../sdk/ffmpeg.ts";
-import { slow } from "../../sdk/slow.ts";
+import { guess, late, slow, took } from "../../sdk/slow.ts";
 
 const sdk = fileURLToPath(new URL("../../sdk/", import.meta.url)),
   dir = mkdtempSync(join(tmpdir(), "raea-draw-")),
@@ -215,12 +215,42 @@ test("a slow film says what all of it will take, once it's worth knowing", () =>
   const film = { width: 64, height: 64, frames: 360 };
   assert.equal(slow(100, film, 360), "");
   assert.equal(slow(200, film, 3600), "");
+  assert.equal(
+    slow(40, film, 3600, true),
+    "a frame takes 0.04 s, so all 3600 take about 2 minutes",
+  );
   assert.equal(slow(1000, film, 360), "a frame takes 1.0 s, so all 360 take about 6 minutes");
   assert.match(
     slow(8000, { ...film, rays: 64 }, 360),
     /48 minutes: with rays: 16 it's about 12 minutes$/,
   );
   assert.doesNotMatch(slow(8000, { ...film, rays: 8 }, 360), /with rays/);
+});
+
+test("what films took on this computer puts the next guess right", () => {
+  const was = process.env.RAEA_HOME,
+    a = { film: "/a.tsx", chip: "M5" },
+    b = { film: "/b.tsx", chip: "M5" };
+  process.env.RAEA_HOME = join(dir, "home");
+  try {
+    assert.equal(guess(a, 200), undefined);
+    took(a, { alone: 200 });
+    took(a, { each: 50 });
+    assert.equal(guess(a, 400), 100);
+    assert.equal(guess(b, 400), 100, "another film goes by those like it");
+    took(b, { alone: 100 });
+    took(b, { each: 100 });
+    assert.equal(guess(b, 400), 400, "and by itself, once it's been made");
+    assert.equal(guess({ ...a, rays: true }, 400), undefined, "followed light is another matter");
+    assert.equal(guess({ ...a, chip: "UHD" }, 400), undefined);
+  } finally {
+    if (was === undefined) delete process.env.RAEA_HOME;
+    else process.env.RAEA_HOME = was;
+  }
+  const more = late(100);
+  assert.equal(more(120, 6000), "");
+  assert.equal(more(200, 6000), "it's slower than it began: about 20 minutes left");
+  assert.equal(more(300, 6000), "", "said once");
 });
 
 test("music's notes can be written in any order", () => {

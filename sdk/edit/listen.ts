@@ -1,10 +1,11 @@
 // Works beside the rest of raea: listens to a file once, for its words where nobody gave them, whose voice says each
 // sentence, and what else is heard. Groq's Whisper has the words where there's a key, and nothing stands in for it; with
-// none, Parakeet does, on this computer. Times are in seconds until read.ts has put them right.
+// none, TinyASR does, on this computer. Times are in seconds until read.ts has put them right.
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "../path.ts";
 import { align } from "./align.ts";
+import { tiny } from "./tiny.ts";
 import { ffmpeg, probe, samples } from "../ffmpeg.ts";
 import { has, outside } from "../outside.ts";
 import { isMainThread, parentPort, workerData } from "node:worker_threads";
@@ -147,76 +148,6 @@ async function whisper(file: string, ums: boolean): Promise<Raw[]> {
       return { text: k < 0 ? text : full[i - 1], from: w.start, to: w.end };
     });
   }
-}
-
-async function parakeet(x: Float32Array): Promise<Raw[]> {
-  const [mel, encoder, decoder, list] = [
-      await session("parakeet-mel.onnx"),
-      await session("parakeet-encoder.onnx"),
-      await session("parakeet-decoder.onnx"),
-      await model("parakeet-vocab.txt"),
-    ],
-    vocab = readFileSync(list, "utf8")
-      .trim()
-      .split("\n")
-      .map((l) => l.slice(0, l.lastIndexOf(" "))),
-    NONE = vocab.length - 1,
-    STEP = 0.08,
-    out: Raw[] = [];
-  const top = (p: Float32Array, a: number, b: number) => {
-    let best = a;
-    for (let k = a + 1; k < b; k++) if (p[k] > p[best]) best = k;
-    return best - a;
-  };
-  for (const [at, piece] of pieces(x, 40 * HZ)) {
-    const heard = await mel.run({
-        waveforms: tensor(piece, [1, piece.length]),
-        waveforms_lens: tensor(BigInt64Array.of(BigInt(piece.length)), [1]),
-      }),
-      {
-        outputs: {
-          data,
-          dims: [, wide, long],
-        },
-      } = await encoder.run({ audio_signal: heard.features, length: heard.features_lens });
-    let a = tensor(new Float32Array(1280), [2, 1, 640]),
-      b = a,
-      last = NONE,
-      here = 0;
-    for (let i = 0; i < long; ) {
-      const now = Float32Array.from({ length: wide }, (_, k) => data[k * long + i]),
-        r = await decoder.run({
-          encoder_outputs: tensor(now, [1, wide, 1]),
-          targets: tensor(Int32Array.of(last), [1, 1]),
-          target_length: tensor(Int32Array.of(1), [1]),
-          input_states_1: a,
-          input_states_2: b,
-        }),
-        p = r.outputs.data;
-      // it says a piece of a word, or nothing, and how many steps that took
-      const said = top(p, 0, NONE + 1),
-        steps = top(p, NONE + 1, p.length),
-        from = at + i * STEP,
-        to = from + Math.max(1, steps) * STEP;
-      if (said !== NONE) {
-        const t = vocab[said];
-        if (t.startsWith("▁") || !out.length) out.push({ text: t.replace("▁", ""), from, to });
-        else {
-          const w = out.at(-1)!;
-          w.text += t;
-          if (/[\p{L}\p{N}]/u.test(t)) w.to = to;
-        }
-        last = said;
-        a = r.output_states_1;
-        b = r.output_states_2;
-      }
-      if (steps || said === NONE || ++here > 9) {
-        i += Math.max(1, steps);
-        here = 0;
-      }
-    }
-  }
-  return out;
 }
 
 /** How much of each pitch there is, worked out in place. */
@@ -425,7 +356,7 @@ export async function listen(path: string, told?: Raw[]): Promise<Heard> {
   try {
     const x = await samples(path, { rate: HZ });
     if (!told) {
-      out.words = await (has("groq") ? groq(x) : parakeet(x));
+      out.words = await (has("groq") ? groq(x) : tiny(x));
       out.words = await align(x, out.words);
     }
     out.sounds = await sounds(x);

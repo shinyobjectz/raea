@@ -52,7 +52,7 @@ A folder is made when there's something to go in it.
 | `sdk/edit/cut.ts` | Sources and edits to a timeline: a calculation, with no files |
 | `sdk/edit/project.ts`, `sdk/edit/read.ts` | `raea.db`, and what is read into it |
 | `sdk/edit/{look,things}.ts` | Shot changes, people and their joints, things, writing and places, seen once per file; `<Cut>` frames on people, checks can ask for all of it |
-| `sdk/edit/{listen,beats}.ts` | Words (Groq where there's a key, Parakeet where there isn't), whose voice says them, and what else is heard; a song's beats when they're asked for |
+| `sdk/edit/{listen,tiny,beats}.ts` | Words (Groq where there's a key, TinyASR on this computer where there isn't), whose voice says them, and what else is heard; a song's beats when they're asked for |
 | `sdk/edit/automate.ts`, `sdk/automations/` | Small files that take things out, or say what to look at |
 | `sdk/edit/review.ts` | What was made and said about it: renders, notes with their before and after, and what they teach the space's next job |
 | `sdk/shader.ts` | Shaders written in TSL, on the footage alone or on everything, and what grading is made of |

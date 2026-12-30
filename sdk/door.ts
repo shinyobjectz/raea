@@ -247,7 +247,7 @@ export function door(
   // what every one of them reads and none can change. They don't wait for it to be here: only what needs one of them does
   mkdirSync(MODELS, { recursive: true });
   if (asks)
-    void models(process.env.GROQ_API_KEY ? /^parakeet/ : undefined).catch((e) =>
+    void models(process.env.GROQ_API_KEY ? /^(tiny|silero)|tzf/ : undefined).catch((e) =>
       console.error(`some models aren't here: ${e.message}`),
     );
   // once the server that's below has its address

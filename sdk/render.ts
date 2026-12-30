@@ -12,7 +12,7 @@ import type { Film } from "./index";
 import type { Event } from "./input";
 import { writer as onChip } from "./frames";
 import { unlike } from "./edit/so";
-import { slow } from "./slow";
+import { type Drawn, guess, late, slow, took } from "./slow";
 import { layout } from "./layout";
 import type { Piece, Told } from "./live";
 import { joined, shelf, soundName } from "./pieces";
@@ -109,6 +109,8 @@ export type How = {
   played?: Recording;
   prints?: string;
   models?: string[];
+  /** the film's own */
+  file?: string;
   /** where its pieces are kept */
   pieces: string;
   /** only the pieces, for a page that plays them */
@@ -120,6 +122,7 @@ export async function write(film: Film, out: string, how: How) {
     { played, prints, tell } = how,
     frames = film.frames ?? played?.frames,
     t0 = performance.now(),
+    drawing: Drawn = { film: how.file ?? "", chip, rays: film.rays },
     seconds = () => `${((performance.now() - t0) / 1000).toFixed(1)} s`;
   if (W % 4 || H % 2)
     throw new Error(
@@ -158,7 +161,7 @@ export async function write(film: Film, out: string, how: How) {
         const picture = await still(target);
         if (!go) pictures.push(picture);
         each = Math.min(each, performance.now() - began);
-        if (each > 5000 || !slow(each, film, frames)) break;
+        if (each > 5000) break;
       }
       f++;
     }
@@ -178,9 +181,11 @@ export async function write(film: Film, out: string, how: How) {
     const on = `on ${chip}${by ? `, its light followed by ${by}` : ""}${heavy()
         .map((what) => `\nlook    ${what}`)
         .join("")}`,
-      costs = slow(each, film, frames),
+      among = guess(drawing, each),
+      costs = slow(among ?? each, film, frames, !!among),
       more = costs && `\nlook    ${costs}`,
       time = (n: number) => `${(n / fps).toFixed(2)} s`;
+    if (how.file) took(drawing, { alone: each });
     return all.length > 1
       ? `${all.length} moments, row by row: ${all.map(time).join(", ")}, ${on}${more}`
       : `frame ${all[0]}, at ${time(all[0])}, ${on}${more}`;
@@ -242,12 +247,14 @@ export async function write(film: Film, out: string, how: How) {
     let last = performance.now(),
       f = 0,
       n = 0,
-      second = 0;
-    const lap = (k: keyof typeof cost) => {
-      const now = performance.now();
-      cost[k] += now - last;
-      last = now;
-    };
+      second = 0,
+      slower: ReturnType<typeof late> | undefined;
+    const whole = todo.reduce((sum, p) => sum + p.to - p.from, 0),
+      lap = (k: keyof typeof cost) => {
+        const now = performance.now();
+        cost[k] += now - last;
+        last = now;
+      };
     for (const p of todo) {
       const w = opened(p);
       for (; f < p.from; f++) skip(f);
@@ -260,24 +267,22 @@ export async function write(film: Film, out: string, how: How) {
         lap("out");
         // the first makes the shaders: the two after it say what the rest will take
         if (++n === 1) second = last;
-        const costs =
-          n === 3 &&
-          !tell &&
-          slow(
-            (last - second) / 2,
-            film,
-            todo.reduce((sum, p) => sum + p.to - p.from, 0),
-          );
+        if (tell || n < 3 || (slower && n < 12)) continue;
+        const each = (last - second) / (n - 1),
+          costs = slower ? slower(each, whole - n) : slow(each, film, whole, true);
+        slower ??= late(each);
         if (costs) console.error(costs);
       }
-      const whole = w.end().then(() => {
+      const ended = w.end().then(() => {
         renameSync(w.part, kept.at(p.name));
         tell?.({ there: p.name });
       });
-      whole.catch(() => {});
-      ends.push(whole);
+      ended.catch(() => {});
+      ends.push(ended);
     }
     await Promise.all(ends);
+    // a few frames say little of all the others
+    if (how.file && n > 20) took(drawing, { each: (last - second) / (n - 1) });
     for (const what of heavy()) notes.add(`\nlook    ${what}`);
     if (known) end();
   };

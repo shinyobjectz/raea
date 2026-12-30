@@ -1,8 +1,10 @@
-// When words are said, with made-up letters and made-up sound: no model is needed.
+// When words are said, with made-up letters and made-up sound.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { path, reach } from "../../sdk/edit/align.ts";
 import { holes, loops, pieces } from "../../sdk/edit/listen.ts";
+import { tiny } from "../../sdk/edit/tiny.ts";
+import { PACKS } from "../../zoo/models.ts";
 
 const OF = new Map([..."abcdefghij"].map((c, i) => [c, i + 2])),
   WIDE = OF.size + 2;
@@ -118,4 +120,15 @@ test("a long sound is always parted, whatever its length, and nothing of it is l
     assert.equal(all.length, 2);
     assert.equal(all[0][1].length + all[1][1].length, long);
   }
+});
+
+test("each language is heard by one file, and where nobody talks none is fetched", async () => {
+  const all = Object.values(PACKS).flatMap(([of]) => of.split(" "));
+  assert.equal(new Set(all).size, all.length);
+  let n = 1;
+  const noise = Float32Array.from({ length: 5 * 16000 }, () => {
+    n = (n * 48271) % 2147483647;
+    return (n / 2147483647 - 0.5) * 0.4;
+  });
+  assert.deepEqual(await tiny(noise), []);
 });

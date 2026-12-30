@@ -318,3 +318,33 @@ test("an identity is made from a link, and only from a real one", async () => {
   await put("identities/birch/identity.md", "---\narchived: yes\n---\n");
   assert.equal((await ok("api")).identities.find((i) => i.name === "birch").archived, "yes");
 });
+
+test("a page that watches a film is told what it's made of", async () => {
+  await put("elm/space.md", "---\n---\n");
+  await put("elm/bars/brief.md", "---\n---\nOne to watch.");
+  await put("elm/bars/logo.svg", '<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"/>');
+  await put(
+    "elm/bars/video.tsx",
+    `import { film, Part, useFrame } from "raea"; import logo from "./logo.svg";
+const at = (top) => ({ position: "absolute", top });
+export default film({ width: 64, height: 64, frames: 40, view: () => { const f = useFrame(); return <>
+  <Part frames={20}><div style={at(0)}>{"Typed out".slice(0, 1 + f())}</div></Part>
+  <Part from={10} frames={10}><div style={at(9)}><b>Two</b> <span>cups</span></div><img src={logo} style={at(20)} /></Part>
+  <Part from={20} frames={20}><div style={at(0)}>{f() * 3} sold</div><div style={{ ...at(9), opacity: f() < 30 ? 0 : 1 }}>Late</div></Part>
+  {() => <div style={at(30)} title={f()}>Anew</div>}
+</>; } });`,
+  );
+  const r = await fetch(new URL("api/elm/live?project=bars", s.url));
+  let said = "";
+  for await (const part of r.body.pipeThrough(new TextDecoderStream()))
+    if (/"film":.*\n|"wrong"/.test((said += part))) break;
+  const bars = JSON.parse(/data: (\{"film".*)/.exec(said)?.[1] ?? assert.fail(said)).film.bars;
+  assert.deepEqual(bars.map((b) => [b.lane, b.name, b.from, b.to]).sort(), [
+    ["picture", "logo.svg", 10, 20],
+    ["words", "117 sold", 20, 40],
+    ["words", "Anew", 0, 40],
+    ["words", "Late", 30, 40],
+    ["words", "Two cups", 10, 20],
+    ["words", "Typed out", 0, 20],
+  ]);
+});

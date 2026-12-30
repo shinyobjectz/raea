@@ -28,6 +28,8 @@ const DAY = 86400e3,
   BIG = 100e6,
   OLD = 14 * DAY,
   GONE = "-gone",
+  /** where applications are (screens.ts): beside the workspaces, so nothing in one can change its own */
+  SCREENS = ".door/screens",
   WHEN = /^(.+)\/(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z)(-gone)?$/;
 /** The workspaces in a folder of them. */
 export const workspacesIn = (root: string) =>
@@ -68,8 +70,8 @@ export function keeper(root: string, to: S3Client, { long = LONG, big = BIG, old
       now = Date.now();
     let kept = 0,
       wrong: Error | undefined;
-    for (const ws of workspacesIn(root))
-      for (const file of files(join(root, ws))) {
+    for (const ws of workspacesIn(root).flatMap((w) => [w, `${SCREENS}/${w}`]))
+      for (const file of existsSync(join(root, ws)) ? files(join(root, ws)) : []) {
         const path = relative(root, file);
         seen.add(path);
         try {
@@ -216,19 +218,22 @@ export async function restore(
   { only = "", at = new Date() }: { only?: string; at?: Date } = {},
 ) {
   const newest = new Map<string, { key: string; when: string; gone: boolean }>();
-  let next: string | undefined;
-  do {
-    const page = await from.list({
-      ...(only && { prefix: `${only}/` }),
-      ...(next && { continuationToken: next }),
-    });
-    for (const { key } of page.contents ?? []) {
-      const [, path, when, gone] = WHEN.exec(key) ?? [];
-      if (path && when <= at.toISOString() && !(newest.get(path)?.when! > when))
-        newest.set(path, { key, when, gone: !!gone });
-    }
-    next = page.isTruncated ? page.nextContinuationToken : undefined;
-  } while (next);
+  // one workspace's applications come back with it
+  for (const prefix of only ? [`${only}/`, `${SCREENS}/${only}/`] : [""]) {
+    let next: string | undefined;
+    do {
+      const page = await from.list({
+        ...(prefix && { prefix }),
+        ...(next && { continuationToken: next }),
+      });
+      for (const { key } of page.contents ?? []) {
+        const [, path, when, gone] = WHEN.exec(key) ?? [];
+        if (path && when <= at.toISOString() && !(newest.get(path)?.when! > when))
+          newest.set(path, { key, when, gone: !!gone });
+      }
+      next = page.isTruncated ? page.nextContinuationToken : undefined;
+    } while (next);
+  }
   let n = 0;
   const left = [...newest].filter(([path, { gone }]) => !gone && !existsSync(join(root, path)));
   // most of them are small, so it's the asking that takes long

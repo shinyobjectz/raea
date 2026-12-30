@@ -142,3 +142,28 @@ test("a big old file can be only in the bucket, and is back whole when it's aske
   assert.equal(await k.round(), 0);
   assert.ok(existsSync(file) && !k.away("oak/cedar/clip.mp4"));
 });
+
+test("a workspace's applications are kept, and come back with it", async () => {
+  const from = mkdtempSync(join(tmpdir(), "raea-screens-")),
+    put = (f, text) => {
+      mkdirSync(dirname(join(from, f)), { recursive: true });
+      writeFileSync(join(from, f), text);
+      utimesSync(join(from, f), 1e9, 1e9);
+    };
+  for (const w of ["ash", "yew"]) {
+    put(`${w}/workspace.md`, "---\nname: W\n---\n");
+    put(`.door/screens/${w}/shots/screen.json`, `{"live":1,"of":"${w}"}`);
+    put(`.door/screens/${w}/shots/1.html`, "<body>1");
+  }
+  put(".door/key", "SECRET");
+  const k = keeper(from, to);
+  await k.round();
+  k.stop();
+  assert.ok(![...objects.keys()].some((o) => /\.door\/(key|kept)/.test(o)), "never the door's own");
+  const back = mkdtempSync(join(tmpdir(), "raea-screens-"));
+  await restore(back, to, { only: "ash" });
+  assert.match(readFileSync(join(back, ".door/screens/ash/shots/screen.json"), "utf8"), /"live":1/);
+  assert.ok(existsSync(join(back, ".door/screens/ash/shots/1.html")));
+  assert.ok(!existsSync(join(back, ".door/screens/yew")), "and only its own");
+  clear(from, back);
+});

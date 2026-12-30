@@ -301,6 +301,7 @@ test("a film is held to what the brief says has to be so", () => {
 });
 
 test("every page of help is a scene that works", () => {
+  assert.match(ok("--version"), /^\d+\.\d+\.\d+\n$/);
   for (const f of readdirSync(join(sdk, "help"))) {
     assert.equal(
       ok("help", f.replace(".tsx", "")).trim(),

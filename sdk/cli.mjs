@@ -25,6 +25,7 @@ import { turn, turnsAt } from "./turns.ts";
 
 const OPTIONS = {
   help: { type: "boolean", short: "h" },
+  version: { type: "boolean" },
   at: { type: "string" },
   out: { type: "string", short: "o" },
   input: { type: "string" },
@@ -116,6 +117,12 @@ const {
     positionals: [command, ...args],
   } = given,
   [file, out = v.out] = args;
+if (v.version) {
+  console.log(
+    JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version,
+  );
+  process.exit(0);
+}
 if (!command || command === "help" || v.help) {
   const show = (...f) =>
       f

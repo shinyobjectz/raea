@@ -116,7 +116,7 @@ Teams who want to make, compare and approve together in the cloud can [ask for a
 
 ## Coming from 0.2
 
-0.3 is written again from the start, and it's smaller and faster: the Mac download is 55 MB instead of 328, and the same 10-second ad takes 2.1 seconds instead of 5.3.
+0.3 is written again from the start, and it's smaller and faster: the Mac download is 70 MB instead of 328, and the same 10-second ad takes 2.1 seconds instead of 5.3.
 
 It can't run projects made with 0.2 or earlier, which are written in React. The installer puts 0.3 in the old one's place and leaves your projects alone. To go back:
 

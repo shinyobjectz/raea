@@ -1,0 +1,54 @@
+// What a job says has to be so: the lines under "## Has to be so" in its brief.md, and in the step it's at. Those that say a
+// size, a length, a rate or words in quotes are looked for in the scene by raea check. The others are for whoever made it to
+// see, so it says them again.
+import type { Finding } from "./project.ts";
+
+export const hasToBe = (text: string) =>
+  [...text.matchAll(/^## Has to be so\s*\n([^]*?)(?=^## |$(?![^]))/gim)].flatMap(([, list]) =>
+    list.split("\n").flatMap((l) => l.match(/^\s*[-*] +(.+?)\s*$/)?.[1] ?? []),
+  );
+const bare = (s: string) =>
+  s.toLowerCase().replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, "");
+
+/** `shown` is all that's written on the picture at one moment, for each that was looked at. */
+export function unlike(
+  lines: string[],
+  film: { width: number; height: number; fps?: number; frames?: number; sizes?: string[] },
+  shown: string[],
+): Finding[] {
+  const { width, height, fps = 30, frames } = film,
+    sizes = new Set([`${width}x${height}`, ...(film.sizes ?? [])]),
+    all = shown.map(bare),
+    out: Finding[] = [];
+  for (const line of lines) {
+    const no = (what: string, level: Finding["level"] = "broken") =>
+      out.push({ level, what: `the brief has "${line}", and ${what}` });
+    const left = line
+      .replace(/["“]([^"”]+)["”]/g, (_, words) => {
+        if (!all.some((s) => s.includes(bare(words))))
+          no(`that's never on it in one piece`, "look");
+        return "";
+      })
+      .replace(/\b(\d{3,4}) ?[x×] ?(\d{3,4})\b/g, (_, w, h) => {
+        if (!sizes.has(`${w}x${h}`)) no(`it's ${[...sizes].join(" and ")}`);
+        return "";
+      })
+      .replace(/\b(\d+(?:\.\d+)?) ?fps\b/gi, (_, n) => {
+        if (+n !== fps) no(`it's ${fps} fps`);
+        return "";
+      });
+    const long = left.match(
+      /^\W*(?:it'?s |lasts |exactly )*(\d+(?:\.\d+)?) ?(?:s|sec|seconds?)( long)?\W*$/i,
+    );
+    if (long && frames && Math.abs(frames / fps - +long[1]) > 0.5 / fps)
+      no(`it's ${+(frames / fps).toFixed(2)} seconds`);
+    if (
+      !long &&
+      left
+        .replace(/\b(it|says?|shows?|reads?|and|in|at|or|is|both|each|the|words?)\b/gi, "")
+        .match(/\w/)
+    )
+      out.push({ level: "look", what: `see for yourself: ${line}` });
+  }
+  return out;
+}

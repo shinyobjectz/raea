@@ -89,6 +89,7 @@ export function Part(props: { from?: number; frames: number; children: any }) {
 /** How far `x` is from `a` to `b`, 0 to 1. */
 export const ramp = (x: number, a: number, b: number) =>
   Math.min(Math.max((x - a) / (b - a), 0), 1);
+export const clamp = (x: number, low = 0, high = 1) => Math.min(high, Math.max(low, x));
 export const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 export const easeOut = (t: number) => 1 - (1 - Math.min(Math.max(t, 0), 1)) ** 3;
 export const easeInOut = (t: number) =>

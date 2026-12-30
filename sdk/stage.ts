@@ -1,4 +1,5 @@
 // A film or a game on its stage, one frame at a time. A render and a live window step it the same way, so they show the same.
+import { care } from "./care";
 import { createSignal, flush } from "solid-js";
 import * as THREE from "three/webgpu";
 import { convertToTexture, pass, screenUV, vec4 } from "three/tsl";
@@ -31,7 +32,14 @@ export function start(film: Film, dry: boolean) {
     frame: 0,
     depth: !film.frames,
   });
-  for (const s of [world.surfaces, world.clips, world.sounds, world.effects, world.models])
+  for (const s of [
+    world.surfaces,
+    world.clips,
+    world.sounds,
+    world.effects,
+    world.models,
+    world.looks,
+  ])
     s.clear();
   world.heard = [];
   world.filmed = [];
@@ -151,6 +159,7 @@ export async function stage(
       )
     : undefined;
   if (light) scene.add(light.laid);
+  const cared = care(scene);
   gl.setPixelRatio(1);
   gl.setSize(W, H, false);
   gl.outputColorSpace = THREE.LinearSRGBColorSpace;
@@ -260,7 +269,12 @@ export async function stage(
   const draw = (f: number) => {
     const lent = [...world.clips].flatMap((c) => c.lent ?? []);
     for (const l of lent) l.enter();
-    light ? light.draw(scene, () => show(f)) : show(f);
+    if (light) light.draw(scene, () => show(f));
+    else {
+      cared.before(gl.info, world.camera!);
+      show(f);
+      cared.after(gl.info, f, world.camera, H);
+    }
     for (const l of lent) l.leave();
   };
   return {
@@ -273,5 +287,6 @@ export async function stage(
       end();
     },
     by: light?.by,
+    heavy: () => cared.said(fps),
   };
 }

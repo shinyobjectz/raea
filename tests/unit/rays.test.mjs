@@ -54,7 +54,8 @@ test("light goes where it would, among the film's own pages", () => {
   assert.ok(by[0] > by[1] + 12, `the wall's red is on the floor beside it: ${by}`);
   const ball = any.at(160, 105);
   assert.ok(Math.min(...ball) > 60, `the mirror has the floor in it: ${ball}`);
-  assert.ok(Math.max(...plain.at(160, 105)) < 60, "which it hasn't otherwise");
+  const sky = plain.at(160, 105);
+  assert.ok(Math.min(...sky) > 60, `otherwise it has the sky, and isn't black: ${sky}`);
   // a picture's corners, the right way up
   assert.deepEqual(
     [any.at(250, 74), any.at(268, 74), any.at(250, 56), any.at(268, 56)].map((c) =>

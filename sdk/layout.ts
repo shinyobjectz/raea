@@ -43,10 +43,11 @@ async function faces(files: Loaded["files"]): Promise<Rect[]> {
 }
 
 /** Call `frame` for each frame, then `found`. Each thing is looked at as it comes on, and again when it has settled. */
-export function layout(files?: Loaded["files"]) {
+export function layout(files?: Loaded["files"], read = false, last = 0) {
   const born = new Map<Surface, number>(),
     laid = new Map<Surface, Laid>(),
     missing = new Map<string, number>(),
+    written: string[] = [],
     SETTLED = Math.round(world.fps / 2);
   const fonts = (el: El) => {
     const name = `${el.props.style?.fontFamily ?? ""}`.split(",")[0].replace(/["']/g, "").trim();
@@ -55,6 +56,13 @@ export function layout(files?: Loaded["files"]) {
     el.children.forEach(fonts);
   };
   const frame = async () => {
+    // all that's written, twice a second and at the end
+    if (read && (world.frame % SETTLED === SETTLED - 1 || world.frame === last)) {
+      const now: string[] = [];
+      for (const s of world.surfaces)
+        if (!s.clip) now.push((await lines(s.el)).runs.map((r) => r.text).join(" "));
+      written.push(now.join(" "));
+    }
     for (const s of world.surfaces) {
       const age = world.frame - (born.get(s) ?? born.set(s, world.frame).get(s)!);
       if (s.clip || (age && age !== SETTLED)) continue;
@@ -125,5 +133,5 @@ export function layout(files?: Loaded["files"]) {
     }
     return out;
   };
-  return { frame, found };
+  return { frame, found, written };
 }

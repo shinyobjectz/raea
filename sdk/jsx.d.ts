@@ -42,6 +42,26 @@ type Tag = {
 type Html = Record<"div" | "span" | "b" | "i", Tag & Record<string, unknown>> & {
   img: Tag & { src: string };
 };
+/** What an <svg> is drawn with, by SVG's own names, dashed or not. Words go in a <div> over it. */
+type Drawn = Record<
+  | "svg"
+  | "g"
+  | "path"
+  | "circle"
+  | "ellipse"
+  | "rect"
+  | "polygon"
+  | "polyline"
+  | "defs"
+  | "linearGradient"
+  | "radialGradient"
+  | "stop"
+  | "clipPath"
+  | "mask"
+  | "pattern"
+  | "use",
+  Tag & Record<string, unknown>
+>;
 
 export namespace JSX {
   // whatever Solid takes as a child, and what a Three.js property holds
@@ -49,7 +69,8 @@ export namespace JSX {
   interface ElementChildrenAttribute {
     children: unknown;
   }
-  interface IntrinsicElements extends Omit<Three, keyof Html>, Html {
+  interface IntrinsicElements extends Omit<Three, keyof Html | keyof Drawn | "line">, Html, Drawn {
+    line: Three["line"] & Record<string, unknown>;
     video: VideoProps;
     sound: SoundProps;
     music: SoundProps;

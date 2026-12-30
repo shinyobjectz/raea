@@ -1,58 +1,46 @@
 ---
-
 name: raea
-description: Edit footage and make videos, motion graphics and games in code, with the raea command.
+description: Make videos, motion graphics, animated stories, 3D films, pictures and games in code, and edit footage by its words, with the raea command.
 ---
 
-Footage is cut by its words, on the command line. What's drawn over it is a scene: a `.tsx` file in Solid and Three.js. Start with `raea brief`: the job, the notes to answer, and what people said of work like it. Look at the pictures it names.
+raea draws a scene, which is one `.tsx` file, to a video, a picture or a game. A scene is written in Solid and Three.js, with page elements, SVG and 3D side by side, and every frame comes from the frame's number alone.
 
-`raea add clips/*.mp4` starts a space, whose footage all its projects share, and hears what's said and who says it. If you have a transcript, put it beside its clip first, as `clip.words.json`: `[{ text, from, to }]` in seconds (or `start_ms`, `end_ms`).
-`raea find` gives every word a number, and they are what you cut by: `raea keep 212-240`, `raea remove 218`. `raea cut` shows the result. A stretch is also `s2:1.5-4`, a pick `p7`, or a thing `raea find --seen` shows, `dog`. To find footage by what's meant, not the words: `raea alike "someone laughing" --on footage` gives moments, `s2@50` is 50 seconds into s2; `--on made` gives videos made here before. `raea help` has the rest.
-Several videos from one cut: `raea keep 12-40 --in opening=price` is only in those, and what has no `--in` is in all of them. A factor is any name with any value (`size=1080x1080`, `version=2`), there as soon as you use it; a scene reads it with `useFactors()`. `brief.md` can list some: `opening: [price, vet]`. When the values differ in words, colours or files, put them in a table, `factors/offer.csv`: the first column is the values of `offer`, and in the scene `useFactor("offer").code` is what this one has under `code`. A new line there is a new video. So write one scene that reads what differs, never a scene for each. Most commands take `--in`, automations too: `raea use pauses --set leave=0.1 --in size=1080x1080`. `identity=acme` is who it's for: `useIdentity()` gives a scene what `identities/acme/identity.md` says, its colours, logo and voice. `raea render scene.tsx out.mp4 --all` makes every one.
+Read the page for your job before you write, and only that one. Each is a whole scene that works:
 
-```tsx
-import { Captions, Cut, During, film } from "raea";
-export default film({
-  width: 1080,
-  height: 1920,
-  fps: 30,
-  sizes: ["1080x1920", "1080x1080"],
-  view: () => (
-    <>
-      <Cut />
-      <Captions>
-        {(line) => (
-          <div
-            style={{
-              position: "absolute",
-              bottom: 680,
-              width: "100%",
-              textAlign: "center",
-              fontSize: 64,
-              color: "#fff",
-            }}
-          >
-            {line.text}
-          </div>
-        )}
-      </Captions>
-      <During of="230-240">
-        <Offer />
-      </During>
-    </>
-  ),
-});
-```
+- `raea help scene`: drawn, with no footage. Shapes, words, characters, places, sound
+- `raea help 3d`: a 3D scene, its light and its camera
+- `raea help game`: something to play, which also plays itself, so you can film it
+- `raea help cut`: footage, cut by its words, with captions and graphics tied to them
 
-- `raea help scene` shows everything a scene can do. `<Cut>` frames the footage on whoever is talking, unless `frame` says otherwise.
-- A film with no `<Cut>` says how long it is: `frames: 120` beside `fps: 30` is four seconds. Its words are in raea's own font until you import one: `import face from "./its-file.woff2"`, and `fonts: [face]`.
-- Tie things to words, never to a time: `<During of="230-240">`. They move with the edit, and `raea check` says when their words have been cut.
-- Inside `<During>`, `useFrame()()` counts from 0. Draw from that alone, so a frame is the same every time.
-- Before you change a cut, see why it is so: `raea why 0:14`. What a person decided stays, unless their note asks for it.
-- For each note: make the edit with `--note N`, or change the scene and `raea answer N "what you did"`. If someone has said it before, add `--like` with the name `raea brief` gives that one.
-- Before you send it: `raea check scene.tsx`, look at frames (`raea render scene.tsx a.png --at 0:14`), then render. Each video gets a number, `r12`, and `raea back r12` brings back its cut and scene.
-- What isn't a video is handed in: `raea made report.md`, `raea made still.png` (`raea render scene.tsx still.png --at 0:00` draws one), or `raea made game.html`. Something to play is one page with everything in it, and it fetches nothing: write `index.html` with its scripts beside it, and `bun build index.html --compile --target=browser --outdir out` makes them one file. Where there are several to pick from, each is handed in as its own, or only the last is seen: `raea made jo.png --in person=jo`.
-- Once you've picked what's said, tidy it: `raea use fillers`, `repeats`, `retakes`, then `pauses`. An ad is cut tighter than a talk: `raea use pauses --set longest=0.2 --set leave=0.08`. A laugh or a bark in a pause stays.
-- To cut to music: `raea use beats --set song=song.mp3`, and in the scene `beats(song)` has the same beats to move things by.
-- For footage that's dull, or doesn't match: `<Cut shader>` with `grade()`, shot by shot. It leaves captions and graphics alone.
-- For something you'd check or cut twice, write a small automation: `raea help use` shows how.
+`raea help` has every command.
+
+## How a job goes
+
+1. In a project, `raea brief` gives the job and the notes to answer. Otherwise write `brief.md` yourself: what it's for, then
+
+   ```md
+   ## Has to be so
+   - 1080x1920
+   - 12 seconds
+   - "Doors open at 7"
+   - the lamp is off until she touches it
+
+   ## Moments
+   0-3 s  what's seen, what changes, and why it leads to the next
+   ```
+
+   The first list is everything the job asks for that can be seen to be so or not, one to a line, with words to be shown in quotes. `raea check` holds the film to it.
+2. Decide the one idea, and what each moment is for. With a story, know what each character wants and how it shows in the way they move. What's needed later is seen earlier. Tell it in shots: wide for where we are, close for what matters, and light that changes with it.
+3. Get all of it standing roughly first, start to end, then look: `raea render scene.tsx look.png --at 0:01,0:03,0:05` puts moments side by side. Moments a tenth of a second apart show how something moves.
+4. Make it better where it's weakest, and look again. Look at whole frames for what's cut off, crossed, empty or too small, and at runs of frames for what jumps, stops dead or arrives too late to be read.
+5. `raea check scene.tsx`, put right what's broken, then `raea render scene.tsx out.mp4`.
+
+A scene can be several files that import each other. Anything on npm goes in with `bun add NAME`, if it needs no browser. Solid, `three/webgpu`, `three/tsl`, `three/addons`, Tone.js and Rapier are here already. There's no `document`, `window` or canvas, and CSS animations don't run: move things by the frame.
+
+## Several from one
+
+A factor is any name with any value, and a scene reads it: `useFactors().opening`. Write one scene that reads what differs, never a scene for each. List values in `brief.md` above the text, between `---` lines (`opening: [price, vet]`), or in a table, `factors/offer.csv`, whose first column is the values of `offer`: `useFactor("offer")?.code` is what this one has under `code`, and a new line is a new video. `sizes: ["1080x1920", "1080x1080"]` in `film({ … })` makes each in both. `raea render scene.tsx out.mp4 --all` makes every one, and `--in offer=summer,size=1080x1080` only that. `useIdentity()` is whose it is, from `identities/NAME/identity.md`: colours, logo, voice.
+
+## With somebody
+
+What a person decided stays, unless their note asks for it. For each note make the edit with `--note N`, or change the scene and `raea answer N "what you did"`; `--like NAME` if `raea brief` says it's been said before. Each render has a number, and `raea back r12` brings back its cut and scene. What isn't a video is handed in with `raea made report.md`; a playable is one page with everything in it.

@@ -3,3 +3,4 @@ out/
 .DS_Store
 # anything being tried out. Never committed: this repo is public, and people's footage ends up here
 tests/scratch/
+__pycache__/

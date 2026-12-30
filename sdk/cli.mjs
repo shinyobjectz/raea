@@ -61,7 +61,7 @@ const OPTIONS = {
 };
 const HELP = `raea render SCENE.tsx OUT.mp4            a film to a video
 raea render SCENE.tsx OUT.mp4 --all      every video there is: each name's values with each of the others', in each of the film's sizes
-raea render SCENE.tsx OUT.png --at TIME  one moment of it, as 0:14.5
+raea render SCENE.tsx OUT.png --at TIME  one moment of it, as 0:14.5; or several side by side, as 0:01,0:02.5,0:04
 raea render GAME.tsx OUT.mp4 --input KEYS  a game, as it was played
 raea play SCENE.tsx [--record KEYS]      a film or a game in a window
 raea page SCENE.tsx [--port 4200]        a film or a game in a browser, which follows every change to it
@@ -84,7 +84,8 @@ ${Object.values(COMMANDS)
   .join("\n")}
 
 Where there are several videos, --in opening=price,size=1080x1080 says which.
-raea help scene shows a scene with everything in it, and raea help use how to write an automation.
+raea help scene shows a drawn scene, raea help 3d one in 3D, raea help game a game and raea help cut one with footage, each
+with everything in it; raea help use is how to write an automation, and raea help NAME one command.
 Any edit takes --why TEXT, --note N (the note it's for) and --person NAME (whose it is; an agent's otherwise).
 With --json, a command prints its data: times in it are in samples, 48,000 a second.`;
 /** A setting, as what it is: 3, true, or words. */
@@ -93,7 +94,10 @@ const settled = ([name, is = "true"]) => [
   /^(true|false|-?\d+(\.\d+)?)$/.test(is) ? JSON.parse(is) : is,
 ];
 const say = console.error;
-console.error = (...a) => /REACTIVITY_HALTED/.test(`${a[0]}`) || say(...a); // what stopped the scene is said once, below
+// what stopped the scene is said once, below
+console.error = (...a) => /REACTIVITY_HALTED/.test(`${a[0]}`) || say(...a);
+globalThis.TONE_SILENCE_LOGGING = true;
+globalThis.reportError = () => {}; // Solid says a mistake before it throws it, and once is enough
 const fail = (m) => {
   console.error(m);
   process.exit(1);
@@ -119,8 +123,8 @@ if (!command || command === "help" || v.help) {
         .join("\n"),
     [on] = args;
   console.log(
-    on === "scene"
-      ? show("help/scene.tsx")
+    /^(scene|3d|game|cut)$/.test(on)
+      ? show(`help/${on}.tsx`)
       : on === "use" || on === "automations"
         ? `raea ${COMMANDS.use}\n\nOne of your own is automations/NAME.ts in the project. What it can use, and raea's own:\n\n${show("automation.d.ts", "automations/pauses.ts", "automations/fillers.ts", "automations/repeats.ts", "automations/retakes.ts", "automations/beats.ts")}`
         : COMMANDS[on]
@@ -335,6 +339,8 @@ const sdk = dirname(fileURLToPath(import.meta.url)),
 const said = (o) => JSON.stringify(o),
   path = (p) => p && resolve(p);
 process.on("exit", () => rmSync(dir, { recursive: true, force: true }));
+// stopped is an exit too, or what was built stays behind
+for (const how of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(how, () => process.exit(1));
 /** Bundles a scene with what's to be done with it, and says which files it's made of. */
 const made = async (scene, run) => {
   if (!existsSync(scene)) fail(`there's no file ${scene}`);
@@ -376,10 +382,18 @@ const made = async (scene, run) => {
           b.onResolve(
             {
               filter:
-                /\.(mp4|mov|webm|wav|mp3|m4a|ogg|png|jpe?g|webp|svg|woff2?|ttf|otf|glb|cube)$/i,
+                /\.(mp4|mov|webm|wav|mp3|m4a|ogg|png|jpe?g|webp|svg|woff2?|ttf|otf|ttc|glb|cube)$/i,
             },
             (a) => {
-              const path = resolve(a.resolveDir, a.path);
+              let path = resolve(a.resolveDir, a.path);
+              // or a package's, wherever above the scene that's put
+              const from = a.path.replace(/^.*node_modules\//, "");
+              if (!existsSync(path) && !from.startsWith("."))
+                for (let d = a.resolveDir; ; d = dirname(d)) {
+                  const p = join(d, "node_modules", from);
+                  if (existsSync(p)) path = p;
+                  if (existsSync(p) || d === dirname(d)) break;
+                }
               if (!existsSync(path)) throw new Error(`there's no file ${a.path}`);
               return { path, namespace: "media" };
             },
@@ -414,7 +428,7 @@ const made = async (scene, run) => {
       (e.errors ?? [e])
         .map(({ position: at, message }) =>
           at?.line
-            ? `${relative(process.cwd(), at.file)}:${at.line}: ${message}\n    ${at.lineText.trim()}`
+            ? `${relative(process.cwd(), at.file)}:${lineOf(at)}: ${missing(message, at.lineText)}\n    ${at.lineText.trim()}`
             : `${at?.file ? `${relative(process.cwd(), at.file)}: ` : ""}${message}`,
         )
         .join("\n"),
@@ -440,6 +454,20 @@ const made = async (scene, run) => {
   };
 };
 
+/** The line it's on as it was written, which is another once the scene is made into plain code. */
+const lineOf = ({ file, line, lineText }) =>
+  (existsSync(file)
+    ? readFileSync(file, "utf8")
+        .split("\n")
+        .findIndex((l) => l.trim() === lineText.trim()) + 1
+    : 0) || line;
+/** What isn't in a package, by the package's name and not where it's kept. */
+const missing = (message, line) =>
+  message.replace(
+    /^No matching export in ".*" for import "(.+)"$/,
+    (_, name) =>
+      `${/from\s*["'](.+?)["']/.exec(line)?.[1] ?? "it"} has no "${name}"${name === "Index" ? ": it's <For each={…} keyed={false}>" : ""}`,
+  );
 /** A mistake, with the part of whose scene it's in: raea's own insides say nothing to whoever wrote it. */
 function placed(e) {
   if (process.platform === "linux" && `${e.stack}`.includes("node-web-audio-api/load-native"))
@@ -452,9 +480,16 @@ function placed(e) {
     // each file that went in begins with its name
     const from = lines.slice(0, +at).findLast((l) => /^\/\/ \S.*\.[jt]sx?$/.test(l)),
       file = from && resolve(from.slice(3));
-    if (file && existsSync(file) && !file.startsWith(join(sdk, "..") + sep))
+    if (
+      file &&
+      existsSync(file) &&
+      !file.startsWith(join(sdk, "..") + sep) &&
+      !/node_modules/.test(file)
+    )
       return `${relative(process.cwd(), file)}${name && name !== "<anonymous>" ? `, in ${name}` : ""}: ${e.message}`;
   }
+  // one raea made says it all
+  if (e.constructor?.name === "Error" && e.message) return e.message;
   // sometimes a stack has only where, and not what
   return e.stack?.includes(e.message) ? e.stack : `${e.message ?? e}\n${e.stack ?? ""}`;
 }
@@ -482,18 +517,18 @@ try {
     const answer = async () => {
       if (command !== "check" || !file) return onProject(command, args, v);
       const from = dirname(resolve(file)),
-        db = find(from),
+        db = find(from) ?? (existsSync(join(from, "brief.md")) && start(from)),
         p = db && open(db, from),
         want = factorsOf(v.in),
         found = p ? await p.check(want) : [];
       await made(file, 'import { tried } from "./render"; export default await tried(film);');
-      if (p)
-        globalThis.raea = {
-          beats: beatsOf,
-          project: loaded(p, p.videos(want)[0]),
-          sounds,
-          models,
-        };
+      globalThis.raea = {
+        placed,
+        beats: beatsOf,
+        project: p && loaded(p, p.videos(want)[0]),
+        sounds,
+        models,
+      };
       return [...found, ...(await import(pathToFileURL(join(dir, "film.mjs")).href)).default];
     };
     const data = await answer();
@@ -506,34 +541,37 @@ try {
     process.exit(0);
   }
 } catch (e) {
+  if (command === "check" && file) fail(`broken  ${placed(e)}`);
   fail(e instanceof Refused || e.name === "Lost" ? e.message : (e.stack ?? e));
 }
 if (!file || (command === "render" && !out && !v.live)) {
   console.error(HELP);
   process.exit(2);
 }
-let at = 0,
-  want;
+let at, want;
 try {
   want = factorsOf(v.in);
-  at =
-    v.at === undefined
-      ? 0
-      : /^f\d+$/.test(v.at)
-        ? { frame: +v.at.slice(1) }
-        : { seconds: moment(v.at) / 48000 };
+  at = (v.at ?? "0")
+    .split(",")
+    .map((t) => (/^f\d+$/.test(t) ? { frame: +t.slice(1) } : { seconds: moment(t) / 48000 }));
 } catch (e) {
   fail(e.message);
 }
-const played = v.input && JSON.parse(readFileSync(v.input, "utf8")),
-  db = find(dirname(resolve(file)));
+if (command === "render" && out) mkdirSync(dirname(resolve(out)), { recursive: true });
+let played;
+try {
+  played = v.input && JSON.parse(readFileSync(v.input, "utf8"));
+} catch {
+  fail(`${v.input} isn't what was played: raea play --record makes one`);
+}
+const db = find(dirname(resolve(file)));
 // a page looks for them in its space, which may have no database yet
 const space = db ? dirname(db) : v.live && dirname(dirname(resolve(file)));
 const { files, ...by } = await made(
   file,
   command === "play"
     ? `import { play } from "./play"; console.log(await play(film, { ...${said({ record: path(v.record), played, hidden: v.hidden, prints: path(v.prints) })}, sounds: globalThis.raea.sounds, models: globalThis.raea.models })); process.exit(0);`
-    : `import { write } from "./render"; const { all, done, models, tell } = globalThis.raea; if (!(await all?.(film))) { const how = await write(film, ${said(path(out ?? ""))}, { ...${said({ ...at, played, prints: path(v.prints), pieces: space ? join(space, ".pieces") : dir })}, models, tell }); if (!tell) console.log(how); await done?.(film); } process.exit(0);`,
+    : `import { write } from "./render"; const { all, done, models, tell } = globalThis.raea; if (!(await all?.(film))) { const how = await write(film, ${said(path(out ?? ""))}, { ...${said({ at, played, prints: path(v.prints), pieces: space ? join(space, ".pieces") : dir })}, models, tell }); if (!tell) console.log(how); await done?.(film); } process.exit(0);`,
 );
 if (command === "render" && !v.all && v.at === undefined) await mine();
 setInterval(() => {}, 1e3); // work on other threads doesn't keep Node running
@@ -619,8 +657,6 @@ try {
       is = await bundle(resolve(file), { project, factors }).catch(() => {});
     console.log(JSON.stringify({ drawn: is?.bundle ?? null, files: [...(is?.files ?? [])] }, pack));
   }
-  // Solid says a mistake before it throws it, and once is enough
-  globalThis.reportError = () => {};
   await import(pathToFileURL(join(dir, "film.mjs")).href);
 } catch (e) {
   fail(e instanceof Refused || e.name === "Lost" ? e.message : placed(e));

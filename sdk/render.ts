@@ -11,6 +11,7 @@ import { chip, inPlace, still, video } from "./gpu";
 import type { Film } from "./index";
 import type { Event } from "./input";
 import { writer as onChip } from "./frames";
+import { unlike } from "./edit/so";
 import { layout } from "./layout";
 import type { Piece, Told } from "./live";
 import { joined, shelf, soundName } from "./pieces";
@@ -31,16 +32,19 @@ export async function tried(film: Film) {
       },
     ];
   await prepare(film, []);
-  const { frame, found } = layout((globalThis as any).raea?.project?.files);
+  const project = (globalThis as any).raea?.project,
+    has: string[] = project?.has ?? [],
+    { frame, found, written } = layout(project?.files, has.length > 0, film.frames - 1);
   try {
     await rehearse(film, frame);
   } catch (e: any) {
     return e instanceof Lost
       ? e.message.split("\n").map((what) => ({ level: "broken", what }))
-      : [{ level: "broken", what: `the scene stopped: ${e.message}` }];
+      : [{ level: "broken", what: `the scene stopped: ${(globalThis as any).raea.placed(e)}` }];
   }
   const { fps = 30 } = film;
   return [
+    ...unlike(has, film, written),
     ...found(),
     ...world.ties.flatMap((t) =>
       t.shown.length > 1
@@ -99,8 +103,8 @@ function piped(to: string, W: number, H: number, fps: number) {
   };
 }
 export type How = {
-  frame?: number;
-  seconds?: number;
+  /** the moments a picture is of */
+  at: { frame?: number; seconds?: number }[];
   played?: Recording;
   prints?: string;
   models?: string[];
@@ -128,19 +132,47 @@ export async function write(film: Film, out: string, how: How) {
   const known = film.frames ? await rehearse(film) : undefined,
     events = (f: number) => played?.events.filter((e) => e[0] === f);
   if (out.endsWith(".png")) {
-    const at = Math.min(how.frame ?? Math.round((how.seconds ?? 0) * fps), frames - 1),
-      { target, skip, step, draw, by } = await stage(film, known?.cuts, known?.depth, [
-        { from: at, to: at + 1 },
-      ]);
-    // what a game shows comes of every frame before
-    for (let f = 0; f < at; f++) known ? skip(f) : await step(f, events(f));
-    await step(at, events(at));
-    draw(at);
+    const all = [
+        ...new Set(
+          how.at.map((a) => Math.min(a.frame ?? Math.round((a.seconds ?? 0) * fps), frames - 1)),
+        ),
+      ].sort((a, b) => a - b),
+      { target, skip, step, draw, by, heavy } = await stage(
+        film,
+        known?.cuts,
+        known?.depth,
+        all.map((from) => ({ from, to: from + 1 })),
+      ),
+      pictures: Buffer[] = [];
+    let f = 0;
+    for (const at of all) {
+      // what a game shows comes of every frame before
+      for (; f < at; f++) known ? skip(f) : await step(f, events(f));
+      await step(at, events(at));
+      f++;
+      draw(at);
+      pictures.push(await still(target));
+    }
+    // several are a sheet no wider than what looks at it can see well
+    const across = Math.min(all.length, W > H ? 3 : 5),
+      sheet = `scale=${Math.min(W, 2 * Math.floor(1000 / across))}:-2,tile=${across}x${Math.ceil(all.length / across)}:padding=8:color=gray`;
     await ffmpeg(
-      ["-f", "rawvideo", "-pix_fmt", "rgba", "-s", `${W}x${H}`, "-i", "pipe:0", out],
-      await still(target),
+      [
+        ..."-f rawvideo -pix_fmt rgba -r 1 -s".split(" "),
+        `${W}x${H}`,
+        ..."-i pipe:0".split(" "),
+        ...(all.length > 1 ? ["-vf", sheet, "-frames:v", "1"] : []),
+        out,
+      ],
+      Buffer.concat(pictures),
     );
-    return `frame ${at}, at ${(at / fps).toFixed(2)} s, on ${chip}${by ? `, its light followed by ${by}` : ""}`;
+    const on = `on ${chip}${by ? `, its light followed by ${by}` : ""}${heavy()
+        .map((what) => `\nlook    ${what}`)
+        .join("")}`,
+      time = (n: number) => `${(n / fps).toFixed(2)} s`;
+    return all.length > 1
+      ? `${all.length} moments, row by row: ${all.map(time).join(", ")}, ${on}`
+      : `frame ${all[0]}, at ${time(all[0])}, ${on}`;
   }
 
   const kept = shelf(how.pieces),
@@ -167,10 +199,17 @@ export async function write(film: Film, out: string, how: How) {
       (p, i) => prints || (!kept.has(p.name) && all.findIndex((q) => q.name === p.name) === i),
     ),
     seen: string[][] = [],
-    cost = { step: 0, draw: 0, out: 0 };
+    cost = { step: 0, draw: 0, out: 0 },
+    /** what's worth knowing about how it was drawn */
+    notes = new Set<string>();
   if (tell) for (const p of all) if (!todo.some((q) => q.name === p.name)) tell({ there: p.name });
   const make = async (todo: Piece[]) => {
-    const { target, skip, step, draw, end } = await stage(film, known?.cuts, known?.depth, todo),
+    const { target, skip, step, draw, end, heavy } = await stage(
+        film,
+        known?.cuts,
+        known?.depth,
+        todo,
+      ),
       picture = target.getContext().getCurrentTexture,
       ends: Promise<void>[] = [],
       /** What writes a piece. It has its name once it's whole. */
@@ -215,6 +254,7 @@ export async function write(film: Film, out: string, how: How) {
       ends.push(whole);
     }
     await Promise.all(ends);
+    for (const what of heavy()) notes.add(`\nlook    ${what}`);
     if (known) end();
   };
   let drawn = 0;
@@ -252,5 +292,5 @@ export async function write(film: Film, out: string, how: How) {
     cost,
   )
     .map(([k, v]) => `${k} ${(v / Math.max(drawn, 1)).toFixed(1)} ms`)
-    .join(", ")})`;
+    .join(", ")})${[...notes].join("")}`;
 }

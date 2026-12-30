@@ -2,6 +2,7 @@
 // film's own fonts, so every computer draws the same.
 import { type Node, Renderer } from "@takumi-rs/core";
 import { readFileSync } from "node:fs";
+import { type Box, length, type Moved, moved, outside } from "./draw";
 import { type El, world } from "./scene";
 
 const painter = new Renderer(),
@@ -37,6 +38,22 @@ function node(el: El, images: Set<string>, reach: { by: number }): Node {
       ),
   );
   reach.by = Math.max(reach.by, Math.max(...far) + (parseFloat(style?.fontSize) || 0) * 0.3);
+  if (el.el === "svg") {
+    const src = `svg:${written(el)}`,
+      [, , w, h] = `${el.props.viewBox ?? ""}`.split(/[\s,]+/).map(Number),
+      size = (n: any) => (n === undefined || /[^\d.]/.test(`${n}`) ? n : +n);
+    images.add(src);
+    return {
+      type: "image",
+      src,
+      style: {
+        display: "block",
+        width: size(el.props.width) ?? (w || "100%"),
+        height: size(el.props.height) ?? (h || "100%"),
+        ...style,
+      },
+    } as Node;
+  }
   if (el.el !== "img")
     return {
       type: "container",
@@ -46,9 +63,117 @@ function node(el: El, images: Set<string>, reach: { by: number }): Node {
   images.add(el.props.src);
   return { type: "image", src: el.props.src, style: { display: "block", ...style } } as Node;
 }
+const dashed = (name: string) => name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`),
+  safe = (v: unknown) =>
+    `${v}`.replace(/[&<>"]/g, (c) => `&${{ "&": "amp", "<": "lt", ">": "gt", '"': "quot" }[c]};`),
+  // the few that are written as a script writes them
+  AS_IS =
+    /^(viewBox|preserveAspectRatio|markerWidth|markerHeight|refX|refY|stdDeviation|baseFrequency|numOctaves|(gradient|pattern|clipPath|mask|filter|marker|primitive)(Units|Transform|ContentUnits))$/;
+const SHAPES = /^(path|circle|ellipse|rect|line|polygon|polyline)$/;
+/** A path of straight strokes, each by itself: there's no inside to fill. */
+const STROKES =
+  /^(\s*m[\s,]*[-+.\d]+[\s,]*[-+.\d]+[\s,]*(l[\s,]*[-+.\d]+[\s,]*[-+.\d]+|[hv][\s,]*[-+.\d]+))+\s*$/i;
+/** What comes down to a part of a drawing: its colours and its line's width, and where it is, while that's known. */
+type Over = {
+  fill?: unknown;
+  stroke?: unknown;
+  wide?: number;
+  at?: Moved;
+  seen?: Box;
+  clear?: boolean;
+};
+/** Where a part is still told from what it's in: a pattern or a clip has a place of its own. */
+const PLACED = /^(svg|g|a|path|circle|ellipse|rect|line|polygon|polyline)$/;
+/** How much of its own measure a drawing shows, when that's known to be all it's as large as. */
+function shown(el: El): Box | undefined {
+  const [x, y, w, h] = `${el.props.viewBox ?? ""}`.split(/[\s,]+/).map(Number),
+    { width = el.props.width ?? w, height = el.props.height ?? h } = el.props.style ?? {},
+    [W, H] = [width, height].map((n) => (/^[\d.]+(px)?$/.test(`${n}`) ? parseFloat(n) : NaN));
+  // one that's wider for its height than that shows more at its sides
+  return Math.abs(W * h - H * w) <= w + h ? [x, y, x + w, y + h] : undefined;
+}
+/** A drawing, as its file would have it. */
+function written(el: El, over: Over = {}): string {
+  if (el.text !== undefined) return safe(el.text);
+  if (el.el === "text")
+    throw new Error("words aren't drawn in an <svg>: put them in a <div> over it");
+  const { style, children: _, ref: __, pathLength: whole, ...props } = el.props,
+    is: Record<string, any> = {},
+    css: string[] = [];
+  for (const [k, v] of Object.entries(props))
+    if (v !== undefined && !/^on[A-Z]/.test(k)) is[AS_IS.test(k) ? k : dashed(k)] = v;
+  for (const [k, v] of Object.entries(style ?? {}))
+    if (/^(fill|stroke|stop|color)/.test(k) || (el.el !== "svg" && /^(opacity|clip|visib)/.test(k)))
+      is[dashed(k)] = v;
+    else if (el.el !== "svg") css.push(`${dashed(k)}:${v}`);
+  const by = whole ? length(el.el, props) / +whole : 1;
+  if (by !== 1)
+    for (const k of ["stroke-dasharray", "stroke-dashoffset"])
+      if (is[k] !== undefined) is[k] = `${is[k]}`.replace(/[\d.]+(e-?\d+)?/g, (n) => `${+n * by}`);
+  if (el.el === "line" || (el.el === "path" && STROKES.test(is.d))) is.fill = "none";
+  const paint = { fill: is.fill ?? over.fill, stroke: is.stroke ?? over.stroke },
+    clear = +(is.opacity ?? 1);
+  if (clear <= 0) return "";
+  // one with a name may be drawn again somewhere else
+  const placed =
+      PLACED.test(el.el) &&
+      !["id", "filter", "marker-start", "marker-mid", "marker-end"].some((k) => is[k]) &&
+      !/filter|marker|transform|translate|scale|rotate/.test(css.join()),
+    at = !placed
+      ? undefined
+      : el.el !== "svg"
+        ? over.at && moved(over.at, is.transform)
+        : over.at
+          ? undefined
+          : [1, 0, 0, 1, 0, 0],
+    wide =
+      Number(is["stroke-width"] ?? over.wide ?? 1) *
+      Math.max(2, Number(is["stroke-miterlimit"] ?? 4) / 2),
+    seen = el.el === "svg" ? shown(el) : over.seen;
+  // what's see-through and out of the picture is painted on a sheet as large as all of it, to be seen by nobody
+  if (
+    (clear < 1 || over.clear) &&
+    at &&
+    seen &&
+    SHAPES.test(el.el) &&
+    outside(el.el, is, wide, at, seen)
+  )
+    return "";
+  if (clear >= 1) delete is.opacity;
+  else if (SHAPES.test(el.el) && (paint.fill === "none" || (paint.stroke ?? "none") === "none")) {
+    // in its one colour, or it's painted on a sheet of its own as large as the whole picture
+    const its = paint.fill === "none" ? "stroke-opacity" : "fill-opacity",
+      now = +(is[its] ?? 1) * clear;
+    if (now >= 0) {
+      is[its] = now;
+      delete is.opacity;
+    }
+  }
+  if (el.el === "svg") is.xmlns = "http://www.w3.org/2000/svg";
+  const all = Object.entries(is).map(([k, v]) => ` ${k}="${safe(v)}"`);
+  const inner = el.children.map((c) =>
+    written(c, {
+      ...paint,
+      wide: Number(is["stroke-width"] ?? over.wide ?? 1),
+      at,
+      seen,
+      clear: clear < 1 || over.clear,
+    }),
+  );
+  if (el.el === "g" && !inner.join("")) return "";
+  return `<${el.el}${all.join("")}${css.length ? ` style="${safe(css.join(";"))}"` : ""}>${inner.join("")}</${el.el}>`;
+}
 const box = (style: object, ...children: Node[]) =>
   ({ type: "container", style: { display: "block", ...style }, children }) as Node;
 
+/** What was given as itself and not as what it says now, as width: w for width: w(). */
+function uncalled(el: El): string {
+  const all = { ...el.props?.style },
+    k = Object.keys(all).find((k) => typeof all[k] === "function");
+  return k
+    ? `<${el.el}>'s ${k} is a function: call it`
+    : (el.children?.map(uncalled).find((s) => s) ?? "");
+}
 /** An element on the film's page, measured. */
 async function measured(el: El) {
   const { W, H } = world,
@@ -57,11 +182,16 @@ async function measured(el: El) {
     page = box({ position: "relative", width: W, height: H }, node(el, used, reach));
   const images = [...used].map((src) => ({
     src,
-    data: files.get(src) ?? files.set(src, readFileSync(src)).get(src)!,
+    // one that moves is another each time, so it isn't kept
+    data: src.startsWith("svg:")
+      ? new TextEncoder().encode(src.slice(4))
+      : (files.get(src) ?? files.set(src, readFileSync(src)).get(src)!),
   }));
   const {
       children: [root],
-    } = await painter.measure(page, { width: W, height: H, images }),
+    } = await painter.measure(page, { width: W, height: H, images }).catch((e) => {
+      throw `${e}`.includes("typeof Function") ? new Error(uncalled(el)) : e;
+    }),
     rect = (m: any) =>
       [m.transform[4], m.transform[5], m.width, m.height] as [number, number, number, number];
   return { page, images, root, rect, reach };

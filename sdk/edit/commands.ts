@@ -62,6 +62,7 @@ import {
   where,
 } from "./review.ts";
 import { clock, seconds, type Span, stretch, talk } from "./say.ts";
+import { hasToBe } from "./so.ts";
 import { flow, now, onward, others, type Stage, stage } from "./steps.ts";
 import type { Way } from "./ways.ts";
 
@@ -1096,7 +1097,7 @@ export function loaded(p: Project, factors: Factors = {}) {
           );
     return `<During of="${of}">${n.text ? ` ("${n.text}")` : ""} has nothing to follow: ${e ? `edit ${e.id} by ${e.who} was "${text(e)}"${e.why ? ` (${e.why})` : ""}` : "it isn't in the cut"}. Tie it to something else, or make it optional`;
   };
-  const { factors: whole, given, who } = job(p),
+  const { factors: whole, given, who, brief } = job(p),
     all: Factors = { ...whole, ...factors },
     name = all.identity ?? who;
   return {
@@ -1105,6 +1106,7 @@ export function loaded(p: Project, factors: Factors = {}) {
     factors: all,
     given: Object.fromEntries(Object.entries(all).map(([k, v]) => [k, given[k]?.[v]])),
     identity: name ? identity(dirname(p.space), name) : undefined,
+    has: [...hasToBe(brief), ...hasToBe(now(stage(p))?.text ?? "")],
     named: pointed,
     gone,
   };

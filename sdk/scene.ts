@@ -80,6 +80,8 @@ export const world = {
   sounds: new Set<Heard>(),
   effects: new Set<Effect>(),
   models: new Set<any>(),
+  /** what looks at a place, and goes on looking as it's moved */
+  looks: new Map<THREE.Object3D, any[]>(),
   ties: [] as {
     of: string;
     shown: { from: number; frames: number; text: string }[];
@@ -155,25 +157,47 @@ function set(node: any, name: string, value: any, was?: any) {
     node.posed[name] = value;
     return;
   }
-  if (name === "onClick") {
-    node.userData.onClick = value;
+  if (name === "onClick" || name === "attach") {
+    node.userData = { ...node.userData, [name]: value };
     return;
   }
-  const now = node[name];
+  // one of a part's own, as Three.js people write it: shadow-mapSize
+  const [part, ...rest] = name.split("-");
+  if (rest.length && node[part] && typeof node[part] === "object")
+    return set(node[part], rest.join("-"), value);
+  // a shape that's made another way is made again
+  if (name === "args" && node.isBufferGeometry) {
+    node.dispose();
+    node.copy(new node.constructor(...value));
+    return;
+  }
+  const now = node[name],
+    tag = `<${node.type ?? node.constructor.name}>`;
   if (now?.isColor) now.set(value);
-  else if (typeof now === "function")
-    name === "lookAt" ? now.apply(node, value) : now.apply(node, [value].flat());
+  else if (name === "lookAt") world.looks.set(node, [value].flat());
+  else if (typeof now === "function") now.apply(node, [value].flat());
   else if (now?.set && Array.isArray(value)) now.set(...value);
   else if (now?.setScalar && typeof value === "number") now.setScalar(value);
+  else if (now === undefined && node.isLine) (node.drawn ??= {})[name] = value;
   else if (now === undefined)
     throw new Error(
-      `<${node.type}> ${name === "args" ? "takes args only as they are at first: write them out, or set a property" : `has no "${name}"`}`,
+      `${tag} ${name === "args" ? "takes args only as they are at first: write them out, or set a property" : `has no "${name}"`}`,
     );
+  else if (now?.isVector3 || now?.isEuler || now?.isQuaternion)
+    throw new Error(`${tag} ${name} is numbers, as [0, 1, 0], not ${JSON.stringify(value)}`);
   else node[name] = value;
 }
 
+/** Drawings, which have some names in common with Three.js: a <path> is always one, and a <line> is once it's in an <svg>. */
+const DRAWN = /^(svg|path)$/;
 const under = new WeakMap<any, any>();
-const kids = (n: any): any[] => (n.el ? n.children : ((n.userData ??= {}).kids ??= []));
+const all = new WeakMap<any, any[]>();
+const kids = (n: any): any[] =>
+  n.el ? (all.get(n) ?? all.set(n, []).get(n)!) : ((n.userData ??= {}).kids ??= []);
+/** What an element has to draw: not a <music> or a <sound> that's in it. */
+const draws = (n: any) => {
+  if (n.el) n.children = kids(n).filter((c) => c.el);
+};
 /** Enters the film with everything it holds, from this frame. */
 function enter(node: any) {
   if (node.clip) {
@@ -215,6 +239,7 @@ function leave(node: any) {
     return;
   }
   if (node.effect) world.effects.delete(node);
+  world.looks.delete(node);
   if (node.heard) quiet(node.heard);
   if (node.surface) {
     world.surfaces.delete(node.surface);
@@ -251,6 +276,7 @@ export const {
     const name = tag[0].toUpperCase() + tag.slice(1),
       Class =
         tag !== "video" &&
+        !DRAWN.test(tag) &&
         ((THREE as any)[name.replace(/Material$/, "NodeMaterial")] ?? (THREE as any)[name]);
     if (!Class)
       return {
@@ -274,8 +300,17 @@ export const {
     const list = kids(parent);
     list.splice(before ? list.indexOf(before) : list.length, 0, node);
     under.set(node, parent);
+    if (parent.el && node.isLine)
+      Object.assign(node, { el: "line", props: node.drawn ?? {}, children: [] });
+    draws(parent);
     if (node.props && !node.el) return enter(node);
-    if (node.isBufferGeometry) parent.geometry = node;
+    // where it's told to go, as in react-three-fiber: background, attributes-position, material-1
+    const way = node.userData?.attach?.split("-") ?? (node.isFog || node.isFogExp2 ? ["fog"] : []),
+      last = way.pop();
+    if (last) {
+      if (way[0] === "material" && !Array.isArray(parent.material)) parent.material = [];
+      way.reduce((at: any, k: string) => at[k], parent)[last] = node;
+    } else if (node.isBufferGeometry) parent.geometry = node;
     else if (node.isMaterial) parent.material = node;
     else if (node.el === "video" && parent.isMaterial) {
       node.clip = clip(node.props);
@@ -285,6 +320,10 @@ export const {
       };
       enter(node);
     } else if (!node.el) {
+      if (parent.el)
+        throw new Error(
+          `<${node.type}> is in a <${parent.el}>: 3D goes beside page elements, and not in them`,
+        );
       parent.add(node);
       world.depth ||= !!node.isObject3D;
       world.panels ||= !!node.isRectAreaLight;
@@ -297,6 +336,7 @@ export const {
   },
   removeNode(parent, node) {
     kids(parent).splice(kids(parent).indexOf(node), 1);
+    draws(parent);
     under.delete(node);
     leave(node);
     if (node.surface) parent.remove(node.surface.mesh);
@@ -316,6 +356,7 @@ export function listen() {
   for (const h of world.sounds) h.volume.push(h.props.volume ?? 1);
   for (const l of world.effects) (l.values ??= nodes(l.props.values)).set(l.props.values);
   for (const m of world.models) m.pose(m.posed, (world.frame - m.since) / world.fps);
+  for (const [o, at] of world.looks) (o.lookAt as any)(...at);
 }
 
 const pair = (v: any, or: number): [number, number] => {

@@ -2,7 +2,7 @@
 // the command line, an agent and the page; say.ts puts it in words. Every time in it is in samples, 48,000 a second.
 import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { basename, dirname, join, relative } from "../path.ts";
+import { basename, dirname, inside, join, relative, resolve } from "../path.ts";
 import {
   around,
   type Cut,
@@ -689,12 +689,13 @@ const LIST: {
               .join(", ") || "none was made"
           }`,
         );
-      const now = (f: string) => {
+      const keys = Object.keys(to.files).filter((f) => inside(p.dir, f)),
+        now = (f: string) => {
           const at = join(p.dir, f);
           return existsSync(at) ? readFileSync(at, "utf8") : "";
         },
-        moved = Object.keys(to.files).filter((f) => now(f) !== to.files[f]),
-        files = Object.fromEntries(Object.keys(to.files).map((f) => [f, now(f)]));
+        moved = keys.filter((f) => now(f) !== to.files[f]),
+        files = Object.fromEntries(keys.map((f) => [f, now(f)]));
       return edit(() => [{ op: "back", to: to.op === "render" ? to.head : to.id - 1, files }]).then(
         (d) => {
           for (const f of moved) writeFileSync(join(p.dir, f), to.files[f]);
@@ -752,7 +753,8 @@ const LIST: {
     "made FILE [--in opening=price]         hand in what isn't a video: a picture, a report.md, or a playable as one .html",
     1,
     async ({ p, args, one }) => {
-      const file = join(p.dir, args[0]);
+      if (!inside(p.dir, args[0])) throw new Refused("that's outside the project");
+      const file = resolve(p.dir, args[0]);
       if (!PIECES.test(file))
         throw new Refused("a picture, .md or .html is handed in; a video is rendered: raea render");
       if (!existsSync(file)) throw new Refused(`there's no ${args[0]} here`);

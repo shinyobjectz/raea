@@ -26,7 +26,9 @@ OFF = ["plugins", "apps", "browser_use", "computer_use", "image_generation"]
 
 
 def claude(cwd, prompt, model, tools=("Read",), schema=None, effort="medium", most=MOST, images=()):
-    walls = {"sandbox": {"enabled": True, "failIfUnavailable": True, "autoAllowBashIfSandboxed": True,
+    # every command may run, as none can leave the sandbox: else it's refused what it would have been allowed by whoever's there
+    walls = {"permissions": {"allow": ["Bash"]} if "Bash" in tools else {},
+             "sandbox": {"enabled": True, "failIfUnavailable": True, "autoAllowBashIfSandboxed": True,
                          "allowUnsandboxedCommands": False, "filesystem": {"denyRead": [HOME]}}}
     line = ["claude", "-p", "--model", model, "--effort", effort, "--setting-sources", "project", "--strict-mcp-config",
             "--no-session-persistence", "--output-format", "stream-json", "--verbose", "--permission-mode", "acceptEdits",

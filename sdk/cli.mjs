@@ -561,8 +561,11 @@ if (command === "render" && out) mkdirSync(dirname(resolve(out)), { recursive: t
 let played;
 try {
   played = v.input && JSON.parse(readFileSync(v.input, "utf8"));
+  if (played && !(played.frames > 0 && played.events?.every(Array.isArray))) throw 0;
 } catch {
-  fail(`${v.input} isn't what was played: raea play --record makes one`);
+  fail(
+    `${v.input} isn't what was played: raea play --record makes one, or write {"frames":120,"events":[[20,"down","space"],[26,"up","space"],[40,"press",620,830],[44,"release",620,830]]}, each with its frame`,
+  );
 }
 const db = find(dirname(resolve(file)));
 // a page looks for them in its space, which may have no database yet

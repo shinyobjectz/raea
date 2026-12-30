@@ -26,7 +26,10 @@ export function unlike(
     const left = line
       .replace(/["“]([^"”]+)["”]/g, (_, words) => {
         if (!all.some((s) => s.includes(bare(words))))
-          no(`that's never on it in one piece`, "look");
+          out.push({
+            level: "look",
+            what: `the brief has "${words}", and that's never on it in one piece`,
+          });
         return "";
       })
       .replace(/\b(\d{3,4}) ?[x×] ?(\d{3,4})\b/g, (_, w, h) => {
@@ -38,9 +41,10 @@ export function unlike(
         return "";
       });
     const long = left.match(
-      /^\W*(?:it'?s |lasts |exactly )*(\d+(?:\.\d+)?) ?(?:s|sec|seconds?)( long)?\W*$/i,
+      /^\W*(?:it'?s |lasts |exactly |(about|around|roughly) )*(\d+(?:\.\d+)?) ?(?:s|sec|seconds?)(?: long)?(?: at| and)?\W*$/i,
     );
-    if (long && frames && Math.abs(frames / fps - +long[1]) > 0.5 / fps)
+    // a tenth of a second is nobody's length, and "about" is a seventh either way
+    if (long && frames && Math.abs(frames / fps - +long[2]) > (long[1] ? +long[2] / 7 : 0.1))
       no(`it's ${+(frames / fps).toFixed(2)} seconds`);
     if (
       !long &&

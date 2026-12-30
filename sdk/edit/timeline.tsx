@@ -2,7 +2,7 @@
 // are in the finished video is asked of the cut each time: nobody writes it down.
 import { For } from "solid-js";
 import { Part, useFrame } from "../index";
-import { world, type VideoProps } from "../scene";
+import { pixels, world, type VideoProps } from "../scene";
 import type { Shader, Values } from "../shader";
 import type { Loaded } from "./commands";
 import { type Cut as Worked, end, onFrames, plays, RATE, sourceAt, spans } from "./cut";
@@ -111,8 +111,8 @@ export function Cut(props: {
             inside = p.from + (p.first * RATE) / world.fps - p.start,
             jump = cut.pictures.filter((q) => q.pick === p.pick && q.start < p.start).length;
           const size: [number, number] = [
-              Number(props.style?.width ?? world.W),
-              Number(props.style?.height ?? world.H),
+              pixels(props.style?.width, world.W),
+              pixels(props.style?.height, world.H),
             ],
             talk = talks[i()];
           const time = () => inside + ((at() - p.first) * RATE) / world.fps,

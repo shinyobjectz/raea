@@ -11,7 +11,51 @@ export type Music = {
 /** A piece this long: `write` gets Tone.js, makes its instruments and schedules them. `transport` is already going. */
 export const music = (seconds: number, write: Music["write"]): Music => ({ seconds, write });
 
-async function play({ seconds, write }: Music) {
+/** Has an instrument play its notes in the order of their times, whichever they were written in: Tone.js takes no other. */
+async function inOrder(T: any, write: () => unknown) {
+  const notes: { at: number; play: () => void }[] = [],
+    // each kind of instrument that has a way of its own, and what they all come from
+    from = (c: any): any[] =>
+      c && c !== Object.prototype ? [c, ...from(Object.getPrototypeOf(c))] : [],
+    own = [
+      ...new Set(
+        Object.values(T)
+          .flatMap((c: any) => from(c?.prototype))
+          .filter((c) => Object.hasOwn(c, "triggerAttackRelease")),
+      ),
+    ].map((of) => ({ of, was: of.triggerAttackRelease }));
+  for (const { of, was } of own)
+    of.triggerAttackRelease = function (...a: any[]) {
+      notes.push({
+        at: this.toSeconds(a[this instanceof T.NoiseSynth ? 1 : 2]),
+        play: () => was.apply(this, a),
+      });
+      return this;
+    };
+  try {
+    await write();
+  } finally {
+    for (const { of, was } of own) of.triggerAttackRelease = was;
+  }
+  for (const n of notes.sort((a, b) => a.at - b.at)) n.play();
+}
+async function play(m: Music) {
+  try {
+    return await sounded(m, (T) => m.write(T));
+  } catch (e: any) {
+    if (!/last scheduled time|previous start time/.test(e.message)) throw e;
+  }
+  try {
+    return await sounded(m, (T) => inOrder(T, () => m.write(T)));
+  } catch (e: any) {
+    if (/previous start time/.test(e.message))
+      throw new Error(
+        "two notes at the same time on an instrument with one voice: new T.PolySynth(T.Synth) has many",
+      );
+    throw e;
+  }
+}
+async function sounded({ seconds }: Music, write: Music["write"]) {
   const Tone = await import("tone"),
     { random } = Math;
   Math.random = seeded();

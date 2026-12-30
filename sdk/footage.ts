@@ -19,7 +19,7 @@ import * as THREE from "three/webgpu";
 import { Fn, If, sRGBTransferEOTF, texture, uniform, uv, vec2, vec3, vec4 } from "three/tsl";
 import type { Style, VideoProps } from "./scene";
 import { nodes, type Picture } from "./shader";
-import { world } from "./scene";
+import { pixels, world } from "./scene";
 
 export type Part = [x: number, y: number, w: number, h: number];
 export type Clip = {
@@ -135,11 +135,12 @@ export const info = (src: string) =>
 
 const boxOf = (c: Clip): [number, number] =>
   c.props.size ??
-  (!c.box ? [720, 720] : [Number(c.box?.width ?? world.W), Number(c.box?.height ?? world.H)]);
+  (!c.box ? [720, 720] : [pixels(c.box?.width, world.W), pixels(c.box?.height, world.H)]);
 /** The part of the source a clip shows now, in its own pixels: it covers its box. */
 export function shown(c: Clip, i: Info): Part {
   const [W, H] = boxOf(c),
-    { position: [px, py] = [0.5, 0.5], zoom = 1, origin: [ox, oy] = [0.5, 0.5] } = c.props;
+    { position: [px, py] = [0.5, 0.5], zoom: asked = 1, origin: [ox, oy] = [0.5, 0.5] } = c.props,
+    zoom = Math.abs(asked - 1) < 1e-6 ? 1 : asked;
   const held = { position: [px, py], zoom, origin: [ox, oy] };
   if (![px, py, ox, oy].every((n) => typeof n === "number" && n >= 0 && n <= 1) || !(zoom >= 1))
     throw new Error(

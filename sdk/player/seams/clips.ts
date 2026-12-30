@@ -1,7 +1,7 @@
 // The clips of a film, read ahead of the frames that show them by the browser's own decoder: only the part of each that's
 // drawn, at the size it's drawn. Unlike FFmpeg's, a reader can go back.
 import { type Clip as Native, type Part, shown } from "../../footage.ts";
-import { world } from "../../scene";
+import { pixels, world } from "../../scene";
 import { give, type Shot, taken } from "./gpu";
 import { opened } from "./media";
 
@@ -131,7 +131,7 @@ export const living = new Map<Clip, () => void>();
 const even = (n: number) => Math.round(n / 2) * 2;
 const boxOf = (c: Pick<Clip, "props" | "box">): [number, number] =>
   c.props.size ??
-  (!c.box ? [720, 720] : [Number(c.box.width ?? world.W), Number(c.box.height ?? world.H)]);
+  (!c.box ? [720, 720] : [pixels(c.box.width, world.W), pixels(c.box.height, world.H)]);
 /** After the dry run: every clip, when it's on and what is drawn of it. */
 export async function plan(clips: Clip[]) {
   planned = await Promise.all(

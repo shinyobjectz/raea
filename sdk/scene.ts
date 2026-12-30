@@ -90,6 +90,13 @@ export const world = {
   heard: [] as Heard[],
   filmed: [] as Clip[],
 };
+/** A length as CSS has it, in pixels: 540, "540px" or "50%" of all there is. */
+export const pixels = (v: unknown, all: number) =>
+  v === undefined || v === "auto"
+    ? all
+    : `${v}`.endsWith("%")
+      ? (parseFloat(`${v}`) / 100) * all
+      : parseFloat(`${v}`);
 /** What a surface does itself, so nothing is painted again for it. */
 const own = new Set(["opacity", "scale", "rotate", "translate"]);
 /** The surface an element is painted on: its outermost element's. */

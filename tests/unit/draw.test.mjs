@@ -107,6 +107,28 @@ test("a check says in a line what stopped a scene, and whose file it's in", () =
   );
 });
 
+test("music's notes can be written in any order", () => {
+  const tune = (name, notes, kind = "new T.Synth()") =>
+    writeFileSync(
+      join(dir, name),
+      `import { film, For, music } from "raea";
+const tune = music(1, (T) => { const s = ${kind}.toDestination(); ${notes} });
+export default film({ width: 64, height: 64, fps: 30, frames: 30, view: () => <For each={[1]}>{() => <music src={tune} />}</For> });`,
+    );
+  const a = `s.triggerAttackRelease("C4", 0.2, 0);`,
+    b = `s.triggerAttackRelease("E4", 0.2, 0.5);`;
+  tune("written.tsx", a + b), tune("back.tsx", b + a), tune("both.tsx", a + a);
+  const sound = (name) => {
+    ok("render", `${name}.tsx`, `${name}.mp4`);
+    return execFileSync("ffmpeg", `-v error -i ${name}.mp4 -f md5 -map 0:a -`.split(" "), {
+      cwd: dir,
+      encoding: "utf8",
+    });
+  };
+  assert.equal(sound("back"), sound("written"));
+  assert.match(raea("render", "both.tsx", "both.mp4").said, /one voice: new T\.PolySynth/);
+});
+
 test("a film is held to what the brief says has to be so", () => {
   const brief = `For the spring.\n\n## Has to be so\n- 1080x1920, 30 fps\n- 12 seconds\n- "Doors open at 7"\n- the lamp is off until she touches it\n\n## Moments\n- 0-3 s a room\n`,
     lines = hasToBe(brief),
@@ -116,6 +138,13 @@ test("a film is held to what the brief says has to be so", () => {
     unlike(lines, film, ["Doors  open\nat 7"]).map((f) => f.what),
     ["see for yourself: the lamp is off until she touches it"],
   );
+  // near enough, and as people write it
+  const near = (line, frames) => unlike([line], { ...film, frames }, ["b"]).map((f) => f.level);
+  assert.deepEqual(near("12 seconds", 358), []);
+  assert.deepEqual(near("12 seconds", 340), ["broken"]);
+  assert.deepEqual(near("about 12 seconds, 30 fps", 340), []);
+  assert.deepEqual(near("12 seconds at 30 fps", 360), []);
+  assert.match(unlike([`at the end: "a" and "b"`], film, ["b"])[0].what, /the brief has "a"/);
   const wrong = unlike(lines, { ...film, width: 1920, height: 1080, frames: 300 }, ["Doors"]);
   assert.deepEqual(
     wrong.map((f) => f.level),

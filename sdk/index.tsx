@@ -12,6 +12,8 @@ export {
   useLoudness,
   when,
 } from "./edit/timeline";
+// Solid's own, so one import does
+export { createMemo, createSignal, For, Match, Show, Switch } from "solid-js";
 export { onFrame, onKey, useKey, usePointer } from "./input";
 export { grade, lut, type Picture, type Shader } from "./shader";
 export { type Music, music } from "./music";

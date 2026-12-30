@@ -1,6 +1,6 @@
 // A film whose 3D is drawn by following its light: `rays: true`. rays/rays.slang does it. raea asks what the chip can do: its
-// own ray tracing finds what the light meets, and where it has none WebGPU does. Then WebGPU smooths it, everywhere the
-// same, and it's laid in the film's own scene, so pages, footage and effects go over it as ever.
+// own ray tracing finds what the light meets, and where it has none WebGPU does. Then it's made
+// clean, and it's laid in the film's own scene, so pages, footage and effects go over it as ever.
 import * as THREE from "three/webgpu";
 import {
   cameraFar,
@@ -14,6 +14,8 @@ import {
 } from "three/tsl";
 import { device } from "./gpu";
 import { chip } from "./rays/chip";
+import { cleaner } from "./rays/clean";
+import { entries } from "./rays/entries";
 import { packer } from "./rays/pack";
 import { world } from "./scene";
 import code from "./rays/rays.wgsl" with { type: "text" };
@@ -21,22 +23,15 @@ import code from "./rays/rays.wgsl" with { type: "text" };
 /** Rounds of smoothing, and how far apart the neighbours are in each. */
 const ROUNDS = [1, 2, 4, 8, 16],
   JOB = 52;
-const entries = Object.fromEntries(
-  `${code}`
-    .split("//// ")
-    .slice(1)
-    .map((s) => [s.slice(0, s.indexOf("\n")), s.slice(s.indexOf("\n"))]),
-);
-
-/** `paths` is how many ways light could have come are tried for each dot. `live` keeps what a game showed a frame ago. */
-export async function rays(W: number, H: number, paths: number, live: boolean) {
+/** `tried` is how many ways light could have come are tried for each dot, or as many as it takes. `live` keeps what a game showed a frame ago. */
+export async function rays(W: number, H: number, tried: number | undefined, live: boolean) {
   const APART = live ? ROUNDS.slice(0, 4) : ROUNDS,
-    asked = chip(),
-    own = typeof asked === "string" ? undefined : asked,
+    way = chip(),
+    own = typeof way === "string" ? undefined : way,
     pack = packer(!own),
     pipes = Object.fromEntries(
       await Promise.all(
-        Object.entries(entries)
+        Object.entries(entries(code))
           .filter(([name]) => name !== "trace" || !own)
           .map(async ([name, code]) => [
             name,
@@ -66,6 +61,9 @@ export async function rays(W: number, H: number, paths: number, live: boolean) {
     dots = live ? [of(32), of(32)] : [of(32), none()],
     kept = live ? [of(8), of(8)] : [of(8), none()],
     [a, b] = [of(8), of(8)],
+    // a network makes a film's light clean. A game has no time for that, and is smoothed
+    clean = live ? undefined : await cleaner(W, H, dots[0], kept[0]),
+    paths = tried ?? (live ? 1 : clean ? 8 : 16),
     // one for what's traced, and one for each round after
     jobs = [0, ...APART].map(() =>
       device.createBuffer({
@@ -133,7 +131,7 @@ export async function rays(W: number, H: number, paths: number, live: boolean) {
   };
   return {
     /** Which way it's done here. */
-    by: own ? `${own.name}'s own ray tracing` : `WebGPU (${asked})`,
+    by: own ? `${own.name}'s own ray tracing` : `WebGPU (${way})`,
     laid,
     /** Follows the light of a frame, once everything in it is in its place. */
     async trace(scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
@@ -205,14 +203,16 @@ export async function rays(W: number, H: number, paths: number, live: boolean) {
           c.setBindGroup(0, group(pipe, all));
           c.dispatchWorkgroups(Math.ceil(W / 8), Math.ceil(H / 8));
         };
-      const last = kept[i];
-      go("keep", { 0: jobs[1], 8: to, 9: dots[1 - i], 10: kept[1 - i], 11: last });
-      let from = last;
-      APART.forEach((_, k) => {
-        const next = k % 2 ? b : a;
-        go("share", { 0: jobs[k + 1], 8: to, 10: from, 11: next });
-        from = next;
-      });
+      let from = kept[i];
+      if (clean) clean.clean();
+      else {
+        go("keep", { 0: jobs[1], 8: to, 9: dots[1 - i], 10: kept[1 - i], 11: from });
+        APART.forEach((_, k) => {
+          const next = k % 2 ? b : a;
+          go("share", { 0: jobs[k + 1], 8: to, 10: from, 11: next });
+          from = next;
+        });
+      }
       go("show", { 0: jobs[1], 8: to, 10: from, 12: drawn[0], 13: drawn[1] });
       c.end();
       device.queue.submit([e.finish()]);
@@ -239,6 +239,7 @@ export async function rays(W: number, H: number, paths: number, live: boolean) {
     },
     end() {
       laid.removeFromParent();
+      clean?.end();
       for (const x of [...buffers.values(), ...dots, ...kept, ...jobs, ...drawn, a, b]) x.destroy();
     },
   };

@@ -25,6 +25,8 @@ export const chip = adapter.info.description || adapter.info.device;
 const { maxBufferSize, maxStorageBufferBindingSize } = adapter.limits;
 export const device = await adapter.requestDevice({
   requiredLimits: { maxBufferSize, maxStorageBufferBindingSize },
+  // what cleans followed light is twice as fast with half as long numbers
+  requiredFeatures: adapter.features.has("shader-f16") ? ["shader-f16"] : [],
 });
 /** Whether the chip's video part and WebGPU have a video's frames between them. */
 export const inPlace = shares && (await works(device));

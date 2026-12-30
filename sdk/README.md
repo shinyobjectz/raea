@@ -61,7 +61,7 @@ A folder is made when there's something to go in it.
 | `sdk/stage.ts`, `sdk/input.ts` | One frame at a time, with what the player did in it |
 | `sdk/render.ts`, `sdk/play.ts` | The same stage to a file, or to a window and a speaker |
 | `sdk/gpu.ts` | The graphics chip |
-| `sdk/rays.ts`, `sdk/rays/`, `deploy/engine/rays*` | Light that's followed: `rays.slang` is the one source. `deploy/engine/rays/rays.cpp` runs it on a chip's own ray tracing through [slang-rhi](https://github.com/shader-slang/slang-rhi), by Metal on a Mac and Vulkan elsewhere; where there's none, WebGPU runs what `rays.sh code` made of it. The render's first line says which, and why |
+| `sdk/rays.ts`, `sdk/rays/`, `deploy/engine/rays*` | Light that's followed: `rays.slang` is the one source. `deploy/engine/rays/rays.cpp` runs it on a chip's own ray tracing through [slang-rhi](https://github.com/shader-slang/slang-rhi), by Metal on a Mac and Vulkan elsewhere; where there's none, WebGPU runs what `rays.sh code` made of it. The render's first line says which, and why. Then `clean.slang` cleans a film's light, by WebGPU everywhere: it runs a network from Intel's [Open Image Denoise](https://github.com/RenderKit/oidn), whose numbers are `clean.tza` (Apache-2.0). A game's light is smoothed instead |
 | `sdk/pieces.ts`, `sdk/told.ts` | A film in pieces, each made once, and how two pieces with an effect are known to be the same |
 | `sdk/frames.ts`, `deploy/engine/frames.cpp` | Footage and the finished film stay on the chip: Three.js draws straight on the video decoder's and encoder's own frames |
 

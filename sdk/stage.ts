@@ -154,7 +154,7 @@ export async function stage(
     ? await (await import("./rays")).rays(
         W,
         H,
-        film.rays === true ? (film.frames ? 16 : 1) : film.rays,
+        film.rays === true ? undefined : film.rays,
         !film.frames,
       )
     : undefined;

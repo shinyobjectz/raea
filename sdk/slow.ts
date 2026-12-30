@@ -50,10 +50,10 @@ export function slow(
   sure = false,
 ) {
   const all = each * frames,
-    fewer = typeof rays === "number" && rays > 16 && all * (16 / rays);
+    fewer = typeof rays === "number" && rays > 8 && all * (8 / rays);
   return all < 120e3 || (!sure && each < 500)
     ? ""
-    : `a frame takes ${(each / 1000).toFixed(each < 100 ? 2 : 1)} s, so all ${frames} take about ${lasting(all)}${fewer ? `: with rays: 16 it's about ${lasting(fewer)}` : ""}`;
+    : `a frame takes ${(each / 1000).toFixed(each < 100 ? 2 : 1)} s, so all ${frames} take about ${lasting(all)}${fewer ? `: with rays: 8 it's about ${lasting(fewer)}` : ""}`;
 }
 /** Says how long is left, once, when it turns out to take half as long again as was thought. */
 export function late(thought: number) {

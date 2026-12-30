@@ -74,3 +74,7 @@ declare module "*.glb" {
   const file: string;
   export default file;
 }
+declare module "*.tza" {
+  const file: string;
+  export default file;
+}

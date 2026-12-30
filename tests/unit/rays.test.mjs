@@ -75,6 +75,19 @@ test("light goes where it would, among the film's own pages", () => {
   assert.match(own.said, /'s own ray tracing/);
   assert.ok(apart(own, any) < 2, `the same picture both ways: ${apart(own, any)}`);
 });
+test("a film's light is clean, though few ways are tried", () => {
+  const few = draw("few", { RAYS: "4", RAEA_RAYS: "any" }),
+    lamp = [163, 164, 165, 166, 167].flatMap((x) => [77, 78, 79, 80].map((y) => few.at(x, y)));
+  assert.ok(
+    lamp.some((c) => Math.min(...c) > 200),
+    `the lamp in the mirror is still there: ${lamp.join(" ")}`,
+  );
+  const floor = [];
+  for (let x = 190; x < 290; x++) for (let y = 125; y < 145; y++) floor.push(few.at(x, y)[1]);
+  const middle = floor.reduce((a, b) => a + b) / floor.length,
+    uneven = Math.sqrt(floor.reduce((t, v) => t + (v - middle) ** 2, 0) / floor.length);
+  assert.ok(uneven < 3, `an even floor is even: ${uneven}`);
+});
 test("what light can't be followed in is said", () => {
   assert.match(draw("odd", { RAYS: "4", ODD: "1" }).said, /rays can't draw/);
 });

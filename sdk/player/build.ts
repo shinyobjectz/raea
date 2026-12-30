@@ -23,6 +23,7 @@ const SEAMS: Record<string, string> = {
   [join(sdk, "frames")]: seam("ffmpeg"),
   [join(sdk, "footage")]: seam("footage"),
   [join(sdk, "rays/chip")]: seam("rays"),
+  [join(sdk, "rays/clean")]: seam("clean"),
   [join(sdk, "paint")]: seam("paint"),
   [join(sdk, "pieces")]: seam("pieces"),
   [join(sdk, "../zoo/models")]: seam("models"),

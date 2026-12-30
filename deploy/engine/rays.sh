@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# sdk/rays/rays.slang for WebGPU, and the library that runs it on a chip's own ray tracing (rays/rays.cpp).
-#   deploy/engine/rays.sh code            writes sdk/rays/rays.wgsl, after a change to the Slang
-#   deploy/engine/rays.sh same            whether it's what the Slang makes
+# sdk/rays/{rays,clean}.slang for WebGPU, and the library that runs it on a chip's own ray tracing (rays/rays.cpp).
+#   deploy/engine/rays.sh code            writes sdk/rays/{rays,clean}.wgsl, after a change to the Slang
+#   deploy/engine/rays.sh same            whether they're what the Slang makes
 #   deploy/engine/rays.sh library FOLDER  the library and the Slang compiler it needs, into FOLDER
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
@@ -33,9 +33,10 @@ if [ -z "${SLANGC:-}" ]; then
   tar -xzf "$work/slang.tar.gz" -C "$work"
   SLANGC=$work/bin/slangc
 fi
-make() { "$SLANGC" "$at/rays.slang" "${@:3}" -target "$1" -stage compute -line-directive-mode none -o "$work/$2"; }
-for e in trace keep share show; do
-  make wgsl "$e.wgsl" -entry "$e"
-  { echo "//// $e" && cat "$work/$e.wgsl"; } >>"$work/rays.wgsl"
+make() { "$SLANGC" "$at/$1.slang" -entry "$2" "${@:4}" -target wgsl -stage compute -line-directive-mode none -o "$work/one" && { echo "//// $3" && cat "$work/one"; } >>"$work/$1.wgsl"; }
+for e in trace keep share show; do make rays $e $e; done
+for e in parts expose enter leave fold; do make clean $e $e; done
+make clean fold fold16 -DHALF
+for f in rays clean; do
+  if [ "$1" = same ]; then cmp "$work/$f.wgsl" "$at/$f.wgsl"; else cp "$work/$f.wgsl" "$at/$f.wgsl"; fi
 done
-if [ "$1" = same ]; then cmp "$work/rays.wgsl" "$at/rays.wgsl"; else cp "$work/rays.wgsl" "$at/rays.wgsl"; fi

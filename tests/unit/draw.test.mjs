@@ -222,7 +222,7 @@ test("a slow film says what all of it will take, once it's worth knowing", () =>
   assert.equal(slow(1000, film, 360), "a frame takes 1.0 s, so all 360 take about 6 minutes");
   assert.match(
     slow(8000, { ...film, rays: 64 }, 360),
-    /48 minutes: with rays: 16 it's about 12 minutes$/,
+    /48 minutes: with rays: 8 it's about 6 minutes$/,
   );
   assert.doesNotMatch(slow(8000, { ...film, rays: 8 }, 360), /with rays/);
 });

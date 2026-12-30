@@ -302,6 +302,8 @@ def answering(at, parts, calls, over):
             if args[:1] == ["play"]:
                 args.append("--hidden")
             env = {k: v for k, v in os.environ.items() if k in ("PATH", "TMPDIR", "LANG", "HOME")}
+            # what an installed raea has beside it: its FFmpeg, and a Mac's own video and ray tracing
+            env["PATH"] = f"{Path(parts.get('engine', REPO)) / 'bin'}:{env['PATH']}"
             env |= {"RAEA_HOME": str(TOP / "home/.raea"), "SDL_AUDIODRIVER": "dummy", "RAEA_AGENT": "agent"}
             p = subprocess.Popen(["bun", Path(parts.get("engine", REPO)) / "sdk/cli.mjs", *args], cwd=cwd, env=env, text=True, errors="replace",
                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True)

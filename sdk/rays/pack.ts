@@ -6,6 +6,9 @@ import * as THREE from "three/webgpu";
 const cant = (what: string) => {
   throw new Error(`rays can't draw ${what}: leave it out, or make the film without \`rays\``);
 };
+/** Places it might be cut at, and how far down that's worth it: the way there is no longer than rays.slang remembers. */
+const CUTS = 12,
+  DEEP = 8;
 type Tree = { boxes: Float32Array; order: Uint32Array };
 /** Boxes in boxes, from the box of each thing: two children side by side, or up to `most` things. */
 export function tree(of: Float32Array, most: number): Tree {
@@ -13,52 +16,91 @@ export function tree(of: Float32Array, most: number): Tree {
     order = Uint32Array.from({ length: n }, (_, i) => i),
     boxes = new Float32Array(Math.max(1, 2 * n) * 8),
     whole = new Uint32Array(boxes.buffer),
-    todo = [0, 0, n];
+    todo = [0, 0, n, 0];
   let next = 1;
-  const b = [0, 0, 0, 0, 0, 0];
-  while (todo.length) {
-    const z = todo.pop()!,
-      a = todo.pop()!,
-      at = todo.pop()! * 8;
-    b.fill(1e30, 0, 3).fill(-1e30, 3);
-    for (let i = a; i < z; i++)
-      for (let q = order[i] * 6, k = 0; k < 3; k++) {
-        if (of[q + k] < b[k]) b[k] = of[q + k];
-        if (of[q + k + 3] > b[k + 3]) b[k + 3] = of[q + k + 3];
+  const none = [1e30, 1e30, 1e30, -1e30, -1e30, -1e30],
+    /** the box round what's in one, widened by another's */
+    widen = (b: number[] | Float32Array, a: ArrayLike<number>, q: number) => {
+      for (let k = 0; k < 3; k++) {
+        if (a[q + k] < b[k]) b[k] = a[q + k];
+        if (a[q + k + 3] > b[k + 3]) b[k + 3] = a[q + k + 3];
       }
-    for (let k = 0; k < 3; k++) {
-      boxes[at + k] = b[k];
-      boxes[at + 4 + k] = b[k + 3];
+    },
+    area = ([a, b, c, x, y, z]: number[]) =>
+      x < a ? 0 : (x - a) * (y - b) + (y - b) * (z - c) + (z - c) * (x - a),
+    middle = (i: number, k: number) => of[order[i] * 6 + k] + of[order[i] * 6 + 3 + k];
+  while (todo.length) {
+    const deep = todo.pop()!,
+      z = todo.pop()!,
+      a = todo.pop()!,
+      at = todo.pop()! * 8,
+      b = [...none],
+      c = [...none];
+    for (let i = a; i < z; i++) {
+      widen(b, of, order[i] * 6);
+      for (let k = 0; k < 3; k++) {
+        const m = middle(i, k);
+        if (m < c[k]) c[k] = m;
+        if (m > c[k + 3]) c[k + 3] = m;
+      }
     }
+    boxes.set(b.slice(0, 3), at);
+    boxes.set(b.slice(3), at + 4);
     if (z - a <= most) {
       whole[at + 3] = a;
       whole[at + 7] = z - a;
       continue;
     }
-    // halved across its longest side
-    const w = [b[3] - b[0], b[4] - b[1], b[5] - b[2]],
-      x = w[0] > w[1] && w[0] > w[2] ? 0 : w[1] > w[2] ? 1 : 2,
-      key = (i: number) => of[order[i] * 6 + x] + of[order[i] * 6 + 3 + x],
-      m = (a + z) >> 1;
-    for (let l = a, r = z - 1; l < r; ) {
-      const p = key((l + r) >> 1);
-      let i = l,
-        j = r;
-      while (i <= j) {
-        while (key(i) < p) i++;
-        while (key(j) > p) j--;
-        if (i <= j) {
-          const t = order[i];
-          order[i++] = order[j];
-          order[j--] = t;
+    // cut where a ray would have least to look at, of a few places on each side
+    let least = Infinity,
+      m = 0,
+      put = (_: number) => 0;
+    for (let k = 0; k < 3 && deep < DEEP; k++) {
+      const wide = c[k + 3] - c[k];
+      if (!(wide > 0)) continue;
+      const where = (i: number) =>
+          Math.min(CUTS - 1, Math.floor(((middle(i, k) - c[k]) / wide) * CUTS)),
+        many = Array(CUTS).fill(0),
+        round = many.map(() => [...none]);
+      for (let i = a; i < z; i++) {
+        const w = where(i);
+        many[w]++;
+        widen(round[w], of, order[i] * 6);
+      }
+      const after = [...none],
+        costs: number[] = [];
+      for (let w = CUTS - 1, r = 0; w > 0; w--) {
+        widen(after, round[w], 0);
+        costs[w] = (r += many[w]) * area(after);
+      }
+      const before = [...none];
+      for (let w = 1, l = 0; w < CUTS; w++) {
+        widen(before, round[w - 1], 0);
+        const cost = (l += many[w - 1]) * area(before) + costs[w];
+        if (cost < least) {
+          least = cost;
+          m = a + l;
+          put = (i) => (where(i) < w ? 0 : 1);
         }
       }
-      if (m <= j) r = j;
-      else if (m >= i) l = i;
-      else break;
+    }
+    if (least < Infinity)
+      for (let i = a, j = z - 1; i <= j; )
+        if (put(i)) {
+          const t = order[i];
+          order[i] = order[j];
+          order[j--] = t;
+        } else i++;
+    else {
+      // far down, or where all are in one place, just halved
+      const w = [0, 1, 2].map((k) => c[k + 3] - c[k]),
+        k = w.indexOf(Math.max(...w));
+      m = (a + z) >> 1;
+      const key = (i: number) => of[i * 6 + k] + of[i * 6 + 3 + k];
+      order.subarray(a, z).sort((i, j) => key(i) - key(j));
     }
     whole[at + 3] = next;
-    todo.push(next, a, m, next + 1, m, z);
+    todo.push(next, a, m, deep + 1, next + 1, m, z, deep + 1);
     next += 2;
   }
   return { boxes: boxes.subarray(0, next * 8), order };
@@ -160,10 +202,10 @@ export function packer(boxed: boolean) {
     // what's there, each shape once
     const now = new Map<string, Shape>(),
       stuffs: number[] = [],
-      seen = new Map<any, number>(),
+      seen = new Map<any, { first: number; lets: boolean }>(),
       maps = new Map<string, any>(),
-      things: { at: THREE.Matrix4; shape: string; stuff: number; name: string }[] = [];
-    let lets = false;
+      things: { at: THREE.Matrix4; shape: string; stuff: number; name: string; lets: boolean }[] =
+        [];
     /** Where a picture is among those there are. */
     const picture = (t: any, plain = false) => {
       if (!t) return -1;
@@ -174,6 +216,7 @@ export function packer(boxed: boolean) {
       if (!maps.has(name)) maps.set(name, { t, plain });
       return [...maps.keys()].indexOf(name);
     };
+    /** Puts it with the rest, and says whether it lets light through. */
     const stuff = (m: any) => {
       for (const k in m)
         if (/Node$/.test(k) && k !== "outputNode" && m[k]?.isNode)
@@ -188,7 +231,6 @@ export function packer(boxed: boolean) {
         takes = (["r", "g", "b"] as const).map((k) =>
           Number.isFinite(far) ? -Math.log(Math.max(m.attenuationColor[k], 1e-4)) / far : 0,
         );
-      lets ||= soft || through > 0;
       const maps = [
         picture(m.map, !soft),
         picture(m.roughnessMap ?? m.metalnessMap),
@@ -212,6 +254,7 @@ export function packer(boxed: boolean) {
         m.side === THREE.DoubleSide ? 1 : 0,
         ...maps,
       );
+      return soft || through > 0;
     };
     const at = new THREE.Matrix4();
     for (const mesh of meshes) {
@@ -222,11 +265,12 @@ export function packer(boxed: boolean) {
         name = `${g.uuid} ${p.version} ${p.data?.version} ${g.index?.version} ${Array.isArray(mesh.material) && g.groups.length}${moves ? ` ${mesh.uuid} ${mesh.skeleton?.boneMatrices?.join() ?? ""} ${mesh.morphTargetInfluences ?? ""}` : ""}`;
       if (moves) mesh.skeleton?.update();
       if (!now.has(name)) now.set(name, shapes.get(name) ?? shape(mesh, name, boxed));
-      let first = seen.get(mesh.material);
-      if (first === undefined) {
-        seen.set(mesh.material, (first = stuffs.length / STUFF));
-        for (const m of [mesh.material].flat()) stuff(m);
-      }
+      if (!seen.has(mesh.material))
+        seen.set(mesh.material, {
+          first: stuffs.length / STUFF,
+          lets: [mesh.material].flat().map(stuff).some(Boolean),
+        });
+      const { first, lets } = seen.get(mesh.material)!;
       if (mesh.isInstancedMesh) {
         if (mesh.instanceColor) cant("instances that each have a colour of their own");
         for (let i = 0; i < mesh.count; i++) {
@@ -236,9 +280,11 @@ export function packer(boxed: boolean) {
             shape: name,
             stuff: first,
             name: `${mesh.uuid} ${i}`,
+            lets,
           });
         }
-      } else things.push({ at: mesh.matrixWorld, shape: name, stuff: first, name: mesh.uuid });
+      } else
+        things.push({ at: mesh.matrixWorld, shape: name, stuff: first, name: mesh.uuid, lets });
     }
     shapes = now;
     const n = things.length,
@@ -274,13 +320,13 @@ export function packer(boxed: boolean) {
       of = new Uint32Array(rows.buffer),
       then = new Map<string, number[]>(),
       round = new Float32Array(n * 6);
-    things.forEach(({ at, shape, stuff, name }, i) => {
+    things.forEach(({ at, shape, stuff, name, lets }, i) => {
       const e = at.elements,
         r = [e[0], e[4], e[8], e[12], e[1], e[5], e[9], e[13], e[2], e[6], e[10], e[14]],
         [t, b, k] = starts.get(shape)!;
       rows.set(r, i * THING);
       rows.set(was.get(name) ?? r, i * THING + 12);
-      of.set([t, b, stuff, k], i * THING + 24);
+      of.set([t, b, stuff, lets ? k + 2 ** 31 : k], i * THING + 24);
       then.set(name, r);
       if (boxed)
         for (let k = 0; k < 3; k++) {
@@ -372,12 +418,6 @@ export function packer(boxed: boolean) {
         ]);
       else cant(`<${l.type}>`);
     }
-    // each is asked for its light about as often as it has some, and none hardly ever
-    const power = lamps.map((l) => (l[16] + l[17] + l[18]) * l[19]),
-      whole = power.reduce((a, b) => a + b, 0) || 1;
-    lamps.forEach((l, i) => {
-      l[19] = 0.5 / lamps.length + (0.5 * power[i]) / whole;
-    });
     const names = [...maps.keys()].join();
     let pictures: Uint32Array | undefined;
     if (names !== drawn || !names) {
@@ -424,7 +464,7 @@ export function packer(boxed: boolean) {
       sky,
       ground,
       up,
-      lets,
+      lets: things.some((t) => t.lets),
     };
   };
 }

@@ -8,6 +8,7 @@ import { delimiter, join } from "node:path";
 import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { ffmpegNow } from "../../sdk/ffmpeg.ts";
+import { tree } from "../../sdk/rays/pack.ts";
 import { clear } from "./clear.mjs";
 
 const dir = mkdtempSync(join(tmpdir(), "raea-test-")),
@@ -77,4 +78,18 @@ test("light goes where it would, among the film's own pages", () => {
 });
 test("what light can't be followed in is said", () => {
   assert.match(draw("odd", { RAYS: "4", ODD: "1" }).said, /rays can't draw/);
+});
+test("boxes in boxes have everything once, and are no deeper than a ray can remember", () => {
+  const many = 5000,
+    // each twice as far off as the last, then all in one place: what's hardest to cut
+    of = Float32Array.from(
+      { length: many * 6 },
+      (_, i) => 2 ** (Math.floor(i / 6) % 60) + (i % 6 > 2),
+    ),
+    { boxes, order } = tree(of, 3),
+    whole = new Uint32Array(boxes.buffer),
+    deep = (k) =>
+      whole[k * 8 + 7] ? 1 : 1 + Math.max(deep(whole[k * 8 + 3]), deep(whole[k * 8 + 3] + 1));
+  assert.equal(new Set(order).size, many);
+  assert.ok(deep(0) < 24, `${deep(0)} deep`);
 });

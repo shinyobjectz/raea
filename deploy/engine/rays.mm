@@ -9,7 +9,7 @@
 
 /** By the numbers they're bound to in rays.slang. */
 enum { JOB, WORLD, POINTS, TRIANGLES, THINGS, STUFFS, LAMPS, PICTURES, DOTS };
-struct Thing { float now[12], was[12]; uint32_t first, tree, stuff, shape; };
+struct Thing { float now[12], was[12]; uint32_t first, tree, stuff, shape : 31, lets : 1; };
 static id<MTLDevice> chip;
 static id<MTLCommandQueue> queue;
 static id<MTLComputePipelineState> trace;
@@ -91,7 +91,7 @@ API void *rays_trace(const void *job, uint64_t size, int w, int h) {
     list = [chip newBufferWithLength:n * sizeof(MTLAccelerationStructureInstanceDescriptor) options:MTLResourceStorageModeShared];
     auto *to = (MTLAccelerationStructureInstanceDescriptor *)list.contents;
     for (size_t i = 0; i < n; i++) {
-      to[i] = {.options = MTLAccelerationStructureInstanceOptionOpaque, .mask = 0xff, .accelerationStructureIndex = of[i].shape};
+      to[i] = {.options = MTLAccelerationStructureInstanceOptionOpaque, .mask = of[i].lets ? 2u : 1u, .accelerationStructureIndex = of[i].shape};
       for (int x = 0; x < 4; x++)
         for (int y = 0; y < 3; y++) to[i].transformationMatrix.columns[x].elements[y] = of[i].now[y * 4 + x];
     }

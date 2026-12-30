@@ -51,7 +51,8 @@ const area = ([, , w, h]: Rect) => Math.max(w * h, 1);
  *  not only as it comes on, as most have one page with everything in it. */
 function reading() {
   const now = new Map<El, Read>(),
-    faults = new Map<string, { at: number; what: string[] }>();
+    faults = new Map<string, { at: number; what: string[] }>(),
+    sizes = new Map<string, { at: number; high: number }>();
   const fault = (kind: string, at: number, what: string) => {
     const all = faults.get(kind) ?? faults.set(kind, { at, what: [] }).get(kind)!;
     if (!all.what.includes(what)) all.what.push(what);
@@ -97,8 +98,10 @@ function reading() {
           ];
           b.text += ` ${r.text.trim()}`;
         }
-        if (r.text.trim().length > 2 && h / 1.2 < Math.min(W, H) * 0.024)
-          fault("small", f, `${quoted(r.text.trim())} (${Math.round(h / 1.2)} px)`);
+        // what grows as it comes is as large as it gets
+        const t = r.text.trim(),
+          was = sizes.get(t);
+        if (t.length > 2 && !(was && was.high >= h)) sizes.set(t, { at: was?.at ?? f, high: h });
       }
     }
     // a scene may make its page anew for every frame: then the words say which is which
@@ -146,8 +149,11 @@ function reading() {
     small: "words are too small to read on a phone",
     soon: "words are gone before they can be read",
   };
-  const found = () =>
-    [...faults].map(([kind, { at, what }]) => {
+  const found = () => {
+    for (const [t, { at, high }] of sizes)
+      if (high / 1.2 < Math.min(world.W, world.H) * 0.024)
+        fault("small", at, `${quoted(t)} (${Math.round(high / 1.2)} px)`);
+    return [...faults].map(([kind, { at, what }]) => {
       const some = `${what.slice(0, 3).join(", ")}${what.length > 3 ? ` and ${what.length - 3} more` : ""}`;
       return {
         level: "look",
@@ -158,6 +164,7 @@ function reading() {
             : `${SAYS[kind]}: ${some}`,
       };
     });
+  };
   return { frame, found };
 }
 /** Call `frame` for each frame, then `found`. Each thing is looked at as it comes on, and again when it has settled. */

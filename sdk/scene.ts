@@ -198,6 +198,11 @@ function set(node: any, name: string, value: any, was?: any) {
   else if (name === "lookAt") world.looks.set(node, [value].flat());
   else if (typeof now === "function") now.apply(node, [value].flat());
   else if (now?.set && Array.isArray(value)) now.set(...value);
+  else if (
+    now?.copy &&
+    ["isVector3", "isEuler", "isQuaternion"].some((k) => now[k] && (value as any)?.[k])
+  )
+    now.copy(value);
   else if (now?.setScalar && typeof value === "number") now.setScalar(value);
   else if (now === undefined && node.isLine) (node.drawn ??= {})[name] = value;
   else if (now === undefined)

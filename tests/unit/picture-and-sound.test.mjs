@@ -14,9 +14,23 @@ const run = promisify(execFile),
   dir = mkdtempSync(join(tmpdir(), "raea-test-")),
   at = (n) => join(dir, n),
   here = (n) => fileURLToPath(new URL(n, import.meta.url)),
-  big = { maxBuffer: 1 << 29, encoding: "buffer", timeout: 100e3 };
-const ffmpeg = async (...a) =>
-  (await run("ffmpeg", ["-nostdin", "-v", "error", "-y", ...a], big)).stdout;
+  big = { maxBuffer: 1 << 29, encoding: "buffer" };
+// On GitHub's Macs one of these has now and then never ended, and paid no heed to being asked to. So it's made to end, said
+// which it was, and tried once more.
+const ffmpeg = async (...a) => {
+  const go = () =>
+    run("ffmpeg", ["-nostdin", "-v", "error", "-y", ...a], {
+      ...big,
+      timeout: 30e3,
+      killSignal: "SIGKILL",
+    });
+  const { stdout } = await go().catch((e) => {
+    if (!e.killed) throw e;
+    console.error(`FFmpeg never ended, trying again: ${e.cmd}`);
+    return go();
+  });
+  return stdout;
+};
 const raea = (args, env) =>
   run(process.execPath, [here("../../sdk/cli.mjs"), ...args], {
     env: { ...process.env, SDL_AUDIODRIVER: "dummy", MEDIA: dir, ...env },

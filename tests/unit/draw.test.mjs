@@ -138,6 +138,9 @@ export default film({ width: 1080, height: 1080, fps: 30, frames: 150, view: Vie
   );
   const blink = `<div style={{ ...at(100, 100), opacity: f() > 60 && f() < 80 ? 1 : 0 }}>Bring your own cup on Friday</div>`;
   assert.match(words("d.tsx", blink), /gone before .*"Bring your own cup on Friday"/);
+  // what grows as it comes is as large as it gets
+  const grows = `<div style={{ ...at(100, 300), "font-size": Math.min(60, 4 + f()) + "px" }}>Growing</div>`;
+  assert.match(words("g.tsx", grows), /0 broken, 0 to look at/);
   // coming in from the side, a line close under another, and one in another's place are as they should be
   const fine = `<div style={{ ...at(0, 100), translate: Math.min(0, f() * 40 - 900) + "px 0px" }}>Slides in</div>
     <div style={{ ...at(100, 300), "line-height": 0.9 }}>One line<br />over another</div>${late("at(100, 600)", "Second")}
@@ -189,6 +192,23 @@ test("words in a drawing are where it has them, over what's before them and unde
     `<defs><mask id="m"><text>I</text></mask></defs><rect width="9" height="9" mask="url(#m)" />`,
   );
   assert.match(raea("check", "label.tsx").said, /words can't be in a drawing's <mask>/);
+});
+
+test("a place is three numbers or Three.js's own, even one that's used again for every frame", () => {
+  scene(
+    "vector.tsx",
+    `<perspectiveCamera args={[40]} position={new Vector3(0, 0, 5)} /><mesh position={at.set(f() * 0.1 - 1, 0, 0)}><boxGeometry args={[1, 9, 1]} /><meshBasicMaterial color="red" /></mesh>`,
+  );
+  const file = join(dir, "vector.tsx");
+  writeFileSync(
+    file,
+    `import { Vector3 } from "three/webgpu"; const at = new Vector3();\n${readFileSync(file, "utf8")}`,
+  );
+  ok("render", "vector.tsx", "first.png", "--at", "f0");
+  ok("render", "vector.tsx", "last.png", "--at", "f19");
+  like(dot("first.png", 24, 30), [255, 0, 0]);
+  like(dot("last.png", 24, 30), [0, 0, 0]);
+  like(dot("last.png", 55, 30), [255, 0, 0]);
 });
 
 test("a slow film says what all of it will take, once it's worth knowing", () => {

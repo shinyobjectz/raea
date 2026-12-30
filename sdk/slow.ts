@@ -6,7 +6,7 @@ export function slow(each: number, film: { rays?: boolean | number }, frames: nu
   const all = each * frames,
     { rays } = film,
     fewer = typeof rays === "number" && rays > 16 && all * (16 / rays);
-  return all < 120e3
+  return all < 300e3
     ? ""
     : `a frame takes ${(each / 1000).toFixed(1)} s, so all ${frames} take about ${lasting(all)}${fewer ? `: with rays: 16 it's about ${lasting(fewer)}` : ""}`;
 }

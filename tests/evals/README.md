@@ -7,6 +7,7 @@ python -m venv .venv && .venv/bin/pip install dspy gepa pillow
 .venv/bin/python bench.py now ../../../raea-main          this checkout beside another, on 12 jobs
 .venv/bin/python bench.py now none --only story4,game2    beside no skill at all, on the jobs you name
 .venv/bin/python improve.py spring --hours 8              rounds of small changes, keeping what wins
+.venv/bin/python improve.py cuts --part cut.tsx --only cut    the same for a page of help, on jobs that read it
 ```
 
 It needs `claude` and `codex`, each signed in: they do the jobs and judge them, on those plans. raea draws on this computer's graphics chip. Everything is kept in `raea-bench`, in the Mac's Shared folder (or where `RAEA_BENCH` says), so nothing is done twice, and it's outside your home folder so your own notes and skills aren't seen by the agents. While it runs, don't change the checkout it uses: give it another one's folder.

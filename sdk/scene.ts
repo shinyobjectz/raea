@@ -136,6 +136,8 @@ const styled = (s: any) =>
         ]),
       )
     : s;
+/** What something in 3D was last made with. */
+const begun = new WeakMap<object, any[]>();
 function set(node: any, name: string, value: any, was?: any) {
   if (name === "style") {
     value = styled(value);
@@ -169,6 +171,18 @@ function set(node: any, name: string, value: any, was?: any) {
   if (name === "args" && node.isBufferGeometry) {
     node.dispose();
     node.copy(new node.constructor(...value));
+    return;
+  }
+  // what else is made otherwise takes what that changes: a camera's angle, a light's strength
+  if (name === "args" && node.isObject3D && !node.isMesh) {
+    const [old, made] = [begun.get(node) ?? [], value].map(
+      (a: any[]) => new node.constructor(...a),
+    );
+    for (const k of Object.keys(made))
+      if (typeof made[k] === "number" && made[k] !== old[k] && k !== "id") node[k] = made[k];
+      else if (made[k]?.isColor && !made[k].equals(old[k])) node[k].copy(made[k]);
+    begun.set(node, value);
+    node.updateProjectionMatrix?.();
     return;
   }
   const now = node[name],
@@ -285,6 +299,7 @@ export const {
         children: [],
       };
     const node = new Class(...args);
+    begun.set(node, args);
     if (node.isMaterial) node.outputNode = onPage;
     for (const k in props) set(node, k, props[k]);
     return node;
@@ -302,6 +317,10 @@ export const {
     under.set(node, parent);
     if (parent.el && node.isLine)
       Object.assign(node, { el: "line", props: node.drawn ?? {}, children: [] });
+    if (parent.el && node.el === "video")
+      throw new Error(
+        `footage is in a <${parent.el}>: <Cut> and <video> go beside page elements, and not in them, as in <><Cut /><${parent.el}>…</${parent.el}></>`,
+      );
     draws(parent);
     if (node.props && !node.el) return enter(node);
     // where it's told to go, as in react-three-fiber: background, attributes-position, material-1

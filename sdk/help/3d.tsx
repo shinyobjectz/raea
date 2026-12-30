@@ -4,7 +4,6 @@ import { easeInOut, film, mix, ramp, useFrame } from "raea";
 import * as THREE from "three/webgpu";
 
 // Anything Three.js can make goes in as it is: args={[outline, …]}, and three/addons has the rest (RoundedBoxGeometry, SVGLoader …).
-// args are read once: what changes is a property, as position, scale or rotation.
 const leaf = new THREE.Shape()
   .moveTo(0, 0)
   .quadraticCurveTo(1, 1, 0, 2)

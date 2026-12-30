@@ -99,6 +99,12 @@ test("a check says in a line what stopped a scene, and whose file it's in", () =
   assert.equal(code, 1);
   assert.match(said, /broken .*page\.tsx.*document is not defined/);
   assert.doesNotMatch(said, /film\.mjs/);
+  // footage in an element was left out, and nothing said so
+  scene("inside.tsx", `<div><video src="a.mp4" /></div>`);
+  assert.match(
+    raea("check", "inside.tsx").said,
+    /broken .*inside\.tsx.*footage is in a <div>.*<><Cut \/><div>/,
+  );
 });
 
 test("a film is held to what the brief says has to be so", () => {
@@ -213,6 +219,16 @@ test("what Three.js people write is understood", () => {
   ok("render", "habits.tsx", "new/habits.png", "--at", "f0,f15");
   like(dot("new/habits.png", 20, 30), [0, 0, 0]);
   like(dot("new/habits.png", 88 + 20, 30), [255, 0, 0]);
+  // a zoom, and a lamp that comes on
+  scene(
+    "zoom.tsx",
+    `<perspectiveCamera position={[0, 0, 5]} args={[f() > 5 ? 20 : 60]} /><ambientLight args={["#fff", f() > 5 ? 3 : 0]} />
+     <mesh><planeGeometry /><meshLambertMaterial color="#fff" /></mesh>`,
+  );
+  ok("render", "zoom.tsx", "zoom.png", "--at", "f0,f9");
+  like(dot("zoom.png", 40, 30), [0, 0, 0]);
+  like(dot("zoom.png", 88 + 40, 30), [255, 255, 255]);
+  like(dot("zoom.png", 88 + 55, 30), [255, 255, 255]);
   scene("wrong.tsx", `<mesh position={f() > 3 ? undefined : [0, 0, 0]} />`);
   assert.match(raea("check", "wrong.tsx").said, /<Mesh> position is numbers, as \[0, 1, 0\]/);
 });

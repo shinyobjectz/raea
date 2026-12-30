@@ -3,6 +3,7 @@
   python improve.py RUN --hours 2 --from ../raea-to-try     a run: its folder says what it tried, and best.json is what won
 """
 import argparse, json, random, threading, time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import dspy
@@ -52,14 +53,17 @@ def main():
     a.add_argument("--beside", help="the version results are judged beside: what it starts from, unless said")
     a.add_argument("--train", type=int, default=16), a.add_argument("--val", type=int, default=10)
     a.add_argument("--at-once", type=int, default=8), a.add_argument("--seed", default="a")
+    a.add_argument("--part", default="SKILL.md", help="the one text to work on; a page of help needs --only the kinds that read it")
+    a.add_argument("--only", help="kinds of job, as cut or 3d,game: all of them unless said")
     o = a.parse_args()
     first = bench.version(o.start)
     beside = bench.version(o.beside) if o.beside else first
-    engine = {k: v for k, v in first.items() if k == "engine"}
-    first = {k: v for k, v in first.items() if k != "engine"}
+    # one text at a time: another's change would be lost in the luck of jobs that never read it
+    engine = {k: v for k, v in first.items() if k != o.part}
+    first = {o.part: first[o.part]}
     at = bench.TOP / "improve" / o.run
     at.mkdir(parents=True, exist_ok=True)
-    kinds, agents, log, lock = list(bench.KINDS), list(bench.AGENTS), at / "log.jsonl", threading.Lock()
+    kinds, agents, log, lock = o.only.split(",") if o.only else list(bench.KINDS), list(bench.AGENTS), at / "log.jsonl", threading.Lock()
     # every kind in turn, each a step further than the one before, by one agent and the other
     jobs = lambda n, of: [{"seed": f"{o.seed}-{of}{i}", "kind": kinds[(i * 5 + (of == "v") * 3) % len(kinds)], "reach": 1 + (i + (of == "v")) % 4,
                            "agent": agents[(i + i // 4) % 2]} for i in range(n)]
@@ -68,12 +72,17 @@ def main():
     def note(**what):
         with lock, log.open("a") as f:
             f.write(json.dumps({"at": round(time.time()), **what}) + "\n")
+        # a line for each, so whoever watches knows it's at work
+        print(*[f"{k} {v}" for k, v in what.items() if k not in ("edits", "found")], flush=True)
 
     def tried(candidate, example):
         c, parts = bench.concept(example["seed"], example["kind"], example["reach"]), {**candidate, **engine}
         try:
-            r = bench.work(c, parts, example["agent"])
-            v = bench.versus(c, r, bench.work(c, beside, example["agent"], 1 if parts == beside else 0))
+            with ThreadPoolExecutor(2) as e:
+                ours = e.submit(bench.work, c, parts, example["agent"])
+                other = e.submit(bench.work, c, beside, example["agent"], 1 if parts == beside else 0)
+            r = ours.result()
+            v = bench.versus(c, r, other.result())
         except bench.Spent:
             raise
         except Exception as e:  # one job that couldn't be judged says nothing about the skill
@@ -96,7 +105,7 @@ def main():
                     with dspy.context(lm=bench.thinks(judge)):
                         p = dspy.Predict(Improve)(
                             name=name, text=candidate[name], jobs=jobs, failed_before="\n".join(failed[-8:]) or "nothing yet",
-                            beside="\n\n".join(f"## {k}\n{v}" for k, v in candidate.items() if k != name),
+                            beside="\n\n".join(f"## {k}\n{v}" for k, v in engine.items() if k != "engine"),
                             words=f"{len(candidate[name].split())} words now; {round(bench.LIMIT * 0.95) if name == 'SKILL.md' else 1500} at most")
                 except Exception as e:
                     note(kind="lost", error=repr(e)[:300])

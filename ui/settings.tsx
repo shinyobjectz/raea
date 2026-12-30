@@ -23,6 +23,7 @@ import {
   Row,
   Top,
 } from "./parts.tsx";
+import { icon, Own, pages } from "./own.tsx";
 import { everyone, People, Person, you } from "./people.tsx";
 import { Screen } from "./phone.tsx";
 
@@ -40,6 +41,9 @@ export function Settings(p: { at?: string; of?: string }) {
       </Match>
       <Match when={p.at === "people"}>
         <People />
+      </Match>
+      <Match when={p.at === "own"}>
+        <Own at={p.of} />
       </Match>
       <Match when={p.at === "spending"}>
         <Spending />
@@ -165,6 +169,9 @@ function Home() {
               </span>
             </Tile>
           </Show>
+          <Show when={here().admin}>
+            <Mine />
+          </Show>
           <Tile
             wide
             name="Spending"
@@ -187,6 +194,27 @@ function Home() {
       </div>
       {phone() && <Screen onClose={() => setPhone(false)} />}
     </div>
+  );
+}
+
+/** The pages only this workspace has. */
+function Mine() {
+  const all = pages();
+  return (
+    <For each={all()} keyed={(x) => x.at}>
+      {(x) => (
+        <Tile
+          name={x().title}
+          says={x().says}
+          art="mine"
+          onOpen={() => go("~settings", "own", x().at)}
+        >
+          <span class="plate middle card">
+            <Icon name={icon(x())} />
+          </span>
+        </Tile>
+      )}
+    </For>
   );
 }
 

@@ -153,7 +153,7 @@ export function Project(p: {
     /** what's approved, or sent back, by the buttons */
     picked = () => (wide() ? seen() : [video()]),
     guest = () => !!here().guest,
-    me = () => (guest() ? `client:${called_()}` : here().person),
+    me = () => (guest() && !here().signed ? `client:${called_()}` : here().person),
     /** before there's anything to look at or anything said, there's nothing to say beside it */
     quiet = () => !videos().some((v) => v.versions.length) && !notes().length,
     /** a report's are out of the way until somebody wants them, and that's its own business */
@@ -620,7 +620,7 @@ export function Project(p: {
     >
       <Top
         onMenu={guest() ? undefined : (e) => projectMenu(e)}
-        onBack={guest() ? undefined : () => p.onBack()}
+        onBack={guest() && !here().signed ? undefined : () => p.onBack()}
         logo={<Logo src={logo(p.space)} name={p.space.title} />}
         title={
           naming() ? (

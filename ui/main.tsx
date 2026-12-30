@@ -39,7 +39,7 @@ import {
 import { Project } from "./project.tsx";
 import { Search } from "./search.tsx";
 import { Settings } from "./settings.tsx";
-import { Projects, Waits } from "./space.tsx";
+import { Projects, Sent, Waits } from "./space.tsx";
 
 const read = () =>
   location.hash
@@ -158,6 +158,13 @@ function App() {
     <>
       <Switch fallback={<Inside />}>
         <Match when={here().form}>{(f) => <Asked title={f().title} />}</Match>
+        <Match when={here().signed}>
+          <main class="guest">
+            <Loading>
+              <Theirs />
+            </Loading>
+          </main>
+        </Match>
         <Match when={here().guest}>
           <Guest />
         </Match>
@@ -186,6 +193,25 @@ function Asked(p: { title: string }) {
         />
       )}
     </main>
+  );
+}
+/** Somebody at a client, signed in: everything they were sent, and one of them once it's opened. */
+function Theirs() {
+  const space = () => here().spaces.find((s) => s.name === at()[0]),
+    project = () => space()?.projects.find((x) => x.name === at()[1])?.name,
+    was = last(space);
+  return (
+    <Show when={project()} keyed fallback={<Sent />}>
+      {(name) => (
+        <Project
+          space={was()!}
+          name={name}
+          video={at()[2]}
+          onVideo={(id) => go(at()[0], name, id)}
+          onBack={() => go("")}
+        />
+      )}
+    </Show>
   );
 }
 /** One project, for whoever it was made for. */

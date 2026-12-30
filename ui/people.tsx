@@ -61,9 +61,11 @@ const may = (x: Written) =>
     ? ""
     : x.role === "admin" || (x.name === you().name && here().admin)
       ? "Runs the workspace"
-      : x.email
-        ? "Works here"
-        : "Can’t sign in yet";
+      : x.role === "client"
+        ? "Sees what they’re sent"
+        : x.email
+          ? "Works here"
+          : "Can’t sign in yet";
 /** The steps that wait for somebody's say. */
 const decides = (x: Written) => here().steps.filter((s) => [x.name, x.title].includes(s.by));
 
@@ -220,11 +222,33 @@ export function Person(p: { name: string }) {
                   of={[
                     { is: "", says: "Work here" },
                     { is: "admin", says: "Run the workspace" },
+                    { is: "client", says: "See what they’re sent" },
                   ]}
-                  at={is().role === "admin" ? "admin" : ""}
-                  onPick={(to) => put("role", to)}
+                  at={["admin", "client"].includes(is().role ?? "") ? is().role! : ""}
+                  onPick={(to) =>
+                    void act(
+                      // nobody's let in further before what they were held to is gone, or held to nothing
+                      set("role", to, ...page()).then(() =>
+                        to === "client" ? undefined : set("spaces", undefined, ...page()),
+                      ),
+                    )
+                  }
                 />
               </div>
+            </Show>
+            <Show when={is().role === "client" && here().admin}>
+              <Listed title="In these spaces" of={there(here().spaces)} by={(s) => s.name}>
+                {(s) => (
+                  <Switch
+                    title={s().title}
+                    on={!!is().spaces?.includes(s().name)}
+                    onSwitch={(on) => {
+                      const all = (is().spaces ?? []).filter((n) => n !== s().name);
+                      put("spaces", `[${[...all, ...(on ? [s().name] : [])].join(", ")}]`);
+                    }}
+                  />
+                )}
+              </Listed>
             </Show>
             <Show when={is().email && (mine() || here().admin)}>
               <div class="rows">

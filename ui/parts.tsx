@@ -296,9 +296,11 @@ export const Row = (p: {
   /** what pressing it does, and what that's called where it isn't opening it by its title */
   onOpen?: () => void;
   opens?: string;
+  /** what's beside it needs so much room that it goes underneath on a phone */
+  wide?: boolean;
   children?: JSX.Element;
 }) => (
-  <div class="row across">
+  <div class={["row across", { wide: !!p.wide }]}>
     {p.onOpen && (
       <button
         type="button"

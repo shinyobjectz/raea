@@ -46,6 +46,7 @@ import { due, postings, read as readAds } from "./ads.ts";
 import type { Learned } from "./edit/learned.ts";
 import { drawn } from "./edit/report.ts";
 import { workspacesIn } from "./keep.ts";
+import { choose, own } from "./own.ts";
 import { phone } from "./phone.ts";
 import { again, folders, isLink, look as follow, placed } from "./apps.ts";
 import type { App } from "./market.ts";
@@ -676,7 +677,7 @@ function workspace(root: string, socket = false) {
     if (own && !/\.md$/i.test(name)) return req;
     const text = await req.text(),
       // written any way that's read as one of them
-      lets = (t: string) => t.match(/^\s*(email|role|archived)\s*:.*$/gm)?.join() ?? "";
+      lets = (t: string) => t.match(/^\s*(email|role|spaces|archived)\s*:.*$/gm)?.join() ?? "";
     if (!own || lets(text) !== lets(existsSync(at) ? readFileSync(at, "utf8") : ""))
       runs(who, "change that");
     return text;
@@ -772,6 +773,20 @@ function workspace(root: string, socket = false) {
       { logo } = its.factors;
     return [settings().logo, logo && `${space}/${logo}`, brand && at(brand.logo)];
   };
+  /** A file, or a small still of one, once it's known that whoever asks may see it. */
+  async function shown(at: string, url: URL) {
+    if (url.searchParams.has("still") && existsSync(at))
+      return new Response(new Uint8Array(await still(at, +url.searchParams.get("still")!)), {
+        headers: { "content-type": "image/jpeg", "cache-control": "max-age=31536000" },
+      });
+    if (existsSync(at) && statSync(at).isDirectory())
+      return json(readdirSync(at).filter((f) => !f.startsWith(".")));
+    const file = Bun.file(at);
+    return (await file.exists())
+      ? // a page somebody made runs, and can't reach anything here
+        new Response(file, { headers: { "content-security-policy": "sandbox allow-scripts" } })
+      : nothing("no such file");
+  }
   /** The most one address starts in a day. */
   const MOST = 50;
   const asked = new Map<string, number>();
@@ -828,6 +843,91 @@ function workspace(root: string, socket = false) {
     string,
     { at: number; is: Promise<ReturnType<typeof drawn> | undefined> }
   >();
+  /** The research a report rests on: the posts it names, and none of what else the space knows. */
+  function rests(space: string, project: string, videos = read(space, project, theirs)) {
+    const from = inside(space, project),
+      made = videos.flatMap((v) => v.versions.at(-1) ?? []).filter((r) => /\.md$/.test(r.file)),
+      key = `${space}/${project} ${made.map((r) => r.id)}`,
+      had = resting.get(key);
+    // a page of it asks for each picture, and what they rest on takes a while to read
+    if (had && had.at > Date.now() - 30e3) return had.is;
+    const is = (async () =>
+      made.length
+        ? drawn(
+            made.map((r) => readFileSync(join(from, r.file), "utf8")).join("\n\n"),
+            (await command("learn", [], {}, from)) as Learned,
+          )
+        : undefined)();
+    if (resting.size > 50) resting.clear();
+    resting.set(key, { at: Date.now(), is });
+    return is;
+  }
+  const watchers = (space: string, named: { from: string }[] = []) =>
+    watching(join(root, space))
+      .filter((w) => named.some((r) => r.from.endsWith(`/research/${w.name}`)))
+      .map((w) => ({ ...w, posts: [] }));
+  type To = [space: string, project: string];
+  /** What a page is told for somebody who's to see these projects, and nothing else. */
+  async function faced(all: To[], person: string, more: object = {}) {
+    const each = await Promise.all(
+      [...new Set(all.map(([space]) => space))].map(async (space) => {
+        const its = all.filter((x) => x[0] === space),
+          named = await Promise.all(its.map(async (x) => (await rests(...x))?.named ?? [])),
+          is = outer(
+            space,
+            person,
+            its.map(([, project]) => {
+              const { title, factors } = told(join(root, space, project, "brief.md"));
+              return { name: project, title, archived: false, text: "", factors, lists: {} };
+            }),
+            more,
+          );
+        Object.assign(is.spaces[0], { watching: watchers(space, named.flat()) });
+        return is;
+      }),
+    );
+    return {
+      ...(each[0] ?? { ...outer("", person, [], more), spaces: [] }),
+      spaces: each.flatMap((x) => x.spaces),
+      identities: [...new Map(each.flatMap((x) => x.identities).map((x) => [x.name, x])).values()],
+    };
+  }
+  /** Somebody at a client, signed in: what a link to each project they were sent would show, in one place. */
+  async function client(
+    req: Request,
+    url: URL,
+    [what = "", ...rest]: string[],
+    { title, spaces }: { title: string; spaces: string[] },
+  ) {
+    if (req.method === "GET" && PAGE.includes(what)) return page(what);
+    const who = guestOf(title),
+      sent = spacesIn(root)
+        .filter((space) => spaces.includes(space) && existsSync(join(root, space, "raea.db")))
+        .flatMap((space) =>
+          projectsIn(join(root, space))
+            .projects.filter((x) => !x.archived && read(space, x.name, (p) => shared(p.log())))
+            .map((x): To => [space, x.name]),
+        );
+    if (what === "files") {
+      // a logo or a post a report rests on is there by any project that shows it
+      for (const to of sent.filter(
+        ([space, project]) =>
+          rest[0] !== space || rest[1] === project || rest[1] === "research" || rest.length === 2,
+      )) {
+        const r = await viewed(req, url, to, who, [what, ...rest]);
+        if (r.status !== 404) return r;
+      }
+      return nothing("no such file");
+    }
+    if (what !== "api") return nothing();
+    if (!rest[0]) return json(await faced(sent, who, { signed: true, name: settings().name }));
+    if (rest[0] === "events")
+      return hearing((w) => sent.some(([space]) => space === w.changed) && { changed: w.changed });
+    if (req.method !== "POST") return nothing();
+    const body = await little(req, 5e6),
+      to = sent.find(([space, project]) => space === rest[0] && project === body?.project);
+    return to ? viewed(req, url, to, who, [what, ...rest], body) : nothing();
+  }
   /** Whoever something is made for: they see what they were sent, and say what they think of it. Nothing that's said
    *  among those who made it is ever told them. */
   async function guest(req: Request, url: URL, [token, what = "", ...rest]: string[]) {
@@ -835,11 +935,20 @@ function workspace(root: string, socket = false) {
     if (way) return asking(req, way, what, rest);
     const to = linked(token);
     if (!to) return nothing("This link has ended. Ask whoever sent it for a new one.");
+    const who = guestOf(decodeURIComponent(req.headers.get("x-raea-guest") ?? ""));
+    return viewed(req, url, to, who, [what, ...rest]);
+  }
+  /** One project as they see it, whether they came by a link or signed in. */
+  async function viewed(
+    req: Request,
+    url: URL,
+    [space, project]: To,
+    who: string,
+    [what, ...rest]: string[],
+    body?: any,
+  ): Promise<Response> {
     if (req.method === "GET" && PAGE.includes(what)) return page(what);
-    const [space, project] = to,
-      from = inside(space, project),
-      card = told(join(from, "brief.md")),
-      who = guestOf(decodeURIComponent(req.headers.get("x-raea-guest") ?? "")),
+    const from = inside(space, project),
       [log, videos] = read(space, project, (p) => [p.log(), theirs(p)]);
     const said = async () => {
       const { notes } = (await command("note", [], {}, from)) as { notes: any[] };
@@ -852,40 +961,18 @@ function workspace(root: string, socket = false) {
           answers: n.answers.length ? [{ op: "answer", by: "agent", text: "" }] : [],
         }));
     };
-    // the research a report rests on: the posts it names, and none of what else the space knows
-    const rests = () => {
-        const at = videos
-            .flatMap((v) => v.versions.at(-1) ?? [])
-            .filter((r) => /\.md$/.test(r.file)),
-          key = `${space}/${project} ${at.map((r) => r.id)}`,
-          had = resting.get(key);
-        // a page of it asks for each picture, and what they rest on takes a while to read
-        if (had && had.at > Date.now() - 30e3) return had.is;
-        const is = (async () =>
-          at.length
-            ? drawn(
-                at.map((r) => readFileSync(join(from, r.file), "utf8")).join("\n\n"),
-                (await command("learn", [], {}, from)) as Learned,
-              )
-            : undefined)();
-        if (resting.size > 50) resting.clear();
-        resting.set(key, { at: Date.now(), is });
-        return is;
-      },
-      watchers = (named: { from: string }[] = []) =>
-        watching(join(root, space))
-          .filter((w) => named.some((r) => r.from.endsWith(`/research/${w.name}`)))
-          .map((w) => ({ ...w, posts: [] }));
     if (what === "files") {
       const file = rest.slice(2).join("/"),
         whole = rest.join("/"),
-        named = rest[1] === "research" ? (await rests())?.named : undefined,
+        named = rest[1] === "research" ? (await rests(space, project, videos))?.named : undefined,
         logo =
           logos(space).includes(whole) ||
           named?.some((r) =>
             [r.picture, ...(r.files ?? [])].some((f) => f && `${r.from}/${f}` === whole),
           ) ||
-          watchers(named).some((w) => w.logo && `${space}/research/${w.name}/${w.logo}` === whole);
+          watchers(space, named).some(
+            (w) => w.logo && `${space}/research/${w.name}/${w.logo}` === whole,
+          );
       if (
         !logo &&
         !(
@@ -896,35 +983,26 @@ function workspace(root: string, socket = false) {
         )
       )
         return nothing("no such file");
-      return answer(new Request(req.url, { headers: req.headers }), url, ["files", ...rest], {
-        person: who,
-        admin: false,
-      });
+      const at = inside(...rest);
+      if (req.method !== "GET" || hidden(relative(root, at))) return nothing("no such file");
+      return shown(at, url);
     }
     if (what !== "api") return nothing();
     if (rest[0] === "events") return hearing((w) => w.changed === space && { changed: space });
     if (rest[0] === "workspaces") return json([]);
-    if (!rest[0]) {
-      const its = outer(space, who, [
-        {
-          name: project,
-          title: card.title,
-          archived: false,
-          text: "",
-          factors: card.factors,
-          lists: {},
-        },
-      ]);
-      Object.assign(its.spaces[0], { watching: watchers((await rests())?.named) });
-      return json(its);
-    }
+    if (!rest[0]) return json(await faced([[space, project]], who));
     const [, name] = rest,
-      { args = [], on, ink, in: of } = req.method === "POST" ? await little(req, 5e6) : {},
+      {
+        args = [],
+        on,
+        ink,
+        in: of,
+      } = body ?? (req.method === "POST" ? await little(req, 5e6) : {}),
       seen = (r: string) => videos.some((v) => v.versions.some((x) => `r${x.id}` === `${r}`));
     if (rest[0] !== space) return nothing();
     if (name === "videos") return json(videos);
     if (name === "learn") {
-      const its = await rests();
+      const its = await rests(space, project, videos);
       if (!its) return nothing();
       return json({
         research: [...its.named, ...its.counted],
@@ -1003,6 +1081,15 @@ function workspace(root: string, socket = false) {
     try {
       if (what === "for") return await guest(req, url, [space, ...rest]);
       if (socket && !who.person) return json({ error: "sign in first" }, 401);
+      const them = pages(root, "people").find((x) => x.name === who.person);
+      if (!who.admin && (!them || them.archived)) return json({ error: "sign in first" }, 401);
+      if (them && !who.admin && (them.role?.toLowerCase() === "client" || them.spaces.length))
+        return await client(
+          req,
+          url,
+          [what, space, ...rest].filter((x) => x !== undefined),
+          them,
+        );
       if (what === "files") {
         const at = inside(space, ...rest);
         if (/\.db/i.test(basename(at)) && hidden(basename(at)))
@@ -1025,17 +1112,7 @@ function workspace(root: string, socket = false) {
           }
           return json({ file: relative(root, at) });
         }
-        if (url.searchParams.has("still") && existsSync(at))
-          return new Response(new Uint8Array(await still(at, +url.searchParams.get("still")!)), {
-            headers: { "content-type": "image/jpeg", "cache-control": "max-age=31536000" },
-          });
-        if (existsSync(at) && statSync(at).isDirectory())
-          return json(readdirSync(at).filter((f) => !f.startsWith(".")));
-        const file = Bun.file(at);
-        return (await file.exists())
-          ? // a page somebody made runs, and can't reach anything here
-            new Response(file, { headers: { "content-security-policy": "sandbox allow-scripts" } })
-          : nothing("no such file");
+        return shown(at, url);
       }
       if (req.method === "GET" && PAGE.includes(what)) return page(what);
       if (what !== "api") return nothing();
@@ -1043,6 +1120,14 @@ function workspace(root: string, socket = false) {
       if (space === "workspaces") return json([]);
       if (space === "events") return hearing();
       if (space === "logos") return picture(`${rest[0]}`);
+      // what only this workspace has, and a change to it
+      if (space === "own") {
+        runs(who, "do that");
+        if (req.method === "GET") return json(await own());
+        const { at, name, value } = await req.json();
+        await choose(who.person, `${at}`, `${name}`, value);
+        return json({});
+      }
       // the phone's screen, and what somebody does on it
       if (space === "phone") {
         runs(who, "do that");

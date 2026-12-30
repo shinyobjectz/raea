@@ -2,6 +2,7 @@
 // the door's. A workspace asks it by a socket of its own, so nothing that runs in there can read a key, or use an
 // account that's another workspace's. With no door, on a computer of your own, it's the same with the keys that are there.
 import { type App, merge, posts } from "./market.ts";
+import { part } from "./own.ts";
 import { accountOf, zernio } from "./zernio.ts";
 
 const TO = {
@@ -26,6 +27,8 @@ const TO = {
   zernio: ["ZERNIO_API_KEY", "https://api.zernio.com/v2"],
   /** the workspaces that have an Android phone here, each kept at a socket of its own */
   phone: ["RAEA_PHONES", "/run/raea-phone"],
+  /** what a workspace has that no other does, in raea's own database */
+  own: ["RAEA_DATA_KEY", ""],
 } as const;
 export type Kind = keyof typeof TO;
 export const KINDS = Object.keys(TO) as Kind[],
@@ -213,7 +216,8 @@ export function gate(workspace: string) {
       return { url: is.binary_data.url };
     },
   };
-  return async (req: Request): Promise<Response> => {
+  let its: ReturnType<typeof part>;
+  const answer = async (req: Request): Promise<Response> => {
     const url = new URL(req.url),
       [, kind, ...rest] = url.pathname.split("/") as [string, Kind, ...string[]];
     if (!Object.hasOwn(TO, kind) || kind === "zernio") return no("there's nothing like that", 404);
@@ -249,6 +253,12 @@ export function gate(workspace: string) {
         signal: AbortSignal.timeout(30e3),
       });
     }
+    if (kind === "own")
+      return (its ??= part(workspace, process.env.RAEA_DATA ?? "", answer))(
+        rest[0],
+        await req.json(),
+        req.headers.get("x-raea-agent") === "yes",
+      );
     if (kind === "phone") {
       if (!phones().includes(workspace)) return no("there's no phone here", 503);
       try {
@@ -289,6 +299,7 @@ export function gate(workspace: string) {
       headers: some(r.headers, "content-type", "retry-after"),
     });
   };
+  return answer;
 }
 
 /** Asks something of a connected app, and says plainly when it can't be. */

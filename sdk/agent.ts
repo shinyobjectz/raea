@@ -11,6 +11,7 @@ import { learned, missed, Refused, start } from "./edit/project.ts";
 import { SECRET } from "./outside.ts";
 import { cost } from "../zoo/prices.ts";
 import { meter } from "./budget.ts";
+import { own } from "./own.ts";
 import { type May, OWN, relay } from "./relay.ts";
 import { sandboxed, walls } from "./wall.ts";
 
@@ -328,6 +329,11 @@ export async function work(
     throw new Refused(
       "Codex runs everything in a sandbox, and this Linux doesn't let it make one: Codex's guide to its sandbox says how to allow that. Claude and OpenCode work here as it is",
     );
+  // what only this workspace can do is there in every step
+  const its = await own(true).catch((e) => {
+    console.error(`what's this workspace's own isn't there just now: ${e.message}`);
+  });
+  if (its?.tools.length) apps = [...new Set([...apps, "own"])];
   if (reports) what += `\n${read("report.md")}`;
   const theirs = apps.filter((x) => !Object.hasOwn(OWN, x));
   for (const x of Object.keys(OWN)) if (apps.includes(x)) what += `\n${read(`${x}.md`)}`;

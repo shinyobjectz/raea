@@ -109,6 +109,11 @@ main {
 main.guest {
   margin-left: 8px;
 }
+.sent {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
 h1,
 .title {
   font: var(--title);
@@ -5277,6 +5282,21 @@ footer.columns {
     translate: -8px 0;
     &:nth-child(n + 9) {
       translate: 8px 0;
+    }
+  }
+}
+/* a page only this workspace has, by the icon it names */
+.art.mine .plate .icon {
+  width: 40px;
+  height: 40px;
+  stroke-width: 1.5;
+}
+/* on a phone a choice goes under what it's about, where there's no room beside it */
+@media (max-width: 600px) {
+  .row.wide {
+    flex-wrap: wrap;
+    > div {
+      flex-basis: 100%;
     }
   }
 }

@@ -48,6 +48,7 @@ export const OWN: Record<string, (dir: string, args: string[], made?: number) =>
   {
     generate: (dir, [w], made) => generate(dir, JSON.parse(w), made),
     phone: (dir, [what, ...args]) => fromAgent(what, args, (f) => own(dir, f)),
+    own: async (dir, args) => (await import("./own.ts")).fromAgent(args, "raea", dir),
   };
 const ALIKE = "~alike";
 /** The same as `raea alike`, asked by an agent of the raea that started it. */

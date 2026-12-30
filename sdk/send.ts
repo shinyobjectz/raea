@@ -22,6 +22,7 @@ import { CLIENT, caption, toPost, videosOf } from "./edit/review.ts";
 import { now, stage } from "./edit/steps.ts";
 import { posts } from "./market.ts";
 import { app, outside } from "./outside.ts";
+import { about, before } from "./own.ts";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
   safe = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -149,6 +150,7 @@ export async function send(dir: string, say: (what: string) => void) {
       throw new Refused(
         "others can't open a link to this computer: send the files yourself, then mark it as sent",
       );
+    await before({ ...about(p, given), to: at.to });
     // what went before something went wrong isn't sent twice
     const log = p.log(),
       on = standing(log),

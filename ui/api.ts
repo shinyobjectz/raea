@@ -1,5 +1,6 @@
 // What the page asks of raea serve: the same commands anyone types, and the files. What it shows is read again whenever a
 // space changes, whoever changed it.
+import type { Page as OwnPage } from "../clouds/part/rows.ts";
 import { createMemo, createSignal, untrack } from "solid-js";
 import type { Answers, Logged, Noted } from "../sdk/edit/commands.ts";
 import type { Identity } from "../sdk/edit/project.ts";
@@ -39,6 +40,8 @@ export type Written = {
   /** a person's: what they sign in by, and `admin` if they run the workspace */
   email?: string;
   role?: string;
+  /** a client's: the spaces they see what they were sent in */
+  spaces?: string[];
   /** whether they're written to when something waits for them */
   mail?: boolean;
   archived?: boolean;
@@ -51,6 +54,8 @@ export type Workspace = Flow & {
   person: string;
   /** whoever something was made for, who has a link to that and nothing else */
   guest?: boolean;
+  /** or signed in, and has every project they were sent */
+  signed?: boolean;
   /** whether they run the workspace */
   admin: boolean;
   /** what they signed in by, where people do */
@@ -160,6 +165,10 @@ export const phone = (what: string, body?: object) =>
   fetch(`${HOME}api/phone/${what}`, body && { method: "POST", body: JSON.stringify(body) }).then(
     answer,
   );
+/** What only this workspace has in Settings, and one thing there changed or pressed. */
+export const own = (): Promise<{ settings: OwnPage[] }> => fetch(`${HOME}api/own`).then(answer);
+export const choose = (is: { at: string; name: string; value: string | boolean }) =>
+  post("own", is).then(answer);
 export const SCREEN = `${HOME}api/phone/see`;
 /** What's behind a link to an app, and what else is asked of the ones that are connected. */
 export const apps = <T = unknown>(

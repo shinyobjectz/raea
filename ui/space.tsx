@@ -9,6 +9,7 @@ import {
   file,
   here,
   lately,
+  leave,
   type Loaded,
   load,
   newest,
@@ -39,6 +40,7 @@ import {
   IconButton,
   type IconName,
   Logo,
+  Part,
   person,
   Row,
   Seg,
@@ -508,6 +510,37 @@ function Archive(p: { all: Loaded[]; whose: boolean; onClose: () => void }) {
 }
 
 /** One project: its picture, its name, and where it stands. It plays while you point at it. */
+/** Everything somebody at a client was sent, whichever of their spaces it's in. */
+export function Sent() {
+  const all = steady(() => load(here().spaces));
+  return (
+    <div class="scroll">
+      <Top
+        title={here().name}
+        logo={<Logo src={here().logo && file(here().logo!)} name={here().name} />}
+      >
+        <Button onClick={() => void leave()}>Sign out</Button>
+      </Top>
+      <Show when={all().length} fallback={<None>What’s sent to you will be here.</None>}>
+        <div class="page">
+          <For each={here().spaces} keyed={(s) => s.name}>
+            {(s) => (
+              <Show when={all().some((l) => l.space.name === s().name)}>
+                <Part title={here().spaces.length > 1 ? s().title : ""}>
+                  <div class="sent">
+                    <For each={all().filter((l) => l.space.name === s().name)} keyed={(l) => l.id}>
+                      {(l) => <Story l={l()} whose={false} />}
+                    </For>
+                  </div>
+                </Part>
+              </Show>
+            )}
+          </For>
+        </div>
+      </Show>
+    </div>
+  );
+}
 function Story(p: { l: Loaded; whose: boolean }) {
   const [over, setOver] = createSignal(false),
     pic = () => still(p.l, face(p.l)),
@@ -526,6 +559,7 @@ function Story(p: { l: Loaded; whose: boolean }) {
       onPointerEnter={(e) => e.pointerType === "mouse" && setOver(true)}
       onPointerLeave={() => setOver(false)}
       onContextMenu={(e) =>
+        !here().guest &&
         choices(
           e,
           [

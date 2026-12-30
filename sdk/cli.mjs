@@ -71,6 +71,7 @@ raea work [claude|codex|opencode]        has an agent do what the project needs:
 raea send                                does a step that only sends something, to where the step says
 raea generate MODEL TEXT OUT.png         a picture, film, voice or music, made by a model (raea generate video lists them)
 raea phone open|see|play|film|done        the workspace's own Android phone, where there's one
+raea own [NAME WHAT=…]                   what this workspace has that no other does, or one of them done
 raea research [AGENT]                    in a space: what those it watches run, sorted by its factors
 raea workflow TEXT [AGENT]               in a workspace: changes what it makes, and the steps that goes through, as you say
 raea identity LINK [AGENT]               who a brand, an app or a channel is, from its site, store page or channel: identities/NAME
@@ -181,6 +182,7 @@ const ALONE = {
         set: Object.fromEntries((v.set ?? []).map((x) => settled(x.split(/=(.*)/s)))),
       }),
     ]),
+  own: () => used(process.argv.slice(2)),
   async phone() {
     if (file !== "keep") return used(process.argv.slice(2));
     (await import("./phone.ts")).keep(out, resolve(args[2]));

@@ -563,7 +563,7 @@ export const identities = (root: string) =>
 /** What a workspace has written down in a folder of pages: people/sam.md, with a photo beside it, or skills/captions.md,
  *  which every agent that works here is told. */
 export const pages = (root: string, folder: "people" | "skills") =>
-  written(root, folder).map(({ name, title, text, factors, archived }) => ({
+  written(root, folder).map(({ name, title, text, factors, lists, archived }) => ({
     name,
     title,
     text,
@@ -572,6 +572,8 @@ export const pages = (root: string, folder: "people" | "skills") =>
     /** a person's: what they sign in by, and whether they run the workspace */
     email: factors.email,
     role: factors.role,
+    /** the spaces somebody who's a client here is for: they see what they were sent in those, and nothing else */
+    spaces: lists.spaces ?? [],
     /** whether they're written to when something waits for them */
     mail: factors.mail !== "no",
   }));

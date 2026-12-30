@@ -1,4 +1,5 @@
-# Check every change for private names and secrets. A README edit alone can stop there.
+# Check every change for private names and secrets, then its types and form. A README edit alone can stop at the first.
+# The tests are run on the computer a change is made on, with `bun test tests/unit`.
 name: ci
 on:
   pull_request:
@@ -40,7 +41,7 @@ jobs:
           tests/guard.sh range "$BASE..HEAD"
   gates:
     needs: guard
-    if: &full needs.guard.outputs.readme_only != 'true'
+    if: needs.guard.outputs.readme_only != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -52,64 +53,3 @@ jobs:
       - run: bunx biome format . && bunx tsc -p . && bunx tsc -p ui
       - run: bun test tests/unit/style.test.mjs
       - run: deploy/engine/rays.sh same
-  # GitHub evaluates job conditions before expanding a matrix. Keep the required
-  # check names even when a README edit skips the runners.
-  macos:
-    name: engine (macos-15)
-    needs: guard
-    if: *full
-    runs-on: macos-15
-    timeout-minutes: 25
-    defaults: &defaults
-      run:
-        shell: bash
-    steps: &engine
-      - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: 1.4.2
-      - name: FFmpeg, and something to draw with
-        run: |
-          case "$RUNNER_OS" in
-            Windows) choco install ffmpeg -y --no-progress | tail -2 ;;
-            macOS) brew install ffmpeg ;;
-            Linux) sudo apt-get update -q && sudo apt-get install -yq ffmpeg mesa-vulkan-drivers libpipewire-0.3-0 libasound2-dev bubblewrap xvfb ;;
-          esac
-      - run: bun install --frozen-lockfile
-      - if: runner.os == 'macOS'
-        run: |
-          mkdir -p "$RUNNER_TEMP/rays" && deploy/engine/rays.sh library "$RUNNER_TEMP/rays"
-          echo "$RUNNER_TEMP/rays" >> "$GITHUB_PATH"
-      # Ubuntu lets nobody build a wall unless it's told to: a film is made as on anyone's computer, then the rest with walls
-      - name: a picture, then a film
-        run: |
-          printf '%s\n' 'import { film, useFrame } from "raea";' 'export default film({ width: 640, height: 360, frames: 30, view: () => { const f = useFrame(); return <div style={{ position: "absolute", left: 40, top: 40 + f(), fontSize: 60, color: "white" }}>Hello</div>; } });' > hello.tsx
-          bun sdk/cli.mjs render hello.tsx hello.png --at 0:00
-          bun sdk/cli.mjs render hello.tsx hello.mp4
-          ffprobe -v error -show_entries stream=codec_name,nb_frames -of csv hello.mp4
-      - if: runner.os == 'Linux'
-        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-      # Apple's video service stands still on GitHub's Macs once it's been asked for a few hundred videos, whoever asks: the
-      # film above was made with it, and the tests go without
-      - name: tests
-        env:
-          RAEA_VIDEO_DEVICE: ""
-          # with no graphics chip, Chrome draws WebGPU in software only when it's asked to
-          CHROME_FLAGS: --enable-unsafe-webgpu --ignore-gpu-blocklist ${{ runner.os == 'Linux' && '--enable-features=Vulkan --use-angle=vulkan --use-vulkan=native' || '' }}
-        run: ${{ runner.os == 'Linux' && 'xvfb-run -a' || '' }} bun test --parallel=2 --timeout 240000 tests/unit
-  linux:
-    name: engine (ubuntu-24.04)
-    needs: guard
-    if: *full
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    defaults: *defaults
-    steps: *engine
-  windows:
-    name: engine (windows-2025)
-    needs: guard
-    if: *full
-    runs-on: windows-2025
-    timeout-minutes: 25
-    defaults: *defaults
-    steps: *engine

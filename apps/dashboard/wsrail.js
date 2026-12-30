@@ -21,7 +21,7 @@ export function railWorkspace({ state, switchTo, wsMark, dropdown, list = () => 
   }
   dropdown(btn, () => {
     const ws = list()
-    const row = (w) => ({ label: w.name, icon: wsMark(w.name, w.id), checked: w.id === state.ws, onSelect: () => switchTo(w.id).then(draw) })
+    const row = (w) => ({ label: w.name, raw: true, icon: wsMark(w.name, w.id), checked: w.id === state.ws, onSelect: () => switchTo(w.id).then(draw) })
     const grouped = ws.some((w) => w.where)
     const cloud = ws.filter((w) => w.where !== "local"), local = ws.filter((w) => w.where === "local")
     // staff's way to every client (it was in Settings' Switch menu, which the desktop no longer has: 11-26)

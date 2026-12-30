@@ -26,6 +26,9 @@
       ],
       "/effectscatalog.js": [
         "./src/page/effectscatalog.d.ts"
+      ],
+      "/lang.js": [
+        "./src/page/lang.d.ts"
       ]
     }
   },

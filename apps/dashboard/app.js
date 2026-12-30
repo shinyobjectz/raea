@@ -21,6 +21,7 @@ import workflows from "/workflows.js"
 import inbox, { badge as inboxBadge } from "/inbox.js"
 import { railWorkspace } from "/wsrail.js"
 import { install as installScheme, scheme, SCHEMES, setScheme } from "/scheme.js"
+import { installLang } from "/lang.js"
 import chats, { newChat } from "/chats.js"
 import * as ST from "/store.js"
 
@@ -384,7 +385,7 @@ export function clientMark(c, size = 20) {
   const src = c.logo.startsWith("/") ? BASE + c.logo : c.logo
   return `<img class="ui-logo" src="${esc(src)}" alt="" width="${size}" height="${size}" loading="lazy" style="border-radius:${Math.round(size * 0.25)}px;object-fit:contain" onerror="this.outerHTML='${letter.replace(/"/g, "&quot;").replace(/'/g, "&#39;")}'">`
 }
-const wsItems = () => state.workspaces.map((w) => ({ label: w.name, icon: wsMark(w.name, w.id), checked: w.id === state.ws, onSelect: () => switchTo(w.id) }))
+const wsItems = () => state.workspaces.map((w) => ({ label: w.name, raw: true, icon: wsMark(w.name, w.id), checked: w.id === state.ws, onSelect: () => switchTo(w.id) }))
 // on the desktop, this computer's own workspace is signed in as raea's account on it (its Sign out ends that one)
 let deskWho = null
 const deskAccount = () => DESKTOP?.account?.().then((u) => (deskWho = u), () => null)
@@ -552,6 +553,7 @@ async function welcome() {
   })
   if (ok && admin) location.hash = "#/settings/invite"
 }
+installLang()
 // raea.app's own places in the rail (the workspace dropdown, Publishing, Connections, Settings): only in its window
 if (DESKTOP) import("/desktop.js").then((m) => m.install({ state, switchTo, wsMark, dropdown, pages: PAGES, route })).catch((e) => toast(e.message))
 // raea cloud: the workspace above +, as raea.app has it (the desktop's adds its Mac's workspaces: desktop.js)

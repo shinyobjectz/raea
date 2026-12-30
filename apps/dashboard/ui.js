@@ -252,7 +252,9 @@ function build(items) {
     if (it.disabled) b.setAttribute("aria-disabled", "true")
     if (it.items) { b.setAttribute("aria-haspopup", "menu"); b.setAttribute("aria-expanded", "false") }
     b.innerHTML = `${checks ? `<span class="ui-check">${it.checked ? "✓" : ""}</span>` : ""}${it.icon === false ? "" : `<span class="ui-mi-ic">${icon(it.icon ?? guess(it.label))}</span>`}<span class="ui-label"></span>${it.kbd ? `<span class="ui-kbd"></span>` : ""}${it.items ? `<span class="ui-sub">›</span>` : ""}`
-    b.querySelector(".ui-label").textContent = it.label
+    const labelEl = b.querySelector(".ui-label")
+    if (it.raw) labelEl.setAttribute("data-no-i18n", "")
+    labelEl.textContent = it.label
     if (it.kbd) b.querySelector(".ui-kbd").textContent = it.kbd
     b._item = it
     m.append(b)

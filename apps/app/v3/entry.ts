@@ -8,8 +8,10 @@ import "./shims"
 import { ready } from "./desktop"
 import { installLinks } from "./links"
 import { darkenStyles } from "./dark"
+import { installLang } from "/lang.js"
 
 darkenStyles()
+installLang()
 
 void ready
   .then(() => import("/app.js"))

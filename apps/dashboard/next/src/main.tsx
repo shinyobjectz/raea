@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react"
 import { createRoot } from "react-dom/client"
 import { api, onSignedOut, request, workspaceIs } from "/transport.js"
+import { installLang } from "/lang.js"
 import { Button } from "@/components/ui/button"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { admin } from "./admin"
@@ -34,6 +35,7 @@ const KEPT = "board-ws" // the workspace today's dashboard was left on, so both 
 let ws = localStorage.getItem(KEPT) ?? ""
 workspaceIs(() => ws)
 const root = createRoot(document.getElementById("root")!)
+installLang()
 let out = false
 onSignedOut(() => { if (!out) { out = true; document.title = "raea cloud"; root.render(<SignIn />) } })
 const store = live(api, id => { ws = id; localStorage.setItem(KEPT, id) }, false, async (path, w) => { const r = await request(path, w ? { ws: w } : {}); return r.status === 200 ? URL.createObjectURL(await r.blob()) : "" }), team = admin(api), learning = { learned: store.learned, results: store.results, ads: store.ads, connect: team.connect }

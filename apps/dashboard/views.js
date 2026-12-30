@@ -106,7 +106,7 @@ export function boardMenu({ views, boards, agents, current, switchBoard, newView
   const v = views.find(x => x.id === current)
   return [
     { label: "All projects", icon: boardIcon(null, 15), checked: !current, onSelect: () => switchBoard("all") },
-    ...views.map(x => ({ label: x.name, icon: boardIconHtml(x, { boards, agents }, 15), checked: x.id === current, onSelect: () => switchBoard(x.id) })),
+    ...views.map(x => ({ label: x.name, raw: true, icon: boardIconHtml(x, { boards, agents }, 15), checked: x.id === current, onSelect: () => switchBoard(x.id) })),
     "-",
     { label: "New board…", icon: "plus", onSelect: newView },
     ...(v ? ["-", ...viewActions(v, editView, afterBoard)] : []),

@@ -19,6 +19,7 @@ import { dollarAmount, scopeOf, settingsAccess } from "./settings-controls.js"
 import { preferences, pluginPages } from "./workspace-path.js"
 import { refused, planChip, PLANS_URL } from "/plan.js"
 import { composioHere, onThisComputer, thisMachine, DESKTOP, STATUS, request } from "/base.js"
+import { langPref, LOCALES, setLang } from "/lang.js"
 
 /* roles (11-23): an owner is above admin; only an owner (or, while there's none, an admin) manages owners and admins */
 const ROLE_NAME = { owner: "Owner", admin: "Admin", member: "Member" }
@@ -480,9 +481,15 @@ const set = (rows) => `<div class="set">${rows.filter(Boolean).join("")}</div>`
 /** the web's Your account: the person's photo, name, email and role, and About me */
 function accountRows() {
   const { me } = data
-  if (!me) return set([row({ ic: icon("key"), title: "Signed in with a key", sub: "A key isn't a person, so it has no account. Sign in with your email to have one.", q: "account" })])
-  return set([youRow(me), aboutRow(me)])
+  if (!me) return set([row({ ic: icon("key"), title: "Signed in with a key", sub: "A key isn't a person, so it has no account. Sign in with your email to have one.", q: "account" }), langRow()])
+  return set([youRow(me), aboutRow(me), langRow()])
 }
+const langRow = () => row({
+  ic: icon("globe"),
+  title: "Language",
+  right: `<div class="seg" role="group" aria-label="Language">${LOCALES.map(([v, label]) => `<button type="button" data-lang="${v}"${v === "system" ? "" : " data-no-i18n"} aria-pressed="${langPref() === v}">${label}</button>`).join("")}</div>`,
+  q: "language locale system chinese english 语言 跟随系统 中文 英文",
+})
 const youRow = (me) => row({
   ic: `<button class="set-pic" data-more="me:picture" title="Change your photo" aria-label="Change your photo">${mePic()}<i>${icon("image", 14)}</i></button>`,
   title: `<span class="inl" data-edit="me-name" title="Change your name">${me.name ? esc(me.name) : `<em>Add your name</em>`}</span>`,
@@ -516,6 +523,7 @@ function workspaceRows() {
     }),
     // on a cloud workspace in the app, the person as this workspace knows them
     desk() && me ? youRow(me) : "",
+    desk() ? langRow() : "",
     row({
       ic: icon("pause"),
       title: "Pause all work",
@@ -924,9 +932,14 @@ function wire() {
   const on = (sel, fn) => root.querySelectorAll(sel).forEach((b) => (b.onclick = fn))
   const sw = root.querySelector("#ws-switch")
   if (sw) dropdown(sw, () => [
-    ...state.workspaces.map((w) => ({ label: w.name, icon: wsMark(w.name, w.id), checked: w.id === state.ws, hint: w.id, onSelect: () => switchTo(w.id) })),
+    ...state.workspaces.map((w) => ({ label: w.name, raw: true, icon: wsMark(w.name, w.id), checked: w.id === state.ws, hint: w.id, onSelect: () => switchTo(w.id) })),
     ...(state.staff ? ["-", { label: "Manage all workspaces", icon: "key", onSelect: () => (location.hash = "#/admin") }] : []),
   ], { align: "end" })
+  on("[data-lang]", (e) => {
+    const v = e.currentTarget.dataset.lang
+    setLang(v)
+    root.querySelectorAll("[data-lang]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === v)))
+  })
   root.querySelectorAll("[data-edit]").forEach((el) => (el.onclick = (e) => {
     e.preventDefault()
     const k = el.dataset.edit

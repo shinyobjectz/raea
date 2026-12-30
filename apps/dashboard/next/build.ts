@@ -6,7 +6,7 @@ import { $ } from "bun"
 const here = import.meta.dir, out = `${here}/../vendor/next`
 rmSync(out, { recursive: true, force: true })
 const shared = {
-  outdir: out, target: "browser", format: "esm", minify: !process.env.DEV, external: ["/transport.js", "/thumbs.js", "/effectscatalog.js"],
+  outdir: out, target: "browser", format: "esm", minify: !process.env.DEV, external: ["/transport.js", "/thumbs.js", "/effectscatalog.js", "/lang.js"],
   define: { "process.env.NODE_ENV": JSON.stringify(process.env.DEV ? "development" : "production") },
   plugins: [{ name: "styles", setup(b) { b.onLoad({ filter: /next\.css$/ }, () => ({ contents: "", loader: "js" })) } }], // Tailwind makes them, below
 } satisfies Partial<Bun.BuildConfig>

@@ -10,6 +10,10 @@ const painter = new Renderer(),
   files = new Map<string, Buffer>();
 /** The names of the fonts there are to draw with. */
 export const families = new Set<string>();
+/** A film's fonts, one after another: words with no font of their own are in the first of them. */
+export const fonts = async (files: string[] = []) => {
+  for (const f of files) await font(f);
+};
 export const font = async (file: string) => {
   if (typeof file !== "string")
     throw new Error(

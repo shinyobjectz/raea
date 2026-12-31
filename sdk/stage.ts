@@ -19,7 +19,7 @@ import { canvas, device, straight } from "./gpu";
 import { Clock, type Film } from "./index";
 import { type Chip, chips, type Event, forget, take } from "./input";
 import { loadModel } from "./model";
-import { font } from "./paint";
+import { fonts } from "./paint";
 import { written } from "./letters";
 import { look, pieces } from "./pieces";
 import type { Picture } from "./shader";
@@ -104,7 +104,7 @@ export function start(film: Film, dry: boolean) {
 }
 /** What has to be there before the first frame: its fonts and models. */
 export const prepare = (film: Film, models: string[]) =>
-  Promise.all([...(film.fonts ?? []).map(font), ...models.map(loadModel)]);
+  Promise.all([fonts(film.fonts), ...models.map(loadModel)]);
 
 /** Something in the scene is tied to what has been cut. */
 export class Lost extends Error {

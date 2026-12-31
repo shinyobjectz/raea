@@ -227,7 +227,7 @@ function set(node: any, name: string, value: any, was?: any) {
   }
   if (name === "args" && node.isBufferGeometry) {
     node.dispose();
-    node.copy(new node.constructor(...value));
+    node.copy(built(node.constructor, value));
     return;
   }
   // what else is made otherwise takes what that changes: a camera's angle, a light's strength, a mesh's shape and what it's of.
@@ -277,6 +277,23 @@ function set(node: any, name: string, value: any, was?: any) {
   else if (now?.isVector3 || now?.isEuler || now?.isQuaternion)
     throw new Error(`${tag} ${name} is numbers, as [0, 1, 0], not ${JSON.stringify(value)}`);
   else node[name] = value;
+}
+
+const plans = new Map<any, Map<string, THREE.BufferGeometry>>();
+/** A shape by what it's made with. A film may make its things again in every frame, and working a ball out takes far longer
+ *  than a copy of the one there was. */
+function built(Class: any, args: any[]) {
+  if (args.some((a) => typeof a === "object" || typeof a === "function")) return new Class(...args);
+  const its = plans.get(Class) ?? plans.set(Class, new Map()).get(Class)!,
+    key = args.map((a) => `${typeof a} ${a}`).join();
+  let plan = its.get(key);
+  if (!plan) {
+    if (its.size > 100) its.clear();
+    its.set(key, (plan = new Class(...args) as THREE.BufferGeometry));
+  }
+  const copy = Object.setPrototypeOf(new THREE.BufferGeometry(), Class.prototype);
+  copy.type = plan.type;
+  return copy.copy(plan);
 }
 
 /** Drawings, which have some names in common with Three.js: a <path> is always one, and a <line> is once it's in an <svg>. */
@@ -407,7 +424,10 @@ export const {
         props: { ...props, ...(props.style && { style: styled(props.style) }) },
         children: [],
       };
-    const node = new Class(...args);
+    const node =
+      Class.prototype.isBufferGeometry || Class.prototype instanceof THREE.BufferGeometry
+        ? built(Class, args)
+        : new Class(...args);
     begun.set(node, args);
     if (node.isMaterial) node.outputNode = onPage;
     for (const k in props) set(node, k, props[k]);

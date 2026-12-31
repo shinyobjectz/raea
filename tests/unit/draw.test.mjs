@@ -584,7 +584,7 @@ test("a shape that comes again as it was isn't made anew, and one that is made a
       join(dir, name),
       `import { film, useFrame } from "raea"; import { For } from "solid-js"; import * as THREE from "three/webgpu";
       let built = 0; const was = THREE.SphereGeometry.prototype.copy;
-      THREE.SphereGeometry.prototype.copy = function (o) { built++; if (built > 150) throw new Error("built again"); return was.call(this, o); };
+      THREE.SphereGeometry.prototype.copy = function (o) { built++; if (built > 400) throw new Error("built again"); return was.call(this, o); };
       const Ball = (p) => <mesh position={p.at} ${geometry}<meshBasicMaterial color="#ff0000" /></mesh>;
       function View() { const f = useFrame(); return <><perspectiveCamera position={[0, 0, 5]} />
         <For each={Array.from({ length: 50 }, (_, i) => i)}>{(i) => <Ball r={f() < 10 ? 0.5 : 1} at={[0, Math.sin(f() + i) / 9, 0]} />}</For></>; }
@@ -597,6 +597,21 @@ test("a shape that comes again as it was isn't made anew, and one that is made a
     ok("render", "anew.tsx", "anew.mp4"),
     /50 shapes and materials are made anew in each/,
   );
+  // things made again in every frame have shapes of their own, though each is worked out once
+  scene(
+    "remade.tsx",
+    `<perspectiveCamera args={[45]} position={[0, 0, 5]} />{[0, 1, 2].map((i) => f() >= 0 && <mesh position={[i * 1.5 - 1.5, 0, 0]}>
+      <sphereGeometry args={i ? [i / 4] : [0.5, undefined, undefined]} ref={(g) => { if (i === 2) g.scale(0.2, 0.2, 0.2); if (g.type !== "SphereGeometry" || !(g.parameters.radius > 0)) throw new Error("not one"); }} />
+      <meshBasicMaterial color="#ff0000" /></mesh>)}`,
+  );
+  ok("render", "remade.tsx", "remade.png", "--at", "f3");
+  for (const [x, red] of [
+    [18, 255],
+    [40, 255],
+    [62, 255],
+    [55, 0],
+  ])
+    assert(Math.abs(dot("remade.png", x, 30)[0] - red) < 25, `at ${x}`);
   // and one that does change is another shape
   scene(
     "grows.tsx",
@@ -621,6 +636,29 @@ test("a shape that comes again as it was isn't made anew, and one that is made a
       assert(Math.abs(dot(`${n}.png`, 52, 30)[0] - red) < 25, `${n} at ${at}`);
     }
   }
+});
+
+test("words with no font of their own are in the film's first one, every time", () => {
+  const [geist, serif] = ["ui/geist.woff2", ".github/readme/instrument-serif.ttf"].map((f) =>
+      join(sdk, "..", f),
+    ),
+    seen = [
+      [geist, serif],
+      [serif, geist],
+    ].map((fonts, i) => {
+      writeFileSync(
+        join(dir, `fonts${i}.tsx`),
+        `import { film } from "raea"; import a from ${JSON.stringify(fonts[0])}; import b from ${JSON.stringify(fonts[1])};
+        export default film({ width: 80, height: 60, frames: 1, fonts: [a, b], view: () => <div style={{ fontSize: "40px", color: "#ffffff" }}>Wi</div> });`,
+      );
+      const all = [1, 2, 3, 4, 5].map((n) => {
+        ok("render", `fonts${i}.tsx`, `font${n}.png`, "--at", "f0");
+        return readFileSync(join(dir, `font${n}.png`)).toString("base64");
+      });
+      assert.equal(new Set(all).size, 1);
+      return all[0];
+    });
+  assert.notEqual(seen[0], seen[1]);
 });
 
 test("what a film's files work out by chance as they're loaded is the same each time, and in a still", () => {

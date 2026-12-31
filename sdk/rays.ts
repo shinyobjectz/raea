@@ -157,8 +157,11 @@ export async function rays(W: number, H: number, tried: number | undefined, live
       was = now;
       if (p.points) put(2, p.points);
       if (p.triangles) put(3, p.triangles);
-      if (p.points && own) own.shapes(p.shapes);
+      if (p.points && own && !p.none) own.shapes(p.shapes);
       if (p.pictures) put(7, p.pictures);
+      // with nothing in 3D there's no light to follow
+      laid.visible = !p.none;
+      if (p.none) return;
       if (!own) put(1, p.boxes);
       put(4, p.things);
       put(5, p.stuffs);

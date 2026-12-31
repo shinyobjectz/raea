@@ -77,6 +77,8 @@ export namespace JSX {
     music: SoundProps;
     /** Words as a solid thing, centred on where they're put and standing on it, in any font the film has. */
     textGeometry: { args: Letters; attach?: string };
+    /** Something made in code: an object, or a shape or a material for what it's in. */
+    primitive: { object: unknown; [property: string]: unknown };
     model: ModelProps & Omit<Three["group"], "args">;
     effect: Shaded;
     color: { attach?: string; args: [THREE.ColorRepresentation] };

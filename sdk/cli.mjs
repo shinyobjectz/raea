@@ -528,6 +528,10 @@ const missing = (message, line) =>
   );
 /** A mistake, with the part of whose scene it's in: raea's own insides say nothing to whoever wrote it. */
 function placed(e) {
+  // Solid's own words for it are its insides
+  if (/evaluating '\w+\.effect'/.test(e.message))
+    e.message =
+      "createEffect takes two functions: what it reads, and what it does with that, as in createEffect(() => frame(), (f) => …)";
   if (process.platform === "linux" && `${e.stack}`.includes("node-web-audio-api/load-native"))
     return "music here needs two of the system's own libraries: sudo apt install libasound2t64 libpipewire-0.3-0";
   const built = join(dir, "film.mjs"),

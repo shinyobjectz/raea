@@ -99,10 +99,12 @@ export const pixels = (v: unknown, all: number) =>
       ? (parseFloat(`${v}`) / 100) * all
       : parseFloat(`${v}`);
 /** Hands a thing to what a film does with it, once there's room in it for as many as there are to be. */
-export const ref: typeof refer = (fn, node) =>
-  node.isInstancedMesh && node.count === undefined
-    ? void waits.set(node, () => refer(fn, node))
-    : refer(fn, node);
+export const ref: typeof refer = (fn, node) => {
+  const held = holds.get(node),
+    call = () => refer(fn, held ? held.object : node);
+  if (held ? !held.object : node.isInstancedMesh && node.count === undefined) waits.set(node, call);
+  else call();
+};
 /** What a surface does itself, so nothing is painted again for it. */
 const own = new Set(["opacity", "scale", "rotate", "translate"]);
 /** The surface an element is painted on: its outermost element's. */
@@ -153,7 +155,31 @@ const styled = (s: any) =>
 const begun = new WeakMap<object, any[]>();
 /** What a `ref` does with things there isn't room for yet: how many there are is worked out just after. */
 const waits = new WeakMap<object, () => void>();
+/** What a <primitive> puts in the scene: something a film made itself, with the tag's own properties. */
+type Held = { object?: any; props: Record<string, any> };
+const holds = new WeakMap<object, Held>();
+function hold(node: any, held: Held, name: string, value: any) {
+  if (name !== "object") {
+    held.props[name] = value;
+    if (held.object) set(held.object, name, value);
+    return;
+  }
+  if (held.object?.isObject3D) node.remove(held.object);
+  held.object = value;
+  if (!value) return;
+  for (const k in held.props) set(value, k, held.props[k]);
+  if (value.isObject3D) node.add(value);
+  else if (under.has(node)) put(under.get(node), value);
+  ready(node);
+}
+/** There's now what a `ref` waited for. */
+function ready(node: any) {
+  waits.get(node)?.();
+  waits.delete(node);
+}
 function set(node: any, name: string, value: any, was?: any) {
+  const held = holds.get(node);
+  if (held) return hold(node, held, name, value);
   if (name === "style") {
     value = styled(value);
     was = styled(was);
@@ -214,8 +240,7 @@ function set(node: any, name: string, value: any, was?: any) {
       else if (made[k]?.isColor && !made[k].equals(old[k])) node[k].copy(made[k]);
     begun.set(node, value);
     node.updateProjectionMatrix?.();
-    waits.get(node)?.();
-    waits.delete(node);
+    ready(node);
     return;
   }
   const now = node[name],
@@ -244,6 +269,9 @@ function set(node: any, name: string, value: any, was?: any) {
 
 /** Drawings, which have some names in common with Three.js: a <path> is always one, and a <line> is once it's in an <svg>. */
 const DRAWN = /^(svg|path)$/;
+/** What's written as a class of Three.js's would be, or needs a browser, and so is no part of a page here. */
+const NEITHER =
+  /^(canvas|iframe|script|object|embed|(?!linearGradient|radialGradient|clipPath|textPath|fe[A-Z])[a-z]+[A-Z]\w*)$/;
 const under = new WeakMap<any, any>();
 const all = new WeakMap<any, any[]>();
 const kids = (n: any): any[] =>
@@ -252,6 +280,20 @@ const kids = (n: any): any[] =>
 const draws = (n: any) => {
   if (n.el) n.children = kids(n).filter((c) => c.el);
 };
+/** Puts what isn't a thing of its own where it belongs in what it's in, and says whether it was one. */
+function put(parent: any, node: any) {
+  const to = holds.get(parent)?.object ?? parent,
+    // where it's told to go, as in react-three-fiber: background, attributes-position, material-1
+    way = node.userData?.attach?.split("-") ?? (node.isFog || node.isFogExp2 ? ["fog"] : []),
+    last = way.pop();
+  if (last) {
+    if (way[0] === "material" && !Array.isArray(to.material)) to.material = [];
+    way.reduce((at: any, k: string) => at[k], to)[last] = node;
+  } else if (node.isBufferGeometry) to.geometry = node;
+  else if (node.isMaterial) to.material = node;
+  else return false;
+  return true;
+}
 /** Enters the film with everything it holds, from this frame. */
 function enter(node: any) {
   if (node.clip) {
@@ -332,11 +374,21 @@ export const {
       for (const k in props) set(node, k, props[k]);
       return node;
     }
+    if (tag === "primitive") {
+      const node = new THREE.Group();
+      holds.set(node, { props: {} });
+      for (const k in props) set(node, k, props[k]);
+      return node;
+    }
     const name = tag[0].toUpperCase() + tag.slice(1),
       Class =
         tag !== "video" &&
         !DRAWN.test(tag) &&
         ((THREE as any)[name.replace(/Material$/, "NodeMaterial")] ?? (THREE as any)[name]);
+    if (!Class && NEITHER.test(tag))
+      throw new Error(
+        `there's no <${tag}>: a tag is a page element, or a class of Three.js with a small first letter. Anything else that's made in code goes in as <primitive object={it} />`,
+      );
     if (!Class)
       return {
         el: tag,
@@ -368,14 +420,9 @@ export const {
       );
     draws(parent);
     if (node.props && !node.el) return enter(node);
-    // where it's told to go, as in react-three-fiber: background, attributes-position, material-1
-    const way = node.userData?.attach?.split("-") ?? (node.isFog || node.isFogExp2 ? ["fog"] : []),
-      last = way.pop();
-    if (last) {
-      if (way[0] === "material" && !Array.isArray(parent.material)) parent.material = [];
-      way.reduce((at: any, k: string) => at[k], parent)[last] = node;
-    } else if (node.isBufferGeometry) parent.geometry = node;
-    else if (node.isMaterial) parent.material = node;
+    const its = holds.get(node)?.object;
+    if (its && !its.isObject3D) put(parent, its);
+    else if (put(parent, node)) return;
     else if (node.el === "video" && parent.isMaterial) {
       node.clip = clip(node.props);
       node.clip.show = (rgb: any) => {

@@ -11,6 +11,10 @@ const painter = new Renderer(),
 /** The names of the fonts there are to draw with. */
 export const families = new Set<string>();
 export const font = async (file: string) => {
+  if (typeof file !== "string")
+    throw new Error(
+      'fonts takes the files themselves: import face from "./its-file.woff2", and fonts: [face]. A font goes by the name that\'s in its file',
+    );
   for (const f of await painter.registerFont(readFileSync(file)))
     families.add(f.name.toLowerCase());
 };

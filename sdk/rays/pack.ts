@@ -165,6 +165,8 @@ function shape(mesh: any, is: string, boxed: boolean): Shape {
 }
 
 export type Packed = {
+  /** Whether there is nothing in 3D. */
+  none: boolean;
   points?: Float32Array;
   triangles?: Uint32Array;
   /** of each shape, its first triangle and how many */
@@ -451,6 +453,7 @@ export function packer(boxed: boolean) {
       pictures = all;
     }
     return {
+      none: !n,
       points,
       triangles,
       shapes: Uint32Array.from(

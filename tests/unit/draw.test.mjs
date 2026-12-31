@@ -528,6 +528,56 @@ test("what's behind a scene in 3D is the colour it says, with an effect, with ra
   like(dot("backpicture.png", 75, 30), [48, 64, 80]);
 });
 
+test("something made in code goes in as <primitive>, and what can't be a tag says so", () => {
+  const made = (name, view, more = "") =>
+    writeFileSync(
+      join(dir, name),
+      `import { film, useFrame } from "raea"; import { createEffect } from "solid-js"; import * as THREE from "three/webgpu";
+      const flat = (color) => new THREE.MeshBasicMaterial({ color }), ball = new THREE.SphereGeometry(0.5),
+        red = new THREE.Group(), green = new THREE.Mesh(new THREE.BoxGeometry(), flat("#00ff00")), blue = flat("#0000ff");
+      red.add(new THREE.Mesh(new THREE.BoxGeometry(), flat("#ff0000")));
+      let seen;
+      function View() { const f = useFrame(); return <><perspectiveCamera args={[45]} position={[0, 0, 5]} />${view}</>; }
+      export default film({ width: 80, height: 60, fps: 10, frames: 20, ${more} view: View });`,
+    );
+  const all = `<primitive object={red} position={[-2, 0, 0]} />
+    <primitive object={green} scale={f() > 5 ? 1 : 0.01} ref={(it) => { if (it !== green) throw new Error("not it"); }} />
+    <mesh position={[2, 0, 0]}><primitive object={ball} attach="geometry" /><primitive object={blue} /></mesh>`;
+  made("made.tsx", all);
+  made("maderays.tsx", all, "rays: true,");
+  for (const n of ["made", "maderays"]) {
+    ok("render", `${n}.tsx`, `${n}.png`, "--at", "f8");
+    like(dot(`${n}.png`, 11, 30), [255, 0, 0]);
+    like(dot(`${n}.png`, 40, 30), [0, 255, 0]);
+    like(dot(`${n}.png`, 69, 30), [0, 0, 255]);
+  }
+  ok("render", "made.tsx", "made0.png", "--at", "f0");
+  assert(dot("made0.png", 45, 30)[1] < 20, "its properties move with the film");
+  // rays, and nothing in 3D for them to meet until later
+  made(
+    "bare.tsx",
+    `<div style={{ width: "100%", height: "100%", background: "#ff8000" }} />{f() > 5 && <mesh><boxGeometry /><meshBasicMaterial color="#0000ff" /></mesh>}`,
+    "rays: true,",
+  );
+  ok("render", "bare.tsx", "bare.png", "--at", "f1");
+  like(dot("bare.png", 40, 30), [255, 128, 0]);
+  ok("render", "bare.tsx", "bare.png", "--at", "f8");
+  like(dot("bare.png", 40, 30), [0, 0, 255]);
+  const no = (name, view, says, more) => {
+    made(name, view, more);
+    const { code, said } = raea("render", name, "no.png", "--at", "f0");
+    assert(code !== 0 && says.test(said), said);
+  };
+  no("controls.tsx", "<orbitControls />", /there's no <orbitControls>/);
+  no("effect.tsx", "{createEffect(() => { f(); })}", /createEffect takes two functions/);
+  no(
+    "named.tsx",
+    "<mesh />",
+    /fonts takes the files themselves/,
+    'fonts: [{ family: "x", src: "y" }],',
+  );
+});
+
 test("a scene in 3D is seen to: metal reflects, a far thing has its shadow, a crowd is one draw", () => {
   scene(
     "care.tsx",

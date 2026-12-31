@@ -465,6 +465,29 @@ test("words are solid things in a scene, in any size and weight, and say somethi
   assert.equal(raea("check", "typeface.tsx").said.match(/<textGeometry/g)?.length, 1);
 });
 
+test("a material made in code is the colour one written as a tag is, and a mesh takes what's worked out for its args", () => {
+  writeFileSync(
+    join(dir, "made.tsx"),
+    `import { film, useFrame } from "raea"; import * as THREE from "three/webgpu"; import { color } from "three/tsl";
+     const plane = new THREE.PlaneGeometry(1, 1), grey = { color: "#808080" }, own = { many: 2 }, at = new THREE.Matrix4(),
+       node = new THREE.MeshBasicNodeMaterial(), made = { plain: new THREE.MeshBasicMaterial(grey) };
+     node.colorNode = color("#808080");
+     export default film({ width: 600, height: 100, fps: 10, frames: 9, view: () => { const f = useFrame(); return <>
+       <orthographicCamera /><perspectiveCamera args={[45]} position={[0, 0, 1.2071]} />
+       <mesh position={[-2.5, 0, 0]}><planeGeometry args={[1, 1]} /><meshBasicMaterial color="#808080" /></mesh>
+       <mesh position={[-1.5, 0, 0]} geometry={plane} material={node} />
+       <mesh position={[-0.5, 0, 0]} args={[plane, made.plain]} />
+       <instancedMesh args={[new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial(grey), own.many]} ref={(m: any) => {
+         for (let i = 0; i < 2; i++) m.setMatrixAt(i, at.makeTranslation(0.5 + i, 0, 0)); }} />
+       <mesh position={[2.5, 0, 0]} args={[new THREE.PlaneGeometry(f() < 5 ? 0.1 : 1, 1), made.plain]} /></>; } });`,
+  );
+  ok("render", "made.tsx", "made.png", "--at", "f8");
+  for (const x of [50, 150, 250, 350, 450, 520, 580])
+    like(dot("made.png", x, 50), [128, 128, 128], `at ${x}`);
+  ok("render", "made.tsx", "before.png", "--at", "f1");
+  like(dot("before.png", 520, 50), [0, 0, 0]);
+});
+
 test("a scene in 3D is seen to: metal reflects, a far thing has its shadow, a crowd is one draw", () => {
   scene(
     "care.tsx",

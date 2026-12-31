@@ -199,7 +199,8 @@ test("a video is watched while it's made, and only what a change is about is mad
   };
   const was = await heard();
   assert.ok(!was.wrong, was.wrong);
-  assert.deepEqual([...was.there].sort(), [...was.names].sort());
+  // one that's done just as the page asks is told of in what there is so far, and again as news
+  assert.deepEqual([...new Set(was.there)].sort(), [...was.names].sort());
   const piece = await fetch(new URL(`api/cedar/pieces/${was.names[0]}`, s.url));
   assert.equal(new TextDecoder().decode((await piece.arrayBuffer()).slice(4, 8)), "ftyp");
   assert.equal((await fetch(new URL("api/cedar/pieces/..%2Fspace.md", s.url))).ok, false);

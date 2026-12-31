@@ -2,6 +2,7 @@
 // glass have the sky to reflect, a sun's shadows reach everything that casts one, and things alike are drawn together. All of
 // it comes from the frame alone, as the frame itself does. The ray tracer has all this by its nature.
 import * as THREE from "three/webgpu";
+import { onPage } from "./model";
 
 /** Meshes before it's worth drawing any together. */
 const MANY = 200;
@@ -300,6 +301,12 @@ export function care(scene: THREE.Scene) {
       const lights: any[] = [],
         meshes: any[] = [];
       scene.traverseVisible((o: any) => {
+        // a material a film makes itself is lit and mixed as one that's a tag
+        for (const m of [o.material ?? []].flat())
+          if (!m.outputNode) {
+            m.outputNode = onPage;
+            m.needsUpdate = true;
+          }
         if (o.isLight) lights.push(o);
         else if (o.isMesh && !o.userData.surface && !o.userData.crowd) meshes.push(o);
       });

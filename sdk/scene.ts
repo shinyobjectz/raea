@@ -98,6 +98,11 @@ export const pixels = (v: unknown, all: number) =>
     : `${v}`.endsWith("%")
       ? (parseFloat(`${v}`) / 100) * all
       : parseFloat(`${v}`);
+/** Hands a thing to what a film does with it, once there's room in it for as many as there are to be. */
+export const ref: typeof refer = (fn, node) =>
+  node.isInstancedMesh && node.count === undefined
+    ? void waits.set(node, () => refer(fn, node))
+    : refer(fn, node);
 /** What a surface does itself, so nothing is painted again for it. */
 const own = new Set(["opacity", "scale", "rotate", "translate"]);
 /** The surface an element is painted on: its outermost element's. */
@@ -146,6 +151,8 @@ const styled = (s: any) =>
     : s;
 /** What something in 3D was last made with. */
 const begun = new WeakMap<object, any[]>();
+/** What a `ref` does with things there isn't room for yet: how many there are is worked out just after. */
+const waits = new WeakMap<object, () => void>();
 function set(node: any, name: string, value: any, was?: any) {
   if (name === "style") {
     value = styled(value);
@@ -185,16 +192,30 @@ function set(node: any, name: string, value: any, was?: any) {
     node.copy(new node.constructor(...value));
     return;
   }
-  // what else is made otherwise takes what that changes: a camera's angle, a light's strength
-  if (name === "args" && node.isObject3D && !node.isMesh) {
+  // what else is made otherwise takes what that changes: a camera's angle, a light's strength, a mesh's shape and what it's of.
+  // `args` with anything to work out in them come here too, just after it's made
+  if (name === "args" && node.isColor) {
+    node.set(...value);
+    return;
+  }
+  if (name === "args" && (node.isObject3D || node.isFog || node.isFogExp2)) {
     const [old, made] = [begun.get(node) ?? [], value].map(
       (a: any[]) => new node.constructor(...a),
     );
+    for (const k of ["geometry", "material"])
+      if (value[k === "geometry" ? 0 : 1] && made[k] !== old[k]) node[k] = made[k];
+    // how many there's room for is a mesh's own, with where each of them is
+    if (node.isInstancedMesh && value[2] !== begun.get(node)?.[2]) {
+      node.instanceMatrix = made.instanceMatrix;
+      node.instanceColor = null;
+    }
     for (const k of Object.keys(made))
       if (typeof made[k] === "number" && made[k] !== old[k] && k !== "id") node[k] = made[k];
       else if (made[k]?.isColor && !made[k].equals(old[k])) node[k].copy(made[k]);
     begun.set(node, value);
     node.updateProjectionMatrix?.();
+    waits.get(node)?.();
+    waits.delete(node);
     return;
   }
   const now = node[name],
@@ -212,7 +233,7 @@ function set(node: any, name: string, value: any, was?: any) {
   else if (now === undefined && node.isLine) (node.drawn ??= {})[name] = value;
   else if (now === undefined)
     throw new Error(
-      `${tag} ${name === "args" ? "takes args only as they are at first: write them out, or set a property" : `has no "${name}"`}`,
+      `${tag} ${name === "args" ? "takes args only as they are at first: set a property" : `has no "${name}"`}`,
     );
   else if (now?.isVector3 || now?.isEuler || now?.isQuaternion)
     throw new Error(`${tag} ${name} is numbers, as [0, 1, 0], not ${JSON.stringify(value)}`);
@@ -292,7 +313,7 @@ export const {
   setProp,
   mergeProps,
   applyRef,
-  ref,
+  ref: refer,
 } = createRenderer<any>({
   createElement(tag, { args = [], children, ...props }: any = {}) {
     if (tag === "sound" || tag === "music") return { props, volume: true, music: tag === "music" };

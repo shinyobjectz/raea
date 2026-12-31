@@ -684,6 +684,21 @@ test("words with no font of their own are in the film's first one, every time", 
       return all[0];
     });
   assert.notEqual(seen[0], seen[1]);
+  // one font needs no brackets
+  const one = readFileSync(join(dir, "fonts1.tsx"), "utf8");
+  writeFileSync(join(dir, "font.tsx"), one.replace("[a, b]", "a"));
+  ok("render", "font.tsx", "font.png", "--at", "f0");
+  assert.equal(readFileSync(join(dir, "font.png")).toString("base64"), seen[1]);
+});
+
+test("what eases is still before it starts and after it ends", () => {
+  writeFileSync(
+    join(dir, "ease.tsx"),
+    `import { easeIn, easeInOut, easeOut, film } from "raea"; const all = [easeIn, easeOut, easeInOut], sum = (t) => all.reduce((n, f) => n + f(t), 0);
+    if (sum(-1) !== 0 || sum(2) !== 3 || sum(0.5) !== 1.5) throw new Error([-1, 2, 0.5].map(sum).join(" "));
+    export default film({ width: 80, height: 60, frames: 1, view: () => <div /> });`,
+  );
+  ok("render", "ease.tsx", "ease.png", "--at", "f0");
 });
 
 test("what a film's files work out by chance as they're loaded is the same each time, and in a still", () => {

@@ -45,6 +45,9 @@ export type Film = {
   /** itself again, from code of its own, to be gone through before it's drawn */
   dry?: Film;
 };
+/** A film as it's written: one font needs no brackets. */
+type Written<F> = Omit<F, "fonts"> & { fonts?: string | string[] };
+const listed = (fonts?: string | string[]) => (fonts ? [fonts].flat() : undefined);
 const sized = () => {
   const size = useFactors().size;
   if (!size) return {};
@@ -73,16 +76,18 @@ export const useIdentity = (factor = "identity"): Record<string, any> | undefine
 };
 /** A film: its size and what's in it. It's as long as the cut, and `tail` seconds more, unless it has `frames` of its own. A
  *  file's default export. */
-export const film = ({ tail = 0, ...f }: Film & { tail?: number }): Film => ({
+export const film = ({ tail = 0, ...f }: Written<Film> & { tail?: number }): Film => ({
   lufs: -14,
   ...f,
+  fonts: listed(f.fonts),
   ...sized(),
   frames: f.frames ?? cutFrames(f.fps ?? 30) + Math.round(tail * (f.fps ?? 30)),
 });
 /** A game: a film with no length, which goes on for as long as it's played. */
-export const game = (g: Omit<Film, "frames" | "lufs">): Film => ({
+export const game = (g: Written<Omit<Film, "frames" | "lufs">>): Film => ({
   fps: 60,
   ...g,
+  fonts: listed(g.fonts),
   ...sized(),
 });
 
@@ -106,9 +111,10 @@ export const ramp = (x: number, a: number, b: number) =>
   Math.min(Math.max((x - a) / (b - a), 0), 1);
 export const clamp = (x: number, low = 0, high = 1) => Math.min(high, Math.max(low, x));
 export const mix = (a: number, b: number, t: number) => a + (b - a) * t;
-export const easeOut = (t: number) => 1 - (1 - Math.min(Math.max(t, 0), 1)) ** 3;
-export const easeInOut = (t: number) =>
-  t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * Math.min(t, 1)) ** 3 / 2;
+/** From 0 to 1 as `t` goes from 0 to 1, and still before and after. */
+export const easeIn = (t: number) => clamp(t) ** 3;
+export const easeOut = (t: number) => 1 - (1 - clamp(t)) ** 3;
+export const easeInOut = (t: number) => (t < 0.5 ? easeIn(2 * t) : 1 + easeOut(2 * t - 1)) / 2;
 /** 0 to 1 as a spring goes, `seconds` after it's let go. */
 export function spring(seconds: number, { stiffness = 100, damping = 12, mass = 1 } = {}) {
   if (seconds <= 0) return 0;

@@ -20,7 +20,33 @@ const plain: Record<string, object> = {
   b: { fontWeight: 700 },
   i: { fontStyle: "italic" },
 };
-function node(el: El, images: Set<string>, reach: { by: number }): Node {
+const dots = (v: any) => (/^-?[\d.]+(px)?$/.test(`${v}`) ? parseFloat(v) : Number.NaN);
+/** How wide an element is, by how wide there's `room` for in what it's in. Not a number where that's only known once it's laid out. */
+function wide(is: any = {}, room: number): number {
+  if (is.width !== undefined)
+    return /%$/.test(is.width) ? (room * parseFloat(is.width)) / 100 : dots(is.width);
+  if (is.position !== "absolute") return room;
+  const side = (k: string) => dots(is[k] ?? is.inset);
+  return room - side("left") - side("right");
+}
+/** How large a drawing is. As in a browser, one that says nothing is as wide as there's room for, and keeps its shape; where that isn't
+ *  known it's as large as its own measure. */
+function sized({ props: { style = {}, ...props } }: El, room: number) {
+  const [, , w, h] = `${props.viewBox ?? ""}`.split(/[\s,]+/).map(Number),
+    size = (n: any) => (n === undefined || n === "auto" || /[^\d.]/.test(`${n}`) ? n : +n),
+    given = { width: size(style.width ?? props.width), height: size(style.height ?? props.height) };
+  if (!w || !h) return { width: given.width ?? "100%", height: given.height ?? "100%" };
+  if (given.width === undefined && given.height !== undefined) {
+    const high = dots(given.height);
+    return { ...given, width: high ? (high * w) / h : w };
+  }
+  const { left = 0 } = style.position === "absolute" ? style : {},
+    is = given.width === undefined ? room - (dots(left) || 0) : wide(given, room);
+  return is > 0
+    ? { width: is, height: given.height ?? (is * h) / w }
+    : { width: given.width ?? w, height: given.height ?? h };
+}
+function node(el: El, images: Set<string>, reach: { by: number }, room: number): Node {
   if (el.text !== undefined) return { type: "text", text: el.text };
   const full =
     el.el === "video"
@@ -40,14 +66,8 @@ function node(el: El, images: Set<string>, reach: { by: number }): Node {
   );
   reach.by = Math.max(reach.by, Math.max(...far) + (parseFloat(style?.fontSize) || 0) * 0.3);
   if (el.el === "svg") {
-    const [, , w, h] = `${el.props.viewBox ?? ""}`.split(/[\s,]+/).map(Number),
-      size = (n: any) => (n === undefined || /[^\d.]/.test(`${n}`) ? n : +n),
-      as = {
-        display: "block",
-        width: size(el.props.width) ?? (w || "100%"),
-        height: size(el.props.height) ?? (h || "100%"),
-        ...style,
-      },
+    const its = sized(el, room),
+      as = { display: "block", ...style, ...its },
       words = labels(el);
     const drawn = (only?: number): Node[] => {
       layer = words && { over: words.over, only: only!, drew: 0 };
@@ -60,7 +80,7 @@ function node(el: El, images: Set<string>, reach: { by: number }): Node {
       return [{ type: "image", src, style: words ? { ...whole, height: "100%" } : as } as Node];
     };
     if (!words) return drawn()[0];
-    const at = placed(el);
+    const at = placed(el, its);
     return {
       type: "container",
       style: { position: "relative", overflow: "hidden", ...as },
@@ -70,12 +90,24 @@ function node(el: El, images: Set<string>, reach: { by: number }): Node {
       ],
     } as Node;
   }
-  if (el.el !== "img")
+  if (el.el !== "img") {
+    const all = { ...full, ...style } as any,
+      // a row shares its room out, and one with a margin of its own inside has less
+      inner =
+        /flex|grid/.test(all.display) || /padding|border(?!Radius)/.test(Object.keys(all).join());
     return {
       type: "container",
       style: { ...(plain[el.el] ?? { display: "block" }), ...full, ...style },
-      children: el.children.map((c) => node(c, images, reach)),
+      children: el.children.map((c) =>
+        node(
+          c,
+          images,
+          reach,
+          inner && c.props?.style?.position !== "absolute" ? Number.NaN : wide(all, room),
+        ),
+      ),
     } as Node;
+  }
   images.add(el.props.src);
   return { type: "image", src: el.props.src, style: { display: "block", ...style } } as Node;
 }
@@ -110,10 +142,9 @@ function shown(el: El): Box | undefined {
   return Math.abs(W * h - H * w) <= w + h ? [x, y, x + w, y + h] : undefined;
 }
 /** How a drawing's own measure becomes the page's, for its words. */
-function placed(el: El): Moved {
+function placed(el: El, { width, height }: { width: any; height: any }): Moved {
   const [x, y, w, h] = `${el.props.viewBox ?? ""}`.split(/[\s,]+/).map(Number),
-    { width = el.props.width ?? w, height = el.props.height ?? h } = el.props.style ?? {},
-    [W, H] = [width, height].map((n) => (/^[\d.]+(px)?$/.test(`${n}`) ? parseFloat(n) : NaN));
+    [W, H] = [dots(width), dots(height)];
   if (!h) return [1, 0, 0, 1, 0, 0];
   if (!(W > 0 && H > 0) || !/^(xMidYMid( meet)?)?$/.test(el.props.preserveAspectRatio ?? ""))
     throw new Error(
@@ -218,7 +249,7 @@ async function measured(el: El) {
   const { W, H } = world,
     used = new Set<string>(),
     reach = { by: 0 },
-    page = box({ position: "relative", width: W, height: H }, node(el, used, reach));
+    page = box({ position: "relative", width: W, height: H }, node(el, used, reach, W));
   const images = [...used].map((src) => ({
     src,
     // one that moves is another each time, so it isn't kept

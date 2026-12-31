@@ -354,6 +354,53 @@ test("what's see-through looks the same whether its colour or a sheet has it", (
   like(dot("own.png", 15, 15), [255, 128, 128]);
 });
 
+test("a drawing with no size is as large as a browser has it", () => {
+  // the film is 80 by 60. What a browser says of each is beside it
+  const sizes = [
+    ["style={{ position: 'absolute', inset: 0 }}", 80, 60],
+    ["", 80, 60],
+    ["width='50%'", 40, 30],
+    ["height='30'", 40, 30],
+    ["style={{ position: 'absolute', left: 20, top: 0 }}", 80, 45],
+    ["width='24' height='18'", 24, 18],
+  ];
+  for (const [how, right, down] of sizes) {
+    scene(
+      "size.tsx",
+      `<div style={{ position: "absolute", inset: 0, background: "#fff" }}><svg viewBox="0 0 16 12" ${how}><rect width="16" height="12" fill="#f00" /><text x="2" y="10" font-size="10" font-weight="900" fill="#00f">M</text></svg></div>`,
+    );
+    ok("render", "size.tsx", "size.png", "--at", "f0");
+    like(dot("size.png", right - 2, down - 2), [255, 0, 0], how);
+    // its letter has grown with it: it's in the left of the drawing, from 2 to about 11 of its 16, and stands on 10 of its 12
+    const k = Math.min(right - (how.includes("left") ? 20 : 0), 80) / 16,
+      from = how.includes("left") ? 20 : 0,
+      all = execFileSync("ffmpeg", "-v error -i size.png -f rawvideo -pix_fmt rgb24 -".split(" "), {
+        cwd: dir,
+      }),
+      blue = Array.from({ length: 80 * 60 }, (_, i) => [i % 80, Math.floor(i / 80)]).filter(
+        ([x, y]) => all[(y * 80 + x) * 3 + 2] > 200 && all[(y * 80 + x) * 3] < 90,
+      );
+    const low = Math.max(...blue.map(([, y]) => y)) + 1,
+      first = Math.min(...blue.map(([x]) => x));
+    assert(
+      Math.abs(low - 10 * k) <= 1.5 && first >= from + 2 * k - 1 && first <= from + 4 * k,
+      `${how}: from ${first}, down to ${low}`,
+    );
+    if (right < 80) like(dot("size.png", right + 2, down - 2), [255, 255, 255], how);
+    if (down < 60) like(dot("size.png", right - 2, down + 2), [255, 255, 255], how);
+  }
+  // in a box of its own, and in a row, where how much room there is isn't known before it's laid out
+  scene(
+    "boxed.tsx",
+    `<div style={{ position: "absolute", left: 10, top: 10, width: 40, height: 40, background: "#fff" }}><svg viewBox="0 0 8 8" style={{ position: "absolute", inset: 0 }}><rect width="8" height="8" fill="#f00" /></svg></div>
+     <div style={{ position: "absolute", left: 60, top: 10, display: "flex" }}><svg viewBox="0 0 8 8"><rect width="8" height="8" fill="#0f0" /></svg></div>`,
+  );
+  ok("render", "boxed.tsx", "boxed.png", "--at", "f0");
+  like(dot("boxed.png", 47, 47), [255, 0, 0]);
+  like(dot("boxed.png", 65, 15), [0, 255, 0]);
+  like(dot("boxed.png", 71, 21), [0, 0, 0]);
+});
+
 test("a scene in 3D is seen to: metal reflects, a far thing has its shadow, a crowd is one draw", () => {
   scene(
     "care.tsx",

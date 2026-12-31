@@ -4,7 +4,7 @@ import * as THREE from "three/webgpu";
 import { trace } from "./draw";
 import { outlines } from "./paint";
 
-/** `size` is the letters' size as a font has it, in the scene's own measure, and `font` a family's name. The rest is what
+/** `size` is the letters' size as a font has it, in the scene's own measure, and `font` a family's name, or its file as it's imported. The rest is what
  *  Three.js makes any outline solid with: `bevelSize`, `bevelThickness`, `curveSegments`. */
 export type Letters = [
   text: string,

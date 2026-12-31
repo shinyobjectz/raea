@@ -10,6 +10,8 @@ const painter = new Renderer(),
   files = new Map<string, Buffer>();
 /** The names of the fonts there are to draw with. */
 export const families = new Set<string>();
+/** The family in each font's file. */
+const inFile = new Map<string, string>();
 /** A film's fonts, one after another: words with no font of their own are in the first of them. */
 export const fonts = async (files: string[] = []) => {
   for (const f of files) await font(f);
@@ -19,8 +21,10 @@ export const font = async (file: string) => {
     throw new Error(
       'fonts takes the files themselves: import face from "./its-file.woff2", and fonts: [face]. A font goes by the name that\'s in its file',
     );
-  for (const f of await painter.registerFont(readFileSync(file)))
+  for (const f of await painter.registerFont(readFileSync(file))) {
     families.add(f.name.toLowerCase());
+    inFile.set(file, f.name);
+  }
 };
 
 const plain: Record<string, object> = {
@@ -366,7 +370,8 @@ export async function paint(el: El, scale: number, pixels: boolean) {
 }
 /** The outline of every letter in some words, where it is, and the middle of the lines. */
 export async function outlines(text: string, is: { font?: string; weight?: number; size: number }) {
-  if (is.font && !families.has(is.font.toLowerCase()))
+  const font = inFile.get(is.font ?? "") ?? is.font;
+  if (font && !families.has(font.toLowerCase()))
     throw new Error(`there's no font "${is.font}": import its file, and put it in fonts: [ … ]`);
   const wide = (Math.max(...text.split("\n").map((l) => l.length)) + 2) * is.size * 2,
     svg = await painter.renderSvg(
@@ -374,7 +379,7 @@ export async function outlines(text: string, is: { font?: string; weight?: numbe
         {
           width: wide,
           fontSize: is.size,
-          fontFamily: is.font,
+          fontFamily: font,
           fontWeight: is.weight,
           lineHeight: 1.1,
           textAlign: "center",

@@ -438,12 +438,19 @@ const made = async (scene, run) => {
               external: true,
             }),
           );
-          // Three.js's own way to solid words is by fonts it no longer comes with, or a reader it fetches as it's asked for
+          // Three.js's own way to solid words is by fonts it no longer comes with, or a reader it fetches as it's asked for.
+          // With no font it makes a plain block
+          const words =
+            'words in 3D are a tag, in any font the film has: <mesh><textGeometry args={["OPEN", { size: 1, depth: 0.2, weight: 800 }]} /></mesh>';
           b.onResolve({ filter: /^three\/examples\/fonts\/|^https:.*\/opentype/ }, () => {
-            throw new Error(
-              'words in 3D are a tag, in any font the film has: <mesh><textGeometry args={["OPEN", { size: 1, depth: 0.2, weight: 800 }]} /></mesh>',
-            );
+            throw new Error(words);
           });
+          b.onLoad({ filter: /geometries\/TextGeometry\.js$/ }, (a) => ({
+            contents: readFileSync(a.path, "utf8").replace(
+              "super();",
+              `throw new Error(${JSON.stringify(words)});`,
+            ),
+          }));
           b.onResolve({ filter: MEDIA }, (a) => {
             const its = AGAIN.test(a.importer) ? dirname(a.importer) : a.resolveDir;
             let path = resolve(its, a.path);

@@ -26,10 +26,10 @@ const sdk = fileURLToPath(new URL("../../sdk/", import.meta.url)),
     assert.equal(code, 0, said);
     return said;
   },
-  scene = (name, view, more = "") =>
+  scene = (name, view, more = "", first = "") =>
     writeFileSync(
       join(dir, name),
-      `import { film, useFrame } from "raea"; import { For } from "solid-js";
+      `import { film, useFrame } from "raea"; import { For } from "solid-js"; ${first}
       function View() { const f = useFrame(); return <>${view}</>; }
       export default film({ width: 80, height: 60, fps: 10, frames: 20, ${more} view: View });`,
     ),
@@ -463,6 +463,24 @@ test("words are solid things in a scene, in any size and weight, and say somethi
      export default film({ width: 80, height: 60, frames: 1, view: () => f });`,
   );
   assert.equal(raea("check", "typeface.tsx").said.match(/<textGeometry/g)?.length, 1);
+  // Three.js's own, with no font, is a plain block
+  scene(
+    "block.tsx",
+    `<mesh geometry={new TextGeometry("I", { size: 3 })} />`,
+    "",
+    'import { TextGeometry } from "three/addons/geometries/TextGeometry.js";',
+  );
+  assert.match(raea("render", "block.tsx", "block.png", "--at", "f0").said, /<textGeometry/);
+  // a font is its file, too, as the film has it
+  const face = JSON.stringify(join(sdk, "../ui/geist.woff2"));
+  scene(
+    "byfile.tsx",
+    `<perspectiveCamera args={[45]} position={[0, 0, 5]} /><mesh><textGeometry args={["I", { size: 3, weight: 800, font: face }]} /><meshBasicMaterial color="#ff0000" /></mesh>`,
+    "fonts: [face],",
+    `import face from ${face};`,
+  );
+  ok("render", "byfile.tsx", "byfile.png", "--at", "f0");
+  like(dot("byfile.png", 40, 20), [255, 0, 0]);
 });
 
 test("a material made in code is the colour one written as a tag is, and a mesh takes what's worked out for its args", () => {

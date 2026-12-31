@@ -106,6 +106,27 @@ export function tree(of: Float32Array, most: number): Tree {
   return { boxes: boxes.subarray(0, next * 8), order };
 }
 
+const bytes = (a: any) =>
+  a.byteLength % 4
+    ? new Uint8Array(a.buffer, a.byteOffset, a.byteLength)
+    : new Uint32Array(a.buffer, a.byteOffset, a.byteLength / 4);
+/** A name for what a shape is, so one that's made anew as it was is no other shape. */
+function named(g: THREE.BufferGeometry) {
+  let a = 0x811c9dc5,
+    b = 0x9e3779b9;
+  const { position, normal, uv } = g.attributes as any,
+    of = [position, normal, uv, g.index].map((x) => {
+      if (!x) return "";
+      const all = x.data?.array ?? x.array;
+      for (const v of bytes(all)) {
+        a = Math.imul(a ^ v, 0x01000193);
+        b = Math.imul(b + v, 0x85ebca6b) ^ (b >>> 13);
+      }
+      return `${all.constructor.name} ${x.count} ${x.offset} ${x.data?.stride}`;
+    });
+  return `${a} ${b} ${of} ${JSON.stringify(g.groups)}`;
+}
+
 type Shape = { is: string; points: Float32Array; triangles: Uint32Array; boxes: Float32Array };
 const v = new THREE.Vector3();
 /** A mesh's points and triangles, as they are now. */
@@ -191,6 +212,7 @@ export function packer(boxed: boolean) {
     laid = "",
     drawn = "",
     was = new Map<string, number[]>();
+  const known = new WeakMap<THREE.BufferGeometry, { as: string; name: string }>();
   const starts = new Map<string, [triangle: number, box: number, shape: number]>();
   let inner = new Float32Array(0);
   return (scene: THREE.Scene): Packed => {
@@ -264,7 +286,9 @@ export function packer(boxed: boolean) {
         p = g.attributes.position;
       if (!p || !(g.index?.count ?? p.count)) continue;
       const moves = mesh.isSkinnedMesh || mesh.morphTargetInfluences?.length,
-        name = `${g.uuid} ${p.id} ${p.version} ${p.data?.version} ${g.index?.version} ${Array.isArray(mesh.material) && g.groups.length}${moves ? ` ${mesh.uuid} ${mesh.skeleton?.boneMatrices?.join() ?? ""} ${mesh.morphTargetInfluences ?? ""}` : ""}`;
+        as = `${p.id} ${p.version} ${p.data?.version} ${g.index?.id} ${g.index?.version}`;
+      if (known.get(g)?.as !== as) known.set(g, { as, name: named(g) });
+      const name = `${known.get(g)!.name} ${Array.isArray(mesh.material) && g.groups.length}${moves ? ` ${mesh.uuid} ${mesh.skeleton?.boneMatrices?.join() ?? ""} ${mesh.morphTargetInfluences ?? ""}` : ""}`;
       if (moves) mesh.skeleton?.update();
       if (!now.has(name)) now.set(name, shapes.get(name) ?? shape(mesh, name, boxed));
       if (!seen.has(mesh.material))

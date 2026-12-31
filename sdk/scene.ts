@@ -73,6 +73,8 @@ export const world = {
   dry: false,
   frame: 0,
   depth: false,
+  /** how many shapes and materials took another's place */
+  anew: 0,
   /** whether a flat lamp has been in it, which Three.js needs tables for */
   panels: false,
   camera: undefined as THREE.PerspectiveCamera | undefined,
@@ -155,6 +157,13 @@ const styled = (s: any) =>
 const begun = new WeakMap<object, any[]>();
 /** What a `ref` does with things there isn't room for yet: how many there are is worked out just after. */
 const waits = new WeakMap<object, () => void>();
+/** Whether two lists say the same. A thing that's in both may have changed since, so that isn't known to be. */
+const alike = (a: any, b: any): boolean =>
+  Array.isArray(a) && Array.isArray(b)
+    ? a.length === b.length && a.every((x, i) => alike(x, b[i]))
+    : a && typeof a === "object"
+      ? a !== b && a.constructor === b?.constructor && a.equals?.(b) === true
+      : typeof a !== "function" && Object.is(a, b);
 /** What a <primitive> puts in the scene: something a film made itself, with the tag's own properties. */
 type Held = { object?: any; props: Record<string, any> };
 const holds = new WeakMap<object, Held>();
@@ -204,6 +213,9 @@ function set(node: any, name: string, value: any, was?: any) {
     node.userData = { ...node.userData, [name]: value };
     return;
   }
+  // what a component says is all worked out again when any of it moves, so a shape's `args` come again as they were
+  if (name === "args" && was && alike(value, was)) return;
+  if ((name === "geometry" || name === "material") && was && value !== was) world.anew++;
   // one of a part's own, as Three.js people write it: shadow-mapSize
   const [part, ...rest] = name.split("-");
   if (rest.length && node[part] && typeof node[part] === "object")

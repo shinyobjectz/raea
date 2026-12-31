@@ -1,6 +1,6 @@
 // Music written in code, with Tone.js, turned into sound before the film starts. Tone.js runs straight on a Web Audio engine
 // for Node; the layer it brings for browsers' differences is swapped for tone-host.ts.
-import { seeded } from "./stage";
+import { seeded } from "./dice";
 
 const RATE = 48000;
 export type Music = {

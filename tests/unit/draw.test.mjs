@@ -578,6 +578,67 @@ test("something made in code goes in as <primitive>, and what can't be a tag say
   );
 });
 
+test("a shape that comes again as it was isn't made anew, and one that is made anew each frame is said", () => {
+  const made = (name, geometry, more = "") =>
+    writeFileSync(
+      join(dir, name),
+      `import { film, useFrame } from "raea"; import { For } from "solid-js"; import * as THREE from "three/webgpu";
+      let built = 0; const was = THREE.SphereGeometry.prototype.copy;
+      THREE.SphereGeometry.prototype.copy = function (o) { built++; if (built > 150) throw new Error("built again"); return was.call(this, o); };
+      const Ball = (p) => <mesh position={p.at} ${geometry}<meshBasicMaterial color="#ff0000" /></mesh>;
+      function View() { const f = useFrame(); return <><perspectiveCamera position={[0, 0, 5]} />
+        <For each={Array.from({ length: 50 }, (_, i) => i)}>{(i) => <Ball r={f() < 10 ? 0.5 : 1} at={[0, Math.sin(f() + i) / 9, 0]} />}</For></>; }
+      export default film({ width: 80, height: 60, fps: 10, frames: 5, ${more} view: View });`,
+    );
+  made("again.tsx", "><sphereGeometry args={[p.r, 8, 6]} />");
+  assert(!/made anew/.test(ok("render", "again.tsx", "again.mp4")));
+  made("anew.tsx", "geometry={new THREE.SphereGeometry(p.r, 8, 6)}>");
+  assert.match(
+    ok("render", "anew.tsx", "anew.mp4"),
+    /50 shapes and materials are made anew in each/,
+  );
+  // and one that does change is another shape
+  scene(
+    "grows.tsx",
+    `<perspectiveCamera position={[0, 0, 5]} /><mesh rotation={[0, 0, f() / 99]}><sphereGeometry args={[f() < 5 ? 0.1 : 1.5, 8, 6]} /><meshBasicMaterial color="#ff0000" /></mesh>`,
+  );
+  scene(
+    "growsrays.tsx",
+    `<perspectiveCamera position={[0, 0, 5]} /><mesh rotation={[0, 0, f() / 99]}><sphereGeometry args={[f() < 5 ? 0.1 : 1.5, 8, 6]} /><meshBasicMaterial color="#ff0000" /></mesh>`,
+    "rays: true,",
+  );
+  for (const n of ["grows", "growsrays"]) {
+    ok("render", `${n}.tsx`, `${n}.mp4`);
+    for (const [at, red] of [
+      [2, 0],
+      [12, 255],
+    ]) {
+      execFileSync(
+        "ffmpeg",
+        `-v error -y -i ${n}.mp4 -vf select=eq(n\\,${at}) -frames:v 1 ${n}.png`.split(" "),
+        { cwd: dir },
+      );
+      assert(Math.abs(dot(`${n}.png`, 52, 30)[0] - red) < 25, `${n} at ${at}`);
+    }
+  }
+});
+
+test("what a film's files work out by chance as they're loaded is the same each time, and in a still", () => {
+  writeFileSync(
+    join(dir, "chance.tsx"),
+    `import { film } from "raea"; const tone = Math.floor(Math.random() * 256);
+    export default film({ width: 80, height: 60, fps: 10, frames: 5, view: () => <div style={{ width: "100%", height: "100%", background: \`rgb(\${tone}, \${255 - tone}, 0)\` }} /> });`,
+  );
+  const seen = ["a", "b"].map((n) => {
+    ok("render", "chance.tsx", `chance-${n}.png`, "--at", "f1");
+    return dot(`chance-${n}.png`, 9, 9);
+  });
+  assert.deepEqual(seen[0], seen[1]);
+  ok("render", "chance.tsx", "chance.mp4");
+  execFileSync("ffmpeg", "-v error -i chance.mp4 -frames:v 1 chance.png".split(" "), { cwd: dir });
+  like(dot("chance.png", 9, 9), seen[0]);
+});
+
 test("a scene in 3D is seen to: metal reflects, a far thing has its shadow, a crowd is one draw", () => {
   scene(
     "care.tsx",

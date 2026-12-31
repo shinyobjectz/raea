@@ -243,6 +243,9 @@ export function care(scene: THREE.Scene) {
     }
   };
 
+  // the most that were made anew in a frame, and in how many frames there were about as many
+  let anew = 0,
+    anewAt = 0;
   // the heaviest frame there was, and what made it so
   let worst = { calls: 0, triangles: 0, clear: 0, frame: 0, top: "" };
   const count = (n: number) =>
@@ -290,10 +293,18 @@ export function care(scene: THREE.Scene) {
       const { calls, triangles, clear, frame, top } = worst,
         when = `the heaviest frame, at ${(frame / fps).toFixed(2)} s,`;
       return [
+        anew > 40 &&
+          `${count(anew)} shapes and materials are made anew in ${anewAt > 1 ? "each of many frames" : "a frame"}: geometry={make()} beside a position that moves is made each time it moves. Make each once, outside what moves: const its = make()`,
         calls > 400 &&
           `${when} is ${count(calls)} separate draws${clear > calls / 4 ? `, ${count(clear)} of things that are see-through, which can't be drawn together` : ""}. Things with one shape and one material, whatever their colours, are drawn at once`,
         triangles > 3e6 && `${when} has ${count(triangles)} triangles. ${top.replace(/^m/, "M")}`,
       ].filter((s) => s !== false);
+    },
+    /** What was made anew as a frame was worked out. */
+    made(n: number) {
+      if (n > anew * 2) anewAt = 0;
+      if (n > anew / 2) anewAt++;
+      anew = Math.max(anew, n);
     },
     /** Once everything's in its place, before the frame is drawn. */
     before(info: THREE.WebGPURenderer["info"], camera: THREE.PerspectiveCamera) {

@@ -378,10 +378,12 @@ const aside = () => {
 const made = async (scene, run) => {
   if (!existsSync(scene)) fail(`there's no file ${scene}`);
   const start = fileURLToPath(new URL("film-to-run.ts", import.meta.url)); // there's no such file: `files` has it
+  const first = fileURLToPath(new URL("dice-first.ts", import.meta.url));
   const { metafile } = await Bun.build({
     entrypoints: [start],
     files: {
-      [start]: `import film from ${said(resolve(scene))}; if (film.frames) film.dry = (await import(${said(`again:${resolve(scene)}`)})).default; ${run}`,
+      [first]: `import { loading } from "./dice"; loading();`,
+      [start]: `import "./dice-first.ts"; import { loaded, loading } from "./dice"; import film from ${said(resolve(scene))}; loading(); if (film.frames) film.dry = (await import(${said(`again:${resolve(scene)}`)})).default; loaded(); ${run}`,
     },
     metafile: true,
     target: "bun",

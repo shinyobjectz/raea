@@ -1,5 +1,6 @@
 // A film or a game on its stage, one frame at a time. A render and a live window step it the same way, so they show the same.
 import { care } from "./care";
+import { seeded } from "./dice";
 import { createSignal, flush } from "solid-js";
 import * as THREE from "three/webgpu";
 import {
@@ -23,16 +24,6 @@ import { written } from "./letters";
 import { look, pieces } from "./pieces";
 import type { Picture } from "./shader";
 import { createComponent, listen, place, render, repaint, sharp, world } from "./scene";
-
-/** The same numbers in the same order, however fast it runs. */
-export const seeded =
-  (seed = 1) =>
-  () => {
-    seed = (seed + 0x6d2b79f5) | 0;
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
 
 export function start(film: Film, dry: boolean) {
   Object.assign(world, {
@@ -276,6 +267,7 @@ export async function stage(
   };
   /** Everything a frame needs but the drawing: the scene moved, clips on their picture, pages painted and in place. */
   const step = async (f: number, events?: Event[]) => {
+    world.anew = 0;
     const camera = run(f, events);
     // opened early enough to be there when it's on, and no more than a few at once: each has its file's frames in memory
     while (reads[0]?.after <= drawn + (open.size < 6 ? fps * 4 : 0)) {
@@ -291,6 +283,7 @@ export async function stage(
       }
     await Promise.all([...world.clips].map(advance));
     await work(f);
+    cared.made(world.anew);
     await repaint();
     place(scene, camera);
     scene.updateMatrixWorld();

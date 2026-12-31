@@ -1078,6 +1078,30 @@ function song(file, bpm, lead, long) {
   }
   ffmpegNow([..."-f f32le -ar 44100 -ac 1 -i -".split(" "), file], Buffer.from(x.buffer));
 }
+test("a song's energy is known at every beat, and shots are quicker where it's full", async () => {
+  const { p, dir } = await fresh();
+  song(join(dir, "even.wav"), 120, 0.2, 32);
+  ffmpegNow([
+    ...["-i", join(dir, "even.wav"), "-af"],
+    "volume=0.05:enable='lt(t,16)',lowpass=300:enable='lt(t,16)'",
+    join(dir, "lifts.wav"),
+  ]);
+  const s = await beatsOf(join(dir, "lifts.wav"));
+  assert.equal(s.energy.length, s.at.length);
+  assert.ok(s.energy.every((e) => e >= 0 && e <= 1));
+  assert.equal(s.parts.length, 2, JSON.stringify(s.parts));
+  const [calm, full] = s.parts;
+  assert.ok(Math.abs(calm.to + s.start - 16) < 2.1, `it lifts at ${calm.to + s.start}`);
+  assert.ok(calm.energy < 0.3 && full.energy > 0.6, JSON.stringify(s.parts));
+  assert.equal((await beatsOf(join(dir, "even.wav"))).parts.length, 1, "one that never changes");
+  // all in the calm part, where only a bar will do
+  const keep = (from, to) => ({ op: "keep", source: 1, from: from * RATE, to: to * RATE });
+  await p.edit(me, () => [keep(8, 9.9), keep(2.2, 9.9)]);
+  await p.edit(agent, () => use("beats", { song: "lifts.wav", every: "energy" }));
+  const e = p.cut().parts.find((q) => q.pick === 2).start / RATE;
+  assert.ok(s.bars.some((b) => Math.abs(b - e) < 0.002) || Math.abs(e - 1.9) < 0.002, `${e}`);
+  p.close();
+});
 test("shots end on a song's beats, and no word is cut for it", async () => {
   const { p, dir } = await fresh();
   song(join(dir, "song.wav"), 126, 0.37, 24);
@@ -1126,9 +1150,9 @@ test("shots end on a song's beats, and no word is cut for it", async () => {
 export default film({ width: 160, height: 96, frames: 60, view: () => { const f = useFrame(); return <><music src={tune} start={song.start} /><div style={{ position: "absolute", inset: 0, background: song.at.some((b) => Math.round(b * 30) === f()) ? "#ffffff" : "#000000" }} /></>; } });`,
   );
   // as the first to hear it, where the models can only be read
-  for (const f of readdirSync(dir)) if (f.startsWith(".beats-")) rmSync(join(dir, f));
+  for (const f of readdirSync(dir)) if (f.startsWith(".beats")) rmSync(join(dir, f));
   sure(dir)("render", "b.tsx", "b.mp4");
-  assert(readdirSync(dir).some((f) => f.startsWith(".beats-")));
+  assert(readdirSync(dir).some((f) => f.startsWith(".beats")));
   const light = ffmpegNow([
     ...["-i", join(dir, "b.mp4")],
     ..."-vf scale=1:1,format=gray -f rawvideo -".split(" "),

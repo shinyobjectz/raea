@@ -39,8 +39,14 @@ export type Seen = {
   places: Place[];
   sounds: Sound[];
 };
-/** The beats of the file its `song` option names, in seconds from the song's first full bar, and the ones bars begin on. */
-export type Song = { at: number[]; bars: number[] };
+/** The beats of the file its `song` option names, in seconds from the song's first full bar, and the ones bars begin on. `energy`
+ *  is how full it is at each beat, 0 to 1, and `parts` is where that changes. */
+export type Song = {
+  at: number[];
+  bars: number[];
+  energy: number[];
+  parts: { from: number; to: number; energy: number }[];
+};
 export type Removal = { readonly why?: string };
 export type Remark = { readonly what: string };
 export function automation(

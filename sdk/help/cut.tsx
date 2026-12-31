@@ -99,7 +99,9 @@ const values = (now: Now) =>
 // first; `raea help 3d` has more. Footage on something in 3D and shaders on materials can't be in it. In a game too.
 
 // a song: const song = await beats(file), and <music src={file} start={song.start} />. Then song.at (every beat) and song.bars are in
-// seconds of the film, to move things by. `raea use beats --set song=song.mp3` ends every shot on one.
+// seconds of the film, to move things by. song.energy is how full it is at each beat, 0 to 1, and song.parts is where it lifts or
+// drops, as { from, to, energy }: big moves and quick cuts where it's high, stillness where it's low. `raea use beats --set
+// song=song.mp3` ends every shot on a beat, and `--set every=energy` cuts faster where the song is fuller.
 
 // what the video being made is: { opening: "price", size: "1080x1080" }
 const Badge = () =>

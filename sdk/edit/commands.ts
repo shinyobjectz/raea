@@ -566,7 +566,7 @@ const LIST: {
     },
   ],
   use: [
-    "use NAME [--set key=value]... [--in F=V]  turn on an automation, or run it again: pauses (longest=0.3 leave=0.15, in seconds: what is heard in one stays), fillers, repeats, retakes (a line said again: the last go stays), beats (song=FILE every=bar), or automations/NAME.ts; only for some videos, or with other settings for them",
+    "use NAME [--set key=value]... [--in F=V]  turn on an automation, or run it again: pauses (longest=0.3 leave=0.15, in seconds: what is heard in one stays), fillers, repeats, retakes (a line said again: the last go stays), beats (song=FILE every=bar, or every=energy: quick where the song is full and slow where it's calm), or automations/NAME.ts; only for some videos, or with other settings for them",
     1,
     ({ args, v, edit }) => {
       const options = Object.fromEntries(

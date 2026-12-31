@@ -18,9 +18,17 @@ export { onFrame, onKey, useKey, usePointer } from "./input";
 export { grade, lut, type Picture, type Shader } from "./shader";
 export { type Music, music } from "./music";
 /** A song's beats, once it has been heard: `const song = await beats(file)`, then <music src={file} start={song.start} />, and
- *  song.at and song.bars are in seconds of the film. */
-export const beats = (file: string): Promise<{ start: number; at: number[]; bars: number[] }> =>
-  (globalThis as any).raea.beats(file);
+ *  song.at and song.bars are in seconds of the film. song.energy is how full it is at each of song.at, 0 to 1, and song.parts
+ *  is where it changes, as { from, to, energy }. */
+export const beats = (
+  file: string,
+): Promise<{
+  start: number;
+  at: number[];
+  bars: number[];
+  energy: number[];
+  parts: { from: number; to: number; energy: number }[];
+}> => (globalThis as any).raea.beats(file);
 
 export type Film = {
   width: number;

@@ -86,8 +86,8 @@ ${Object.values(COMMANDS)
   .join("\n")}
 
 Where there are several videos, --in opening=price,size=1080x1080 says which.
-raea help scene shows a drawn scene, raea help 3d one in 3D, raea help game a game and raea help cut one with footage, each
-with everything in it; raea help use is how to write an automation, and raea help NAME one command.
+raea help scene shows a drawn scene, raea help 3d one in 3D, raea help water one with water,
+raea help game a game and raea help cut one with footage, each with everything in it; raea help use is how to write an automation, and raea help NAME one command.
 Any edit takes --why TEXT, --note N (the note it's for) and --person NAME (whose it is; an agent's otherwise).
 With --json, a command prints its data: times in it are in samples, 48,000 a second.`;
 /** A setting, as what it is: 3, true, or words. */
@@ -131,7 +131,7 @@ if (!command || command === "help" || v.help) {
         .join("\n"),
     [on] = args;
   console.log(
-    /^(scene|3d|game|cut)$/.test(on)
+    /^(scene|3d|water|game|cut)$/.test(on)
       ? show(`help/${on}.tsx`)
       : on === "use" || on === "automations"
         ? `raea ${COMMANDS.use}\n\nOne of your own is automations/NAME.ts in the project. What it can use, and raea's own:\n\n${show("automation.d.ts", "automations/pauses.ts", "automations/fillers.ts", "automations/repeats.ts", "automations/retakes.ts", "automations/beats.ts")}`
@@ -368,6 +368,11 @@ const made = async (scene, run) => {
         name: "raea",
         setup(b) {
           b.onResolve({ filter: /^raea$/ }, () => ({ path: own("./index.tsx") }));
+          // whichever Rapier is asked for, it's the quick one: they come out the same on any computer
+          b.onResolve({ filter: /^@dimforge\/rapier3d(-[a-z-]+)?$/ }, () => ({
+            path: own("@dimforge/rapier3d-simd-compat"),
+          }));
+          b.onResolve({ filter: /^raea\/water$/ }, () => ({ path: own("./water/index.ts") }));
           b.onResolve({ filter: /^standardized-audio-context$/ }, () => ({
             path: own("./tone-host.ts"),
           }));

@@ -1,13 +1,18 @@
 // Models from Blender and the like (.glb), loaded before the film starts and moved by its clock.
 import { readFileSync } from "node:fs";
 import * as THREE from "three/webgpu";
-import { output, sRGBTransferOETF, vec4 } from "three/tsl";
+import { output, sRGBTransferOETF, select, uniform, vec4 } from "three/tsl";
 import { type GLTF, GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { ffmpeg } from "./ffmpeg.ts";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 
+/** Whether the 3D stays light until all of it is drawn, as it does where a scene draws itself. */
+export const asLight = uniform(0);
 /** Lit in linear light, then mixed as a browser mixes a page. One for every material, or each would build a shader of its own. */
-export const onPage = vec4(sRGBTransferOETF(output.rgb as any) as any, output.a);
+export const onPage = vec4(
+  select(asLight.greaterThan(0.5), output.rgb, sRGBTransferOETF(output.rgb as any) as any),
+  output.a,
+);
 /** `play` is the name of one of its animations, `at` the second of it shown. */
 export type ModelProps = { src: string; play?: string; at?: number };
 const loaded = new Map<string, GLTF>();

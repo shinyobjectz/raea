@@ -12,6 +12,19 @@ const nowhere = { x: 0, y: 0, down: false },
   [pointer, setPointer] = createSignal(nowhere);
 const every = new Set<(frame: number) => void>(),
   typed = new Set<(key: string) => void>();
+/** What a frame's own work on the graphics chip is given. */
+export type Chip = {
+  renderer: THREE.WebGPURenderer;
+  scene: THREE.Scene;
+  camera: THREE.PerspectiveCamera;
+  frame: number;
+  /** seconds since the frame before */
+  dt: number;
+};
+export const chips = {
+  work: new Set<(on: Chip) => unknown>(),
+  draw: new Set<(on: Chip) => void>(),
+};
 const during = <T>(set: Set<T>, fn: T) => {
   set.add(fn);
   onCleanup(() => set.delete(fn));
@@ -25,8 +38,16 @@ export const usePointer = () => pointer;
 export const onKey = (fn: (key: string) => void) => during(typed, fn);
 /** Runs once a frame, before it's drawn: where a game moves. */
 export const onFrame = (fn: (frame: number) => void) => during(every, fn);
+/** Runs once a frame on the graphics chip, after `onFrame` and before the frame is drawn: a fluid, a crowd, whatever is worked
+ *  out there. It's run for every frame in order, drawn or not, and waited for, so what's read back from the chip is there
+ *  for the frame it's of. */
+export const onChip = (fn: (on: Chip) => unknown) => during(chips.work, fn);
+/** Draws the 3D itself, in place of `renderer.render(scene, camera)`. Pages in front of the 3D are drawn over it. */
+export const onDraw = (fn: (on: Chip) => void) => during(chips.draw, fn);
 
 export function forget() {
+  chips.work.clear();
+  chips.draw.clear();
   setKeys(new Set<string>());
   setPointer(nowhere);
   every.clear();

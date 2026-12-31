@@ -368,6 +368,17 @@ test("a scene in 3D is seen to: metal reflects, a far thing has its shadow, a cr
     [metal] = dot("care.png", 40, 14);
   assert(shade < lit - 40, `${shade} is in shadow, beside ${lit}`);
   assert(metal > 40, `metal has something to reflect: ${metal}`);
+  // a small thing high over the floor, out of the picture itself
+  scene(
+    "high.tsx",
+    `<perspectiveCamera position={[0, 3, 4]} lookAt={[0, 0, 0]} /><hemisphereLight /><directionalLight position={[0, 20, 0.01]} intensity={2} castShadow />
+     <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow><planeGeometry args={[40, 40]} /><meshStandardMaterial color="#fff" /></mesh>
+     <mesh position={[0, 12, 0]} castShadow><boxGeometry args={[1, 1, 1]} /></mesh>`,
+  );
+  ok("render", "high.tsx", "high.png", "--at", "f0");
+  const [below] = dot("high.png", 40, 30),
+    [beside] = dot("high.png", 5, 30);
+  assert(below < beside - 40, `${below} is in shadow, beside ${beside}`);
   const crowd = (n) =>
     `<perspectiveCamera position={[0, 0, 40]} /><hemisphereLight args={["#fff", "#fff", 3]} />
      <For each={Array.from({ length: ${n} }, (_, i) => i)}>{(i) => <mesh position={[(i % 30) * 1.2 - 17, Math.floor(i / 30) * 1.2 - 8, 0]} rotation={[0, 0, f() / 9 + i]}>

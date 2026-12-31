@@ -116,7 +116,7 @@ async function go(p: Playing, to: number) {
     p.live = await stage(p.film, undefined, p.known?.depth);
     p.at = -1;
   }
-  while (p.at < to - 1) p.live.skip(++p.at);
+  while (p.at < to - 1) await p.live.skip(++p.at);
   near(to, 1.5);
   await p.live.step(++p.at);
 }

@@ -1,6 +1,6 @@
 // Knock the crates off the table: click to throw a ball, space to set them up again. Physics, an imported model, and a
 // tune and its thuds written in code.
-import RAPIER from "@dimforge/rapier3d-deterministic-compat";
+import RAPIER from "@dimforge/rapier3d-simd-compat";
 import { game, music, onFrame, onKey, usePointer } from "raea";
 import { createSignal, For, Show } from "solid-js";
 import spinner from "./spinner.glb";

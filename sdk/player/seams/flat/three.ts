@@ -103,6 +103,7 @@ export class WebGPURenderer {
   setPixelRatio() {}
   setSize() {}
   setClearColor() {}
+  updateFrame() {}
   render(_: unknown, camera: PerspectiveCamera) {
     const { W, H } = world,
       upright = 2 * Math.tan((camera.fov * Math.PI) / 360);
@@ -141,15 +142,18 @@ export const vec4 = () => colour,
 export {
   more as clone,
   more as convertToTexture,
+  more as float,
   more as Fn,
   more as GLTFLoader,
   more as If,
   more as LUTCubeLoader,
   more as luminance,
   more as mix,
+  more as neutralToneMapping,
   more as pass,
   more as RenderPipeline,
   more as screenUV,
+  more as select,
   more as sRGBTransferEOTF,
   more as sRGBTransferOETF,
   more as texture3D,

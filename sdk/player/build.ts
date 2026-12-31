@@ -213,7 +213,7 @@ export type Bundle = {
 };
 /** What in a scene's code remembers: with any of it, a seek runs the frames between. */
 const KEEPS =
-  /\b(createSignal|createStore|createEffect|createRenderEffect|createMemo|onFrame|onKey|useKey|usePointer|createOptimistic|Math\.random|Date\.now|performance\.now)\b|createElement\("model"/;
+  /\b(createSignal|createStore|createEffect|createRenderEffect|createMemo|onFrame|onChip|onKey|useKey|usePointer|createOptimistic|Math\.random|Date\.now|performance\.now)\b|createElement\("model"/;
 
 /** Tags that are part of a page, or of a film's sound. Any other is Three.js's own. */
 const PAGE =
@@ -263,6 +263,10 @@ export async function bundle(
           }));
           // a scene is anywhere, and has raea's packages as if it were here
           b.onResolve({ filter: /^[@\w][^:]*$/ }, (a) => {
+            // it's big, so it goes with the films that have it, and takes the engine by name as they do
+            if (a.path === "raea/water") return { path: join(sdk, "water/index.ts") };
+            if (/^@dimforge\/rapier3d(-[a-z-]+)?$/.test(a.path))
+              return { path: Bun.resolveSync("@dimforge/rapier3d-simd-compat", sdk) };
             if (NAMES[a.path] || a.importer.includes("node_modules")) return;
             try {
               return { path: Bun.resolveSync(a.path, sdk) };

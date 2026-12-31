@@ -78,7 +78,7 @@ const forPeople = [
 ];
 /** What's run of a package, where that isn't all of it. The rest is for a browser, or for whoever works on it. */
 const some = {
-  "@dimforge/rapier3d-deterministic-compat": /^dist\/rapier\.mjs$/,
+  "@dimforge/rapier3d-simd-compat": /^dist\/rapier\.mjs$/,
   "@kmamal/sdl": /^src\/javascript\//,
   "@solidjs/signals": /^dist\/prod\//,
   "@solidjs/universal": /^dist\/universal\.js$/,
@@ -91,6 +91,7 @@ const some = {
   "solid-js": /^dist\/(solid|internal)\.js$/,
   // draco's and basis' own programs are asked for by where three.js is on a site, and a film isn't on one
   three: /^(build\/three\.(core|tsl|webgpu)\.js|examples\/jsm\/(?!libs\/(draco|basis)\/).*)$/,
+  "three-waterworks": /^lib\/.*\.js$/,
   tone: /^build\/esm\//,
 };
 for (const name of [...never, ...(only ? forPeople : [])])

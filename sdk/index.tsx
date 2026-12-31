@@ -14,7 +14,7 @@ export {
 } from "./edit/timeline";
 // Solid's own, so one import does
 export { createMemo, createSignal, For, Match, Show, Switch } from "solid-js";
-export { onFrame, onKey, useKey, usePointer } from "./input";
+export { type Chip, onChip, onDraw, onFrame, onKey, useKey, usePointer } from "./input";
 export { grade, lut, type Picture, type Shader } from "./shader";
 export { type Music, music } from "./music";
 /** A song's beats, once it has been heard: `const song = await beats(file)`, then <music src={file} start={song.start} />, and

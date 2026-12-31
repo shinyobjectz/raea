@@ -132,21 +132,25 @@ export function care(scene: THREE.Scene) {
   const shade = (lights: any[], meshes: THREE.Mesh[], camera: THREE.PerspectiveCamera) => {
     const suns = lights.filter((l) => l.isDirectionalLight && l.castShadow && left(l));
     if (!suns.length) return;
-    const balls: THREE.Sphere[] = [];
+    const balls: THREE.Sphere[] = [],
+      under: THREE.Sphere[] = [];
     let far = 0;
     lens.setFromProjectionMatrix(
       seen.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
     );
     camera.getWorldPosition(at);
     for (const m of meshes) {
-      if (!m.castShadow) continue;
+      if (!m.castShadow && !m.receiveShadow) continue;
       if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
-      balls.push(ball.copy(m.geometry.boundingSphere!).applyMatrix4(m.matrixWorld).clone());
+      ball.copy(m.geometry.boundingSphere!).applyMatrix4(m.matrixWorld);
+      if (m.receiveShadow) under.push(ball.clone());
+      if (!m.castShadow) continue;
+      balls.push(ball.clone());
       if (lens.intersectsSphere(ball))
         far = Math.max(far, ball.center.distanceTo(at) + ball.radius);
     }
-    // what's further off than all that's seen casts nothing that is
-    const near = balls.filter((b) => b.center.distanceTo(at) <= far);
+    // what's further off than all that's seen casts nothing that is, unless it's only shadows that are seen
+    const near = far ? balls.filter((b) => b.center.distanceTo(at) <= far) : balls;
     if (!near.length) return;
     for (const l of suns) {
       const { shadow } = l,
@@ -164,6 +168,10 @@ export function care(scene: THREE.Scene) {
         low.min(to.clone().subScalar(b.radius));
         high.max(to.addScalar(b.radius));
       }
+      const floor = Math.min(
+        ...under.map((b) => to.copy(b.center).applyMatrix4(view).z - b.radius),
+        low.z,
+      );
       // it grows by steps and moves by whole dots, or its edges would crawl
       const wide =
         2 ** (Math.ceil(Math.log2(Math.max(high.x - low.x, high.y - low.y, 0.1) * 1.05) * 2) / 2);
@@ -177,7 +185,7 @@ export function care(scene: THREE.Scene) {
         bottom: y - wide / 2,
         top: y + wide / 2,
         near: -high.z - dot,
-        far: -low.z + wide * 4, // for what it falls on
+        far: dot - floor, // as far as what it falls on
       });
       if (plain(l).bias) shadow.normalBias = dot * 1.5;
       c.updateProjectionMatrix();

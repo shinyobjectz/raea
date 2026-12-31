@@ -339,6 +339,21 @@ test("a film can be drawn from any frame of it, the ones before only run", async
   for (const { from, seen } of parts)
     assert.deepEqual(seen, whole.slice(from, from + 9), `from frame ${from}`);
 });
+test("water comes out the same from any frame, and things float in it as deep as they weigh", async () => {
+  const { stdout } = await raea(["render", here("films/water.tsx"), at("water.mp4")]),
+    { whole, part, loose, sea } = JSON.parse(stdout);
+  assert.equal(new Set(Object.values(whole)).size, 6);
+  for (const [f, seen] of Object.entries(part)) assert.equal(seen, whole[f], `frame ${f}`);
+  for (const [by, off] of [
+    [loose, 0.12],
+    [sea, 0.05],
+  ]) {
+    [0.2, 0.5, 0.8].forEach((want, i) =>
+      assert.ok(Math.abs(by[i] - want) < off, `${want} of it is under, not ${by[i]}`),
+    );
+    assert.ok(by[3] > 1, "what's heavier sinks");
+  }
+});
 test("a game played live is the video it exports", async () => {
   const game = here("films/crates.tsx"),
     input = ["--input", here("films/crates.played.json")];

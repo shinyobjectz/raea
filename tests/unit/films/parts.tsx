@@ -1,7 +1,7 @@
 // A film that draws itself whole, and then only parts of it, with every frame before them run as code alone. Each kind of
 // thing that remembers is in it: footage (one take ends before it's taken off), a shader, physics, chance, a model, points
 // that move away from where they were, and writing that was once larger.
-import RAPIER from "@dimforge/rapier3d-deterministic-compat";
+import RAPIER from "@dimforge/rapier3d-simd-compat";
 import { film, onFrame, ramp, useFrame } from "raea";
 import { createSignal, Show } from "solid-js";
 import * as THREE from "three/webgpu";
@@ -88,7 +88,7 @@ const drawn = async (from: number, to: number) => {
   const { target, skip, step, draw, end } = await stage(it, cuts, depth, [{ from, to }]),
     seen: string[] = [];
   let way: ReturnType<typeof video> | undefined;
-  for (let f = 0; f < from; f++) skip(f);
+  for (let f = 0; f < from; f++) await skip(f);
   for (let f = from; f < to; f++) {
     await step(f);
     draw(f);

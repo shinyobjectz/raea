@@ -155,7 +155,7 @@ export async function write(film: Film, out: string, how: How) {
       each = Infinity;
     for (const at of all) {
       // what a game shows comes of every frame before
-      for (; f < at; f++) known ? skip(f) : await step(f, events(f));
+      for (; f < at; f++) known ? await skip(f) : await step(f, events(f));
       // the first also makes the shaders, so one that seems slow is drawn again to know
       for (let go = 0; go < (known && all.length === 1 ? 2 : 1); go++) {
         const began = performance.now();
@@ -260,7 +260,7 @@ export async function write(film: Film, out: string, how: How) {
       };
     for (const p of todo) {
       const w = opened(p);
-      for (; f < p.from; f++) skip(f);
+      for (; f < p.from; f++) await skip(f);
       for (; f < p.to; f++) {
         await step(f, events(f));
         lap("step");

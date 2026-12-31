@@ -2,11 +2,21 @@
 import { care } from "./care";
 import { createSignal, flush } from "solid-js";
 import * as THREE from "three/webgpu";
-import { convertToTexture, pass, screenUV, vec4 } from "three/tsl";
+import {
+  convertToTexture,
+  float,
+  neutralToneMapping,
+  pass,
+  screenUV,
+  sRGBTransferOETF,
+  texture,
+  vec4,
+} from "three/tsl";
+import { asLight } from "./model";
 import { advance, type Clip, info, openWhole, type Planned, plan } from "./footage";
 import { canvas, device, straight } from "./gpu";
 import { Clock, type Film } from "./index";
-import { type Event, forget, take } from "./input";
+import { type Chip, chips, type Event, forget, take } from "./input";
 import { loadModel } from "./model";
 import { font } from "./paint";
 import { look, pieces } from "./pieces";
@@ -56,13 +66,19 @@ export function start(film: Film, dry: boolean) {
     Math.random = dice;
     Date.now = () => (f * 1000) / world.fps;
     performance.now = Date.now;
-    try {
-      return run();
-    } finally {
+    const back = () => {
       Math.random = random;
       Date.now = now;
       performance.now = clock;
+    };
+    let ran: any;
+    try {
+      ran = run();
+    } finally {
+      if (!ran?.then) back();
     }
+    // what waits for the chip is the film's own until it's done
+    return ran?.then ? ran.finally(back) : ran;
   };
   const end = own(0, () => {
     const e = render(
@@ -81,6 +97,7 @@ export function start(film: Film, dry: boolean) {
   return {
     scene,
     end,
+    own,
     go: (f: number, events: Event[] = []) => {
       world.frame = f;
       own(f, () => {
@@ -147,7 +164,7 @@ export async function stage(
   const { width: W, height: H } = film,
     fps = film.fps ?? 30,
     target = canvas(W, H),
-    { scene, go, end } = start(film, false);
+    { scene, go, own, end } = start(film, false);
   const gl = new THREE.WebGPURenderer({ canvas: target, device, antialias: depth } as any);
   await gl.init();
   const light = film.rays
@@ -160,6 +177,8 @@ export async function stage(
     : undefined;
   if (light) scene.add(light.laid);
   const cared = care(scene);
+  // a frame is a film's own, and not whenever the chip next draws
+  (gl as any).frameAutoUpdate = false;
   gl.setPixelRatio(1);
   gl.setSize(W, H, false);
   gl.outputColorSpace = THREE.LinearSRGBColorSpace;
@@ -193,7 +212,9 @@ export async function stage(
   let seen = 0,
     pipeline: any,
     effects = "",
-    named = 0;
+    named = 0,
+    whole: THREE.RenderTarget | undefined,
+    drawn3d: any;
   const run = (f: number, events?: Event[]) => {
     go(f, events);
     for (const c of world.clips) if (!clips.has(c)) clips.set(c, seen++);
@@ -208,9 +229,28 @@ export async function stage(
     camera.updateProjectionMatrix();
     return camera;
   };
+  const now = (f: number) => {
+    (gl as any).updateFrame(1 / fps);
+    (gl as any)._nodes.nodeFrame.time = f / fps;
+  };
+  const chip = (frame: number): Chip => ({
+    renderer: gl,
+    scene,
+    camera: world.camera!,
+    frame,
+    dt: 1 / fps,
+  });
+  /** What the film works out on the chip for this frame. */
+  const work = async (f: number) => {
+    if (!chips.work.size) return;
+    now(f);
+    for (const fn of [...chips.work]) await own(f, () => fn(chip(f)));
+    flush();
+  };
   /** A frame that's gone through as code alone, so every frame after it is as it would have been. */
-  const skip = (f: number) => {
+  const skip = async (f: number) => {
     run(f);
+    await work(f);
     scene.updateMatrixWorld();
     scene.traverseVisible(measure);
     world.surfaces.forEach(sharp);
@@ -235,6 +275,7 @@ export async function stage(
         open.delete(its);
       }
     await Promise.all([...world.clips].map(advance));
+    await work(f);
     await repaint();
     place(scene, camera);
     scene.updateMatrixWorld();
@@ -243,14 +284,51 @@ export async function stage(
   };
   const show = (f: number) => {
     const camera = world.camera!,
-      now = [...world.effects];
-    Object.assign((gl as any)._nodes.nodeFrame, {
-      frameId: f + 1,
-      time: f / fps,
-      deltaTime: 1 / fps,
-    });
-    if (!now.length) return gl.render(scene, camera);
-    if (effects !== (effects = now.map((l: any) => (l.n ??= ++named)).join())) {
+      on = [...world.effects],
+      [draws] = [...chips.draw].slice(-1);
+    now(f);
+    let after = () => {};
+    if (film.rays && chips.draw.size)
+      throw new Error(
+        "water and anything else that draws the 3D itself can't be in a film with rays",
+      );
+    if (draws) {
+      // what's written goes over what was drawn, and isn't bent by it
+      const pages = [...world.surfaces]
+          .map((s) => s.mesh)
+          .filter((m) => m.visible && !(m.material as any).depthTest),
+        { background, backgroundNode } = scene as any;
+      if (!whole) {
+        whole = new THREE.RenderTarget(W, H, { type: THREE.HalfFloatType, samples: 4 });
+        // colours stay as they were given, and only what's brighter than a screen is brought back
+        drawn3d = vec4(
+          (sRGBTransferOETF as any)(
+            (neutralToneMapping as any)(texture(whole.texture, screenUV).rgb, float(1)),
+          ),
+          1,
+        );
+      }
+      for (const m of pages) m.visible = false;
+      asLight.value = 1;
+      gl.setRenderTarget(whole);
+      // with chance as it is: Three.js names what it makes by it, and two names the same would be one thing
+      draws(chip(f));
+      gl.setRenderTarget(null);
+      asLight.value = 0;
+      for (const m of pages) m.visible = true;
+      const rest = scene.children.filter((o) => o.visible && !pages.includes(o as any));
+      for (const o of rest) o.visible = false;
+      Object.assign(scene, { background: null, backgroundNode: drawn3d });
+      after = () => {
+        Object.assign(scene, { background, backgroundNode });
+        for (const o of rest) o.visible = true;
+      };
+    }
+    if (!on.length) {
+      gl.render(scene, camera);
+      return after();
+    }
+    if (effects !== (effects = on.map((l: any) => (l.n ??= ++named)).join())) {
       pipeline = new (THREE as any).RenderPipeline(gl);
       pipeline.outputColorTransform = false;
       const seen = (t: any): Picture => ({
@@ -258,12 +336,13 @@ export async function stage(
         rgb: t.rgb,
         sample: (p) => t.sample(p).rgb,
       });
-      pipeline.outputNode = now.reduce((t: any, l) => {
+      pipeline.outputNode = on.reduce((t: any, l) => {
         const c = vec4(l.props.shader!(seen(t), l.values!.all), 1);
-        return l === now.at(-1) ? c : convertToTexture(c);
+        return l === on.at(-1) ? c : convertToTexture(c);
       }, pass(scene, camera, { samples: depth ? 4 : 0 }).getTextureNode());
     }
     pipeline.render();
+    after();
   };
   /** Footage's frames are the chip's own while they're drawn, and its video part's again after. */
   const draw = (f: number) => {
@@ -283,6 +362,7 @@ export async function stage(
     step,
     draw,
     end: () => {
+      whole?.dispose();
       light?.end();
       end();
     },

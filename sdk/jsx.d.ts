@@ -76,5 +76,6 @@ export namespace JSX {
     music: SoundProps;
     model: ModelProps & Omit<Three["group"], "args">;
     effect: Shaded;
+    color: { attach?: string; args: [THREE.ColorRepresentation] };
   }
 }

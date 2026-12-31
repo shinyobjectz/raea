@@ -47,6 +47,7 @@ A folder is made when there's something to go in it.
 |---|---|
 | `sdk/scene.ts` | Solid to one Three.js scene |
 | `sdk/paint.ts` | Boxes, text and pictures to pixels, by Takumi |
+| `sdk/water/` | `raea/water`: three-waterworks for seas, coasts, rivers and pools, and our own for water that comes loose, is poured and carries Rapier's bodies (`loose.ts`, its shaders in `loose.wgsl.ts`). Both draw through `onChip` and `onDraw` |
 | `sdk/footage.ts`, `sdk/model.ts` | Video and models in |
 | `sdk/serve.ts`, `sdk/turns.ts` | `raea serve`, and the turns heavy work waits for |
 | `sdk/makers.ts`, `sdk/keys.ts` | Models, whoever has them: made.app, fal.ai, OpenRouter or any address that answers as OpenAI's does, each saying the same four things (what it has, what one would cost, make it, how it's going). And whose key it's asked with: `MADE_API_KEY`, `FAL_KEY`, `OPENROUTER_API_KEY`, or `RAEA_MAKER_AT` and `RAEA_MAKER_KEY`. Behind the door only those in `RAEA_MAKERS` are on raea's account, and a workspace's own go before them |

@@ -21,7 +21,7 @@ function Play(props: { itself?: boolean }) {
   onKey((key) => {
     if (key === "space" && !left()) again();
   });
-  // once a frame, 60 a second: the only place anything moves. Physics is @dimforge/rapier3d-deterministic-compat, which is here
+  // once a frame, 60 a second: the only place anything moves. Physics is @dimforge/rapier3d-simd-compat, which is here
   onFrame((frame) => {
     if (!left()) return;
     setLeft((n) => n - 1);

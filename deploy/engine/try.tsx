@@ -1,6 +1,7 @@
 // A film with something of each package in it, which pack.mjs renders with what it packed.
-import RAPIER from "@dimforge/rapier3d-deterministic-compat";
+import RAPIER from "@dimforge/rapier3d-simd-compat";
 import { film, music, useFrame } from "raea";
+import { water } from "raea/water";
 import { For } from "solid-js";
 import { color } from "three/tsl";
 import { MeshStandardNodeMaterial } from "three/webgpu";
@@ -15,6 +16,12 @@ const note = music(1, (Tone) => {
   new Tone.Synth().toDestination().triggerAttackRelease("C4", 0.5, 0);
 });
 function All() {
+  water({
+    from: [-2, -2, -1],
+    to: [2, 1, 1],
+    fine: 24,
+    full: [{ from: [-2, -2, -1], to: [-1, 0, 1] }],
+  });
   const frame = useFrame();
   const fallen = () => {
     frame();

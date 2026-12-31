@@ -15,6 +15,7 @@
     "erasableSyntaxOnly": true,
     "paths": {
       "raea": ["./sdk/index.tsx"],
+      "raea/water": ["./sdk/water/index.ts"],
       "raea/automation": ["./sdk/automation.d.ts"],
       "raea/jsx-runtime": ["./sdk/jsx.d.ts"]
     }

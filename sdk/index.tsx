@@ -42,6 +42,8 @@ export type Film = {
   lufs?: number /** what it's made in, as "1080x1080" */;
   sizes?: string[];
   view: () => unknown;
+  /** itself again, from code of its own, to be gone through before it's drawn */
+  dry?: Film;
 };
 const sized = () => {
   const size = useFactors().size;

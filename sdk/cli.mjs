@@ -352,13 +352,27 @@ const said = (o) => JSON.stringify(o),
 process.on("exit", () => rmSync(dir, { recursive: true, force: true }));
 // stopped is an exit too, or what was built stays behind
 for (const how of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(how, () => process.exit(1));
+const MEDIA = /\.(mp4|mov|webm|wav|mp3|m4a|ogg|png|jpe?g|webp|svg|woff2?|ttf|otf|ttc|glb|cube)$/i,
+  OURS = ["sdk", "zoo", "node_modules"].map((d) => `${realpathSync(join(sdk, "..", d))}/`),
+  AGAIN = /\?again$/,
+  /** Whether a file is raea's and not the film's. */
+  ours = (f) => OURS.some((d) => f.startsWith(d)),
+  /** A scene's tags as calls. */
+  drawn = (file) =>
+    transform(readFileSync(file, "utf8"), {
+      filename: file,
+      generate: "universal",
+      moduleName: join(sdk, "scene.ts"),
+    }).code;
 /** Bundles a scene with what's to be done with it, and says which files it's made of. */
 const made = async (scene, run) => {
   if (!existsSync(scene)) fail(`there's no file ${scene}`);
   const start = fileURLToPath(new URL("film-to-run.ts", import.meta.url)); // there's no such file: `files` has it
   const { metafile } = await Bun.build({
     entrypoints: [start],
-    files: { [start]: `import film from ${said(resolve(scene))}; ${run}` },
+    files: {
+      [start]: `import film from ${said(resolve(scene))}; if (film.frames) film.dry = (await import(${said(`again:${resolve(scene)}`)})).default; ${run}`,
+    },
     metafile: true,
     target: "bun",
     outdir: dir,
@@ -369,6 +383,23 @@ const made = async (scene, run) => {
       {
         name: "raea",
         setup(b) {
+          // a film's own files are in it twice. It's gone through once before it's drawn, and what its code keeps from
+          // that, like how far a list of random numbers has got, isn't what it's drawn with
+          b.onResolve({ filter: /^again:/ }, (a) => ({
+            path: `${a.path.slice(6)}?again`,
+            namespace: "again",
+          }));
+          b.onResolve({ filter: /^\.{1,2}\// }, (a) => {
+            if (!AGAIN.test(a.importer) || MEDIA.test(a.path)) return;
+            const path = Bun.resolveSync(a.path, dirname(a.importer));
+            return ours(path) ? { path } : { path: `${path}?again`, namespace: "again" };
+          });
+          b.onLoad({ filter: /\?again$/, namespace: "again" }, (a) => {
+            const [, file, kind] = a.path.match(/^(.*\.[cm]?(\w+))\?again$/);
+            return kind === "tsx"
+              ? { contents: drawn(file), loader: "ts" }
+              : { contents: readFileSync(file, "utf8"), loader: kind };
+          });
           b.onResolve({ filter: /^raea$/ }, () => ({ path: own("./index.tsx") }));
           // whichever Rapier is asked for, it's the quick one: they come out the same on any computer
           b.onResolve({ filter: /^@dimforge\/rapier3d(-[a-z-]+)?$/ }, () => ({
@@ -395,32 +426,29 @@ const made = async (scene, run) => {
               external: true,
             }),
           );
-          b.onResolve(
-            {
-              filter:
-                /\.(mp4|mov|webm|wav|mp3|m4a|ogg|png|jpe?g|webp|svg|woff2?|ttf|otf|ttc|glb|cube)$/i,
-            },
-            (a) => {
-              let path = resolve(a.resolveDir, a.path);
-              // or a package's, wherever above the scene that's put
-              const from = a.path.replace(/^.*node_modules\//, "");
-              if (!existsSync(path) && !from.startsWith("."))
-                for (let d = a.resolveDir; ; d = dirname(d)) {
-                  const p = join(d, "node_modules", from);
-                  if (existsSync(p)) path = p;
-                  if (existsSync(p) || d === dirname(d)) break;
-                }
-              if (!existsSync(path)) throw new Error(`there's no file ${a.path}`);
-              return { path, namespace: "media" };
-            },
-          );
+          b.onResolve({ filter: MEDIA }, (a) => {
+            const its = AGAIN.test(a.importer) ? dirname(a.importer) : a.resolveDir;
+            let path = resolve(its, a.path);
+            // or a package's, wherever above the scene that's put
+            const from = a.path.replace(/^.*node_modules\//, "");
+            if (!existsSync(path) && !from.startsWith("."))
+              for (let d = its; ; d = dirname(d)) {
+                const p = join(d, "node_modules", from);
+                if (existsSync(p)) path = p;
+                if (existsSync(p) || d === dirname(d)) break;
+              }
+            if (!existsSync(path)) throw new Error(`there's no file ${a.path}`);
+            return { path, namespace: "media" };
+          });
           // a scene is anywhere, and has raea's packages as if it were here
           b.onResolve({ filter: /^[@\w][^:]*$/ }, (a) => {
             if (a.importer.includes("node_modules")) return;
             try {
               const path = own(a.path);
-              return path.includes("node_modules") ? { path } : undefined;
+              if (path.includes("node_modules")) return { path };
             } catch {}
+            if (AGAIN.test(a.importer))
+              return { path: Bun.resolveSync(a.path, dirname(a.importer)) };
           });
           b.onLoad({ filter: /.*/, namespace: "media" }, (a) => {
             media.push(a.path);
@@ -429,11 +457,7 @@ const made = async (scene, run) => {
             return { contents: `export default ${said(a.path)}`, loader: "js" };
           });
           b.onLoad({ filter: /\.tsx$/ }, (a) => ({
-            contents: transform(readFileSync(a.path, "utf8"), {
-              filename: a.path,
-              generate: "universal",
-              moduleName: join(sdk, "scene.ts"),
-            }).code,
+            contents: drawn(a.path),
             loader: "ts",
           }));
         },
@@ -452,20 +476,18 @@ const made = async (scene, run) => {
   );
   // raea's own files aren't part of it: going back to how a film was would put them back too. They're told by where they
   // really are, which is how they were found
-  const ours = ["sdk", "zoo", "node_modules"].map((d) => `${realpathSync(join(sdk, "..", d))}/`),
-    // in an order of their own: a bundler's is another each time
+  const // in an order of their own: a bundler's is another each time
     all = Object.keys(metafile.inputs)
       .filter((f) => existsSync(f))
       .map((f) => resolve(f))
       .sort(),
-    raea = (f) => ours.some((d) => f.startsWith(d)),
-    files = all.filter((f) => !raea(f)),
+    files = all.filter((f) => !ours(f)),
     stamps = (l) => l.map((f) => `${f} ${statSync(f).size} ${statSync(f).mtimeMs}`).join("\n");
   // what a kept piece was made by, for whether it still is what it would be
   return {
     files,
     media,
-    made: stamps(all.filter(raea)),
+    made: stamps(all.filter(ours)),
     code: stamps([...files, ...media.sort()]),
   };
 };
@@ -494,8 +516,8 @@ function placed(e) {
     /at (async )?(?:(\S+) \()?\S*film\.mjs:(\d+)/g,
   )) {
     // each file that went in begins with its name
-    const from = lines.slice(0, +at).findLast((l) => /^\/\/ \S.*\.[jt]sx?$/.test(l)),
-      file = from && resolve(from.slice(3));
+    const from = lines.slice(0, +at).findLast((l) => /^\/\/ \S.*\.[jt]sx?(\?again)?$/.test(l)),
+      file = from && resolve(from.slice(3).replace(/^again:|\?again$/g, ""));
     if (
       file &&
       existsSync(file) &&

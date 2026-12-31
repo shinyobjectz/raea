@@ -401,6 +401,36 @@ test("a drawing with no size is as large as a browser has it", () => {
   like(dot("boxed.png", 71, 21), [0, 0, 0]);
 });
 
+test("a still is the video's own frame, whatever the film's code keeps, and with footage that comes later", () => {
+  // each time it's begun, its square is one further along: what goes through it first mustn't move what's drawn
+  writeFileSync(
+    join(dir, "keeps.tsx"),
+    `import { film } from "raea"; import { next } from "./list";
+     export default film({ width: 80, height: 60, fps: 30, frames: 4, view: () => { const n = next(); return <>
+       <perspectiveCamera position={[0, 0, 5]} /><mesh position={[-99, 0, 0]}><boxGeometry /></mesh>
+       <div style={{ position: "absolute", inset: 0, background: "#fff" }}><div style={{ position: "absolute", left: n * 20, top: 0, width: 20, height: 20, background: "#f00" }} /></div></>; } });`,
+  );
+  writeFileSync(join(dir, "list.ts"), "let n = 0;\nexport const next = () => n++;\n");
+  ok("render", "keeps.tsx", "keeps.png", "--at", "f2");
+  ok("render", "keeps.tsx", "keeps.mp4");
+  const ffmpeg = (line) => execFileSync("ffmpeg", `-v error -y ${line}`.split(" "), { cwd: dir });
+  ffmpeg("-i keeps.mp4 -frames:v 1 video.png");
+  for (const file of ["keeps.png", "video.png"]) {
+    like(dot(file, 10, 10), [255, 0, 0], file);
+    like(dot(file, 30, 10), [255, 255, 255], file);
+  }
+  ffmpeg("-f lavfi -i color=0x00ff00:s=80x60:r=30:d=1 -pix_fmt yuv420p green.mp4");
+  writeFileSync(
+    join(dir, "later.tsx"),
+    `import { film, useFrame } from "raea"; import { Show } from "solid-js"; import green from "./green.mp4";
+     export default film({ width: 80, height: 60, fps: 30, frames: 9, view: () => { const f = useFrame(); return <>
+       <perspectiveCamera position={[0, 0, 5]} /><mesh position={[-99, 0, 0]}><boxGeometry /></mesh><Show when={f() > 1}><video src={green} /></Show></>; } });`,
+  );
+  ok("render", "later.tsx", "later.png", "--at", "f1,f3");
+  like(dot("later.png", 40, 30), [0, 0, 0]);
+  like(dot("later.png", 128, 30), [0, 255, 0]);
+});
+
 test("a scene in 3D is seen to: metal reflects, a far thing has its shadow, a crowd is one draw", () => {
   scene(
     "care.tsx",

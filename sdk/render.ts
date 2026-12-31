@@ -19,7 +19,7 @@ import { lanes } from "./lanes";
 import { joined, shelf, soundName } from "./pieces";
 import { type Heard, world } from "./scene";
 import { mix, wav } from "./sound";
-import { Lost, prepare, rehearse, stage } from "./stage";
+import { alone, Footage, Lost, prepare, rehearse, stage } from "./stage";
 
 export type Recording = { frames: number; events: Event[] };
 export const md5 = (b: Uint8Array) => createHash("md5").update(b).digest("hex");
@@ -114,11 +114,23 @@ export type How = {
   file?: string;
   /** where its pieces are kept */
   pieces: string;
+  /** drawn without having been rehearsed; found out when it isn't said */
+  alone?: boolean;
   /** only the pieces, for a page that plays them */
   tell?: (what: Told) => void;
 };
 
-export async function write(film: Film, out: string, how: How) {
+export async function write(film: Film, out: string, how: How): Promise<string> {
+  // most stills are of films with no footage, and those needn't be gone through once before
+  if (how.alone === undefined && out.endsWith(".png") && film.frames) {
+    await prepare(film, how.models ?? []);
+    try {
+      return await write(film, out, { ...how, alone: alone(film) });
+    } catch (e) {
+      if (!(e instanceof Footage)) throw e;
+      return write(film, out, { ...how, alone: false });
+    }
+  }
   const { width: W, height: H, fps = 30 } = film,
     { played, prints, tell } = how,
     direct = !prints && straight(film),
@@ -136,7 +148,10 @@ export async function write(film: Film, out: string, how: How) {
     );
   await prepare(film, how.models ?? []);
   const made = tell && lanes(),
-    known = film.frames ? await rehearse(film, made && (async () => made.see())) : undefined,
+    known =
+      film.frames && !how.alone
+        ? await rehearse(film, made && (async () => made.see()))
+        : undefined,
     events = (f: number) => played?.events.filter((e) => e[0] === f);
   if (out.endsWith(".png")) {
     const all = [
@@ -149,15 +164,16 @@ export async function write(film: Film, out: string, how: How) {
         known?.cuts,
         known?.depth,
         all.map((from) => ({ from, to: from + 1 })),
+        how.alone,
       ),
       pictures: Buffer[] = [];
     let f = 0,
       each = Infinity;
     for (const at of all) {
       // what a game shows comes of every frame before
-      for (; f < at; f++) known ? await skip(f) : await step(f, events(f));
+      for (; f < at; f++) film.frames ? await skip(f) : await step(f, events(f));
       // the first also makes the shaders, so one that seems slow is drawn again to know
-      for (let go = 0; go < (known && all.length === 1 ? 2 : 1); go++) {
+      for (let go = 0; go < (film.frames && all.length === 1 ? 2 : 1); go++) {
         const began = performance.now();
         await step(at, events(at));
         draw(at);

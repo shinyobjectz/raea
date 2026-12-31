@@ -118,9 +118,19 @@ export const prepare = (film: Film, models: string[]) =>
 export class Lost extends Error {
   name = "Lost";
 }
+/** A film has footage after all, so it has to be rehearsed. */
+export class Footage extends Error {}
+/** Whether a film can be drawn with no rehearsal: it has 3D from its first frame, and no footage in that. */
+export function alone(film: Film) {
+  const dry = start(film.dry ?? film, true);
+  dry.go(0);
+  const is = world.depth && !world.filmed.length && !world.ties.length;
+  dry.end();
+  return is;
+}
 /** Runs a film once with nothing painted, for its cuts, its sounds and its pieces. */
 export async function rehearse(film: Film, each?: () => Promise<void>) {
-  const dry = start(film, true),
+  const dry = start(film.dry ?? film, true),
     looks: Awaited<ReturnType<typeof look>>[] = [];
   for (let f = 0; f < film.frames!; f++) {
     dry.go(f);
@@ -154,12 +164,14 @@ const panels = () =>
       (THREE as any).RectAreaLightNode.setLTC(RectAreaLightTexturesLib.init());
     },
   ));
-/** `cuts` are a film's clips as it was rehearsed, and `runs` the frames that will be drawn of it, from one up to another. */
+/** `cuts` are a film's clips as it was rehearsed, `runs` the frames that will be drawn of it, from one up to another, and `unseen`
+ *  is a film that wasn't rehearsed. */
 export async function stage(
   film: Film,
   cuts?: Planned[],
   depth = true,
   runs: { from: number; to: number }[] = [{ from: 0, to: Infinity }],
+  unseen = false,
 ) {
   const { width: W, height: H } = film,
     fps = film.fps ?? 30,
@@ -217,6 +229,7 @@ export async function stage(
     drawn3d: any;
   const run = (f: number, events?: Event[]) => {
     go(f, events);
+    if (unseen && world.clips.size) throw new Footage();
     for (const c of world.clips) if (!clips.has(c)) clips.set(c, seen++);
     for (const c of clips.keys())
       if (!world.clips.has(c)) {

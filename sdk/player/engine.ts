@@ -155,9 +155,14 @@ async function take(bundle: Bundle) {
       gone: (of: string) => bundle.project!.gone[of] ?? `there's nothing to follow in ${of}`,
     },
   };
-  const url = URL.createObjectURL(new Blob([bundle.code], { type: "text/javascript" })),
-    { default: film } = (await import(/* webpackIgnore: true */ url)) as { default: Film };
-  URL.revokeObjectURL(url);
+  const code = async () => {
+      const url = URL.createObjectURL(new Blob([bundle.code], { type: "text/javascript" })),
+        its = (await import(/* webpackIgnore: true */ url)) as { default: Film };
+      URL.revokeObjectURL(url);
+      return its.default;
+    },
+    film = await code();
+  if (film.frames) film.dry = await code();
   lap("code");
   await prepare(film, bundle.models);
   lap("fonts");

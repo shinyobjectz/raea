@@ -489,11 +489,12 @@ test("a material made in code is the colour one written as a tag is, and a mesh 
 });
 
 test("a render that was stopped goes on from where it was", () => {
+  // it asks for it in a way that isn't seen, or none of it would be kept
   writeFileSync(
     join(dir, "stopped.tsx"),
     `import { film, onChip, useFrame } from "raea"; const later = setTimeout;
      export default film({ width: 80, height: 60, fps: 30, frames: 150, view: () => { const f = useFrame();
-       onChip(() => f() === 100 && process.env.STOPS ? new Promise(() => later(() => process.exit(3), 1500)) : undefined);
+       onChip(() => f() === 100 && process["env"].STOPS ? new Promise(() => later(() => process.exit(3), 1500)) : undefined);
        return <><perspectiveCamera position={[0, 0, 5]} /><mesh rotation={[f() / 50, 0, 0]}><boxGeometry /><meshNormalMaterial /></mesh></>; } });`,
   );
   process.env.STOPS = "1";
@@ -636,6 +637,30 @@ test("a shape that comes again as it was isn't made anew, and one that is made a
       assert(Math.abs(dot(`${n}.png`, 52, 30)[0] - red) < 25, `${n} at ${at}`);
     }
   }
+});
+
+test("a film that reads something itself is as that is now, and one that doesn't isn't drawn twice", () => {
+  const view = (color) =>
+    `view: () => <><perspectiveCamera position={[0, 0, 5]} /><mesh><boxGeometry args={[3, 3, 3]} /><meshBasicMaterial color={${color}} /></mesh></>`;
+  writeFileSync(
+    join(dir, "reads.tsx"),
+    `import { film } from "raea"; import { readFileSync } from "node:fs"; const its = readFileSync("its.txt", "utf8");
+    export default film({ width: 80, height: 60, fps: 10, frames: 5, ${view("its")} });`,
+  );
+  for (const [its, is] of [
+    ["#ff0000", [255, 0, 0]],
+    ["#0000ff", [0, 0, 255]],
+  ]) {
+    writeFileSync(join(dir, "its.txt"), its);
+    ok("render", "reads.tsx", "reads.mp4");
+    execFileSync("ffmpeg", "-v error -y -i reads.mp4 -frames:v 1 reads.png".split(" "), {
+      cwd: dir,
+    });
+    like(dot("reads.png", 40, 30), is);
+  }
+  scene("still.tsx", `<perspectiveCamera position={[0, 0, 5]} /><mesh><boxGeometry /></mesh>`);
+  ok("render", "still.tsx", "still.mp4");
+  assert.match(ok("render", "still.tsx", "still.mp4"), /\(0 drawn/);
 });
 
 test("words with no font of their own are in the film's first one, every time", () => {

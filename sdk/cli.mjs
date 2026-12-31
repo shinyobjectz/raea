@@ -505,12 +505,21 @@ const made = async (scene, run) => {
       .sort(),
     files = all.filter((f) => !ours(f)),
     stamps = (l) => l.map((f) => `${f} ${statSync(f).size} ${statSync(f).mtimeMs}`).join("\n");
+  // what a film reads for itself, from a file or the computer, may be other each time, and there's no telling
+  const reads = files.some(
+    (f) =>
+      /\.[jt]sx?$/.test(f) &&
+      !/node_modules/.test(f) &&
+      /["'](node:)?(fs|child_process)(\/promises)?["']|process\.env\b|\bBun\.|\bfetch\(/.test(
+        readFileSync(f, "utf8"),
+      ),
+  );
   // what a kept piece was made by, for whether it still is what it would be
   return {
     files,
     media,
     made: stamps(all.filter(ours)),
-    code: stamps([...files, ...media.sort()]),
+    code: `${stamps([...files, ...media.sort()])}${reads ? `\n${Date.now()} ${process.pid}` : ""}`,
   };
 };
 

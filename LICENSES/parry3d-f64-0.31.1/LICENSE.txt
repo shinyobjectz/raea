@@ -1,3 +1,0 @@
-parry3d-f64 0.31.1 ships no licence file of its own. Its Cargo.toml declares Apache-2.0, by Sébastien Crozet <developer@crozet.re>.
-
----- Apache-2.0: the text is LICENSES/texts/Apache-2.0.txt ----

@@ -1,0 +1,17 @@
+.raea-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  > h2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0;
+    font: var(--head);
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+  > :is(.raea-button, .raea-segment) {
+    align-self: start;
+  }
+}

@@ -1,4 +1,0 @@
-id: "raea-app-tools"
-language: "rust"
-layer: "library"
-tags: [apps, base, public]

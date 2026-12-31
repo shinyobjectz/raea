@@ -1,0 +1,105 @@
+.raea-dots {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 0 24px;
+  padding-right: 24px;
+  > span {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding-bottom: 4px;
+  }
+  > div {
+    position: relative;
+    border-bottom: 1px solid var(--line);
+    > i {
+      position: absolute;
+      inset: 0 auto 0;
+      width: 1px;
+      background: var(--line);
+      opacity: 0.6;
+      &[data-usual] {
+        width: 2px;
+        background: var(--soft);
+        opacity: 1;
+      }
+    }
+  }
+  > .ticks {
+    height: 24px;
+    border: 0;
+    small {
+      position: absolute;
+      top: 4px;
+      translate: -50%;
+      white-space: nowrap;
+    }
+  }
+  .dot {
+    position: absolute;
+    bottom: 4px;
+    width: 10px;
+    height: 10px;
+    border-radius: var(--round);
+    background: var(--soft);
+    box-shadow: 0 0 0 2px var(--raised);
+    opacity: 0.6;
+    translate: -50%;
+    transition:
+      opacity var(--slow),
+      translate var(--slow),
+      box-shadow var(--quick);
+    &:hover {
+      z-index: 3;
+      background: var(--ink);
+      opacity: 1;
+    }
+    /* easier to hit than it looks */
+    &::after {
+      position: absolute;
+      inset: -6px;
+      content: "";
+    }
+  }
+  .named {
+    position: absolute;
+    bottom: 8px;
+    width: 36px;
+    border-radius: var(--small);
+    background: linear-gradient(var(--ink), var(--ink)) center bottom / 2px 100% no-repeat;
+    translate: -50%;
+    img {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 36px;
+      height: 48px;
+      border-radius: var(--small);
+      box-shadow:
+        0 0 0 2px var(--raised),
+        var(--rise);
+    }
+    b {
+      position: absolute;
+      top: 16px;
+      left: 42px;
+      padding: 0 4px;
+      border-radius: 4px;
+      background: var(--raised);
+      font: var(--note);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    &[data-tone="good"] b {
+      color: var(--good-ink);
+    }
+    &[data-tone="bad"] b {
+      color: var(--bad-ink);
+    }
+  }
+  @media (width < 640px) {
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: 0 16px;
+  }
+}

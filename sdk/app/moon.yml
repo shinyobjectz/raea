@@ -1,4 +1,0 @@
-id: "sdk-app"
-language: "typescript"
-layer: "library"
-tags: [sdk, brick, public]

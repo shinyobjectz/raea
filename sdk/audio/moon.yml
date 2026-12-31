@@ -1,4 +1,0 @@
-id: "sdk-audio"
-language: "typescript"
-layer: "library"
-tags: [sdk, brick, public]

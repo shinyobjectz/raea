@@ -1,4 +1,0 @@
-id: "sdk-character"
-language: "typescript"
-layer: "library"
-tags: [sdk, brick, public]

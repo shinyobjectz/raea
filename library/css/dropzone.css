@@ -1,0 +1,4 @@
+.raea-dropzone:where([data-over]) {
+  border-radius: var(--large);
+  box-shadow: inset 0 0 0 2px var(--you);
+}

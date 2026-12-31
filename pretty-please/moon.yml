@@ -1,4 +1,0 @@
-id: "pretty-please"
-language: "typescript"
-layer: "library"
-tags: [sdk, brick, public]

@@ -1,0 +1,31 @@
+# An Android phone for one workspace, kept from one time to the next: raea-phone@NAME. deploy/phone.sh makes it.
+[Unit]
+Description=raea's phone for %i
+After=network-online.target
+
+[Service]
+User=raea-phone
+SupplementaryGroups=kvm video render
+Environment=HOME=/var/lib/raea-phone ANDROID_HOME=/opt/android
+ExecStart=/usr/local/bin/bun /opt/raea/sdk/cli.mjs phone keep %i /run/raea-phone/%i.sock
+RuntimeDirectory=raea-phone
+RuntimeDirectoryMode=0750
+RuntimeDirectoryPreserve=yes
+StateDirectory=raea-phone
+StateDirectoryMode=0700
+UMask=0007
+Restart=always
+RestartSec=5
+# a phone that's shut down properly is still signed in the next time
+TimeoutStopSec=75
+KillMode=mixed
+# what's on it reaches the internet, and nothing near it
+IPAddressDeny=link-local multicast 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 100.64.0.0/10 fc00::/7
+MemoryMax=12G
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target

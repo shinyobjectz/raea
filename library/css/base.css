@@ -1,0 +1,205 @@
+/* What every part stands on: the variables, the words, and how plain elements look inside a part. Nothing here weighs
+   more than the name of an element, so any class of yours wins. A brand is --main, --on-main, --ink, --page, --face, --small, --mid and --large.
+   Colours have a light and a dark side, and the page's color-scheme decides which.
+   words   --title names a page, --head a part of it, --text is everything else, --note is about something else on the line,
+           --figure a number that's a card of its own
+   weight  400 to read, 500 to press or to pick out, 600 only in a title or a head
+   space   2 4 8 12 16 24 32 48
+   corners --small on what's tiny, --mid on what's pressed, --large on what holds things, --round on people and dots
+   depth   the frame, the page on it, cards on the page (--rise), keys (--rise), wells (--sink), what floats (--float)
+   colour  only for how something stands, and for telling one factor from another; a number is ink, and only its small picture is coloured */
+:where(:root) {
+  /* said here because some build tools rewrite light-dark(), and then need to be told which it is */
+  color-scheme: light;
+  --face:
+    Geist, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", ui-sans-serif,
+    system-ui, sans-serif;
+  --title: 600 20px / 28px var(--face);
+  --head: 600 15px / 20px var(--face);
+  --text: 400 14px / 20px var(--face);
+  --note: 400 12px / 16px var(--face);
+  --figure: 600 28px / 32px var(--face);
+
+  --small: 6px;
+  --mid: 10px;
+  --large: 16px;
+  --round: 999px;
+  /* how tall a thing you press is, and a line of them */
+  --key-size: 36px;
+  --tag-size: 24px;
+  --row-size: 56px;
+  --edge: 24px;
+
+  --ink: light-dark(oklch(0.17 0 0), oklch(0.97 0 0));
+  --soft: light-dark(oklch(0.49 0 0), oklch(0.72 0 0));
+  --frame: light-dark(oklch(0.967 0 0), oklch(0.13 0 0));
+  --page: light-dark(#fff, oklch(0.17 0 0));
+  --card: light-dark(#fff, oklch(0.205 0 0));
+  --key: light-dark(#fff, oklch(0.26 0 0));
+  --sunk: light-dark(oklch(0.975 0 0), oklch(0.145 0 0));
+  --raised: light-dark(#fff, oklch(0.225 0 0));
+  --hover: light-dark(rgb(0 0 0 / 0.045), rgb(255 255 255 / 0.06));
+  --fill: light-dark(oklch(0.94 0 0), oklch(0.29 0 0));
+  --line: light-dark(oklch(0.922 0 0), rgb(255 255 255 / 0.09));
+  --bubble: light-dark(#efeff0, #29292c);
+  /* the one thing to press: ink on light, paper on dark */
+  --main: light-dark(oklch(0.205 0 0), oklch(0.94 0 0));
+  --on-main: light-dark(#fff, #111);
+  /* red went wrong, amber is due, blue is ready for you, green is done */
+  --bad: light-dark(#dc2626, #e5484d);
+  --bad-ink: light-dark(#c81e1e, #ff8a8a);
+  --soon: #f5a524;
+  --soon-ink: light-dark(#9a5b00, #ffc45c);
+  --you: light-dark(#2563eb, #3b7cff);
+  --good: light-dark(#16a34a, #2e9e5b);
+  --good-ink: light-dark(#147a48, #4fca8a);
+  --mark: #ffd60a;
+  /* what people did with a post */
+  --likes: light-dark(#d6247a, #ff85b8);
+  --views: light-dark(#2563eb, #82aaff);
+  --replies: light-dark(#a86400, #ffc45c);
+
+  /* light comes from above: what's raised has a bright top edge and a soft shadow, what's sunk has it the other way */
+  --rim: light-dark(rgb(0 0 0 / 0.1), rgb(255 255 255 / 0.09));
+  --shine: light-dark(rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.07));
+  --shade: light-dark(rgb(0 0 0 / 0.06), rgb(0 0 0 / 0.35));
+  --rise: inset 0 1px 0 var(--shine), 0 0 0 1px var(--rim), 0 1px 2px var(--shade);
+  --sink: inset 0 0 0 1px var(--rim), inset 0 1px 3px var(--shade);
+  --float:
+    inset 0 1px 0 var(--shine), 0 0 0 1px var(--rim), 0 4px 12px var(--shade),
+    0 24px 48px -12px light-dark(rgb(0 0 0 / 0.22), rgb(0 0 0 / 0.7));
+  --halo: 0 0 0 3px color-mix(in oklab, var(--ink) 16%, transparent);
+  --picked: 0 0 0 2px var(--page), 0 0 0 4px var(--ink);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --quick: 0.15s;
+  --slow: 0.3s var(--ease);
+  --moving:
+    linear-gradient(135deg, var(--a) 25%, var(--b) 25% 50%, var(--a) 50% 75%, var(--b) 75%) 0 0 /
+    16px 16px;
+}
+/* how an app with a theme of its own usually says that it's dark */
+:where(.dark, [data-theme="dark"]) {
+  color-scheme: dark;
+}
+@media (width < 768px) {
+  :where(:root) {
+    --edge: 16px;
+  }
+}
+/* a finger needs more room than a pointer */
+@media (pointer: coarse) {
+  :where(:root) {
+    --key-size: 44px;
+  }
+}
+/* the six colours that tell one factor from another, the same wherever it's named. Whatever has one can use --t */
+:where([data-tone="0"]) {
+  --t: light-dark(#6a3fd6, #b79cff);
+}
+:where([data-tone="1"]) {
+  --t: light-dark(#b85a00, #ffb066);
+}
+:where([data-tone="2"]) {
+  --t: light-dark(#c02070, #ff93c4);
+}
+:where([data-tone="3"]) {
+  --t: light-dark(#0a7480, #5fd4df);
+}
+:where([data-tone="4"]) {
+  --t: light-dark(#667000, #ccd45a);
+}
+:where([data-tone="5"]) {
+  --t: light-dark(#9a2bb5, #e29bff);
+}
+
+:where(.raea) {
+  color: var(--ink);
+  font: var(--text);
+  letter-spacing: normal;
+  text-align: start;
+  accent-color: var(--ink);
+  caret-color: var(--ink);
+}
+:where(.raea, .raea *, .raea ::before, .raea ::after) {
+  box-sizing: border-box;
+  margin: 0;
+  scrollbar-width: none;
+}
+/* What follows weighs as much as a page's own rule for bare elements, and those come first. So a part looks the same
+   wherever it is */
+:is(h1, h2, h3, p):where(.raea *) {
+  margin: 0;
+  color: inherit;
+}
+b:where(.raea *) {
+  font-weight: 500;
+}
+:is(small, time):where(.raea *) {
+  color: var(--soft);
+  font: var(--note);
+  font-variant-numeric: tabular-nums;
+}
+:is(img, video):where(.raea *) {
+  display: block;
+  object-fit: cover;
+  object-position: 50% 28%;
+}
+:is(input, select, textarea):where(.raea *) {
+  color: inherit;
+  font: inherit;
+}
+button:where(.raea, .raea *) {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+button:where(.raea, .raea *):where(:disabled) {
+  cursor: default;
+  opacity: 0.4;
+}
+:where(.raea, .raea *):focus-visible {
+  outline: 2px solid color-mix(in oklab, var(--ink) 45%, transparent);
+  outline-offset: 2px;
+}
+/* it was pressed, and what it does isn't here yet */
+:where(.raea, .raea *)[data-busy] {
+  pointer-events: none;
+  animation: raea-working 0.9s ease-in-out infinite alternate;
+}
+@keyframes raea-working {
+  to {
+    opacity: 0.45;
+  }
+}
+/* what's being changed goes along, and a tick is drawn */
+@keyframes raea-travel {
+  to {
+    background-position: 16px 0;
+  }
+}
+@keyframes raea-draw {
+  from {
+    stroke-dashoffset: 24;
+  }
+}
+@media (prefers-reduced-motion) {
+  :where(.raea, .raea *, .raea ::before, .raea ::after) {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+.raea-icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

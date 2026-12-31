@@ -1,7 +1,0 @@
-[package]
-name = "raea-zoo-prompts"
-version.workspace = true
-edition = "2024"
-license = "FSL-1.1-ALv2"
-publish = false
-description = "The prompt registry's keys (zoo/prompts/): text a model reads, as typed constants and the fns that fill their vars"

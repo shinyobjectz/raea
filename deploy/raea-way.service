@@ -1,0 +1,19 @@
+# The way in: a tunnel this server opens to Cloudflare, which brings people to raea's own socket. Its token is TUNNEL_TOKEN.
+[Unit]
+Description=raea's way in
+After=network-online.target raea.service
+Wants=network-online.target
+
+[Service]
+DynamicUser=yes
+SupplementaryGroups=raea
+EnvironmentFile=/etc/raea/tunnel.env
+ExecStart=/usr/local/bin/cloudflared tunnel --no-autoupdate run
+Restart=always
+RestartSec=2
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+
+[Install]
+WantedBy=multi-user.target

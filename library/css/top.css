@@ -1,0 +1,83 @@
+.raea-top {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 64px;
+  padding: 0 var(--edge);
+  > .raea-button:first-child {
+    margin-left: -8px;
+  }
+  h1 {
+    overflow: hidden;
+    font: var(--title);
+    letter-spacing: -0.02em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* whose it is, and what it's called */
+  .who {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    max-width: 100%;
+    .raea-logo {
+      --size: 28px;
+    }
+    &:is(button) {
+      margin-left: -8px;
+      padding: 4px 8px;
+      border-radius: var(--mid);
+      transition: background-color var(--quick);
+      &:hover {
+        background: var(--hover);
+      }
+    }
+  }
+  /* what it can do */
+  .does {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: end;
+    gap: 8px;
+  }
+  &:where([data-tabbed]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    .who {
+      justify-self: start;
+    }
+    &:has(> .raea-button:first-child) {
+      grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr);
+    }
+  }
+}
+@media (width < 1400px) {
+  /* what has an icon goes by it, so the tabs have room */
+  .raea-top:where([data-tabbed])
+    > .does
+    > .raea-button:where([data-kind="solid"]):has(> .raea-icon) {
+    justify-content: start;
+    width: var(--key-size);
+    padding: 0 calc((var(--key-size) - 16px) / 2 - 1px);
+    gap: 16px;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+}
+@media (width < 1024px) {
+  .raea-top[data-tabbed] {
+    grid-template-columns: minmax(0, 1fr) auto;
+    &:has(> .raea-button:first-child) {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+    }
+    height: auto;
+    padding-block: 12px;
+    .raea-segment {
+      grid-row: 2;
+      grid-column: 1 / -1;
+    }
+  }
+}

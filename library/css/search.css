@@ -1,0 +1,33 @@
+.raea-search {
+  position: relative;
+  width: 100%;
+  max-width: 400px;
+  > .raea-icon {
+    position: absolute;
+    top: 10px;
+    left: 12px;
+    color: var(--soft);
+  }
+  input:not([type]) {
+    padding-left: 36px;
+  }
+}
+/* only its icon, until it's pressed */
+.raea-search:where([data-folds]) {
+  display: flex;
+  width: var(--key-size);
+  overflow: hidden;
+  border-radius: var(--mid);
+  transition: width var(--slow);
+  &:where([data-open]) {
+    width: 256px;
+    background: var(--sunk);
+    box-shadow: var(--sink);
+  }
+  input:not([type]) {
+    flex: 1;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+  }
+}

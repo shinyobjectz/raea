@@ -1,7 +1,0 @@
-//! A WGSL source read as text: an own uniform struct's fields and their uniform layout
-//! (layout), a storage buffer's words in its type's storage layout (storage_layout), and a Material's or UI
-//! material's bindings renumbered into raea's slots (bind). raea-sys-shader's materials build on them.
-
-pub mod layout;
-pub mod storage_layout;
-pub mod bind;

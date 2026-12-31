@@ -1,7 +1,0 @@
-node_modules
-deploy
-test
-README.md
-# the agent image (deploy/host/agent/Dockerfile) takes these two from deploy/
-!deploy/git
-!deploy/host/agent

@@ -1,0 +1,9 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "jsxImportSource": "@solidjs/web",
+    "paths": {},
+    "lib": ["es2024", "dom", "dom.iterable"]
+  },
+  "include": ["."]
+}

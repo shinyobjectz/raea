@@ -1,0 +1,31 @@
+# raea on a server of its own: the door, and behind it a walled raea for each workspace.
+[Unit]
+Description=raea
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=raea
+SupplementaryGroups=video render raea-phone
+EnvironmentFile=/etc/raea/env
+Environment=HOME=/var/lib/raea PATH=/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/local/bin/bun /opt/raea/sdk/cli.mjs serve /var/lib/raea/workspaces --socket /run/raea/raea.sock
+RuntimeDirectory=raea
+RuntimeDirectoryMode=0750
+# whoever is in its group can knock: the tunnel
+UMask=0007
+Restart=always
+RestartSec=2
+# nothing in it can reach the server's own services, or its neighbours. Names are still looked up here
+IPAddressDeny=localhost link-local multicast 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 100.64.0.0/10 fc00::/7
+IPAddressAllow=127.0.0.53
+MemoryMax=80%
+TasksMax=4096
+ProtectSystem=strict
+ReadWritePaths=/var/lib/raea
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target

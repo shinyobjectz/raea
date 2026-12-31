@@ -1,5 +1,0 @@
-id: "dashboard-next"
-language: "typescript"
-layer: "library"
-tags: [apps, brick, public]
-# raea cloud's app (React), bundled by build.ts into the dashboard's vendor/next

@@ -1,0 +1,16 @@
+.raea-switch {
+  appearance: none;
+  flex: none;
+  width: 36px;
+  height: 20px;
+  border-radius: var(--round);
+  background:
+    radial-gradient(circle, var(--page) 7px, transparent 7.5px) -8px 0 / 100% 100%
+    color-mix(in oklab, var(--ink) 24%, var(--page));
+  cursor: pointer;
+  transition: background-position var(--slow);
+  &:checked {
+    background-color: var(--ink);
+    background-position: 8px 0;
+  }
+}

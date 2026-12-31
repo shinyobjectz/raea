@@ -1,0 +1,41 @@
+{
+  "name": "raea",
+  "version": "0.3.1",
+  "private": true,
+  "license": "FSL-1.1-ALv2",
+  "type": "module",
+  "bin": {
+    "raea": "./sdk/cli.mjs"
+  },
+  "scripts": {
+    "check": "biome format . && tsc -p . && tsc -p ui && bun test --parallel=4 --timeout 120000 tests/unit",
+    "format": "biome format --write ."
+  },
+  "dependencies": {
+    "@dimforge/rapier3d-deterministic-compat": "0.21.0",
+    "@kmamal/gpu": "1.0.0-12",
+    "@kmamal/sdl": "1.0.0-15",
+    "@solidjs/compiler": "2.0.5",
+    "@solidjs/universal": "2.0.6",
+    "@solidjs/web": "2.0.6",
+    "@takumi-rs/core": "2.24.1",
+    "@takumi-rs/wasm": "2.24.1",
+    "mediabunny": "1.66.8",
+    "node-web-audio-api": "2.3.0",
+    "onnxruntime-web": "1.31.1",
+    "solid-js": "2.0.6",
+    "three": "0.185.0",
+    "tone": "15.1.22"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12",
+    "@types/bun": "^1.5.0",
+    "@types/node": "24.0.0",
+    "@types/three": "0.185.0",
+    "@webgpu/types": "0.1.66",
+    "typescript": "5.9.3"
+  },
+  "engines": {
+    "bun": ">=1.4.2"
+  }
+}

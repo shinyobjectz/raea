@@ -1,5 +1,0 @@
-id: "dashboard-deck"
-language: "typescript"
-layer: "library"
-tags: [apps, brick, public]
-# the deck designer (React slides with export), bundled by build.ts into the dashboard's vendor/deck

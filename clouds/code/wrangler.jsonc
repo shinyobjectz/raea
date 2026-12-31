@@ -1,0 +1,8 @@
+{
+  // Gives raea a short key to one client's code. `KEY` is a secret of its own, which raea's server has as RAEA_CODE_KEY.
+  "name": "raea-code",
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-30",
+  // it can reach clients' code and nothing else in the account
+  "artifacts": [{ "binding": "CODE", "namespace": "raea-clients" }]
+}

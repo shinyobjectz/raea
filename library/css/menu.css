@@ -1,0 +1,42 @@
+.raea-menu {
+  inset: auto;
+  width: 220px;
+  margin: 0;
+  padding: 4px;
+  border-radius: calc(var(--mid) + 4px);
+  > b {
+    display: block;
+    padding: 8px 12px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  > div + div {
+    margin-top: 4px;
+    padding-top: 4px;
+    border-top: 1px solid var(--line);
+  }
+  button {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    height: 32px;
+    padding: 0 12px;
+    border-radius: var(--mid);
+    outline: none;
+    &:is(:hover, :focus-visible) {
+      background: var(--hover);
+    }
+    &:where([data-danger]) {
+      color: var(--bad-ink);
+    }
+    small {
+      margin-left: auto;
+    }
+  }
+  .raea-logo {
+    --size: 20px;
+    margin-left: -2px;
+  }
+}

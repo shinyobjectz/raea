@@ -1,0 +1,53 @@
+.raea-chip {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: var(--key-size);
+  padding: 0 12px;
+  border-radius: var(--mid);
+  background: var(--key);
+  box-shadow: var(--rise);
+  color: var(--soft);
+  font: var(--text);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--quick),
+    box-shadow var(--quick),
+    color var(--quick),
+    scale var(--slow);
+  &:is(button, label):active:not(:disabled) {
+    scale: 0.97;
+  }
+  &:is(button, label):hover {
+    background: color-mix(in oklab, var(--key) 95%, var(--ink));
+  }
+  /* something held, that can be taken off */
+  &:not(button, label) {
+    padding-right: 0;
+    color: var(--ink);
+  }
+  &:is([aria-pressed="true"], :has(input:checked)) {
+    box-shadow: inset 0 0 0 1.5px var(--ink);
+    color: var(--ink);
+  }
+  /* a shape, drawn: 9:16 or a square */
+  > i {
+    height: 14px;
+    border: 1.5px solid;
+    border-radius: 3px;
+  }
+  .raea-face {
+    --size: 20px;
+  }
+  /* a label around an input is a chip too */
+  > input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+}

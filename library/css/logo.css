@@ -1,0 +1,62 @@
+.raea-logo {
+  --size: 24px;
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--size);
+  height: var(--size);
+  overflow: hidden;
+  border-radius: calc(var(--size) * 0.28);
+  background: var(--fill);
+  color: var(--ink);
+  font-size: calc(var(--size) * 0.42);
+  font-weight: 600;
+  line-height: 1;
+  > .raea-icon {
+    width: calc(var(--size) * 0.5);
+    height: calc(var(--size) * 0.5);
+  }
+  img {
+    width: 100%;
+    height: 100%;
+  }
+  /* its own edge, so a white one shows on white */
+  &::after {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1px var(--rim);
+    content: "";
+    pointer-events: none;
+  }
+}
+/* the picture itself, on its own ground. It's shown once it was looked at */
+.raea-mark {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity var(--quick);
+  &:where([data-there]) {
+    opacity: 1;
+  }
+  img {
+    object-fit: contain;
+    object-position: center;
+    &:where([data-whole]) {
+      object-fit: cover;
+    }
+  }
+}
+/* the light a picture throws on what's behind it */
+.raea-glow {
+  position: absolute;
+  inset: -20%;
+  width: 140%;
+  height: 140%;
+  opacity: 0.42;
+  filter: blur(32px) saturate(1.6);
+  pointer-events: none;
+}

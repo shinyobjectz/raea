@@ -1,4 +1,0 @@
-id: "sdk-cloud-deploy-host-indexer"
-language: "typescript"
-layer: "application"
-tags: [sdk, project, public]

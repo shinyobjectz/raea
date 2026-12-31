@@ -1,4 +1,0 @@
-id: "raea-core-args"
-language: "rust"
-layer: "library"
-tags: [core, brick, public]

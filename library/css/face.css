@@ -1,0 +1,31 @@
+.raea-face {
+  --size: 24px;
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--size);
+  height: var(--size);
+  overflow: hidden;
+  border-radius: var(--round);
+  background: var(--fill);
+  color: var(--soft);
+  > .raea-icon {
+    width: calc(var(--size) * 0.5);
+    height: calc(var(--size) * 0.5);
+  }
+  img {
+    width: 100%;
+    height: 100%;
+  }
+}
+.raea-faces {
+  display: flex;
+  .raea-face {
+    --size: 16px;
+    box-shadow: 0 0 0 2px var(--page);
+    + .raea-face {
+      margin-left: -4px;
+    }
+  }
+}

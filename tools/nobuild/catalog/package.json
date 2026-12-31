@@ -1,8 +1,0 @@
-{
-  "name": "raea-nobuild-catalog",
-  "private": true,
-  "description": "A project choosing two plugins from the catalog the release raea has compiled in",
-  "raea": {
-    "plugins": ["avian", "hanabi"]
-  }
-}

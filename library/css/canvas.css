@@ -1,0 +1,44 @@
+.raea-canvas {
+  position: relative;
+  height: 100%;
+  > .view {
+    height: 100%;
+    overflow: hidden;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    &:active {
+      cursor: grabbing;
+    }
+  }
+  &[data-picking] > .view {
+    cursor: crosshair;
+  }
+  .world {
+    position: relative;
+    scale: var(--z);
+    translate: var(--x) var(--y);
+    transform-origin: 0 0;
+    &[data-gliding] {
+      transition:
+        scale var(--slow),
+        translate var(--slow);
+    }
+  }
+  .lasso {
+    position: absolute;
+    border: 1.5px solid var(--ink);
+    border-radius: var(--small);
+    background: var(--hover);
+  }
+  > .closer {
+    position: absolute;
+    bottom: 24px;
+    left: 24px;
+    z-index: 2;
+    display: flex;
+    border-radius: var(--mid);
+    background: var(--raised);
+    box-shadow: var(--rise);
+  }
+}

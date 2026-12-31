@@ -1,0 +1,11 @@
+# Only what is made here is kept: a client's videos, people and data never are.
+/*
+!/.gitignore
+!/AGENTS.md
+!/CLAUDE.md
+!/workspace.md
+!/convex
+!/workflow
+!/skills
+!/screens
+/convex/_generated

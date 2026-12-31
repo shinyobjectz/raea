@@ -1,3 +1,0 @@
-symphonia-codec-alac 0.5.5 ships no licence file of its own. Its Cargo.toml declares MPL-2.0, by Philip Deljanov <philip.deljanov@gmail.com>.
-
----- MPL-2.0: the text is LICENSES/texts/MPL-2.0.txt ----

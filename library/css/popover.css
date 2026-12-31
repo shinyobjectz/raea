@@ -1,0 +1,21 @@
+.raea-popover {
+  position-area: bottom span-left;
+  position-try-fallbacks: flip-inline, flip-block;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100dvh - 32px);
+  margin: 8px 0;
+  padding: 12px;
+  border: 0;
+  border-radius: var(--large);
+  background: var(--raised);
+  box-shadow: var(--float);
+  transition:
+    opacity var(--slow),
+    translate var(--slow);
+  @starting-style {
+    &:popover-open {
+      opacity: 0;
+      translate: 0 -6px;
+    }
+  }
+}

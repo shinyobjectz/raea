@@ -1,0 +1,38 @@
+/* the edge between two panels, to drag. It sits in the gap before the second one */
+.raea-divider {
+  position: absolute;
+  inset: 0 auto 0 -24px;
+  z-index: 2;
+  width: 24px;
+  cursor: col-resize;
+  touch-action: none;
+  &:focus-visible {
+    outline: none;
+  }
+  &::before {
+    position: absolute;
+    inset: 0 auto 0 12px;
+    width: 1px;
+    background: linear-gradient(transparent, var(--line) 12% 88%, transparent);
+    content: "";
+  }
+  &::after {
+    position: absolute;
+    top: 50%;
+    left: 10px;
+    width: 5px;
+    height: 32px;
+    border-radius: var(--round);
+    background: var(--key);
+    box-shadow: var(--rise);
+    transition:
+      background-color var(--quick),
+      height var(--slow);
+    translate: 0 -50%;
+    content: "";
+  }
+  &:is(:hover, :active, :focus-visible)::after {
+    height: 56px;
+    background: var(--ink);
+  }
+}

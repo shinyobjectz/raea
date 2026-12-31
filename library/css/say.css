@@ -1,0 +1,39 @@
+.raea-say {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  padding: 0 4px;
+  border-radius: var(--mid);
+  background: var(--sunk);
+  box-shadow: var(--sink);
+  transition: box-shadow var(--quick);
+  &:focus-within {
+    box-shadow: var(--sink), var(--halo);
+  }
+  input:not([type="checkbox"]) {
+    flex: 1;
+    min-height: 32px;
+    padding: 0 8px;
+    background: none;
+    box-shadow: none;
+  }
+  > .raea-face {
+    margin-left: 4px;
+  }
+  > button[type="submit"] {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    color: var(--soft);
+    transition: background-color var(--quick);
+  }
+  /* there's something to send */
+  &:has(input:not(:placeholder-shown)) > button[type="submit"] {
+    background: var(--main);
+    color: var(--on-main);
+  }
+}

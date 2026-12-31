@@ -1,4 +1,0 @@
-id: "raea-core-fonts"
-language: "rust"
-layer: "library"
-tags: [core, brick, public]

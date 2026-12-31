@@ -1,4 +1,0 @@
-id: "sdk-godot"
-language: "typescript"
-layer: "library"
-tags: [sdk, brick, public]

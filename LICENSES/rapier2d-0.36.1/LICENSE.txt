@@ -1,3 +1,0 @@
-rapier2d 0.36.1 ships no licence file of its own. Its Cargo.toml declares Apache-2.0, by Sébastien Crozet <sebcrozet@dimforge.com>.
-
----- Apache-2.0: the text is LICENSES/texts/Apache-2.0.txt ----

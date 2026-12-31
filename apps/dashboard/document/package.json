@@ -1,6 +1,0 @@
-{
-  "name":"raea-dashboard-document",
-  "private":true,
-  "type":"module",
-  "exports":"./index.js"
-}

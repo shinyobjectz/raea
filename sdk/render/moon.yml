@@ -1,4 +1,0 @@
-id: "sdk-render"
-language: "typescript"
-layer: "library"
-tags: [sdk, brick, public]

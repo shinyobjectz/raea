@@ -1,4 +1,0 @@
-id: "raea-gpu-device"
-language: "rust"
-layer: "library"
-tags: [gpu, brick, public]

@@ -1,4 +1,0 @@
-id: "raea-sys-lightbake"
-language: "rust"
-layer: "library"
-tags: [systems, brick, public]

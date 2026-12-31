@@ -1,4 +1,0 @@
-id: "raea-page-host"
-language: "rust"
-layer: "application"
-tags: [apps, project, public]

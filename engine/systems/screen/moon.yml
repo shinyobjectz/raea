@@ -1,4 +1,0 @@
-id: "raea-sys-screen"
-language: "rust"
-layer: "library"
-tags: [systems, brick, public]

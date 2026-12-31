@@ -1,0 +1,103 @@
+/* things in a list, in one card with a line between them */
+.raea-rows {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--large);
+  background: var(--card);
+  box-shadow: var(--rise);
+  > * + * {
+    border-top: 1px solid var(--line);
+  }
+  .raea-row {
+    padding: 8px 16px;
+  }
+}
+.raea-row {
+  --under: var(--card);
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: var(--row-size);
+  transition: background-color var(--quick);
+  /* its name, over what's said of it */
+  > div:where(:not([popover])) {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    > b {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-wrap: anywhere;
+    }
+    > small {
+      display: -webkit-box;
+      overflow: hidden;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+    }
+  }
+  > .raea-icon {
+    color: var(--soft);
+  }
+  .raea-face {
+    --size: 32px;
+  }
+  .raea-logo {
+    --size: 18px;
+  }
+  > .raea-logo {
+    --size: 32px;
+  }
+  &:hover .raea-thumb img {
+    scale: 1.08;
+  }
+  /* the button that opens it lies over all of it, and what else can be pressed is above that */
+  > .over {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    &:focus-visible {
+      outline-offset: -4px;
+    }
+  }
+  &:has(> .over) > :not(.over) {
+    pointer-events: none;
+  }
+  &:has(> .over)
+    > :not(.over):is(
+      a,
+      button,
+      input,
+      select,
+      textarea,
+      label,
+      summary,
+      [tabindex],
+      [popover],
+      :has(a, button, input, select, textarea, label, summary, [tabindex], [popover])
+    ) {
+    z-index: 1;
+  }
+  &:has(> .over)
+    :is(a, button, input, select, textarea, label, summary, [tabindex], [popover]):not(.over) {
+    pointer-events: auto;
+  }
+  &:is(label) {
+    cursor: pointer;
+  }
+  &:is(label):hover,
+  &:has(> .over:hover) {
+    background: var(--hover);
+  }
+}
+@media (width < 768px) {
+  .raea-row:has(> .over) > .raea-button:where([data-kind="solid"]) {
+    padding: 0 8px;
+  }
+}

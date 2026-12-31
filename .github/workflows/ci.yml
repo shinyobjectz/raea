@@ -1,273 +1,55 @@
-# raea's public CI, on GitHub's hosted runners only: it runs code from pull requests,
-# so it never touches a self-hosted machine. What needs a Mac's GPU, VideoToolbox or audio isn't run here.
-#   every pull request       guard (names and secrets), the repo-wide gates its change touches, and, unless the change
-#                            can't reach them (the changes job), every crate's tests on Linux and sdk/cloud's tests
-#   a push to main           guard alone: main takes only a pull request brought up to date with it, so what lands was
-#                            tested as it lands
-#   every night, and by hand everything, on Linux and on a Mac: every gate, and the Mac's own media and window code
+# Check every change for private names and secrets, then its types and form. A README edit alone can stop at the first.
+# The tests are run on the computer a change is made on, with `bun test tests/unit`.
 name: ci
-
 on:
   pull_request:
   push:
     branches: [main]
   workflow_dispatch:
-  schedule:
-    - cron: "17 9 * * *"
-
 permissions:
   contents: read
-
 concurrency:
-  group: ci-${{ github.event.pull_request.number || format('{0}-{1}', github.event_name, github.ref) }}
-  # a pull request's newer push replaces its run; main's pushes each finish (on a busy main, cancelling meant none did)
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
-env:
-  CARGO_TERM_COLOR: never
-  CARGO_INCREMENTAL: "0"
-
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 jobs:
-  changes:
-    # which of the slow jobs a pull request's change can reach. A job runs unless every file changed is in a folder it
-    # never reads, so a new folder is tested until someone says otherwise here; if this job fails, they all run
-    if: github.event_name != 'push'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    outputs:
-      engine: ${{ steps.reach.outputs.engine }}
-      cloud: ${{ steps.reach.outputs.cloud }}
-    steps:
-      - id: reach
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number }}
-        run: |
-          set -o pipefail
-          reach() { if [ -z "$PR" ] || grep -qvE "$2" files; then echo "$1=true"; else echo "$1=false"; fi | tee -a "$GITHUB_OUTPUT"; }
-          # (a file moved counts at both its names)
-          if [ -n "$PR" ]; then gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[] | .filename, (.previous_filename // empty)' > files; test -s files; fi
-          # no crate reads these
-          reach engine '^(apps/dashboard|apps/app/(src|host|v3|docs|starters)|pretty-please|sdk/cloud|docs/(system|decisions|manual|research|skills)|\.moon)/|^docs/[^/]+\.(md|feature)$|^[^/]+\.md$|^tools/(system|test_system|docs|test_docs|check)\.(py|sh)$'
-          # sdk/cloud's tests read none of these
-          reach cloud '^(engine|apps|vendor|pretty-please|docs|examples|experiments|content|tools|\.moon)/|^[^/]+\.md$|^sdk/raea/conformance/'
-
   guard:
-    if: github.event_name != 'schedule'
-    # what this change adds names no home folder, agent path or session, and holds no secret (tools/public-guard.sh)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      readme_only: ${{ steps.changes.outputs.readme_only }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: |
+          v=8.30.1
+          curl -fsSL --retry 3 --retry-all-errors https://github.com/gitleaks/gitleaks/releases/download/v$v/gitleaks_${v}_linux_x64.tar.gz | tar -xz -C /usr/local/bin gitleaks
+      # the names are in a private list, which somebody else's pull request can't read: there it's only the patterns
+      - id: changes
+        env:
+          NAMES: ${{ secrets.RAEA_GUARD_NAMES }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -n "$NAMES" ]; then printf '%s\n' "$NAMES" > "$RUNNER_TEMP/names"; export RAEA_GUARD_NAMES="$RUNNER_TEMP/names"; fi
+          if git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            if [[ $(git diff --name-status --no-renames "$BASE" HEAD) == $'M\tREADME.md' ]]; then
+              echo "readme_only=true" >> "$GITHUB_OUTPUT"
+            fi
+          else
+            BASE=$(git rev-parse HEAD~1)
+          fi
+          tests/guard.sh range "$BASE..HEAD"
+  gates:
+    needs: guard
+    if: needs.guard.outputs.readme_only != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: gitleaks
-        # GitHub's release host answered 504 for minutes at a time on 11-08, through every retry; the same version's
-        # container image on ghcr.io is the fallback
-        run: |
-          v=8.30.1
-          curl -fsSL --retry 3 --retry-all-errors https://github.com/gitleaks/gitleaks/releases/download/v$v/gitleaks_${v}_linux_x64.tar.gz | tar -xz -C /usr/local/bin gitleaks \
-            || { c=$(docker create ghcr.io/gitleaks/gitleaks:v$v) && sudo docker cp "$c:/usr/bin/gitleaks" /usr/local/bin/gitleaks && docker rm "$c"; }
-          gitleaks version
-      - name: public-guard
-        # the client and product names live in a private list (repo secret RAEA_GUARD_NAMES; a fork's pull request has
-        # no secrets, so there only the generic patterns run)
-        env:
-          NAMES: ${{ secrets.RAEA_GUARD_NAMES }}
-        run: |
-          if [ -n "$NAMES" ]; then printf '%s\n' "$NAMES" > "$RUNNER_TEMP/guard-names.txt"; export RAEA_GUARD_NAMES="$RUNNER_TEMP/guard-names.txt"; fi
-          base=${{ github.event.pull_request.base.sha || github.event.before }}
-          git cat-file -e "$base^{commit}" 2>/dev/null || base=$(git rev-list --max-parents=0 HEAD | tail -1)
-          bash tools/public-guard.sh range "$base..HEAD"
-
-  gates:
-    # the repo-wide gates that need no GPU (tools/check, each a moon task in .moon/tasks/check.yml): on a pull request the
-    # gates its changes touch, at night every gate
-    if: github.event_name != 'push'
-    # On a Namespace runner (CI_LINUX_RUNNER; GitHub's own runner when unset, as in a fork), whose cache volume keeps
-    # cargo's downloads, the installed tools and the build folder between runs
-    runs-on: ${{ vars.CI_LINUX_RUNNER && fromJSON(vars.CI_LINUX_RUNNER) || 'ubuntu-24.04' }}
-    timeout-minutes: 45
-    steps:
-      # the whole history: the census measures the change against its base commit (a pull request's: its merge commit's
-      # first parent; main's: the last commit's parent) and reads every commit message since it for a Census-Raise line
-      - uses: actions/checkout@v4
-        with:
-          submodules: true
-          lfs: false
-          fetch-depth: 0
-      # (the tools in a folder of their own, cargo's record of them inside it, so cargo install skips one already at its
-      # pinned version; the cache mounts folders, never single files)
-      - name: cargo's downloads, tools and build folder, kept on the runner's cache volume
-        if: startsWith(runner.name, 'nsc-')
-        uses: namespacelabs/nscloud-cache-action@v1
-        with:
-          path: |
-            ${{ github.workspace }}/target
-            ~/.cargo/registry
-            ~/.cargo/git
-            ~/.cache/raea-ci-tools
-      # every tool .prototools pins (moon, Bun, Node), installed by proto
-      - uses: moonrepo/setup-toolchain@v0
-        with:
-          auto-install: true
-      - name: tools
-        run: |
-          rustup show active-toolchain
-          sudo apt-get update && sudo apt-get install -y ripgrep ffmpeg git-lfs  # ffmpeg: the check's tests decode media; git-lfs: the app's host tests keep media in it
-          # the versions L0 runs on the Mac, so a new release can't change the verdict (cargo-shear 1.14.1 calls
-          # apps/cli's feature-only ignores redundant, which 1.14.0 needs; both ran red on main 11-13)
-          # ast-grep: the prose census's sink rules (zoo/prompts/sinks) and their tests; jscpd: the dupes ratchet's clones
-          # (tools/dupes.sh reads its version here)
-          cargo install --locked --root ~/.cache/raea-ci-tools cargo-shear@1.14.0 jscpd@5.4.3 ast-grep@0.45.1
-          echo ~/.cache/raea-ci-tools/bin >> "$GITHUB_PATH"
-      - name: check
-        # the one list of repo-wide checks, the same one agents run: docs/system/'s register and census, the zoo, names,
-        # layers, sizes, dependencies, tasks, types, SDK coverage and the check's own tests
-        # GH_TOKEN: the register's probes that ask GitHub's API (B130) ask as this run, not as the runner's shared address,
-        # whose unauthenticated 60 an hour ran out and failed every pull request that touched docs/system
-        env:
-          BASE: ${{ github.event.pull_request.base.sha }}
-          GH_TOKEN: ${{ github.token }}
-        run: if [ -n "$BASE" ]; then tools/check --base "$BASE"; else tools/check --all; fi
-      - name: a failed test gate's own output
-        # tools/check prints each failed test's name; why it failed is in the gate's log
-        if: failure()
-        run: |
-          for f in target/check/*-tests.json; do grep -q '"severity": "error"' "$f" && tail -n 700 "${f%.json}.log"; done; true
-
-  cloud:
-    # sdk/cloud's tests that need no container or farm (its npm test): the agent server's pure parts and memory guard,
-    # what a render sends the farm, and a workspace's own server (its Docker stood in for)
-    needs: changes
-    if: ${{ !cancelled() && github.event_name != 'push' && needs.changes.outputs.cloud != 'false' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          lfs: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - name: ffmpeg and numpy
-        # the runner's EC2 mirror trickles (12-07: about 100 kB/s, #421's job ran out its 10 minutes twice here before a
-        # test ran), so apt reads Ubuntu's archive first and Azure's mirror after it, as tools-ffmpeg.yml has since 11-19
-        env:
-          DEBIAN_FRONTEND: noninteractive
-          NEEDRESTART_MODE: a
-        run: |
-          printf 'http://archive.ubuntu.com/ubuntu/\tpriority:1\nhttp://azure.archive.ubuntu.com/ubuntu/\tpriority:2\n' | sudo tee /etc/apt/apt-mirrors.txt
-          o="-o Acquire::Retries=5 -o Acquire::http::Timeout=30"
-          sudo -E apt-get $o update -q
-          sudo -E apt-get $o install -y -q --no-install-recommends ffmpeg python3-numpy python3-venv zstd
-        timeout-minutes: 8
-      - name: sdk/cloud tests
-        working-directory: sdk/cloud
-        run: |
-          python3 -m venv --system-site-packages "$RUNNER_TEMP/py" && "$RUNNER_TEMP/py/bin/pip" -q install fastapi==0.121.2 httpx==0.28.1 websockets==15.0.1
-          export PATH="$RUNNER_TEMP/py/bin:$PATH"
-          npm ci --no-fund --no-audit --loglevel=error && npm test
-
-  # The two engine jobs keep the names main's rule requires: a job skipped by its own `if` counts as passed there, one a
-  # matrix would have named never reports.
-  engine-linux:
-    name: engine (ubuntu-24.04)
-    needs: changes
-    if: ${{ !cancelled() && github.event_name != 'push' && needs.changes.outputs.engine != 'false' }}
-    # a Namespace runner with a cache volume, as the release's build has; GitHub's own when the variable is unset (a fork)
-    runs-on: ${{ vars.CI_LINUX_RUNNER && fromJSON(vars.CI_LINUX_RUNNER) || 'ubuntu-24.04' }}
-    timeout-minutes: 120
-    # a fresh clone builds as the README says (public #14): the toolchain from rust-toolchain.toml, --locked
-    steps: &engine
-      - uses: actions/checkout@v4
-        with:
-          lfs: false
-      - name: Linux libraries
-        if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y cmake ninja-build libasound2-dev libfontconfig1-dev libvulkan-dev libudev-dev nasm ffmpeg
-      - name: macOS tools
-        if: runner.os == 'macOS'
-        # only what's missing, with brew brought up to date first: a Namespace Mac's brew is older than the bottles it
-        # pours, and their post-install steps fail on it (undefined method '[]' for nil)
-        run: |
-          missing=$(for f in cmake ninja nasm ffmpeg; do command -v "$f" > /dev/null || echo "$f"; done)
-          if [ -n "$missing" ]; then brew update --quiet && brew install $missing; fi
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.2
-      # the build folder and cargo's downloads: on a Namespace runner its cache volume keeps them whole
-      - name: The build folder, kept on the runner's cache volume
-        if: startsWith(runner.name, 'nsc-')
-        uses: namespacelabs/nscloud-cache-action@v1
-        with:
-          path: |
-            ${{ github.workspace }}/target
-            ~/.cargo/registry
-            ~/.cargo/git
-      - if: ${{ !startsWith(runner.name, 'nsc-') }}
-        uses: Swatinem/rust-cache@v2
-      # GitHub's cache keeps v8's build-script record but not the static library the script downloads into its own
-      # output folder, so the script never runs again and v8 fails to link (#531 on macOS). Its output folder goes, so
-      # the script runs and fetches the library. A Namespace cache volume keeps the folder whole.
-      - name: v8's library fetched afresh
-        if: ${{ !startsWith(runner.name, 'nsc-') }}
-        run: rm -rf target/debug/build/v8-*
-      - name: unit tests (every crate on Linux; on the Mac, those with no GPU)
-        # debug info off: with it the test binaries of the app crates filled 27 GB of a runner's disk (#90)
-        env:
-          CARGO_PROFILE_TEST_DEBUG: "0"
-        # The crates come from the lock file, so a new crate's tests run without anyone naming it. On Linux, every
-        # workspace crate but Rolldown's: wgpu builds with no GPU, and the few tests that draw are skipped by name below
-        # (until 12-14 the crates linking wgpu were left out here too, and page-host's clipboard test ran only on Macs:
-        # B151). On the Mac, the crates that link neither wgpu nor Rolldown, then the few that link wgpu and whose
-        # tests need no GPU. Left out, with the reason:
-        #   raea-sys-mlx   its tests run on MLX's GPU device, and a hosted macOS runner has no Metal device
-        #   raea-web       a wasm crate: its cdylib doesn't link natively (rav1d's assembly isn't position-independent)
-        # Skipped by name on Linux, with the reason (the runner has no GPU and no software one):
-        #   raea-runtime-blitz's manifest_apart and manifest_pill, raea-sys-lightbake's trace tests: they render on wgpu
-        #   raea-sys-page's canvas measure and svgtext tests: they read macOS's own fonts (/System/Library/Fonts)
-        #   raea-tool-bench-lightbench's lod test: one edge cracks at 90 m on x86 (B153)
-        # raea-bundle in a call of its own: Rolldown's crates turn on serde_json's arbitrary_precision, features unify
-        # across one cargo call, and with it on an untagged enum can't read a number (raea_core_facts::brief's make dials failed
-        # here from 11-23 while passing alone). raea itself never links Rolldown: it loads it as a library at run time.
-        # --no-fail-fast: one run names every crate whose tests fail, not only the first.
-        run: |
-          ws=$(cargo metadata --locked --no-deps --format-version 1 | jq -r '.packages[].name' | sort)
-          off="wgpu rolldown"; skip=()
-          if [ "$RUNNER_OS" = Linux ]; then
-            off=rolldown
-            skip=(--exact --skip word_spans_scaled_into_the_space_between_are_near_and_spans_with_no_space_touch
-              --skip words_in_a_pill_inside_a_plain_block_carry_the_pill_s_size
-              --skip trace::tests::a_glowing_box_adds_up_its_bounces --skip trace::tests::a_red_wall_bleeds_onto_the_floor
-              --skip trace::tests::a_walls_shadow_on_the_floor_is_its_form_factor
-              --skip trace::tests::a_white_furnace_is_the_sky_at_every_texel --skip trace::tests::the_same_bake_gives_the_same_bytes
-              --skip canvas::svgtext::tests::a_texts_length_is_its_advance_and_tracking_widens_it
-              --skip canvas::measure::tests::advances_are_the_faces_and_say_whose
-              --skip canvas::measure::tests::system_ui_names_are_the_system_face_where_there_is_one
-              --skip lod::tests::the_hierarchy_draws_a_parent_or_its_children_and_never_cracks)
-          fi
-          linked=$(for k in $off; do cargo tree --locked --workspace -i "$k" -e normal,build,dev --prefix none --format '{p}'; done | grep -F "($PWD/" | sed 's/ v[0-9].*//' | sort -u)
-          light=$(comm -23 <(echo "$ws") <(echo "$linked") | grep -vx -e raea-sys-mlx -e raea-web | sed 's/^/-p /')
-          cargo test --locked --no-fail-fast $light -p raea-sys-k -p raea-runtime-plugins -p raea-runtime-live -p raea-runtime-check -p raea-io-workspace -p raea-app-tools -p raea-app-engines -p raea -p raea-app-direction -- "${skip[@]}"
-          df -h target | tail -1
-          cargo test --locked -p raea-bundle
-      - name: Windows' and Linux's own (#169)
-        # what a Windows or Linux user meets that needs a feature the step above doesn't turn on: raea's Node core under
-        # the agent shell (raea-runtime-native's tests/node.rs, its modules feature: Node's names for the system, Windows'
-        # paths), and the agent's TypeScript loaded in process (raea-runtime-native's modules: its unit tests and
-        # tests/loader.rs). openh264 at --quality master (raea-io-media's tests/quality.rs, its h264 feature, on by
-        # default), V8's Intl (raea-runtime-native's jsengine) and git found or fetched (raea-io-assets) run in the step above
-        env:
-          CARGO_PROFILE_TEST_DEBUG: "0"
-        run: |
-          cargo test --locked -p raea-runtime-native --features modules --lib --test node --test loader
-
-  engine-mac:
-    # raea cloud runs on Linux, and a Mac minute costs four of Linux's: the Mac's own code is tested every night, and by
-    # hand (gh workflow run ci --ref BRANCH) for a change to it
-    name: engine (macos-15)
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-    runs-on: ${{ vars.CI_MAC_RUNNER && fromJSON(vars.CI_MAC_RUNNER) || 'macos-15' }}
-    timeout-minutes: 120
-    steps: *engine
+      - run: bun install --frozen-lockfile
+      - run: bunx biome format . && bunx tsc -p . && bunx tsc -p ui
+      - run: bun test tests/unit/style.test.mjs
+      - run: deploy/engine/rays.sh same

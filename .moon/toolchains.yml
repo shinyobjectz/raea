@@ -1,3 +1,0 @@
-# Versions come from .prototools (and Rust's from rust-toolchain.toml); moon only needs to know the languages.
-rust: {}
-bun: {}

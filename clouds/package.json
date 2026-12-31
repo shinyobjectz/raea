@@ -1,0 +1,32 @@
+{
+  "name": "@raea/clouds",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "part": "part.mjs"
+  },
+  "exports": {
+    "./matrix": "./matrix/index.ts",
+    "./matrix/convex.config.js": "./matrix/convex.config.ts",
+    "./matrix/_generated/component.js": "./matrix/_generated/component.ts",
+    "./part": "./part/index.ts"
+  },
+  "files": [
+    "app",
+    "matrix",
+    "new",
+    "part",
+    "part.mjs",
+    "parts.mjs",
+    "up.mjs"
+  ],
+  "dependencies": {
+    "convex": "1.52.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "convex-helpers": "^0.1.140",
+    "typescript": "^5.9.0"
+  }
+}

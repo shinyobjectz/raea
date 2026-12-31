@@ -1,4 +1,0 @@
-id: "sdk-story"
-language: "typescript"
-layer: "library"
-tags: [sdk, brick, public]

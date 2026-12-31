@@ -1,0 +1,3 @@
+#!/bin/sh
+# raea, for whatever works in it. Windows has a program of the same name beside this (deploy/engine/raea.rs).
+exec bun "${0%/*}/../cli.mjs" "$@"

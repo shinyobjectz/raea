@@ -16,7 +16,7 @@ The picture above is a film it drew: 180 frames in 0.8 seconds, from [one file o
 
 ## Get it
 
-Mac (Apple silicon) and Linux (x86_64):
+Mac (Apple silicon) and Linux (x86_64, or aarch64 for ARM64, like on a phone):
 
 ```sh
 curl -fsSL https://raea.io/install | sh

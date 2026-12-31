@@ -31,6 +31,7 @@ jobs:
           - { os: windows-2025, name: windows-x86_64, pack: zip }
           - { os: macos-15, name: macos-arm64, pack: tar.gz }
           - { os: ubuntu-24.04, name: linux-x86_64, pack: tar.gz }
+          - { os: ubuntu-24.04-arm, name: linux-arm64, pack: tar.gz }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     defaults:

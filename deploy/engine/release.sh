@@ -11,9 +11,10 @@ cd "$(dirname "$0")/../.."
 mkdir -p "$to" && to=$(cd "$to" && pwd)
 from=$(mktemp -d)
 trap 'rm -rf "${from:?}"' EXIT
-gh run download "$run" -R "${RAEA_REPO:-shinyobjectz/raea}" -D "$from" -n windows-x86_64 -n linux-x86_64
-cp "$(find "$from" -name '*.zip')" "$to/raea-$version-windows-x86_64.zip"
-cp "$(find "$from" -name '*.tar.gz')" "$to/raea-$version-linux-x86_64.tar.gz"
+gh run download "$run" -R "${RAEA_REPO:-shinyobjectz/raea}" -D "$from" -n windows-x86_64 -n linux-x86_64 -n linux-arm64
+cp "$(find "$from/windows-x86_64" -name '*.zip')" "$to/raea-$version-windows-x86_64.zip"
+cp "$(find "$from/linux-x86_64" -name '*.tar.gz')" "$to/raea-$version-linux-x86_64.tar.gz"
+cp "$(find "$from/linux-arm64" -name '*.tar.gz')" "$to/raea-$version-linux-arm64.tar.gz"
 [ -x deploy/out/ffmpeg/ffmpeg ] || deploy/engine/ffmpeg.sh deploy/out/ffmpeg
 bun deploy/engine/pack.mjs deploy/out/ffmpeg
 # GitHub's Macs can't try these: a video drawn on where it lies looks as it does the other way, and so does light

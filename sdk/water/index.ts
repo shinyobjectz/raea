@@ -28,7 +28,8 @@ export function water(o: Water) {
     seen = createParticleRenderer(it.place, {
       spacing: it.spacing,
       ellipsoids: it.shape,
-      aeration: it.foam,
+      // its foam is a sea's, which juice and paint have none of
+      ...(!lit && { aeration: it.foam }),
       tracedRefraction: true,
       ...(lit && { lighting: lit }),
       ...(o.glass && { glass: { min: o.from, max: o.to } }),

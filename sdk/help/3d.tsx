@@ -39,6 +39,7 @@ function Place() {
     </>
   );
 }
+// Words that stand in the scene: <textGeometry args={["OPEN", { size: 1, depth: 0.2, weight: 800 }]} /> in a mesh.
 // <model src={robot} play="walk" /> is an imported .glb. `rays: true` beside width follows the light itself: real reflections, glass
 // (<meshPhysicalMaterial transmission={1} ior={1.5} />), soft shadows. It's slower, so try one frame first; `true` is 8 ways for each dot, and
 // `rays: 32` is finer. A mirror needs something around it to show, and a page isn't: give it walls, or a sky with <hemisphereLight>.

@@ -66,20 +66,14 @@ const TAKES: Record<string, number> = {
 /** The least that holds a shape for certain: left, top, right, bottom. */
 export type Box = [number, number, number, number];
 type Drawn = { long: number; box: Box };
-function along(d: string): Drawn {
-  const box: Box = [Infinity, Infinity, -Infinity, -Infinity],
-    // a curve is inside its points, and an arc within its own size of where it starts
-    holds = ([x, y]: number[], by = 0) => {
-      box[0] = Math.min(box[0], x - by);
-      box[1] = Math.min(box[1], y - by);
-      box[2] = Math.max(box[2], x + by);
-      box[3] = Math.max(box[3], y + by);
-    };
-  let [at, start, bend, long, was] = [[0, 0], [0, 0], [0, 0], 0, ""] as [
+/** A stroke of a path: where it starts and ends, what it bends towards, and an arc's own numbers. */
+type Stroke = { at: number[]; bends: number[][]; end: number[]; a: number[] };
+/** Goes along a path, stroke by stroke, with every place written out. */
+export function trace(d: string, each: (to: string, stroke: Stroke) => void) {
+  let [at, start, bend, was] = [[0, 0], [0, 0], [0, 0], ""] as [
     number[],
     number[],
     number[],
-    number,
     string,
   ];
   for (const [, letter, rest] of d.matchAll(/([a-df-z])([^a-df-z]*)/gi)) {
@@ -111,17 +105,31 @@ function along(d: string): Drawn {
                   ? [smooth]
                   : [];
       if (to === "M") start = end;
-      else {
-        holds(at, to === "A" ? 2 * Math.max(a[0], a[1]) + 2 * Math.hypot(a[5] - x, a[6] - y) : 0);
-        for (const b of [...bends, end]) holds(b);
-        long += measure(to === "A" ? arc(x, y, a) : curve(at, ...bends, end));
-      }
+      each(to, { at, bends, end, a });
       bend = bends.at(-1) ?? end;
       at = end;
       was = to;
       if (to === "M") to = "L";
     } while (n.length && TAKES[to]);
   }
+}
+function along(d: string): Drawn {
+  let long = 0;
+  const box: Box = [Infinity, Infinity, -Infinity, -Infinity],
+    // a curve is inside its points, and an arc within its own size of where it starts
+    holds = ([x, y]: number[], by = 0) => {
+      box[0] = Math.min(box[0], x - by);
+      box[1] = Math.min(box[1], y - by);
+      box[2] = Math.max(box[2], x + by);
+      box[3] = Math.max(box[3], y + by);
+    };
+  trace(d, (to, { at, bends, end, a }) => {
+    if (to === "M") return;
+    const [x, y] = at;
+    holds(at, to === "A" ? 2 * Math.max(a[0], a[1]) + 2 * Math.hypot(a[5] - x, a[6] - y) : 0);
+    for (const b of [...bends, end]) holds(b);
+    long += measure(to === "A" ? arc(x, y, a) : curve(at, ...bends, end));
+  });
   return { long, box };
 }
 const kept = new Map<string, Drawn>();

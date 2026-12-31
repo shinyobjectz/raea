@@ -356,3 +356,29 @@ export async function paint(el: El, scale: number, pixels: boolean) {
   }
   return { box: rect(root), at: [x0, y0, w, h], pixels: data, width, height };
 }
+/** The outline of every letter in some words, where it is, and the middle of the lines. */
+export async function outlines(text: string, is: { font?: string; weight?: number; size: number }) {
+  if (is.font && !families.has(is.font.toLowerCase()))
+    throw new Error(`there's no font "${is.font}": import its file, and put it in fonts: [ … ]`);
+  const wide = (Math.max(...text.split("\n").map((l) => l.length)) + 2) * is.size * 2,
+    svg = await painter.renderSvg(
+      box(
+        {
+          width: wide,
+          fontSize: is.size,
+          fontFamily: is.font,
+          fontWeight: is.weight,
+          lineHeight: 1.1,
+          textAlign: "center",
+          whiteSpace: "pre",
+        },
+        { type: "text", text },
+      ),
+      { width: wide, height: (text.split("\n").length + 1) * is.size * 2 },
+    ),
+    drawn = new Map([...svg.matchAll(/<path id="(\w+)" d="([^"]*)"/g)].map((m) => [m[1], m[2]]));
+  const glyphs = [...svg.matchAll(/<use href="#(\w+)"(?: x="([-\d.]+)")?(?: y="([-\d.]+)")?/g)].map(
+    ([, id, x = 0, y = 0]) => ({ d: drawn.get(id) ?? "", x: +x, y: +y }),
+  );
+  return { glyphs, middle: wide / 2 };
+}

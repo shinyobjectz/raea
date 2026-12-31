@@ -431,6 +431,40 @@ test("a still is the video's own frame, whatever the film's code keeps, and with
   like(dot("later.png", 128, 30), [0, 255, 0]);
 });
 
+test("words are solid things in a scene, in any size and weight, and say something else when they're told to", () => {
+  const words = (is) =>
+    `<perspectiveCamera args={[45]} position={[0, 0, 5]} /><ambientLight intensity={3} />
+     <mesh><textGeometry args={[f() < 5 ? "I" : "I I", ${is}]} /><meshBasicMaterial color="#ff0000" /></mesh>`;
+  for (const [name, more] of [
+    ["solid", ""],
+    ["solidrays", "rays: true,"],
+  ]) {
+    scene(`${name}.tsx`, words("{ size: 3, weight: 800 }"), more);
+    ok("render", `${name}.tsx`, `${name}.png`, "--at", "f1,f6");
+    // the letter stands on the middle of the picture; then there are two, and nothing between them
+    const red = (x, y) => {
+      const [r, g] = dot(`${name}.png`, x, y);
+      return r > 90 && g < 60;
+    };
+    const seen = [
+      [40, 20],
+      [40, 45],
+      [128, 20],
+    ].map((at) => red(...at));
+    assert.deepEqual(seen, [true, false, false], name);
+    assert.ok(
+      [...Array(20)].some((_, i) => red(129 + i, 20)),
+      name,
+    );
+  }
+  writeFileSync(
+    join(dir, "typeface.tsx"),
+    `import { film } from "raea"; import f from "three/examples/fonts/helvetiker_bold.typeface.json";
+     export default film({ width: 80, height: 60, frames: 1, view: () => f });`,
+  );
+  assert.equal(raea("check", "typeface.tsx").said.match(/<textGeometry/g)?.length, 1);
+});
+
 test("a scene in 3D is seen to: metal reflects, a far thing has its shadow, a crowd is one draw", () => {
   scene(
     "care.tsx",

@@ -1,4 +1,4 @@
-// A box and a ring, a title that passes through them, a lens that bends it all.
+// A box and a ring, a word that counts, a title that passes through them, a lens that bends it all.
 import { film, ramp, type Shader, spring, useFrame } from "raea";
 import { vec3 } from "three/tsl";
 
@@ -34,6 +34,10 @@ function Shot() {
       <mesh position={[1.3, 0, 0]} rotation={[turn(), 0.3, 0]} scale={size()}>
         <torusGeometry args={[0.8, 0.3, 32, 96]} />
         <meshStandardMaterial color="#38bdf8" roughness={0.2} metalness={0.6} />
+      </mesh>
+      <mesh position={[0, -1.9, 0]} rotation={[0, 0.4, 0]}>
+        <textGeometry args={[`N°${frame()}`, { size: 0.7, weight: 800, bevelSize: 0.01 }]} />
+        <meshStandardMaterial color="#e2e8f0" roughness={0.5} />
       </mesh>
       <div
         depth={6.1}

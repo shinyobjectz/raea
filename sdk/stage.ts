@@ -19,6 +19,7 @@ import { Clock, type Film } from "./index";
 import { type Chip, chips, type Event, forget, take } from "./input";
 import { loadModel } from "./model";
 import { font } from "./paint";
+import { written } from "./letters";
 import { look, pieces } from "./pieces";
 import type { Picture } from "./shader";
 import { createComponent, listen, place, render, repaint, sharp, world } from "./scene";
@@ -139,6 +140,7 @@ export async function rehearse(film: Film, each?: () => Promise<void>) {
       // what the file is gets asked meanwhile, and what's wrong with it is said by `plan`
       info(props.src).catch(() => {});
     }
+    await written();
     looks.push(await look(dry.scene));
     await each?.();
   }

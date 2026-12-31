@@ -1,5 +1,6 @@
 // What a tag takes: a page element's style and attributes, a Three.js class's own properties, or one of raea's three.
 import type * as THREE from "three/webgpu";
+import type { Letters } from "./letters";
 import type { ModelProps } from "./model";
 import type { Shaded } from "./shader";
 import type { Style, SoundProps, VideoProps } from "./scene";
@@ -74,6 +75,8 @@ export namespace JSX {
     video: VideoProps;
     sound: SoundProps;
     music: SoundProps;
+    /** Words as a solid thing, centred on where they're put and standing on it, in any font the film has. */
+    textGeometry: { args: Letters; attach?: string };
     model: ModelProps & Omit<Three["group"], "args">;
     effect: Shaded;
     color: { attach?: string; args: [THREE.ColorRepresentation] };

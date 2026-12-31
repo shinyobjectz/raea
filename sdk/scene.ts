@@ -4,6 +4,7 @@ import { createRenderer } from "@solidjs/universal";
 import * as THREE from "three/webgpu";
 import { texture, uniform, vec4 } from "three/tsl";
 import { type Clip, clip, lit } from "./footage";
+import { isLetters, letters, written } from "./letters";
 import { model, onPage } from "./model";
 import type { Music } from "./music";
 import { paint } from "./paint";
@@ -175,6 +176,10 @@ function set(node: any, name: string, value: any, was?: any) {
   if (rest.length && node[part] && typeof node[part] === "object")
     return set(node[part], rest.join("-"), value);
   // a shape that's made another way is made again
+  if (name === "args" && isLetters(node)) {
+    letters(value, node);
+    return;
+  }
   if (name === "args" && node.isBufferGeometry) {
     node.dispose();
     node.copy(new node.constructor(...value));
@@ -299,6 +304,11 @@ export const {
       for (const k in rest) set(node, k, rest[k]);
       return node;
     }
+    if (tag === "textGeometry") {
+      const node = letters(args);
+      for (const k in props) set(node, k, props[k]);
+      return node;
+    }
     const name = tag[0].toUpperCase() + tag.slice(1),
       Class =
         tag !== "video" &&
@@ -403,8 +413,9 @@ export function sharp(s: Surface) {
 }
 /** Paints what changed. */
 export const repaint = () =>
-  Promise.all(
-    [...world.surfaces].map(async (s) => {
+  Promise.all([
+    written(),
+    ...[...world.surfaces].map(async (s) => {
       sharp(s);
       if (!s.stale) return;
       s.stale = false;
@@ -425,7 +436,7 @@ export const repaint = () =>
       }
       s.texture!.needsUpdate = true;
     }),
-  );
+  ]);
 /** Puts every surface before the camera, as many pixels large as its page says and `depth` away. One without a depth is in
  *  front of the 3D written before it and behind the 3D written after it. */
 export function place(scene: THREE.Scene, camera: THREE.PerspectiveCamera) {

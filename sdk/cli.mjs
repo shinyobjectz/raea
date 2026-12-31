@@ -426,6 +426,12 @@ const made = async (scene, run) => {
               external: true,
             }),
           );
+          // Three.js's own way to solid words is by fonts it no longer comes with, or a reader it fetches as it's asked for
+          b.onResolve({ filter: /^three\/examples\/fonts\/|^https:.*\/opentype/ }, () => {
+            throw new Error(
+              'words in 3D are a tag, in any font the film has: <mesh><textGeometry args={["OPEN", { size: 1, depth: 0.2, weight: 800 }]} /></mesh>',
+            );
+          });
           b.onResolve({ filter: MEDIA }, (a) => {
             const its = AGAIN.test(a.importer) ? dirname(a.importer) : a.resolveDir;
             let path = resolve(its, a.path);
@@ -465,13 +471,17 @@ const made = async (scene, run) => {
     ],
   }).catch((e) =>
     fail(
-      (e.errors ?? [e])
-        .map(({ position: at, message }) =>
-          at?.line
-            ? `${relative(process.cwd(), at.file)}:${lineOf(at)}: ${missing(message, at.lineText)}\n    ${at.lineText.trim()}`
-            : `${at?.file ? `${relative(process.cwd(), at.file)}: ` : ""}${message}`,
-        )
-        .join("\n"),
+      // a film's own files are in it twice, and what's wrong is said once
+      [
+        ...new Set(
+          (e.errors ?? [e]).map(({ position: at, message }) => {
+            const file = at?.file && relative(process.cwd(), at.file.replace(AGAIN, ""));
+            return at?.line
+              ? `${file}:${lineOf(at)}: ${missing(message, at.lineText)}\n    ${at.lineText.trim()}`
+              : `${file ? `${file}: ` : ""}${message}`;
+          }),
+        ),
+      ].join("\n"),
     ),
   );
   // raea's own files aren't part of it: going back to how a film was would put them back too. They're told by where they

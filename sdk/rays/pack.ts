@@ -262,7 +262,7 @@ export function packer(boxed: boolean) {
         p = g.attributes.position;
       if (!p || !(g.index?.count ?? p.count)) continue;
       const moves = mesh.isSkinnedMesh || mesh.morphTargetInfluences?.length,
-        name = `${g.uuid} ${p.version} ${p.data?.version} ${g.index?.version} ${Array.isArray(mesh.material) && g.groups.length}${moves ? ` ${mesh.uuid} ${mesh.skeleton?.boneMatrices?.join() ?? ""} ${mesh.morphTargetInfluences ?? ""}` : ""}`;
+        name = `${g.uuid} ${p.id} ${p.version} ${p.data?.version} ${g.index?.version} ${Array.isArray(mesh.material) && g.groups.length}${moves ? ` ${mesh.uuid} ${mesh.skeleton?.boneMatrices?.join() ?? ""} ${mesh.morphTargetInfluences ?? ""}` : ""}`;
       if (moves) mesh.skeleton?.update();
       if (!now.has(name)) now.set(name, shapes.get(name) ?? shape(mesh, name, boxed));
       if (!seen.has(mesh.material))

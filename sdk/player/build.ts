@@ -45,6 +45,7 @@ const FLAT: Record<string, string> = {
   [join(sdk, "model")]: seam("flat/model"),
   [join(sdk, "rays")]: seam("flat/rays"),
   [join(sdk, "care")]: seam("flat/care"),
+  [join(sdk, "letters")]: seam("flat/letters"),
 };
 /** Windows says who asks for a module its own way. */
 const same = (path: string) => path.replaceAll("\\", "/");

@@ -281,11 +281,13 @@ const ALONE = {
     if (!v.socket) (await import("./mcp.ts")).opened({ url: s.url, root: resolve(file ?? ".") });
     console.log(s.url);
     // whatever it started ends with it
-    for (const how of ["SIGTERM", "SIGINT"])
-      process.once(how, () => {
-        s.stop();
-        process.exit(0);
-      });
+    const end = () => {
+      s.stop();
+      process.exit(0);
+    };
+    for (const how of ["SIGTERM", "SIGINT"]) process.once(how, end);
+    // and it with the door that started it, however that went
+    if (process.env.RAEA_DOOR) process.stdin.once("end", end).resume();
     await new Promise(() => {});
   },
 };

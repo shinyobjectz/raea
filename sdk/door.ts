@@ -364,7 +364,8 @@ export function door(
         must: !!asks,
       }),
       child = spawn(first, line, {
-        stdio: ["ignore", "inherit", "inherit"],
+        // the first stays open as long as the door does, so none of them outlives it
+        stdio: ["pipe", "inherit", "inherit"],
         env: {
           ...Object.fromEntries(Object.entries(process.env).filter(([k]) => TOLD.test(k))),
           // on your own computer an agent is signed in already

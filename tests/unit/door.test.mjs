@@ -1,10 +1,13 @@
 // The door: who may go into which workspace, as what, and that taking somebody out is the end of it.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { readFileSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 import { after, test } from "node:test";
 import { clear, folder, lend } from "./clear.mjs";
 
+const CLI = join(import.meta.dirname, "../../sdk/cli.mjs");
 const { root, put } = folder("doors"),
   person = (name, email, role = "") => `---\nname: ${name}\nemail: ${email}\n${role}---\n`;
 put("oak/workspace.md", "---\nname: Oak\n---\n");
@@ -159,4 +162,28 @@ test("something big comes in parts, and raea's own people may make a workspace",
   assert.equal((await make((await signIn("ann@oak.example")).cookie)).status, 403);
   assert.equal((await (await make(cookie)).json()).at, "/@ash/");
   assert.equal((await (await get("@ash/api", cookie)).json()).name, "Ash");
+});
+
+test("a door that dies at once leaves none of its servers behind", async () => {
+  const { root, put } = folder("dies");
+  put("oak/workspace.md", "---\nname: Oak\n---\n");
+  const door = spawn(process.execPath, [CLI, "serve", root, "--port", "0"], {
+      env: { ...process.env, TMPDIR: root },
+      stdio: ["ignore", "pipe", "inherit"],
+    }),
+    [url] = await once(door.stdout, "data"),
+    { status } = await fetch(new URL("@oak/api", `${url}`.trim()), { redirect: "manual" });
+  assert(status < 500, `it answers: ${status}`);
+  const servers = () =>
+    Bun.spawnSync(["pgrep", "-f", `serve ${realpathSync(root)}/oak --socket`])
+      .stdout.toString()
+      .trim();
+  for (let i = 0; i < 100 && !servers(); i++) await Bun.sleep(50);
+  assert(servers(), "its workspace has a server");
+  door.kill("SIGKILL");
+  for (let i = 0; i < 100 && servers(); i++) await Bun.sleep(50);
+  const left = servers();
+  if (left) process.kill(+left.split("\n")[0]);
+  assert.equal(left, "");
+  clear(root);
 });

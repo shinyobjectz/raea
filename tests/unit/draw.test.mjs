@@ -290,6 +290,21 @@ test("a film is held to what the brief says has to be so", () => {
   assert.deepEqual(near("12 seconds", 340), ["broken"]);
   assert.deepEqual(near("about 12 seconds, 30 fps", 340), []);
   assert.deepEqual(near("12 seconds at 30 fps", 360), []);
+  // a range, a most, and a rate in words
+  for (const line of [
+    "10 to 14 seconds",
+    "10-14 s",
+    "between 10 and 14 seconds long",
+    "under 15 seconds",
+  ]) {
+    assert.deepEqual(near(line, 360), [], line);
+    assert.deepEqual(near(line, 480), ["broken"], line);
+  }
+  assert.deepEqual(near("10 to 14 seconds", 240), ["broken"]);
+  assert.deepEqual(near("up to 14 seconds", 240), []);
+  assert.deepEqual(near("10 to 14 seconds, 30 frames a second", 360), []);
+  assert.deepEqual(near("24 frames per second", 360), ["broken"]);
+  assert.deepEqual(near("the lamp goes on 10 to 14 seconds in", 360), ["look"]);
   assert.match(unlike([`at the end: "a" and "b"`], film, ["b"])[0].what, /the brief has "a"/);
   const wrong = unlike(lines, { ...film, width: 1920, height: 1080, frames: 300 }, ["Doors"]);
   assert.deepEqual(

@@ -36,16 +36,20 @@ export function unlike(
         if (!sizes.has(`${w}x${h}`)) no(`it's ${[...sizes].join(" and ")}`);
         return "";
       })
-      .replace(/\b(\d+(?:\.\d+)?) ?fps\b/gi, (_, n) => {
+      .replace(/\b(\d+(?:\.\d+)?) ?(?:fps\b|frames (?:a|per|each) second\b)/gi, (_, n) => {
         if (+n !== fps) no(`it's ${fps} fps`);
         return "";
       });
     const long = left.match(
-      /^\W*(?:it'?s |lasts |exactly |(about|around|roughly) )*(\d+(?:\.\d+)?) ?(?:s|sec|seconds?)(?: long)?(?: at| and)?\W*$/i,
+      /^\W*(?:it'?s |lasts |exactly |between |(about|around|roughly) |(under|up to|at most|no more than|no longer than) )*(?:(\d+(?:\.\d+)?) ?(?:s|sec|seconds?)? ?(?:to|and|or|[-–]) ?)?(\d+(?:\.\d+)?) ?(?:s|sec|seconds?)(?: long)?(?: at| and)?\W*$/i,
     );
-    // a tenth of a second is nobody's length, and "about" is a seventh either way
-    if (long && frames && Math.abs(frames / fps - +long[2]) > (long[1] ? +long[2] / 7 : 0.1))
-      no(`it's ${+(frames / fps).toFixed(2)} seconds`);
+    if (long && frames) {
+      const [, about, under, from, to] = long,
+        spare = about ? +to / 7 : 0.1, // a tenth of a second is nobody's length, and "about" is a seventh either way
+        is = frames / fps;
+      if (is > +to + spare || is < (under ? 0 : +(from ?? to)) - spare)
+        no(`it's ${+is.toFixed(2)} seconds`);
+    }
     if (
       !long &&
       left

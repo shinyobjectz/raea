@@ -1,0 +1,74 @@
+.raea-meter {
+  display: flex;
+  gap: 2px;
+  width: 100%;
+  height: 8px;
+  overflow: hidden;
+  border-radius: var(--round);
+  background: var(--fill);
+  i {
+    min-width: 2px;
+    border-radius: 3px;
+    background: var(--t, var(--ink));
+    &:where([data-tone="calm"]) {
+      background: var(--soft);
+    }
+    &:where([data-tone="you"]) {
+      background: var(--you);
+    }
+    &:where([data-tone="good"]) {
+      background: var(--good);
+    }
+    &:where([data-tone="soon"]) {
+      background: var(--soon);
+    }
+    &:where([data-tone="bad"]) {
+      background: var(--bad);
+    }
+  }
+}
+.raea-row > .raea-meter {
+  flex: none;
+  width: 112px;
+  height: 4px;
+  + small {
+    min-width: 48px;
+    text-align: right;
+  }
+}
+.raea-bars {
+  --columns: 128px minmax(40px, 1fr) minmax(40px, auto);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  > * {
+    display: grid;
+    grid-template-columns: var(--columns);
+    gap: 12px;
+    align-items: center;
+  }
+  > button {
+    padding: 4px;
+    border-radius: var(--small);
+    &:hover {
+      background: var(--hover);
+    }
+  }
+  [data-dim] {
+    opacity: 0.55;
+  }
+  .raea-meter {
+    overflow: visible;
+  }
+  .raea-meter i {
+    min-width: 4px;
+    border-radius: inherit;
+  }
+  b {
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+  @media (width < 640px) {
+    --columns: 88px minmax(24px, 1fr) minmax(40px, auto);
+  }
+}

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en" data-kind="react">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{title}} | Render Anything</title>
+  <meta name="description" content="{{says}}">
+  <meta name="theme-color" content="#faf9f5">
+  <link rel="canonical" href="https://renderanything.ai{{path}}">
+  <link rel="alternate" type="text/plain" href="/components/llms.txt" title="For agents">
+  <link rel="icon" type="image/svg+xml" href="/marks/pip.svg">
+  <link rel="preload" href="/geist.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/components.css">
+  <script>try { document.documentElement.dataset.kind = localStorage.kind === "solid" ? "solid" : "react"; } catch {}</script>
+</head>
+<body>
+  <header>
+    <a class="brand" href="/"><img src="/marks/pip.svg" alt="" width="36" height="36">Render Anything</a>
+    <nav aria-label="Main"><a href="/docs">Docs</a><a href="https://github.com/shinyobjectz/raea">GitHub</a></nav>
+  </header>
+  <div class="frame">
+    <aside>
+      <button type="button" popovertarget="list">{{title}}</button>
+      <nav id="list" popover aria-label="Components">{{list}}</nav>
+    </aside>
+    <main>{{main}}</main>
+  </div>
+  <div id="over" class="raea"></div>
+  <script type="module" src="/components.js"></script>
+</body>
+</html>

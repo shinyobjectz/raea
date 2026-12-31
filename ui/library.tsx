@@ -24,23 +24,27 @@ import { joined } from "./arrange.ts";
 import { Findings, forWhom, Kit, Looking, Looks, More, NewIdentity } from "./identity.tsx";
 import { go, logo } from "./main.tsx";
 import {
-  None,
   act,
   Button,
-  choices,
-  Find,
+  Card,
+  Cards,
+  Dialog,
   Icon,
   IconButton,
+  Input,
   Logo,
-  Part,
+  menu,
+  None,
   Picture,
   put,
-  Say,
-  Seg,
-  Sheet,
-  tell,
-  Top,
   Row,
+  Rows,
+  Say,
+  Search,
+  Section,
+  Segment,
+  toast,
+  Top,
 } from "./parts.tsx";
 
 const KINDS = { identities: "Identities", files: "Files", skills: "Skills" } as const;
@@ -62,18 +66,6 @@ export const mark = (i: Identity) => {
   const is = i.logo ?? i.pictures?.[0];
   return typeof is === "string" ? file(is) : undefined;
 };
-/** One of what's kept: what it looks like, over what it's called. */
-const Card = (p: {
-  art: JSX.Element;
-  look?: string;
-  onOpen: () => void;
-  children: JSX.Element;
-}) => (
-  <button type="button" onClick={() => p.onOpen()}>
-    <span class={["art across", p.look ?? ""]}>{p.art}</span>
-    <b class="across">{p.children}</b>
-  </button>
-);
 const Page = (p: { text: string }) => <span class="sheet">{p.text}</span>;
 
 export function Library(p: { kind?: Kind }) {
@@ -102,11 +94,8 @@ export function Library(p: { kind?: Kind }) {
       }
     >
       {(i) => (
-        <Card
-          art={<Logo src={mark(i())} name={i().title} />}
-          onOpen={() => go("~library", "identities", i().name)}
-        >
-          {i().title}
+        <Card title={i().title} onOpen={() => go("~library", "identities", i().name)}>
+          <Logo src={mark(i())} name={i().title} />
         </Card>
       )}
     </For>
@@ -122,8 +111,8 @@ export function Library(p: { kind?: Kind }) {
       }
     >
       {(s) => (
-        <Card art={<Page text={s().text} />} onOpen={() => setSkill(s())}>
-          {s().title}
+        <Card title={s().title} onOpen={() => setSkill(s())}>
+          <Page text={s().text} />
         </Card>
       )}
     </For>
@@ -169,29 +158,30 @@ export function Library(p: { kind?: Kind }) {
         </Show>
       </Top>
       <div class="page">
-        <Find
-          name="Search the library"
+        <Search
+          label="Search the library"
           placeholder={p.kind && `Search ${KINDS[p.kind].toLowerCase()}`}
-          onText={setQ}
+          value={q()}
+          onChange={setQ}
         />
         <Show when={p.kind === "identities" && new Set(known().map(what)).size > 1}>
           <div>
-            <Seg
-              name="What to show"
-              at={only()}
-              onPick={setOnly}
-              of={[
-                { is: "all" as const, says: "All" },
-                { is: "brand", says: "Brands" },
-                { is: "person", says: "People" },
-                { is: "product", says: "Products" },
-                { is: "place", says: "Places" },
+            <Segment
+              label="What to show"
+              value={only()}
+              onChange={setOnly}
+              items={[
+                { id: "all" as const, label: "All" },
+                { id: "brand", label: "Brands" },
+                { id: "person", label: "People" },
+                { id: "product", label: "Products" },
+                { id: "place", label: "Places" },
               ]}
             />
           </div>
         </Show>
         {p.kind || q().trim() ? (
-          <div class="cards">
+          <Cards>
             <Show when={!p.kind || p.kind === "identities"}>
               {(p.kind || known().some((i) => has(i.title))) && <Identities />}
             </Show>
@@ -199,46 +189,46 @@ export function Library(p: { kind?: Kind }) {
               {(p.kind || here().skills.some((s) => has(`${s.title} ${s.text}`))) && <Skills />}
             </Show>
             {(!p.kind || p.kind === "files") && <Spaces />}
-          </div>
+          </Cards>
         ) : (
-          <div class="cards kinds">
+          <Cards class="kinds">
             <Card
-              look="logos"
-              art={
-                <For each={known().slice(0, 8)} fallback={<Icon name="user" />}>
-                  {(i) => <Logo src={mark(i)} name={i.title} />}
-                </For>
+              class="logos"
+              title={
+                <>
+                  Identities <small>{known().length}</small>
+                </>
               }
               onOpen={() => go("~library", "identities")}
             >
-              Identities <small>{known().length}</small>
+              <For each={known().slice(0, 8)} fallback={<Icon name="user" />}>
+                {(i) => <Logo src={mark(i)} name={i.title} />}
+              </For>
+            </Card>
+            <Card class="strip" title="Files" onOpen={() => go("~library", "files")}>
+              <For each={pics().slice(0, 4)} fallback={<Icon name="file" />}>
+                {(s) => <img src={s} alt="" />}
+              </For>
             </Card>
             <Card
-              look="strip"
-              art={
-                <For each={pics().slice(0, 4)} fallback={<Icon name="file" />}>
-                  {(s) => <img src={s} alt="" />}
-                </For>
+              title={
+                <>
+                  Skills <small>{here().skills.length}</small>
+                </>
               }
-              onOpen={() => go("~library", "files")}
-            >
-              Files
-            </Card>
-            <Card
-              art={here().skills[0] ? <Page text={here().skills[0].text} /> : <Icon name="file" />}
               onOpen={() => go("~library", "skills")}
             >
-              Skills <small>{here().skills.length}</small>
+              {here().skills[0] ? <Page text={here().skills[0].text} /> : <Icon name="file" />}
             </Card>
-          </div>
+          </Cards>
         )}
       </div>
       {making() === "identity" && <NewIdentity onClose={() => setMaking()} />}
       <Show when={skill()} keyed>
         {(s) => (
-          <Sheet name={s.title || "New skill"} class="wide" onClose={() => setSkill()}>
+          <Dialog label={s.title || "New skill"} wide onClose={() => setSkill()}>
             <form
-              class="ask skill"
+              class="raea raea-ask skill"
               onSubmit={async (e) => {
                 e.preventDefault();
                 const { title, text } = Object.fromEntries(
@@ -246,7 +236,7 @@ export function Library(p: { kind?: Kind }) {
                   ) as Record<string, string>,
                   name = s.name || folder(title);
                 if (!s.name && here().skills.some((x) => x.name === name))
-                  return tell("There’s a skill by that name already.", { wrong: true });
+                  return toast("There’s a skill by that name already.", { tone: "bad" });
                 if (
                   await act(
                     write(
@@ -260,8 +250,9 @@ export function Library(p: { kind?: Kind }) {
                   setSkill();
               }}
             >
-              <input name="title" required aria-label="Name" placeholder="Name" value={s.title} />
+              <Input name="title" required aria-label="Name" placeholder="Name" value={s.title} />
               <textarea
+                class="raea-input"
                 name="text"
                 required
                 rows="12"
@@ -270,11 +261,11 @@ export function Library(p: { kind?: Kind }) {
               >
                 {s.text}
               </textarea>
-              <Button kind="main" submit>
+              <Button kind="main" type="submit">
                 Save
               </Button>
             </form>
-          </Sheet>
+          </Dialog>
         )}
       </Show>
     </div>
@@ -285,21 +276,23 @@ function Kept(p: { space: Space }) {
   const clips = createMemo(async () => (await of(p.space.name, "find")).sources);
   return (
     <Card
-      look="strip"
-      art={
-        <For
-          each={clips()
-            .filter((c) => c.file)
-            .slice(0, 4)}
-          fallback={<Icon name="folder" />}
-        >
-          {(c) => <img src={`${file(p.space.name, c.file!)}?still=1`} alt="" />}
-        </For>
+      class="strip"
+      title={
+        <>
+          <Logo src={logo(p.space)} name={p.space.title} />
+          {p.space.title} <small>{clips().length}</small>
+        </>
       }
       onOpen={() => go(p.space.name, "~assets")}
     >
-      <Logo src={logo(p.space)} name={p.space.title} />
-      {p.space.title} <small>{clips().length}</small>
+      <For
+        each={clips()
+          .filter((c) => c.file)
+          .slice(0, 4)}
+        fallback={<Icon name="folder" />}
+      >
+        {(c) => <img src={`${file(p.space.name, c.file!)}?still=1`} alt="" />}
+      </For>
     </Card>
   );
 }
@@ -309,13 +302,13 @@ function Whom(p: { space: Space }) {
     is = () => whose(p.space),
     give = (l: string[]) => put([p.space.name, "space.md"], "identity", forWhom(l));
   return (
-    <Part title="Who it’s for">
-      <div class="rows">
+    <Section title="Who it’s for">
+      <Rows>
         <For
           each={known().filter((i) => is().includes(i.name))}
           keyed={(i) => i.name}
           fallback={
-            <Row title="Nobody yet" says="An identity gives raea their logo, colours and voice" />
+            <Row title="Nobody yet" note="An identity gives raea their logo, colours and voice" />
           }
         >
           {(i) => (
@@ -326,25 +319,25 @@ function Whom(p: { space: Space }) {
             >
               <IconButton
                 icon="close"
-                name={`Take ${i().title} out`}
+                label={`Take ${i().title} out`}
                 onClick={() => void give(is().filter((x) => x !== i().name))}
               />
             </Row>
           )}
         </For>
-      </div>
+      </Rows>
       <Button
         icon="plus"
         onClick={(e) =>
-          choices(e, [
+          menu(e, [
             buyers()
               .filter((i) => !is().includes(i.name))
               .map((i) => ({
-                name: i.title,
-                logo: { src: mark(i), name: i.title },
-                run: () => void give([...is(), i.name]),
+                label: i.title,
+                lead: () => <Logo src={mark(i)} name={i.title} />,
+                onPick: () => void give([...is(), i.name]),
               })),
-            [{ name: "Somebody new", icon: "plus", run: () => setMaking(true) }],
+            [{ label: "Somebody new", icon: "plus", onPick: () => setMaking(true) }],
           ])
         }
       >
@@ -353,7 +346,7 @@ function Whom(p: { space: Space }) {
       {making() && (
         <NewIdentity onClose={() => setMaking(false)} onMade={(n) => give([...is(), n])} />
       )}
-    </Part>
+    </Section>
   );
 }
 /** Who an identity or a space is: its logo, its colours, what raea should know of it, and its work. */
@@ -402,22 +395,21 @@ export function About(p: { space?: Space; identity?: Identity }) {
       <div class="page about">
         <header>
           <Picture
-            name="Change the logo"
+            label="Change the logo"
             src={is().logo}
-            onPick={(f) => void act(setPicture("logo", f, "logo", ...at()))}
+            onChange={(f) => void act(setPicture("logo", f, "logo", ...at()))}
           >
             {is().title[0]?.toUpperCase()}
           </Picture>
           <div>
-            <input
+            <Input
               class="title"
               aria-label="Name"
               value={is().title}
-              onChange={(e) =>
-                e.currentTarget.value.trim() && void put(at(), "name", e.currentTarget.value)
-              }
+              onChange={(text) => text.trim() && void put(at(), "name", text)}
             />
             <textarea
+              class="raea-input"
               aria-label="What it’s about"
               placeholder={
                 p.identity && what(p.identity) !== "brand"
@@ -462,21 +454,21 @@ export function About(p: { space?: Space; identity?: Identity }) {
         <Show when={p.identity && what(p.identity) !== "brand" && p.identity}>
           {(i) => <Looks identity={i()} />}
         </Show>
-        <Part title={`What raea should know about ${is().title}`}>
+        <Section title={`What raea should know about ${is().title}`}>
           <Say
-            name="Tell it something"
-            does="Add"
+            label="Tell it something"
+            words={{ send: "Add" }}
             icon="plus"
-            onSay={(text) => keep(rest(), [text, ...facts()])}
+            onSend={(text) => keep(rest(), [text, ...facts()])}
           />
           <Show when={facts().length}>
-            <div class="rows">
+            <Rows>
               <For each={facts()}>
                 {(f) => (
                   <Row title={f}>
                     <IconButton
                       icon="close"
-                      name="Forget this"
+                      label="Forget this"
                       onClick={() =>
                         void keep(
                           rest(),
@@ -487,11 +479,11 @@ export function About(p: { space?: Space; identity?: Identity }) {
                   </Row>
                 )}
               </For>
-            </div>
+            </Rows>
           </Show>
-        </Part>
+        </Section>
         <Show when={work().length}>
-          <Part title="Work">
+          <Section title="Work">
             <div class="works">
               <For each={work()} keyed={(l) => l.id}>
                 {(l) => (
@@ -502,7 +494,7 @@ export function About(p: { space?: Space; identity?: Identity }) {
                 )}
               </For>
             </div>
-          </Part>
+          </Section>
         </Show>
         <Show when={p.identity}>
           {(i) => (

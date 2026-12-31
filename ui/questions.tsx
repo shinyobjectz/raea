@@ -4,7 +4,7 @@ import { createSignal, For, Show } from "solid-js";
 import type { Stage } from "../sdk/edit/steps.ts";
 import { act as change } from "./api.ts";
 import { joined } from "./arrange.ts";
-import { act, agentOf, Button, Cat, Chip, Icon, Words } from "./parts.tsx";
+import { act, agentOf, Button, Cat, Chip, Icon, Input, Words } from "./parts.tsx";
 import { Site } from "./subject.tsx";
 
 type Ask = Stage["asks"][number];
@@ -60,7 +60,7 @@ export function Questions(p: { of: Ask[]; id: string; space: string; project: st
               <div class="chips">
                 <For each={a.picks}>
                   {(x) => (
-                    <Chip on={mine(a).includes(x)} onPick={() => pick(a, x)}>
+                    <Chip value={mine(a).includes(x)} onChange={() => pick(a, x)}>
                       {a.accounts && <Site of={x} />}
                       {x.replace(/^https?:\/\/(www\.)?|\/$/g, "")}
                     </Chip>
@@ -68,7 +68,7 @@ export function Questions(p: { of: Ask[]; id: string; space: string; project: st
                 </For>
                 {/* what's offered does for most, so a line to write on comes when it's asked for */}
                 <Show when={typed()[a.id] === undefined}>
-                  <Chip on={false} onPick={() => write(a, "")}>
+                  <Chip value={false} onChange={() => write(a, "")}>
                     <Icon name="plus" />
                     {a.accounts ? "Others" : "Something else"}
                   </Chip>
@@ -76,7 +76,7 @@ export function Questions(p: { of: Ask[]; id: string; space: string; project: st
               </div>
             </Show>
             <Show when={!a.picks || typed()[a.id] !== undefined}>
-              <input
+              <Input
                 aria-label={`Your answer: ${a.text}`}
                 autocomplete="off"
                 placeholder={a.accounts ? "Their site or channel" : "Your answer"}
@@ -90,7 +90,7 @@ export function Questions(p: { of: Ask[]; id: string; space: string; project: st
       </Show>
       <footer>
         {at() > 0 && <Button onClick={() => setAt(at() - 1)}>Back</Button>}
-        <Button kind="main" submit off={!answer(now())}>
+        <Button kind="main" type="submit" disabled={!answer(now())}>
           {last() ? "Answer" : "Next"}
         </Button>
       </footer>

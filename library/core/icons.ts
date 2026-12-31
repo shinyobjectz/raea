@@ -104,3 +104,4 @@ export const ICONS = {
   user: "M7 8a5 5 0 1 0 10 0a5 5 0 1 0 -10 0M20 21a8 8 0 0 0-16 0",
   wide: "M15 3h6v6M21 3l-7 7M3 21l7-7M9 21H3v-6",
 };
+export type IconName = keyof typeof ICONS;

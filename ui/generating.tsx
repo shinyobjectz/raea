@@ -9,14 +9,16 @@ import {
   Address,
   Ask,
   Button,
-  choices,
+  Dialog,
   Field,
   Icon,
   IconButton,
+  Input,
+  menu,
   None,
-  Part,
   Row,
-  Sheet,
+  Rows,
+  Section,
   Top,
 } from "./parts.tsx";
 
@@ -55,8 +57,8 @@ export function Generating() {
     <div class="scroll">
       <Top title="Generating" onBack={() => go("~settings")} />
       <div class="page settings">
-        <Part title="Whose models">
-          <div class="rows">
+        <Section title="Whose models">
+          <Rows>
             <For
               each={makers()}
               keyed={(m) => m.id}
@@ -65,26 +67,26 @@ export function Generating() {
               {(m) => (
                 <Row
                   title={m().name}
-                  says={m().yours ? (m().at ?? "Your own account") : "On raea’s account"}
+                  note={m().yours ? (m().at ?? "Your own account") : "On raea’s account"}
                 >
                   <Show when={m().yours}>
                     <IconButton
                       icon="more"
-                      name="More"
+                      label="More"
                       onClick={(e) =>
-                        choices(e, [
+                        menu(e, [
                           [
                             makers()[0].id !== m().id && {
-                              name: "Ask it first",
+                              label: "Ask it first",
                               icon: "send",
-                              run: () => void act(change("makers", { do: "first", id: m().id })),
+                              onPick: () => void act(change("makers", { do: "first", id: m().id })),
                             },
-                            { name: "Change", icon: "pen", run: () => setAdding(m().id) },
+                            { label: "Change", icon: "pen", onPick: () => setAdding(m().id) },
                             {
-                              name: "Remove",
+                              label: "Remove",
                               icon: "trash",
                               danger: true,
-                              run: () => void act(change("makers", { do: "away", id: m().id })),
+                              onPick: () => void act(change("makers", { do: "away", id: m().id })),
                             },
                           ],
                         ])
@@ -94,7 +96,7 @@ export function Generating() {
                 </Row>
               )}
             </For>
-          </div>
+          </Rows>
           <Show when={makers().length > 1}>
             <p class="line">
               They’re asked from the top. A model that two of them have is made by the first.
@@ -103,14 +105,14 @@ export function Generating() {
           <Button
             icon="plus"
             onClick={(e) =>
-              choices(e, [
+              menu(e, [
                 (Object.keys(NAMES) as Known["id"][])
                   .filter((id) => !makers().some((m) => m.id === id && m.yours))
                   .map(
                     (id) =>
                       (id !== "mine" || far()) && {
-                        name: NAMES[id],
-                        run: () => setAdding(id),
+                        label: NAMES[id],
+                        onPick: () => setAdding(id),
                       },
                   ),
               ])
@@ -118,17 +120,17 @@ export function Generating() {
           >
             Add an account
           </Button>
-        </Part>
+        </Section>
         <Show when={here().email}>
-          <Part title="Your own programs">
-            <div class="rows">
+          <Section title="Your own programs">
+            <Rows>
               <For
                 each={programs()}
                 keyed={(p) => p.name}
                 fallback={
                   <Row
                     title="None yet"
-                    says="A program with a key can make things here, with these models and identities"
+                    note="A program with a key can make things here, with these models and identities"
                   />
                 }
               >
@@ -136,17 +138,17 @@ export function Generating() {
                   <Row
                     lead={<Icon name="plug" />}
                     title={p().name}
-                    says={`Up to $${p().most} a month. Its key ends in ${p().ends}`}
+                    note={`Up to $${p().most} a month. Its key ends in ${p().ends}`}
                   >
                     <IconButton
                       icon="trash"
-                      name={`Stop ${p().name}`}
+                      label={`Stop ${p().name}`}
                       onClick={() => void act(change("programs", { do: "away", name: p().name }))}
                     />
                   </Row>
                 )}
               </For>
-            </div>
+            </Rows>
             <div class="wraps">
               <Button icon="plus" onClick={() => setNaming(true)}>
                 Add a program
@@ -154,14 +156,14 @@ export function Generating() {
               <Address of={`${location.origin}/api.md`} />
             </div>
             <p class="line">That page says how to ask. Give it to whoever writes the program.</p>
-          </Part>
+          </Section>
         </Show>
       </div>
       <Show when={adding()} keyed>
         {(id) => (
           <Ask
             title={NAMES[id]}
-            does="Save"
+            submit="Save"
             onClose={() => setAdding()}
             onDo={(given) => change("makers", { do: "put", id, ...given })}
           >
@@ -171,12 +173,12 @@ export function Generating() {
                 : "What’s made is paid for on your account there."}
             </p>
             <Show when={id === "mine"}>
-              <Field name="Address" must>
-                <input name="at" type="url" required placeholder="https://" autocomplete="off" />
+              <Field label="Address" required>
+                <Input name="at" type="url" required placeholder="https://" autocomplete="off" />
               </Field>
             </Show>
-            <Field name="Key" must={id !== "mine"}>
-              <input
+            <Field label="Key" required={id !== "mine"}>
+              <Input
                 name="key"
                 type="password"
                 required={id !== "mine"}
@@ -185,8 +187,8 @@ export function Generating() {
               />
             </Field>
             <Show when={id === "mine"}>
-              <Field name="Dollars for each">
-                <input name="price" inputmode="decimal" placeholder="0" autocomplete="off" />
+              <Field label="Dollars for each">
+                <Input name="price" inputmode="decimal" placeholder="0" autocomplete="off" />
               </Field>
             </Show>
           </Ask>
@@ -195,27 +197,27 @@ export function Generating() {
       {naming() && (
         <Ask
           title="A program of your own"
-          does="Make its key"
+          submit="Make its key"
           onClose={() => setNaming(false)}
           onDo={async (given) => setMade(await change("programs", { do: "add", ...given }))}
         >
-          <Field name="Name" must>
-            <input name="name" required placeholder="Our shop" autocomplete="off" />
+          <Field label="Name" required>
+            <Input name="name" required placeholder="Our shop" autocomplete="off" />
           </Field>
-          <Field name="Dollars it may spend a month" must>
-            <input name="most" required inputmode="numeric" placeholder="50" autocomplete="off" />
+          <Field label="Dollars it may spend a month" required>
+            <Input name="most" required inputmode="numeric" placeholder="50" autocomplete="off" />
           </Field>
         </Ask>
       )}
       <Show when={made()}>
         {(p) => (
-          <Sheet name="Its key" onClose={() => setMade()}>
+          <Dialog label="Its key" onClose={() => setMade()}>
             <div class="ask">
               <h2>{`The key for ${p().name}`}</h2>
               <p>Copy it now: it isn’t shown again. Whoever has it can spend up to its limit.</p>
               <Address of={p().key} />
             </div>
-          </Sheet>
+          </Dialog>
         )}
       </Show>
     </div>

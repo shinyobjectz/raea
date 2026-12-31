@@ -14,14 +14,16 @@ import {
   act,
   Button,
   Chip,
-  choices,
   Icon,
   IconButton,
+  Input,
   Logo,
-  Pop,
+  menu,
+  Popover,
   Row,
+  Rows,
   Say,
-  tell,
+  toast,
   Top,
 } from "./parts.tsx";
 import { type Voice, voice } from "./voice.ts";
@@ -196,7 +198,7 @@ export function Ideate(p: { space: Space; brought: Brought }) {
     if (t.turns) put({ turns: [...is.turns, ...t.turns] });
     if (t.wrong) {
       put({ offer: [is.you] });
-      tell(t.wrong, { wrong: true });
+      toast(t.wrong, { tone: "bad" });
     }
   }
 
@@ -280,7 +282,7 @@ export function Ideate(p: { space: Space; brought: Brought }) {
       drop();
       aloud?.hush();
       put(NEW);
-      tell("Started over", { undo: () => put(was) });
+      toast("Started over", { undo: () => put(was) });
     },
     without = (n: Need) => put({ needs: is.needs.filter((x) => x !== n) }),
     needs = () =>
@@ -301,14 +303,14 @@ export function Ideate(p: { space: Space; brought: Brought }) {
     <div class={["scroll", "ideate", { begun: begun() }]}>
       <Top
         title={here().ideates ? "Ideate" : "Something else"}
-        logo={<Logo src={logo(p.space)} name={p.space.title} />}
+        lead={<Logo src={logo(p.space)} name={p.space.title} />}
         onBack={() => go(space, "~new")}
       >
         <Show when={begun()}>
-          <IconButton icon="undo" name="Start over" onClick={over} />
+          <IconButton icon="undo" label="Start over" onClick={over} />
           <Button
             kind={d().ready ? "main" : "solid"}
-            off={making() || !d().parts.some((x) => x.text.trim())}
+            disabled={making() || !d().parts.some((x) => x.text.trim())}
             onClick={() => void make()}
           >
             Make it
@@ -317,7 +319,7 @@ export function Ideate(p: { space: Space; brought: Brought }) {
       </Top>
       {begun() ? (
         <article class="page" ref={(el) => (page = el)}>
-          <input
+          <Input
             class="title"
             aria-label="What it’s called"
             placeholder="Untitled"
@@ -329,17 +331,17 @@ export function Ideate(p: { space: Space; brought: Brought }) {
             <Button
               kind="ghost"
               onClick={(e) =>
-                choices(e, [
+                menu(e, [
                   offered().map((x) => ({
-                    name: x.title,
+                    label: x.title,
                     hint: x.name === is.product ? "✓" : undefined,
-                    run: () => put({ product: x.name }),
+                    onPick: () => put({ product: x.name }),
                   })),
                   [
                     {
-                      name: "Something of its own",
+                      label: "Something of its own",
                       hint: is.product ? undefined : "✓",
-                      run: () => put({ product: undefined }),
+                      onPick: () => put({ product: undefined }),
                     },
                   ],
                 ])
@@ -349,9 +351,9 @@ export function Ideate(p: { space: Space; brought: Brought }) {
               <Icon name="chevron" />
             </Button>
             <Show when={asksWho(p.space)}>
-              <Pop
+              <Popover
                 button={(id) => (
-                  <Chip opens={id}>
+                  <Chip popovertarget={id}>
                     <Show
                       when={known().find((i) => i.name === d().identity)}
                       fallback="Who it’s for"
@@ -367,15 +369,15 @@ export function Ideate(p: { space: Space; brought: Brought }) {
                 )}
               >
                 <Who of={d()} space={p.space} onPut={put} />
-              </Pop>
+              </Popover>
             </Show>
             <For each={questions()} keyed={(q) => q.name}>
               {(q) => (
-                <Pop
+                <Popover
                   button={(id) => {
                     asked[q().name] = id;
                     return (
-                      <Chip opens={id}>
+                      <Chip popovertarget={id}>
                         <Show when={answer(q())} fallback={q().name}>
                           <small>{q().name}</small>
                           <span>{answer(q())}</span>
@@ -385,7 +387,7 @@ export function Ideate(p: { space: Space; brought: Brought }) {
                   }}
                 >
                   <Answer q={q()} form={form()} of={d()} space={p.space} onPut={put} />
-                </Pop>
+                </Popover>
               )}
             </For>
             {/* one way to add files at a time: a question that needs them, or a row that asks for them, has its own */}
@@ -405,6 +407,7 @@ export function Ideate(p: { space: Space; brought: Brought }) {
             keyed={false}
             fallback={
               <textarea
+                class="raea-input"
                 aria-label="The brief"
                 placeholder={
                   here().ideates
@@ -420,12 +423,14 @@ export function Ideate(p: { space: Space; brought: Brought }) {
             {(x, i) => (
               <section>
                 <input
+                  class="raea-input"
                   aria-label="What this part is"
                   autocomplete="off"
                   value={x().name}
                   onInput={(e) => part(i, { name: e.currentTarget.value })}
                 />
                 <textarea
+                  class="raea-input"
                   aria-label={x().name}
                   value={x().text}
                   onInput={(e) => part(i, { text: e.currentTarget.value })}
@@ -443,12 +448,12 @@ export function Ideate(p: { space: Space; brought: Brought }) {
       )}
       <div class="bar stack">
         <Show when={needs().length}>
-          <div class="rows">
+          <Rows>
             <For each={needs()}>
               {(n) => (
                 <Row
                   title={n.app?.name ?? (n.what === "files" ? "Your files" : "A workflow for this")}
-                  says={n.why}
+                  note={n.why}
                 >
                   {n.what === "files" && <AddFiles of={d()} space={p.space} onPut={put} />}
                   <Show when={n.what === "workflow"}>
@@ -478,11 +483,11 @@ export function Ideate(p: { space: Space; brought: Brought }) {
                       <small>Ask whoever runs the workspace</small>
                     )}
                   </Show>
-                  <IconButton icon="close" name="Not now" onClick={() => without(n)} />
+                  <IconButton icon="close" label="Not now" onClick={() => without(n)} />
                 </Row>
               )}
             </For>
-          </div>
+          </Rows>
         </Show>
         <div class="last stack" aria-live="polite">
           {line() && <small class="cut">{line()}</small>}
@@ -490,7 +495,13 @@ export function Ideate(p: { space: Space; brought: Brought }) {
         </div>
         <Show when={d().offer.length}>
           <div class="chips">
-            <For each={d().offer}>{(o) => <Chip onPick={() => void say(o)}>{o}</Chip>}</For>
+            <For each={d().offer}>
+              {(o) => (
+                <Chip value={false} onChange={() => void say(o)}>
+                  {o}
+                </Chip>
+              )}
+            </For>
           </div>
         </Show>
         <Show when={here().ideates}>
@@ -507,10 +518,9 @@ export function Ideate(p: { space: Space; brought: Brought }) {
               <Icon name="mic" />
             </button>
             <Say
-              name="Say what you have in mind"
+              label="Say what you have in mind"
               placeholder={state() === "off" ? "Say what you have in mind" : "Talk, or type"}
-              does="Send"
-              onSay={(text) => {
+              onSend={(text) => {
                 void say(text);
                 return true;
               }}

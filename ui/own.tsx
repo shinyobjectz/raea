@@ -3,9 +3,22 @@
 import { createSignal, For, Show } from "solid-js";
 import type { Page, Row as Is } from "../clouds/part/rows.ts";
 import { choose, own, steady } from "./api.ts";
-import { ICONS } from "./icons.ts";
+import { ICONS } from "../library/core/icons.ts";
 import { go } from "./main.tsx";
-import { act, Button, Fill, type IconName, None, Row, Seg, Switch, Tag, Top } from "./parts.tsx";
+import {
+  act,
+  Button,
+  Field,
+  type IconName,
+  Input,
+  None,
+  Row,
+  Rows,
+  Segment,
+  Switch,
+  Tag,
+  Top,
+} from "./parts.tsx";
 
 const [turn, setTurn] = createSignal(0);
 /** The pages there are, read again once something on them has changed. */
@@ -25,7 +38,7 @@ export function Own(p: { at?: string }) {
       <div class="page settings">
         <Show when={page()} fallback={<None>There's no such page any more.</None>}>
           {(is) => (
-            <div class="rows">
+            <Rows>
               <For each={is().rows} keyed={(r) => r.name}>
                 {(r) => (
                   <Line
@@ -38,7 +51,7 @@ export function Own(p: { at?: string }) {
                   />
                 )}
               </For>
-            </div>
+            </Rows>
           )}
         </Show>
       </div>
@@ -53,34 +66,40 @@ const Line = (p: { is: Is; onSet: (value: string | boolean) => unknown }) => {
     <>
       <Show when={as("switch")}>
         {(s) => (
-          <Switch title={s().name} says={s().says} on={s().is} onSwitch={(on) => p.onSet(on)} />
+          <Row control title={s().name} note={s().says}>
+            <Switch value={s().is} onChange={(on) => p.onSet(on)} />
+          </Row>
         )}
       </Show>
       <Show when={as("one")}>
         {(o) => (
-          <Row title={o().name} says={o().says} wide={o().of.join("").length > 12}>
-            <Seg
-              name={o().name}
-              of={o().of.map((x) => ({ is: x, says: x }))}
-              at={o().is}
-              onPick={(x) => p.onSet(x)}
+          <Row title={o().name} note={o().says} class={{ wide: o().of.join("").length > 12 }}>
+            <Segment
+              label={o().name}
+              items={o().of.map((x) => ({ id: x, label: x }))}
+              value={o().is}
+              onChange={(x) => p.onSet(x)}
             />
           </Row>
         )}
       </Show>
       <Show when={as("words")}>
-        {(w) => <Fill name={w().name} value={w().is} must={w().needed} onPut={(x) => p.onSet(x)} />}
+        {(w) => (
+          <Field label={w().name} required={w().needed}>
+            <Input value={w().is} required={w().needed} onChange={(x) => p.onSet(x)} />
+          </Field>
+        )}
       </Show>
       <Show when={as("state")}>
         {(s) => (
-          <Row title={s().name} says={s().says}>
+          <Row title={s().name} note={s().says}>
             <Tag tone={s().tone}>{s().is}</Tag>
           </Row>
         )}
       </Show>
       <Show when={as("do")}>
         {(d) => (
-          <Row title={d().name} says={d().says}>
+          <Row title={d().name} note={d().says}>
             <Button onClick={() => p.onSet(true)}>{d().name.split(" ")[0]}</Button>
           </Row>
         )}

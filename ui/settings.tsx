@@ -1,6 +1,5 @@
 // The workspace as a whole: what it's called, and a tile for each thing it runs on, which shows how that stands and opens
 // where it's changed.
-import type { JSX } from "@solidjs/web";
 import { createSignal, For, Match, Show, Switch } from "solid-js";
 import { Ai, agent, signedIn, works } from "./ai.tsx";
 import { file, here, picture, setPicture, there, whose } from "./api.ts";
@@ -12,16 +11,20 @@ import { Market } from "./market.tsx";
 import {
   act,
   AppLogo,
+  Card,
   Face,
   Glow,
-  Icon,
+  Input,
   Logo,
+  Meter,
   None,
-  Part,
   person,
   Picture,
   put,
+  Icon,
   Row,
+  Rows,
+  Section,
   Top,
 } from "./parts.tsx";
 import { icon, Own, pages } from "./own.tsx";
@@ -56,26 +59,6 @@ export function Settings(p: { at?: string; of?: string }) {
   );
 }
 
-/** What's behind it, shown as it stands, over its name and a word on it. */
-const Tile = (p: {
-  name: string;
-  says: string;
-  wide?: boolean;
-  art?: string;
-  onOpen: () => void;
-  children: JSX.Element;
-}) => (
-  <button type="button" class={["tile card", { wide: !!p.wide }]} onClick={() => p.onOpen()}>
-    <span class={["art across", p.art ?? ""]} aria-hidden="true">
-      {p.children}
-    </span>
-    <b>
-      {p.name}
-      <Icon name="next" />
-    </b>
-    <small class="cut">{p.says}</small>
-  </button>
-);
 /** The best known of the apps there are, for as long as nothing is connected. */
 const KNOWN =
   "googledrive slack metaads notion gmail clickup dropbox airtable tiktok shopify youtube asana discord figma hubspot googlesheets".split(
@@ -91,20 +74,17 @@ function Home() {
       <div class="page tiled">
         <header class="whole">
           <Picture
-            name="Change the logo"
+            label="Change the logo"
             src={here().logo && file(here().logo!)}
-            onPick={(f) => void act(setPicture("logo", f, "logo", "workspace.md"))}
+            onChange={(f) => void act(setPicture("logo", f, "logo", "workspace.md"))}
           />
           <div>
-            <input
+            <Input
               class="name"
               aria-label="Workspace name"
               value={here().name}
               readonly={!here().admin}
-              onChange={(e) =>
-                e.currentTarget.value.trim() &&
-                void put(["workspace.md"], "name", e.currentTarget.value)
-              }
+              onChange={(text) => text.trim() && void put(["workspace.md"], "name", text)}
             />
             <small>
               {many(there(here().spaces).length, "space")}
@@ -113,10 +93,11 @@ function Home() {
           </div>
         </header>
         <div class="tiles">
-          <Tile
-            wide
-            name="AI"
-            says={
+          <Card
+            kind="raised"
+            class="wide"
+            title="AI"
+            note={
               works()
                 ? `${agent(works()!).name} does the work`
                 : here().agents.length
@@ -133,37 +114,39 @@ function Home() {
                 </span>
               )}
             </For>
-          </Tile>
-          <Tile
-            name="People"
-            says={names().join(", ")}
-            art="crowd"
+          </Card>
+          <Card
+            kind="raised"
+            class="crowd"
+            title="People"
+            note={names().join(", ")}
             onOpen={() => go("~settings", "people")}
           >
             <For each={everyone().slice(0, 5)}>{(x) => <Face who={x.name} />}</For>
-          </Tile>
+          </Card>
           <Show when={here().apps}>
             {(on) => (
-              <Tile
-                wide
-                name="Apps"
-                says={
+              <Card
+                kind="raised"
+                class="wide logos"
+                title="Apps"
+                note={
                   on()
                     .map((a) => a.name)
                     .join(", ") || "Drive, Slack, Meta Ads and everything else you use"
                 }
-                art="logos"
                 onOpen={() => go("~settings", "apps")}
               >
                 <For each={logos()}>{(a) => <AppLogo of={a} />}</For>
-              </Tile>
+              </Card>
             )}
           </Show>
           <Show when={here().admin && here().own.some((x) => x.id === "phone")}>
-            <Tile
-              name="Phone"
-              says="An Android phone, for filming apps"
-              art="handset"
+            <Card
+              kind="raised"
+              class="handset"
+              title="Phone"
+              note="An Android phone, for filming apps"
               onOpen={() => setPhone(true)}
             >
               <span>
@@ -171,39 +154,41 @@ function Home() {
                   {(a) => <AppLogo of={a} />}
                 </For>
               </span>
-            </Tile>
+            </Card>
           </Show>
           <Show when={here().admin}>
-            <Tile
-              name="Generating"
-              says="Whose models make things"
-              art="mine"
+            <Card
+              kind="raised"
+              class="mine"
+              title="Generating"
+              note="Whose models make things"
               onOpen={() => go("~settings", "generating")}
             >
               <span class="plate middle card">
                 <Icon name="sparkle" />
               </span>
-            </Tile>
+            </Card>
             <Mine />
           </Show>
-          <Tile
-            wide
-            name="Spending"
-            says={here().limit ? `Stops at ${dollars(here().limit!)} a month` : "This month"}
-            art="sum"
+          <Card
+            kind="raised"
+            class="wide sum"
+            title="Spending"
+            note={here().limit ? `Stops at ${dollars(here().limit!)} a month` : "This month"}
             onOpen={() => go("~settings", "spending")}
           >
             <span>{dollars(total())}</span>
-            <Meter />
-          </Tile>
-          <Tile
-            name="You"
-            says={person(here().person).name}
+            <Spent />
+          </Card>
+          <Card
+            kind="raised"
+            title="You"
+            note={person(here().person).name}
             onOpen={() => go("~settings", "people", you().name)}
           >
             <Show when={person(here().person).photo}>{(src) => <Glow src={src()} />}</Show>
             <Face who={here().person} />
-          </Tile>
+          </Card>
         </div>
       </div>
       {phone() && <Screen onClose={() => setPhone(false)} />}
@@ -217,16 +202,17 @@ function Mine() {
   return (
     <For each={all()} keyed={(x) => x.at}>
       {(x) => (
-        <Tile
-          name={x().title}
-          says={x().says}
-          art="mine"
+        <Card
+          kind="raised"
+          class="mine"
+          title={x().title}
+          note={x().says}
           onOpen={() => go("~settings", "own", x().at)}
         >
           <span class="plate middle card">
             <Icon name={icon(x())} />
           </span>
-        </Tile>
+        </Card>
       )}
     </For>
   );
@@ -239,25 +225,18 @@ const total = () => Object.values(here().spent).reduce((a, b) => a + b, 0);
 /** And the rest, which adding up in another order can't make less than nothing. */
 const others = () => Math.max(0, +(total() - makes()).toFixed(6));
 /** How much of the month's money is gone: what was made, and what was looked up. Whole when there's no limit. */
-const Meter = () => {
-  const of = () => here().limit || total() || 1,
-    wide = (n: number) => ({ width: `${Math.min(100, (n / of()) * 100)}%` });
-  return (
-    <span class="meter">
-      {!!makes() && <i style={wide(makes())} />}
-      {!!others() && <i class="looked" style={wide(others())} />}
-    </span>
-  );
-};
+const Spent = () => (
+  <Meter
+    parts={[{ value: makes() }, { value: others(), tone: "calm" }]}
+    full={here().limit || total()}
+  />
+);
 const Limit = (p: { name: string; says: string; is?: number; key: string }) => (
-  <label class="row across">
-    <div>
-      <b class="across">{p.name}</b>
-      <small>{p.says}</small>
-    </div>
+  <Row control title={p.name} note={p.says}>
     <span class="money across">
       $
       <input
+        class="raea-input"
         inputmode="numeric"
         placeholder="No limit"
         readonly={!here().admin}
@@ -267,7 +246,7 @@ const Limit = (p: { name: string; says: string; is?: number; key: string }) => (
         }
       />
     </span>
-  </label>
+  </Row>
 );
 function Spending() {
   const most = (of: Record<string, number>) => Object.entries(of).sort((a, b) => b[1] - a[1]),
@@ -285,7 +264,7 @@ function Spending() {
       of: Record<string, number>;
       is: (at: string) => { title: string; logo?: string; onOpen?: () => void };
     }) => (
-      <div class="rows">
+      <Rows>
         <For each={most(l.of)} fallback={<None>Nothing yet this month.</None>}>
           {([at, usd]) => {
             const is = l.is(at);
@@ -295,15 +274,13 @@ function Spending() {
                 title={is.title}
                 onOpen={is.onOpen}
               >
-                <span class="meter">
-                  <i style={{ width: `${(usd / most(l.of)[0][1]) * 100}%` }} />
-                </span>
+                <Meter parts={[{ value: usd }]} full={most(l.of)[0][1]} />
                 <small>{dollars(usd)}</small>
               </Row>
             );
           }}
         </For>
-      </div>
+      </Rows>
     );
   return (
     <div class="scroll">
@@ -311,7 +288,7 @@ function Spending() {
       <div class="page settings">
         <header class="banner sum card">
           <span>{dollars(total())}</span>
-          <Meter />
+          <Spent />
           <ul class="wraps">
             {here().own.some((x) => x.id === "generate") && (
               <li>Generated {dollars(here().generated)}</li>
@@ -320,7 +297,7 @@ function Spending() {
             <li>Lookups and Ideate {dollars(others())}</li>
           </ul>
         </header>
-        <div class="rows">
+        <Rows>
           <Limit
             name="Stop spending at"
             says="Each month, for generating, lookups and Ideate"
@@ -333,8 +310,8 @@ function Spending() {
             is={here().used.most}
             key="agents"
           />
-        </div>
-        <Part title="What it went on">
+        </Rows>
+        <Section title="What it went on">
           <List
             of={went()}
             is={(who) => {
@@ -348,8 +325,8 @@ function Spending() {
               };
             }}
           />
-        </Part>
-        <Part title={`Agents, ${dollars(here().used.month)} of your subscription`}>
+        </Section>
+        <Section title={`Agents, ${dollars(here().used.month)} of your subscription`}>
           <List
             of={here().used.by}
             is={(at) => {
@@ -363,7 +340,7 @@ function Spending() {
               };
             }}
           />
-        </Part>
+        </Section>
         <Show when={here().own.some((x) => x.id === "generate")}>
           <p class="line">
             Pictures, film, voices and music that models make are paid for by raea and added up

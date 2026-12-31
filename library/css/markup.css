@@ -1,0 +1,63 @@
+.raea-marks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+  path {
+    vector-effect: non-scaling-stroke;
+  }
+  .edge {
+    stroke: rgb(0 0 0 / 0.5);
+    stroke-width: 6px;
+  }
+  .line {
+    stroke: var(--mark);
+    stroke-width: 3.5px;
+  }
+}
+.raea-markup {
+  position: absolute;
+  inset: 0;
+  .draw {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    cursor: crosshair;
+    touch-action: none;
+  }
+  .tools {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    display: flex;
+    gap: 2px;
+    padding: 4px;
+    border-radius: calc(var(--mid) + 4px);
+    background: var(--raised);
+    box-shadow: var(--float);
+    translate: -50% 0;
+  }
+  :where(.tools) [aria-pressed="true"] {
+    background: var(--main);
+    color: var(--on-main);
+  }
+  .raea-say {
+    position: absolute;
+    right: 12px;
+    left: 12px;
+    background: var(--raised);
+    &,
+    &:focus-within {
+      box-shadow: var(--float);
+    }
+    &[data-away] {
+      opacity: 0;
+      pointer-events: none;
+    }
+  }
+}

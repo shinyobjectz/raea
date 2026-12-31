@@ -1,0 +1,30 @@
+.raea-rail {
+  display: flex;
+  flex-direction: column;
+  --wide: 168px;
+  gap: 12px;
+  min-width: 0;
+  header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  header small {
+    flex: 1;
+  }
+  > div {
+    display: flex;
+    gap: 12px;
+    margin: -4px;
+    padding: 4px;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scroll-padding: 4px;
+    scrollbar-width: none;
+    > * {
+      flex: none;
+      width: var(--wide);
+      scroll-snap-align: start;
+    }
+  }
+}

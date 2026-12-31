@@ -6,19 +6,9 @@ import { chosen, type Heard, type Learned, type Research } from "../sdk/edit/lea
 import { act as change, ask, changed, file, here, of, type Space, steady } from "./api.ts";
 import { fared, stat } from "../sdk/edit/report.ts";
 import { axes, called, spoken, tone } from "./arrange.ts";
-import {
-  act,
-  Button,
-  choices,
-  Icon,
-  type IconName,
-  IconButton,
-  Logo,
-  Names,
-  onKeys,
-  Sheet,
-  Tag,
-} from "./parts.tsx";
+import { act, Button, Icon, type IconName, Logo, menu, Names, Rail, Tag } from "./parts.tsx";
+import { Stat as Number } from "../library/solid/stat.tsx";
+import { Viewer as Up } from "../library/solid/viewer.tsx";
 import { Star, stars } from "./kinds.tsx";
 import { Whom } from "./subject.tsx";
 
@@ -69,26 +59,27 @@ export const alike = async (space: Space, what: string): Promise<string[]> =>
 export const isOut = (known: Found, r: Research) => known.left.research.some((x) => x.id === r.id);
 /** What can be done to a post by a right-click, wherever on the page it is: whatever shows one says which by data-post. */
 export const onPost = (space: Space, known: () => Found) => (e: MouseEvent) => {
-  const id = (e.target as Element).closest<HTMLElement>("[data-post]")?.dataset.post,
+  const on = (e.target as Element).closest<HTMLElement>("[data-post], [data-id]")?.dataset,
+    id = on?.post ?? on?.id,
     { research, proposed, left, loose } = known(),
     r = [...research, ...proposed.research, ...left.research, ...loose].find((x) => x.id === id);
   if (!r || here().guest) return;
   const mine = stars(known().liked, "reference", [r.id]).includes(here().person),
     out = isOut(known(), r);
-  choices(
+  menu(
     e,
     [
       [
         {
-          name: mine ? "Take your star back" : "Star reference",
+          label: mine ? "Take your star back" : "Star reference",
           icon: "star",
-          run: () => void act(decide(space, mine ? "unlike" : "like", ["reference", r.id])),
+          onPick: () => void act(decide(space, mine ? "unlike" : "like", ["reference", r.id])),
         },
         // the space's own posts aren't on its matrix, so there's nothing to leave them out of
         !loose.includes(r) && {
-          name: out ? "Put back in research" : "Leave out of research",
+          label: out ? "Put back in research" : "Leave out of research",
           icon: out ? "plus" : "minus",
-          run: () => void act(decide(space, out ? "back" : "leave", [r.id])),
+          onPick: () => void act(decide(space, out ? "back" : "leave", [r.id])),
         },
       ],
     ],
@@ -128,6 +119,7 @@ export const Who = (p: { space: Space; of: Research }) => (
     {(w) => <Whom space={p.space} of={w()} />}
   </Show>
 );
+/** What a number looks like, and the colour of its icon where it has one of its own. */
 const LOOKS: Record<string, IconName> = {
   views: "eye",
   likes: "heart",
@@ -136,6 +128,12 @@ const LOOKS: Record<string, IconName> = {
   days: "clock",
   reacted: "heart",
 };
+const COLOURS: Record<string, string> = {
+  views: "var(--views)",
+  likes: "var(--likes)",
+  reacted: "var(--likes)",
+  comments: "var(--replies)",
+};
 const FARED: Record<string, IconName> = { good: "rise", bad: "fall" };
 /** A number of a post's, or of a few together, as it was looked up. */
 export const Stat = (p: { of: Research[]; by: string; onOpen?: () => void }) => (
@@ -143,16 +141,15 @@ export const Stat = (p: { of: Research[]; by: string; onOpen?: () => void }) => 
     {(says) => {
       const [n, ...what] = says().split(" ");
       return (
-        <button
-          type="button"
-          class={["stat", p.by, p.by === "usual" || p.by === "days" ? fared(p.of) : undefined]}
-          disabled={!p.onOpen}
+        <Number
+          says={n}
+          label={what.join(" ")}
+          icon={(p.by === "usual" && FARED[fared(p.of) ?? ""]) || LOOKS[p.by]}
+          tone={p.by === "usual" || p.by === "days" ? fared(p.of) : undefined}
+          style={{ "--c": COLOURS[p.by] }}
           data-tip={p.of.length > 1 ? `${p.of.length} posts together` : p.of[0].who}
-          onClick={() => p.onOpen?.()}
-        >
-          <Icon name={(p.by === "usual" && FARED[fared(p.of) ?? ""]) || LOOKS[p.by]} />
-          <b>{n}</b> <span>{what.join(" ")}</span>
-        </button>
+          onOpen={p.onOpen}
+        />
       );
     }}
   </Show>
@@ -250,49 +247,24 @@ export function Post(p: {
     </figure>
   );
 }
-/** A few that belong together, to go along. */
-export function Group(p: {
+/** Posts that belong together, to go along. */
+export const Group = (p: {
   space: Space;
-  title?: string;
+  title: string;
   of: Research[];
   all: Research[];
-  /** all of them at once, only as pictures */
-  wall?: boolean;
   /** the ones somebody left out */
-  out?: (r: Research) => boolean;
+  out: (r: Research) => boolean;
   onOpen: (r: Research) => void;
-}) {
-  let row!: HTMLDivElement;
-  const along = (way: number) =>
-    row.scrollBy({ left: way * row.clientWidth * 0.8, behavior: "smooth" });
-  return (
-    <section class={["group stack", { wall: !!p.wall }]} aria-label={p.title || "Posts"}>
-      <Show when={p.title || p.of.length > 4}>
-        <header>
-          <h3>{p.title}</h3>
-          <small>{p.of.length}</small>
-          <Show when={p.of.length > 4 && !p.wall}>
-            <IconButton icon="prev" name="Back" onClick={() => along(-1)} />
-            <IconButton icon="next" name="On" onClick={() => along(1)} />
-          </Show>
-        </header>
-      </Show>
-      <div ref={row}>
-        <For each={p.of} keyed={(r) => r.id}>
-          {(r) => (
-            <Post
-              space={p.space}
-              of={r()}
-              all={p.all}
-              out={p.out?.(r())}
-              onOpen={() => p.onOpen(r())}
-            />
-          )}
-        </For>
-      </div>
-    </section>
-  );
-}
+}) => (
+  <Rail title={p.title} count={p.of.length}>
+    <For each={p.of} keyed={(r) => r.id}>
+      {(r) => (
+        <Post space={p.space} of={r()} all={p.all} out={p.out(r())} onOpen={() => p.onOpen(r())} />
+      )}
+    </For>
+  </Rail>
+);
 /** The posts that look most like it. */
 function Alike(p: {
   space: Space;
@@ -356,71 +328,18 @@ function Viewer(p: {
   onAt: (r: Research) => void;
   onClose: () => void;
 }) {
-  const i = () => p.of.findIndex((r) => r.id === p.at.id),
-    talk = () => p.known.heard.filter((h) => h.on === p.at.id),
-    turn = (by: number) => p.of[i() + by] && p.onAt(p.of[i() + by]);
-  onKeys((e) => {
-    if (e.key === "ArrowLeft") turn(-1);
-    if (e.key === "ArrowRight") turn(1);
-  });
+  const talk = () => p.known.heard.filter((h) => h.on === p.at.id);
   return (
-    <Sheet
-      name={p.at.who}
-      class={`wide seen${talk().length ? " heard-too" : ""}`}
+    <Up
+      class="seen"
+      label={p.at.who}
+      items={p.of}
+      value={p.at}
+      onChange={p.onAt}
       onClose={p.onClose}
-    >
-      <div class="reel middle">
-        <Show when={p.at.id} keyed>
-          <Shown space={p.space} of={p.at} />
-        </Show>
-      </div>
-      <div class="stack">
-        <header>
-          <Who space={p.space} of={p.at} />
-          <h2>{p.at.who}</h2>
-        </header>
-        <div class="numbers">
-          <For each={["usual", "days", "views", "likes", "comments"]}>
-            {(by) => <Stat of={[p.at]} by={by} />}
-          </For>
-        </div>
-        <dl>
-          <For each={called(p.at.factors, axes(p.all))}>
-            {(x) => (
-              <>
-                <dt>{spoken(x.name)}</dt>
-                <dd>
-                  <span class={["tone", tone(axes(p.all), x.name)]}>{spoken(x.value)}</span>
-                </dd>
-              </>
-            )}
-          </For>
-        </dl>
-        <p>{p.at.text}</p>
-        <Show when={p.at.said}>
-          <details class="more-of-it">
-            <summary class="across">
-              <Icon name="chevron" />
-              What’s said
-            </summary>
-            <p>{p.at.said}</p>
-          </details>
-        </Show>
-        <Alike {...p} />
-        <footer>
-          <Show when={p.of.length > 1}>
-            <IconButton icon="prev" name="Previous" off={i() < 1} onClick={() => turn(-1)} />
-            <small>
-              {i() + 1} of {p.of.length}
-            </small>
-            <IconButton
-              icon="next"
-              name="Next"
-              off={i() >= p.of.length - 1}
-              onClick={() => turn(1)}
-            />
-          </Show>
-          <p />
+      media={(r) => <Shown space={p.space} of={r} />}
+      foot={
+        <>
           <Star space={p.space} known={p.known} is="reference" what={[p.at.id]} />
           <Show when={!here().guest}>
             <Show
@@ -433,28 +352,63 @@ function Viewer(p: {
                 </Show>
               }
             >
-              <Tag>Left out</Tag>
+              <Tag tone="calm">Left out</Tag>
               <Button onClick={() => void act(decide(p.space, "back", [p.at.id]), "Put back")}>
                 Put back
               </Button>
             </Show>
           </Show>
-        </footer>
+        </>
+      }
+      aside={
+        talk().length > 0 && (
+          <section class="heard stack" aria-label="Comments">
+            <h3>
+              Comments{" "}
+              <small>
+                {talk().length < (p.at.comments ?? 0)
+                  ? `${talk().length} of ${p.at.comments}`
+                  : talk().length}
+              </small>
+            </h3>
+            <Said of={talk()} />
+          </section>
+        )
+      }
+    >
+      <header>
+        <Who space={p.space} of={p.at} />
+        <h2>{p.at.who}</h2>
+      </header>
+      <div class="numbers">
+        <For each={["usual", "days", "views", "likes", "comments"]}>
+          {(by) => <Stat of={[p.at]} by={by} />}
+        </For>
       </div>
-      <Show when={talk().length}>
-        <section class="heard stack" aria-label="Comments">
-          <h3>
-            Comments{" "}
-            <small>
-              {talk().length < (p.at.comments ?? 0)
-                ? `${talk().length} of ${p.at.comments}`
-                : talk().length}
-            </small>
-          </h3>
-          <Said of={talk()} />
-        </section>
+      <dl>
+        <For each={called(p.at.factors, axes(p.all))}>
+          {(x) => (
+            <>
+              <dt>{spoken(x.name)}</dt>
+              <dd>
+                <Tag tone={tone(axes(p.all), x.name)}>{spoken(x.value)}</Tag>
+              </dd>
+            </>
+          )}
+        </For>
+      </dl>
+      <p>{p.at.text}</p>
+      <Show when={p.at.said}>
+        <details class="more-of-it">
+          <summary class="across">
+            <Icon name="chevron" />
+            What’s said
+          </summary>
+          <p>{p.at.said}</p>
+        </details>
       </Show>
-    </Sheet>
+      <Alike {...p} />
+    </Up>
   );
 }
 /** What was posted: the video, its pictures side by side, or the player of whoever has it. */

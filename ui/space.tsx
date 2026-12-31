@@ -28,23 +28,28 @@ import { Look, Subject } from "./subject.tsx";
 import { go, logo, newSpace } from "./main.tsx";
 import { works } from "./ai.tsx";
 import {
-  None,
   act,
   agentOf,
   Button,
   Cat,
   Chip,
-  choices,
+  Dialog,
+  Dot,
   Face,
-  Icon,
   IconButton,
   type IconName,
   Logo,
-  Part,
+  menu,
+  None,
   person,
+  Photo,
   Row,
-  Seg,
-  Sheet,
+  Section,
+  Search,
+  Segment,
+  Stories,
+  Story,
+  StoryButton,
   Tag,
   type Tone,
   Top,
@@ -63,23 +68,23 @@ const TABS = {
 export const Head = (p: { space?: Space; tab?: string; children?: JSX.Element }) => (
   <Top
     title={p.space?.title ?? "All projects"}
-    logo={
+    lead={
       <Logo
         src={p.space ? logo(p.space) : here().logo && file(here().logo!)}
         name={p.space?.title ?? here().name}
       />
     }
     onTitle={p.space && (() => go(p.space!.name, "~about"))}
-    about={p.space && `About ${p.space.title}`}
+    words={{ title: p.space && `About ${p.space.title}` }}
     tabs={
       p.space && (
-        <Seg
-          name={p.space.title}
-          at={p.tab ?? ""}
-          onPick={(t) => (t ? go(p.space!.name, t) : go(p.space!.name))}
-          of={Object.entries(TABS).map(([is, [says, icon]]) => ({
-            is,
-            says,
+        <Segment
+          label={p.space.title}
+          value={p.tab ?? ""}
+          onChange={(t) => (t ? go(p.space!.name, t) : go(p.space!.name))}
+          items={Object.entries(TABS).map(([id, [label, icon]]) => ({
+            id,
+            label,
             icon: icon as IconName,
           }))}
         />
@@ -166,10 +171,10 @@ export function needs(l: Loaded): Need[] {
 }
 
 export type Pick = { q: string; on: string[] };
-type Chip = { id: string; name: string; who?: string; hit: (l: Loaded) => boolean };
+type Choice = { id: string; name: string; who?: string; hit: (l: Loaded) => boolean };
 /** Only the filters that would leave something in, and some of it out. */
-function chipsFor(all: Loaded[]): Chip[][] {
-  const some = (l: Chip[]) =>
+function chipsFor(all: Loaded[]): Choice[][] {
+  const some = (l: Choice[]) =>
       l.filter((c) => {
         const n = all.filter(c.hit).length;
         return n > 0 && n < all.length;
@@ -208,46 +213,25 @@ const has = (q: string, ...said: (string | undefined)[]) => {
     .every((w) => s.includes(w));
 };
 /** One of each kind of filter that's on, and every word of the search. */
-const passes = (l: Loaded, pick: Pick, chips: Chip[][]) =>
+const passes = (l: Loaded, pick: Pick, chips: Choice[][]) =>
   chips.every((g) => {
     const on = g.filter((c) => pick.on.includes(c.id));
     return !on.length || on.some((c) => c.hit(l));
   }) && has(pick.q, l.project.title, l.project.text, l.space.title, ...l.notes.map((n) => n.text));
 
 /** Two buttons, each of which opens where it stands: one into a search, the other into the filters. */
-function Sift(p: { pick: Pick; chips: Chip[][]; onPick: (x: Pick) => void }) {
-  const [look, setLook] = createSignal(false),
-    [open, setOpen] = createSignal(false);
-  let box!: HTMLInputElement;
-  const shut = () => {
-    setLook(false);
-    p.onPick({ ...p.pick, q: "" });
-  };
+function Sift(p: { pick: Pick; chips: Choice[][]; onPick: (x: Pick) => void }) {
+  const [open, setOpen] = createSignal(false);
   return (
     <div class="sift across">
-      <span class={["look", { on: look() }]}>
-        <IconButton
-          icon="search"
-          name="Search here"
-          onClick={() => {
-            setLook(true);
-            requestAnimationFrame(() => box.focus());
-          }}
-        />
-        <input
-          ref={box}
-          aria-label="Search projects"
-          autocomplete="off"
-          tabindex={look() ? 0 : -1}
-          value={p.pick.q}
-          onInput={(e) => p.onPick({ ...p.pick, q: e.currentTarget.value })}
-          onKeyDown={(e) => e.key === "Escape" && shut()}
-          onBlur={() => !p.pick.q && setLook(false)}
-        />
-        {look() && <IconButton icon="close" name="Close search" onClick={shut} />}
-      </span>
+      <Search
+        folds
+        label="Search projects"
+        value={p.pick.q}
+        onChange={(q) => p.onPick({ ...p.pick, q })}
+      />
       {p.chips.length > 0 && (
-        <IconButton icon="filter" name="Filter" on={open()} onClick={() => setOpen(!open())} />
+        <IconButton icon="filter" label="Filter" value={open()} onClick={() => setOpen(!open())} />
       )}
       {/* what's on stays in view when the filters close, so nothing is ever hidden without saying so */}
       <For each={p.chips}>
@@ -256,8 +240,8 @@ function Sift(p: { pick: Pick; chips: Chip[][]; onPick: (x: Pick) => void }) {
             <For each={g.filter((c) => open() || p.pick.on.includes(c.id))} keyed={(c) => c.id}>
               {(c) => (
                 <Chip
-                  on={p.pick.on.includes(c().id)}
-                  onPick={() => p.onPick({ ...p.pick, on: flipped(p.pick.on, c().id) })}
+                  value={p.pick.on.includes(c().id)}
+                  onChange={() => p.onPick({ ...p.pick, on: flipped(p.pick.on, c().id) })}
                 >
                   {c().who && <Face who={c().who!} />}
                   {c().name}
@@ -315,7 +299,7 @@ export function Projects(p: { spaces: Space[]; one?: boolean }) {
           !p.one && <None>Nothing’s been made yet. Open a space to start its first project.</None>
         ) : !here().admin || works() ? (
           <None
-            does={
+            action={
               <Button kind="main" icon="plus" onClick={newSpace}>
                 New space
               </Button>
@@ -325,7 +309,7 @@ export function Projects(p: { spaces: Space[]; one?: boolean }) {
           </None>
         ) : (
           <None
-            does={
+            action={
               <Button kind="main" onClick={() => go("~settings", "ai")}>
                 Choose an AI
               </Button>
@@ -336,47 +320,35 @@ export function Projects(p: { spaces: Space[]; one?: boolean }) {
           </None>
         )}
       </Show>
-      <section class="stories" aria-label="Projects">
+      <Stories aria-label="Projects">
         <Show when={p.one && !narrowed()}>
-          <button type="button" class="story new" onClick={() => go(p.spaces[0].name, "~new")}>
-            {/* what was made last looks out from behind it */}
-            <For each={sorted().slice(0, 2)}>
-              {(l) => (
-                <Show when={still(l, face(l))}>
-                  <img src={still(l, face(l))} alt="" />
-                </Show>
-              )}
-            </For>
-            <span class="middle">
-              <Icon name="plus" />
-            </span>
-            New project
-          </button>
+          {/* what was made last looks out from behind it */}
+          <StoryButton
+            icon="plus"
+            title="New project"
+            stills={sorted()
+              .slice(0, 2)
+              .flatMap((l) => still(l, face(l)) ?? [])}
+            onOpen={() => go(p.spaces[0].name, "~new")}
+          />
         </Show>
         <For each={shown()} keyed={(l) => l.id}>
-          {(l) => <Story l={l()} whose={!p.one} />}
+          {(l) => <Project l={l()} whose={!p.one} />}
         </For>
         <Show when={!narrowed() && kept().length}>
-          <button type="button" class="story kept" onClick={() => setOld(true)}>
-            <span>
-              <For each={kept().slice(0, 3)}>
-                {(l, i) => (
-                  <i style={{ "--i": i(), "--n": Math.min(3, kept().length) }}>
-                    {still(l, face(l)) ? (
-                      <img src={still(l, face(l))} alt="" />
-                    ) : (
-                      <Subject l={l} small />
-                    )}
-                  </i>
-                )}
-              </For>
-            </span>
-            <span>
-              Archive <small>{kept().length}</small>
-            </span>
-          </button>
+          <StoryButton
+            title={
+              <>
+                Archive <small>{kept().length}</small>
+              </>
+            }
+            stills={kept()
+              .slice(0, 3)
+              .map((l) => still(l, face(l)) ?? <Subject l={l} small />)}
+            onOpen={() => setOld(true)}
+          />
         </Show>
-      </section>
+      </Stories>
       <Show when={p.one && !all().length}>
         <None>
           Say what you’d like made, and raea makes it. It shows up here when it’s ready to look at.
@@ -434,16 +406,16 @@ export function Projects(p: { spaces: Space[]; one?: boolean }) {
                 {(j) => (
                   <Row
                     lead={
-                      <span class="round">
+                      <Photo class="round">
                         <Cat of={`${j().space}/${j().project}`} live />
-                      </span>
+                      </Photo>
                     }
                     title={
                       <span>
                         raea <span class="will">is {RUNS[j().args[0]]}</span>
                       </span>
                     }
-                    says={
+                    note={
                       here().spaces.find((s) => s.name === j().space)?.title ??
                       here().identities.find((i) => i.name === j().project)?.title ??
                       here().name
@@ -454,15 +426,15 @@ export function Projects(p: { spaces: Space[]; one?: boolean }) {
               <For each={waits()} keyed={(s) => s.name}>
                 {(s) => (
                   <Row
-                    opens={`Open ${s().title} in the engine`}
+                    words={{ open: `Open ${s().title} in the engine` }}
                     onOpen={() => go("~engine")}
                     lead={
-                      <span class="round">
+                      <Photo class="round">
                         <Lead of={s()} />
-                      </span>
+                      </Photo>
                     }
                     title={s().title}
-                    says={
+                    note={
                       s().wrong ? (
                         <>
                           <Tag tone="bad">Not working</Tag>
@@ -496,21 +468,20 @@ function Archive(p: { all: Loaded[]; whose: boolean; onClose: () => void }) {
     chips = () => chipsFor(p.all),
     shown = () => p.all.filter((l) => passes(l, pick(), chips()));
   return (
-    <Sheet name="Archive" class="archive" onClose={p.onClose}>
+    <Dialog label="Archive" class="archive" onClose={p.onClose}>
       <header>
         <h2>Archive</h2>
         <Sift pick={pick()} chips={chips()} onPick={setPick} />
       </header>
       <div class="wraps">
         <For each={shown()} keyed={(l) => l.id} fallback={<None>Nothing matches.</None>}>
-          {(l) => <Story l={l()} whose={p.whose} />}
+          {(l) => <Project l={l()} whose={p.whose} />}
         </For>
       </div>
-    </Sheet>
+    </Dialog>
   );
 }
 
-/** One project: its picture, its name, and where it stands. It plays while you point at it. */
 /** Everything somebody at a client was sent, whichever of their spaces it's in. */
 export function Sent() {
   const all = steady(() => load(here().spaces));
@@ -518,7 +489,7 @@ export function Sent() {
     <div class="scroll">
       <Top
         title={here().name}
-        logo={<Logo src={here().logo && file(here().logo!)} name={here().name} />}
+        lead={<Logo src={here().logo && file(here().logo!)} name={here().name} />}
       >
         <Button onClick={() => void leave()}>Sign out</Button>
       </Top>
@@ -531,13 +502,13 @@ export function Sent() {
           <For each={here().spaces} keyed={(s) => s.name}>
             {(s) => (
               <Show when={all().some((l) => l.space.name === s().name)}>
-                <Part title={here().spaces.length > 1 ? s().title : ""}>
+                <Section title={here().spaces.length > 1 ? s().title : ""}>
                   <div class="sent">
                     <For each={all().filter((l) => l.space.name === s().name)} keyed={(l) => l.id}>
-                      {(l) => <Story l={l()} whose={false} />}
+                      {(l) => <Project l={l()} whose={false} />}
                     </For>
                   </div>
-                </Part>
+                </Section>
               </Show>
             )}
           </For>
@@ -546,38 +517,54 @@ export function Sent() {
     </div>
   );
 }
-function Story(p: { l: Loaded; whose: boolean }) {
-  const [over, setOver] = createSignal(false),
-    pic = () => still(p.l, face(p.l)),
+/** One project, as its story. */
+function Project(p: { l: Loaded; whose: boolean }) {
+  const pic = () => still(p.l, face(p.l)),
     job = () => jobOf(p.l),
     sign = () => signOf(p.l),
-    is = () => summary(p.l.videos),
-    n = (s: string) => p.l.videos.filter((v) => v.standing === s).length;
+    is = () => summary(p.l.videos);
   return (
-    <button
-      type="button"
-      class={[
-        "story",
-        { starting: !pic() && busy(job()), paper: !!toRead(p.l), unread: unread(p.l) },
-      ]}
-      onClick={() => open(p.l)}
-      onPointerEnter={(e) => e.pointerType === "mouse" && setOver(true)}
-      onPointerLeave={() => setOver(false)}
+    <Story
+      title={p.l.project.title}
+      note={
+        p.l.project.archived
+          ? "Archived"
+          : (sign()?.says ?? (busy(job()) ? "Being worked on" : is().text))
+      }
+      tone={p.l.project.archived ? undefined : sign()?.tone}
+      still={pic()}
+      video={pic() && file(p.l.space.name, p.l.project.name, newest(face(p.l))!.file)}
+      lead={p.whose && <Logo src={logo(p.l.space)} name={p.l.space.title} />}
+      corner={busy(job()) && <Cat of={p.l.id} live />}
+      reads={toRead(p.l) && "Report"}
+      unread={unread(p.l) ? "You haven’t read it" : undefined}
+      busy={busy(job())}
+      progress={
+        !toRead(p.l) && p.l.videos.some((v) => v.versions.length) && is().standing !== "approved"
+          ? Object.fromEntries(
+              Object.keys(STANDS).map((s) => [
+                s,
+                p.l.videos.filter((v) => v.standing === s).length,
+              ]),
+            )
+          : undefined
+      }
+      onOpen={() => open(p.l)}
       onContextMenu={(e) =>
         !here().guest &&
-        choices(
+        menu(
           e,
           [
             [
               busy(job()) && {
-                name: "Stop",
+                label: "Stop",
                 icon: "stop",
-                run: () => void act(stop(job()!.id), "Stopped"),
+                onPick: () => void act(stop(job()!.id), "Stopped"),
               },
               job()?.state === "failed" && {
-                name: "Try again",
+                label: "Try again",
                 icon: "start",
-                run: () => work(p.l),
+                onPick: () => work(p.l),
               },
             ],
             [archive(p.l.space, p.l.project)],
@@ -586,57 +573,8 @@ function Story(p: { l: Loaded; whose: boolean }) {
         )
       }
     >
-      {pic() ? <img src={pic()} alt="" /> : <Subject l={p.l} />}
-      <Show when={over() && pic()}>
-        <video
-          src={file(p.l.space.name, p.l.project.name, newest(face(p.l))!.file)}
-          autoplay
-          muted
-          loop
-          playsinline
-        />
-      </Show>
-      <Show when={busy(job())}>
-        <span class="on">
-          <Cat of={p.l.id} live />
-        </span>
-      </Show>
-      <span class="says stack">
-        {p.whose && <Logo src={logo(p.l.space)} name={p.l.space.title} />}
-        <Show when={toRead(p.l)}>
-          <span class="is across">
-            <Icon name="file" /> Report
-            {unread(p.l) && <i class="dot" role="img" aria-label="You haven’t read it" />}
-          </span>
-        </Show>
-        <b>{p.l.project.title}</b>
-        <span class="across">
-          <Tag tone={p.l.project.archived ? "calm" : sign()?.tone}>
-            {p.l.project.archived
-              ? "Archived"
-              : (sign()?.says ?? (busy(job()) ? "Being worked on" : is().text))}
-          </Tag>
-        </span>
-        {/* done first, so green grows from the left */}
-        <Show
-          when={
-            !toRead(p.l) &&
-            p.l.videos.some((v) => v.versions.length) &&
-            is().standing !== "approved"
-          }
-        >
-          <span class="bar">
-            <For each={["approved", "changes", "review", "changing"]}>
-              {(s) => (
-                <Show when={n(s)}>
-                  <i class={s} style={{ "flex-grow": n(s) }} />
-                </Show>
-              )}
-            </For>
-          </span>
-        </Show>
-      </span>
-    </button>
+      <Subject l={p.l} />
+    </Story>
   );
 }
 const work = (l: Loaded) => void act(ask(l.space.name, "work", { project: l.project.name }));
@@ -665,15 +603,15 @@ const On = (p: {
   children: JSX.Element;
 }) => (
   <Row
-    opens={`Open ${p.l.project.title}`}
+    words={{ open: `Open ${p.l.project.title}` }}
     onOpen={() => open(p.l)}
-    lead={<span class="round">{p.children}</span>}
+    lead={<Photo class="round">{p.children}</Photo>}
     title={
       <span>
         {p.who} <span class="will">{p.does}</span>
       </span>
     }
-    says={
+    note={
       <>
         {p.whose && <Logo src={logo(p.l.space)} name={p.l.space.title} />}
         <span class="cut">
@@ -698,7 +636,7 @@ const Turn = (p: { n: Need; whose: boolean }) => {
     );
   return (
     <Row
-      opens={`Open ${p.n.l.project.title}`}
+      words={{ open: `Open ${p.n.l.project.title}` }}
       onOpen={look}
       lead={<Look l={p.n.l} />}
       title={
@@ -707,11 +645,11 @@ const Turn = (p: { n: Need; whose: boolean }) => {
           {p.n.l.project.title}
         </>
       }
-      says={
+      note={
         <>
           <Tag tone={SIGNS[p.n.kind].tone}>{SIGNS[p.n.kind].says}</Tag>
           {p.n.l.project.due && (
-            <Tag tone={pressing(p.n.l.project.due)}>{dueIn(p.n.l.project.due)}</Tag>
+            <Tag tone={pressing(p.n.l.project.due) ?? "calm"}>{dueIn(p.n.l.project.due)}</Tag>
           )}
           <span class="cut">{p.n.says}</span>
         </>
@@ -738,10 +676,6 @@ export function Waits(p: { space: Space }) {
     () => p.space.name,
   );
   return (
-    <Loading>
-      {all().some((l) => needs(l).length) && (
-        <i class="dot" role="img" aria-label="Has something for you" />
-      )}
-    </Loading>
+    <Loading>{all().some((l) => needs(l).length) && <Dot label="Has something for you" />}</Loading>
   );
 }

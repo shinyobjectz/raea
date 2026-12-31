@@ -1,0 +1,49 @@
+.raea-picture {
+  --size: 64px;
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--size);
+  height: var(--size);
+  overflow: hidden;
+  border-radius: calc(var(--size) * 0.28);
+  background: var(--fill);
+  color: var(--ink);
+  cursor: pointer;
+  font-size: calc(var(--size) * 0.42);
+  font-weight: 600;
+  line-height: 1;
+  transition: filter var(--quick);
+  &:hover {
+    filter: brightness(0.94);
+  }
+  &:focus-within {
+    outline: 2px solid var(--soft);
+    outline-offset: 2px;
+  }
+  &:where([data-round]) {
+    border-radius: var(--round);
+  }
+  > .raea-icon {
+    width: 20px;
+    height: 20px;
+  }
+  img {
+    width: 100%;
+    height: 100%;
+  }
+  input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+  &::after {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1px var(--rim);
+    content: "";
+    pointer-events: none;
+  }
+}

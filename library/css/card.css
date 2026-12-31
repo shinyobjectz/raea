@@ -1,0 +1,199 @@
+/* pictures in a grid, with a name under each */
+.raea-cards {
+  --least: 208px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--least), 1fr));
+  gap: 24px 16px;
+}
+.raea-card {
+  position: relative;
+  min-width: 0;
+  > :where(button:first-child) {
+    display: block;
+    width: 100%;
+    border-radius: var(--large);
+    > b {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+      padding: 0 4px;
+      small {
+        margin-left: auto;
+      }
+      .raea-logo {
+        --size: 18px;
+      }
+    }
+  }
+  &:where([data-kind="flat"]) > button:hover .art {
+    background: var(--fill);
+  }
+  /* what picks it, in its corner */
+  > .tick {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    opacity: 0;
+    transition: opacity var(--quick);
+    span {
+      display: grid;
+      place-items: center;
+      width: 20px;
+      height: 20px;
+      border: 1.5px solid #fff;
+      border-radius: var(--round);
+      background: rgb(0 0 0 / 0.3);
+    }
+    .raea-icon {
+      width: 12px;
+      stroke-width: 3;
+      opacity: 0;
+    }
+    &[aria-checked="true"] {
+      span {
+        background: var(--ink);
+        color: var(--page);
+      }
+      .raea-icon {
+        opacity: 1;
+      }
+    }
+  }
+  &:hover > .tick,
+  > .tick:focus-visible,
+  .raea-cards:has([aria-checked="true"]) & > .tick {
+    opacity: 1;
+  }
+}
+:where(.raea-card) .art {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 152px;
+  overflow: hidden;
+  border-radius: var(--large);
+  background: var(--sunk);
+  box-shadow: var(--sink);
+  color: var(--soft);
+  transition: background-color var(--quick);
+  .raea-logo {
+    --size: 64px;
+  }
+}
+/* a tall picture: a video, or a page of words */
+.raea-card:where([data-kind="tall"]) {
+  > button > small {
+    display: block;
+  }
+  > button:first-child {
+    overflow: hidden;
+    border-radius: 0;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .art {
+    display: grid;
+    place-items: center;
+    height: auto;
+    aspect-ratio: 4 / 5;
+    margin-bottom: 8px;
+    font: var(--note);
+    white-space: pre-wrap;
+    /* over the picture: a white one on a white page has an edge too */
+    &::after {
+      position: absolute;
+      inset: 0;
+      border: 1px solid var(--line);
+      border-radius: inherit;
+      content: "";
+    }
+    /* words from its top */
+    &:not(:has(img, video, .raea-icon)) {
+      display: block;
+      padding: 16px;
+    }
+    /* how long it is */
+    small {
+      position: absolute;
+      right: 8px;
+      bottom: 8px;
+      padding: 0 4px;
+      border-radius: var(--small);
+      background: rgb(0 0 0 / 0.6);
+      color: #fff;
+    }
+    img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      transition: scale 0.5s var(--ease);
+    }
+  }
+  > button:hover img {
+    scale: 1.04;
+  }
+  &[data-on] .art::after {
+    box-shadow:
+      inset 0 0 0 4px var(--ink),
+      inset 0 0 0 6px var(--page);
+  }
+}
+/* a card that opens, and comes up to meet the pointer */
+.raea-card:where([data-kind="raised"]) > :where(button:first-child) {
+  display: grid;
+  gap: 2px;
+  height: 100%;
+  padding: 8px 8px 16px;
+  background: var(--card);
+  box-shadow: var(--rise);
+  transition:
+    translate var(--slow),
+    box-shadow var(--slow);
+  &:hover:enabled {
+    translate: 0 -2px;
+    box-shadow: var(--float);
+  }
+  .art {
+    gap: 16px;
+    height: 176px;
+    margin-bottom: 12px;
+    border-radius: var(--mid);
+  }
+  > b {
+    margin: 0;
+    padding: 0 8px;
+    font: var(--head);
+    > .raea-icon:last-child {
+      margin-left: auto;
+      color: var(--soft);
+      transition: translate var(--slow);
+    }
+  }
+  > small {
+    padding: 0 8px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  &:hover > b > .raea-icon:last-child {
+    translate: 4px 0;
+  }
+}
+@media (width < 768px) {
+  .raea-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (pointer: coarse) {
+  .raea-card > .tick {
+    opacity: 1;
+  }
+}

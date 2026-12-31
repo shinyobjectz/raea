@@ -1,11 +1,5 @@
-/* One system, and tests/unit/style.test.mjs holds it to it:
-   words   --title names a page, --head a part of it, --text is everything else, --note is about something else on the line,
-           --figure a number that's a card of its own
-   weight  400 to read, 500 to press or to pick out, 600 only in a title or a head
-   space   2 4 8 12 16 24 32 48
-   corners --small on what's tiny, --mid on what's pressed, --large on what holds things, --round on people and dots
-   depth   the frame, the page on it, cards on the page (--rise), keys (--rise), wells (--sink), what floats (--float)
-   colour  only for how something stands, and for telling one factor from another; a number is ink, and only its small picture is coloured */
+/* The app's own looks. What every part stands on is in library/css/base.css, and each part's looks are beside it.
+   tests/unit/style.test.mjs holds all of it to one system. */
 @font-face {
   font-family: Geist;
   src: url(geist.woff2) format("woff2");
@@ -14,70 +8,6 @@
 }
 :root {
   color-scheme: only light dark;
-  --face: Geist, ui-sans-serif, system-ui, sans-serif;
-  --title: 600 20px / 28px var(--face);
-  --head: 600 15px / 20px var(--face);
-  --text: 400 14px / 20px var(--face);
-  --note: 400 12px / 16px var(--face);
-  --figure: 600 28px / 32px var(--face);
-
-  --small: 6px;
-  --mid: 10px;
-  --large: 16px;
-  --round: 999px;
-  /* how tall a thing you press is, and a line of them */
-  --key-size: 36px;
-  --tag-size: 24px;
-  --row-size: 56px;
-  --edge: 24px;
-
-  --ink: light-dark(oklch(0.17 0 0), oklch(0.97 0 0));
-  --soft: light-dark(oklch(0.49 0 0), oklch(0.72 0 0));
-  --frame: light-dark(oklch(0.967 0 0), oklch(0.13 0 0));
-  --page: light-dark(#fff, oklch(0.17 0 0));
-  --card: light-dark(#fff, oklch(0.205 0 0));
-  --key: light-dark(#fff, oklch(0.26 0 0));
-  --sunk: light-dark(oklch(0.975 0 0), oklch(0.145 0 0));
-  --raised: light-dark(#fff, oklch(0.225 0 0));
-  --hover: light-dark(rgb(0 0 0 / 0.045), rgb(255 255 255 / 0.06));
-  --fill: light-dark(oklch(0.94 0 0), oklch(0.29 0 0));
-  --line: light-dark(oklch(0.922 0 0), rgb(255 255 255 / 0.09));
-  --bubble: light-dark(#efeff0, #29292c);
-  /* the one thing to press: ink on light, paper on dark */
-  --main: light-dark(oklch(0.205 0 0), oklch(0.94 0 0));
-  --on-main: light-dark(#fff, #111);
-  /* red went wrong, amber is due, blue is ready for you, green is done */
-  --bad: light-dark(#dc2626, #e5484d);
-  --bad-ink: light-dark(#c81e1e, #ff8a8a);
-  --soon: #f5a524;
-  --soon-ink: light-dark(#9a5b00, #ffc45c);
-  --you: light-dark(#2563eb, #3b7cff);
-  --good: light-dark(#16a34a, #2e9e5b);
-  --good-ink: light-dark(#147a48, #4fca8a);
-  --mark: #ffd60a;
-  /* what people did with a post */
-  --likes: light-dark(#d6247a, #ff85b8);
-  --views: light-dark(#2563eb, #82aaff);
-  --replies: light-dark(#a86400, #ffc45c);
-
-  /* light comes from above: what's raised has a bright top edge and a soft shadow, what's sunk has it the other way */
-  --rim: light-dark(rgb(0 0 0 / 0.1), rgb(255 255 255 / 0.09));
-  --shine: light-dark(rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.07));
-  --shade: light-dark(rgb(0 0 0 / 0.06), rgb(0 0 0 / 0.35));
-  --rise: inset 0 1px 0 var(--shine), 0 0 0 1px var(--rim), 0 1px 2px var(--shade);
-  --sink: inset 0 0 0 1px var(--rim), inset 0 1px 3px var(--shade);
-  --float:
-    inset 0 1px 0 var(--shine), 0 0 0 1px var(--rim), 0 4px 12px var(--shade),
-    0 24px 48px -12px light-dark(rgb(0 0 0 / 0.22), rgb(0 0 0 / 0.7));
-  --ring: 0 0 0 3px color-mix(in oklab, var(--ink) 16%, transparent);
-  --picked: 0 0 0 2px var(--page), 0 0 0 4px var(--ink);
-  --ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --quick: 0.15s;
-  --slow: 0.3s var(--ease);
-  --moving:
-    linear-gradient(135deg, var(--a) 25%, var(--b) 25% 50%, var(--a) 50% 75%, var(--b) 75%) 0 0 /
-    16px 16px;
-
   font: var(--text);
   color: var(--ink);
   background: var(--frame);
@@ -121,7 +51,7 @@ h1,
 }
 h2,
 legend,
-:is(.making, .ideate) .field > span {
+:is(.making, .ideate) .raea-field > span {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -156,15 +86,15 @@ fieldset {
   padding: 0;
   border: 0;
 }
+/* a button of the page's own that was pressed, and what it does isn't here yet */
+[data-busy] {
+  pointer-events: none;
+  animation: raea-working 0.9s ease-in-out infinite alternate;
+}
 /* ---- how things are laid out: these come first, so what has more to say about itself says it below ---- */
 .stack,
-.field,
 .page,
-.part,
-.ask,
-.words,
-.story.new,
-.story.kept {
+.words {
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -176,10 +106,9 @@ footer,
 .does,
 .mix,
 .versions,
-.seg button,
 .way button,
 .ways button,
-.desk .row > div > small {
+.desk .raea-row > div > small {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -196,7 +125,6 @@ footer,
   gap: 8px;
 }
 /* a name over what's said of it */
-.row > div,
 .spot .head > span:nth-child(2),
 .chosen li > span:not(.picks),
 .whole > div,
@@ -207,55 +135,39 @@ footer,
   min-width: 0;
 }
 .middle,
-.logo,
-.face,
-.pick,
-.round,
 .orb,
-.thumb,
-.count,
-.picture {
+.offers .picture {
   display: grid;
   place-items: center;
 }
 .card,
-.rows,
-.folders .row,
+.folders .raea-row,
 .people > * {
   border-radius: var(--large);
   background: var(--card);
   box-shadow: var(--rise);
 }
 /* it floats over the page */
-.pop,
-dialog,
 .flow > .panel,
 .flow > .bar p,
-.begin .card,
-.tip.seeing {
+.begin .card {
   border-radius: var(--large);
   background: var(--raised);
   box-shadow: var(--float);
 }
-.sunk,
-.seg,
-.say,
-.art {
+.sunk {
   background: var(--sunk);
   box-shadow: var(--sink);
 }
 /* one line of words, however little room there is */
 .cut,
-h1,
-.files div > button:first-child {
+h1 {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 /* two of them */
-.row > div > small,
-.apps p,
-.timeline .word {
+.apps p {
   display: -webkit-box;
   overflow: hidden;
   -webkit-line-clamp: 2;
@@ -265,97 +177,60 @@ h1,
 .flow > .panel > p:not(.wrong),
 .agents article > p,
 .ideate > header p,
-.pop.share > p {
+.raea-popover.share > p {
   color: var(--soft);
 }
 /* at the other end of its line */
 .questions > header small,
-.goal .main,
-.cards b small,
-.menu button small {
+.goal [data-kind="main"] {
   margin-left: auto;
 }
-.compare .dim,
 .chosen li.no,
-.comment.faded,
 .apps .soon > :not(small) {
   opacity: 0.55;
 }
 .wrong,
 .due.bad,
 .posted.badly,
-.menu .danger,
-.post .bad .icon,
-.pin.bad b,
-.doing.bad > .icon {
+.post .bad .raea-icon,
+.doing.bad > .raea-icon {
   color: var(--bad-ink);
 }
 .posted.well,
-.post .good .icon,
-.pin.good b {
+.post .good .raea-icon {
   color: var(--good-ink);
 }
 .said small:empty,
 .liked > div:empty,
 .rounds ol:empty,
-.found .cited:empty,
-.comment .more:empty {
+.found .cited:empty {
   display: none;
 }
-.mark,
 .over,
-.play,
-.marks,
-.draw,
-.stretch,
-.track input,
 .post .face-of > :is(img, video),
-.large > button :is(img, video),
-.story > :is(img, video),
-.matrix .square img,
-.files div > button:first-child img {
+.large > button :is(img, video) {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
 }
-.logo img,
-.face img,
-.pick img,
-.thumb img,
-.picture video,
 .subject :is(img, svg),
-.story.kept img,
 .deck nav img,
 .begin i img {
   width: 100%;
   height: 100%;
 }
 /* what lies over all of a thing: its edge, or the whole of it to press */
-.logo::after,
-.pick::after,
 .orb::before,
-.orb::after,
-.story::after,
-.bubble button::after,
-.files button:first-child > span::after {
+.orb::after {
   position: absolute;
   inset: 0;
   border-radius: inherit;
   content: "";
 }
 
-.icon {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-:focus-visible {
+/* a part has its own */
+:focus-visible:where(:not(.raea, .raea *)) {
   outline: 2px solid color-mix(in oklab, var(--ink) 45%, transparent);
   outline-offset: 2px;
 }
@@ -374,160 +249,18 @@ button {
     opacity: 0.4;
   }
 }
-.quiet,
-.solid,
-.main,
-.ghost,
-.chip,
-.due {
-  position: relative;
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  height: var(--key-size);
-  padding: 0 12px;
-  border-radius: var(--mid);
-  color: var(--ink);
-  font: var(--text);
-  font-weight: 500;
-  text-decoration: none;
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    background-color var(--quick),
-    box-shadow var(--quick),
-    color var(--quick),
-    scale var(--slow);
-  &:is(button, a, label):active:not(:disabled) {
-    scale: 0.97;
-  }
-}
-.quiet,
-.ghost,
-.due {
-  &:hover:enabled,
-  &:has(+ :popover-open) {
-    background: var(--hover);
-  }
-}
-.quiet {
-  width: var(--key-size);
-  padding: 0;
-  &.on {
-    background: var(--fill);
-  }
-}
-.ghost {
-  color: var(--soft);
-  &:hover {
-    color: var(--ink);
-  }
-}
-.solid,
-.chip {
-  background: var(--key);
-  box-shadow: var(--rise);
-  &:is(button, a, label):hover {
-    background: color-mix(in oklab, var(--key) 95%, var(--ink));
-  }
-}
-.main {
-  background: var(--main)
-    linear-gradient(
-      light-dark(rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.5)),
-      light-dark(rgb(255 255 255 / 0), rgb(0 0 0 / 0.06))
-    );
-  box-shadow:
-    inset 0 1px 0 light-dark(rgb(255 255 255 / 0.22), #fff),
-    0 0 0 1px light-dark(#000, rgb(0 0 0 / 0.5)),
-    0 1px 2px rgb(0 0 0 / 0.2);
-  color: var(--on-main);
-  &:hover {
-    background-color: color-mix(in oklab, var(--main) 86%, light-dark(#fff, #000));
-  }
-}
-label:is(.main, .solid, .chip, .pick) input {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-}
 .who:is(button):hover,
-.chart .days > button:hover,
 .way button:hover:enabled,
 .ways button:hover,
 .posted:hover,
 .versions:hover,
 .split button:hover,
 .whom button:hover,
-.menu button:hover,
 .clip button:hover {
   background: var(--hover);
 }
 .chips > legend {
   margin-bottom: 8px;
-}
-.chip {
-  color: var(--soft);
-  &:not(button, label) {
-    padding-right: 0;
-    color: var(--ink);
-  }
-  &:is([aria-pressed="true"], :has(input:checked)) {
-    box-shadow: inset 0 0 0 1.5px var(--ink);
-    color: var(--ink);
-  }
-  > i {
-    height: 14px;
-    border: 1.5px solid;
-    border-radius: 3px;
-  }
-  .face {
-    --size: 20px;
-  }
-}
-.seg {
-  display: inline-flex;
-  min-width: 0;
-  gap: 2px;
-  height: var(--key-size);
-  padding: 2px;
-  border-radius: calc(var(--mid) + 2px);
-  button {
-    flex: 1 1 auto;
-    justify-content: center;
-    min-width: 0;
-    padding: 0 12px;
-    border-radius: var(--mid);
-    color: var(--soft);
-    font-weight: 500;
-    white-space: nowrap;
-    transition: color var(--quick);
-    &:hover {
-      color: var(--ink);
-    }
-    > span {
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-  }
-}
-[role="switch"] {
-  appearance: none;
-  flex: none;
-  width: 36px;
-  height: 20px;
-  border-radius: var(--round);
-  background:
-    radial-gradient(circle, var(--page) 7px, transparent 7.5px) -8px 0 / 100% 100%
-    color-mix(in oklab, var(--ink) 24%, var(--page));
-  cursor: pointer;
-  transition: background-position var(--slow);
-  &:checked {
-    background-color: var(--ink);
-    background-position: 8px 0;
-  }
 }
 
 /* ---- what's typed in ---- */
@@ -537,157 +270,8 @@ textarea {
   color: inherit;
   font: inherit;
 }
-input:is(
-  :not([type]),
-  [type="date"],
-  [type="time"],
-  [type="email"],
-  [type="password"],
-  [type="url"]
-),
-select,
-textarea {
-  width: 100%;
-  min-width: 0;
-  min-height: var(--key-size);
-  padding: 8px 12px;
-  border: 0;
-  border-radius: var(--mid);
-  outline: none;
-  background: var(--sunk);
-  box-shadow: var(--sink);
-  resize: none;
-  transition: box-shadow var(--quick);
-  /* a browser draws these taller than the rest */
-  &:is([type="date"], [type="time"]) {
-    height: var(--key-size);
-    padding-block: 0;
-  }
-  &:focus-visible {
-    box-shadow: var(--sink), var(--ring);
-  }
-}
-::placeholder {
-  color: var(--soft);
-}
-select {
-  appearance: none;
-  padding-right: 32px;
-  background:
-    var(--sunk)
-    url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="gray" stroke-width="1.5"><path d="m4 6 4 4 4-4"/></svg>')
-    right 12px center / 16px no-repeat;
-}
-.field {
-  gap: 8px;
-  min-width: 0;
-  font-weight: 500;
-  > span {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-  }
-  > :not(span) {
-    font-weight: 400;
-  }
-}
-.search {
-  position: relative;
-  width: 100%;
-  max-width: 400px;
-  .icon {
-    position: absolute;
-    top: 10px;
-    left: 12px;
-    color: var(--soft);
-  }
-  input:not([type]) {
-    padding-left: 36px;
-  }
-}
-.say {
-  gap: 4px;
-  min-height: 40px;
-  padding: 0 4px;
-  border-radius: var(--mid);
-  transition: box-shadow var(--quick);
-  &:focus-within {
-    box-shadow: var(--sink), var(--ring);
-  }
-  input:not([type="checkbox"]) {
-    flex: 1;
-    min-height: 32px;
-    padding: 0 8px;
-    background: none;
-    box-shadow: none;
-  }
-  > .face {
-    margin-left: 4px;
-  }
-}
-.go {
-  flex: none;
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  color: var(--soft);
-  transition: background-color var(--quick);
-  .say:has(input:not(:placeholder-shown)) > & {
-    background: var(--main);
-    color: var(--on-main);
-  }
-}
-
 /* ---- the small things ---- */
-.logo,
-.face,
-.pick,
-.round {
-  --size: 24px;
-  position: relative;
-  flex: none;
-  width: var(--size);
-  height: var(--size);
-  overflow: hidden;
-  border-radius: calc(var(--size) * 0.28);
-  background: var(--fill);
-  color: var(--soft);
-  > .icon {
-    width: calc(var(--size) * 0.5);
-    height: calc(var(--size) * 0.5);
-  }
-}
-.mark {
-  opacity: 0;
-  transition: opacity var(--quick);
-  &.there {
-    opacity: 1;
-  }
-  img {
-    object-fit: contain;
-    object-position: center;
-    &.whole {
-      object-fit: cover;
-    }
-  }
-}
-.logo,
-.pick {
-  color: var(--ink);
-  font-size: calc(var(--size) * 0.42);
-  font-weight: 600;
-  line-height: 1;
-  /* its own edge, so a white one shows on white */
-  &::after {
-    box-shadow: inset 0 0 0 1px var(--rim);
-    pointer-events: none;
-  }
-}
-.face,
-.round {
-  border-radius: var(--round);
-}
-.face.cat {
+.raea-face.cat {
   overflow: visible;
   background: none;
   pip-avatar {
@@ -696,40 +280,12 @@ select {
     width: 128%;
   }
 }
-.pick {
-  --size: 64px;
-  cursor: pointer;
-  transition: filter var(--quick);
-  &:hover {
-    filter: brightness(0.94);
-  }
-  &:focus-within {
-    outline: 2px solid var(--soft);
-    outline-offset: 2px;
-  }
-  > .icon {
-    width: 20px;
-    height: 20px;
-  }
+article:hover .raea-thumb img {
+  scale: 1.08;
 }
-.thumb.paper {
+.raea-thumb.paper {
   background: var(--raised);
   box-shadow: inset 0 0 0 1px var(--line);
-}
-.thumb {
-  flex: none;
-  width: 36px;
-  height: 48px;
-  overflow: hidden;
-  border-radius: var(--small);
-  background: var(--fill);
-  color: var(--soft);
-  img {
-    transition: scale var(--slow);
-  }
-  :is(.row, article, .comment):hover & img {
-    scale: 1.08;
-  }
 }
 .badge {
   position: absolute;
@@ -741,118 +297,9 @@ select {
   border-radius: var(--round);
   color: #fff;
   background: var(--bad);
-  .icon {
+  .raea-icon {
     width: 10px;
     stroke-width: 3;
-  }
-}
-/* a number or a dot on a corner: something's here for you */
-.count,
-.dot {
-  position: absolute;
-  top: -2px;
-  right: -2px;
-  min-width: 8px;
-  height: 8px;
-  border-radius: var(--round);
-  background: var(--you);
-}
-.count {
-  min-width: 16px;
-  height: 16px;
-  padding: 0 4px;
-  color: #fff;
-  font: var(--note);
-  font-weight: 600;
-}
-/* a word on a tint: a date, or a factor's value. Every factor has a colour of its own, the same wherever it's named */
-.t0 {
-  --t: light-dark(#6a3fd6, #b79cff);
-}
-.t1 {
-  --t: light-dark(#b85a00, #ffb066);
-}
-.t2 {
-  --t: light-dark(#c02070, #ff93c4);
-}
-.t3 {
-  --t: light-dark(#0a7480, #5fd4df);
-}
-.t4 {
-  --t: light-dark(#667000, #ccd45a);
-}
-.t5 {
-  --t: light-dark(#9a2bb5, #e29bff);
-}
-.pill,
-.tone {
-  --c: var(--t, var(--ink));
-  display: inline-flex;
-  align-items: center;
-  min-width: 0;
-  height: 20px;
-  padding: 0 8px;
-  border-radius: var(--small);
-  background: color-mix(in oklab, var(--c) 9%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--c) 16%, transparent);
-  color: color-mix(in oklab, var(--c) 78%, var(--ink));
-  font: var(--note);
-  font-weight: 500;
-  white-space: nowrap;
-}
-.pill {
-  &.calm {
-    color: var(--soft);
-  }
-  &.you {
-    --c: var(--you);
-    color: light-dark(#1d4fd8, #8fb4ff);
-  }
-  &.good {
-    --c: var(--good);
-    color: var(--good-ink);
-  }
-  &.bad {
-    --c: var(--bad);
-    color: var(--bad-ink);
-  }
-  &.soon {
-    --c: var(--soon);
-    color: var(--soon-ink);
-  }
-}
-button.tone {
-  height: auto;
-  min-height: 32px;
-  padding: 4px 12px;
-  border-radius: var(--mid);
-  font: var(--text);
-  font-weight: 500;
-  white-space: normal;
-  transition: background-color var(--quick);
-  small {
-    color: inherit;
-    opacity: 0.7;
-  }
-  &:hover {
-    background: color-mix(in oklab, var(--c) 16%, transparent);
-  }
-  &[aria-pressed="true"] {
-    background: var(--c);
-    color: var(--page);
-  }
-}
-.faces {
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  display: flex;
-  .face {
-    --size: 16px;
-    box-shadow: 0 0 0 2px var(--page);
-    + .face {
-      margin-left: -4px;
-    }
   }
 }
 
@@ -873,7 +320,7 @@ button.tone {
     min-height: 0;
     overflow-y: auto;
   }
-  button:not(.quiet) {
+  button:not([data-kind="quiet"]) {
     position: relative;
     display: flex;
     flex: none;
@@ -899,21 +346,21 @@ button.tone {
   }
   .workspace {
     color: var(--ink) !important;
-    > .icon {
+    > .raea-icon {
       color: var(--soft);
     }
   }
-  .quiet {
+  [data-kind="quiet"] {
     width: 40px;
     height: 40px;
     color: var(--soft);
   }
-  .dot {
+  .raea-dot {
     top: 6px;
     right: 6px;
     box-shadow: 0 0 0 2px var(--frame);
   }
-  &:not(.open) :is(b, .workspace > .icon) {
+  &:not(.open) :is(b, .workspace > .raea-icon) {
     display: none;
   }
   &.open {
@@ -922,20 +369,19 @@ button.tone {
       display: flex;
       margin-bottom: 8px;
       gap: 0;
-      button:not(.quiet) {
+      button:not([data-kind="quiet"]) {
         flex: 1;
         min-width: 0;
       }
     }
-    .dot {
+    .raea-dot {
       position: static;
       margin-right: 4px;
       box-shadow: none;
     }
   }
 }
-.seg button[aria-pressed="true"],
-.rail button[aria-current]:not(.quiet) {
+.rail button[aria-current]:not([data-kind="quiet"]) {
   background: var(--key);
   box-shadow: var(--rise);
   color: var(--ink);
@@ -946,50 +392,18 @@ button.tone {
   height: 100%;
   overflow-y: auto;
   animation: arrive 0.28s var(--ease);
-  &.dropping {
-    box-shadow: inset 0 0 0 2px var(--you);
-    border-radius: var(--large);
-  }
 }
-.top {
-  flex: none;
-  height: 64px;
-  padding: 0 var(--edge);
-  > .quiet:first-child {
-    margin-left: -8px;
-  }
-  .logo {
-    --size: 28px;
-  }
-  &.tabbed {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-    .who {
-      justify-self: start;
-    }
-  }
-}
-.who {
-  gap: 12px;
-  min-width: 0;
-  max-width: 100%;
-  &:is(button) {
-    margin-left: -8px;
-    padding: 4px 8px;
-    border-radius: var(--mid);
-    transition: background-color var(--quick);
-  }
-  input:not([type]) {
-    width: 360px;
-    max-width: 40vw;
-    font: var(--title);
-  }
+/* its name, being changed */
+.raea-top .who input:not([type]) {
+  width: 360px;
+  max-width: 40vw;
+  font: var(--title);
 }
 .does {
   flex: 1;
   justify-content: end;
 }
-.scroll > .top {
+.scroll > .raea-top {
   position: sticky;
   top: 0;
   z-index: 3;
@@ -997,7 +411,7 @@ button.tone {
 }
 /* a line under the top, once something has gone behind it */
 @supports (animation-timeline: scroll()) {
-  .scroll > .top {
+  .scroll > .raea-top {
     animation: lined linear both;
     animation-timeline: scroll(nearest);
     animation-range: 0 24px;
@@ -1016,13 +430,13 @@ button.tone {
   height: 100%;
   overflow: hidden;
   background: radial-gradient(circle, var(--line) 1px, transparent 1px) 0 0 / 24px 24px;
-  > .top {
+  > .raea-top {
     position: absolute;
     inset: 0 0 auto;
     z-index: 2;
     background: linear-gradient(var(--page) 60%, transparent);
   }
-  > .none {
+  > .raea-empty {
     height: 100%;
     justify-content: center;
   }
@@ -1035,7 +449,7 @@ button.tone {
     width: min(440px, 100% - 32px);
     translate: -50% 0;
     transition: left var(--slow);
-    .say {
+    .raea-say {
       box-shadow: var(--float);
       background: var(--raised);
     }
@@ -1050,16 +464,6 @@ button.tone {
   &:has(.panel) > .bar {
     left: max(50% - 208px, 370px);
     width: min(440px, 100% - 448px);
-  }
-  > .closer {
-    position: absolute;
-    bottom: 24px;
-    left: 24px;
-    z-index: 2;
-    display: flex;
-    border-radius: var(--mid);
-    background: var(--raised);
-    box-shadow: var(--rise);
   }
   > .panel {
     position: absolute;
@@ -1115,10 +519,10 @@ button.tone {
       align-self: start;
       max-width: 100%;
     }
-    .part {
+    .raea-section {
       padding: 8px 0 0;
     }
-    .row > small {
+    .raea-row > small {
       flex: none;
       font: var(--note);
     }
@@ -1153,45 +557,25 @@ button.tone {
     font-weight: 500;
   }
 }
-.canvas {
-  height: 100%;
-  overflow: hidden;
-  cursor: grab;
-  touch-action: none;
-  user-select: none;
-  &:active {
-    cursor: grabbing;
-  }
-  &.pointing {
+.raea-canvas[data-picking] {
+  .spot,
+  .reach {
     cursor: crosshair;
-    .spot,
-    .reach {
-      cursor: crosshair;
+  }
+  .spot:hover {
+    translate: none;
+  }
+  .reach {
+    pointer-events: stroke;
+    &:hover {
+      stroke: var(--hover);
     }
-    .spot:hover {
-      translate: none;
-    }
-    .reach {
-      pointer-events: stroke;
-      &:hover {
-        stroke: var(--hover);
-      }
-    }
-    .outcome:hover {
-      background: var(--fill);
-    }
+  }
+  .outcome:hover {
+    background: var(--fill);
   }
 }
 .world {
-  position: relative;
-  scale: var(--z);
-  translate: var(--x) var(--y);
-  transform-origin: 0 0;
-  &.gliding {
-    transition:
-      scale var(--slow),
-      translate var(--slow);
-  }
   > section {
     position: absolute;
     padding: 8px 12px;
@@ -1237,12 +621,6 @@ button.tone {
     stroke-dasharray: none;
     pointer-events: none;
     animation: none;
-  }
-  > .round {
-    position: absolute;
-    border: 1.5px solid var(--ink);
-    border-radius: var(--small);
-    background: var(--hover);
   }
   > svg path.dim {
     opacity: 0.1;
@@ -1297,10 +675,10 @@ button.tone {
       height: 48px;
       border-radius: var(--mid);
     }
-    > .icon {
+    > .raea-icon {
       margin-left: 8px;
     }
-    > .face {
+    > .raea-face {
       margin-left: 4px;
     }
     > .orb {
@@ -1322,7 +700,7 @@ button.tone {
     .uses {
       gap: 2px;
     }
-    .uses .logo {
+    .uses .raea-logo {
       border-radius: var(--small);
     }
     small {
@@ -1340,7 +718,7 @@ button.tone {
   line-height: 18px;
   &.on {
     color: var(--ink);
-    .icon {
+    .raea-icon {
       color: var(--good);
     }
   }
@@ -1349,8 +727,8 @@ button.tone {
     box-shadow: inset 0 0 0 2px var(--ink);
     color: var(--ink);
   }
-  .icon,
-  .logo {
+  .raea-icon,
+  .raea-logo {
     width: 14px;
     height: 14px;
   }
@@ -1477,7 +855,7 @@ button.tone {
       -webkit-box-orient: vertical;
       -webkit-line-clamp: 8;
     }
-    > .icon {
+    > .raea-icon {
       position: absolute;
       right: 8px;
       bottom: 8px;
@@ -1527,11 +905,11 @@ button.tone {
       b {
         flex: 1;
       }
-      .logo {
+      .raea-logo {
         --size: 20px;
       }
     }
-    small .icon {
+    small .raea-icon {
       width: 13px;
       margin-right: 4px;
       vertical-align: -3px;
@@ -1543,16 +921,8 @@ button.tone {
     }
   }
 }
-/* one of them up close */
-dialog.seen[open] {
-  display: grid;
-  grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
-  gap: 24px;
-  /* the video says how tall it is, and what people said goes by beside it */
-  &.heard-too {
-    grid-template-columns: minmax(0, 340px) minmax(0, 1fr) minmax(0, 300px);
-    width: min(1120px, calc(100vw - 32px));
-  }
+/* a post up close: the video says how tall it is, and what people said goes by beside it */
+.raea-viewer[open] {
   .heard {
     gap: 12px;
     /* as tall as what's beside it, and no taller for having more in it */
@@ -1573,21 +943,9 @@ dialog.seen[open] {
       overscroll-behavior: contain;
     }
   }
-  .reel {
-    height: min(600px, calc(100dvh - 96px));
-    overflow: hidden;
-    border-radius: var(--large);
-    background: #000;
-    > :is(iframe, video, img) {
-      width: 100%;
-      height: 100%;
-      border: 0;
-      object-fit: contain;
-    }
-    > q {
-      padding: 24px;
-      color: #fff;
-    }
+  .media > q {
+    padding: 24px;
+    color: #fff;
   }
   .slides {
     display: flex;
@@ -1603,10 +961,6 @@ dialog.seen[open] {
       scroll-snap-align: center;
     }
   }
-  > div:not(.reel) {
-    min-width: 0;
-    overflow-wrap: anywhere;
-  }
   header {
     padding-right: 40px;
   }
@@ -1619,29 +973,8 @@ dialog.seen[open] {
   dt {
     color: var(--soft);
   }
-  footer {
-    position: sticky;
-    bottom: -24px;
-    margin: auto 0 -24px;
-    padding: 16px 0 24px;
-    background: var(--raised);
-    > p {
-      flex: 1;
-    }
-  }
-  @media (width < 640px) {
-    grid-template-columns: minmax(0, 1fr);
-    .reel {
-      margin-top: 24px;
-      height: min(440px, 56dvh);
-    }
-  }
-}
-@media (width < 1000px) {
-  dialog.seen.heard-too[open] {
-    grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+  @media (width < 1000px) {
     .heard {
-      grid-column: 1 / -1;
       height: 320px;
       min-height: 0;
       padding: 0;
@@ -1649,36 +982,13 @@ dialog.seen[open] {
     }
   }
 }
-@media (width < 640px) {
-  dialog.seen.heard-too[open] {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
 /* how each value of a factor does, from the most */
 .compare {
   gap: 12px;
-  > div {
-    display: grid;
-    grid-template-columns: 128px minmax(40px, 1fr) 40px 112px 80px;
-    gap: 12px;
-    align-items: center;
-    b {
-      font-variant-numeric: tabular-nums;
-      text-align: right;
-    }
-  }
-  .far {
-    height: 8px;
-    border-radius: var(--round);
-    background: var(--fill);
-    i {
-      display: block;
-      height: 100%;
-      min-width: 4px;
-      border-radius: inherit;
-      background: var(--t, var(--ink));
-    }
-  }
+}
+.compare .raea-bars {
+  --columns: 128px minmax(40px, 1fr) 40px 112px 80px;
+  gap: 12px;
   .few {
     display: flex;
     gap: 4px;
@@ -1689,59 +999,10 @@ dialog.seen[open] {
     }
   }
   @media (width < 640px) {
-    > div {
-      grid-template-columns: 96px minmax(24px, 1fr) 40px;
-    }
-    :is(.few, div > small) {
+    --columns: 96px minmax(24px, 1fr) 40px;
+    :is(.few, small) {
       display: none;
     }
-  }
-}
-/* a number of a post's, in a sentence or on its own */
-.stat {
-  --c: var(--soft);
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 22px;
-  padding: 0 8px 0 6px;
-  border-radius: var(--round);
-  background: var(--sunk);
-  box-shadow: inset 0 0 0 1px var(--line);
-  white-space: nowrap;
-  vertical-align: -5px;
-  transition: background var(--quick);
-  .icon {
-    width: 13px;
-    color: var(--c);
-  }
-  b {
-    font-variant-numeric: tabular-nums;
-    font-weight: 600;
-  }
-  span {
-    color: var(--soft);
-  }
-  &:is(.likes, .reacted) {
-    --c: var(--likes);
-  }
-  &.views {
-    --c: var(--views);
-  }
-  &.comments {
-    --c: var(--replies);
-  }
-  &.good {
-    --c: var(--good-ink);
-  }
-  &.bad {
-    --c: var(--bad-ink);
-  }
-  &:hover:enabled {
-    background: var(--fill);
-  }
-  &:disabled {
-    opacity: 1;
   }
 }
 :is(.words p, .mix) > .factor {
@@ -1757,35 +1018,6 @@ dialog.seen[open] {
     background: var(--c);
     color: var(--page);
     opacity: 1;
-  }
-}
-/* numbers with nothing around them are the point: a card each, across the whole line */
-.stats {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(136px, 1fr));
-  gap: 12px;
-  padding: 8px 0;
-  .stat {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 4px 6px;
-    height: auto;
-    padding: 16px;
-    border-radius: var(--large);
-    background: var(--raised);
-    box-shadow: var(--rise);
-    b {
-      grid-column: 1 / -1;
-      order: -1;
-      font: var(--figure);
-      letter-spacing: -0.02em;
-    }
-    .icon {
-      width: 14px;
-    }
-    &:hover:enabled {
-      background: var(--raised);
-    }
   }
 }
 /* what people said */
@@ -1805,7 +1037,7 @@ dialog.seen[open] {
   }
   small {
     gap: 4px;
-    .icon {
+    .raea-icon {
       width: 13px;
       color: var(--likes);
     }
@@ -1926,13 +1158,13 @@ dialog.seen[open] {
     cursor: pointer;
     font-weight: 500;
     list-style: none;
-    .icon {
+    .raea-icon {
       color: var(--soft);
       rotate: -90deg;
       transition: rotate var(--quick);
     }
   }
-  &[open] > summary .icon {
+  &[open] > summary .raea-icon {
     rotate: 0deg;
   }
   > :is(.words, p) {
@@ -1940,137 +1172,31 @@ dialog.seen[open] {
   }
 }
 /* where posts stand, and how long ads have been up. Only a named post's number says whether that's good */
-.chart {
-  .usual {
-    display: grid;
-    grid-template-columns: 96px minmax(0, 1fr);
-    gap: 0 24px;
-    padding-right: 24px;
-    > span {
-      display: flex;
-      flex-direction: column;
-      justify-content: flex-end;
-      padding-bottom: 4px;
-    }
-    > div {
-      position: relative;
-      border-bottom: 1px solid var(--line);
-      > i {
-        position: absolute;
-        inset: 0 auto 0;
-        width: 1px;
-        background: var(--line);
-        opacity: 0.6;
-        &.from {
-          width: 2px;
-          background: var(--soft);
-          opacity: 1;
-        }
-      }
-    }
-    > .ticks {
-      height: 24px;
-      border: 0;
-      small {
-        position: absolute;
-        top: 4px;
-        translate: -50%;
-        white-space: nowrap;
-      }
-    }
+.chart .raea-bars {
+  --columns: 28px 160px minmax(40px, 1fr) 56px;
+  @media (width < 640px) {
+    --columns: 28px 88px minmax(24px, 1fr) 56px;
   }
-  .spot {
-    position: absolute;
-    bottom: 4px;
-    width: 10px;
-    height: 10px;
-    border-radius: var(--round);
-    background: var(--soft);
-    box-shadow: 0 0 0 2px var(--raised);
-    opacity: 0.6;
-    translate: -50%;
-    &:hover {
-      z-index: 3;
-      background: var(--ink);
-      opacity: 1;
-    }
-    /* easier to hit than it looks */
-    &::after {
-      position: absolute;
-      inset: -6px;
-      content: "";
-    }
+  :is(img, .none) {
+    width: 28px;
+    height: 36px;
+    border-radius: 4px;
   }
-  .pin {
-    position: absolute;
-    width: 36px;
-    border-radius: var(--small);
-    background: linear-gradient(var(--ink), var(--ink)) center bottom / 2px 100% no-repeat;
-    translate: -50%;
-    img {
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 36px;
-      height: 48px;
-      border-radius: var(--small);
-      box-shadow:
-        0 0 0 2px var(--raised),
-        var(--rise);
-    }
-    b {
-      position: absolute;
-      top: 16px;
-      left: 42px;
-      padding: 0 4px;
-      border-radius: 4px;
-      background: var(--raised);
-      font: var(--note);
-      font-weight: 600;
-      font-variant-numeric: tabular-nums;
-      white-space: nowrap;
-    }
+  .name {
+    overflow: hidden;
+    color: var(--soft);
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
-  .days {
-    gap: 4px;
-    > button {
-      display: grid;
-      grid-template-columns: 28px 160px minmax(40px, 1fr) 56px;
-      gap: 12px;
-      align-items: center;
-      padding: 4px;
-      border-radius: var(--small);
-      b {
-        font-variant-numeric: tabular-nums;
-        text-align: right;
-      }
-    }
-    img {
-      width: 28px;
-      height: 36px;
-      border-radius: 4px;
-    }
-    .far {
-      height: 8px;
-      i {
-        display: block;
-        height: 100%;
-        border-radius: 4px;
-        background: var(--ink);
-        &.over {
-          opacity: 0.4;
-        }
-      }
-    }
+  .raea-meter {
+    background: none;
   }
-}
-@media (width < 640px) {
-  .chart .days > button {
-    grid-template-columns: 28px 88px minmax(24px, 1fr) 56px;
-  }
-  .chart .usual {
-    grid-template-columns: 72px minmax(0, 1fr);
-    gap: 0 16px;
+  /* one that ended is as long as it was, and fainter */
+  [data-dim] {
+    opacity: 1;
+    i {
+      opacity: 0.4;
+    }
   }
 }
 /* a kind of thing in a report, named on a strip across its top */
@@ -2083,7 +1209,7 @@ dialog.seen[open] {
     padding: 6px 6px 6px 16px;
     border-bottom: 1px solid var(--line);
     background: color-mix(in oklab, var(--fill) 45%, var(--raised));
-    > .icon {
+    > .raea-icon {
       color: var(--soft);
     }
     > b {
@@ -2122,19 +1248,6 @@ dialog.seen[open] {
   flex-wrap: wrap;
   gap: 6px;
 }
-/* a tag that can be taken off */
-.tone > button {
-  width: 20px;
-  height: 20px;
-  margin: 0 -8px 0 2px;
-  opacity: 0.6;
-  &:hover {
-    opacity: 1;
-  }
-  .icon {
-    width: 12px;
-  }
-}
 /* the factors that could go with a group */
 .more {
   width: 320px;
@@ -2158,14 +1271,14 @@ dialog.seen[open] {
   box-shadow: var(--rise);
   font-variant-numeric: tabular-nums;
   font-weight: 500;
-  .icon {
+  .raea-icon {
     color: var(--soft);
     transition: scale var(--slow);
   }
-  &:hover .icon {
+  &:hover .raea-icon {
     scale: 1.15;
   }
-  &[aria-pressed="true"] .icon {
+  &[aria-pressed="true"] .raea-icon {
     fill: var(--soon);
     color: var(--soon);
   }
@@ -2193,30 +1306,6 @@ dialog.seen[open] {
       display: flex;
       gap: 8px;
       margin-top: auto;
-    }
-  }
-}
-/* posts that belong together, to go along */
-.group {
-  --wide: 168px;
-  gap: 12px;
-  min-width: 0;
-  header small {
-    flex: 1;
-  }
-  > div {
-    display: flex;
-    gap: 12px;
-    margin: -4px;
-    padding: 4px;
-    overflow-x: auto;
-    scroll-snap-type: x proximity;
-    scroll-padding: 4px;
-    scrollbar-width: none;
-    .post {
-      flex: none;
-      width: var(--wide);
-      scroll-snap-align: start;
     }
   }
 }
@@ -2295,10 +1384,10 @@ dialog.seen[open] {
         border-radius: var(--round);
         background: var(--raised);
         box-shadow: var(--rise);
-        .icon {
+        .raea-icon {
           width: 11px;
         }
-        &.yes .icon {
+        &.yes .raea-icon {
           fill: var(--soon);
           color: var(--soon);
         }
@@ -2448,7 +1537,7 @@ dialog.seen[open] {
   &:is([data-n="5"], [data-n="6"], [data-n="7"], [data-n="8"]) {
     --rows: 2;
   }
-  > .ghost {
+  > [data-kind="ghost"] {
     grid-column: 1 / -1;
     justify-self: center;
   }
@@ -2487,7 +1576,7 @@ dialog.seen[open] {
       border-radius: var(--small);
       background: var(--fill);
     }
-    > :is(.solid, .picks) {
+    > :is([data-kind="solid"], .picks) {
       position: relative;
       z-index: 1;
     }
@@ -2545,7 +1634,7 @@ dialog.seen[open] {
     height: 44px;
     padding: 0 16px;
     border-radius: var(--mid);
-    .icon {
+    .raea-icon {
       color: var(--soft);
     }
     input {
@@ -2559,7 +1648,7 @@ dialog.seen[open] {
       outline: 0;
     }
     &:focus-within {
-      box-shadow: var(--sink), var(--ring);
+      box-shadow: var(--sink), var(--halo);
     }
   }
   .post {
@@ -2628,7 +1717,7 @@ dialog.seen[open] {
     padding: 12px 16px 16px;
     border-top: 1px solid var(--line);
     align-items: stretch;
-    .main {
+    [data-kind="main"] {
       flex: 1;
     }
   }
@@ -2732,7 +1821,7 @@ dialog.seen[open] {
   legend {
     margin-bottom: 8px;
   }
-  .logo {
+  .raea-logo {
     --size: 20px;
   }
   > footer {
@@ -2777,9 +1866,9 @@ dialog.seen[open] {
     color: var(--soft);
     .crew {
       display: flex;
-      .logo {
+      .raea-logo {
         box-shadow: 0 0 0 2px var(--card);
-        + .logo {
+        + .raea-logo {
           margin-left: -6px;
         }
       }
@@ -2796,11 +1885,11 @@ dialog.seen[open] {
       color: var(--soft);
       cursor: pointer;
       list-style: none;
-      .icon {
+      .raea-icon {
         transition: rotate var(--quick);
       }
     }
-    &[open] summary .icon {
+    &[open] summary .raea-icon {
       rotate: 180deg;
     }
   }
@@ -2828,7 +1917,7 @@ dialog.seen[open] {
       border-radius: var(--round);
       background: var(--fill);
       color: var(--soft);
-      .icon {
+      .raea-icon {
         width: 12px;
       }
     }
@@ -2905,7 +1994,7 @@ dialog.seen[open] {
     > img {
       border-radius: inherit;
     }
-    > .logo {
+    > .raea-logo {
       --size: 28px;
       position: absolute;
       top: -8px;
@@ -2919,12 +2008,16 @@ dialog.seen[open] {
   .lit {
     fill: color-mix(in oklab, var(--hue) 55%, #fff);
   }
-  .story > & > span {
+  .raea-story > & > span {
     grid-template-columns: repeat(6, 64px);
     gap: 8px;
     translate: -50% -58%;
   }
-  .story > & .logo {
+  /* a page has what it's about across the top of it */
+  .raea-story[data-reads] > & {
+    bottom: 52%;
+  }
+  .raea-story > & .raea-logo {
     --size: 20px;
   }
   /* small, it's one post */
@@ -2949,7 +2042,7 @@ dialog.seen[open] {
 .doing {
   flex-wrap: wrap;
   gap: 12px;
-  .face {
+  .raea-face {
     --size: 36px;
   }
   > div {
@@ -3012,6 +2105,7 @@ dialog.seen[open] {
   }
   .picture {
     flex: none;
+    width: 100%;
     aspect-ratio: 4 / 3;
     overflow: hidden;
     border-radius: 8px;
@@ -3024,7 +2118,7 @@ dialog.seen[open] {
       width: 100%;
       object-position: 50% 50%;
     }
-    .icon {
+    .raea-icon {
       width: 32px;
       height: 32px;
     }
@@ -3163,83 +2257,12 @@ dialog.seen[open] {
   padding: 8px var(--edge) 48px;
   gap: 32px;
 }
-.part {
-  gap: 12px;
-  > :is(.solid, .seg) {
-    align-self: start;
-  }
-}
-/* things in a list, in one card with a line between them */
-.rows {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  > * + * {
-    border-top: 1px solid var(--line);
-  }
-  .row {
-    padding: 8px 16px;
-  }
-}
-.row {
-  --under: var(--card);
-  position: relative;
-  gap: 16px;
-  min-height: var(--row-size);
-  transition: background-color var(--quick);
-  > div {
-    gap: 2px;
-    > b {
-      overflow-wrap: anywhere;
-    }
-  }
-  > .icon {
-    color: var(--soft);
-  }
-  .face {
-    --size: 32px;
-  }
-  .logo {
-    --size: 18px;
-  }
-  > .logo {
-    --size: 32px;
-  }
-  &:has(> .over) > :not(.over) {
-    pointer-events: none;
-  }
-  &:has(> .over) > button:not(.over) {
-    z-index: 1;
-    pointer-events: auto;
-  }
-  &:is(label, summary) {
-    cursor: pointer;
-  }
-  &:is(label, summary):hover,
-  &:has(> .over:hover) {
-    background: var(--hover);
-  }
-}
-.over:focus-visible {
-  outline-offset: -4px;
-}
 /* an empty place: the cat's asleep until there's something to do */
-.none {
-  grid-column: 1 / -1;
-  align-items: center;
-  gap: 12px;
-  max-width: 40ch;
-  margin: auto;
-  padding: 32px 0;
-  color: var(--soft);
-  text-align: center;
-  text-wrap: balance;
-  .face {
-    --size: 40px;
-    filter: grayscale(1);
-    opacity: 0.6;
-    animation: breathe 4s ease-in-out infinite;
-  }
+.raea-empty .raea-face {
+  --size: 40px;
+  filter: grayscale(1);
+  opacity: 0.6;
+  animation: breathe 4s ease-in-out infinite;
 }
 @keyframes waits {
   50% {
@@ -3268,310 +2291,6 @@ dialog.seen[open] {
     }
   }
 }
-.look {
-  display: flex;
-  width: var(--key-size);
-  overflow: hidden;
-  border-radius: var(--mid);
-  transition: width var(--slow);
-  &.on {
-    width: 256px;
-    background: var(--sunk);
-    box-shadow: var(--sink);
-  }
-  input:not([type]) {
-    flex: 1;
-    padding: 0;
-    background: none;
-    box-shadow: none;
-  }
-}
-.stories {
-  display: flex;
-  flex: none;
-  justify-content: safe center;
-  gap: 12px;
-  padding: 12px var(--edge) 32px;
-  overflow-x: auto;
-  scroll-snap-type: x proximity;
-  scroll-padding: var(--edge);
-  > * {
-    scroll-snap-align: start;
-  }
-}
-/* its ends fade while there's more that way */
-@supports (animation-timeline: scroll()) {
-  @property --from {
-    syntax: "<length>";
-    inherits: false;
-    initial-value: 0px;
-  }
-  @property --to {
-    syntax: "<length>";
-    inherits: false;
-    initial-value: 0px;
-  }
-  .stories,
-  .works,
-  .tags {
-    mask: linear-gradient(90deg, transparent, #000 var(--from) calc(100% - var(--to)), transparent);
-    animation: ends linear both;
-    animation-timeline: scroll(self inline);
-  }
-  @keyframes ends {
-    from {
-      --from: 0px;
-      --to: 40px;
-    }
-    8%,
-    92% {
-      --from: 40px;
-      --to: 40px;
-    }
-    to {
-      --from: 40px;
-      --to: 0px;
-    }
-  }
-}
-.story {
-  position: relative;
-  flex: none;
-  width: 168px;
-  height: 256px;
-  overflow: hidden;
-  border-radius: var(--large);
-  background: #262626;
-  box-shadow:
-    0 0 0 1px var(--rim),
-    0 2px 4px var(--shade),
-    0 14px 28px -14px rgb(0 0 0 / 0.45);
-  color: #fff;
-  &:not(.new, .kept) {
-    color-scheme: dark;
-  }
-  transition:
-    translate var(--slow),
-    box-shadow var(--slow);
-  > :is(img, video) {
-    transition: scale 0.6s var(--ease);
-  }
-  &::after {
-    box-shadow:
-      inset 0 0 0 1px rgb(255 255 255 / 0.1),
-      inset 0 1px 0 rgb(255 255 255 / 0.2);
-    pointer-events: none;
-  }
-  &:hover {
-    translate: 0 -3px;
-    box-shadow:
-      0 0 0 1px var(--rim),
-      0 4px 8px var(--shade),
-      0 24px 40px -16px rgb(0 0 0 / 0.6);
-    > :is(img, video) {
-      scale: 1.04;
-    }
-  }
-  &.starting {
-    background:
-      linear-gradient(90deg, transparent, rgb(255 255 255 / 0.1), transparent) -70% 0 / 40% 100%
-      no-repeat #262626;
-    animation: sweep 2.2s ease-in-out infinite;
-  }
-  > .on {
-    position: absolute;
-    top: 8px;
-    right: 8px;
-    padding: 4px;
-    border-radius: var(--round);
-    background: rgb(0 0 0 / 0.6);
-  }
-  .says {
-    position: absolute;
-    inset: 0;
-    justify-content: end;
-    gap: 4px;
-    padding: 12px;
-    background: linear-gradient(transparent 30%, rgb(0 0 0 / 0.5) 65%, rgb(0 0 0 / 0.88));
-    > b {
-      font: var(--head);
-      text-wrap: balance;
-    }
-    > span:not(.logo, .bar) {
-      color: rgb(255 255 255 / 0.85);
-      font: var(--note);
-    }
-    .logo {
-      --size: 28px;
-      margin-bottom: 4px;
-      background: #404040;
-      color: #fff;
-    }
-  }
-  .bar {
-    display: flex;
-    gap: 2px;
-    height: 4px;
-    margin-top: 4px;
-    overflow: hidden;
-    border-radius: var(--round);
-    i {
-      background: #fff;
-      &.approved {
-        background: #4fca8a;
-      }
-      &.changes {
-        background: rgb(255 255 255 / 0.5);
-      }
-      &.changing {
-        --a: rgb(255 255 255 / 0.35);
-        --b: rgb(255 255 255 / 0.15);
-        background: var(--moving);
-        animation: travel 1.4s linear infinite;
-      }
-    }
-  }
-  /* something to read: a page, with what it's about across the top of it */
-  &.paper {
-    background: var(--raised);
-    color: var(--ink);
-    color-scheme: inherit;
-    &::after {
-      box-shadow: inset 0 0 0 1px var(--line);
-    }
-    > .subject {
-      bottom: 52%;
-    }
-    .says {
-      inset: 48% 0 0;
-      justify-content: start;
-      background: var(--raised);
-      box-shadow: 0 -1px 0 var(--line);
-      > span:not(.logo, .bar) {
-        color: var(--soft);
-      }
-      > span:last-child {
-        margin-top: auto;
-      }
-      .logo {
-        position: absolute;
-        top: -16px;
-        right: 12px;
-        margin: 0;
-        box-shadow: 0 0 0 2px var(--raised);
-      }
-      .icon {
-        width: 14px;
-      }
-      .dot {
-        position: static;
-      }
-    }
-    /* once it's been read it steps back */
-    &:not(.unread) .says > b {
-      font-weight: 500;
-    }
-  }
-  &.new,
-  &.kept {
-    align-items: center;
-    justify-content: center;
-    gap: 12px;
-    color: var(--ink);
-    font-weight: 500;
-    background: var(--sunk);
-    box-shadow: var(--sink);
-    &::after {
-      content: none;
-    }
-    &:hover {
-      background: var(--fill);
-    }
-  }
-  &.new {
-    > img {
-      inset: 72px auto auto 56px;
-      width: 56px;
-      height: 80px;
-      border-radius: var(--mid);
-      opacity: 0;
-      transition:
-        rotate var(--slow),
-        translate var(--slow),
-        opacity var(--slow);
-    }
-    span {
-      z-index: 1;
-      transition: rotate var(--slow);
-    }
-    &:hover {
-      span {
-        rotate: 90deg;
-      }
-      > img {
-        opacity: 0.9;
-        rotate: -12deg;
-        scale: 1;
-        translate: -30px -26px;
-        + img {
-          rotate: 12deg;
-          translate: 30px -26px;
-        }
-      }
-    }
-  }
-  &.new span {
-    width: 40px;
-    height: 40px;
-    border-radius: var(--round);
-    background: var(--main);
-    color: var(--on-main);
-  }
-  &.kept {
-    > span:first-child {
-      position: relative;
-      width: 112px;
-      height: 96px;
-    }
-    > span:first-child > i {
-      inset: 0 auto auto 28px;
-      z-index: calc(3 - var(--i));
-      /* how far it is from the middle of the pile */
-      --o: calc(var(--i) - (var(--n) - 1) / 2);
-      display: grid;
-      width: 56px;
-      height: 96px;
-      overflow: hidden;
-      position: absolute;
-      border-radius: var(--mid);
-      box-shadow: 0 0 0 2px var(--page);
-      rotate: calc(var(--o) * 11deg);
-      translate: calc(var(--o) * 16px) 0;
-      transition:
-        rotate var(--slow),
-        translate var(--slow);
-    }
-    &:hover > span:first-child > i {
-      rotate: calc(var(--o) * 18deg);
-      translate: calc(var(--o) * 26px) 0;
-    }
-  }
-}
-@keyframes travel {
-  to {
-    background-position: 16px 0;
-  }
-}
-@keyframes sweep {
-  to {
-    background-position: 170% 0;
-  }
-}
-@keyframes draw {
-  from {
-    stroke-dashoffset: 24;
-  }
-}
 @keyframes grow {
   from {
     scale: 0 1;
@@ -3597,13 +2316,13 @@ dialog.seen[open] {
       color: var(--soft);
     }
   }
-  .row {
+  .raea-row {
     min-height: 72px;
     margin: 0 8px;
     padding: 8px;
     border-radius: var(--mid);
     > div > small {
-      .pill {
+      .raea-tag {
         flex: none;
       }
     }
@@ -3615,7 +2334,7 @@ dialog.seen[open] {
       font-weight: 400;
     }
   }
-  .face {
+  .raea-face {
     --size: 28px;
   }
   @media (width < 1024px) {
@@ -3636,139 +2355,9 @@ dialog.seen[open] {
     background: var(--card);
   }
 }
-/* what happened: only what a person said has a bubble */
-.timeline {
-  gap: 24px;
-  padding-bottom: 16px;
-  > .ghost {
-    align-self: center;
-  }
-  article {
-    position: relative;
-    display: flex;
-    gap: 16px;
-    padding: 0 16px 16px;
-    &:not(:last-child)::before {
-      position: absolute;
-      top: 60px;
-      bottom: -8px;
-      left: 33px;
-      width: 2px;
-      background: var(--line);
-      content: "";
-    }
-    > .thumb {
-      align-self: start;
-    }
-    > div {
-      flex: 1;
-      align-items: start;
-      gap: 8px;
-      min-width: 0;
-      > b .logo {
-        --size: 18px;
-      }
-      > b button:hover {
-        text-decoration: underline;
-        text-underline-offset: 3px;
-      }
-    }
-  }
-  p .face {
-    --size: 20px;
-  }
-  .word {
-    max-width: 64ch;
-    margin-left: 28px;
-  }
-  section > h2 {
-    padding-bottom: 0;
-  }
-}
-
-/* ---- what somebody said ---- */
-.comment {
-  position: relative;
-  display: flex;
-  align-items: end;
-  max-width: 100%;
-  > .thumb {
-    height: 64px;
-  }
-  > .face {
-    --size: 28px;
-    z-index: 1;
-    box-shadow: 0 0 0 2px var(--page);
-  }
-  &.still {
-    > .face {
-      margin-left: -12px;
-      translate: 0 4px;
-    }
-    .bubble {
-      margin-bottom: 4px;
-    }
-  }
-  &.lit .bubble {
-    box-shadow: 0 0 0 2px color-mix(in oklab, var(--ink) 60%, transparent);
-  }
-  .more {
-    position: absolute;
-    top: -12px;
-    right: 4px;
-    z-index: 1;
-    display: flex;
-    border-radius: var(--mid);
-    background: var(--raised);
-    box-shadow: var(--rise);
-    opacity: 0;
-    transition: opacity var(--quick);
-    gap: 16px;
-    .quiet {
-      width: 32px;
-      height: 32px;
-      color: var(--soft);
-    }
-  }
-  &:hover .more,
-  .more:focus-within {
-    opacity: 1;
-  }
-}
-.bubble {
-  position: relative;
-  min-width: 0;
-  margin-left: 12px;
-  padding: 8px 12px;
-  border-radius: var(--large) var(--large) var(--large) 0;
-  background: var(--bubble);
-  svg {
-    position: absolute;
-    bottom: 0;
-    left: -8px;
-    width: 8px;
-    height: 10px;
-    fill: var(--bubble);
-  }
-  .by {
-    flex-wrap: wrap;
-    gap: 4px 8px;
-    font: var(--note);
-  }
-  .text {
-    display: block;
-    margin-top: 2px;
-    overflow-wrap: anywhere;
-    text-wrap: pretty;
-  }
-}
-.under {
-  margin-left: 36px;
-}
-.ghost.under {
-  align-self: start;
-  height: 28px;
-  padding: 0 8px;
+/* its days stay in view while what's under them goes by */
+.raea-timeline section > h2 {
+  padding-bottom: 0;
 }
 
 /* ---- a project ---- */
@@ -3802,44 +2391,8 @@ dialog.seen[open] {
       var(--talk);
   }
   /* the pane it folds is on the right, so it's the other way round */
-  .turned > .icon {
+  .turned > .raea-icon {
     scale: -1 1;
-  }
-}
-/* the edge between two panels, to drag */
-.divider {
-  inset: 0 auto 0 -24px;
-  position: absolute;
-  z-index: 2;
-  width: 24px;
-  cursor: col-resize;
-  touch-action: none;
-  outline: none;
-  &::before {
-    position: absolute;
-    inset: 0 auto 0 12px;
-    width: 1px;
-    background: linear-gradient(transparent, var(--line) 12% 88%, transparent);
-    content: "";
-  }
-  &::after {
-    position: absolute;
-    top: 50%;
-    left: 10px;
-    width: 5px;
-    height: 32px;
-    border-radius: var(--round);
-    background: var(--key);
-    box-shadow: var(--rise);
-    transition:
-      background-color var(--quick),
-      height var(--slow);
-    translate: 0 -50%;
-    content: "";
-  }
-  &:is(:hover, :active, :focus-visible)::after {
-    height: 56px;
-    background: var(--ink);
   }
 }
 .columns {
@@ -3868,9 +2421,7 @@ dialog.seen[open] {
 section.watch {
   gap: 8px;
 }
-/* a shape above says how it's laid out, and would show it */
-.which[hidden],
-.player[hidden] {
+.which[hidden] {
   display: none;
 }
 .which {
@@ -3881,7 +2432,7 @@ section.watch {
     justify-content: center;
     min-width: 40px;
   }
-  > .quiet {
+  > [data-kind="quiet"] {
     margin: 0 -4px 0 -8px;
     color: var(--soft);
   }
@@ -3898,12 +2449,12 @@ section.watch {
   color: var(--soft);
   font: var(--note);
   text-decoration: none;
-  .logo {
+  .raea-logo {
     width: 20px;
     height: 20px;
   }
 }
-.pop.posting .strip {
+.raea-popover.posting .strip {
   display: flex;
   gap: 8px;
   overflow-x: auto;
@@ -3963,36 +2514,11 @@ section.watch {
   flex: 1;
   min-height: 0;
 }
-.player {
-  align-items: center;
-  gap: 8px;
-  height: 100%;
+.when.on {
+  background: var(--main);
+  color: var(--on-main);
 }
-.picture {
-  flex: 1;
-  width: 100%;
-  min-height: 0;
-  container-type: size;
-  > div {
-    position: relative;
-    height: min(100cqh, 100cqw / var(--wide));
-    aspect-ratio: var(--wide);
-    overflow: hidden;
-    border-radius: var(--large);
-    background: #000;
-    box-shadow:
-      0 0 0 1px var(--rim),
-      0 2px 6px var(--shade);
-  }
-  p {
-    position: absolute;
-    inset: auto 12px 12px;
-    padding: 12px;
-    border-radius: var(--mid);
-    background: rgb(0 0 0 / 0.7);
-    color: #fff;
-    text-align: center;
-  }
+.raea-player .picture {
   /* a film the page draws itself, over the video it stands in for */
   .drawn {
     position: absolute;
@@ -4035,104 +2561,6 @@ section.watch {
     &.stuck {
       padding: 8px 12px;
     }
-  }
-  .say {
-    position: absolute;
-    right: 12px;
-    left: 12px;
-    background: var(--raised);
-    box-shadow: var(--float);
-    &.away {
-      opacity: 0;
-      pointer-events: none;
-    }
-  }
-}
-.play {
-  border-radius: var(--large);
-  outline-offset: -6px;
-  span {
-    width: 56px;
-    height: 56px;
-    border-radius: var(--round);
-    background: rgb(20 20 20 / 0.55);
-    backdrop-filter: blur(14px);
-    box-shadow:
-      inset 0 0 0 1px rgb(255 255 255 / 0.16),
-      0 8px 24px rgb(0 0 0 / 0.3);
-    color: #fff;
-    transition:
-      opacity var(--quick),
-      scale var(--slow);
-  }
-  .icon {
-    width: 20px;
-    height: 20px;
-    fill: currentColor;
-  }
-  &:hover span {
-    scale: 1.07;
-  }
-  &:active span {
-    scale: 0.96;
-  }
-  &.playing:not(:hover) span {
-    opacity: 0;
-  }
-}
-.marks {
-  fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  pointer-events: none;
-  path {
-    vector-effect: non-scaling-stroke;
-  }
-  .edge {
-    stroke: rgb(0 0 0 / 0.5);
-    stroke-width: 6px;
-  }
-  .line {
-    stroke: var(--mark);
-    stroke-width: 3.5px;
-  }
-}
-.draw {
-  cursor: crosshair;
-  touch-action: none;
-}
-.tools {
-  position: absolute;
-  top: 12px;
-  left: 50%;
-  display: flex;
-  gap: 2px;
-  padding: 4px;
-  border-radius: calc(var(--mid) + 4px);
-  background: var(--raised);
-  box-shadow: var(--float);
-  translate: -50% 0;
-}
-.tools .on,
-.controls > .on,
-.when.on {
-  background: var(--main);
-  color: var(--on-main);
-}
-.controls {
-  flex: none;
-  gap: 4px;
-  width: 100%;
-  max-width: 576px;
-  > time {
-    min-width: 32px;
-    text-align: right;
-  }
-  > .quiet {
-    color: var(--soft);
-  }
-  > .quiet.on {
-    color: var(--on-main);
   }
 }
 .lanes {
@@ -4207,106 +2635,9 @@ section.watch {
     pointer-events: none;
   }
 }
-.track {
-  position: relative;
-  flex: 1;
-  height: var(--key-size);
-  margin: 0 8px;
-  .line {
-    width: 100%;
-    height: 4px;
-    overflow: hidden;
-    border-radius: var(--round);
-    background: color-mix(in oklab, var(--ink) 15%, transparent);
-    i {
-      position: absolute;
-      height: 4px;
-      border-radius: var(--round);
-      background: var(--ink);
-    }
-    .there {
-      background: color-mix(in oklab, var(--ink) 25%, transparent);
-    }
-  }
-  .span {
-    position: absolute;
-    height: 4px;
-    background: var(--you);
-  }
-  input {
-    opacity: 0;
-    cursor: pointer;
-    &:focus-visible + .knob {
-      outline: 3px solid var(--soft);
-    }
-  }
-  .knob {
-    position: absolute;
-    width: 14px;
-    height: 14px;
-    border-radius: var(--round);
-    background: var(--ink);
-    box-shadow: 0 0 0 2px var(--page);
-    transition: scale var(--slow);
-    translate: -50% 0;
-    pointer-events: none;
-  }
-  &:hover .knob {
-    scale: 1.15;
-  }
-  .said {
-    position: absolute;
-    top: -4px;
-    border-radius: var(--round);
-    translate: -50% 0;
-    .face {
-      --size: 16px;
-      box-shadow: 0 0 0 2px var(--page);
-    }
-  }
-}
-/* the frame under the pointer */
-.glance {
-  position: absolute;
-  bottom: calc(100% + 4px);
-  z-index: 2;
-  display: grid;
-  justify-items: center;
-  gap: 4px;
-  padding: 4px;
-  border-radius: var(--mid);
-  background: var(--ink);
-  box-shadow: 0 12px 32px -8px rgb(0 0 0 / 0.5);
-  color: var(--page);
-  font: var(--note);
-  font-variant-numeric: tabular-nums;
-  pointer-events: none;
-  translate: -50% 0;
-  transition: opacity var(--quick);
-  @starting-style {
-    opacity: 0;
-  }
-  video {
-    width: auto;
-    height: 112px;
-    aspect-ratio: var(--wide);
-    border-radius: var(--small);
-  }
-}
-.stretch {
-  cursor: ew-resize;
-  touch-action: none;
-  i {
-    position: absolute;
-    inset: 8px auto 8px 0;
-    min-width: 4px;
-    border-radius: 3px;
-    background: var(--mark);
-  }
-}
 section.talk {
   gap: 12px;
-  .seg {
+  .raea-segment {
     flex: none;
   }
   ol {
@@ -4322,21 +2653,6 @@ section.talk {
     }
   }
 }
-.answered {
-  display: flex;
-  align-items: start;
-  gap: 8px;
-  margin-left: 36px;
-  p {
-    flex: 1;
-    min-width: 0;
-    color: var(--soft);
-    overflow-wrap: anywhere;
-  }
-  b {
-    color: var(--ink);
-  }
-}
 footer.columns {
   flex: none;
   align-items: center;
@@ -4348,7 +2664,7 @@ footer.columns {
   }
   .watch {
     justify-content: center;
-    > .solid {
+    > [data-kind="solid"] {
       flex: 1;
       max-width: 184px;
       &[aria-pressed="true"] {
@@ -4359,9 +2675,9 @@ footer.columns {
       background: color-mix(in oklab, var(--good-ink) 16%, var(--page));
       box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--good-ink) 40%, transparent);
       color: var(--good-ink);
-      .icon path {
+      .raea-icon path {
         stroke-dasharray: 24;
-        animation: draw 0.4s var(--ease);
+        animation: raea-draw 0.4s var(--ease);
       }
     }
   }
@@ -4372,7 +2688,7 @@ footer.columns {
     gap: 4px;
   }
   /* what several are about goes over the words, so there's a whole line to write on */
-  .say:has(> .lots) {
+  .raea-say:has(> .lots) {
     flex-wrap: wrap;
     padding: 4px;
     > .lots {
@@ -4399,7 +2715,7 @@ footer.columns {
   padding: 16px !important;
   > header {
     gap: 12px;
-    .face {
+    .raea-face {
       --size: 32px;
     }
   }
@@ -4420,109 +2736,26 @@ footer.columns {
   }
 }
 
-/* ---- the matrix: a project's videos, and what a space learned ---- */
-.matrix {
-  display: grid;
-  align-content: start;
-  gap: 4px;
+/* a matrix's own room for what's around a square doesn't count */
+.sheet > .raea-matrix {
   height: calc(100% + 16px);
   margin: -8px;
-  padding: 8px;
-  overflow: auto;
-  .corner {
-    display: flex;
-    align-items: end;
-    gap: 4px;
-    > .tone {
-      flex: 1;
-    }
+}
+
+/* ---- learning ---- */
+.learning {
+  position: relative;
+  display: grid;
+  flex: 1;
+  gap: 24px;
+  min-height: min(720px, 80vh);
+  padding: 0 var(--edge) 16px;
+  &.open {
+    grid-template-columns: minmax(0, 1fr) clamp(280px, var(--own-close, 360px), 60%);
   }
-  .column {
-    justify-content: end;
-    gap: 4px;
-    min-width: 0;
-    img {
-      height: clamp(56px, 11vh, 104px);
-      border-radius: var(--mid);
-    }
-    .tone {
-      justify-content: center;
-      padding: 4px;
-      text-align: center;
-    }
-  }
-  .tone {
-    position: relative;
-    min-height: var(--key-size);
-    > span:first-child {
-      min-width: 0;
-      overflow-wrap: break-word;
-      hyphens: auto;
-    }
-    .faces {
-      top: -4px;
-      right: 0;
-    }
-  }
-  .cell {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(44px, 1fr));
-    gap: 4px;
-  }
-  .cell > button,
-  .square {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    min-width: 0;
-    min-height: var(--key-size);
-    border-radius: var(--mid);
-    background: var(--key);
-    box-shadow: var(--rise);
-    color: var(--soft);
-    font-variant-numeric: tabular-nums;
-    transition: background-color var(--quick);
-    &:hover {
-      background: color-mix(in oklab, var(--key) 93%, var(--ink));
-    }
-    /* green did it, red didn't */
-    &:is(.approved, .wins, .fails) {
-      --c: var(--good-ink);
-      background: color-mix(in oklab, var(--c) 13%, var(--page));
-      box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--c) 26%, transparent);
-      color: var(--c);
-    }
-    &.fails {
-      --c: var(--bad-ink);
-    }
-    &.approved[aria-current] .icon path {
-      stroke-dasharray: 24;
-      animation: draw 0.4s var(--ease);
-    }
-    &.changes {
-      background: var(--fill);
-      color: var(--ink);
-    }
-    &.changing {
-      --a: color-mix(in oklab, var(--ink) 14%, var(--page));
-      --b: color-mix(in oklab, var(--ink) 5%, var(--page));
-      background: var(--moving);
-      animation: travel 1.4s linear infinite;
-    }
-    &:is(.unmade, .others) {
-      background: none;
-      box-shadow: inset 0 0 0 1px var(--line);
-    }
-    &:is(.of, .lit) {
-      box-shadow: inset 0 0 0 1.5px var(--soft);
-    }
-    &:is([aria-current], [aria-pressed="true"]) {
-      z-index: 1;
-      box-shadow: var(--picked);
-      color: var(--ink);
-    }
+  .raea-matrix {
+    flex: 1;
+    min-height: 0;
   }
   /* what's on it is its picture; what shows through from the sheet beneath is only faint */
   .square {
@@ -4530,10 +2763,9 @@ footer.columns {
     justify-content: end;
     padding: 8px;
     img {
-      border-radius: inherit;
       transition: opacity var(--slow);
     }
-    &:not(.ours, .early, .wins, .fails) {
+    &:not(.ours, .early, [data-tone]) {
       background: none;
       box-shadow: inset 0 0 0 1px var(--line);
       &:hover {
@@ -4555,7 +2787,7 @@ footer.columns {
       color: #fff;
       font-weight: 500;
     }
-    &:is(.early, .wins, .fails) {
+    &:is(.early, [data-tone]) {
       align-items: center;
       justify-content: center;
       img {
@@ -4578,23 +2810,6 @@ footer.columns {
       font-weight: 600;
     }
   }
-}
-
-/* ---- learning ---- */
-.learning {
-  position: relative;
-  display: grid;
-  flex: 1;
-  gap: 24px;
-  min-height: min(720px, 80vh);
-  padding: 0 var(--edge) 16px;
-  &.open {
-    grid-template-columns: minmax(0, 1fr) clamp(280px, var(--own-close, 360px), 60%);
-  }
-  .matrix {
-    flex: 1;
-    min-height: 0;
-  }
   aside {
     gap: 24px;
     min-width: 0;
@@ -4605,7 +2820,7 @@ footer.columns {
     > * {
       flex: none;
     }
-    > header .mix .quiet {
+    > header .mix [data-kind="quiet"] {
       --key-size: 24px;
     }
     /* what to do about it stays in reach, however much there is to read */
@@ -4618,13 +2833,13 @@ footer.columns {
       padding: 12px 0;
       background: var(--page);
     }
-    .row {
+    .raea-row {
       min-height: 40px;
     }
     .works {
       --wide: 96px;
       gap: 8px;
-      .icon {
+      .raea-icon {
         position: absolute;
         top: 8px;
         right: 8px;
@@ -4641,7 +2856,7 @@ footer.columns {
     > .star {
       align-self: start;
     }
-    > .solid {
+    > [data-kind="solid"] {
       position: sticky;
       bottom: 0;
       margin: auto 1px 1px;
@@ -4690,10 +2905,10 @@ footer.columns {
       border-radius: 3px;
       background: color-mix(in oklab, var(--ink) 35%, var(--page));
     }
-    &.wins i {
+    &[data-tone="good"] i {
       background: var(--good);
     }
-    &.fails i {
+    &[data-tone="bad"] i {
       background: var(--bad);
     }
     &::after {
@@ -4762,13 +2977,20 @@ footer.columns {
     border-radius: var(--large);
     border-top-left-radius: 0;
     background: var(--card);
-    > .matrix {
-      margin: 0;
+    > .raea-matrix {
       padding: 16px;
       animation: arrive 0.4s var(--ease);
     }
   }
-  .who .logo + .logo {
+  .who {
+    gap: 12px;
+    min-width: 0;
+    max-width: 100%;
+    margin-left: -8px;
+    padding: 4px 8px;
+    transition: background-color var(--quick);
+  }
+  .who .raea-logo + .raea-logo {
     margin-left: -12px;
     box-shadow: 0 0 0 2px var(--card);
   }
@@ -4854,7 +3076,7 @@ footer.columns {
     .does {
       justify-content: start;
     }
-    > :is(.main, .solid) {
+    > :is([data-kind="main"], [data-kind="solid"]) {
       align-self: start;
     }
   }
@@ -4879,7 +3101,7 @@ footer.columns {
 .bar h2 {
   margin-left: -8px;
 }
-.page:has(> :is(.cards, .files)) {
+.page:has(> .raea-cards) {
   max-width: none;
   gap: 24px;
 }
@@ -4887,7 +3109,7 @@ footer.columns {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   gap: 12px;
-  .row {
+  .raea-row {
     padding: 0 16px;
     overflow: hidden;
   }
@@ -4909,9 +3131,9 @@ footer.columns {
     padding: 2px var(--edge);
     overflow-x: auto;
   }
-  .part {
+  .raea-section {
     margin-top: 16px;
-    > .ghost {
+    > [data-kind="ghost"] {
       align-self: start;
       margin-left: -12px;
     }
@@ -4934,7 +3156,7 @@ footer.columns {
       translate: 0 -2px;
     }
   }
-  .logo {
+  .raea-logo {
     --size: 40px;
     margin-bottom: 8px;
   }
@@ -4943,160 +3165,46 @@ footer.columns {
     grid-column: 1 / -1;
   }
 }
-/* pictures in a grid, with a name under each */
-.cards,
-.files {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(208px, 1fr));
-  gap: 24px 16px;
-}
-.cards {
-  &.kinds {
-    grid-template-columns: repeat(auto-fit, minmax(256px, 1fr));
-  }
-  button {
-    border-radius: var(--large);
-    &:hover .art {
-      background: var(--fill);
-    }
-  }
-  b {
-    margin-top: 8px;
-    padding: 0 4px;
-  }
-  b .logo {
-    --size: 18px;
-  }
-}
-.art {
-  justify-content: center;
-  height: 152px;
+/* the words of a page, as a page */
+.raea-card .sheet {
+  align-self: end;
+  width: calc(100% - 48px);
+  height: 128px;
+  padding: 12px 16px;
   overflow: hidden;
-  border-radius: var(--large);
-  color: var(--soft);
-  transition: background-color var(--quick);
-  .logo {
-    --size: 64px;
-  }
-  &.logos {
-    padding: 0 24px;
-    button:hover > & .logo {
-      translate: 0 -4px;
-    }
-  }
-  &.strip:has(img) {
-    gap: 2px;
-    img {
-      flex: 1;
-      min-width: 0;
-      height: 100%;
-    }
-  }
-  .sheet {
-    align-self: end;
-    width: calc(100% - 48px);
-    height: 128px;
-    padding: 12px 16px;
-    overflow: hidden;
-    border-radius: var(--mid) var(--mid) 0 0;
-    background: var(--page);
-    box-shadow: var(--rise);
-    font: var(--note);
-    white-space: pre-wrap;
-  }
+  border-radius: var(--mid) var(--mid) 0 0;
+  background: var(--page);
+  box-shadow: var(--rise);
+  font: var(--note);
+  white-space: pre-wrap;
 }
 .files {
-  grid-template-columns: repeat(auto-fill, minmax(144px, 1fr));
+  --least: 144px;
   gap: 16px 12px;
-  > div {
-    position: relative;
-    min-width: 0;
-  }
-  div > button:first-child {
-    display: block;
-    width: 100%;
-    > span {
-      position: relative;
-      aspect-ratio: 4 / 5;
-      margin-bottom: 8px;
-      overflow: hidden;
-      border-radius: var(--large);
-      color: var(--soft);
-      font: var(--note);
-      white-space: pre-wrap;
-      /* over the picture: a white one on a white page has an edge too */
-      &::after {
-        border: 1px solid var(--line);
-      }
-      &:not(:has(img, .icon)) {
-        display: block;
-        padding: 16px;
-      }
-      small {
-        position: absolute;
-        right: 8px;
-        bottom: 8px;
-        padding: 0 4px;
-        border-radius: var(--small);
-        background: rgb(0 0 0 / 0.6);
-        color: #fff;
-      }
-    }
-    img {
-      transition: scale 0.5s var(--ease);
-      button:hover > span > &:not(.whole) {
-        scale: 1.04;
-      }
-      &.whole {
-        object-position: center;
-        padding: 24px;
-        background: #fff;
-        object-fit: contain;
-      }
-    }
-  }
-  .on > button:first-child > span::after {
-    box-shadow:
-      inset 0 0 0 4px var(--ink),
-      inset 0 0 0 6px var(--page);
-  }
-  .tick {
-    position: absolute;
-    top: 0;
-    right: 0;
-    width: 40px;
-    height: 40px;
-    opacity: 0;
-    transition: opacity var(--quick);
-    span {
-      width: 20px;
-      height: 20px;
-      border: 1.5px solid #fff;
-      border-radius: var(--round);
-      background: rgb(0 0 0 / 0.3);
-    }
-    .icon {
-      width: 12px;
-      stroke-width: 3;
-      opacity: 0;
-    }
-    &[aria-checked="true"] {
-      span {
-        background: var(--ink);
-        color: var(--page);
-      }
-      .icon {
-        opacity: 1;
-      }
-    }
-  }
-  > div:hover .tick,
-  .tick:focus-visible,
-  &:has([aria-checked="true"]) .tick {
-    opacity: 1;
+  /* a drawing or a logo isn't cut to fill it, or made larger */
+  .art img.whole {
+    scale: none;
+    padding: 24px;
+    background: #fff;
+    object-fit: contain;
+    object-position: center;
   }
 }
 /* pictures in a line, to scroll along */
+/* its ends fade while there's more that way, as a row of stories does */
+@supports (animation-timeline: scroll()) {
+  .works,
+  .tags {
+    mask: linear-gradient(
+      90deg,
+      transparent,
+      #000 var(--raea-from) calc(100% - var(--raea-to)),
+      transparent
+    );
+    animation: raea-ends linear both;
+    animation-timeline: scroll(self inline);
+  }
+}
 .works {
   --wide: 120px;
   display: flex;
@@ -5135,7 +3243,7 @@ footer.columns {
   gap: 48px;
   > header {
     gap: 24px;
-    .pick {
+    .raea-picture {
       --size: 88px;
     }
     > div {
@@ -5175,7 +3283,7 @@ footer.columns {
     width: 0;
     opacity: 0;
   }
-  .icon {
+  .raea-icon {
     width: 12px;
   }
 }
@@ -5220,33 +3328,23 @@ footer.columns {
 .named {
   flex: 1;
   gap: 12px;
-  .pick {
+  .raea-picture {
     --size: 40px;
   }
 }
 
 /* ---- settings, and what's filled in ---- */
-/* the light a picture throws on what's behind it */
-.glow {
-  position: absolute;
-  inset: -20%;
-  width: 140%;
-  height: 140%;
-  opacity: 0.42;
-  filter: blur(32px) saturate(1.6);
-  pointer-events: none;
-}
 .tiled {
   max-width: 1040px;
   gap: 24px;
-  > .part {
+  > .raea-section {
     margin-top: 8px;
   }
 }
 /* the workspace itself */
 .whole {
   gap: 16px;
-  .pick {
+  .raea-picture {
     --size: 64px;
   }
   .name {
@@ -5266,10 +3364,8 @@ footer.columns {
     }
   }
 }
-/* a card that opens comes up to meet the pointer */
-.tile,
 .people > *,
-.stats .stat {
+.raea-stats .raea-stat {
   transition:
     translate var(--slow),
     box-shadow var(--slow);
@@ -5280,43 +3376,11 @@ footer.columns {
 }
 .tiles {
   gap: 16px;
-}
-.tile {
-  display: grid;
-  flex: 1 1 300px;
-  gap: 2px;
-  padding: 8px 8px 16px;
-  &.wide {
-    flex: 1.5 1 440px;
-  }
-  .art {
-    position: relative;
-    gap: 16px;
-    height: 176px;
-    margin-bottom: 12px;
-    border-radius: var(--mid);
-  }
-  > b {
-    display: flex;
-    align-items: center;
-    padding: 0 8px;
-    font: var(--head);
-    .icon {
-      margin-left: auto;
-      color: var(--soft);
-      transition: translate var(--slow);
+  > .raea-card {
+    flex: 1 1 300px;
+    &.wide {
+      flex: 1.5 1 440px;
     }
-  }
-  > small {
-    padding: 0 8px;
-  }
-  &:hover > b .icon {
-    translate: 4px 0;
-  }
-  .art > .face {
-    --size: 88px;
-    z-index: 1;
-    box-shadow: 0 0 0 4px var(--card);
   }
 }
 /* an agent's own plate: lit when it's signed in, and dark until then */
@@ -5327,7 +3391,7 @@ footer.columns {
   overflow: hidden;
   background: var(--raised);
   transition: translate var(--slow);
-  .logo {
+  .raea-logo {
     --size: 56px;
     background: none;
     &::after {
@@ -5337,46 +3401,67 @@ footer.columns {
   &.off {
     background: none;
     box-shadow: inset 0 0 0 1px var(--line);
-    .glow {
+    .raea-glow {
       display: none;
     }
-    .logo {
+    .raea-logo {
       opacity: 0.4;
       filter: grayscale(1);
     }
   }
-  .tile:hover &:not(.off) {
+  .raea-card:hover &:not(.off) {
+    translate: 0 -4px;
+  }
+}
+.tiles .art > .raea-face {
+  --size: 88px;
+  z-index: 1;
+  box-shadow: 0 0 0 4px var(--card);
+}
+/* pictures side by side, to the edges */
+.strip .art:has(img) {
+  gap: 2px;
+  img {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+  }
+}
+.raea-cards.kinds {
+  grid-template-columns: repeat(auto-fit, minmax(256px, 1fr));
+  .raea-card:hover .raea-logo {
     translate: 0 -4px;
   }
 }
 /* everyone, close together, and a little apart when they're looked at */
-.art.crowd {
+.crowd .art {
   gap: 0;
-  > .face {
+  > .raea-face {
     --size: 72px;
     transition: margin var(--slow);
-    + .face {
+    + .raea-face {
       margin-left: -16px;
     }
   }
-  .tile:hover & > .face + .face {
+  .raea-card:hover & > .raea-face + .raea-face {
     margin-left: -8px;
   }
 }
-.art.logos {
+.logos .art {
   display: grid;
+  padding: 0 24px;
   grid-template-columns: repeat(8, 48px);
   align-content: center;
   gap: 16px;
   background: none;
   box-shadow: none;
   mask: linear-gradient(90deg, transparent, #000 24% 76%, transparent);
-  .logo {
+  .raea-logo {
     --size: 48px;
     background: var(--raised);
     transition: translate var(--slow);
   }
-  .tile:hover & .logo {
+  .raea-card:hover & .raea-logo {
     translate: -8px 0;
     &:nth-child(n + 9) {
       translate: 8px 0;
@@ -5384,14 +3469,14 @@ footer.columns {
   }
 }
 /* a page only this workspace has, by the icon it names */
-.art.mine .plate .icon {
+.mine .plate .raea-icon {
   width: 40px;
   height: 40px;
   stroke-width: 1.5;
 }
 /* on a phone a choice goes under what it's about, where there's no room beside it */
 @media (max-width: 600px) {
-  .row.wide {
+  .raea-row.wide {
     flex-wrap: wrap;
     > div {
       flex-basis: 100%;
@@ -5399,7 +3484,7 @@ footer.columns {
   }
 }
 /* the top of a phone, with what's on it */
-.art.handset {
+.handset .art {
   align-items: start;
   > span {
     display: grid;
@@ -5417,41 +3502,16 @@ footer.columns {
       var(--float);
     transition: translate var(--slow);
   }
-  .logo {
+  .raea-logo {
     --size: 40px;
     background: #fff;
   }
-  .tile:hover & > span {
+  .raea-card:hover & > span {
     translate: 0 -8px;
   }
 }
-.meter {
-  display: flex;
-  gap: 2px;
-  width: 100%;
-  height: 8px;
-  overflow: hidden;
-  border-radius: var(--round);
-  background: var(--fill);
-  i {
-    min-width: 2px;
-    border-radius: 3px;
-    background: var(--ink);
-    &.looked {
-      background: var(--soft);
-    }
-  }
-  .row > & {
-    flex: none;
-    width: 112px;
-    height: 4px;
-    + small {
-      min-width: 48px;
-      text-align: right;
-    }
-  }
-}
-.sum {
+:where(.banner).sum,
+.sum .art {
   flex-direction: column;
   padding: 32px;
   gap: 16px;
@@ -5496,21 +3556,21 @@ footer.columns {
     height: 184px;
     overflow: hidden;
     border-radius: var(--mid);
-    .logo {
+    .raea-logo {
       --size: 88px;
       background: var(--raised);
       box-shadow: var(--float);
       transition: scale var(--slow);
     }
-    .glow {
+    .raea-glow {
       opacity: 0;
       transition: opacity 0.8s var(--ease);
     }
   }
-  .on .glow {
+  .on .raea-glow {
     opacity: 0.42;
   }
-  article:hover header .logo {
+  article:hover header .raea-logo {
     scale: 1.04;
   }
   .says {
@@ -5541,7 +3601,7 @@ footer.columns {
       font: var(--note);
       content: counter(step);
     }
-    .say {
+    .raea-say {
       flex: 1;
     }
   }
@@ -5563,18 +3623,18 @@ footer.columns {
     padding: 32px 16px 24px;
     overflow: hidden;
     text-align: center;
-    > :not(.glow) {
+    > :not(.raea-glow) {
       z-index: 1;
       max-width: 100%;
       overflow: hidden;
       text-overflow: ellipsis;
     }
   }
-  .glow {
+  .raea-glow {
     inset: -40% -20% auto;
     height: 80%;
   }
-  .face {
+  .raea-face {
     --size: 96px;
     margin-bottom: 12px;
     box-shadow: 0 0 0 4px var(--card);
@@ -5588,15 +3648,15 @@ footer.columns {
   .add {
     background: none;
     box-shadow: inset 0 0 0 1px var(--line);
-    .say {
+    .raea-say {
       margin-top: 12px;
       overflow: visible;
     }
-    .icon {
+    .raea-icon {
       width: 24px;
       height: 24px;
     }
-    .face {
+    .raea-face {
       box-shadow: none;
     }
   }
@@ -5610,7 +3670,7 @@ footer.columns {
     gap: 12px;
     padding: 32px 24px 24px;
   }
-  .pick {
+  .raea-picture {
     --size: 112px;
     box-shadow: 0 0 0 4px var(--card);
   }
@@ -5621,11 +3681,11 @@ footer.columns {
 .settings {
   max-width: 688px;
   gap: 24px;
-  .row {
+  .raea-row {
     min-height: 64px;
   }
-  > .ghost,
-  .seg {
+  > [data-kind="ghost"],
+  .raea-segment {
     align-self: start;
   }
   .money input {
@@ -5634,7 +3694,7 @@ footer.columns {
 }
 .making .page {
   max-width: 688px;
-  .field {
+  .raea-field {
     gap: 12px;
   }
   textarea {
@@ -5685,7 +3745,7 @@ footer.columns {
       box-shadow: inset 0 0 0 1.5px var(--ink);
     }
   }
-  .logo {
+  .raea-logo {
     --size: 48px;
   }
   b {
@@ -5697,14 +3757,6 @@ footer.columns {
     margin-top: 8px;
   }
 }
-.ask {
-  > p {
-    color: var(--soft);
-  }
-  > .main {
-    align-self: end;
-  }
-}
 .skill input:not([type]) {
   padding: 0 4px;
   background: none;
@@ -5713,33 +3765,8 @@ footer.columns {
 }
 
 /* ---- what floats ---- */
-.pop {
-  position-area: bottom span-left;
-  position-try-fallbacks: flip-inline, flip-block;
-  max-width: calc(100vw - 16px);
-  max-height: calc(100dvh - 32px);
-  margin: 8px 0;
-  padding: 12px;
-  border: 0;
-  color: inherit;
-  transition:
-    opacity var(--slow),
-    translate var(--slow);
-  @starting-style {
-    &:popover-open {
-      opacity: 0;
-      translate: 0 -6px;
-    }
-  }
-  > .ask {
-    width: 240px;
-    > .main {
-      align-self: stretch;
-    }
-  }
-}
 /* sending work out, and bringing footage in */
-.pop.share {
+.raea-popover.share {
   width: 336px;
   &:popover-open {
     display: grid;
@@ -5750,7 +3777,7 @@ footer.columns {
     justify-content: space-between;
     min-height: 32px;
   }
-  > fieldset .say {
+  > fieldset .raea-say {
     width: 100%;
   }
 }
@@ -5771,207 +3798,23 @@ footer.columns {
 }
 .watching {
   width: 320px;
-  .row {
+  .raea-row {
     min-height: 40px;
   }
-  > :is(.solid, p) {
+  > :is([data-kind="solid"], p) {
     width: 100%;
     margin-top: 8px;
   }
-  > .part {
+  > .raea-section {
     margin: 16px 0 8px;
   }
 }
-.filter {
-  position-area: bottom span-right;
-  width: 304px;
-  padding: 4px 16px 12px;
-  fieldset {
-    gap: 4px;
-    padding-bottom: 12px;
-    & + fieldset {
-      border-top: 1px solid var(--line);
-    }
-  }
-  label {
-    flex: 1 0 100%;
-    justify-content: space-between;
-    height: 40px;
-    font-weight: 500;
-    cursor: pointer;
-    &::first-letter {
-      text-transform: uppercase;
-    }
-  }
-  button.tone {
-    min-height: 28px;
-    padding: 0 8px;
-    &[aria-pressed="true"] {
-      background: color-mix(in oklab, var(--c) 14%, transparent);
-      color: color-mix(in oklab, var(--c) 78%, var(--ink));
-    }
-  }
-  > .solid {
-    width: 100%;
-  }
-}
 /* taken out of the count */
-.keep section button[aria-pressed="false"],
-.filter button.tone[aria-pressed="false"] {
+.keep section button[aria-pressed="false"] {
   background: none;
   box-shadow: inset 0 0 0 1px var(--line);
   color: var(--soft);
   text-decoration: line-through;
-}
-.menu {
-  inset: auto;
-  width: 220px;
-  margin: 0;
-  padding: 4px;
-  border-radius: calc(var(--mid) + 4px);
-  > b {
-    display: block;
-    padding: 8px 12px;
-  }
-  > div + div {
-    margin-top: 4px;
-    padding-top: 4px;
-    border-top: 1px solid var(--line);
-  }
-  button {
-    gap: 12px;
-    width: 100%;
-    height: 32px;
-    padding: 0 12px;
-    border-radius: var(--mid);
-    outline: none;
-    &:focus-visible {
-      background: var(--hover);
-    }
-  }
-  .logo {
-    --size: 20px;
-    margin-left: -2px;
-  }
-}
-.tip {
-  inset: auto;
-  padding: 4px 8px;
-  border: 0;
-  border-radius: var(--small);
-  background: var(--ink);
-  color: var(--page);
-  font: var(--note);
-  pointer-events: none;
-  transition:
-    opacity var(--quick),
-    translate var(--slow);
-  @starting-style {
-    &:popover-open {
-      opacity: 0;
-      translate: 0 4px;
-    }
-  }
-  b {
-    font-weight: 400;
-  }
-  /* a video, with what it is: each factor's name, and its value in that factor's colour */
-  &.seeing {
-    width: 216px;
-    padding: 4px 4px 8px;
-    color: var(--ink);
-    img {
-      width: 100%;
-      height: 216px;
-      margin-bottom: 8px;
-      border-radius: var(--mid);
-    }
-    b {
-      display: block;
-      padding: 0 8px 4px;
-      font-weight: 600;
-    }
-    > span {
-      display: flex;
-      align-items: start;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 2px 8px;
-    }
-    small {
-      flex: none;
-      padding-top: 2px;
-    }
-    .tone {
-      height: auto;
-      min-height: 20px;
-      padding: 2px 8px;
-      white-space: normal;
-    }
-  }
-}
-.toast {
-  position: fixed;
-  inset: auto auto 24px 50%;
-  z-index: 9;
-  margin: 0;
-  border: 0;
-  gap: 16px;
-  max-width: calc(100vw - 32px);
-  min-height: 40px;
-  padding: 8px 16px;
-  border-radius: var(--mid);
-  background: var(--ink);
-  box-shadow: 0 12px 32px -8px rgb(0 0 0 / 0.5);
-  color: var(--page);
-  translate: -50% 0;
-  transition:
-    opacity var(--slow),
-    translate var(--slow);
-  @starting-style {
-    opacity: 0;
-    translate: -50% 16px;
-  }
-  &.wrong {
-    background: var(--bad);
-    color: #fff;
-  }
-  button {
-    font-weight: 500;
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
-}
-dialog {
-  width: min(440px, calc(100vw - 32px));
-  max-height: calc(100dvh - 48px);
-  margin: auto;
-  padding: 24px;
-  border: 0;
-  color: inherit;
-  transition:
-    opacity var(--slow),
-    translate var(--slow);
-  @starting-style {
-    &[open] {
-      opacity: 0;
-      translate: 0 8px;
-    }
-  }
-  &::backdrop {
-    background: rgb(0 0 0 / 0.45);
-    backdrop-filter: blur(3px);
-  }
-  &.wide {
-    width: min(860px, calc(100vw - 32px));
-  }
-  > .shut {
-    position: absolute;
-    top: 16px;
-    right: 16px;
-    z-index: 1;
-    color: var(--soft);
-  }
 }
 .archive {
   width: min(1200px, calc(100vw - 48px));
@@ -6037,11 +3880,11 @@ dialog {
   input:not([type]) {
     margin-bottom: 4px;
   }
-  .row {
+  .raea-row {
     min-height: 48px;
     padding: 4px 12px;
     border-radius: var(--mid);
-    .logo {
+    .raea-logo {
       --size: 28px;
     }
   }
@@ -6058,8 +3901,6 @@ dialog {
 
 /* the chosen one's key slides from where it was, where a browser can tie one thing to another */
 @supports (anchor-scope: --chosen) {
-  .seg,
-  .matrix,
   .rail {
     position: relative;
     anchor-scope: --chosen;
@@ -6076,28 +3917,15 @@ dialog {
       z-index: 1;
     }
   }
-  .seg:has(> [aria-pressed="true"])::before,
   .rail:has([aria-current])::before {
     background: var(--key);
     box-shadow: var(--rise);
     content: "";
   }
-  .seg > [aria-pressed="true"],
-  .rail button[aria-current]:not(.quiet) {
+  .rail button[aria-current]:not([data-kind="quiet"]) {
     anchor-name: --chosen;
     background: none;
     box-shadow: none;
-  }
-  .matrix:has(:is(.cell > [aria-current], .square[aria-pressed="true"]))::before {
-    z-index: 2;
-    box-shadow: var(--picked);
-    content: "";
-  }
-  .matrix :is(.cell > [aria-current], .square[aria-pressed="true"]) {
-    anchor-name: --chosen;
-    &:not(.approved, .wins, .fails) {
-      box-shadow: var(--rise);
-    }
   }
 }
 
@@ -6107,7 +3935,7 @@ dialog {
   @media (prefers-reduced-motion: no-preference) {
     scroll-behavior: smooth;
   }
-  > header:not(.top) {
+  > header:not(.raea-top) {
     display: block;
     margin-top: auto;
     padding: 24px var(--edge) 32px;
@@ -6126,7 +3954,7 @@ dialog {
     animation: arrive 0.4s var(--ease);
   }
   /* it reads as a page until somebody writes on it */
-  article :is(input:not([type]), textarea):not(.pop *) {
+  article :is(input:not([type]), textarea):not(.raea-popover *) {
     display: block;
     width: calc(100% + 24px);
     min-height: 0;
@@ -6150,10 +3978,10 @@ dialog {
   .page section {
     animation: arrive 0.5s var(--ease);
   }
-  .page .ghost {
+  .page [data-kind="ghost"] {
     margin-left: -12px;
   }
-  .chip {
+  .raea-chip {
     max-width: 100%;
     > span {
       overflow: hidden;
@@ -6188,26 +4016,26 @@ dialog {
       flex-direction: column;
       gap: 32px;
     }
-    .say {
+    .raea-say {
       width: 100%;
     }
     .orb {
       --size: 112px;
-      .icon {
+      .raea-icon {
         width: 24px;
         height: 24px;
       }
     }
   }
-  .page .pop {
+  .page .raea-popover {
     width: 336px;
   }
-  .row > div > small {
+  .raea-row > div > small {
     @media (width < 640px) {
       -webkit-line-clamp: 1;
     }
   }
-  .say {
+  .raea-say {
     flex: 1;
     background: var(--raised);
     box-shadow: var(--float);
@@ -6262,11 +4090,11 @@ dialog {
       0 8px 24px -8px var(--shade);
     scale: calc(1 + var(--level) * 0.12);
   }
-  .icon {
+  .raea-icon {
     z-index: 1;
     transition: opacity var(--quick);
   }
-  &:is(.listening, .speaking, .thinking) .icon {
+  &:is(.listening, .speaking, .thinking) .raea-icon {
     opacity: 0;
   }
   &.listening::before {
@@ -6289,20 +4117,9 @@ dialog {
 }
 
 /* ---- narrower: the panels go one under another ---- */
-@media (width < 1400px) {
-  /* what has an icon goes by it, so the tabs have room */
-  .tabbed > .does > .solid:has(> .icon) {
-    justify-content: start;
-    width: var(--key-size);
-    padding: 0 calc((var(--key-size) - 16px) / 2 - 1px);
-    gap: 16px;
-    overflow: hidden;
-    white-space: nowrap;
-  }
-}
 @media (width < 1180px) {
   .flow:has(.panel) {
-    > .closer {
+    .closer {
       display: none;
     }
     > .bar {
@@ -6312,10 +4129,10 @@ dialog {
   .project {
     overflow-y: auto;
     container-type: inline-size;
-    .divider {
+    .raea-divider {
       display: none;
     }
-    > .top {
+    > .raea-top {
       position: sticky;
       top: 0;
       z-index: 3;
@@ -6355,7 +4172,7 @@ dialog {
     .sheet {
       order: 3;
     }
-    .matrix {
+    .raea-matrix {
       height: auto;
     }
     > footer.columns {
@@ -6365,33 +4182,21 @@ dialog {
       gap: 8px;
       align-items: stretch;
       background: var(--page);
-      .watch > .solid {
+      .watch > [data-kind="solid"] {
         max-width: none;
       }
       .sheet {
         order: 0;
       }
-      .sheet:not(:has(.seg)) {
+      .sheet:not(:has(.raea-segment)) {
         display: none;
       }
     }
   }
-  .comment .more {
-    opacity: 1;
-  }
 }
 @media (width < 1024px) {
-  .learning .divider {
+  .learning .raea-divider {
     display: none;
-  }
-  .top.tabbed {
-    grid-template-columns: minmax(0, 1fr) auto;
-    height: auto;
-    padding-block: 12px;
-    .seg {
-      grid-row: 2;
-      grid-column: 1 / -1;
-    }
   }
   .learning.open {
     grid-template-rows: auto minmax(560px, 1fr);
@@ -6403,9 +4208,6 @@ dialog {
   }
 }
 @media (width < 768px) {
-  :root {
-    --edge: 16px;
-  }
   body {
     flex-direction: column;
   }
@@ -6417,7 +4219,7 @@ dialog {
   .rail::before {
     display: none;
   }
-  .rail button[aria-current]:not(.quiet) {
+  .rail button[aria-current]:not([data-kind="quiet"]) {
     background: var(--key);
     box-shadow: var(--rise);
     scroll-initial-target: nearest;
@@ -6429,7 +4231,7 @@ dialog {
     padding: 8px;
     > header {
       display: contents;
-      button:not(.quiet) {
+      button:not([data-kind="quiet"]) {
         flex: none;
       }
     }
@@ -6438,17 +4240,17 @@ dialog {
       overflow-x: auto;
     }
     b,
-    .quiet {
+    [data-kind="quiet"] {
       display: none;
     }
-    .dot {
+    .raea-dot {
       position: absolute;
       margin: 0;
       box-shadow: 0 0 0 2px var(--frame);
     }
   }
   /* what it's called on one line, and what can be done with it on the next */
-  .project:not(.bare) > .top {
+  .project:not(.bare) > .raea-top {
     flex-wrap: wrap;
     height: auto;
     padding-block: 12px 8px;
@@ -6456,11 +4258,11 @@ dialog {
       flex: 1 0 100%;
     }
   }
-  .project > .top {
+  .project > .raea-top {
     .versions {
       white-space: nowrap;
     }
-    .logo,
+    .raea-logo,
     .due span {
       display: none;
     }
@@ -6469,18 +4271,8 @@ dialog {
       padding: 0;
     }
   }
-  .stories {
-    justify-content: start;
-  }
-  .story {
-    width: 144px;
-    height: 216px;
-  }
-  .row:has(> .over) > .solid {
-    padding: 0 8px;
-  }
   /* two tags say enough where there's no room for more */
-  .desk .row small:has(.pill + .pill) {
+  .desk .raea-row small:has(.raea-tag + .raea-tag) {
     gap: 4px;
     > span:last-child {
       display: none;
@@ -6489,12 +4281,12 @@ dialog {
   .about > header {
     align-items: start;
     gap: 16px;
-    .pick {
+    .raea-picture {
       --size: 64px;
     }
   }
   .flow {
-    > .closer {
+    .closer {
       display: none;
     }
     &:has(.panel) > .bar {
@@ -6509,19 +4301,6 @@ dialog {
   }
   .making .page :is(.two, .differs) {
     grid-template-columns: 1fr;
-  }
-  .files,
-  .cards {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-/* a finger needs more room than a pointer */
-@media (pointer: coarse) {
-  :root {
-    --key-size: 44px;
-  }
-  .files .tick {
-    opacity: 1;
   }
 }
 @media (prefers-reduced-motion) {
@@ -6571,16 +4350,6 @@ dialog.phone {
     gap: 8px;
   }
 }
-/* it was pressed, and what it does isn't here yet */
-[data-busy] {
-  pointer-events: none;
-  animation: working 0.9s ease-in-out infinite alternate;
-}
-@keyframes working {
-  to {
-    opacity: 0.45;
-  }
-}
 
 /* an application is a page of its own, under raea's top */
 .screen {
@@ -6605,11 +4374,6 @@ iframe.small {
   transform: scale(0.33334);
   transform-origin: 0 0;
 }
-.square {
-  --size: 28px;
-  border-radius: 8px;
-  color: var(--ink);
-}
 .admin {
   .hand {
     display: flex;
@@ -6623,32 +4387,21 @@ iframe.small {
       margin-top: 2px;
       color: var(--soft);
     }
-    .logo {
+    .raea-logo {
       --size: 36px;
     }
     > button {
       flex: none;
     }
   }
-  .tile {
+  .raea-card {
     max-width: 480px;
-    > b {
-      gap: 8px;
-      .pill {
-        margin-left: auto;
-      }
-      .icon:first-child:not(:only-child) {
-        margin-left: 0;
-        color: var(--ink);
-        translate: none;
-      }
-    }
   }
-  .place {
+  .place .art {
     display: grid;
     place-items: center;
     overflow: hidden;
-    > .logo {
+    > .raea-logo {
       --size: 72px;
       box-shadow: var(--rise);
     }
@@ -6658,32 +4411,40 @@ iframe.small {
       bottom: 12px;
     }
   }
-  .seen {
+  .seen .art {
     overflow: hidden;
     background: var(--page);
   }
   .new {
-    background: none;
-    box-shadow: inset 0 0 0 1px var(--line);
+    > button:first-child {
+      background: none;
+      box-shadow: inset 0 0 0 1px var(--line);
+    }
     .art {
       display: grid;
       place-items: center;
       background: none;
       box-shadow: none;
     }
-    .round {
+    .raea-face {
       --size: 48px;
       color: var(--ink);
     }
   }
-  .row > :is(.face, .round) {
+  .raea-row > .raea-face {
     --size: 36px;
   }
   .invite {
-    .say {
+    gap: 16px;
+    min-height: var(--row-size);
+    padding: 8px 16px;
+    .raea-face {
+      --size: 36px;
+    }
+    .raea-say {
       flex: 1;
     }
-    .round {
+    .raea-face {
       background: none;
       box-shadow: inset 0 0 0 1px var(--line);
     }
@@ -6691,7 +4452,7 @@ iframe.small {
   .may {
     flex: none;
     width: 148px;
-    .icon:last-child {
+    .raea-icon:last-child {
       margin-left: auto;
       color: var(--soft);
     }
@@ -6703,7 +4464,7 @@ iframe.small {
     overflow: hidden;
     padding: 0;
     cursor: pointer;
-    .pill {
+    .raea-tag {
       position: absolute;
       right: 12px;
       bottom: 12px;
@@ -6717,10 +4478,10 @@ iframe.small {
 .crowded {
   display: flex;
   align-items: center;
-  .face {
+  .raea-face {
     --size: 28px;
     box-shadow: 0 0 0 2px var(--card);
-    + .face {
+    + .raea-face {
       margin-left: -8px;
     }
   }
@@ -6739,9 +4500,9 @@ iframe.small {
   .admin .may {
     width: 136px;
   }
-  .admin .part > .seg {
+  .admin .raea-section > .raea-segment {
     width: 100%;
-    .icon {
+    .raea-icon {
       display: none;
     }
   }

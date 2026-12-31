@@ -2,7 +2,7 @@
 // make the answer better. It's all counted from the space's own research, so it's so whenever it's looked at.
 import { createMemo, For, Show } from "solid-js";
 import { standing } from "../sdk/edit/learned.ts";
-import { act, Button, Icon } from "./parts.tsx";
+import { act, Button, Icon, Tag } from "./parts.tsx";
 import { changed, here, type Loaded, of } from "./api.ts";
 import { many, spoken } from "./arrange.ts";
 import { productOf } from "./flow.tsx";
@@ -79,7 +79,7 @@ export function Plan(p: { l: Loaded }) {
             <For each={is().good}>
               {(g, i) => (
                 <span class="across">
-                  <span class={["tone", `t${i() % 6}`]}>{spoken(g.value)}</span>
+                  <Tag tone={i() % 6}>{spoken(g.value)}</Tag>
                   <small>
                     {g.times.toFixed(1)}× usual, {many(g.who, "brand")}
                   </small>

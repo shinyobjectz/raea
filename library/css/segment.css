@@ -1,0 +1,63 @@
+.raea-segment {
+  display: inline-flex;
+  min-width: 0;
+  gap: 2px;
+  height: var(--key-size);
+  padding: 2px;
+  border-radius: calc(var(--mid) + 2px);
+  background: var(--sunk);
+  box-shadow: var(--sink);
+  button {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 0 12px;
+    border-radius: var(--mid);
+    color: var(--soft);
+    font-weight: 500;
+    white-space: nowrap;
+    transition: color var(--quick);
+    &:hover {
+      color: var(--ink);
+    }
+    > span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+  button[aria-pressed="true"] {
+    background: var(--key);
+    box-shadow: var(--rise);
+    color: var(--ink);
+  }
+}
+/* the chosen one's key slides from where it was, where a browser can tie one thing to another */
+@supports (anchor-scope: --raea-chosen) {
+  .raea-segment {
+    position: relative;
+    anchor-scope: --raea-chosen;
+    &::before {
+      position: absolute;
+      inset: anchor(top) anchor(right) anchor(bottom) anchor(left);
+      position-anchor: --raea-chosen;
+      border-radius: var(--mid);
+      transition: var(--slow);
+      transition-property: top, right, bottom, left;
+      pointer-events: none;
+    }
+    > * {
+      z-index: 1;
+    }
+    &:has(> [aria-pressed="true"])::before {
+      background: var(--key);
+      box-shadow: var(--rise);
+      content: "";
+    }
+    > button[aria-pressed="true"] {
+      anchor-name: --raea-chosen;
+    }
+  }
+}

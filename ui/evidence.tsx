@@ -1,12 +1,12 @@
 // What a report shows large: one post on its own, and two charts, where posts stand against what's usual and how long ads
 // have been up. Everything in them is a post that opens.
-import { createSignal, For, onCleanup, Show } from "solid-js";
+import { createMemo, createSignal, For, onCleanup, Show } from "solid-js";
 import { type Research, SOURCES } from "../sdk/edit/learned.ts";
-import { days, fared, times } from "../sdk/edit/report.ts";
+import { days, fared } from "../sdk/edit/report.ts";
 import type { Space } from "./api.ts";
 import { many } from "./arrange.ts";
-import { Icon } from "./parts.tsx";
-import { beside, film, Pic, pic, titled, Who } from "./posts.tsx";
+import { Bars, Dots } from "./parts.tsx";
+import { beside, film, Pic, pic, place, titled, Who } from "./posts.tsx";
 
 /** One post, or two or three as a stack of them, its video playing while it's in view. */
 export function Large(p: {
@@ -48,7 +48,6 @@ export function Large(p: {
   );
 }
 
-const TICKS = [0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000];
 export function Chart(p: {
   by: string;
   title: string;
@@ -74,124 +73,59 @@ function Usual(p: {
   all: Research[];
   onOpen: (of: Research[], at: Research) => void;
 }) {
-  const rows = () =>
-      [...new Set(p.of.map((r) => `${r.who}/${r.id.split("-")[0]}`))].map((key) => {
-        const all = p.all.filter((r) => `${r.who}/${r.id.split("-")[0]}` === key && r.times);
-        return { key, all, named: p.of.filter((r) => all.some((x) => x.id === r.id)) };
+  const key = (r: Research) => `${r.who}/${place(r)}`,
+    rows = createMemo(() =>
+      [...new Set(p.of.map(key))].map((id) => {
+        const all = p.all.filter((r) => key(r) === id && r.times);
+        return {
+          id,
+          title: all[0]?.who,
+          note: SOURCES[id.split("/").at(-1)!],
+          items: all.map((r) => ({
+            of: r,
+            id: r.id,
+            value: r.times!,
+            label: r.text.slice(0, 60),
+            tip: r.text.slice(0, 80),
+            still: pic(r),
+            named: p.of.some((x) => x.id === r.id),
+            tone: fared([r]),
+          })),
+        };
       }),
-    every = () => rows().flatMap((r) => r.all.map((x) => x.times!)),
-    ends = () => [Math.max(0.2, Math.min(0.5, ...every())), Math.max(2, ...every()) * 1.15],
-    at = (n: number) => {
-      const [a, b] = ends().map(Math.log);
-      return Math.max(0, Math.min(100, ((Math.log(n) - a) / (b - a)) * 100));
-    },
-    ticks = () => {
-      const l = TICKS.filter((t) => t >= ends()[0] && t <= ends()[1]);
-      return l.length > 6 ? l.filter((t) => [1, 10, 100, 1000].includes(t)) : l;
-    },
-    /** pictures that would cover each other go one above the other */
-    lanes = (named: Research[]) => {
-      const last: number[] = [];
-      return named
-        .toSorted((a, b) => a.times! - b.times!)
-        .map((r) => {
-          const x = at(r.times!);
-          let lane = last.findIndex((l) => x - l > 16);
-          if (lane < 0) lane = last.length;
-          last[lane] = x;
-          return { r, x, lane, of: last };
-        });
-    };
+    );
   return (
-    <div class="usual">
-      <For each={rows()}>
-        {(row) => {
-          const named = lanes(row.named);
-          return (
-            <>
-              <span>
-                <b>{row.all[0]?.who}</b>
-                <small>{SOURCES[row.key.split("/").at(-1)!]}</small>
-              </span>
-              <div style={{ height: `${24 + 56 * (named[0]?.of.length ?? 1)}px` }}>
-                <For each={ticks()}>
-                  {(t) => <i class={{ from: t === 1 }} style={{ left: `${at(t)}%` }} />}
-                </For>
-                <For each={row.all.filter((r) => !p.of.some((x) => x.id === r.id))}>
-                  {(r) => (
-                    <button
-                      type="button"
-                      class="spot"
-                      data-post={r.id}
-                      style={{ left: `${at(r.times!)}%` }}
-                      aria-label={`${times(r.times!)} its usual: ${r.text.slice(0, 60)}`}
-                      data-tip={`${times(r.times!)} · ${r.text.slice(0, 60)}`}
-                      data-pic={pic(r)}
-                      onClick={() => p.onOpen(row.all, r)}
-                    />
-                  )}
-                </For>
-                <For each={named}>
-                  {({ r, x, lane }) => (
-                    <button
-                      type="button"
-                      class={["pin", fared([r])]}
-                      data-post={r.id}
-                      style={{
-                        left: `${x}%`,
-                        bottom: "8px",
-                        height: `${64 + lane * 56}px`,
-                        "z-index": 9 - lane,
-                      }}
-                      aria-label={`${times(r.times!)} its usual: ${r.text.slice(0, 60)}`}
-                      data-tip={r.text.slice(0, 80)}
-                      onClick={() => p.onOpen(row.named, r)}
-                    >
-                      <Pic of={r}>
-                        <Icon name="play" />
-                      </Pic>
-                      <b>{times(r.times!)}</b>
-                    </button>
-                  )}
-                </For>
-              </div>
-            </>
-          );
-        }}
-      </For>
-      <span />
-      <div class="ticks">
-        <For each={ticks()}>
-          {(t) => <small style={{ left: `${at(t)}%` }}>{t === 1 ? "usual" : `${t}×`}</small>}
-        </For>
-      </div>
-    </div>
+    <Dots
+      rows={rows()}
+      onOpen={(id, row) => {
+        const all = rows().find((r) => r.id === row)!.items,
+          x = all.find((y) => y.id === id)!;
+        p.onOpen(
+          x.named ? p.of.filter((r) => all.some((y) => y.id === r.id)) : all.map((y) => y.of),
+          x.of,
+        );
+      }}
+    />
   );
 }
 function Days(p: { of: Research[]; onOpen: (of: Research[], at: Research) => void }) {
-  const all = () => p.of.toSorted((a, b) => days(b)! - days(a)!),
-    most = () => Math.max(...all().map((r) => days(r)!));
+  const all = () => p.of.toSorted((a, b) => days(b)! - days(a)!);
   return (
-    <div class="days stack">
-      <For each={all()}>
-        {(r) => (
-          <button
-            type="button"
-            data-post={r.id}
-            data-tip={r.text.slice(0, 80)}
-            onClick={() => p.onOpen(all(), r)}
-          >
-            <Pic of={r}>
-              <span />
-            </Pic>
-            <span class="cut line">{r.who}</span>
-            <span class="far">
-              <i class={{ over: !!r.until }} style={{ width: `${(days(r)! / most()) * 100}%` }} />
-            </span>
-            <b>{many(days(r)!, "day")}</b>
-          </button>
-        )}
-      </For>
-    </div>
+    <Bars
+      items={all().map((r) => ({
+        id: r.id,
+        label: r.who,
+        value: days(r)!,
+        says: many(days(r)!, "day"),
+        lead: (
+          <Pic of={r}>
+            <span class="none" />
+          </Pic>
+        ),
+        tip: r.text.slice(0, 80),
+        dim: !!r.until,
+      }))}
+      onOpen={(id) => p.onOpen(all(), all().find((r) => r.id === id)!)}
+    />
   );
 }

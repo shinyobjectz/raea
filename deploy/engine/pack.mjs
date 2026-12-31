@@ -39,7 +39,8 @@ rmSync(out, { recursive: true, force: true });
 mkdirSync(join(out, "bin"), { recursive: true });
 for (const f of ["sdk", "skills", "zoo", "package.json", "bun.lock", "tsconfig.json", "LICENSE"])
   cpSync(join(repo, f), join(to, f), { recursive: true });
-if (!only) cpSync(join(repo, "ui"), join(to, "ui"), { recursive: true });
+if (!only)
+  for (const f of ["ui", "library"]) cpSync(join(repo, f), join(to, f), { recursive: true });
 run([execPath, "install", "--production", "--frozen-lockfile"], { cwd: to });
 
 /** Packages nothing here runs: the same done another way, and what only those ask for. */

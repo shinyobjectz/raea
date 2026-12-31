@@ -17,7 +17,7 @@ test("the page builds, and is for a browser", async () => {
   // each by when it last changed, so an old one isn't kept
   assert.match(await (await page("")).text(), /app\.css\?\d+[^]*app\.js\?\d+/);
   const js = await (await page("app.js")).text();
-  assert.ok(js.length > 20000 && js.length < 470000, `${js.length} letters`);
+  assert.ok(js.length > 20000 && js.length < 480000, `${js.length} letters`);
   assert.ok(!/node:fs|bun:sqlite/.test(js), "nothing of the server's is in it");
 });
 
@@ -40,12 +40,12 @@ test("a matrix: the first factor across, the rest nested down, and one every vid
   );
   assert.deepEqual([m.columns, m.rows, m.side.map((l) => l.length)], [["a", "b"], 4, [2, 4]]);
   assert.equal(m.side[0][1].size, 2, "a heading covers all its rows");
-  assert.ok(m.cells.every((c) => c.videos.length === 1));
+  assert.ok(m.cells.every((c) => c.items.length === 1));
   const off = arrange(videos, { ...all, off: ["person"] });
-  assert.ok(off.cells.every((c) => c.videos.length === 2) && off.rows === 2);
+  assert.ok(off.cells.every((c) => c.items.length === 2) && off.rows === 2);
   assert.equal(arrange(videos, { ...all, hidden: { opening: ["a"] } }).seen.length, 4);
   assert.equal(
-    arrange(videos.slice(0, 1), all).cells[0].videos.length,
+    arrange(videos.slice(0, 1), all).cells[0].items.length,
     1,
     "one video is one square",
   );

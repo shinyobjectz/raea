@@ -1,17 +1,22 @@
-// The page's looks are one system. What's written here is what app.css says at its top, so a new size, weight, corner or
-// gap has to be decided on, and can't creep in.
+// The page's looks are one system, its own and those of the library's parts it's made of. What's written here is what
+// library/css/base.css says at its top, so a new size, weight, corner or gap has to be decided on, and can't creep in.
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { needs } from "../../library/needs.ts";
 
 const ui = new URL("../../ui/", import.meta.url),
-  css = readFileSync(new URL("app.css", ui), "utf8"),
+  parts = needs(fileURLToPath(new URL("main.tsx", ui))).filter((f) => /[\\/]library[\\/]/.test(f)),
+  css = [...parts.filter((f) => f.endsWith(".css")), new URL("app.css", ui)]
+    .map((f) => readFileSync(f, "utf8"))
+    .join("\n"),
   views = readdirSync(ui)
     .filter((f) => f.endsWith(".tsx"))
     .map((f) => [f, readFileSync(new URL(f, ui), "utf8")]),
   // how a property is given, wherever it is, less what the tokens themselves say
   given = (...names) =>
-    [...css.slice(css.indexOf("::selection")).matchAll(/^\s+([a-z-]+): ([^;]+);/gm)]
+    [...css.replace(/@font-face \{[^}]*\}/g, "").matchAll(/^\s+([a-z-]+): ([^;]+);/gm)]
       .filter(([, name]) => names.includes(name))
       .map(([, , value]) => value.replace(" !important", ""));
 const strays = (l, ok) => [...new Set(l.filter((v) => !ok(v)))];
@@ -49,28 +54,34 @@ test("one scale of space and one set of corners", () => {
   );
 });
 
+/** A page to write in, whose title is an input; what somebody chooses from under a name, which isn't one input; and a name
+ *  that's words of the label itself. */
+const LEFT = ["library.tsx ask", "people.tsx field", "share.tsx field"];
 test("nothing is built twice", () => {
   for (const [file, text] of views) {
     if (file === "parts.tsx") continue;
-    for (const kind of ["main", "ghost", "chip", "say", "search", "thumb", "part", "top"])
+    for (const [, kind] of text.matchAll(/<[a-z]+\b[^>]*?class="[^"]*\braea raea-([a-z]+)/g))
       assert.ok(
-        !new RegExp(`<(button|form|header|section)[^>]*class="${kind}"`, "s").test(text),
-        `${file} makes its own .${kind}: parts.tsx has one`,
+        LEFT.includes(`${file} ${kind}`),
+        `${file} makes its own .raea-${kind}: the library has one`,
       );
   }
 });
 
 test("no style is left over from something that's gone", () => {
-  const all = views.map(([, t]) => t).join("\n"),
-    used = (c) => new RegExp(`\\b${c}\\b`).test(all),
+  const all = [
+      ...views.map(([, t]) => t),
+      ...parts.filter((f) => f.endsWith(".tsx")).map((f) => readFileSync(f, "utf8")),
+    ].join("\n"),
+    used = (c) => new RegExp(`(?<![\\w-])${c}(?![\\w-])`).test(all),
     named = [
       ...css
         .replace(/\/\*.*?\*\/|url\([^)]*\)/gs, "")
-        .matchAll(/\.([a-z][a-z0-9]*)(?=[\s:.,){>\[])/g),
+        .matchAll(/\.([a-z][a-z0-9-]*)(?=[\s:.,){>\[])/g),
     ].map((m) => m[1]);
   assert.deepEqual(
     // a factor's place, where a video stands and how a post did are worked out
-    strays(named, (c) => used(c) || /^(t\d|unmade|review|badly)$/.test(c)),
+    strays(named, (c) => used(c) || /^(unmade|review|badly)$/.test(c)),
     [],
   );
 });

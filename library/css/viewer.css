@@ -1,0 +1,62 @@
+.raea-viewer[open] {
+  display: grid;
+  grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+  gap: 24px;
+  &[data-aside] {
+    grid-template-columns: minmax(0, 340px) minmax(0, 1fr) minmax(0, 300px);
+    width: min(1120px, calc(100vw - 32px));
+  }
+  .media {
+    display: grid;
+    place-items: center;
+    height: min(600px, calc(100dvh - 96px));
+    overflow: hidden;
+    border-radius: var(--large);
+    background: #000;
+    > :is(iframe, video, img) {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      object-fit: contain;
+    }
+  }
+  .told {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  footer {
+    position: sticky;
+    bottom: -24px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: auto 0 -24px;
+    padding: 16px 0 24px;
+    background: var(--raised);
+    > span:empty {
+      flex: 1;
+    }
+  }
+  /* what's beside it goes under both */
+  @media (width < 1000px) {
+    &[data-aside] {
+      grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+      > :last-child {
+        grid-column: 1 / -1;
+      }
+    }
+  }
+  @media (width < 640px) {
+    &,
+    &[data-aside] {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .media {
+      height: min(440px, 56dvh);
+      margin-top: 24px;
+    }
+  }
+}

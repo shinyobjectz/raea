@@ -6,7 +6,7 @@ import { here, type Space, there, whose } from "./api.ts";
 import { many } from "./arrange.ts";
 import { bring, Picker } from "./files.tsx";
 import { buyers } from "./library.tsx";
-import { act, Chip, Field, Held, Icon } from "./parts.tsx";
+import { act, Chip, Field, FileButton, Icon } from "./parts.tsx";
 import { ByLink, bytes } from "./share.tsx";
 import { inOrder } from "./tree.ts";
 
@@ -33,18 +33,16 @@ export const add = async (l: File[], p: Of) => {
   p.onPut({ files: together(p.of.files, files) });
 };
 export const AddFiles = (p: Of) => (
-  <label class="chip">
-    <Icon name="plus" />
+  <FileButton kind="chip" icon="plus" multiple onFiles={(l) => void add(l, p)}>
     Add files
-    <input type="file" multiple onChange={(e) => void add([...(e.currentTarget.files ?? [])], p)} />
-  </label>
+  </FileButton>
 );
 /** Files or briefs that are here already. The window is the page's own, since what this is in may close under it. */
 const Choose = (p: Of & { briefs?: boolean }) => {
   const [open, setOpen] = createSignal(false);
   return (
     <>
-      <Chip onPick={() => setOpen(true)}>
+      <Chip value={false} onChange={() => setOpen(true)}>
         <Icon name={p.briefs ? "plus" : "folder"} />
         {p.briefs ? "Choose briefs" : "Choose from this space"}
       </Chip>
@@ -70,12 +68,14 @@ const Chosen = (p: Of & { which: (c: Picked) => boolean }) => (
     )}
   >
     {({ name, of }) => (
-      <Held
+      <Chip
         icon={of[1] ? "folder" : of[0].brief ? "file" : "clip"}
-        name={name}
-        says={of[1] && many(of.length, "file")}
-        onOut={() => p.onPut({ files: p.of.files.filter((x) => !of.includes(x)) })}
-      />
+        note={of[1] && many(of.length, "file")}
+        words={{ remove: `Leave out ${name}` }}
+        onRemove={() => p.onPut({ files: p.of.files.filter((x) => !of.includes(x)) })}
+      >
+        <span>{name}</span>
+      </Chip>
     )}
   </For>
 );
@@ -92,12 +92,14 @@ export const Footage = (p: Of & { form: Question[]; only?: boolean }) => (
     <Chosen {...p} which={(c) => !c.brief || !p.form.some((q) => q.kind === "briefs")} />
     <For each={p.of.links}>
       {(l) => (
-        <Held
+        <Chip
           icon="folder"
-          name={l.name}
-          says={l.says}
-          onOut={() => p.onPut({ links: p.of.links.filter((x) => x !== l) })}
-        />
+          note={l.says}
+          words={{ remove: `Leave out ${l.name}` }}
+          onRemove={() => p.onPut({ links: p.of.links.filter((x) => x !== l) })}
+        >
+          <span>{l.name}</span>
+        </Chip>
       )}
     </For>
     <Show when={!p.only}>
@@ -129,7 +131,7 @@ export const Who = (p: Of) => (
     <legend>Who it’s for</legend>
     <For each={who(p.space)}>
       {(i) => (
-        <Chip on={p.of.identity === i.name} onPick={() => p.onPut({ identity: i.name })}>
+        <Chip value={p.of.identity === i.name} onChange={() => p.onPut({ identity: i.name })}>
           {i.title}
         </Chip>
       )}
@@ -158,7 +160,7 @@ export function Answer(p: Of & { q: Question; form: Question[]; guest?: boolean 
         {q.kind === "one" ? (
           <For each={q.of}>
             {(v) => (
-              <Chip on={is() === v} onPick={() => put(is() === v ? (q.usual ?? "") : v)}>
+              <Chip value={is() === v} onChange={() => put(is() === v ? (q.usual ?? "") : v)}>
                 {SIZES[v] && <i style={{ "aspect-ratio": v.replace(":", " / ") }} />}
                 {v}
               </Chip>
@@ -173,7 +175,7 @@ export function Answer(p: Of & { q: Question; form: Question[]; guest?: boolean 
       </fieldset>
     );
   return (
-    <Field name={q.name} must={q.needed}>
+    <Field label={q.name} required={q.needed}>
       {q.kind === "date" ? (
         <input {...lines} type="date" value={is()} />
       ) : q.kind === "short" || q.kind === "files" ? (

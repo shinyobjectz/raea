@@ -9,14 +9,16 @@ import {
   Button,
   Cat,
   Chip,
-  choices,
   Glow,
   Icon,
   IconButton,
   Listed,
+  menu,
   None,
+  Photo,
   put,
   Row,
+  Rows,
   Say,
   Switch,
   Top,
@@ -68,21 +70,21 @@ function Card(p: { of: string; could?: boolean }) {
           </small>
         </div>
         <Show when={signedIn(p.of)}>
-          <Chip on={p.of === works()} onPick={() => void put(["workspace.md"], "agent", p.of)}>
+          <Chip value={p.of === works()} onChange={() => void put(["workspace.md"], "agent", p.of)}>
             {p.of === works() ? "In use" : "Use"}
           </Chip>
           <Show when={here().admin && !is().free}>
             <IconButton
               icon="more"
-              name="More"
+              label="More"
               onClick={(e) =>
-                choices(e, [
+                menu(e, [
                   [
                     {
-                      name: "Sign out",
+                      label: "Sign out",
                       icon: "close",
                       danger: true,
-                      run: () => {
+                      onPick: () => {
                         setOpen();
                         void act(signIn(p.of, { out: true }), `${is().name} is signed out`);
                       },
@@ -118,10 +120,10 @@ function Card(p: { of: string; could?: boolean }) {
           {(o) => (
             <ol>
               <li class="across">
-                <a class="solid" href={o().link} target="_blank" rel="noreferrer">
+                <Button href={o().link} target="_blank">
                   Open {is().name}’s page
                   <Icon name="arrow" />
-                </a>
+                </Button>
               </li>
               <li class="across">
                 {o().code ? (
@@ -130,11 +132,11 @@ function Card(p: { of: string; could?: boolean }) {
                   </p>
                 ) : (
                   <Say
-                    name="The code it shows"
+                    label="The code it shows"
                     placeholder="Paste the code it shows"
-                    does="Sign in"
+                    words={{ send: "Sign in" }}
                     icon="check"
-                    onSay={(code) => void act(signIn(p.of, { code }), "Signing in")}
+                    onSend={(code) => void act(signIn(p.of, { code }), "Signing in")}
                   />
                 )}
               </li>
@@ -182,30 +184,34 @@ export function Ai() {
           </For>
           <For each={here().fetched}>{(a) => <Card of={a} could />}</For>
         </div>
-        <div class="rows">
-          <Switch
+        <Rows>
+          <Row
+            control
             lead={
-              <span class="round">
+              <Photo size={24}>
                 <Icon name={here().paused ? "pause" : "play"} />
-              </span>
+              </Photo>
             }
             title="Start new work"
-            says={
+            note={
               here().paused
                 ? "Paused. What’s asked for waits."
                 : "Everyone here works on the same sign-in"
             }
-            off={!here().admin}
-            on={!here().paused}
-            onSwitch={(on) => void put(["workspace.md"], "paused", on ? undefined : "yes")}
-          />
-        </div>
+          >
+            <Switch
+              disabled={!here().admin}
+              value={!here().paused}
+              onChange={(on) => void put(["workspace.md"], "paused", on ? undefined : "yes")}
+            />
+          </Row>
+        </Rows>
         <Listed title="Lately" of={did()} by={(x) => x.id}>
           {(x) => (
             <Row
               lead={<Cat of={x().project.name} live={x().j.state === "running"} />}
               title={x().project.title}
-              says={x().j.state === "failed" ? x().j.said : STATE[x().j.state]}
+              note={x().j.state === "failed" ? x().j.said : STATE[x().j.state]}
               onOpen={() => go(x().space.name, x().project.name)}
             >
               <AppLogo of={agent(x().j.args[1]).logo} />

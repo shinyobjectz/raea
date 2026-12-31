@@ -14,26 +14,28 @@ import {
 import { answer, file, free, here, HOME, set, steady, type Workspace, write } from "./api.ts";
 import { agent } from "./ai.tsx";
 import { many } from "./arrange.ts";
-import { ICONS } from "./icons.ts";
+import { ICONS } from "../library/core/icons.ts";
 import { go } from "./main.tsx";
 import {
   act,
   AppLogo,
   Button,
-  choices,
+  Card,
   Glow,
   Icon,
   IconButton,
   type IconName,
   Logo,
+  menu,
   None,
-  Part,
   Photo,
   Row,
+  Rows,
   Say,
-  Seg,
+  Section,
+  Segment,
   Tag,
-  tell,
+  toast,
   Top,
 } from "./parts.tsx";
 import type { Ask, Screen as Is } from "../sdk/screens.ts";
@@ -138,18 +140,18 @@ export function Screen(p: { id: string; n?: string; onBack?: () => void }) {
     <div class="scroll screen">
       <Top
         title={is()?.title ?? p.id}
-        logo={
-          <span class="round square">
+        lead={
+          <Logo>
             <Icon name={screenIcon(is()?.icon ?? "")} />
-          </span>
+          </Logo>
         }
         onBack={p.onBack ?? (p.n ? () => history.back() : undefined)}
-        by={p.n ? <Tag tone="soon">Version {p.n}, not live</Tag> : undefined}
+        beside={p.n ? <Tag tone="soon">Version {p.n}, not live</Tag> : undefined}
       >
         <Show when={is()?.edits}>
           <Button
             icon="copy"
-            tip="Copies what your agent needs"
+            data-tip="Copies what your agent needs"
             onClick={() => change(of(), p.id, is()!.title)}
           >
             <span class="long">Edit with your agent</span>
@@ -230,7 +232,7 @@ export function Admin(p: { of?: string; id?: string }) {
 const Crowd = (p: { of: Who[] }) => (
   <span class="crowded">
     <For each={p.of.slice(0, 5)} keyed={(x) => x.name}>
-      {(x) => <Photo src={x().photo} />}
+      {(x) => <Photo photo={x().photo} />}
     </For>
     {p.of.length > 5 && <small>+{p.of.length - 5}</small>}
   </span>
@@ -265,21 +267,17 @@ function Every(p: { of: Place[] }) {
         <div class="tiles">
           <For each={p.of} keyed={(w) => w.of}>
             {(w) => (
-              <button type="button" class="tile card" onClick={() => go("~admin", w().of)}>
-                <span class="art place" aria-hidden="true">
-                  <Show when={w().logo}>{(src) => <Glow src={src()} />}</Show>
-                  <Logo src={w().logo} name={w().title} />
-                  <Crowd of={w().people} />
-                </span>
-                <b>
-                  {w().title}
-                  <Icon name="next" />
-                </b>
-                <small class="cut">
-                  {w().screens.length ? many(w().screens.length, "application") : "No applications"}
-                  , {w().people.length === 1 ? "one person" : `${w().people.length} people`}
-                </small>
-              </button>
+              <Card
+                kind="raised"
+                class="place"
+                title={w().title}
+                note={`${w().screens.length ? many(w().screens.length, "application") : "No applications"}, ${w().people.length === 1 ? "one person" : `${w().people.length} people`}`}
+                onOpen={() => go("~admin", w().of)}
+              >
+                <Show when={w().logo}>{(src) => <Glow src={src()} />}</Show>
+                <Logo src={w().logo} name={w().title} />
+                <Crowd of={w().people} />
+              </Card>
             )}
           </For>
         </div>
@@ -306,7 +304,7 @@ function Space(p: { at: Place }) {
     <div class="scroll">
       <Top
         title={p.at.title}
-        logo={<Logo src={p.at.logo} name={p.at.title} />}
+        lead={<Logo src={p.at.logo} name={p.at.title} />}
         onBack={() => go("~admin")}
       >
         <Button
@@ -318,60 +316,58 @@ function Space(p: { at: Place }) {
         </Button>
       </Top>
       <div class="page tiled admin">
-        <Part title="Applications">
+        <Section title="Applications">
           <div class="tiles">
             <For each={p.at.screens} keyed={(s) => s.id}>
               {(s) => (
-                <button
-                  type="button"
-                  class="tile card"
-                  onClick={() => go("~admin", p.at.of, s().id)}
-                >
-                  <span class="art seen" aria-hidden="true">
-                    <Frame
-                      small
-                      title={s().title}
-                      told={told()}
-                      src={`${home(p.at.of)}screens/${s().id}/${s().live ?? s().versions[0].n}`}
-                    />
-                  </span>
-                  <b>
-                    <Icon name={screenIcon(s().icon)} />
-                    {s().title}
-                    <Stands is={s()} />
-                  </b>
-                  <small class="cut">
-                    {s().some
+                <Card
+                  kind="raised"
+                  class="seen"
+                  title={
+                    <>
+                      <Icon name={screenIcon(s().icon)} />
+                      {s().title}
+                      <Stands is={s()} />
+                    </>
+                  }
+                  note={
+                    s().some
                       ? `Open to ${many(Object.keys(s().people ?? {}).length, "person").replace("persons", "people")}`
-                      : "Open to everyone who works here"}
-                  </small>
-                </button>
+                      : "Open to everyone who works here"
+                  }
+                  onOpen={() => go("~admin", p.at.of, s().id)}
+                >
+                  <Frame
+                    small
+                    title={s().title}
+                    told={told()}
+                    src={`${home(p.at.of)}screens/${s().id}/${s().live ?? s().versions[0].n}`}
+                  />
+                </Card>
               )}
             </For>
-            <button
-              type="button"
-              class="tile card new"
-              onClick={() =>
+            <Card
+              kind="raised"
+              class="new"
+              title="New application"
+              note="Copies what your agent needs to make one"
+              onOpen={() =>
                 copy(
                   `Then ask me what application I want for the workspace ${p.at.title} (${p.at.of}), and what it should do.`,
                 )
               }
             >
-              <span class="art" aria-hidden="true">
-                <span class="round">
-                  <Icon name="plus" />
-                </span>
-              </span>
-              <b>New application</b>
-              <small class="cut">Copies what your agent needs to make one</small>
-            </button>
+              <Photo>
+                <Icon name="plus" />
+              </Photo>
+            </Card>
           </div>
-        </Part>
-        <Part title="People" n={p.at.people.length}>
-          <div class="rows">
+        </Section>
+        <Section title="People" count={p.at.people.length}>
+          <Rows>
             <For each={p.at.people} keyed={(x) => x.name}>
               {(x) => (
-                <Row lead={<Photo src={x().photo} />} title={x().title} says={x().email}>
+                <Row lead={<Photo photo={x().photo} />} title={x().title} note={x().email}>
                   <Pick
                     name={`What ${x().title} may do`}
                     of={ROLES}
@@ -385,7 +381,7 @@ function Space(p: { at: Place }) {
                   />
                   <IconButton
                     icon="next"
-                    name={`${x().title}’s page`}
+                    label={`${x().title}’s page`}
                     onClick={() => {
                       location.href = `${home(p.at.of)}#/~settings/people/${encodeURIComponent(x().name)}`;
                     }}
@@ -394,8 +390,8 @@ function Space(p: { at: Place }) {
               )}
             </For>
             <Invite at={p.at} roles={ROLES} />
-          </div>
-        </Part>
+          </Rows>
+        </Section>
       </div>
     </div>
   );
@@ -418,27 +414,26 @@ const ROLES: Option[] = [
 const Pick = (p: { name: string; of: Option[]; at: string; onPick: (is: string) => void }) => {
   const is = () => p.of.find((o) => o.is === p.at) ?? p.of[0];
   return (
-    <button
-      type="button"
-      class="solid may"
+    <Button
+      class="may"
+      icon={is().icon}
       aria-label={`${p.name}: ${is().says}`}
       onClick={(e) =>
-        choices(e, [
+        menu(e, [
           p.of.map((o) => ({
-            name: o.says,
+            label: o.says,
             icon: o.icon,
             hint: o.is === is().is ? "✓" : undefined,
-            run: () => {
+            onPick: () => {
               if (o.is !== is().is) p.onPick(o.is);
             },
           })),
         ])
       }
     >
-      <Icon name={is().icon} />
       {is().says}
       <Icon name="chevron" />
-    </button>
+    </Button>
   );
 };
 const roled = async (at: Place, x: Who, role: string) => {
@@ -451,20 +446,20 @@ const roled = async (at: Place, x: Who, role: string) => {
 function Invite(p: { at: Place; roles: Option[]; onIn?: (name: string) => Promise<unknown> }) {
   const [role, setRole] = createSignal(untrack(() => p.roles[0].is));
   return (
-    <div class="row across invite">
-      <span class="round">
+    <div class="across invite">
+      <Photo>
         <Icon name="plus" />
-      </span>
+      </Photo>
       <Say
-        name="Invite somebody by their email"
+        label="Invite somebody by their email"
         placeholder="name@company.com"
-        does="Invite"
+        words={{ send: "Invite" }}
         icon="send"
-        onSay={async (said) => {
+        onSend={async (said) => {
           const email = said.trim().toLowerCase();
-          if (!/^\S+@\S+\.\S+$/.test(email)) return tell("That isn’t an email.", { wrong: true });
+          if (!/^\S+@\S+\.\S+$/.test(email)) return toast("That isn’t an email.", { tone: "bad" });
           const had = p.at.people.find((x) => x.email?.toLowerCase() === email);
-          if (had && !p.onIn) return tell(`${had.title} is here already.`, { wrong: true });
+          if (had && !p.onIn) return toast(`${had.title} is here already.`, { tone: "bad" });
           const title = email
               .replace(/@.*/, "")
               .replace(/[._-]+/g, " ")
@@ -531,17 +526,17 @@ function One(p: { at: Place; is: Is }) {
     <div class="scroll">
       <Top
         title={p.is.title}
-        logo={
-          <span class="round square">
+        lead={
+          <Logo>
             <Icon name={screenIcon(p.is.icon)} />
-          </span>
+          </Logo>
         }
-        by={<Stands is={p.is} />}
+        beside={<Stands is={p.is} />}
         onBack={() => go("~admin", p.at.of)}
       >
         <Button
           icon="copy"
-          tip="Copies what your agent needs"
+          data-tip="Copies what your agent needs"
           onClick={() => change(p.at.of, p.is.id, p.is.title)}
         >
           <span class="long">Edit with your agent</span>
@@ -554,16 +549,16 @@ function One(p: { at: Place; is: Is }) {
         </Show>
         <IconButton
           icon="more"
-          name={`More for ${p.is.title}`}
+          label={`More for ${p.is.title}`}
           onClick={(e) =>
-            choices(e, [
+            menu(e, [
               [
                 p.is.live
-                  ? { name: "Take it down", icon: "mute" as const, run: () => put(0) }
+                  ? { label: "Take it down", icon: "mute" as const, onPick: () => put(0) }
                   : {
-                      name: "Delete",
+                      label: "Delete",
                       icon: "trash" as const,
-                      run: () =>
+                      onPick: () =>
                         void does(
                           admin({ do: "remove", of: p.at.of, id: p.is.id }),
                           `${p.is.title} is deleted`,
@@ -582,27 +577,27 @@ function One(p: { at: Place; is: Is }) {
             told={told()}
             src={`${home(p.at.of)}screens/${p.is.id}/${shown()}`}
           />
-          <span class="pill calm">
+          <Tag tone="calm">
             <Icon name="wide" /> Open version {shown()}
-          </span>
+          </Tag>
         </button>
-        <Part title="Who it’s for">
-          <Seg
-            name="Who it’s for"
-            of={[
-              { is: "all", says: "Everyone who works here", icon: "user" },
-              { is: "some", says: "Only who I choose", icon: "lock" },
+        <Section title="Who it’s for">
+          <Segment
+            label="Who it’s for"
+            items={[
+              { id: "all", label: "Everyone who works here", icon: "user" },
+              { id: "some", label: "Only who I choose", icon: "lock" },
             ]}
-            at={p.is.some ? "some" : "all"}
-            onPick={(to) => void does(allow(to === "some", p.is.people ?? {}))}
+            value={p.is.some ? "some" : "all"}
+            onChange={(to) => void does(allow(to === "some", p.is.people ?? {}))}
           />
-          <div class="rows">
+          <Rows>
             <For each={p.at.people} keyed={(x) => x.name}>
               {(x) => (
                 <Row
-                  lead={<Photo src={x().photo} />}
+                  lead={<Photo photo={x().photo} />}
                   title={x().title}
-                  says={x().role === "client" ? "Client" : x().email}
+                  note={x().role === "client" ? "Client" : x().email}
                 >
                   <Pick
                     name={`What ${x().title} may do with it`}
@@ -621,24 +616,24 @@ function One(p: { at: Place; is: Is }) {
                 allow(!!p.is.some, { ...p.is.people, [name]: p.is.people?.[name] ?? "open" })
               }
             />
-          </div>
+          </Rows>
           <small>
             Somebody invited here sees this application, and nothing else in {p.at.title}.
           </small>
-        </Part>
-        <Part title="Versions" n={p.is.versions.length}>
-          <div class="rows">
+        </Section>
+        <Section title="Versions" count={p.is.versions.length}>
+          <Rows>
             <For each={p.is.versions} keyed={(v) => v.n}>
               {(v) => (
                 <Row
                   lead={
                     <Photo
-                      src={p.at.people.find((x) => [x.name, x.title].includes(v().by))?.photo}
+                      photo={p.at.people.find((x) => [x.name, x.title].includes(v().by))?.photo}
                     />
                   }
                   title={v().says || `Version ${v().n}`}
-                  says={`Version ${v().n}, ${v().by}, ${ago(v().at)}`}
-                  opens={`Look at version ${v().n}`}
+                  note={`Version ${v().n}, ${v().by}, ${ago(v().at)}`}
+                  words={{ open: `Look at version ${v().n}` }}
                   onOpen={() => look(v().n)}
                 >
                   <Show
@@ -650,8 +645,8 @@ function One(p: { at: Place; is: Is }) {
                 </Row>
               )}
             </For>
-          </div>
-        </Part>
+          </Rows>
+        </Section>
       </div>
     </div>
   );

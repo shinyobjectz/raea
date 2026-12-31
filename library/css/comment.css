@@ -1,0 +1,133 @@
+.raea-comments {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 0;
+  list-style: none;
+  > li {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+}
+.raea-comment {
+  position: relative;
+  display: flex;
+  align-items: end;
+  max-width: 100%;
+  > .raea-thumb {
+    height: 64px;
+  }
+  &:hover .raea-thumb img {
+    scale: 1.08;
+  }
+  > .raea-face {
+    --size: 28px;
+    z-index: 1;
+    box-shadow: 0 0 0 2px var(--page);
+  }
+  &[data-done] {
+    opacity: 0.55;
+  }
+  .bubble {
+    position: relative;
+    min-width: 0;
+    margin-left: 12px;
+    padding: 8px 12px;
+    border-radius: var(--large) var(--large) var(--large) 0;
+    background: var(--bubble);
+    svg {
+      position: absolute;
+      bottom: 0;
+      left: -8px;
+      width: 8px;
+      height: 10px;
+      fill: var(--bubble);
+    }
+    /* all of it is pressed */
+    button::after {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      content: "";
+    }
+  }
+  .by {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    font: var(--note);
+  }
+  .text {
+    display: block;
+    margin-top: 2px;
+    overflow-wrap: anywhere;
+    text-wrap: pretty;
+  }
+  &[data-still] {
+    > .raea-face {
+      margin-left: -12px;
+      translate: 0 4px;
+    }
+    .bubble {
+      margin-bottom: 4px;
+    }
+  }
+  &[data-active] .bubble {
+    box-shadow: 0 0 0 2px color-mix(in oklab, var(--ink) 60%, transparent);
+  }
+  .more {
+    position: absolute;
+    top: -12px;
+    right: 4px;
+    z-index: 1;
+    display: flex;
+    gap: 16px;
+    border-radius: var(--mid);
+    background: var(--raised);
+    box-shadow: var(--rise);
+    opacity: 0;
+    transition: opacity var(--quick);
+    &:empty {
+      display: none;
+    }
+    [data-kind="quiet"] {
+      width: 32px;
+      height: 32px;
+      color: var(--soft);
+    }
+  }
+  &:hover .more,
+  .more:focus-within {
+    opacity: 1;
+  }
+}
+.raea-under {
+  margin-left: 36px;
+  &[data-kind="ghost"] {
+    align-self: start;
+    height: 28px;
+    padding: 0 8px;
+  }
+}
+.raea-answer {
+  display: flex;
+  align-items: start;
+  gap: 8px;
+  margin-left: 36px;
+  p {
+    flex: 1;
+    min-width: 0;
+    color: var(--soft);
+    overflow-wrap: anywhere;
+  }
+  b {
+    color: var(--ink);
+  }
+}
+@media (width < 1180px) {
+  .raea-comment .more {
+    opacity: 1;
+  }
+}

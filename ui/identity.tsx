@@ -14,15 +14,17 @@ import {
   away,
   Button,
   Cat,
-  choices,
   Field,
   Icon,
   IconButton,
+  Input,
   Logo,
-  Part,
+  menu,
   put,
   Row,
-  Seg,
+  Rows,
+  Section,
+  Segment,
   Switch,
   yes,
 } from "./parts.tsx";
@@ -58,7 +60,7 @@ export const NewIdentity = (p: { onClose: () => void; onMade?: (name: string) =>
   return (
     <Ask
       title="New identity"
-      does="Continue"
+      submit="Continue"
       onClose={p.onClose}
       onDo={async ({ where, name }) => {
         const at = brand() ? await identify(where) : await called(name, is());
@@ -66,11 +68,14 @@ export const NewIdentity = (p: { onClose: () => void; onMade?: (name: string) =>
       }}
     >
       {!p.onMade && (
-        <Seg
-          name="What it is"
-          at={is()}
-          onPick={setIs}
-          of={(Object.keys(WHAT) as (keyof typeof WHAT)[]).map((k) => ({ is: k, says: WHAT[k] }))}
+        <Segment
+          label="What it is"
+          value={is()}
+          onChange={setIs}
+          items={(Object.keys(WHAT) as (keyof typeof WHAT)[]).map((k) => ({
+            id: k,
+            label: WHAT[k],
+          }))}
         />
       )}
       <p>
@@ -79,7 +84,7 @@ export const NewIdentity = (p: { onClose: () => void; onMade?: (name: string) =>
           : "Somebody or something that’s to look the same in every picture and film raea makes."}
       </p>
       {brand() ? (
-        <input
+        <Input
           name="where"
           autofocus
           required
@@ -88,7 +93,7 @@ export const NewIdentity = (p: { onClose: () => void; onMade?: (name: string) =>
           autocomplete="off"
         />
       ) : (
-        <input
+        <Input
           name="name"
           autofocus
           required
@@ -133,10 +138,10 @@ export function Looks(p: { identity: Identity }) {
     i.click();
   };
   const shows = (e: MouseEvent) =>
-    choices(e, [
+    menu(e, [
       SHOWS[kind()].map((says) => ({
-        name: says,
-        run: () =>
+        label: says,
+        onPick: () =>
           add(says, "image/png,image/jpeg,image/webp", async (f, name) => {
             await write(f, "identities", p.identity.name, name);
             await set("pictures", listed([...pictures().map(named), name]), ...page());
@@ -145,7 +150,7 @@ export function Looks(p: { identity: Identity }) {
     ]);
   return (
     <>
-      <Part title="Pictures">
+      <Section title="Pictures">
         <div class="works looks">
           <For each={pictures()}>
             {(f, i) => (
@@ -157,20 +162,20 @@ export function Looks(p: { identity: Identity }) {
                     .replaceAll("-", " ")}
                   <IconButton
                     icon="more"
-                    name="More"
+                    label="More"
                     onClick={(e) =>
-                      choices(e, [
+                      menu(e, [
                         [
                           i() > 0 && {
-                            name: "Put first",
+                            label: "Put first",
                             icon: "send",
-                            run: () => void put_([f, ...pictures().filter((x) => x !== f)]),
+                            onPick: () => void put_([f, ...pictures().filter((x) => x !== f)]),
                           },
                           {
-                            name: "Take out",
+                            label: "Take out",
                             icon: "trash",
                             danger: true,
-                            run: () => void put_(pictures().filter((x) => x !== f)),
+                            onPick: () => void put_(pictures().filter((x) => x !== f)),
                           },
                         ],
                       ])
@@ -188,9 +193,9 @@ export function Looks(p: { identity: Identity }) {
           The first one matters most. Plain light and a plain background stay truest, since the
           light in a picture follows it everywhere.
         </p>
-      </Part>
+      </Section>
       <Show when={kind() === "person"}>
-        <Part title="Voice">
+        <Section title="Voice">
           <Show when={one(p.identity.voice)}>
             {(v) => <audio controls preload="none" src={file(v())} aria-label="Their voice" />}
           </Show>
@@ -205,33 +210,31 @@ export function Looks(p: { identity: Identity }) {
           >
             {p.identity.voice ? "Change it" : "Add a recording"}
           </Button>
-        </Part>
-        <Part title="Who they are">
-          <Seg
-            name="Who they are"
-            at={p.identity.made === "yes" ? "made" : "real"}
-            onPick={(x) => void put(page(), "made", x === "made" ? "yes" : undefined)}
-            of={[
-              { is: "real", says: "Somebody real" },
-              { is: "made", says: "Made up" },
+        </Section>
+        <Section title="Who they are">
+          <Segment
+            label="Who they are"
+            value={p.identity.made === "yes" ? "made" : "real"}
+            onChange={(x) => void put(page(), "made", x === "made" ? "yes" : undefined)}
+            items={[
+              { id: "real", label: "Somebody real" },
+              { id: "made", label: "Made up" },
             ]}
           />
           <Show when={p.identity.made !== "yes"}>
-            <Field name="How they agreed to it, and when">
-              <input
+            <Field label="How they agreed to it, and when">
+              <Input
                 value={one(p.identity.agreed) ?? ""}
                 placeholder="Signed our form, 2 May"
                 autocomplete="off"
-                onChange={(e) =>
-                  void put(page(), "agreed", e.currentTarget.value.trim() || undefined)
-                }
+                onChange={(text) => void put(page(), "agreed", text.trim() || undefined)}
               />
             </Field>
             <Show when={!p.identity.agreed}>
               <p class="line">Nothing is made with them until this is filled in.</p>
             </Show>
           </Show>
-        </Part>
+        </Section>
       </Show>
     </>
   );
@@ -255,7 +258,7 @@ export const NewSpace = (p: { onClose: () => void }) => {
   return (
     <Ask
       title="New space"
-      does="Make it"
+      submit="Make it"
       class="space"
       onClose={p.onClose}
       onDo={async ({ name, about, ...on }) => {
@@ -296,14 +299,14 @@ export const NewSpace = (p: { onClose: () => void }) => {
             )}
           </For>
           <button type="button" aria-pressed={yes(fresh())} onClick={() => setFresh((x) => !x)}>
-            <span class="logo">
+            <Logo>
               <Icon name="plus" />
-            </span>
+            </Logo>
             <b class="cut">Somebody new</b>
           </button>
         </div>
         <Show when={fresh()}>
-          <input
+          <Input
             aria-label="Where they are online, or their name"
             placeholder="acme.com, a social account, or just their name"
             autocomplete="off"
@@ -314,18 +317,22 @@ export const NewSpace = (p: { onClose: () => void }) => {
           <small>With a link, raea finds their logo, colours and what they do.</small>
         </Show>
       </fieldset>
-      <Field name="Name">
+      <Field label="Name">
         <input name="name" placeholder={called() || "What to call it"} autocomplete="off" />
       </Field>
-      <Field name="What it’s for">
+      <Field label="What it’s for">
         <textarea name="about" rows="2" placeholder="Can be left empty" />
       </Field>
       <Show when={weekly().length}>
-        <div class="rows">
+        <Rows>
           <For each={weekly()}>
-            {(x) => <Switch title={`${x.title} every Monday`} says={x.makes} name={x.name} on />}
+            {(x) => (
+              <Row control title={`${x.title} every Monday`} note={x.makes}>
+                <Switch name={x.name} value />
+              </Row>
+            )}
           </For>
-        </div>
+        </Rows>
       </Show>
     </Ask>
   );
@@ -344,22 +351,22 @@ export const Looking = (p: { identity: Identity }) => (
         when={busy(j())}
         fallback={
           <Show when={j().state === "failed"}>
-            <div class="rows" role="status">
+            <Rows role="status">
               <Row lead={<Icon name="alert" />} title={j().said.split("\n\n").at(-1)}>
                 <Button onClick={() => void again(p.identity)}>Try again</Button>
               </Row>
-            </div>
+            </Rows>
           </Show>
         }
       >
-        <div class="rows" role="status">
+        <Rows role="status">
           <Row
             lead={<Cat of={p.identity.name} live={j().state === "running"} />}
             title={j().said.split("\n\n").at(-1) || (here().paused ? "Work is paused" : "Starting")}
           >
-            <IconButton icon="stop" name="Stop" onClick={() => void act(stop(j().id))} />
+            <IconButton icon="stop" label="Stop" onClick={() => void act(stop(j().id))} />
           </Row>
-        </div>
+        </Rows>
       </Show>
     )}
   </Show>
@@ -368,21 +375,21 @@ export const Looking = (p: { identity: Identity }) => (
 export const More = (p: { identity: Identity }) => (
   <IconButton
     icon="more"
-    name="More"
+    label="More"
     onClick={(e) => {
       const i = p.identity;
-      choices(e, [
+      menu(e, [
         [
           one(i.link) && {
-            name: "Look again",
+            label: "Look again",
             icon: "restore",
-            run: () => void again(i),
+            onPick: () => void again(i),
           },
           {
-            name: "Remove",
+            label: "Remove",
             icon: "trash",
             danger: true,
-            run: () => {
+            onPick: () => {
               go("~library", "identities");
               void away(["identities", i.name, "identity.md"], `${i.title} was removed`);
             },
@@ -405,25 +412,23 @@ const FIELDS = [
 ] as const;
 /** What it says of itself in a line each, which anyone can put right. */
 export const Kit = (p: { identity: Identity }) => (
-  <Part title="Details">
+  <Section title="Details">
     <div class="kit">
       <For each={FIELDS}>
         {([k, name]) => (
           <label>
             <span>{name}</span>
-            <input
+            <Input
               value={one(p.identity[k]) ?? ""}
               placeholder="Not known"
               autocomplete="off"
-              onChange={(e) =>
-                void put(["identities", p.identity.name, "identity.md"], k, e.currentTarget.value)
-              }
+              onChange={(text) => void put(["identities", p.identity.name, "identity.md"], k, text)}
             />
           </label>
         )}
       </For>
     </div>
-  </Part>
+  </Section>
 );
 
 const CITED = /\[((?:tiktok|instagram|youtube|ads)-[\w-]+)\]/g;
@@ -466,15 +471,15 @@ export function Findings(p: { identity: Identity }) {
   return (
     <>
       <Show when={shown(false).length + shown(true).length}>
-        <Part title="What did best">
+        <Section title="What did best">
           <Show when={shown(false).length && shown(true).length}>
-            <Seg
-              name="What to look at"
-              at={ads() ? "ads" : "posts"}
-              onPick={(x) => setAds(x === "ads")}
-              of={[
-                { is: "posts", says: "Posts", n: shown(false).length },
-                { is: "ads", says: "Ads", n: shown(true).length },
+            <Segment
+              label="What to look at"
+              value={ads() ? "ads" : "posts"}
+              onChange={(x) => setAds(x === "ads")}
+              items={[
+                { id: "posts", label: "Posts", count: shown(false).length },
+                { id: "ads", label: "Ads", count: shown(true).length },
               ]}
             />
           </Show>
@@ -488,12 +493,12 @@ export function Findings(p: { identity: Identity }) {
               )}
             </For>
           </div>
-        </Part>
+        </Section>
       </Show>
       <div class="found">
         <For each={read().parts} keyed={(x) => x.name}>
           {(part) => (
-            <Part title={part().name}>
+            <Section title={part().name}>
               <ul>
                 <For each={part().lines}>
                   {(l) => (
@@ -515,7 +520,7 @@ export function Findings(p: { identity: Identity }) {
                   )}
                 </For>
               </ul>
-            </Part>
+            </Section>
           )}
         </For>
       </div>

@@ -20,21 +20,24 @@ import {
   away,
   Button,
   Face,
-  Fill,
+  Field,
   Glow,
   Icon,
   type IconName,
+  Input,
   Listed,
   None,
   person,
+  Photo,
   Picture,
-  put as putIn,
   Row,
+  Rows,
   Say,
-  Seg,
+  Segment,
   Switch,
-  tell,
+  toast,
   Top,
+  put as putIn,
 } from "./parts.tsx";
 
 /* what the page looks like is kept in the browser: as the computer has it, until it's chosen here */
@@ -95,23 +98,23 @@ export function People() {
           </For>
           <Show when={here().admin}>
             <div class="add">
-              <span class="face">
+              <Photo>
                 <Icon name="plus" />
-              </span>
+              </Photo>
               <b>Add someone</b>
               <Say
-                name="Add someone by their email"
+                label="Add someone by their email"
                 placeholder="name@company.com"
-                does="Add"
+                words={{ send: "Add" }}
                 icon="plus"
-                onSay={(said) => {
+                onSend={(said) => {
                   const email = said.trim().toLowerCase(),
                     name = email
                       .replace(/@.*/, "")
                       .replace(/[._-]+/g, " ")
                       .replace(/\b\p{L}/gu, (c) => c.toUpperCase());
                   if (!/^\S+@\S+\.\S+$/.test(email))
-                    return tell("That isn’t an email.", { wrong: true });
+                    return toast("That isn’t an email.", { tone: "bad" });
                   const had = here().people.find((x) => x.email === email);
                   if (had) {
                     go("~settings", "people", had.name);
@@ -129,7 +132,7 @@ export function People() {
         </div>
         <Listed title="Taken out" of={gone()} by={(x) => x.name}>
           {(x) => (
-            <Row lead={<Face who={x().name} />} title={x().title} says={x().email}>
+            <Row lead={<Face who={x().name} />} title={x().title} note={x().email}>
               <Button
                 onClick={() =>
                   void act(
@@ -148,10 +151,10 @@ export function People() {
   );
 }
 
-const LOOKS: { is: Look; says: string; icon: IconName }[] = [
-  { is: "", says: "As the computer", icon: "contrast" },
-  { is: "light", says: "Light", icon: "sun" },
-  { is: "dark", says: "Dark", icon: "moon" },
+const LOOKS: { id: Look; label: string; icon: IconName }[] = [
+  { id: "", label: "As the computer", icon: "contrast" },
+  { id: "light", label: "Light", icon: "sun" },
+  { id: "dark", label: "Dark", icon: "moon" },
 ];
 /** Somebody's own page. */
 export function Person(p: { name: string }) {
@@ -173,40 +176,42 @@ export function Person(p: { name: string }) {
             <header class="banner card">
               <Show when={person(p.name).photo}>{(src) => <Glow src={src()} />}</Show>
               <Picture
-                name="Change photo"
-                class="round"
+                label="Change photo"
+                round
                 src={is().photo && file(is().photo!)}
-                onPick={(f) => void act(setPicture("photo", f, p.name, ...page()))}
+                onChange={(f) => void act(setPicture("photo", f, p.name, ...page()))}
               >
                 <Icon name="user" />
               </Picture>
               <small>{may(is())}</small>
             </header>
-            <Fill
-              name="Name"
-              value={is().title}
-              must
-              fixed={!here().admin && !mine()}
-              onPut={(t) => put("name", t)}
-            />
-            {(door() || is().email) && (
-              <Fill
-                name="Signs in with"
-                type="email"
-                placeholder="name@company.com"
-                value={is().email}
-                fixed={!here().admin || mine()}
-                onPut={(t) => put("email", t.toLowerCase())}
+            <Field label="Name">
+              <Input
+                value={is().title}
+                required
+                readonly={!here().admin && !mine()}
+                onChange={(t) => put("name", t)}
               />
+            </Field>
+            {(door() || is().email) && (
+              <Field label="Signs in with">
+                <Input
+                  type="email"
+                  placeholder="name@company.com"
+                  value={is().email}
+                  readonly={!here().admin || mine()}
+                  onChange={(t) => put("email", t.toLowerCase())}
+                />
+              </Field>
             )}
             <Show when={mine()}>
-              <div class="field">
+              <div class="raea raea-field">
                 <span>Look</span>
-                <Seg
-                  name="Look"
-                  of={LOOKS}
-                  at={look()}
-                  onPick={(to) => {
+                <Segment
+                  label="Look"
+                  items={LOOKS}
+                  value={look()}
+                  onChange={(to) => {
                     localStorage.setItem("look", to);
                     setLook(to);
                     wear(to);
@@ -215,17 +220,17 @@ export function Person(p: { name: string }) {
               </div>
             </Show>
             <Show when={!mine() && here().admin}>
-              <div class="field">
+              <div class="raea raea-field">
                 <span>What they may do</span>
-                <Seg
-                  name="What they may do"
-                  of={[
-                    { is: "", says: "Work here" },
-                    { is: "admin", says: "Run the workspace" },
-                    { is: "client", says: "See what they’re sent" },
+                <Segment
+                  label="What they may do"
+                  items={[
+                    { id: "", label: "Work here" },
+                    { id: "admin", label: "Run the workspace" },
+                    { id: "client", label: "See what they’re sent" },
                   ]}
-                  at={["admin", "client"].includes(is().role ?? "") ? is().role! : ""}
-                  onPick={(to) =>
+                  value={["admin", "client"].includes(is().role ?? "") ? is().role! : ""}
+                  onChange={(to) =>
                     void act(
                       // nobody's let in further before what they were held to is gone, or held to nothing
                       set("role", to, ...page()).then(() =>
@@ -239,26 +244,28 @@ export function Person(p: { name: string }) {
             <Show when={is().role === "client" && here().admin}>
               <Listed title="In these spaces" of={there(here().spaces)} by={(s) => s.name}>
                 {(s) => (
-                  <Switch
-                    title={s().title}
-                    on={!!is().spaces?.includes(s().name)}
-                    onSwitch={(on) => {
-                      const all = (is().spaces ?? []).filter((n) => n !== s().name);
-                      put("spaces", `[${[...all, ...(on ? [s().name] : [])].join(", ")}]`);
-                    }}
-                  />
+                  <Row control title={s().title}>
+                    <Switch
+                      value={!!is().spaces?.includes(s().name)}
+                      onChange={(on) => {
+                        const all = (is().spaces ?? []).filter((n) => n !== s().name);
+                        put("spaces", `[${[...all, ...(on ? [s().name] : [])].join(", ")}]`);
+                      }}
+                    />
+                  </Row>
                 )}
               </Listed>
             </Show>
             <Show when={is().email && (mine() || here().admin)}>
-              <div class="rows">
-                <Switch
+              <Rows>
+                <Row
+                  control
                   title={mine() ? "Email me" : "Email them"}
-                  says="When something has waited for a few minutes"
-                  on={is().mail}
-                  onSwitch={(on) => put("mail", on ? undefined : "no")}
-                />
-              </div>
+                  note="When something has waited for a few minutes"
+                >
+                  <Switch value={is().mail} onChange={(on) => put("mail", on ? undefined : "no")} />
+                </Row>
+              </Rows>
             </Show>
             <Listed
               title={mine() ? "Waits for you" : "Waits for them"}
@@ -268,18 +275,18 @@ export function Person(p: { name: string }) {
               {(s) => (
                 <Row
                   lead={
-                    <span class="round">
+                    <Photo size={24}>
                       <Icon name="eye" />
-                    </span>
+                    </Photo>
                   }
                   title={s().title}
-                  says={
+                  note={
                     here()
                       .products.filter((x) => x.path.includes(s().name))
                       .map((x) => x.title)
                       .join(", ") || undefined
                   }
-                  opens="Open the engine"
+                  words={{ open: "Open the engine" }}
                   onOpen={() => go("~engine")}
                 >
                   <Icon name="next" />

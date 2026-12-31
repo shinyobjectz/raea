@@ -31,6 +31,7 @@ import {
   arrange,
   axes,
   called,
+  type Group,
   many,
   same,
   spoken,
@@ -40,7 +41,6 @@ import {
 } from "./arrange.ts";
 import { Comment } from "./comment.tsx";
 import { go } from "./main.tsx";
-import { Frame, type Group } from "./matrix.tsx";
 import { Accounts, Goal as Aim, looking, Watched } from "./setup.tsx";
 import { Whom } from "./subject.tsx";
 import { Adds } from "./adds.tsx";
@@ -65,10 +65,12 @@ import {
   Icon,
   IconButton,
   Listed,
+  MatrixFrame,
   Names,
-  Part,
-  Pop,
+  Popover,
   Row,
+  Section,
+  Tag,
   yes,
 } from "./parts.tsx";
 import { Head } from "./space.tsx";
@@ -77,7 +79,7 @@ import { Head } from "./space.tsx";
 const LAYERS = { research: "Research", creative: "Execution", results: "Performance" } as const;
 const ORDER = Object.keys(LAYERS) as Layer[];
 /** How a call looks. */
-const LOOKS = { works: "wins", not: "fails", early: "early" } as const;
+const LOOKS = { works: "good", not: "bad", early: undefined } as const;
 type Layer = keyof typeof LAYERS;
 type Made = { factors: Group; layer: "creative"; video: Video; from: Loaded };
 /* what's been filtered stays as it was left, for each space */
@@ -197,19 +199,8 @@ export function Learning(p: { space: Space }) {
     },
     view = () => views()[p.space.name] ?? first(),
     m = createMemo(() => arrange(every(), view(), true)),
-    deep = () => Math.max(1, m().side.length),
-    pairs = () =>
-      m().cells.map((c) => {
-        const head = m()
-            .side.at(-1)
-            ?.find((h) => h.at === c.row),
-          where: Group = {
-            ...head?.where,
-            ...(m().column && { [m().column.name]: m().columns[c.col] }),
-          };
-        return { ...c, where };
-      }),
-    tried = () => pairs().filter((c) => c.videos.some((v) => v.layer !== "research")).length,
+    pairs = () => m().cells,
+    tried = () => pairs().filter((c) => c.items.some((v) => v.layer !== "research")).length,
     pick = (g: Group) => setAt(same(at(), g) ? undefined : g);
   const has = (l: Layer, g: Group) =>
       (all()[l] as { factors: Group }[]).filter((x) => within(x.factors, g)),
@@ -260,7 +251,7 @@ export function Learning(p: { space: Space }) {
         Object.entries(w).some(([k, v]) => g({ [k]: v }).ads > 2 && g({ [k]: v }).sure < 0.35);
     return pairs()
       .filter(
-        (c) => Object.keys(c.where).length > 1 && !c.videos.some((v) => v.layer !== "research"),
+        (c) => Object.keys(c.where).length > 1 && !c.items.some((v) => v.layer !== "research"),
       )
       .filter((c) => who(c.where) > 1 && !fails(c.where))
       .sort((a, b) => who(b.where) - who(a.where))
@@ -323,7 +314,7 @@ export function Learning(p: { space: Space }) {
     const x = (has("creative", g) as Made[]).at(-1);
     return x && still(x.from, x.video);
   };
-  const Square = (c: { where: Group; row: number; col: number }) => {
+  const Square = (c: { where: Group; area: string }) => {
     const l = front(),
       x = () => (l === "results" ? did(c.where) : undefined),
       n = () => (l === "research" ? who(c.where) : has(l, c.where).length),
@@ -349,13 +340,15 @@ export function Learning(p: { space: Space }) {
         type="button"
         class={[
           "square",
-          x() ? LOOKS[x()!.g.call] : on() ? "ours" : "",
           {
+            early: x()?.g.call === "early",
+            ours: !x() && on(),
             through: !on() && !!picture(),
-            lit: !!at() && Object.keys(at()!).length > 0 && within(c.where, at()!),
           },
         ]}
-        style={{ "grid-area": `${c.row + 2} / ${deep() + 1 + c.col}` }}
+        data-tone={x() && LOOKS[x()!.g.call]}
+        data-in={at() && Object.keys(at()!).length > 0 && within(c.where, at()!) ? "" : undefined}
+        style={{ "grid-area": c.area }}
         aria-pressed={yes(same(at(), c.where))}
         aria-label={`${Object.values(c.where).map(spoken).join(", ")}: ${joined(" ", x()?.says, says() || "nothing yet")}`}
         onClick={() => pick(c.where)}
@@ -419,22 +412,20 @@ export function Learning(p: { space: Space }) {
             {(l) => (
               <section aria-label={LAYERS[l]}>
                 {(any(l) || l === "creative" ? laid() : false) ? (
-                  <Frame
-                    m={m()}
+                  <MatrixFrame
+                    arranged={m()}
                     view={view()}
                     onView={(v) => {
                       setAt();
                       setViews((x) => ({ ...x, [p.space.name]: v }));
                     }}
-                    at={at()}
-                    onPick={pick}
-                    least={[104, 96, 72]}
-                    means={(name, value) => all().meanings[name]?.[value]?.means}
+                    value={at()}
+                    onChange={setAt}
+                    room={[104, 96, 72]}
+                    note={(name, value) => all().meanings[name]?.[value]?.means}
                   >
-                    <For each={pairs()}>
-                      {(c) => <Square where={c.where} row={c.row} col={c.col} />}
-                    </For>
-                  </Frame>
+                    <For each={pairs()}>{(c) => <Square where={c.where} area={c.area} />}</For>
+                  </MatrixFrame>
                 ) : (
                   <Begin of={l} />
                 )}
@@ -443,7 +434,7 @@ export function Learning(p: { space: Space }) {
           </For>
         </div>
         {(at() || liked()) && (
-          <Edge name="Width of what’s up close" before={2} makes={[undefined, "close"]} />
+          <Edge label="Width of what’s up close" before={2} makes={[undefined, "close"]} />
         )}
         <Show when={at()}>{(g) => <Close where={g()} />}</Show>
         {liked() && <Starred />}
@@ -460,10 +451,10 @@ export function Learning(p: { space: Space }) {
             <Adds space={p.space}>
               {(says, look) => <Button onClick={look}>{says} to add</Button>}
             </Adds>
-            <Pop
+            <Popover
               class="watching"
               button={(id) => (
-                <Button kind="ghost" class="who" opens={id} tip="Who’s watched">
+                <Button kind="ghost" class="who" popovertarget={id} data-tip="Who’s watched">
                   <For each={(p.space.watching ?? []).slice(0, 4)}>
                     {(w) => <Whom space={p.space} of={w} />}
                   </For>
@@ -472,33 +463,35 @@ export function Learning(p: { space: Space }) {
               )}
             >
               <Watched watch={all().watch} space={p.space} />
-            </Pop>
+            </Popover>
           </Show>
           <Show when={t.of === "results" && any("results")}>
-            <Pop
+            <Popover
               class="aiming"
               button={(id) => (
-                <Button kind="ghost" icon="target" opens={id}>
+                <Button kind="ghost" icon="target" popovertarget={id}>
                   {goal() ? aimed() : "Say what counts"}
                 </Button>
               )}
             >
               <Aim goal={all().goal} space={p.space} />
-            </Pop>
+            </Popover>
             <Show when={here().apps}>
-              <Pop
+              <Popover
                 class="watching"
-                button={(id) => <IconButton icon="plug" name="Where they run" opens={id} />}
+                button={(id) => (
+                  <IconButton icon="plug" label="Where they run" popovertarget={id} />
+                )}
               >
                 <Accounts is={all().ads!} space={p.space} videos={names()} />
-              </Pop>
+              </Popover>
             </Show>
           </Show>
           <Show when={all().liked.length}>
             <IconButton
               icon="star"
-              name={`Starred, ${all().liked.length}`}
-              on={liked()}
+              label={`Starred, ${all().liked.length}`}
+              value={liked()}
               onClick={() => {
                 const was = liked();
                 setAt();
@@ -610,7 +603,7 @@ export function Learning(p: { space: Space }) {
       <aside class="liked stack" aria-label="Starred" data-size="close">
         <header>
           <h2>Starred</h2>
-          <IconButton icon="close" name="Close" onClick={() => setAt()} />
+          <IconButton icon="close" label="Close" onClick={() => setAt()} />
         </header>
         <div class="stack">
           <For
@@ -723,13 +716,17 @@ export function Learning(p: { space: Space }) {
               <Names
                 of={names()}
                 all={m().axes}
-                onOut={(name) => {
+                onRemove={(name) => {
                   const { [name]: _, ...left } = c.where;
                   setAt(Object.keys(left).length ? left : undefined);
                 }}
               />
               <Show when={more().length}>
-                <Pop button={(id) => <IconButton icon="plus" name="Add a factor" opens={id} />}>
+                <Popover
+                  button={(id) => (
+                    <IconButton icon="plus" label="Add a factor" popovertarget={id} />
+                  )}
+                >
                   <div class="more stack">
                     <For each={more()}>
                       {(a) => (
@@ -738,9 +735,8 @@ export function Learning(p: { space: Space }) {
                           <div class="mix">
                             <For each={a.values}>
                               {(v) => (
-                                <button
-                                  type="button"
-                                  class={["tone", tone(m().axes, a.name)]}
+                                <Tag
+                                  tone={tone(m().axes, a.name)}
                                   onClick={(e) => {
                                     e.currentTarget
                                       .closest<HTMLElement>("[popover]")
@@ -749,7 +745,7 @@ export function Learning(p: { space: Space }) {
                                   }}
                                 >
                                   {spoken(v)}
-                                </button>
+                                </Tag>
                               )}
                             </For>
                           </div>
@@ -757,7 +753,7 @@ export function Learning(p: { space: Space }) {
                       )}
                     </For>
                   </div>
-                </Pop>
+                </Popover>
               </Show>
             </span>
           ) : (
@@ -766,35 +762,35 @@ export function Learning(p: { space: Space }) {
           {names().length > 0 && (
             <Star space={p.space} known={all()} is="pattern" what={mix(c.where)} bare />
           )}
-          <IconButton icon="close" name="Close" onClick={() => setAt()} />
+          <IconButton icon="close" label="Close" onClick={() => setAt()} />
         </header>
         {means() && <p>{means()}</p>}
         <Show when={g()?.ads ? g() : undefined}>
           {(x) => (
-            <Part title={`${goal()!.say(x().at)} ${goal()!.short}`}>
+            <Section title={`${goal()!.say(x().at)} ${goal()!.short}`}>
               <Bar goal={goal()!} guess={x()} />
               <small>
                 {many(x().ads, "video")}, for a goal of {goal()!.say(goal()!.at)}
               </small>
-            </Part>
+            </Section>
           )}
         </Show>
         <Show when={goal() && has("results", c.where).length}>
-          <Part title="Performance" n={has("results", c.where).length}>
+          <Section title="Performance" count={has("results", c.where).length}>
             <For each={ads()}>
               {(r) => (
                 <Row
                   title={r.name}
-                  says={joined(" on ", r.runs && many(r.runs, "ad"), r.factors.network)}
+                  note={joined(" on ", r.runs && many(r.runs, "ad"), r.factors.network)}
                 >
                   <span class="did">{r.says}</span>
                 </Row>
               )}
             </For>
-          </Part>
+          </Section>
         </Show>
         <Show when={posted().length}>
-          <Part title="Performance as posts" n={posted().length}>
+          <Section title="Performance as posts" count={posted().length}>
             <Show when={!g()?.ads && did(c.where)}>
               {(x) => (
                 <p>
@@ -808,13 +804,13 @@ export function Learning(p: { space: Space }) {
                 <Row
                   lead={<AppLogo of={x.on} />}
                   title={x.text || x.on}
-                  says={x.says}
-                  opens="Open the post"
+                  note={x.says}
+                  words={{ open: "Open the post" }}
                   onOpen={() => window.open(x.url, "_blank", "noopener")}
                 />
               )}
             </For>
-          </Part>
+          </Section>
         </Show>
         <Listed title="Execution" of={made()} counted class="works">
           {(x) => (
@@ -878,7 +874,7 @@ export function Learning(p: { space: Space }) {
               wide = (n: number) => ({ width: `${(n / most()) * 100}%` });
             return (
               <Show when={lines().length > 1 && (most() > 1 || lines()[0].g?.ads)}>
-                <Part title={a.name} class={`split ${tone(m().axes, a.name)}`}>
+                <Section title={a.name} class="split" data-tone={tone(m().axes, a.name)}>
                   <For each={lines()}>
                     {(l) => (
                       <button
@@ -910,7 +906,7 @@ export function Learning(p: { space: Space }) {
                       </button>
                     )}
                   </For>
-                </Part>
+                </Section>
               </Show>
             );
           }}
@@ -937,7 +933,7 @@ const Bar = (p: { goal: Goal; guess: Guess }) => {
     return Math.max(-1, Math.min(1, x)) * 50;
   };
   return (
-    <span class={["bar", LOOKS[p.guess.call]]} aria-hidden="true">
+    <span class="bar" data-tone={LOOKS[p.guess.call]} aria-hidden="true">
       <i style={{ left: `${50 + Math.min(0, far())}%`, width: `${Math.abs(far())}%` }} />
     </span>
   );

@@ -34,7 +34,7 @@ export const Site = (p: { of: string }) => {
   const [none, setNone] = createSignal(false),
     host = () => bare(p.of).split("/")[0];
   return (
-    <span class="logo">
+    <Logo>
       {!none() ? (
         <img
           src={`https://${host()}/favicon.ico`}
@@ -45,7 +45,7 @@ export const Site = (p: { of: string }) => {
       ) : (
         host()[0]?.toUpperCase()
       )}
-    </span>
+    </Logo>
   );
 };
 export const Whom = (p: { space: Space; of: NonNullable<Space["watching"]>[number] }) => (
@@ -139,9 +139,9 @@ export const Look = (p: { l: Loaded }) => (
   <Show
     when={still(p.l, face(p.l))}
     fallback={
-      <span class={["thumb", { paper: !!toRead(p.l) }]}>
+      <Thumb class={{ paper: !!toRead(p.l) }}>
         {toRead(p.l) ? <Icon name="file" /> : <Subject l={p.l} small />}
-      </span>
+      </Thumb>
     }
   >
     {(src) => <Thumb src={src()} />}

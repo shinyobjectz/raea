@@ -447,7 +447,7 @@ export const load = (spaces: Space[]): Promise<Loaded[]> =>
           space,
           project,
           // numbered as they're read: along each row of the matrix, and down
-          videos: arrange(videos, { off: [], hidden: {} }).cells.flatMap((c) => c.videos),
+          videos: arrange(videos).cells.flatMap((c) => c.items),
           notes: "notes" in said ? said.notes : [],
           log,
           stage,

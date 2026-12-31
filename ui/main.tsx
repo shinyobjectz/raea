@@ -26,15 +26,17 @@ import { Fill, New } from "./new.tsx";
 import {
   Ask,
   Button,
-  choices,
   Icon,
   IconButton,
   type IconName,
+  Input,
   Logo,
+  menu,
+  Menu,
   None,
   onKeys,
-  Said,
-  Tips,
+  Toast,
+  Tooltip,
 } from "./parts.tsx";
 import { Project } from "./project.tsx";
 import { Admin, Screen, screenIcon } from "./screens.tsx";
@@ -90,32 +92,32 @@ function Rail() {
       </button>
     );
   return (
-    <nav class={["rail", { open: open() }]} aria-label="Workspace">
+    <nav class={["rail", { open: open() }]} data-tip-side="right" aria-label="Workspace">
       <header>
         <button
           type="button"
           class="workspace"
           aria-label={`Workspace: ${here().name}`}
           onClick={(e) =>
-            choices(e, [
+            menu(e, [
               here().workspaces.map((w) => ({
-                name: w.name,
-                logo: { src: w.logo, name: w.name },
+                label: w.name,
+                lead: () => <Logo src={w.logo} name={w.name} />,
                 hint: w.here ? "✓" : undefined,
-                run: () => {
+                onPick: () => {
                   if (!w.here) location.href = w.at;
                 },
               })),
               [
                 !!here().screens.runs && {
-                  name: "Admin",
+                  label: "Admin",
                   icon: "lock",
-                  run: () => go("~admin"),
+                  onPick: () => go("~admin"),
                 },
                 here().workspaces.length > 0 && {
-                  name: "New workspace",
+                  label: "New workspace",
                   icon: "plus",
-                  run: () => setMaking("workspace"),
+                  onPick: () => setMaking("workspace"),
                 },
               ],
             ])
@@ -127,7 +129,7 @@ function Rail() {
         </button>
         <IconButton
           icon={open() ? "fold" : "unfold"}
-          name={open() ? "Close the sidebar" : "Open the sidebar"}
+          label={open() ? "Close the sidebar" : "Open the sidebar"}
           onClick={() => setWide(!open())}
         />
       </header>
@@ -185,8 +187,9 @@ function App() {
           <Guest />
         </Match>
       </Switch>
-      <Said />
-      <Tips />
+      <Menu />
+      <Toast />
+      <Tooltip />
     </>
   );
 }
@@ -197,7 +200,7 @@ function Asked(p: { title: string }) {
   return (
     <main class="guest">
       {sent() ? (
-        <None does={<Button onClick={() => setSent(false)}>Send another</Button>}>
+        <None action={<Button onClick={() => setSent(false)}>Send another</Button>}>
           Sent. {here().name} has it, and will be in touch if anything’s missing.
         </None>
       ) : (
@@ -255,7 +258,7 @@ function Guest() {
       <Show when={!called()}>
         <Ask
           title="What’s your name?"
-          does="Continue"
+          submit="Continue"
           onClose={() => called() || call("Guest")}
           onDo={async ({ name }) => {
             localStorage.setItem("called", name.trim());
@@ -263,7 +266,7 @@ function Guest() {
           }}
         >
           <p>So {here().name} knows who’s talking.</p>
-          <input
+          <Input
             name="name"
             autofocus
             required
@@ -346,11 +349,11 @@ function Inside() {
       <Show when={making() === "workspace"}>
         <Ask
           title="New workspace"
-          does="Create"
+          submit="Create"
           onClose={() => setMaking()}
           onDo={({ name }) => newWorkspace(name)}
         >
-          <input
+          <Input
             name="name"
             autofocus
             required

@@ -1,0 +1,197 @@
+.raea-matrix {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  /* room for what's around the one that's picked */
+  padding: 8px;
+  overflow: auto;
+  .corner {
+    display: flex;
+    align-items: end;
+    gap: 4px;
+    > .raea-button:is(:hover, :has(+ :popover-open)) {
+      background: var(--hover);
+    }
+    > .raea-tag {
+      flex: 1;
+    }
+  }
+  .column {
+    display: flex;
+    flex-direction: column;
+    justify-content: end;
+    gap: 4px;
+    min-width: 0;
+    img {
+      height: clamp(56px, 11vh, 104px);
+      border-radius: var(--mid);
+    }
+    .raea-tag {
+      justify-content: center;
+      padding: 4px;
+      text-align: center;
+    }
+  }
+  .raea-faces {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+  }
+  .raea-tag {
+    position: relative;
+    min-height: var(--key-size);
+    > span:first-child {
+      min-width: 0;
+      overflow-wrap: break-word;
+      hyphens: auto;
+    }
+    .raea-faces {
+      top: -4px;
+      right: 0;
+    }
+  }
+  .cell {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(44px, 1fr));
+    gap: 4px;
+  }
+  .square {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    min-height: var(--key-size);
+    border-radius: var(--mid);
+    background: var(--key);
+    box-shadow: var(--rise);
+    color: var(--soft);
+    font-variant-numeric: tabular-nums;
+    transition: background-color var(--quick);
+    &:hover {
+      background: color-mix(in oklab, var(--key) 93%, var(--ink));
+    }
+    > img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border-radius: inherit;
+    }
+    /* green did it, red didn't */
+    &:is([data-standing="approved"], [data-tone="good"], [data-tone="bad"]) {
+      --c: var(--good-ink);
+      background: color-mix(in oklab, var(--c) 13%, var(--page));
+      box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--c) 26%, transparent);
+      color: var(--c);
+    }
+    &[data-tone="bad"] {
+      --c: var(--bad-ink);
+    }
+    &[data-standing="approved"][aria-current] .raea-icon path {
+      stroke-dasharray: 24;
+      animation: raea-draw 0.4s var(--ease);
+    }
+    &[data-standing="changes"] {
+      background: var(--fill);
+      color: var(--ink);
+    }
+    &[data-standing="changing"] {
+      --a: color-mix(in oklab, var(--ink) 14%, var(--page));
+      --b: color-mix(in oklab, var(--ink) 5%, var(--page));
+      background: var(--moving);
+      animation: raea-travel 1.4s linear infinite;
+    }
+    &[data-standing="unmade"] {
+      background: none;
+      box-shadow: inset 0 0 0 1px var(--line);
+    }
+    /* it's in the group that's picked */
+    &[data-in] {
+      box-shadow: inset 0 0 0 1.5px var(--soft);
+    }
+    &:is([aria-current], [aria-pressed="true"]) {
+      z-index: 1;
+      box-shadow: var(--picked);
+      color: var(--ink);
+    }
+  }
+}
+.raea-filter {
+  position-area: bottom span-right;
+  width: 304px;
+  padding: 4px 16px 12px;
+  fieldset {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    min-width: 0;
+    padding: 0 0 12px;
+    border: 0;
+    & + fieldset {
+      border-top: 1px solid var(--line);
+    }
+  }
+  label {
+    display: flex;
+    flex: 1 0 100%;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    height: 40px;
+    font-weight: 500;
+    cursor: pointer;
+    &::first-letter {
+      text-transform: uppercase;
+    }
+  }
+  button.raea-tag {
+    min-height: 28px;
+    padding: 0 8px;
+    &[aria-pressed="true"] {
+      background: color-mix(in oklab, var(--c) 14%, transparent);
+      color: color-mix(in oklab, var(--c) 78%, var(--ink));
+    }
+    /* taken out of the count */
+    &[aria-pressed="false"] {
+      background: none;
+      box-shadow: inset 0 0 0 1px var(--line);
+      color: var(--soft);
+      text-decoration: line-through;
+    }
+  }
+  > .raea-button {
+    width: 100%;
+  }
+}
+/* what's around the one that's picked slides from where it was, where a browser can tie one thing to another */
+@supports (anchor-scope: --raea-chosen) {
+  .raea-matrix {
+    position: relative;
+    anchor-scope: --raea-chosen;
+    &::before {
+      position: absolute;
+      inset: anchor(top) anchor(right) anchor(bottom) anchor(left);
+      position-anchor: --raea-chosen;
+      border-radius: var(--mid);
+      transition: var(--slow);
+      transition-property: top, right, bottom, left;
+      pointer-events: none;
+    }
+    > * {
+      z-index: 1;
+    }
+    &:has(.square:is([aria-current], [aria-pressed="true"]))::before {
+      z-index: 2;
+      box-shadow: var(--picked);
+      content: "";
+    }
+    .square:is([aria-current], [aria-pressed="true"]) {
+      anchor-name: --raea-chosen;
+      &:not([data-standing="approved"], [data-tone]) {
+        box-shadow: var(--rise);
+      }
+    }
+  }
+}

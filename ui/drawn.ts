@@ -1,15 +1,9 @@
 // A film the page draws itself, with raea's own engine: a change is on the screen as soon as its code is here. It's asked and
 // told what a video element is, so the player needn't know which of the two it has.
+import type { Screen } from "../library/solid/player.tsx";
 import { mount, type Site } from "../sdk/player/player.ts";
 
-/** What the player asks of whatever it plays. */
-export type Screen = Pick<
-  HTMLVideoElement,
-  "currentTime" | "duration" | "paused" | "muted" | "pause"
-> & { play: () => Promise<void> };
 export type Drawn = Screen & {
-  /** its width over its height */
-  wide: number;
   /** Takes a film in: from a moment of it, in seconds, or from where the last one was. */
   load: (site: Site, at?: number) => Promise<void>;
   end: () => void;
@@ -58,7 +52,7 @@ export function drawn(into: HTMLElement, first: Site, says: Says): Drawn {
       if (behind > 2) late();
     }, 1000);
   return {
-    get wide() {
+    get ratio() {
       return is.width / is.height;
     },
     get duration() {

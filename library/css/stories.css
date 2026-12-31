@@ -1,0 +1,303 @@
+.raea-stories {
+  display: flex;
+  flex: none;
+  justify-content: safe center;
+  gap: 12px;
+  padding: 12px var(--edge) 32px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scroll-padding: var(--edge);
+  > * {
+    scroll-snap-align: start;
+  }
+  @media (width < 768px) {
+    justify-content: start;
+  }
+}
+/* its ends fade while there's more that way */
+@supports (animation-timeline: scroll()) {
+  @property --raea-from {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+  }
+  @property --raea-to {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+  }
+  .raea-stories {
+    mask: linear-gradient(
+      90deg,
+      transparent,
+      #000 var(--raea-from) calc(100% - var(--raea-to)),
+      transparent
+    );
+    animation: raea-ends linear both;
+    animation-timeline: scroll(self inline);
+  }
+  @keyframes raea-ends {
+    from {
+      --raea-from: 0px;
+      --raea-to: 40px;
+    }
+    8%,
+    92% {
+      --raea-from: 40px;
+      --raea-to: 40px;
+    }
+    to {
+      --raea-from: 40px;
+      --raea-to: 0px;
+    }
+  }
+}
+.raea-story {
+  position: relative;
+  flex: none;
+  width: 168px;
+  height: 256px;
+  overflow: hidden;
+  border-radius: var(--large);
+  background: #262626;
+  box-shadow:
+    0 0 0 1px var(--rim),
+    0 2px 4px var(--shade),
+    0 14px 28px -14px rgb(0 0 0 / 0.45);
+  color: #fff;
+  &:not([data-kind]) {
+    color-scheme: dark;
+  }
+  transition:
+    translate var(--slow),
+    box-shadow var(--slow);
+  > :is(img, video) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    transition: scale 0.6s var(--ease);
+  }
+  &::after {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    content: "";
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 0.1),
+      inset 0 1px 0 rgb(255 255 255 / 0.2);
+    pointer-events: none;
+  }
+  &:hover {
+    translate: 0 -3px;
+    box-shadow:
+      0 0 0 1px var(--rim),
+      0 4px 8px var(--shade),
+      0 24px 40px -16px rgb(0 0 0 / 0.6);
+    > :is(img, video) {
+      scale: 1.04;
+    }
+  }
+  &[data-starting] {
+    background:
+      linear-gradient(90deg, transparent, rgb(255 255 255 / 0.1), transparent) -70% 0 / 40% 100%
+      no-repeat #262626;
+    animation: raea-sweep 2.2s ease-in-out infinite;
+  }
+  > .corner {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    padding: 4px;
+    border-radius: var(--round);
+    background: rgb(0 0 0 / 0.6);
+  }
+  .says {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: end;
+    gap: 4px;
+    padding: 12px;
+    background: linear-gradient(transparent 30%, rgb(0 0 0 / 0.5) 65%, rgb(0 0 0 / 0.88));
+    > b {
+      font: var(--head);
+      text-wrap: balance;
+    }
+    > span:not(.raea-logo, .bar) {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: rgb(255 255 255 / 0.85);
+      font: var(--note);
+    }
+    .raea-logo {
+      --size: 28px;
+      margin-bottom: 4px;
+      background: #404040;
+      color: #fff;
+    }
+  }
+  .bar {
+    display: flex;
+    gap: 2px;
+    height: 4px;
+    margin-top: 4px;
+    overflow: hidden;
+    border-radius: var(--round);
+    i {
+      background: #fff;
+      &[data-standing="approved"] {
+        background: #4fca8a;
+      }
+      &[data-standing="changes"] {
+        background: rgb(255 255 255 / 0.5);
+      }
+      &[data-standing="changing"] {
+        --a: rgb(255 255 255 / 0.35);
+        --b: rgb(255 255 255 / 0.15);
+        background: var(--moving);
+        animation: raea-travel 1.4s linear infinite;
+      }
+    }
+  }
+  /* something to read: a page, with what it's about across the top of it */
+  &[data-reads] {
+    background: var(--raised);
+    color: var(--ink);
+    color-scheme: inherit;
+    &::after {
+      box-shadow: inset 0 0 0 1px var(--line);
+    }
+    .says {
+      inset: 48% 0 0;
+      justify-content: start;
+      background: var(--raised);
+      box-shadow: 0 -1px 0 var(--line);
+      > span:not(.raea-logo, .bar) {
+        color: var(--soft);
+      }
+      > span:last-child {
+        margin-top: auto;
+      }
+      .raea-logo {
+        position: absolute;
+        top: -16px;
+        right: 12px;
+        margin: 0;
+        box-shadow: 0 0 0 2px var(--raised);
+      }
+      .raea-icon {
+        width: 14px;
+      }
+      .raea-dot {
+        position: static;
+      }
+    }
+    /* once it's been read it steps back */
+    &:not([data-unread]) .says > b {
+      font-weight: 500;
+    }
+  }
+  &[data-kind] {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    color: var(--ink);
+    font-weight: 500;
+    background: var(--sunk);
+    box-shadow: var(--sink);
+    &::after {
+      content: none;
+    }
+    &:hover {
+      background: var(--fill);
+    }
+  }
+  &[data-kind="new"] {
+    > img {
+      inset: 72px auto auto 56px;
+      width: 56px;
+      height: 80px;
+      border-radius: var(--mid);
+      opacity: 0;
+      transition:
+        rotate var(--slow),
+        translate var(--slow),
+        opacity var(--slow);
+    }
+    span {
+      z-index: 1;
+      transition: rotate var(--slow);
+    }
+    &:hover {
+      span {
+        rotate: 90deg;
+      }
+      > img {
+        opacity: 0.9;
+        rotate: -12deg;
+        scale: 1;
+        translate: -30px -26px;
+        + img {
+          rotate: 12deg;
+          translate: 30px -26px;
+        }
+      }
+    }
+  }
+  &[data-kind="new"] span {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--round);
+    background: var(--main);
+    color: var(--on-main);
+  }
+  &[data-kind="pile"] {
+    img {
+      width: 100%;
+      height: 100%;
+    }
+    > .pile {
+      position: relative;
+      width: 112px;
+      height: 96px;
+    }
+    > .pile > i {
+      inset: 0 auto auto 28px;
+      z-index: calc(3 - var(--i));
+      /* how far it is from the middle of the pile */
+      --o: calc(var(--i) - (var(--n) - 1) / 2);
+      display: grid;
+      width: 56px;
+      height: 96px;
+      overflow: hidden;
+      position: absolute;
+      border-radius: var(--mid);
+      box-shadow: 0 0 0 2px var(--page);
+      rotate: calc(var(--o) * 11deg);
+      translate: calc(var(--o) * 16px) 0;
+      transition:
+        rotate var(--slow),
+        translate var(--slow);
+    }
+    &:hover > .pile > i {
+      rotate: calc(var(--o) * 18deg);
+      translate: calc(var(--o) * 26px) 0;
+    }
+  }
+  @media (width < 768px) {
+    width: 144px;
+    height: 216px;
+  }
+}
+@keyframes raea-sweep {
+  to {
+    background-position: 170% 0;
+  }
+}

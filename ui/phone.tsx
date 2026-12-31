@@ -2,7 +2,7 @@
 // only a person should answer. While it's open, agents leave it alone.
 import { createSignal, onCleanup } from "solid-js";
 import { phone, SCREEN } from "./api.ts";
-import { act, IconButton, Say, Sheet } from "./parts.tsx";
+import { act, Dialog, IconButton, Say } from "./parts.tsx";
 
 const [WIDE, TALL] = [1080, 1920],
   /** how far a press goes before it's a swipe */
@@ -54,7 +54,7 @@ export function Screen(p: { onClose: () => void }) {
     },
     key = (k: string) => () => void act(phone("key", { key: k }));
   return (
-    <Sheet name="Phone" class="phone" onClose={p.onClose}>
+    <Dialog label="Phone" class="phone" onClose={p.onClose}>
       <header>
         <h2>Phone</h2>
         <p class="line">
@@ -102,19 +102,19 @@ export function Screen(p: { onClose: () => void }) {
         )}
       </div>
       <div class="keys">
-        <IconButton icon="back" name="Back" onClick={key("back")} />
-        <IconButton icon="home" name="Home" onClick={key("home")} />
-        <IconButton icon="play" name="Google Play" onClick={() => void act(phone("store", {}))} />
-        <IconButton icon="erase" name="Delete a letter" onClick={key("delete")} />
-        <IconButton icon="enter" name="Enter" onClick={key("enter")} />
+        <IconButton icon="back" label="Back" onClick={key("back")} />
+        <IconButton icon="home" label="Home" onClick={key("home")} />
+        <IconButton icon="play" label="Google Play" onClick={() => void act(phone("store", {}))} />
+        <IconButton icon="erase" label="Delete a letter" onClick={key("delete")} />
+        <IconButton icon="enter" label="Enter" onClick={key("enter")} />
       </div>
       <Say
-        name="What to type on the phone"
+        label="What to type on the phone"
         placeholder="Press a field, then type here"
-        does="Type it"
+        words={{ send: "Type it" }}
         icon="arrow"
-        onSay={(text) => void act(phone("type", { text }))}
+        onSend={(text) => void act(phone("type", { text }))}
       />
-    </Sheet>
+    </Dialog>
   );
 }

@@ -1,0 +1,61 @@
+/* what's typed in, in a field or by itself */
+input:is(
+  :not([type]),
+  [type="date"],
+  [type="time"],
+  [type="email"],
+  [type="password"],
+  [type="url"]
+):where(.raea-input, .raea-field *),
+select:where(.raea-input, .raea-field *),
+textarea:where(.raea-input, .raea-field *) {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--key-size);
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--mid);
+  outline: none;
+  background: var(--sunk);
+  box-shadow: var(--sink);
+  resize: none;
+  transition: box-shadow var(--quick);
+  /* a browser draws these taller than the rest */
+  &:is([type="date"], [type="time"]) {
+    height: var(--key-size);
+    padding-block: 0;
+  }
+  &:focus-visible {
+    box-shadow: var(--sink), var(--halo);
+  }
+}
+:where(.raea-input, .raea-field *)::placeholder {
+  color: var(--soft);
+}
+select:where(.raea-input, .raea-field *) {
+  appearance: none;
+  padding-right: 32px;
+  background:
+    var(--sunk)
+    url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="gray" stroke-width="1.5"><path d="m4 6 4 4 4-4"/></svg>')
+    right 12px center / 16px no-repeat;
+}
+.raea-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  font-weight: 500;
+  > :not(span) {
+    font-weight: 400;
+  }
+  /* its name, and that it can't be left out */
+  > span:has(> small) {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  > [role="alert"] {
+    color: var(--bad-ink);
+  }
+}

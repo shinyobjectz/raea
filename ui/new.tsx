@@ -8,7 +8,7 @@ import { add, Answer, asksWho, type Given, offered, Who } from "./form.tsx";
 import { cover, hue } from "./flow.tsx";
 import { Ideate } from "./ideate.tsx";
 import { go, logo } from "./main.tsx";
-import { act, Button, Field, Icon, IconButton, Logo, tell, Top } from "./parts.tsx";
+import { act, Button, Field, Icon, IconButton, Logo, toast, Top } from "./parts.tsx";
 
 /** What was picked among a space's files on the way here. */
 let carried: Picked[] = [];
@@ -59,7 +59,7 @@ function Choose(p: { space: Space }) {
     <div class="scroll choosing">
       <Top
         title="New project"
-        logo={<Logo src={logo(p.space)} name={p.space.title} />}
+        lead={<Logo src={logo(p.space)} name={p.space.title} />}
         onBack={() => go(p.space.name)}
       />
       <div class="page">
@@ -180,7 +180,7 @@ export function Fill(p: { space: Space; product?: Product; title?: string; onDon
         links: given().links.map((l) => l.link),
       },
       missing = lacks([main, ...rest], wants);
-    if (missing) return tell(`It needs an answer first: ${missing.name}`, { wrong: true });
+    if (missing) return toast(`It needs an answer first: ${missing.name}`, { tone: "bad" });
     setMaking(true);
     const made = begin(p.space.name, wants);
     if (await act(made)) p.onDone ? p.onDone() : go(p.space.name, await made);
@@ -199,19 +199,19 @@ export function Fill(p: { space: Space; product?: Product; title?: string; onDon
     >
       <Top
         title={p.title ?? is.title}
-        logo={<Logo src={logo(p.space)} name={p.space.title} />}
+        lead={<Logo src={logo(p.space)} name={p.space.title} />}
         onBack={
           p.onDone
             ? undefined
             : () => (offered().length ? go(p.space.name, "~new") : go(p.space.name))
         }
       >
-        <Button kind="main" submit off={making()}>
+        <Button kind="main" type="submit" disabled={making()}>
           {p.onDone ? "Send" : count() > 1 ? `Make ${count()} videos` : "Start"}
         </Button>
       </Top>
       <div class="page">
-        <Field name={main.name} must>
+        <Field label={main.name} required>
           <textarea
             name={main.name}
             required
@@ -226,7 +226,7 @@ export function Fill(p: { space: Space; product?: Product; title?: string; onDon
             <Answer q={q} form={rest} of={given()} space={p.space} onPut={put} guest={!!p.onDone} />
           )}
         </For>
-        <Field name="Name">
+        <Field label="Name">
           <input
             name="~name"
             autocomplete="off"
@@ -244,6 +244,7 @@ export function Fill(p: { space: Space; product?: Product; title?: string; onDon
                 return (
                   <div class={["differs", `t${i % 6}`]}>
                     <input
+                      class="raea-input"
                       aria-label="What differs"
                       placeholder="Opening"
                       autocomplete="off"
@@ -251,6 +252,7 @@ export function Fill(p: { space: Space; product?: Product; title?: string; onDon
                       onInput={(e) => put({ name: e.currentTarget.value.replace(/[^\w -]/g, "") })}
                     />
                     <input
+                      class="raea-input"
                       aria-label="Its values, with commas between"
                       placeholder="the price, a vet, a question"
                       autocomplete="off"
@@ -259,7 +261,7 @@ export function Fill(p: { space: Space; product?: Product; title?: string; onDon
                     />
                     <IconButton
                       icon="close"
-                      name="Take it out"
+                      label="Take it out"
                       onClick={() => setDiffers((l) => l.filter((_, k) => k !== i))}
                     />
                   </div>

@@ -5,7 +5,19 @@ import { createMemo, createSignal, For, Show, onCleanup } from "solid-js";
 import { FACTS, type Meaning, type Research } from "../sdk/edit/learned.ts";
 import { here, type Space } from "./api.ts";
 import { joined, axes, many, spoken, tone } from "./arrange.ts";
-import { act, Button, Chip, choices, Icon, IconButton, Sheet, Tag, tell, yes } from "./parts.tsx";
+import {
+  act,
+  Button,
+  Chip,
+  Dialog,
+  Icon,
+  IconButton,
+  menu,
+  Switch,
+  Tag,
+  toast,
+  yes,
+} from "./parts.tsx";
 import {
   alike,
   better,
@@ -42,7 +54,7 @@ export function Adds(p: {
         () => void act(decide(p.space, "add", ["all"]), "All added"),
       )}
       <Show when={open()}>
-        <Sheet name="What research found" class="archive" onClose={() => setOpen(false)}>
+        <Dialog label="What research found" class="archive" onClose={() => setOpen(false)}>
           <div class="with-keep">
             <Everything
               space={p.space}
@@ -53,7 +65,7 @@ export function Adds(p: {
             <Keep space={p.space} known={known()} />
           </div>
           <Viewer />
-        </Sheet>
+        </Dialog>
       </Show>
     </Show>
   );
@@ -111,14 +123,14 @@ export function Keep(p: {
         go = (does: "leave" | "back") => decide(p.space, does, ids),
         ids = some.map((r) => r.id);
       if (!some.length) return;
-      choices(
+      menu(
         e,
         [
           [
             {
-              name: `${on.length ? "Leave out" : "Put back"} ${many(some.length, "post")}`,
+              label: `${on.length ? "Leave out" : "Put back"} ${many(some.length, "post")}`,
               icon: on.length ? "minus" : "plus",
-              run: () =>
+              onPick: () =>
                 void act(
                   go(on.length ? "leave" : "back"),
                   on.length ? "Left out" : "Put back",
@@ -151,21 +163,15 @@ export function Keep(p: {
       <div class="stack">
         <For each={is()} keyed={(f) => f.name}>
           {(f) => (
-            <section class={["stack", tone(axes(every()), f().name), { off: f().off }]}>
+            <section class={["stack", { off: f().off }]} data-tone={tone(axes(every()), f().name)}>
               <label class="across">
                 <i />
                 <b>{spoken(f().name)}</b>
                 {f().new && Object.keys(p.known.meanings).length > 0 && <Tag tone="soon">New</Tag>}
-                <input
-                  type="checkbox"
-                  role="switch"
-                  checked={!f().off}
-                  aria-label={`Sort by ${spoken(f().name)}`}
-                  onChange={(e) =>
-                    void act(
-                      decide(p.space, e.currentTarget.checked ? "back" : "leave", [f().name]),
-                    )
-                  }
+                <Switch
+                  value={!f().off}
+                  label={`Sort by ${spoken(f().name)}`}
+                  onChange={(on) => void act(decide(p.space, on ? "back" : "leave", [f().name]))}
                 />
               </label>
               <span class="wraps">
@@ -219,14 +225,14 @@ export function Keep(p: {
               onClick={async () => {
                 const ok = !any() || (await act(decide(p.space, "add", ["all"])));
                 if (ok && p.review && !p.review.approved) await p.review.onApprove();
-                if (ok) tell("Added to research");
+                if (ok) toast("Added to research");
               }}
             >
               Add to research
             </Button>
             <IconButton
               icon="trash"
-              name="Don’t use this research"
+              label="Don’t use this research"
               onClick={() => void decline()}
             />
           </Show>
@@ -305,6 +311,7 @@ export function Everything(p: {
       <label class="seek across sunk">
         <Icon name="search" />
         <input
+          class="raea-input"
           type="search"
           aria-label="Search the posts"
           placeholder="Search by what’s in them, or what they say"
@@ -313,18 +320,18 @@ export function Everything(p: {
         />
       </label>
       <div class="chips">
-        <Chip on={!who()} onPick={() => setWho()}>
+        <Chip value={!who()} onChange={() => setWho()}>
           Everyone <small>{of().length}</small>
         </Chip>
         <For each={brands()}>
           {(b) => (
-            <Chip on={who() === b} onPick={() => setWho(b)}>
+            <Chip value={who() === b} onChange={() => setWho(b)}>
               {b} <small>{of().filter((r) => r.who === b).length}</small>
             </Chip>
           )}
         </For>
         <Show when={all().some(out)}>
-          <Chip on={only()} onPick={() => setOnly(!only())}>
+          <Chip value={only()} onChange={() => setOnly(!only())}>
             Left out <small>{all().filter(out).length}</small>
           </Chip>
         </Show>

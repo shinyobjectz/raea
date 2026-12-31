@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { frame } from "../../ui/frame.ts";
+import { frame } from "../../library/core/frame.ts";
 
 /** A square picture with one block in it. */
 const draw = (behind, block, [l, t, r, b], side = 64) => {

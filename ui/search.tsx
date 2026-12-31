@@ -3,7 +3,7 @@ import { createMemo, createSignal, For, Loading, onCleanup, Show } from "solid-j
 import { ask, file, here, of, RATE, type Space } from "./api.ts";
 import { Clip, type Said } from "./files.tsx";
 import { go, logo } from "./main.tsx";
-import { clock, Logo, Row, Sheet, Thumb } from "./parts.tsx";
+import { clock, Dialog, Input, Logo, Row, Thumb } from "./parts.tsx";
 
 /** Something that was found: a place to go, or a moment of a clip to play. */
 type Hit = {
@@ -119,8 +119,8 @@ export function Search(p: { onClose: () => void }) {
             )
           }
           title={x.title}
-          says={x.says}
-          opens={h.said ? `Play “${x.title}”` : `Open ${x.title}`}
+          note={x.says}
+          words={{ open: h.said ? `Play “${x.title}”` : `Open ${x.title}` }}
           onOpen={() => {
             if (x.clip) return setClip(x.clip);
             go(...x.to!);
@@ -142,9 +142,9 @@ export function Search(p: { onClose: () => void }) {
         />
       }
     >
-      <Sheet name="Search" class="find" onClose={p.onClose}>
+      <Dialog label="Search" class="find" onClose={p.onClose}>
         <div>
-          <input
+          <Input
             autofocus
             aria-label="Search"
             placeholder="A space, a project, or what’s said or seen in a video"
@@ -164,7 +164,7 @@ export function Search(p: { onClose: () => void }) {
             </Loading>
           </Show>
         </div>
-      </Sheet>
+      </Dialog>
     </Show>
   );
 }

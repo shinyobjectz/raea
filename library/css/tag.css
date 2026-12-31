@@ -1,0 +1,71 @@
+/* a word on a tint: how something stands, a date, or a factor's value */
+.raea-tag {
+  --c: var(--t, var(--ink));
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: var(--small);
+  background: color-mix(in oklab, var(--c) 9%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--c) 16%, transparent);
+  color: color-mix(in oklab, var(--c) 78%, var(--ink));
+  font: var(--note);
+  font-weight: 500;
+  white-space: nowrap;
+  &:where([data-tone="calm"]) {
+    color: var(--soft);
+  }
+  &:where([data-tone="you"]) {
+    --c: var(--you);
+    color: light-dark(#1d4fd8, #8fb4ff);
+  }
+  &:where([data-tone="good"]) {
+    --c: var(--good);
+    color: var(--good-ink);
+  }
+  &:where([data-tone="bad"]) {
+    --c: var(--bad);
+    color: var(--bad-ink);
+  }
+  &:where([data-tone="soon"]) {
+    --c: var(--soon);
+    color: var(--soon-ink);
+  }
+  /* what takes it off */
+  > button {
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    margin: 0 -8px 0 2px;
+    opacity: 0.6;
+    &:hover {
+      opacity: 1;
+    }
+    .raea-icon {
+      width: 12px;
+    }
+  }
+}
+button.raea-tag {
+  height: auto;
+  min-height: 32px;
+  padding: 4px 12px;
+  border-radius: var(--mid);
+  font: var(--text);
+  font-weight: 500;
+  white-space: normal;
+  transition: background-color var(--quick);
+  small {
+    color: inherit;
+    opacity: 0.7;
+  }
+  &:hover {
+    background: color-mix(in oklab, var(--c) 16%, transparent);
+  }
+  &[aria-pressed="true"] {
+    background: var(--c);
+    color: var(--page);
+  }
+}

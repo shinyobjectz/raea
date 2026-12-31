@@ -44,3 +44,20 @@ export function frame(px: Uint8ClampedArray, side: number, w: number, h: number)
     how: `scale(${by.toFixed(3)}) translate(${off(l, r)}, ${off(t, b)})`,
   };
 }
+
+const SIDE = 64;
+/** The same of a picture on the page. One from another address may not let itself be read, and is then shown as it is. */
+export function look(img: HTMLImageElement): Framed {
+  const by = SIDE / Math.max(img.naturalWidth, img.naturalHeight, 1),
+    [w, h] = [img.naturalWidth, img.naturalHeight].map((n) => Math.max(4, Math.round(n * by))),
+    pen = Object.assign(document.createElement("canvas"), { width: SIDE, height: SIDE }).getContext(
+      "2d",
+      { willReadFrequently: true },
+    )!;
+  pen.drawImage(img, Math.floor((SIDE - w) / 2), Math.floor((SIDE - h) / 2), w, h);
+  try {
+    return frame(pen.getImageData(0, 0, SIDE, SIDE).data, SIDE, w, h);
+  } catch {
+    return {};
+  }
+}

@@ -13,6 +13,15 @@ export const onPage = vec4(
   select(asLight.greaterThan(0.5), output.rgb, sRGBTransferOETF(output.rgb as any) as any),
   output.a,
 );
+/** What glass sees behind it is taken from the picture so far, which is as a page has it, so it's made light again. */
+const behind = (THREE as any).ViewportTextureNode.prototype,
+  { generateSnippet } = behind;
+behind.generateSnippet = function (builder: any, ...rest: any[]) {
+  const seen = generateSnippet.call(this, builder, ...rest);
+  if (this.value.isDepthTexture) return seen;
+  const by = (select as any)(asLight.greaterThan(0.5), 1, 2.2).build(builder, "float");
+  return `pow( max( ${seen}, vec4<f32>( 0.0 ) ), vec4<f32>( vec3<f32>( ${by} ), 1.0 ) )`;
+};
 /** `play` is the name of one of its animations, `at` the second of it shown. */
 export type ModelProps = { src: string; play?: string; at?: number };
 const loaded = new Map<string, GLTF>();

@@ -219,7 +219,8 @@ function set(node: any, name: string, value: any, was?: any) {
     return;
   }
   const now = node[name],
-    tag = `<${node.type ?? node.constructor.name}>`;
+    // a texture's type is a number
+    tag = `<${typeof node.type === "string" ? node.type : node.constructor.name}>`;
   if (now?.isColor) now.set(value);
   else if (name === "lookAt") world.looks.set(node, [value].flat());
   else if (typeof now === "function") now.apply(node, [value].flat());
@@ -231,7 +232,8 @@ function set(node: any, name: string, value: any, was?: any) {
     now.copy(value);
   else if (now?.setScalar && typeof value === "number") now.setScalar(value);
   else if (now === undefined && node.isLine) (node.drawn ??= {})[name] = value;
-  else if (now === undefined)
+  // what can only be set, as needsUpdate, has nothing to read
+  else if (now === undefined && !(name in node))
     throw new Error(
       `${tag} ${name === "args" ? "takes args only as they are at first: set a property" : `has no "${name}"`}`,
     );

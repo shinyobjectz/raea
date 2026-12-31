@@ -99,6 +99,7 @@ export class DataTexture {
 export class WebGPURenderer {
   shadowMap = {};
   _nodes = { nodeFrame: {} };
+  _background = { get: () => ({}) };
   async init() {}
   setPixelRatio() {}
   setSize() {}

@@ -502,6 +502,32 @@ test("a render that was stopped goes on from where it was", () => {
   assert.match(ok("render", "stopped.tsx", "stopped.mp4"), /150 frames .*\(90 drawn/);
 });
 
+test("what's behind a scene in 3D is the colour it says, with an effect, with rays and through glass", () => {
+  const all = `<perspectiveCamera position={[0, 0, 5]} />
+    <mesh position={[0, 0, -1]}><planeGeometry args={[1.5, 1.5]} /><meshBasicMaterial color="#808080" /></mesh>
+    <mesh><sphereGeometry args={[0.6]} /><meshPhysicalMaterial transmission={1} roughness={0} ior={1} thickness={0} specularIntensity={0} /></mesh>`,
+    back = '<color attach="background" args={["#304050"]} />';
+  scene("back.tsx", all + back);
+  scene("backfx.tsx", `${all + back}<effect shader={(p) => p.rgb} />`);
+  scene("backrays.tsx", all + back, "rays: true,");
+  for (const n of ["back", "backfx", "backrays"]) {
+    ok("render", `${n}.tsx`, `${n}.png`, "--at", "f1");
+    like(dot(`${n}.png`, 5, 30), [48, 64, 80], n);
+    if (n !== "backrays") like(dot(`${n}.png`, 40, 30), [128, 128, 128], `${n}, through glass`);
+  }
+  // a picture behind it all, which Three.js draws as a thing of its own
+  writeFileSync(
+    join(dir, "backpicture.tsx"),
+    `import { film } from "raea"; const two = new Uint8Array([128, 128, 128, 255, 48, 64, 80, 255]);
+     export default film({ width: 80, height: 60, frames: 1, view: () => <><perspectiveCamera position={[0, 0, 5]} />
+       <dataTexture attach="background" args={[two, 2, 1]} colorSpace="srgb" needsUpdate={true} />
+       <mesh position={[0, 9, 0]}><boxGeometry /></mesh></> });`,
+  );
+  ok("render", "backpicture.tsx", "backpicture.png");
+  like(dot("backpicture.png", 5, 30), [128, 128, 128]);
+  like(dot("backpicture.png", 75, 30), [48, 64, 80]);
+});
+
 test("a scene in 3D is seen to: metal reflects, a far thing has its shadow, a crowd is one draw", () => {
   scene(
     "care.tsx",

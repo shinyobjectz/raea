@@ -12,7 +12,7 @@ import {
   texture,
   vec4,
 } from "three/tsl";
-import { asLight } from "./model";
+import { asLight, onPage } from "./model";
 import { advance, type Clip, info, openWhole, type Planned, plan } from "./footage";
 import { canvas, device, straight } from "./gpu";
 import { Clock, type Film } from "./index";
@@ -297,6 +297,20 @@ export async function stage(
     if (world.panels && !light) await panels();
     await light?.trace(scene, camera);
   };
+  /** Draws, with what's behind everything in a page's colours too. A picture there is a thing of Three.js's own, which is only
+   *  there once it's been drawn. */
+  const paint = (draw: () => void, plain: boolean) => {
+    const { background } = scene as any;
+    if (plain && background?.isColor)
+      scene.background = new THREE.Color().copyLinearToSRGB(background);
+    draw();
+    scene.background = background;
+    const its = plain && (gl as any)._background.get(scene).backgroundMesh?.material;
+    if (!its || its.outputNode) return;
+    its.outputNode = onPage;
+    its.needsUpdate = true;
+    draw();
+  };
   const show = (f: number) => {
     const camera = world.camera!,
       on = [...world.effects],
@@ -340,7 +354,7 @@ export async function stage(
       };
     }
     if (!on.length) {
-      gl.render(scene, camera);
+      paint(() => gl.render(scene, camera), !draws);
       return after();
     }
     if (effects !== (effects = on.map((l: any) => (l.n ??= ++named)).join())) {
@@ -356,7 +370,7 @@ export async function stage(
         return l === on.at(-1) ? c : convertToTexture(c);
       }, pass(scene, camera, { samples: depth ? 4 : 0 }).getTextureNode());
     }
-    pipeline.render();
+    paint(() => pipeline.render(), !draws);
     after();
   };
   /** Footage's frames are the chip's own while they're drawn, and its video part's again after. */

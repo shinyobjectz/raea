@@ -488,6 +488,20 @@ test("a material made in code is the colour one written as a tag is, and a mesh 
   like(dot("before.png", 520, 50), [0, 0, 0]);
 });
 
+test("a render that was stopped goes on from where it was", () => {
+  writeFileSync(
+    join(dir, "stopped.tsx"),
+    `import { film, onChip, useFrame } from "raea"; const later = setTimeout;
+     export default film({ width: 80, height: 60, fps: 30, frames: 150, view: () => { const f = useFrame();
+       onChip(() => f() === 100 && process.env.STOPS ? new Promise(() => later(() => process.exit(3), 1500)) : undefined);
+       return <><perspectiveCamera position={[0, 0, 5]} /><mesh rotation={[f() / 50, 0, 0]}><boxGeometry /><meshNormalMaterial /></mesh></>; } });`,
+  );
+  process.env.STOPS = "1";
+  assert.equal(raea("render", "stopped.tsx", "stopped.mp4").code, 3);
+  delete process.env.STOPS;
+  assert.match(ok("render", "stopped.tsx", "stopped.mp4"), /150 frames .*\(90 drawn/);
+});
+
 test("a scene in 3D is seen to: metal reflects, a far thing has its shadow, a crowd is one draw", () => {
   scene(
     "care.tsx",

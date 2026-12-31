@@ -364,6 +364,16 @@ const MEDIA = /\.(mp4|mov|webm|wav|mp3|m4a|ogg|png|jpe?g|webp|svg|woff2?|ttf|otf
       generate: "universal",
       moduleName: join(sdk, "scene.ts"),
     }).code;
+/** Where the pieces of a video that's in no workspace are kept, for a render that was stopped to go on from: this person's own, in
+ *  the folder the system clears by itself, which an agent may write in too. */
+const aside = () => {
+  const at = join(tmpdir(), `raea-pieces-${process.getuid?.() ?? ""}`);
+  try {
+    mkdirSync(at, { recursive: true, mode: 0o700 });
+    // where everybody has one folder for it, one somebody else made is no place for them
+    if (!process.getuid || statSync(at).uid === process.getuid()) return at;
+  } catch {}
+};
 /** Bundles a scene with what's to be done with it, and says which files it's made of. */
 const made = async (scene, run) => {
   if (!existsSync(scene)) fail(`there's no file ${scene}`);
@@ -618,11 +628,12 @@ try {
 const db = find(dirname(resolve(file)));
 // a page looks for them in its space, which may have no database yet
 const space = db ? dirname(db) : v.live && dirname(dirname(resolve(file)));
+const shelf = space ? join(space, ".pieces") : aside();
 const { files, ...by } = await made(
   file,
   command === "play"
     ? `import { play } from "./play"; console.log(await play(film, { ...${said({ record: path(v.record), played, hidden: v.hidden, prints: path(v.prints) })}, sounds: globalThis.raea.sounds, models: globalThis.raea.models })); process.exit(0);`
-    : `import { write } from "./render"; const { all, done, models, tell } = globalThis.raea; if (!(await all?.(film))) { const how = await write(film, ${said(path(out ?? ""))}, { ...${said({ at, played, file: path(file), prints: path(v.prints), pieces: space ? join(space, ".pieces") : dir })}, models, tell }); if (!tell) console.log(how); await done?.(film); } process.exit(0);`,
+    : `import { write } from "./render"; const { all, done, models, tell } = globalThis.raea; if (!(await all?.(film))) { const how = await write(film, ${said(path(out ?? ""))}, { ...${said({ at, played, file: path(file), prints: path(v.prints), pieces: shelf ?? dir, kept: !!shelf })}, models, tell }); if (!tell) console.log(how); await done?.(film); } process.exit(0);`,
 );
 if (command === "render" && !v.all && v.at === undefined) await mine();
 setInterval(() => {}, 1e3); // work on other threads doesn't keep Node running

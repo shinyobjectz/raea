@@ -114,6 +114,8 @@ export type How = {
   file?: string;
   /** where its pieces are kept */
   pieces: string;
+  /** whether they're still there after a render that's stopped */
+  kept?: boolean;
   /** drawn without having been rehearsed; found out when it isn't said */
   alone?: boolean;
   /** only the pieces, for a page that plays them */
@@ -289,8 +291,14 @@ export async function write(film: Film, out: string, how: How): Promise<string> 
         if (tell || n < 3 || (slower && n < 12)) continue;
         const each = (last - second) / (n - 1),
           costs = slower ? slower(each, whole - n) : slow(each, film, whole, true);
+        // it's often stopped by what ran it, and then started over in parts by who doesn't know it needn't be
+        if (costs)
+          console.error(
+            slower || !film.frames || !how.kept
+              ? costs
+              : `${costs}. If it's stopped, the same command goes on from there`,
+          );
         slower ??= late(each);
-        if (costs) console.error(costs);
       }
       const ended = w.end().then(() => {
         renameSync(w.part, kept.at(p.name));

@@ -1,0 +1,38 @@
+Single notes from VSCO 2 Community Edition, Versilian Studios. CC0 1.0.
+https://versilian-studios.com/vsco-community/
+https://creativecommons.org/publicdomain/zero/1.0/
+Trimmed, filtered, normalized and encoded as a mono bank.
+https://github.com/sgossner/VSCO-2-CE/tree/52ceb8232052f43e60090dbdccc6eff7d0252ac2
+
+Strings/Viola Section/susvib/ViolaEns_susvib_E2_v2_1.wav
+Strings/Viola Section/susvib/ViolaEns_susvib_G2_v2_1.wav
+Strings/Viola Section/susvib/ViolaEns_susvib_D3_v2_1.wav
+Strings/Viola Section/susvib/ViolaEns_susvib_F3_v2_1.wav
+Strings/Viola Section/susvib/ViolaEns_susvib_A3_v2_1.wav
+Strings/Viola Section/susvib/ViolaEns_susvib_C4_v2_1.wav
+Strings/Viola Section/susvib/ViolaEns_susvib_E4_v2_1.wav
+Strings/Viola Section/susvib/ViolaEns_susvib_G4_v2_1.wav
+Strings/Cello Section/susvib/susvib_G1_v3_1.wav
+Strings/Cello Section/susvib/susvib_B1_v3_1.wav
+Strings/Cello Section/susvib/susvib_D2_v3_1.wav
+Strings/Cello Section/susvib/susvib_F2_v3_1.wav
+Strings/Cello Section/susvib/susvib_A2_v3_1.wav
+Strings/Cello Section/susvib/susvib_C3_v3_1.wav
+Strings/Cello Section/susvib/susvib_E3_v3_1.wav
+Strings/Cello Section/susvib/susvib_G3_v3_1.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_A3_f.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_C4_f.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_E4_f.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_G4_f.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_A4_f.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_C5_f.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_E5_f.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_G5_f.wav
+Strings/Viola Section/spic/Violas_spic_G2_v2_rr1.wav
+Strings/Viola Section/spic/Violas_spic_B2_v2_rr1.wav
+Strings/Viola Section/spic/Violas_spic_D3_v2_rr1.wav
+Strings/Viola Section/spic/Violas_spic_F3_v2_rr1.wav
+Strings/Viola Section/spic/Violas_spic_A3_v2_rr1.wav
+Strings/Viola Section/spic/Violas_spic_C4_v2_rr1.wav
+Strings/Viola Section/spic/Violas_spic_E4_v2_rr1.wav
+Strings/Viola Section/spic/Violas_spic_G4_v2_rr1.wav

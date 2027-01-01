@@ -10,11 +10,20 @@ A space is a folder with a `raea.db`, and a `space.md` that says who it's for. I
 
 A game is the same thing with no length: `game({ width, height, view })`. `onFrame` moves it, `useKey`, `usePointer`, `onKey` and `onClick` hear the player, and `<model>` shows a `.glb`. Music and effects are files or Tone.js code: `music(8, (Tone) => …)`. `tests/unit/films/crates.tsx` has all of it.
 
+The [audio SDK](AUDIO.md) covers the Tone.js player, sampled instruments, Foley, timing, mixing and MIDI. Extend a score or an effects palette with `--library` or write a player with `sampleBank` from `raea/audio`.
+
 ```
 raea render FILE.tsx OUT.mp4               a film to a video
 raea render FILE.tsx OUT.png --at 0:14     one moment of it
 raea play FILE.tsx --record KEYS           a film or a game in a window, keeping what the player did
 raea render GAME.tsx OUT.mp4 --input KEYS  the game as it was played
+raea help score                            an editable scene with an eight-bar score
+raea audio FILE --out FOLDER --stems       print the mix, MIDI and parts of a score
+raea foley --library ./props --list        browse a project library alongside the bundled sounds
+raea cues FILE --json                      motion changes and cuts in video, or attacks in a sound effect
+raea sample FILE --at TIME --seconds S     extract a local audio or video excerpt and compare light voice cleanup
+raea foley [SOUND...] --out FOLDER         compare effects, with optional generation and picture preview
+raea help sound                            a film and playable example of sound driven by motion
 raea help                                  everything that edits a cut
 ```
 
@@ -53,7 +62,11 @@ A folder is made when there's something to go in it.
 | `sdk/makers.ts`, `sdk/keys.ts` | Models, whoever has them: made.app, fal.ai, OpenRouter or any address that answers as OpenAI's does, each saying the same four things (what it has, what one would cost, make it, how it's going). And whose key it's asked with: `MADE_API_KEY`, `FAL_KEY`, `OPENROUTER_API_KEY`, or `RAEA_MAKER_AT` and `RAEA_MAKER_KEY`. Behind the door only those in `RAEA_MAKERS` are on raea's account, and a workspace's own go before them |
 | `sdk/generate.ts`, `sdk/cast.ts`, `sdk/api.ts` | `raea generate`: which model, priced, made and written down; the identities it goes by; and the same for a client's programs |
 | `sdk/ffmpeg.ts` | The only place FFmpeg is called: every file read or written goes through it |
+| `sdk/audio/`, `sdk/score.ts`, `sdk/midi.ts`, `sdk/mixer.ts` | Public audio exports, recordings, instruments, performance, MIDI and mix automation |
+| `sdk/edit/cues.ts`, `sdk/edit/foley/`, `sdk/edit/library.ts` | Motion and attack cues, editable sound plans and project libraries |
 | `sdk/sound.ts`, `sdk/music.ts` | The mixer and its loudness, and Tone.js without a browser |
+| `sdk/foley.ts`, `sdk/texture.ts`, `sdk/fragments.ts` | Stateful sound synthesis, listener perspective and optional fitted textures and recorded fragments |
+| `sdk/sampler.ts`, `sdk/edit/sample.ts` | Local excerpts, optional speech cleanup, matched listening and pitch-aware accent placement |
 | `sdk/edit/cut.ts` | Sources and edits to a timeline: a calculation, with no files |
 | `sdk/edit/project.ts`, `sdk/edit/read.ts` | `raea.db`, and what is read into it |
 | `sdk/edit/{look,things}.ts` | Shot changes, people and their joints, things, writing and places, seen once per file; `<Cut>` frames on people, checks can ask for all of it |

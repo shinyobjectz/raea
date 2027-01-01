@@ -90,7 +90,7 @@ const some = {
   "onnxruntime-web": /^dist\/(ort\.node\.min\.mjs|ort-wasm-simd-threaded\.(wasm|mjs))$/,
   "solid-js": /^dist\/(solid|internal)\.js$/,
   // draco's and basis' own programs are asked for by where three.js is on a site, and a film isn't on one
-  three: /^(build\/three\.(core|tsl|webgpu)\.js|examples\/jsm\/(?!libs\/(draco|basis)\/).*)$/,
+  three: /^(build\/three\.(core|nodes|tsl|webgpu)\.js|examples\/jsm\/(?!libs\/(draco|basis)\/).*)$/,
   "three-waterworks": /^lib\/.*\.js$/,
   tone: /^build\/esm\//,
 };
@@ -99,7 +99,10 @@ for (const name of [...never, ...(only ? forPeople : [])])
 for (const f of filesOf(packages)) {
   const [, name, file] = /^((?:@[^/]+\/)?[^/]+)\/(.+)$/.exec(f);
   if (/^(package\.json|(licen[cs]e|notice|copying).*)$/i.test(file)) continue;
-  if (/\.(map|md|markdown|flow)$|\.d\.[cm]?ts$/i.test(file) || some[name]?.test(file) === false)
+  if (
+    /\.(map|md|markdown|flow|py[co]?|pyi|ipynb)$|\.d\.[cm]?ts$/i.test(file) ||
+    some[name]?.test(file) === false
+  )
     rmSync(join(packages, f));
   // names in a library, for whoever looks for a mistake in it
   else if (/\.(node|dylib|so[.\d]*)$/.test(file) && platform !== "win32")
@@ -137,6 +140,10 @@ if (env.APPLE_SIGNING_IDENTITY)
       run(["codesign", ...how, ...by, env.APPLE_SIGNING_IDENTITY, f]);
     }
 
+const scripts = filesOf(to).filter((path) => /\.(py[co]?|pyi|ipynb)$/i.test(path));
+if (scripts.length)
+  throw Error("Unexpected Python in the installed package: " + scripts.join(", "));
+
 // what it can't do without is missed here, and not by whoever installs it
 const tried = mkdtempSync(join(tmpdir(), "raea-tried-"));
 cpSync(join(here, "try.tsx"), join(tried, "try.tsx"));
@@ -147,6 +154,17 @@ run([join(out, `bin/raea${exe}`), "render", "light.tsx", "light.png", "--at", "0
   env: { ...env, RAYS: "4" },
 });
 if (!only) {
+  // Run the installed JS from a different project. Exercise the actual banks
+  // and native Tone host without a network, a model or a checkout in the path.
+  const raea = join(out, `bin/raea${exe}`);
+  cpSync(join(to, "sdk/help/score.tsx"), join(tried, "score.tsx"));
+  run([raea, "audio", "score.tsx", "--out", "song"], { cwd: tried });
+  run(
+    [raea, "foley", "--palette", "builtin", "--note", "ceramic mug", "--takes", "1", "--out", "fx"],
+    { cwd: tried },
+  );
+  for (const file of ["song/score.mid", "song/mix.wav", "fx/take-1.wav", "fx/CREDITS.txt"])
+    if (!statSync(join(tried, file)).size) throw Error("Missing audio output " + file);
   run([join(out, `bin/raea${exe}`), "page", "try.tsx", "page"], { cwd: tried });
   run([join(to, `bin/bun${exe}`), join(here, "try.mjs"), to, join(tried, "try.mp4")], {
     env: { ...env, PATH: `${join(to, "bin")}${delimiter}${env.PATH}` },
@@ -167,7 +185,17 @@ else {
   writeFileSync(archive, Bun.gzipSync(tar, { library: "libdeflate", level: 12 }));
 }
 /** What a download may be, in MB: a little over what it is. More is for a reason, or a mistake. */
-const MOST = { darwin: 72, linux: 81, win32: 92 }[platform],
+// 0.3.2 includes the 5 MB Foley palette, 2.6 MB of instruments, the audio
+// tools and Three's separate nodes module. Keep the banks to their own budgets.
+for (const [bank, limit] of [
+  ["foley", 5000000],
+  ["kit", 2600000],
+]) {
+  const dir = join(to, "sdk/audio", bank);
+  const bytes = filesOf(dir).reduce((sum, file) => sum + statSync(join(dir, file)).size, 0);
+  if (bytes > limit) throw Error(bank + " bank exceeds " + limit + " bytes");
+}
+const MOST = { darwin: 81, linux: 90, win32: 101 }[platform],
   size = statSync(archive).size / 1e6,
   whole = filesOf(out).reduce((n, f) => n + statSync(join(out, f)).size, 0) / 1e6;
 console.log(`${size.toFixed(1)} MB to download and ${whole.toFixed(1)} MB in place: ${archive}`);

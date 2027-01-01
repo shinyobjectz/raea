@@ -23,7 +23,7 @@ const OPEN = join(home(), "open.json"),
   SKILL = fileURLToPath(new URL("../skills/raea/", import.meta.url)),
   /** What a person says, and what goes out of here. */
   THEIRS = ["approve", "read", "share"],
-  MORE = ["render", "help"];
+  MORE = ["render", "help", "audio", "cues", "sample", "foley"];
 /** Where raea is open: its page, and the workspace. */
 type Open = { url: string; root: string };
 
@@ -53,7 +53,7 @@ export function skill(folder = homedir()): string[] {
     }
     rmSync(at, { recursive: true, force: true });
     mkdirSync(at, { recursive: true });
-    cpSync(join(SKILL, "SKILL.md"), join(at, "SKILL.md"));
+    for (const page of ["SKILL.md", "audio.md"]) cpSync(join(SKILL, page), join(at, page));
     writeFileSync(mark, "raea skill put this here, and replaces it\n");
     put.push(at);
   }

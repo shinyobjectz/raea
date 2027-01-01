@@ -54,6 +54,8 @@ test("an agent outside raea finds its way, and what it does is under its name", 
   for (const t of tools) assert.ok(t.description, `${t.name} says what it does`);
   assert.match((await call("where")).content[0].text, /oak\/film/);
   assert.match((await run("oak/film", "brief")).content[0].text, /Say hello/);
+  assert.match((await run("oak/film", "help", "audio")).content[0].text, /sampleBank/);
+  assert.match((await run("oak/film", "foley", "--list")).content[0].text, /Ceramic foot/);
   await run("oak/film", "note", "0:01", "bigger here");
   const log = (await run("oak/film", "log", "--json")).content[0].text;
   assert.match(log, /some-agent/);
@@ -87,6 +89,8 @@ test("how raea is used is put where agents look, and never over somebody's own",
   mkdirSync(home);
   assert.equal(skill(home).length, 3);
   assert.match(readFileSync(join(home, ".claude/skills/raea/SKILL.md"), "utf8"), /name: raea/);
+  for (const client of [".claude", ".agents", ".codex"])
+    assert.match(readFileSync(join(home, client, "skills/raea/audio.md"), "utf8"), /sampleBank/);
   assert.equal(skill(home).length, 3, "again, for a newer raea");
   const first = join(top, "first", ".codex/skills/raea");
   mkdirSync(first, { recursive: true });

@@ -1,9 +1,10 @@
 // raea in a browser: the same scene, stepped the same way, a little ahead of a clock that's the sound's own. It runs in a
 // frame with no way out but files.ts, and does what the page around it asks: load, play, pause, seek.
+import { isFoley } from "../foley";
 import type { Film } from "../index";
 import type { Event } from "../input";
 import { world } from "../scene";
-import { limiter, load as hear, mixer, RATE, ready } from "../sound";
+import { limiter, load as hear, mixer, playingAfter, RATE, ready } from "../sound";
 import { prepare, rehearse, stage } from "../stage";
 import type { Bundle } from "./build";
 import { samples } from "./seams/ffmpeg";
@@ -210,17 +211,19 @@ async function sounds(p: Playing) {
   if (on !== p || !p.known?.heard.length) return;
   const t = performance.now(),
     heard = await Promise.all(
-      p.known.heard.map(async ({ props, from, volume, kind }) => {
-        const { src, start, loop, stretch } = props;
+      p.known.heard.map(async ({ props, from, volume, kind, controls }) => {
+        const { src, start, loop, stretch, align } = props;
         return {
           props: {
-            src: typeof src === "string" ? src : { sound: await hear(src) },
+            src: typeof src === "string" || isFoley(src) ? src : { sound: await hear(src) },
             start,
             loop,
+            align: align && { ...align },
             stretch: stretch && { ...stretch },
           },
           from,
           volume,
+          controls,
           kind,
         };
       }),
@@ -330,7 +333,7 @@ async function played(p: Playing, f: number) {
   }
   for (const h of world.heard) if (!h.sound) await ready(h);
   const [l, r] = join(blend(f, world.heard));
-  world.heard = world.heard.filter((h) => !h.ended || h.from + h.volume.length > f + 1);
+  world.heard = playingAfter(world.heard, f);
   if (!l.length || !playing) return;
   const b = new AudioBuffer({ length: l.length, numberOfChannels: 2, sampleRate: RATE });
   b.copyToChannel(l as Float32Array<ArrayBuffer>, 0);

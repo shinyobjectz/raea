@@ -17,6 +17,7 @@ import { dirname, join, relative, resolve, sep } from "./path.ts";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { command as onProject, COMMANDS, factorsOf, loaded, moment } from "./edit/commands.ts";
+import { AUDIO as SOUND_FILE, MEDIA, mediaPath } from "./media.ts";
 import { beatsOf } from "./edit/beats.ts";
 import { find, named, open, Refused, start } from "./edit/project.ts";
 import { rendered } from "./edit/review.ts";
@@ -44,8 +45,25 @@ const OPTIONS = {
   early: { type: "string" },
   late: { type: "string" },
   seen: { type: "boolean" },
+  texture: { type: "boolean" },
+  material: { type: "boolean" },
+  fragments: { type: "boolean" },
+  contacts: { type: "boolean" },
   with: { type: "string", multiple: true },
   seconds: { type: "string" },
+  takes: { type: "string" },
+  take: { type: "string" },
+  replay: { type: "string" },
+  palette: { type: "string" },
+  library: { type: "string", multiple: true },
+  list: { type: "boolean" },
+  lufs: { type: "string" },
+  stems: { type: "boolean" },
+  layer: { type: "string", multiple: true },
+  seed: { type: "string" },
+  noise: { type: "string" },
+  story: { type: "string", multiple: true },
+  work: { type: "string" },
   shape: { type: "string" },
   size: { type: "string" },
   price: { type: "boolean" },
@@ -60,6 +78,63 @@ const OPTIONS = {
   port: { type: "string" },
   socket: { type: "string" },
 };
+const AUDIO =
+  "raea audio FILE [--out FOLDER] [--stems]  print music, a score or a scene's exported track to WAV";
+const AUDIO_HELP = `${AUDIO}
+
+  FILE             .ts or .js with a default Score, music(...) or scoreMusic(...)
+                   a JSON score, or a .tsx scene with a named export called track
+  --out FOLDER     mix.wav, audio.json and, for a score, score.mid and score.json
+  --library PATH   add recordings to a score from a folder, file or JSON map, repeatable
+  --stems          print each audible score part too, before shared buses and mastering
+  --lufs=-14       aim for a loudness in LUFS, otherwise just limit peaks
+  --json           print the output paths, meters and performed notes
+
+raea help score > scene.tsx gives a working score. raea help sound shows effects.`;
+const CUES =
+  "raea cues FILE [--json]                  spot motion changes and cuts in video or attacks in an effect";
+const SAMPLE =
+  "raea sample FILE --at TIME --seconds S   cut audio from a recording or video and audition voice cleanup";
+const SAMPLE_HELP = `${SAMPLE}
+
+  --at TIME      start in seconds or minutes:seconds, default 0
+  --seconds S    length in seconds, default 4
+  --out FOLDER   save raw.wav, voice.wav, listen.html and sample.json
+  --json         print the result and suggested accents at 48 kHz`;
+const FOLEY =
+  "raea foley [SOUND...] [--takes N]        describe, make or compare effects, with optional picture and reference";
+const FOLEY_HELP = `${FOLEY}
+
+  --note TEXT  --set ANY=TEXT     free direction and any tags, in your own terms
+  --library FOLDER|FILE           add sounds by folder or JSON library, repeatable
+  --list                          browse the sounds and their actions, including your own
+  --palette FILE [--on VIDEO]     choose another palette.json in place of the bundled kit
+  --stems  --layer "0.8s Key press"  export separate voices and add a direction, repeatable
+  --set scene=solo                play just the main sound, or use scene=manual with --layer
+  --set bed=Rain                  choose an ambience, or use bed=none
+  --replay FILE [--take 1]        render an edited plan, with the same libraries
+  --set weight=0.8 --set force=0.5   suggest heft and effort independently on a 0 to 1 scale
+  --set distance=3 --set pan=-0.4    metres and left (-1) to right (+1) on a stereo draft
+  --set distanceEnd=6 --set panEnd=1   move to a final distance and pan during the shot
+  --set width=0.4 --set travel=1    adjust stereo spread or enable propagation delay
+  --set offsetMs=-20                 nudge a draft earlier or later, or specify --at
+  --takes N  --seconds S  --seed N   draft variations locally from the included kit
+                                   set RAEA_SA3 for an external generator or --palette builtin to override it
+  --with SOUND                    compare and prefer similar takes within the chosen palette sound
+  --noise 0.5                     set reference noise for the external generator
+  --on VIDEO  --at 0:02.5         detect changes or set the moment yourself
+  --story FILE                    show beats or moments from JSON, repeat for more views
+  --story story.db --work ID      read plans and interpretations from StoryDB
+  --texture                       fit reusable timbre controls for each take and reference
+  --material                      fit a foley() recipe for continuous motion and short releases
+  --fragments                     fit a moving material with short pieces of the recording
+  --contacts                      fit one-shot variations from recorded attacks
+  --seen                          fetch YAMNet for labels if it isn't cached
+  --out FOLDER                    write foley.json and listen.html for auditioning
+  --json                          print the observations, times in samples at 48 kHz
+
+Any of these can be used on its own. See raea help sound for moving and stateful sounds.
+<sound src={file} align={{ at: event.at, accent: take.accent }} />`;
 const HELP = `raea render SCENE.tsx OUT.mp4            a film to a video
 raea render SCENE.tsx OUT.mp4 --all      every video there is: each name's values with each of the others', in each of the film's sizes
 raea render SCENE.tsx OUT.png --at TIME  one moment of it, as 0:14.5; or several side by side, as 0:01,0:02.5,0:04
@@ -70,6 +145,10 @@ raea page SCENE.tsx FOLDER               the same as a folder, for any place tha
 raea work [claude|codex|opencode]        has an agent do what the project needs: its brief, or the notes to answer
 raea send                                does a step that only sends something, to where the step says
 raea generate MODEL TEXT OUT.png         a picture, film, voice or music, made by a model (raea generate video lists them), --with FILE or @IDENTITY
+${CUES}
+${SAMPLE}
+${FOLEY}
+${AUDIO}
 raea phone open|see|play|film|done        the workspace's own Android phone, where there's one
 raea own [NAME WHAT=…]                   what this workspace has that no other does, or one of them done
 raea research [AGENT]                    in a space: what those it watches run, sorted by its factors
@@ -87,7 +166,8 @@ ${Object.values(COMMANDS)
 
 Where there are several videos, --in opening=price,size=1080x1080 says which.
 raea help scene shows a drawn scene, raea help 3d one in 3D, raea help water one with water,
-raea help game a game and raea help cut one with footage, each with everything in it; raea help use is how to write an automation, and raea help NAME one command.
+raea help game a game and raea help cut one with footage.
+raea help score plays music to picture. raea help sound drives effects from motion. raea help use covers automation and raea help NAME one command.
 Any edit takes --why TEXT, --note N (the note it's for) and --person NAME (whose it is; an agent's otherwise).
 With --json, a command prints its data: times in it are in samples, 48,000 a second.`;
 /** A setting, as what it is: 3, true, or words. */
@@ -129,15 +209,23 @@ if (!command || command === "help" || v.help) {
       f
         .map((n) => readFileSync(join(dirname(fileURLToPath(import.meta.url)), n), "utf8"))
         .join("\n"),
-    [on] = args;
+    on = v.help ? command : args[0];
   console.log(
-    /^(scene|3d|water|game|cut)$/.test(on)
-      ? show(`help/${on}.tsx`)
-      : on === "use" || on === "automations"
-        ? `raea ${COMMANDS.use}\n\nOne of your own is automations/NAME.ts in the project. What it can use, and raea's own:\n\n${show("automation.d.ts", "automations/pauses.ts", "automations/fillers.ts", "automations/repeats.ts", "automations/retakes.ts", "automations/beats.ts")}`
-        : COMMANDS[on]
-          ? `raea ${COMMANDS[on]}`
-          : HELP,
+    on === "audio"
+      ? AUDIO_HELP + "\n\n" + show("../skills/raea/audio.md")
+      : on === "sample"
+        ? SAMPLE_HELP
+        : on === "foley"
+          ? FOLEY_HELP
+          : on === "cues"
+            ? `${CUES}\n\nVideo uses picture only. JSON gives frame (from zero), at (48,000 samples per second from first picture) and, for local motion, x and y (fractions from top left), before and after (picture widths and heights per second). An audio file gives attack times in samples from its start. No sound is assigned.`
+            : /^(scene|3d|water|game|cut|sound|score)$/.test(on)
+              ? show(`help/${on}.tsx`)
+              : on === "use" || on === "automations"
+                ? `raea ${COMMANDS.use}\n\nOne of your own is automations/NAME.ts in the project. What it can use, and raea's own:\n\n${show("automation.d.ts", "automations/pauses.ts", "automations/fillers.ts", "automations/repeats.ts", "automations/retakes.ts", "automations/beats.ts")}`
+                : COMMANDS[on]
+                  ? `raea ${COMMANDS[on]}`
+                  : HELP,
   );
   process.exit(0);
 }
@@ -164,6 +252,109 @@ const researched = async (space) => {
 const used = async (line) => console.log(await (await import("./relay.ts")).use(line));
 /** The commands that are no edit of a cut and no scene. Each does all it's for, and then it's over. */
 const ALONE = {
+  async sample() {
+    if (!file || args.length > 1) fail(SAMPLE_HELP);
+    const { sampleOf } = await import("./edit/sample.ts");
+    const data = await sampleOf(
+      resolve(file),
+      moment(v.at ?? "0"),
+      moment(v.seconds ?? "4"),
+      v.out,
+    );
+    console.log(v.json ? JSON.stringify(data) : join(data.folder, "listen.html"));
+  },
+  async foley() {
+    const { foley } = await import("./edit/foley.ts");
+    if (v.takes !== undefined && (!Number.isSafeInteger(+v.takes) || +v.takes < 0))
+      fail("--takes expects a count");
+    if (v.list) {
+      const { catalog } = await import("./edit/foley/library.ts");
+      const sounds = catalog(v.palette, v.library);
+      return console.log(
+        v.json
+          ? JSON.stringify(sounds)
+          : sounds.map((s) => s.name + " · " + s.action + " · " + s.variants).join("\n"),
+      );
+    }
+    const tags = Object.fromEntries(
+      (v.set ?? []).map((s) => {
+        const i = s.indexOf("=");
+        return i < 0 ? [s, ""] : [s.slice(0, i), s.slice(i + 1)];
+      }),
+    );
+    const data = await foley({
+      files: args,
+      tags,
+      note: v.note,
+      on: v.on,
+      out: v.out,
+      seen: v.seen,
+      texture: v.texture,
+      material: v.material,
+      fragments: v.fragments,
+      contacts: v.contacts,
+      story: v.story,
+      work: v.work,
+      at: v.at === undefined ? undefined : moment(v.at),
+      with: v.with?.[0],
+      palette: v.palette,
+      library: v.library,
+      replay: v.replay,
+      take: v.take === undefined ? undefined : +v.take,
+      stems: v.stems,
+      layers: v.layer?.map((await import("./edit/foley/draft.ts")).layerNote),
+      takes: v.takes === undefined ? undefined : +v.takes,
+      seed: v.seed === undefined ? undefined : +v.seed,
+      seconds: v.seconds === undefined ? undefined : +v.seconds,
+      noise: v.noise === undefined ? undefined : +v.noise,
+    });
+    if (v.json) return console.log(JSON.stringify(data));
+    if (data.prompt) console.log(data.prompt);
+    for (const e of data.events) console.log(`${e.kind} at ${e.at}`);
+    for (const view of data.story ?? []) {
+      console.log([view.kind, view.who, view.line].filter(Boolean).join(" · "));
+      for (const b of view.beats) {
+        if (data.events.length && !b.cues.length) continue;
+        const shift = [b.shift_from, b.shift_to].filter(Boolean).join(" → ");
+        console.log(`  #${b.n}  ${b.cues.join(", ")}  ${shift || b.says || ""}`.trimEnd());
+      }
+    }
+    for (const t of [data.reference, ...data.takes].filter(Boolean))
+      console.log(
+        [
+          t.src,
+          t.plan?.name,
+          `accent ${t.accent}`,
+          `${t.attacks.length} attacks`,
+          t.labels?.map((l) => l.name).join(", "),
+          t.texture && !data.folder ? JSON.stringify(t.texture) : undefined,
+          t.material?.fragments
+            ? `${t.material.fragments.pieces.length} ${t.material.fragments.contact ? "contacts" : "fragments"} · ${JSON.stringify(t.material).length} bytes in JSON`
+            : t.material && !data.folder
+              ? JSON.stringify(t.material)
+              : undefined,
+          t.similarity === undefined ? "" : `reference ${t.similarity}`,
+        ]
+          .filter(Boolean)
+          .join("  "),
+      );
+    for (const note of data.notes) console.error(note);
+    if (data.folder) console.log(join(data.folder, "listen.html"));
+    else if (!args.length && !data.prompt && !v.on && !v.at && !v.story && !v.with)
+      console.log(FOLEY_HELP);
+  },
+  async cues() {
+    if (!file || args.length > 1) fail(CUES);
+    const { cuesOf } = await import("./edit/cues.ts"),
+      { RATE } = await import("./edit/cut.ts"),
+      cues = await cuesOf(resolve(file));
+    if (v.json) return console.log(JSON.stringify(cues));
+    if (!cues.length) return console.log("No sharp changes found.");
+    for (const c of cues)
+      console.log(
+        `${(c.at / RATE).toFixed(3)}s${c.kind === "attack" ? "" : `  frame ${c.frame}`}  ${c.kind}${"x" in c ? `  (${c.x}, ${c.y})` : ""}`,
+      );
+  },
   mcp: async () => (await import("./mcp.ts")).mcp(file),
   skill: async () => console.log((await import("./mcp.ts")).skill(file).join("\n")),
   app: () => used(process.argv.slice(3)),
@@ -303,7 +494,10 @@ if (Object.hasOwn(ALONE, command)) {
   process.exit(0);
 }
 // a scene is somebody's code, so where there's a wall it runs behind one, with its own space and no internet
-if ((command === "render" || (command === "check" && file)) && !process.env.RAEA_WALLED) {
+if (
+  (command === "render" || (command === "audio" && file) || (command === "check" && file)) &&
+  !process.env.RAEA_WALLED
+) {
   const { walled } = await import("./wall.ts"),
     { SECRET } = await import("./outside.ts"),
     { MODELS } = await import("../zoo/models.ts"),
@@ -334,7 +528,7 @@ if ((command === "render" || (command === "check" && file)) && !process.env.RAEA
     process.exit(status ?? (how ? 1 : 0));
   }
 }
-if (!["render", "play"].includes(command) && !COMMANDS[command])
+if (!["render", "play", "audio"].includes(command) && !COMMANDS[command])
   fail(`there's no command ${command}\n\n${HELP}`);
 
 /** Reading and rendering wait their turn on this computer. */
@@ -352,8 +546,7 @@ const said = (o) => JSON.stringify(o),
 process.on("exit", () => rmSync(dir, { recursive: true, force: true }));
 // stopped is an exit too, or what was built stays behind
 for (const how of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(how, () => process.exit(1));
-const MEDIA = /\.(mp4|mov|webm|wav|mp3|m4a|ogg|png|jpe?g|webp|svg|woff2?|ttf|otf|ttc|glb|cube)$/i,
-  OURS = ["sdk", "zoo", "node_modules"].map((d) => `${realpathSync(join(sdk, "..", d))}/`),
+const OURS = ["sdk", "zoo", "node_modules"].map((d) => `${realpathSync(join(sdk, "..", d))}/`),
   AGAIN = /\?again$/,
   /** Whether a file is raea's and not the film's. */
   ours = (f) => OURS.some((d) => f.startsWith(d)),
@@ -383,7 +576,10 @@ const made = async (scene, run) => {
     entrypoints: [start],
     files: {
       [first]: `import { loading } from "./dice"; loading();`,
-      [start]: `import "./dice-first.ts"; import { loaded, loading } from "./dice"; import film from ${said(resolve(scene))}; loading(); if (film.frames) film.dry = (await import(${said(`again:${resolve(scene)}`)})).default; loaded(); ${run}`,
+      [start]:
+        command === "audio"
+          ? `import "./dice-first.ts"; import {loaded} from "./dice"; import * as song from ${said(resolve(scene))}; loaded(); ${run}`
+          : `import "./dice-first.ts"; import { loaded, loading } from "./dice"; import film from ${said(resolve(scene))}; loading(); if (film.frames) film.dry = (await import(${said(`again:${resolve(scene)}`)})).default; loaded(); ${run}`,
     },
     metafile: true,
     target: "bun",
@@ -417,6 +613,8 @@ const made = async (scene, run) => {
           b.onResolve({ filter: /^@dimforge\/rapier3d(-[a-z-]+)?$/ }, () => ({
             path: own("@dimforge/rapier3d-simd-compat"),
           }));
+          b.onResolve({ filter: /^raea\/audio$/ }, () => ({ path: own("./audio/index.ts") }));
+          b.onResolve({ filter: /^raea\/audio\/kit$/ }, () => ({ path: own("./audio/kit.ts") }));
           b.onResolve({ filter: /^raea\/water$/ }, () => ({ path: own("./water/index.ts") }));
           b.onResolve({ filter: /^standardized-audio-context$/ }, () => ({
             path: own("./tone-host.ts"),
@@ -453,9 +651,9 @@ const made = async (scene, run) => {
           }));
           b.onResolve({ filter: MEDIA }, (a) => {
             const its = AGAIN.test(a.importer) ? dirname(a.importer) : a.resolveDir;
-            let path = resolve(its, a.path);
+            let path = resolve(its, mediaPath(a.path));
             // or a package's, wherever above the scene that's put
-            const from = a.path.replace(/^.*node_modules\//, "");
+            const from = mediaPath(a.path).replace(/^.*node_modules\//, "");
             if (!existsSync(path) && !from.startsWith("."))
               for (let d = its; ; d = dirname(d)) {
                 const p = join(d, "node_modules", from);
@@ -477,7 +675,7 @@ const made = async (scene, run) => {
           });
           b.onLoad({ filter: /.*/, namespace: "media" }, (a) => {
             media.push(a.path);
-            if (/\.(wav|mp3|m4a|ogg)$/i.test(a.path)) sounds.push(a.path);
+            if (SOUND_FILE.test(a.path)) sounds.push(a.path);
             if (/\.glb$/i.test(a.path)) models.push(a.path);
             return { contents: `export default ${said(a.path)}`, loader: "js" };
           });
@@ -575,6 +773,28 @@ function placed(e) {
 }
 
 try {
+  if (command === "audio") {
+    if (!file) fail(AUDIO_HELP);
+    if (v.lufs !== undefined && !Number.isFinite(+v.lufs)) fail("--lufs expects a number");
+    const options = {
+      out: path(out),
+      stems: v.stems,
+      library: v.library,
+      lufs: v.lufs === undefined ? undefined : +v.lufs,
+    };
+    await made(
+      file,
+      `import { printAudio } from "./audio/write"; export default await printAudio(Reflect.get(song,"track") ?? Reflect.get(song,"default"),${said(options)});`,
+    );
+    globalThis.raea = { placed, beats: beatsOf, sounds, models, factors: factorsOf(v.in) };
+    const data = (await import(pathToFileURL(join(dir, "film.mjs")).href)).default;
+    console.log(
+      v.json
+        ? JSON.stringify(data)
+        : `${data.folder}/mix.wav · ${data.seconds}s · ${data.lufs} LUFS · ${data.peakDbfs} dBFS`,
+    );
+    process.exit(0);
+  }
   if (COMMANDS[command]) {
     if (command === "add") {
       // a link is to a folder or a file in an app that's connected
@@ -621,6 +841,7 @@ try {
     process.exit(0);
   }
 } catch (e) {
+  if (command === "audio") fail(placed(e));
   if (command === "check" && file) fail(`broken  ${placed(e)}`);
   fail(e instanceof Refused || e.name === "Lost" ? e.message : (e.stack ?? e));
 }

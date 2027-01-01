@@ -7,7 +7,7 @@ import type { Film } from "./index";
 import type { Event } from "./input";
 import { md5, type Recording } from "./render";
 import { world } from "./scene";
-import { limiter, load, mix, mixer, RATE, ready } from "./sound";
+import { limiter, load, mix, mixer, playingAfter, RATE, ready } from "./sound";
 import { prepare, rehearse, stage } from "./stage";
 
 const OPENING = 3;
@@ -109,7 +109,7 @@ export async function play(
   const mixed = async (f: number, last = false) => {
     for (const h of world.heard) if (!h.sound) await ready(h);
     say(join(blend(f, world.heard), last));
-    world.heard = world.heard.filter((h) => !h.ended || h.from + h.volume.length > f + 1);
+    world.heard = playingAfter(world.heard, f);
   };
   let f = 0,
     began = performance.now();

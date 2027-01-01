@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Raea · Sound effects</title>
+<style>
+* {box-sizing:border-box}
+:root {--ink:#15372d;--paper:#f7f5ee;--line:#d5dbcf;--green:#236d54;--orange:#c24319}
+body{font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--paper);color:var(--ink);margin:auto;max-width:1320px;padding:36px 5% 64px}
+header,.row,nav,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,footer{justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:16px}
+main{display:grid;grid-template-columns:minmax(260px,36%) 1fr;align-items:start;gap:5%;margin-top:32px}
+aside{position:sticky;top:20px}
+section{min-width:0}
+h1{font-size:clamp(32px,4vw,54px);font-weight:740;letter-spacing:-.05em;line-height:1.05;margin:0 0 14px}
+h2{font-size:21px;letter-spacing:-.025em;margin:0}
+p,small{color:#52665d;margin:8px 0;overflow-wrap:anywhere}
+small,header,output,code{font:13px/1.45 ui-monospace,monospace}
+header b{text-transform:uppercase;letter-spacing:.12em;color:var(--orange)}
+video{display:block;width:100%;max-height:35vh;background:#101d1b;border-radius:10px;margin:20px 0 12px}
+#prompt{white-space:pre-wrap}
+label{font-weight:600;font-size:13px}
+label input{margin-left:6px;width:112px}
+button,input,select,a{font:inherit;color:inherit;background:#fffef9;border:1px solid var(--line);padding:7px 11px;border-radius:7px;text-decoration:none;max-width:100%}
+button,a,select{cursor:pointer}
+button:hover,a:hover,select:hover{border-color:var(--green)}
+button.primary{background:var(--green);color:white;border-color:var(--green)}
+#marks{width:100%;margin-top:8px}
+#story{border-top:1px solid var(--line);margin-top:16px;font-size:14px}
+#story details{padding:10px 0;border-bottom:1px solid var(--line)}
+#story summary{cursor:pointer;font-weight:600;overflow-wrap:anywhere}
+#story summary small{display:block;margin:0 0 4px}
+#story nav{margin-top:10px}
+@media(min-width:791px){aside{max-height:calc(100vh - 40px);overflow-y:auto;padding:0 8px 4px 0}}
+#use{margin:22px 0 4px;border-top:1px solid var(--line);padding:18px 0 0}
+code{display:block;word-break:break-word;white-space:pre-wrap;padding:12px;background:#e9eee4;border-radius:7px;margin:10px 0}
+.row{justify-content:space-between}
+article{background:#fffefb;border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:14px 0}
+article.active{border-color:var(--green);box-shadow:0 0 0 1px var(--green)}
+article b{overflow-wrap:anywhere}
+article p{font-size:14px}
+nav{gap:6px;font-size:13px}
+nav input{width:106px}
+nav button,nav a{padding:6px 9px}
+.layers{border-top:1px solid var(--line);padding:10px 0 0;margin-top:12px}
+.layers summary{cursor:pointer;font-size:14px;font-weight:600}
+.layers nav{padding:7px 0}
+.layers label{flex:1;min-width:118px;overflow-wrap:anywhere}
+.layers small{display:block;margin:3px 0;font-size:11px}
+.layers output{width:43px;text-align:right;font-size:12px}
+.layers input{padding:0;accent-color:var(--green)}
+.layers button[aria-pressed=true]{color:white;background:var(--green)}
+canvas{width:100%;height:72px;display:block;cursor:crosshair;margin:8px 0}
+footer{margin-top:28px;border-top:1px solid var(--line);border-bottom:none;padding-top:16px;color:#52665d}
+[hidden]{display:none!important}
+@media(max-width:790px){main{display:block}aside{position:static;margin-bottom:32px}article{padding:14px}body{padding-top:22px}}
+</style>
+<header><b>Raea &nbsp; / &nbsp; Sound effects</b><span id="count"></span></header>
+<main>
+<aside>
+<h1>Listen in context</h1>
+<p id="prompt"></p>
+<video muted controls playsinline preload="metadata" hidden></video>
+<div class="row"><label>Picture time (s)<input id="time" type="number" min="0" step="any" value="0"></label>
+<button id="here" hidden>Use playhead</button></div>
+<select id="marks" aria-label="Visual events" hidden></select>
+<div id="story" hidden></div>
+<div id="use" hidden>
+<b id="chosen"></b>
+<code id="code"></code>
+<nav><button class="primary" id="copy">Copy JSX</button><button id="save">Save choice</button><button id="stop">Stop</button><button id="without" hidden>▶ Without effect</button></nav>
+</div>
+<p id="status" role="status"></p>
+</aside>
+<section><h2>Compare takes</h2>
+<p>Play the original or place an accent on the picture time. Click a waveform to move its orange marker.</p>
+<div id="list"></div>
+<p id="notes"></p>
+</section>
+</main>
+<footer>Times and waveforms are estimates. Labels are guesses from YAMNet. The reference number measures audio similarity. You can use any point in any recording.</footer>
+<script type="application/json" id="report">/*REPORT*/</script>
+<script>
+const report=JSON.parse(document.getElementById("report").textContent);
+const get=id=>document.getElementById(id), video=document.querySelector("video"), time=get("time"), marks=get("marks");
+const media=path=>"./"+path.split("/").map(encodeURIComponent).join("/");
+const rate=report.rate, seconds=n=>+(n/rate).toFixed(6), at=()=>Math.round(Number(time.value)*rate);
+const takes=[report.reference,...report.takes].filter(Boolean);
+get("count").textContent=takes.length+" recordings · "+report.events.length+" marks";
+get("prompt").textContent=report.prompt;
+get("notes").textContent=report.notes.join(" ");
+let active, context, sound, synced=false, playing=0;
+function stop(){
+  playing++;
+
+  synced=false; video.pause();
+  if(sound){sound.stop();sound=null;}
+}
+function alignment(item){
+  return {at:at()+Math.max(0,item.shift),accent:item.accent+Math.max(0,-item.shift)};
+}
+function select(item){
+  if(active!==item)stop();
+  active?.card.classList.remove("active");
+  active=item;
+  item.card.classList.add("active");
+  get("use").hidden=false;
+  get("chosen").textContent=item.take.src;
+  const mark=alignment(item);
+  get("code").textContent='import effect from '+JSON.stringify(item.take.src.startsWith("../")?item.take.src:"./"+item.take.src)+';\n\n<sound src={effect} align={{ at: '+mark.at+', accent: '+mark.accent+' }} />';
+}
+const aligned=[];
+function update(){
+  stop();
+  for(const follow of aligned)follow();
+  if(active)select(active);
+  showStory();
+  if(video.readyState)video.currentTime=Number(time.value);
+}
+function showStory(){
+  const box=get("story");
+  if(!report.story?.length)return;
+  const open=[...box.children].map(el=>el.open);
+  box.hidden=false;box.replaceChildren();
+  for(const view of report.story){
+    const row=document.createElement("details"), title=document.createElement("summary");
+    row.open=!!open[box.children.length];
+    row.append(title);box.append(row);
+    const add=(parent,tag,text)=>{
+      if(!text)return;
+      const el=document.createElement(tag);el.textContent=text;parent.append(el);
+    };
+    const label=[view.kind,view.who].filter(Boolean).join(" · ");
+    add(title,"small",label);
+    const current=view.beats.filter(b=>b.start!=null && Math.round(b.start*rate)<=at() && at()<Math.round(b.stop*rate));
+    if(!current.length)title.append(view.line||"No timed beat here");
+    else add(row,"p",view.line);
+    for(const b of current){
+      const shift=[b.shift_from,b.shift_to].filter(Boolean).join(" → ");
+      add(title,"span","#"+b.n+"  "+(shift||b.says||b.felt||""));
+      const prev=view.beats[view.beats.indexOf(b)-1];
+      const energy=b.energy==null?"":"Felt energy "+[prev?.energy,b.energy].filter(x=>x!=null).join(" → ");
+      add(row,"small",[b.start+"–"+b.stop+" s",b.what,b.felt,b.feeling,energy].filter(x=>x!=null&&x!=="").join(" · "));
+      add(row,"p",b.material);
+      add(row,"p",b.waiting);
+      add(row,"p",b.maker);
+      const links=document.createElement("nav");
+      for(const link of Array.isArray(b.links)?b.links:[]){
+        const other=view.beats.find(o=>o.n===link?.to);
+        if(Number.isFinite(other?.start))links.append(action(link.how+" #"+link.to,()=>{
+          time.value=other.start;marks.selectedIndex=-1;update();
+        }));
+      }
+      row.append(links);
+    }
+  }
+}
+const previewStart=item=>Math.max(0,(at()-(item?.aligned?0:item?.accent??0))/rate-(item?.aligned ? .8 : .35));
+if(report.video){
+  video.src=media(report.video);
+  video.hidden=get("here").hidden=get("without").hidden=false;
+  get("without").onclick=async()=>{
+    stop();
+    video.currentTime=previewStart(active);
+    try{await video.play()}catch{get("status").textContent="This browser cannot play the picture."}
+  };
+  get("here").onclick=()=>{ time.value=video.currentTime; marks.selectedIndex=-1; update(); };
+  video.onloadedmetadata=()=>{video.currentTime=Number(time.value)};
+  video.onpause=()=>{if(synced && sound && video.paused && !video.ended){sound.stop();sound=null}};
+  video.onerror=()=>{get("status").textContent="This browser cannot show the picture. You can still play the sounds."};
+}
+for(const event of report.events)marks.add(new Option(event.kind+" · "+seconds(event.at)+" s"+(event.frame==null?"":" · frame "+event.frame),event.at));
+if(report.events.length){
+  marks.hidden=false;
+  time.value=seconds(report.events[0].at);
+  marks.onchange=()=>{time.value=seconds(+marks.value);update()};
+}
+time.oninput=()=>{marks.selectedIndex=-1;update()};
+showStory();
+get("stop").onclick=stop;
+get("copy").onclick=async()=>{
+  try{await navigator.clipboard.writeText(get("code").textContent);get("status").textContent="Copied. The import is relative to this folder."}
+  catch{window.getSelection().selectAllChildren(get("code"));get("status").textContent="Copy the selected JSX."}
+};
+get("save").onclick=()=>{
+  const choice={src:active.take.src,align:alignment(active)};
+  const a=document.createElement("a");
+  a.href="data:application/json,"+encodeURIComponent(JSON.stringify(choice,null,2));
+  a.download="choice.json";a.click();
+};
+function outputDelay(){
+  const t=context.getOutputTimestamp?.();
+  const estimate=t?.contextTime>0?context.currentTime-t.contextTime-(performance.now()-t.performanceTime)/1000:
+    (context.outputLatency||0)+(context.baseLatency||0);
+  return Math.max(0,Math.min(.25,estimate));
+}
+async function play(item,sync,preview=false,layers=false){
+  stop();select(item);
+  get("status").textContent=preview?"Playing a sample gesture. Save material downloads the recipe for foley(). The JSX above uses the original recording.":"";
+  const id=playing, together=sync && video.readyState && !video.error;
+  context??=new AudioContext({latencyHint:"interactive"});
+  await context.resume();
+  if(id!==playing)return;
+  if(layers){
+    try{await item.layers.load()}catch{get("status").textContent="Use the separate WAVs to hear the individual layers in this browser.";return}
+    if(id!==playing)return;
+    get("status").textContent="Auditioning the layer edit. Save the plan to render a new WAV. The JSX and original take stay unchanged.";
+  }
+  const key=preview?"demo":"buffer";
+  if(!item[key]){
+    const channels=preview||(item.take.plan && !item.take.plan.placement)?1:2;
+    const raw=Uint8Array.from(atob((preview?report.auditions:report.pcm)[item.index]),c=>c.charCodeAt(0));
+    const data=new Int16Array(raw.buffer);
+    item[key]=context.createBuffer(channels,data.length/channels,rate);
+    for(let c=0;c<channels;c++){
+      const channel=item[key].getChannelData(c);
+      for(let j=0;j<channel.length;j++)channel[j]=data[channels*j+c]/32767;
+    }
+  }
+  let delay=sync?Math.min(0,.15-item.accent/rate):0;
+  if(together){
+    const mark=alignment(item),offset=(mark.at-mark.accent)/rate;
+    video.currentTime=previewStart(item);
+    try{await video.play()}catch{if(id===playing)get("status").textContent="Playing audio alone."}
+    if(id!==playing)return;
+    if(!video.paused) delay=offset-video.currentTime-outputDelay();
+  }
+  synced=!!together;
+  if(layers){
+    sound=item.layers.start(context.currentTime+Math.max(0,delay),Math.max(0,-delay));
+    return;
+  }
+  sound=context.createBufferSource();
+  sound.buffer=item[key];
+  sound.connect(context.destination);
+  sound.start(context.currentTime+Math.max(0,delay),Math.max(0,-delay));
+}
+function action(text,fn){const b=document.createElement("button");b.textContent=text;b.onclick=fn;return b}
+function layerControls(item){
+  const {take,card,index}=item,scene=take.plan?.scene;
+  if(!scene&&!take.stems)return;
+  const panel=document.createElement("details"),title=document.createElement("summary");
+  panel.className="layers";
+  const stems=take.stems,source=report.stemPcm?.[index];
+  const labels=stems?.map(s=>s.name)??[take.plan.name,...scene.parts.filter(p=>!p.mute).map(p=>p.plan.name)];
+  title.textContent=labels.length+" layers · "+labels.join(", ");
+  panel.append(title);card.append(panel);
+  if(!stems){
+    const hint=document.createElement("p");
+    hint.textContent="Use --stems for individual WAVs and live level controls.";
+    panel.append(hint);return;
+  }
+  const rows=[],mix=!!(source&&scene&&window.DecompressionStream);
+  let solo=-1,buffers,playing=[];
+  function refresh(){
+    for(const [i,r] of rows.entries()){
+      r.mute.setAttribute("aria-pressed",String(r.muted));
+      r.solo.setAttribute("aria-pressed",String(i===solo));
+      r.readout.textContent=(r.db>0?"+":"")+r.db+" dB";
+      r.input.value=r.db;
+      r.silent=solo<0?r.muted:solo!==i;
+      if(playing[i])playing[i].gain.gain.setTargetAtTime(r.silent?0:10**(r.db/20),context.currentTime,.005);
+    }
+  }
+  for(const [i,stem] of stems.entries()){
+    const nav=document.createElement("nav"),file=document.createElement("a"),label=document.createElement("label");
+    label.textContent=stem.name;
+    const kind=document.createElement("small");
+    kind.textContent=stem.role+" · "+stem.gainDb+" dB in plan";
+    label.append(kind);nav.append(label);
+    if(mix){
+      const row={db:0,muted:false,input:document.createElement("input"),readout:document.createElement("output")};
+      row.input.type="range";row.input.min=-36;row.input.max=12;
+      row.input.setAttribute("aria-label","Gain change in dB for "+stem.name);
+      row.input.oninput=()=>{row.db=+row.input.value;refresh()};
+      row.mute=action("Mute",()=>{row.muted=!row.muted;solo=-1;refresh()});
+      row.solo=action("Solo",()=>{solo=solo===i?-1:i;refresh()});
+      rows.push(row);
+      nav.append(row.input,row.readout,row.mute,row.solo);
+    }
+    file.href=media(stem.src);file.download="";file.textContent="WAV";nav.append(file);
+    panel.append(nav);
+  }
+  if(!mix)return;
+  refresh();
+  item.layers={
+    async load(){
+      if(buffers)return;
+      const channels=take.plan.placement?2:1;
+      buffers=await Promise.all(source.map(async encoded=>{
+        const raw=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));
+        const stream=new Blob([raw]).stream().pipeThrough(new DecompressionStream("gzip"));
+        const pcm=new Int16Array(await new Response(stream).arrayBuffer());
+        const audio=context.createBuffer(channels,pcm.length/channels,rate);
+        for(let c=0;c<channels;c++){
+          const data=audio.getChannelData(c);
+          for(let i=0;i<data.length;i++)data[i]=pcm[channels*i+c]/32768;
+        }
+        return audio;
+      }));
+    },
+    start(when,offset){
+      playing=buffers.map((buffer,i)=>{
+        const src=context.createBufferSource(),gain=context.createGain();
+        src.buffer=buffer;
+        gain.gain.value=rows[i].silent?0:10**(rows[i].db/20);
+        src.connect(gain).connect(context.destination);
+        src.start(when,offset);
+        return {src,gain};
+      });
+      return {stop(){for(const v of playing){v.src.stop();v.src.disconnect();v.gain.disconnect()}playing=[]}};
+    }
+  };
+  function save(){
+    const plan=structuredClone(take.plan);
+    for(const [i,s] of stems.entries()){
+      const r=rows[i];
+      if(s.part==null){plan.scene.focusDb=s.gainDb+r.db;plan.scene.muteFocus=r.silent}
+      else{const p=plan.scene.parts[s.part];p.gainDb=s.gainDb+r.db;p.mute=r.silent}
+    }
+    const data={rate,direction:report.direction,palette:report.palette,takes:[{plan}]};
+    const a=document.createElement("a");
+    a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)+"\n"],{type:"application/json"}));
+    a.download="mix.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+    get("status").textContent="Use --replay mix.json with this kit. Active solo and mute choices are included. Playback nudges stay separate.";
+  }
+  const tools=document.createElement("nav");
+  tools.append(action("▶ Mix",()=>play(item,false,false,true)));
+  if(report.video)tools.append(action("▶ Mix in scene",()=>play(item,true,false,true)));
+  tools.append(action("Reset mix",()=>{solo=-1;for(const r of rows){r.db=0;r.muted=false}refresh()}),action("Save plan",save));
+  panel.append(tools);
+}
+for(const [index,take] of takes.entries()){
+  const card=document.createElement("article");
+  card.innerHTML='<div class="row"><b></b><small></small></div><canvas width="1152" height="144"></canvas><nav></nav><p></p>';
+  get("list").append(card);
+  const item={take,card,index,shift:0,aligned:!!take.plan,accent:take.plan?at():take.accent}, trace=card.querySelector("canvas"), nav=card.querySelector("nav"), input=document.createElement("input");
+  card.querySelector("b").textContent=(take===report.reference?"Reference · ":take.plan?take.plan.name+" · ":"")+take.src.split("/").pop();
+  card.querySelector("small").textContent=seconds(take.length)+" s · peak "+(take.peakDb==null?"silent":take.peakDb+" dBFS");
+  const labels=[...(take.labels??[]),...(take.mentioned??[])];
+  const p=take.plan?.placement,layer=take.plan?.layers[0];
+  const cue=layer?layer.at+(take.plan.offset??0):null;
+  const loc=p?.path.reduce((a,b)=>Math.abs(a.frame-cue/2000)<Math.abs(b.frame-cue/2000)?a:b);
+  const summary=take.plan?["Timed to picture",cue===null?"":"First cue "+seconds(cue)+" s",
+    p?"Weight "+p.weight.toFixed(2)+" · force "+p.force.toFixed(2):"",
+    loc?"About "+loc.distance.toFixed(1)+" m · "+(Math.abs(loc.pan)<.08?"center":loc.pan<0?"left":"right"):""]:[];
+  card.querySelector("p").textContent=[...summary,take.similarity==null?"":"Reference "+take.similarity.toFixed(2),...new Set(labels.map(l=>l.name+" "+l.score.toFixed(2)))].filter(Boolean).join("  ·  ");
+  function draw(){
+    const ctx=trace.getContext("2d"), max=Math.max(.0001,...take.envelope);
+    ctx.clearRect(0,0,1152,144);ctx.fillStyle="#31725f";
+    take.envelope.forEach((v,i)=>{const h=1+Math.sqrt(v/max)*62;ctx.fillRect(i*12,72-h,9,2*h)});
+    ctx.fillStyle="#df4c18";ctx.fillRect(Math.min(1147,item.accent/take.length*1152),0,5,144);
+  }
+  function set(n){
+    stop();item.aligned=false;item.accent=Math.max(0,Math.min(take.length-1,Math.round(n)));input.value=seconds(item.accent);
+    draw();select(item);
+  }
+  if(take.plan)aligned.push(()=>{
+    if(!item.aligned)return;
+    item.accent=at();input.value=seconds(item.accent);draw();
+  });
+  input.type="number";input.min=0;input.step="any";input.value=seconds(item.accent);input.setAttribute("aria-label","Accent in seconds");
+  input.onchange=()=>set(Number(input.value)*rate);
+  trace.onclick=e=>set(e.offsetX/trace.clientWidth*take.length);
+  nav.append(action("▶ Raw",()=>play(item,false)),action(report.video?"▶ In scene":"▶ Accent",()=>play(item,true)),input,"s");
+  if(take.plan){
+    const nudges=document.createElement("nav"),readout=document.createElement("output");
+    readout.textContent="0 ms";
+    function move(delta){
+      const wasPlaying=synced&&active===item;
+      stop();
+      item.shift=delta===0?0:item.shift+Math.round(delta*rate/1000);
+      if(!delta){item.aligned=true;update()}
+      readout.textContent=(item.shift>0?"+":"")+Math.round(1000*item.shift/rate)+" ms";
+      select(item);
+      if(wasPlaying)play(item,true);
+    }
+    nudges.append(action("Earlier 10 ms",()=>move(-10)),readout,action("Later 10 ms",()=>move(10)),action("As timed",()=>move(0)));
+    card.insertBefore(nudges,card.querySelector("p"));
+  }
+  for(const [i,t] of take.attacks.entries())nav.append(action("Hit "+(i+1),()=>set(t)));
+  nav.append(action("Peak",()=>set(take.peakAt)),action("Use",()=>select(item)));
+  const original=document.createElement("a");original.href=media(take.src);original.textContent="File";original.download="";nav.append(original);
+  layerControls(item);
+  if(report.auditions?.[index]){
+    const panel=document.createElement("nav"),save=document.createElement("a"),hint=document.createElement("small");
+    const count=take.material.fragments.pieces.length,contact=take.material.fragments.contact;
+    save.download="material-"+(index+1)+".json";save.textContent="Save material";
+    save.href="data:application/json,"+encodeURIComponent(JSON.stringify(take.material));
+    hint.textContent=contact?count+" contact variations":count+" fragments · slow and quick motion";
+    panel.append(action(contact?"▶ Try contacts":"▶ Try motion",()=>play(item,false,true)),save,hint);
+    card.append(panel);
+  }
+  draw();
+}
+if(!takes.length)get("list").textContent="No recordings in this run. You can use the direction or the timing independently.";
+</script>
+</html>

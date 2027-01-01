@@ -2,12 +2,36 @@
 // writes files isn't in a player.
 import { RATE } from "../../edit/cut.ts";
 import { opened } from "./media";
+import { read } from "./files";
+
+export const sampleBytes = (file: string) => read(file, 0);
 
 /** A file's sound, left and right in turn. One that starts late has silence until then. */
 export async function samples(
   file: string,
   { from = 0, seconds = 0 }: { channels?: number; from?: number; seconds?: number } = {},
 ): Promise<Float32Array> {
+  try {
+    return await streamed(file, from, seconds);
+  } catch (error) {
+    // Some browsers report codec support but reject the container's
+    // configuration when the first packet arrives. For audio-only sources
+    // their native file decoder can still read the recording.
+    if (!/\.(flac|ogg|opus|aac|wav|m4a|mp3)$/i.test(file)) throw error;
+    const bytes = await read(file, 0);
+    const audio = await new OfflineAudioContext(2, 1, RATE).decodeAudioData(bytes.buffer);
+    const start = Math.round(from * RATE);
+    const frames = seconds ? Math.round(seconds * RATE) : Math.max(0, audio.length - start);
+    const pair = new Float32Array(frames * 2);
+    for (let c = 0; c < 2; c++) {
+      const channel = audio.getChannelData(Math.min(c, audio.numberOfChannels - 1));
+      for (let i = 0; i < frames; i++) pair[2 * i + c] = channel[start + i] ?? 0;
+    }
+    return pair;
+  }
+}
+
+async function streamed(file: string, from: number, seconds: number) {
   const { audio } = await opened(file);
   if (!audio) return new Float32Array(Math.round(seconds * RATE) * 2);
   if (!audio.decodes) throw new Error(`this browser can't play the sound of ${file}`);

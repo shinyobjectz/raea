@@ -1,0 +1,202 @@
+365 Sound Actions v2.1 by Alexander Refsum Jensenius and Jinyue Guo, fourMs Lab, University of Oslo.
+https://doi.org/10.5281/zenodo.25398502   CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+Edited, filtered and encoded excerpts from actions 2, 3, 7, 9, 18, 20, 22, 25, 29, 30, 32, 33, 39, 41, 43, 44, 45, 46, 48, 52, 56, 57, 58, 60, 63, 64, 65, 68, 72, 75, 76, 82, 83, 84, 90, 91, 96, 99, 103, 108, 112, 113, 116, 119, 121, 123, 124, 128, 131, 136, 138, 139, 142, 146, 149, 151, 156, 158, 159, 164, 173, 176, 180, 195, 199, 206, 208, 213, 215, 229, 231, 240, 245, 246, 248, 251, 257, 262, 264, 269, 270, 273, 281, 285, 286, 290, 291, 294, 295, 301, 302, 304, 308, 313, 314, 322, 327, 328, 330, 335, 341, 359, 361.
+Training actions 1, 2, 5, 6, 7, 8, 9, 10, 14, 15, 16, 17, 18, 19, 20, 21, 22, 25, 26, 27, 29, 30, 32, 33, 34, 36, 38, 39, 41, 42, 43, 44, 45, 46, 47, 48, 50, 51, 54, 55, 56, 58, 61, 62, 63, 64, 65, 67, 68, 69, 72, 76, 82, 83, 84, 85, 89, 90, 92, 95, 96, 99, 101, 105, 108, 109, 112, 113, 114, 118, 120, 123, 124, 125, 127, 128, 129, 136, 138, 139, 141, 142, 143, 145, 146, 149, 150, 151, 158, 159, 161, 164, 167, 171, 172, 173, 174, 176, 180, 184, 188, 189, 191, 192, 193, 194, 195, 196, 199, 200, 205, 206, 207, 208, 210, 211, 212, 213, 215, 220, 222, 229, 233, 234, 237, 238, 242, 245, 248, 255, 257, 260, 261, 262, 264, 269, 270, 273, 278, 281, 282, 285, 286, 287, 289, 290, 293, 294, 295, 298, 299, 302, 303, 304, 312, 314, 317, 321, 327, 328, 329, 330, 331, 332, 334, 339, 340, 342, 343, 352, 354, 357, 359, 361, 362.
+
+CC0 Freesound excerpts, edited and re-encoded. https://creativecommons.org/publicdomain/zero/1.0/
+Some found via FoleySet https://doi.org/10.5281/zenodo.20735877
+Freesound - footsteps in a water puddle by launemax https://freesound.org/people/launemax/sounds/249911/
+Freesound - walking fast on stones by launemax https://freesound.org/people/launemax/sounds/249922/
+Freesound - Footsteps_Squeaky Sneakers on marble tile.wav by speedygonzo https://freesound.org/people/speedygonzo/sounds/235713/
+Freesound - car door.wav by pawsound https://freesound.org/people/pawsound/sounds/154832/
+Freesound - Door Slam 2.wav by tsuenh https://freesound.org/people/tsuenh/sounds/331390/
+Freesound - Footsteps Stone (3).wav by Wdomino https://freesound.org/people/Wdomino/sounds/517121/
+Freesound - Footsteps Stone (2).wav by Wdomino https://freesound.org/people/Wdomino/sounds/517122/
+Freesound - Footsteps Stone (4).wav by Wdomino https://freesound.org/people/Wdomino/sounds/517126/
+Freesound - Footsteps Stone (9).wav by Wdomino https://freesound.org/people/Wdomino/sounds/517134/
+Freesound - Blanket Movement 3 by OwlStorm https://freesound.org/people/OwlStorm/sounds/320141/
+Freesound - Pouring a liquid into the glass/long.WAV by 13GPanska_Gorbusinova_Anna https://freesound.org/people/13GPanska_Gorbusinova_Anna/sounds/377992/
+Freesound - Lightswitch clicks.wav by lolamadeus https://freesound.org/people/lolamadeus/sounds/161229/
+Freesound - small switch flick by ccovi https://freesound.org/people/ccovi/sounds/718692/
+Freesound - Pouring water into a cup by aflor https://freesound.org/people/aflor/sounds/519478/
+Freesound - sfx_snow_footstep-01.wav by bajko https://freesound.org/people/bajko/sounds/378056/
+Freesound - Blanket Movement 4 by OwlStorm https://freesound.org/people/OwlStorm/sounds/320142/
+Freesound - Blanket Movement 5 by OwlStorm https://freesound.org/people/OwlStorm/sounds/320143/
+37.wav by adcbicycle https://freesound.org/people/adcbicycle/sounds/14185/
+ventilation_fan_drone.wav by yawfle https://freesound.org/people/yawfle/sounds/19849/
+car windshield wipers spray water squeaky.wav by RutgerMuller https://freesound.org/people/RutgerMuller/sounds/50905/
+SWOSH-01 44.1kHz by qubodup https://freesound.org/people/qubodup/sounds/59988/
+Whoosh by qubodup https://freesound.org/people/qubodup/sounds/60013/
+Big rock into water at  Spfd Lake.wav by williew705 https://freesound.org/people/williew705/sounds/98451/
+MrM_ElantraDoorOpening1.wav by mrmccormack https://freesound.org/people/mrmccormack/sounds/116597/
+Soda Can Opening.aif by ftpalad https://freesound.org/people/ftpalad/sounds/119932/
+Window Close.wav by huddwink https://freesound.org/people/huddwink/sounds/131310/
+Grassy Footstep 1 by OwlStorm https://freesound.org/people/OwlStorm/sounds/151230/
+Nail Clippers_1-2.aif by lucaslara https://freesound.org/people/lucaslara/sounds/154445/
+traffic ambience.wav by pawsound https://freesound.org/people/pawsound/sounds/154858/
+Humming Freezer by gmarchisio https://freesound.org/people/gmarchisio/sounds/168250/
+analog camera wind and shutter click #2 by jgrzinich https://freesound.org/people/jgrzinich/sounds/170139/
+Footsteps, Tile, Male Tennis Shoes, Fast Pace.wav by SpliceSound https://freesound.org/people/SpliceSound/sounds/170501/
+Strike a Match /škrtnutie zápalkou by Kacko282 https://freesound.org/people/Kacko282/sounds/172146/
+Log Split by Veridiansunrise https://freesound.org/people/Veridiansunrise/sounds/177045/
+Short Swooshes2.wav by CapsLok https://freesound.org/people/CapsLok/sounds/181906/
+Metal drawer by LloydEvans09 https://freesound.org/people/LloydEvans09/sounds/185842/
+cutting nail by sangtao https://freesound.org/people/sangtao/sounds/189676/
+AC fan w compressor loop.flac by raygrote https://freesound.org/people/raygrote/sounds/189987/
+Cart_Rolling.wav by Feedbackdesignz https://freesound.org/people/Feedbackdesignz/sounds/193598/
+Empty milk bottles being knocked over.mp3 by Techienanna https://freesound.org/people/Techienanna/sounds/203382/
+01-16 Footsteps, Tile, Female Heels, Medium Pace.wav by SpliceSound https://freesound.org/people/SpliceSound/sounds/218293/
+Space Swoosh - darker by GameAudio https://freesound.org/people/GameAudio/sounds/220192/
+rolling cart 002.wav by yottasounds https://freesound.org/people/yottasounds/sounds/232136/
+Zipper.wav by mlsulli https://freesound.org/people/mlsulli/sounds/234862/
+Distant thunder in suburban area by csengeri https://freesound.org/people/csengeri/sounds/238743/
+Punches and hits by DSPena https://freesound.org/people/DSPena/sounds/241950/
+Rain from Indoors - Perfect loop by samesamesame https://freesound.org/people/samesamesame/sounds/242889/
+Prawn Cracker Crunch.wav by chewiesmissus https://freesound.org/people/chewiesmissus/sounds/244243/
+blade scrape_knife.wav by bajko https://freesound.org/people/bajko/sounds/244258/
+SplittingWood.wav by MHockett https://freesound.org/people/MHockett/sounds/249158/
+walking on a creaky floor by launemax https://freesound.org/people/launemax/sounds/250030/
+Tires on Gravel Road 1 by OBXJohn https://freesound.org/people/OBXJohn/sounds/251661/
+velcro.wav by elementals https://freesound.org/people/elementals/sounds/252016/
+Closing a Book by Kodack https://freesound.org/people/Kodack/sounds/256472/
+Quick Knife pulls 4 of them.wav by nicktermer https://freesound.org/people/nicktermer/sounds/259551/
+Industrial Machine Cycle.wav by iccleste https://freesound.org/people/iccleste/sounds/260815/
+Footsteps Undergrowth 01 by aglinder https://freesound.org/people/aglinder/sounds/264470/
+Footsteps Dirt 02 by aglinder https://freesound.org/people/aglinder/sounds/264474/
+Dripping_faucet.wav by lmr9 https://freesound.org/people/lmr9/sounds/265360/
+Clanking glass.wav by HonorHunter https://freesound.org/people/HonorHunter/sounds/271655/
+concrete_09a_highheels_walk.wav by sturmankin https://freesound.org/people/sturmankin/sounds/272262/
+Key:Swipe Card.wav by ryanharding95 https://freesound.org/people/ryanharding95/sounds/272434/
+Ice in the Glass.wav by KenRT https://freesound.org/people/KenRT/sounds/319992/
+Beer Can Crush 01.wav by Glitchedtones https://freesound.org/people/Glitchedtones/sounds/322430/
+leather creaking 2.wav by unreadpages https://freesound.org/people/unreadpages/sounds/338213/
+Open bottle cap by Kinoton https://freesound.org/people/Kinoton/sounds/347007/
+Distant Thunder Clap_Gentle.wav by mikala_oidua https://freesound.org/people/mikala_oidua/sounds/347562/
+Dice_Rolls_15cm.wav by andresix https://freesound.org/people/andresix/sounds/347807/
+rolling dice 1.wav by nettimato https://freesound.org/people/nettimato/sounds/353975/
+Wooden_Drawer_open_close_2 (of 2) by Rudmer_Rotteveel https://freesound.org/people/Rudmer_Rotteveel/sounds/364105/
+Pen Clicking by uEffects https://freesound.org/people/uEffects/sounds/368785/
+car_idle_ext_loop.wav by AndrewAlexander https://freesound.org/people/AndrewAlexander/sounds/369054/
+01-27 Footsteps, Wood, Barefoot, Slow Pace.wav by SpliceSound https://freesound.org/people/SpliceSound/sounds/369641/
+Office swivel chair, slow long roll.wav by SpliceSound https://freesound.org/people/SpliceSound/sounds/369871/
+fire-crackling.wav by jmehlferber https://freesound.org/people/jmehlferber/sounds/370938/
+Ice Cubes Drop Glass 01.wav by Glitchedtones https://freesound.org/people/Glitchedtones/sounds/380276/
+hard-punch.wav by Lesmash https://freesound.org/people/Lesmash/sounds/380616/
+Ceramic Plate Set Down.wav by bbrocer https://freesound.org/people/bbrocer/sounds/382643/
+Seat belt unbuckle & buckling by Caitlin_100 https://freesound.org/people/Caitlin_100/sounds/384406/
+Water + glass bottle, sloshing 3 by giddster https://freesound.org/people/giddster/sounds/386425/
+Water + plastic bottle, sloshing 3 by giddster https://freesound.org/people/giddster/sounds/386436/
+Water splash & drops 1 by giddster https://freesound.org/people/giddster/sounds/386437/
+Zip Unzip.wav by bbrocer https://freesound.org/people/bbrocer/sounds/388477/
+Squeaky Lock; 2.wav by RossBell https://freesound.org/people/RossBell/sounds/389434/
+kroky_v_listi_prochazeni_okolo - footsteps_leaves_passing_by.wav by speedyrce https://freesound.org/people/speedyrce/sounds/400415/
+open-beer-bottle.wav by Mickael_Leroi https://freesound.org/people/Mickael_Leroi/sounds/402140/
+Medium Coin Spinning.wav by contadordehistoriascast https://freesound.org/people/contadordehistoriascast/sounds/407144/
+Screws Drop on Floor by Timmeh515 https://freesound.org/people/Timmeh515/sounds/413288/
+wood stick breaking field recording with zoom h2n by Garuda1982 https://freesound.org/people/Garuda1982/sounds/418500/
+37 - 10 Water drops.WAV by 14FPanska_Nemec_Petr https://freesound.org/people/14FPanska_Nemec_Petr/sounds/420221/
+Match strike 03 by scalywhale https://freesound.org/people/scalywhale/sounds/423811/
+Cork pop.wav by mfearnley https://freesound.org/people/mfearnley/sounds/434143/
+carpet_footsteps.wav by jskrundz https://freesound.org/people/jskrundz/sounds/435691/
+Crisp Crunch.m4a by Yin_Yang_Jake007 https://freesound.org/people/Yin_Yang_Jake007/sounds/443469/
+Burbujas paso escena.wav by Sol5 https://freesound.org/people/Sol5/sounds/447061/
+whoosh_short_mid.wav by DJT4NN3R https://freesound.org/people/DJT4NN3R/sounds/449996/
+basketball bounce.wav by toddcircle https://freesound.org/people/toddcircle/sounds/451642/
+door wood metal latch grab unlock single and release.wav by kyles https://freesound.org/people/kyles/sounds/452601/
+plastic gas container cap screw back on ratchet twist2.wav by kyles https://freesound.org/people/kyles/sounds/452649/
+basketball ext dribble bounce hard surface.flac by kyles https://freesound.org/people/kyles/sounds/453757/
+room tone quiet low ceiling cellar unfinished basement drips and light water pipe hiss +some concrete shoe grit.flac by kyles https://freesound.org/people/kyles/sounds/454170/
+thud pint glass beer down on table wood knock door Vows.flac by kyles https://freesound.org/people/kyles/sounds/454222/
+campfire on summer night by roumahum https://freesound.org/people/roumahum/sounds/454745/
+Strong Wind by florianreichelt https://freesound.org/people/florianreichelt/sounds/459981/
+hammer put down by cupido-1 https://freesound.org/people/cupido-1/sounds/460467/
+foley_Cardboard Box Drop.wav by ittou https://freesound.org/people/ittou/sounds/465451/
+Busy Room Ambience / People talking in background #2 by Breviceps https://freesound.org/people/Breviceps/sounds/465699/
+Bicycle_1(ride, riding, wheels).wav by o_ciz https://freesound.org/people/o_ciz/sounds/475432/
+Plastic: Heavy Rustling by Sheyvan https://freesound.org/people/Sheyvan/sounds/486400/
+Rubik Cube Turn - 9 by SpaceJoe https://freesound.org/people/SpaceJoe/sounds/486585/
+Enter key_small keyboard by cabled_mess https://freesound.org/people/cabled_mess/sounds/493676/
+Jacket/Cloth Rustle 4 by brandondelehoy https://freesound.org/people/brandondelehoy/sounds/494788/
+Happy Forest Ambience.wav by DeanOBamos https://freesound.org/people/DeanOBamos/sounds/496512/
+Squeegee3.wav by 16H_Panska_Vancura_Daniel https://freesound.org/people/16H_Panska_Vancura_Daniel/sounds/498424/
+12_Walking in leaves and grass.wav by 16H_Panska_Skerl_Jan https://freesound.org/people/16H_Panska_Skerl_Jan/sounds/499056/
+1_Walking in the mud.wav by 16H_Panska_Skerl_Jan https://freesound.org/people/16H_Panska_Skerl_Jan/sounds/499060/
+15_ballpoint pen, click.WAV by 16F_Panska_TisonD https://freesound.org/people/16F_Panska_TisonD/sounds/499190/
+Fire truck siren passing by in Valparaiso (Chile) by felix.blume https://freesound.org/people/felix.blume/sounds/502997/
+Kilner_jar_medium_open_close_latch.wav by nickmaysoundmusic https://freesound.org/people/nickmaysoundmusic/sounds/503565/
+Boots Dirt Footstep 1_20 by Joao_Janz https://freesound.org/people/Joao_Janz/sounds/504207/
+Boots Dirt Footstep 1_24.wav by Joao_Janz https://freesound.org/people/Joao_Janz/sounds/504211/
+Boots Dirt Footstep 1_7 by Joao_Janz https://freesound.org/people/Joao_Janz/sounds/504349/
+Boots Gravel Feet Slide  1_5 by Joao_Janz https://freesound.org/people/Joao_Janz/sounds/504383/
+BasketballBounce.wav by Blankened https://freesound.org/people/Blankened/sounds/505628/
+Door squeak  (long squeak) - 03 by bolkmar https://freesound.org/people/bolkmar/sounds/505648/
+Vehicle_Car_Peugeot_308_Idle_Exterior_Loop_Mono_02.wav by Nox_Sound https://freesound.org/people/Nox_Sound/sounds/522225/
+Glass Smash 2 by magnuswaker https://freesound.org/people/magnuswaker/sounds/523063/
+Key and lock.wav by Chelly01 https://freesound.org/people/Chelly01/sounds/541089/
+knocking-boxes.wav by sadlyshoe https://freesound.org/people/sadlyshoe/sounds/544266/
+Ambiance_Wind_Trees_Leaves_Moderate_Loop_Stereo.wav by Nox_Sound https://freesound.org/people/Nox_Sound/sounds/546759/
+can-drop-03.wav by cyoung510 https://freesound.org/people/cyoung510/sounds/548237/
+Foley_Cloth_Movement_Jacket_96khz.wav by Nox_Sound https://freesound.org/people/Nox_Sound/sounds/555307/
+Caster chair sound.wav by DanaGarcia https://freesound.org/people/DanaGarcia/sounds/560148/
+Room tone Medium living room Apartment suburbia wood floor edlarez vsnr.wav by visionear https://freesound.org/people/visionear/sounds/565536/
+BUTTON HIT.WAV by raficacosta https://freesound.org/people/raficacosta/sounds/576112/
+Knock_wood_10_times by Weak_Hero https://freesound.org/people/Weak_Hero/sounds/584942/
+Ocean Wave AIF by vroooooooooom https://freesound.org/people/vroooooooooom/sounds/587098/
+SFX_STICKERRIPPER_docket_21.wav by MrFossy https://freesound.org/people/MrFossy/sounds/590295/
+Cork.wav by MellowAudio https://freesound.org/people/MellowAudio/sounds/591485/
+Cloth Rip Even Long by Rudmer_Rotteveel https://freesound.org/people/Rudmer_Rotteveel/sounds/591527/
+Train Passing By 151 with Track Noises, Whooshing.mp3 by FunWithSound https://freesound.org/people/FunWithSound/sounds/593096/
+Glass Shatter sound.wav by Kiano.ow https://freesound.org/people/Kiano.ow/sounds/594134/
+Footsteps on slush by xkeril https://freesound.org/people/xkeril/sounds/611278/
+Opening soda can (close) by sonicstreet https://freesound.org/people/sonicstreet/sounds/612089/
+Phone, old wired handset, pick up hang up, cu then medium (2012).wav by TRP https://freesound.org/people/TRP/sounds/616840/
+Paper Cutter.wav by Sound45EVEM https://freesound.org/people/Sound45EVEM/sounds/618363/
+Shelby_Miller_001_waterjug.wav by smm9307 https://freesound.org/people/smm9307/sounds/619932/
+Casters of a container by xkeril https://freesound.org/people/xkeril/sounds/628402/
+Easter Eggs Thumping into Basket by el_boss https://freesound.org/people/el_boss/sounds/628627/
+Plug seatbelt in.wav by greatsoundstube https://freesound.org/people/greatsoundstube/sounds/629302/
+Dice Rolling on Table by Flem0527 https://freesound.org/people/Flem0527/sounds/629982/
+foley, hand, knock, wood, fast.wav by golovlev.sound https://freesound.org/people/golovlev.sound/sounds/632211/
+Radial knob clicks turning dial by el_boss https://freesound.org/people/el_boss/sounds/643563/
+Spring Clip by thisusernameis https://freesound.org/people/thisusernameis/sounds/653109/
+hand blender.wav by vestibule-door https://freesound.org/people/vestibule-door/sounds/668990/
+light bodyfall.wav by vestibule-door https://freesound.org/people/vestibule-door/sounds/669671/
+Smith_Flowing_stream.WAV by gmsmith1918 https://freesound.org/people/gmsmith1918/sounds/676369/
+rain_loop.wav by Krokulator https://freesound.org/people/Krokulator/sounds/679176/
+Plastic snap by redpanda69 https://freesound.org/people/redpanda69/sounds/686167/
+Geo phonia: Between wind and leaves by JuanCMartinez96 https://freesound.org/people/JuanCMartinez96/sounds/686547/
+Snapping Plastic.wav by Shankfosho https://freesound.org/people/Shankfosho/sounds/688307/
+Ocean Waves by derjuli https://freesound.org/people/derjuli/sounds/693388/
+Ceramic Plate Impacts by dbstein https://freesound.org/people/dbstein/sounds/700856/
+Paper Ripping - Normal Slow Fast - Stereo 48kHz 24bit - OWI by neverak https://freesound.org/people/neverak/sounds/708608/
+Coins bounce inside cloth by yossirafa100 https://freesound.org/people/yossirafa100/sounds/718435/
+Rolling Wheels 2 by CJspellsfish https://freesound.org/people/CJspellsfish/sounds/727643/
+Footsteps Boots - Wood stairs, walk & run by Vrymaa https://freesound.org/people/Vrymaa/sounds/735343/
+skateboard rolling slow 2 by FOSSarts https://freesound.org/people/FOSSarts/sounds/740125/
+small metal clip 4 by FOSSarts https://freesound.org/people/FOSSarts/sounds/740444/
+outdoor water faucet, turned on fast 1 by FOSSarts https://freesound.org/people/FOSSarts/sounds/741087/
+Frantically typing on a laptop keyboard by _ava https://freesound.org/people/_ava/sounds/748975/
+Wine pouring by HenKonen https://freesound.org/people/HenKonen/sounds/757258/
+Egg crack and drop by greenlinker https://freesound.org/people/greenlinker/sounds/757511/
+Wine Glass clank 1 by wasserbjorn https://freesound.org/people/wasserbjorn/sounds/761135/
+crushing empty plastic water bottle with hand - short 1 by FOSSarts https://freesound.org/people/FOSSarts/sounds/762419/
+Flickering Fluorescent Light with Background Hum (Seamless Loop, 44100 Hz Mono) by kentspublicdomain https://freesound.org/people/kentspublicdomain/sounds/777053/
+Denim_And_Cloth_Step_Foley_12 by BlondPanda https://freesound.org/people/BlondPanda/sounds/778514/
+Ice - Break 02 by Vrymaa https://freesound.org/people/Vrymaa/sounds/785104/
+Soft dry leaves in the wind during a hike in southern utah by micahwgoldstein https://freesound.org/people/micahwgoldstein/sounds/788811/
+bottle hit 3 by limpinglizards https://freesound.org/people/limpinglizards/sounds/789460/
+Scissor Foley Snips and Cuts 5.wav by CVLTIV8R https://freesound.org/people/CVLTIV8R/sounds/800078/
+Tearing Paper Slowly by KevinMazzo https://freesound.org/people/KevinMazzo/sounds/807185/
+Pull Chain-04 by nikerk https://freesound.org/people/nikerk/sounds/812041/
+Car Door by Ultra-Edward https://freesound.org/people/Ultra-Edward/sounds/819669/
+Forest Ambience with Birds by upkey https://freesound.org/people/upkey/sounds/826326/
+Water Flowing Down Creek Stream by JoelMcDaniel https://freesound.org/people/JoelMcDaniel/sounds/829672/
+Car tyres on cobbled street by pnwheeler https://freesound.org/people/pnwheeler/sounds/831720/
+slow_passing_car_wintertyres by Jupo_22 https://freesound.org/people/Jupo_22/sounds/839071/
+Soft Impact - Pillow Hit by KoimeMatsuchiya https://freesound.org/people/KoimeMatsuchiya/sounds/872227/
+Swish Swipe Short by Qvantor https://freesound.org/people/Qvantor/sounds/877976/
+Deep Sub Boom by Qvantor https://freesound.org/people/Qvantor/sounds/879259/
+coronet_shutter.wav by Mihacappy https://freesound.org/people/Mihacappy/sounds/879631/
+Power Up Swoosh by Qvantor https://freesound.org/people/Qvantor/sounds/886828/
+
+Additional handling sounds edited from 365 Sound Actions, CC BY 4.0, actions 7, 9, 22, 29, 30, 32, 39, 45, 58, 64, 69, 96, 108, 113, 125, 164, 195, 213, 229, 255, 262, 281, 302.

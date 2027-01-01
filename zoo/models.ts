@@ -142,11 +142,14 @@ export async function models(not?: RegExp) {
   const all = [...Object.keys(FILES), ...Object.keys(PACKS).map((p) => `${p}.tzf.gz`)] as Name[];
   for (const name of all) if (!not?.test(name)) await model(name);
 }
+const pathOf = (name: Name) => join(MODELS, `${known(name)[1].slice(0, 12)}-${name}`);
+/** For optional observations where fetching a model would hold up the work. */
+export const cached = (name: Name) => existsSync(pathOf(name));
 /** Where a model is, fetched if it isn't here yet. */
 export async function model(name: Name): Promise<string> {
   const dir = MODELS,
     [url, hash] = known(name),
-    file = join(dir, `${hash.slice(0, 12)}-${name}`);
+    file = pathOf(name);
   if (existsSync(file)) return file;
   // a workspace on a server can't put one here: the server is fetching it
   if (process.env.RAEA_HELD) {

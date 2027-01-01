@@ -1,0 +1,57 @@
+Single instrument notes from Versilian Studios, VCSL. CC0 1.0.
+https://github.com/sgossner/VCSL
+https://creativecommons.org/publicdomain/zero/1.0/
+Individual notes converted to mono, filtered, trimmed, faded, normalized and encoded in Opus. Original Git blob IDs and paths follow.
+
+d09854fe40e4b31eb3a354eea846ca10fbf82184 https://github.com/sgossner/VCSL/blob/master/Chordophones/Zithers/Upright%20Piano%2C%20Yamaha/Sustains/Upright1_Sus_C3_vl1_rr1.wav
+542b5bf9303f0c6a0ff6305478ef4245c6575a11 https://github.com/sgossner/VCSL/blob/master/Chordophones/Zithers/Upright%20Piano%2C%20Yamaha/Sustains/Upright1_Sus_C3_vl1_rr2.wav
+0589ead107b5e77b546d801e4bf2900633794879 https://github.com/sgossner/VCSL/blob/master/Chordophones/Zithers/Upright%20Piano%2C%20Yamaha/Sustains/Upright1_Sus_C3_vl2_rr1.wav
+92cbc8861ebbd4ec9e883ce6032c435b7d1fb476 https://github.com/sgossner/VCSL/blob/master/Chordophones/Zithers/Upright%20Piano%2C%20Yamaha/Sustains/Upright1_Sus_C3_vl2_rr2.wav
+728369cd3c923e0f7f2efacbd57bce8730db0033 https://github.com/sgossner/VCSL/blob/master/Chordophones/Zithers/Upright%20Piano%2C%20Yamaha/Sustains/Upright1_Sus_C4_vl1_rr1.wav
+4f3547a0126e9a9bfb830c244caaed76f449986b https://github.com/sgossner/VCSL/blob/master/Chordophones/Zithers/Upright%20Piano%2C%20Yamaha/Sustains/Upright1_Sus_C4_vl1_rr2.wav
+29efe51f08dcca83c476139a97fdc49aec6a9471 https://github.com/sgossner/VCSL/blob/master/Chordophones/Zithers/Upright%20Piano%2C%20Yamaha/Sustains/Upright1_Sus_C4_vl2_rr1.wav
+c8fed153340fb9608e2d6aa803ede2eef6fafd80 https://github.com/sgossner/VCSL/blob/master/Chordophones/Zithers/Upright%20Piano%2C%20Yamaha/Sustains/Upright1_Sus_C4_vl2_rr2.wav
+4f7fae2dba132d8ca451f7f17edc6d5c8ecf93f0 https://github.com/sgossner/VCSL/blob/master/Chordophones/Zithers/Upright%20Piano%2C%20Yamaha/Sustains/Upright1_Sus_G2_vl1_rr1.wav
+2898ae00e41955c050e5ffdadf8bde2fb5098c5d https://github.com/sgossner/VCSL/blob/master/Chordophones/Zithers/Upright%20Piano%2C%20Yamaha/Sustains/Upright1_Sus_G2_vl1_rr2.wav
+ff8ca1c130c92e3a2282546cafaa7f07212d9bac https://github.com/sgossner/VCSL/blob/master/Chordophones/Zithers/Upright%20Piano%2C%20Yamaha/Sustains/Upright1_Sus_G2_vl2_rr1.wav
+e754b46c61df13ce392cde8d3be050743fd3ba93 https://github.com/sgossner/VCSL/blob/master/Chordophones/Zithers/Upright%20Piano%2C%20Yamaha/Sustains/Upright1_Sus_G2_vl2_rr2.wav
+67af1f96067add47edb9c6b6af24b6821bb400b5 https://github.com/sgossner/VCSL/blob/master/Chordophones/Zithers/Upright%20Piano%2C%20Yamaha/Sustains/Upright1_Sus_G3_vl1_rr1.wav
+856337bb26289940c96fd78625426db9fc8f23ff https://github.com/sgossner/VCSL/blob/master/Chordophones/Zithers/Upright%20Piano%2C%20Yamaha/Sustains/Upright1_Sus_G3_vl1_rr2.wav
+a1043e3a993664da2ecb4e8449f056a1f73244cd https://github.com/sgossner/VCSL/blob/master/Chordophones/Zithers/Upright%20Piano%2C%20Yamaha/Sustains/Upright1_Sus_G3_vl2_rr1.wav
+c4679a01051b42678f9194e299e83617dcbe4baf https://github.com/sgossner/VCSL/blob/master/Chordophones/Zithers/Upright%20Piano%2C%20Yamaha/Sustains/Upright1_Sus_G3_vl2_rr2.wav
+d38b94d58bef86f05ab387a6f13a1279e1327729 https://github.com/sgossner/VCSL/blob/master/Chordophones/Composite%20Chordophones/Folk%20Harp/EWHarp_Normal_A%232_v2_RR1.wav
+f0d3b402a9f86d698de3e5d3dca7a9cbe22fe4a0 https://github.com/sgossner/VCSL/blob/master/Chordophones/Composite%20Chordophones/Folk%20Harp/EWHarp_Normal_A%232_v3_RR1.wav
+fedcdbbd780dd9aa1e7b75f54301495b30453573 https://github.com/sgossner/VCSL/blob/master/Chordophones/Composite%20Chordophones/Folk%20Harp/EWHarp_Normal_A%233_v2_RR1.wav
+69b3f272fa0bf802e4f09440a2a11499515fbde4 https://github.com/sgossner/VCSL/blob/master/Chordophones/Composite%20Chordophones/Folk%20Harp/EWHarp_Normal_A%233_v3_RR1.wav
+b70f08e86b506b0f9df03a47a6ba34669e41328b https://github.com/sgossner/VCSL/blob/master/Chordophones/Composite%20Chordophones/Folk%20Harp/EWHarp_Normal_C5_v2_RR1.wav
+f5717536f5240897ba3739a799d75bd3b9686a9c https://github.com/sgossner/VCSL/blob/master/Chordophones/Composite%20Chordophones/Folk%20Harp/EWHarp_Normal_C5_v3_RR1.wav
+a8df549257d80a918dda9387aa2d7f53786b0287 https://github.com/sgossner/VCSL/blob/master/Chordophones/Composite%20Chordophones/Folk%20Harp/EWHarp_Normal_D3_v2_RR1.wav
+d0c40da65767c820da5de757812664d08a3d11fe https://github.com/sgossner/VCSL/blob/master/Chordophones/Composite%20Chordophones/Folk%20Harp/EWHarp_Normal_D3_v3_RR1.wav
+3135cb1ae0a767f1f474e94b01f8898222ab6138 https://github.com/sgossner/VCSL/blob/master/Chordophones/Composite%20Chordophones/Folk%20Harp/EWHarp_Normal_D4_v2_RR1.wav
+88424427d0e7556fbb71e329a7a1d4fddac334a8 https://github.com/sgossner/VCSL/blob/master/Chordophones/Composite%20Chordophones/Folk%20Harp/EWHarp_Normal_D4_v3_RR1.wav
+6acda3cc4955b5d1b686d2f5cbeecf2db2f2589e https://github.com/sgossner/VCSL/blob/master/Chordophones/Composite%20Chordophones/Folk%20Harp/EWHarp_Normal_F%233_v2_RR1.wav
+1308887d5e685cb79c149709d81a07406470d5e4 https://github.com/sgossner/VCSL/blob/master/Chordophones/Composite%20Chordophones/Folk%20Harp/EWHarp_Normal_F%233_v3_RR1.wav
+b5bf52a9f4ad87f207e57ff49b8b1f10a547b451 https://github.com/sgossner/VCSL/blob/master/Chordophones/Composite%20Chordophones/Folk%20Harp/EWHarp_Normal_F%234_v2_RR1.wav
+c569041d15d8fc22175e68a0f795fa8c3a065184 https://github.com/sgossner/VCSL/blob/master/Chordophones/Composite%20Chordophones/Folk%20Harp/EWHarp_Normal_F%234_v3_RR1.wav
+0e113727968fe8c907e483ef619abadb8060431f https://github.com/sgossner/VCSL/blob/master/Idiophones/Struck%20Idiophones/Vibraphone/Soft%20Mallets/Vibes_soft_A4_v1_rr1_Main.wav
+f49a1fadfdbc378aacbfbb2a57a6fb434dd90ede https://github.com/sgossner/VCSL/blob/master/Idiophones/Struck%20Idiophones/Vibraphone/Soft%20Mallets/Vibes_soft_A4_v2_rr1_Main.wav
+bacab8cdb0f85f9f4f28a1654ded6811318bb9f8 https://github.com/sgossner/VCSL/blob/master/Idiophones/Struck%20Idiophones/Vibraphone/Soft%20Mallets/Vibes_soft_B3_v1_rr1_Main.wav
+c2050a8979ad5673be81c0466833014736254977 https://github.com/sgossner/VCSL/blob/master/Idiophones/Struck%20Idiophones/Vibraphone/Soft%20Mallets/Vibes_soft_B3_v2_rr1_Main.wav
+46a9c03a0ecfaee7246b10e2eec32908853ab860 https://github.com/sgossner/VCSL/blob/master/Idiophones/Struck%20Idiophones/Vibraphone/Soft%20Mallets/Vibes_soft_C5_v1_rr1_Main.wav
+7896c7155ca938445cf59e16c779c4504e911630 https://github.com/sgossner/VCSL/blob/master/Idiophones/Struck%20Idiophones/Vibraphone/Soft%20Mallets/Vibes_soft_C5_v2_rr1_Main.wav
+df2e9089d97a1f002655b75e9dcf9656fffb5950 https://github.com/sgossner/VCSL/blob/master/Idiophones/Struck%20Idiophones/Vibraphone/Soft%20Mallets/Vibes_soft_D4_v1_rr1_Main.wav
+88e93ea2798d9583c81a867a8a27c7559c873c35 https://github.com/sgossner/VCSL/blob/master/Idiophones/Struck%20Idiophones/Vibraphone/Soft%20Mallets/Vibes_soft_D4_v2_rr1_Main.wav
+19a3cc3b74fb64d19a9e6995f634685ab41a90f6 https://github.com/sgossner/VCSL/blob/master/Idiophones/Struck%20Idiophones/Vibraphone/Soft%20Mallets/Vibes_soft_E3_v1_rr2_Main.wav
+3e5d93391a1e94724a6e2e2cb2f75181ea78e2dc https://github.com/sgossner/VCSL/blob/master/Idiophones/Struck%20Idiophones/Vibraphone/Soft%20Mallets/Vibes_soft_E3_v2_rr1_Main.wav
+0e230262665e212a99cab1a11cfdad30b9977492 https://github.com/sgossner/VCSL/blob/master/Idiophones/Struck%20Idiophones/Vibraphone/Soft%20Mallets/Vibes_soft_F4_v1_rr1_Main.wav
+ec0b4f8a15407cf79e943c7e895a0292947e7de1 https://github.com/sgossner/VCSL/blob/master/Idiophones/Struck%20Idiophones/Vibraphone/Soft%20Mallets/Vibes_soft_F4_v2_rr1_Main.wav
+36a655b6f107c87cd5e7ed06aa1805449600576a https://github.com/sgossner/VCSL/blob/master/Idiophones/Struck%20Idiophones/Vibraphone/Soft%20Mallets/Vibes_soft_G3_v1_rr1_Main.wav
+daeca7e9d2fa64996c0c59473786a9594235879a https://github.com/sgossner/VCSL/blob/master/Idiophones/Struck%20Idiophones/Vibraphone/Soft%20Mallets/Vibes_soft_G3_v2_rr1_Main.wav
+d04a94860571471202fbf14cfcb4cc90a15ef873 https://github.com/sgossner/VCSL/blob/master/Idiophones/Struck%20Idiophones/Shaker%2C%20Small/Mid_ShakerHighFaster_Down_rr1.wav
+45d0c9daa1e7891595c4134ae72ef9eedc0536eb https://github.com/sgossner/VCSL/blob/master/Idiophones/Struck%20Idiophones/Shaker%2C%20Small/Mid_ShakerHighFaster_Down_rr2.wav
+831b3482793512402dfd6f015d4a3d4abf432e49 https://github.com/sgossner/VCSL/blob/master/Idiophones/Struck%20Idiophones/Shaker%2C%20Small/Mid_ShakerHighFaster_Up_rr1.wav
+9529768151bd8f7b17883ceb339f2d2386d32610 https://github.com/sgossner/VCSL/blob/master/Idiophones/Struck%20Idiophones/Shaker%2C%20Small/Mid_ShakerHighFaster_Up_rr2.wav
+8a36588b7cd3ae89c74c0fde1a3f875b04c8e2b5 https://github.com/sgossner/VCSL/blob/master/Idiophones/Struck%20Idiophones/Shaker%2C%20Small/Mid_ShakerLowFaster_Down_rr1.wav
+2ae540c44c8ae6606eff07d57817a7d3daf5b407 https://github.com/sgossner/VCSL/blob/master/Idiophones/Struck%20Idiophones/Shaker%2C%20Small/Mid_ShakerLowFaster_Down_rr2.wav
+bd5135b8f390e37b9ad65c39aa0b3a15b87c311e https://github.com/sgossner/VCSL/blob/master/Idiophones/Struck%20Idiophones/Shaker%2C%20Small/Mid_ShakerLowFaster_Up_rr1.wav
+fd25af874cd4dd934faf670403182aa8a57d3a59 https://github.com/sgossner/VCSL/blob/master/Idiophones/Struck%20Idiophones/Shaker%2C%20Small/Mid_ShakerLowFaster_Up_rr2.wav

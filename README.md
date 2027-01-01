@@ -101,6 +101,19 @@ raea render flight.tsx traced.png   --at 0:00 --in parked=yes,rays=on
 
 Ray tracing takes longer, so try a single frame before rendering a whole film. The [ray tracer](sdk/rays/rays.slang) is written in [Slang](https://shader-slang.org). The same source runs on the chip's own ray tracing where it has it, through Metal on a Mac and Vulkan on Windows and Linux, and on WebGPU everywhere else. Then a network from Intel's [Open Image Denoise](https://github.com/RenderKit/oidn), which comes with raea and runs on any of them, cleans each frame.
 
+### Music and Foley
+
+[Render Anything Audio](https://renderanything.ai/docs/audio) comes with the SDK. A score can drive a film, a game or an editable MIDI file. Try an [eight-bar score](sdk/help/score.tsx) with five parts, or [follow motion](sdk/help/sound.tsx) with a continuous sound.
+
+```sh
+raea help score > score.tsx
+raea audio score.tsx --out session --stems
+raea render score.tsx score.mp4
+raea foley --note "ceramic cup on a wooden counter" --takes 3 --out cups
+```
+
+Bring your own instruments and effects. Add folders with `--library`, map files to voices with `sampleBank`, or write a custom Tone.js player. The [audio SDK guide](sdk/AUDIO.md) covers recording credits, sample-accurate timing and extending the kit.
+
 ## Use it with an agent, or in your product
 
 For an agent that speaks MCP:

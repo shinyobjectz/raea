@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tiny DAW · Sample</title>
+<style>
+*{box-sizing:border-box}
+body{background:#141417;color:#f4f3ee;font:16px system-ui;display:grid;place-items:center;margin:0;min-height:100svh}
+main{width:min(540px,92vw);padding:18px 0}
+p{color:#bdbdc6;font-size:14px;line-height:1.55}
+h1{letter-spacing:-.05em;font-size:34px;margin:14px 0 10px}
+button{border:1px solid #505056;color:inherit;background:#2a2a2e;font:inherit;border-radius:9px;padding:11px 16px;cursor:pointer}
+button[aria-pressed=true],#play{background:#c7f888;color:#171717}
+#play{min-width:84px}
+canvas{display:block;width:100%;height:98px;background:#242429;border-radius:12px;margin:22px 0;cursor:pointer}
+small{color:#c7f888}
+.controls{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+a{margin-left:auto;font-size:14px;color:#c7f888;text-underline-offset:4px}
+@media(max-width:470px){a{width:100%;margin:9px 0 0}}
+</style>
+</head>
+<body>
+<main>
+<small>TINY DAW &nbsp; / &nbsp; SAMPLE</small>
+<h1>Compare the cut</h1>
+<p id="range"></p>
+<canvas width="1080" height="196" tabindex="0" role="slider" aria-label="Position in the excerpt" aria-valuemin="0"></canvas>
+<div class="controls">
+<button id="play">Play</button>
+<button id="dry" aria-pressed="true">Raw</button>
+<button id="wet" aria-pressed="false">Clean</button>
+<a id="save" download>Save audition WAV</a>
+</div>
+<p>Switch between the original and light voice cleanup. The gold line suggests an accent at <span id="accent"></span>. Click the waveform to seek.</p>
+</main>
+<script>
+const {data,n,anchor,at}=/*SAMPLE_DATA*/;
+const rate=48000, duration=n/rate;
+const w=document.querySelector("canvas"),g=w.getContext("2d");
+const id=name=>document.getElementById(name);
+const play=id("play"),dry=id("dry"),wet=id("wet"),save=id("save");
+id("range").textContent=(at/rate).toFixed(3)+"–"+((at+n)/rate).toFixed(3)+" s  ·  48 kHz stereo  ·  RMS matched";
+id("accent").textContent=(anchor/rate).toFixed(3)+" s";
+w.setAttribute('aria-valuemax',duration);
+const samples=data.map(s=>{
+ const raw=atob(s),a=new Uint8Array(raw.length);
+ for(let i=0;i<raw.length;i++)a[i]=raw.charCodeAt(i);
+ return new Int16Array(a.buffer,44);
+});
+const peaks=samples.map(channel=>Float32Array.from({length:360},(_,i)=>{
+ let y=1;
+ const end=2*Math.floor(n*(i+1)/360);
+ for(let j=2*Math.floor(n*i/360);j<end;j++)y=Math.max(y,Math.abs(channel[j])*.003);
+ return y;
+}));
+const urls=samples.map(s=>URL.createObjectURL(new Blob([s.buffer],{type:'audio/wav'})));
+let ac,buffers,voices=[],gains=[],start=0,offset=0,clean=false,frame=0;
+const current=()=>voices.length?(offset+Math.max(0,ac.currentTime-start))%duration:offset;
+function paint(){
+ const pos=current(),x=pos/duration*1080;
+ w.setAttribute("aria-valuenow",pos.toFixed(3));
+ g.clearRect(0,0,1080,196);
+ for(let j=0;j<360;j++){
+   g.fillStyle=j*3<x?"#c7f888":"#81818b";
+   const y=peaks[+clean][j];
+   g.fillRect(j*3,98-y,2,y*2);
+ }
+ g.fillStyle="#ffc57e";g.fillRect(anchor/n*1080,0,2,196);
+ g.fillStyle="#fff";g.fillRect(x,0,2,196);
+}
+function tick(){paint();if(voices.length)frame=requestAnimationFrame(tick)}
+function stop(){
+ cancelAnimationFrame(frame);offset=current();
+ voices.forEach(v=>v.stop());voices=[];gains=[];
+ play.textContent="Play";paint();
+}
+async function go(){
+ ac??=new AudioContext({sampleRate:rate});
+ await ac.resume();
+ if(voices.length)return;
+ buffers??=samples.map(s=>{
+   const b=ac.createBuffer(2,n,rate);
+   for(let c=0;c<2;c++){
+     const x=b.getChannelData(c);
+     for(let j=0;j<n;j++)x[j]=s[j*2+c]/32768;
+   }
+   return b;
+ });
+ start=ac.currentTime+.04;
+ voices=buffers.map((b,i)=>{
+   const v=ac.createBufferSource(),gain=ac.createGain();
+   gains.push(gain.gain);gain.gain.value=+(i===+clean);
+   v.buffer=b;v.loop=true;v.connect(gain).connect(ac.destination);
+   v.start(start,offset);
+   return v;
+ });
+ play.textContent='Pause';tick();
+}
+function toggle(b){
+ clean=b;
+ dry.setAttribute("aria-pressed",!b);wet.setAttribute("aria-pressed",b);
+ gains.forEach((p,i)=>p.setTargetAtTime(+(i===+b),ac.currentTime,.008));
+ save.href=urls[+clean];save.download=b?'voice.wav':'raw-matched.wav';
+ paint();
+}
+function seek(time){
+ const on=voices.length;
+ if(on)stop();
+ offset=Math.min((n-1)/rate,Math.max(0,time));
+ if(on)go();else paint();
+}
+play.onclick=()=>voices.length?stop():go();
+dry.onclick=()=>toggle(false);wet.onclick=()=>toggle(true);
+w.onclick=e=>seek(e.offsetX/w.clientWidth*duration);
+w.onkeydown=e=>{
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+   e.preventDefault();seek(current()+(e.key==='ArrowLeft'?-1:1)*.05);
+ }
+ if(e.key==='Home')seek(0);
+ if(e.key==='End')seek(duration);
+};
+document.addEventListener('keydown',e=>{
+ if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;
+ if(e.key==='1')toggle(false);
+ if(e.key==='2')toggle(true);
+ if(e.code==='Space'&&!e.target.closest('button,a')){e.preventDefault();play.click()}
+});
+toggle(false);
+</script>
+</body>
+</html>

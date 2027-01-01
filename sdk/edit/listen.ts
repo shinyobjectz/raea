@@ -5,6 +5,8 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "../path.ts";
 import { align } from "./align.ts";
+import { fft } from "./fft.ts";
+export { fft };
 import { tiny } from "./tiny.ts";
 import { ffmpeg, probe, samples } from "../ffmpeg.ts";
 import { has, outside } from "../outside.ts";
@@ -150,30 +152,6 @@ async function whisper(file: string, ums: boolean): Promise<Raw[]> {
   }
 }
 
-/** How much of each pitch there is, worked out in place. */
-export function fft(re: Float64Array, im: Float64Array) {
-  const n = re.length;
-  for (let i = 1, j = 0; i < n; i++) {
-    let k = n >> 1;
-    for (; j & k; k >>= 1) j ^= k;
-    j ^= k;
-    if (i < j) [re[i], re[j]] = [re[j], re[i]];
-  }
-  for (let z = 1; z < n; z *= 2)
-    for (let k = 0; k < z; k++) {
-      const c = Math.cos((Math.PI * k) / z),
-        d = -Math.sin((Math.PI * k) / z);
-      for (let p = k; p < n; p += 2 * z) {
-        const q = p + z,
-          a = re[q] * c - im[q] * d,
-          b = re[q] * d + im[q] * c;
-        re[q] = re[p] - a;
-        im[q] = im[p] - b;
-        re[p] += a;
-        im[p] += b;
-      }
-    }
-}
 /** 80 bands of loudness every 10 ms, less their average, as the voice model was taught on. */
 function bands(x: Float32Array): [Float32Array, number] {
   const mel = (f: number) => 1127 * Math.log(1 + f / 700),
@@ -291,38 +269,44 @@ async function voices(x: Float32Array, words: Raw[]): Promise<Heard["voices"]> {
 const DULL =
   /speech|conversation|narration|babbling|silence|^inside|^outside|noise|^sound effect|^animal$|^domestic animals|^livestock|^wild animals|^hands$|^breathing$|^sigh$|cry|whimper|child/i;
 /** How sure it is of each kind of sound, about twice a second. */
-async function* kinds(x: Float32Array): AsyncGenerator<[from: number, sure: Float32Array]> {
-  const yamnet = await session("yamnet.onnx"),
+export async function* kinds(
+  x: Float32Array,
+  loaded?: Awaited<ReturnType<typeof session>>,
+): AsyncGenerator<[from: number, sure: Float32Array, embedding: Float32Array]> {
+  const yamnet = loaded ?? (await session("yamnet.onnx")),
     HOP = 7680,
     MANY = 125;
   for (let a = 0; a + HOP <= x.length; a += MANY * HOP) {
-    const {
-      data,
-      dims: [n],
-    } = (
-      Object.values(
-        await yamnet.run({
-          [yamnet.inputNames[0]]: tensor(x.slice(a, a + MANY * HOP + HOP), [
-            Math.min(x.length - a, MANY * HOP + HOP),
-          ]),
-        }),
-      ) as any[]
-    ).find((t) => t.dims.at(-1) === 521);
-    for (let i = 0; i < Math.min(n, MANY); i++)
-      yield [a / HZ + i * 0.48, data.subarray(i * 521, (i + 1) * 521)];
+    const input = x.slice(a, a + (MANY + 1) * HOP);
+    const outputs = Object.values(
+      await yamnet.run({
+        [yamnet.inputNames[0]]: tensor(input, [input.length]),
+      }),
+    ) as { data: Float32Array; dims: number[] }[];
+    const scores = outputs.find((t) => t.dims.at(-1) === 521)!,
+      embeddings = outputs.find((t) => t.dims.at(-1) === 1024)!;
+    for (let i = 0; i < Math.min(scores.dims[0], MANY); i++)
+      yield [
+        a / HZ + i * 0.48,
+        scores.data.subarray(i * 521, (i + 1) * 521),
+        embeddings.data.subarray(i * 1024, (i + 1) * 1024),
+      ];
   }
 }
+export async function soundNames() {
+  return readFileSync(await model("yamnet-names.csv"), "utf8")
+    .trim()
+    .split("\n")
+    .slice(1)
+    .map((l) =>
+      l
+        .replace(/^\d+,[^,]+,/, "")
+        .replaceAll('"', "")
+        .trim(),
+    );
+}
 async function sounds(x: Float32Array): Promise<Heard["sounds"]> {
-  const names = readFileSync(await model("yamnet-names.csv"), "utf8")
-      .trim()
-      .split("\n")
-      .slice(1)
-      .map((l) =>
-        l
-          .replace(/^\d+,[^,]+,/, "")
-          .replaceAll('"', "")
-          .trim(),
-      ),
+  const names = await soundNames(),
     out: Heard["sounds"] = [];
   for await (const [from, sure] of kinds(x)) {
     // under talk it's less to be believed

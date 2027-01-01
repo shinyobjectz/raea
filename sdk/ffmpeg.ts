@@ -10,6 +10,9 @@ import { accessSync, constants } from "node:fs";
 import { promisify } from "node:util";
 import { RATE } from "./edit/cut.ts";
 
+/** The original bytes of an imported file, for custom sample decoders. */
+export const sampleBytes = (file: string) => Bun.file(file).bytes();
+
 /** The part of the graphics chip that reads and writes video: on a Mac Apple's own, on Linux an Intel's or AMD's.
  *  RAEA_VIDEO_DEVICE= goes without it. */
 export const APPLE = process.platform === "darwin" && process.env.RAEA_VIDEO_DEVICE !== "";

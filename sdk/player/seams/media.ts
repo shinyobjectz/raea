@@ -4,6 +4,7 @@ import {
   ADTS,
   AudioSampleSink,
   CustomSource,
+  FLAC,
   Input,
   MATROSKA,
   MP3,
@@ -19,7 +20,7 @@ import { read, size } from "./files";
 export type Opened = Awaited<ReturnType<typeof open>>;
 async function open(file: string) {
   const input = new Input({
-      formats: [MP4, QTFF, WEBM, MATROSKA, WAVE, MP3, OGG, ADTS],
+      formats: [MP4, QTFF, WEBM, MATROSKA, WAVE, MP3, OGG, FLAC, ADTS],
       source: new CustomSource({
         getSize: () => size(file),
         read: (from, to) => read(file, from, to),

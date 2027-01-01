@@ -2,19 +2,27 @@
 // A render brings the whole to one loudness; a live window plays the same mix as it goes.
 import { RATE } from "./edit/cut.ts";
 import { samples } from "./ffmpeg.ts";
+import { excite, isFoley, perspective } from "./foley";
 import { type Music, played } from "./music";
-import type { Heard } from "./scene";
+import type { Heard, SoundProps } from "./scene";
 
 export { RATE };
 const whole = new Map<string, Promise<Float32Array>>(),
   evens = new Map<string, number>();
 const open = (src: string, from = 0, seconds?: number) =>
   samples(src, { channels: 2, from, seconds });
+/** Delay the file, or start partway through it when its accent comes later than the event. */
+const offset = ({ align }: SoundProps) => (align ? Math.round(align.at - (align.accent ?? 0)) : 0);
 /** All of a sound, kept: what a game may play at any moment. */
 export const load = (src: string | Music) =>
   typeof src !== "string" ? played(src) : (whole.get(src) ?? whole.set(src, open(src)).get(src)!);
 /** Gets a sound ready: all of it, or only the seconds a film is known to play. */
 export async function ready(h: Heard, seconds?: number) {
+  if (isFoley(h.props.src)) {
+    // No file to prepare. Each mixer synthesizes its own performance as frames arrive.
+    h.sound = new Float32Array(0);
+    return;
+  }
   const s = h.props.stretch;
   if (s) {
     const key = `${h.props.src} ${s.whole}`,
@@ -33,7 +41,9 @@ export async function ready(h: Heard, seconds?: number) {
   }
   const { src, start = 0 } = h.props,
     part = typeof src === "string" && seconds && !h.props.loop,
-    all = part ? await open(src, start, seconds) : await load(src);
+    all = part
+      ? await open(src, start, seconds! + Math.max(0, -offset(h.props)) / RATE)
+      : await load(src);
   h.sound = part ? all : all.subarray(Math.round(start * RATE) * 2);
   h.even = h.kind === "voice" ? evened(h.sound) : 1;
 }
@@ -48,48 +58,125 @@ function evened(sound: Float32Array) {
   return is > -45 ? 10 ** (Math.min(12, Math.max(-12, -23 - is)) / 20) : 1;
 }
 
+/** Retire live controls in batches. The mixer retains the performing source, not its whole path. */
+export function playingAfter(heard: Heard[], frame: number) {
+  return heard.filter((h) => {
+    const consumed = h.consumed ?? 0,
+      count = frame + 1 - h.from - consumed;
+    if (h.ended && count >= h.volume.length) return false;
+    if (count >= 256 && count <= h.volume.length) {
+      h.volume.splice(0, count);
+      h.controls?.splice(0, count);
+      h.consumed = consumed + count;
+    }
+    return true;
+  });
+}
 /** Mixes frame after frame. A frame needs to know the next one's volumes and what has ended by then. */
-export function mixer(fps: number) {
+export function mixer(fps: number, roles?: Uint8Array) {
   const each = RATE / fps,
-    edge = RATE * 0.012;
+    edge = RATE * 0.012,
+    sources = new WeakMap<Heard, ReturnType<typeof excite>>(),
+    listeners = new WeakMap<Heard, ReturnType<typeof perspective>>();
   let bed = 1;
   return (f: number, heard: Iterable<Heard>) => {
     const from = Math.round(f * each),
       n = Math.round((f + 1) * each) - from,
       talk = [new Float32Array(n), new Float32Array(n)],
+      effects = [new Float32Array(n), new Float32Array(n)],
       under = [new Float32Array(n), new Float32Array(n)];
-    for (const { from: at, volume, sound, even = 1, kind, props, ended } of heard) {
-      const k = f - at;
-      if (!sound?.length || k < 0 || k >= volume.length) continue;
-      const to = kind === "music" ? under : talk,
-        first = from - (props.stretch?.at ?? Math.round(at * each)),
-        have = sound.length >> 1,
+    for (const h of heard) {
+      const { from: at, volume, sound, even = 1, kind, props, ended } = h;
+      const consumed = h.consumed ?? 0,
+        k = f - at - consumed,
+        material = isFoley(props.src) ? props.src.foley : undefined;
+      if ((!sound?.length && !material) || k < 0 || k >= volume.length) continue;
+      const to = kind === "music" ? under : kind === "voice" ? talk : effects,
+        delay = offset(props),
+        first = from - (props.stretch?.at ?? Math.round(at * each) + delay),
+        // Let an explicitly placed attack reach full gain, even on sample zero.
+        rise = props.align
+          ? Math.max(0, Math.min(edge, props.align.accent ?? 0, props.align.at))
+          : material?.impact
+            ? 0
+            : edge,
+        have = (sound?.length ?? 0) >> 1,
         v = volume[k],
         next = volume[k + 1] ?? v;
-      const long = Math.min(
-        props.loop ? Infinity : have,
-        ended && !props.stretch ? Math.round(volume.length * each) : Infinity,
-      );
-      for (let i = Math.max(0, -first); i < n && first + i < long; i++) {
+      const controls = h.controls?.[k],
+        offsetInBlock = Math.max(0, -first),
+        count = n - offsetInBlock;
+      if (count <= 0) continue;
+      let source = sources.get(h),
+        listener = listeners.get(h);
+      if (!source && material) {
+        source = excite(material);
+        sources.set(h, source);
+        const skip = Math.round((props.start ?? 0) * RATE) + Math.max(0, first);
+        if (skip > 0) {
+          const advance = source(controls?.drive, skip);
+          for (let i = 0; i < skip; i++) advance();
+        }
+      }
+      if (!listener && controls?.space) {
+        listener = perspective();
+        listeners.set(h, listener);
+      }
+      const emit = source?.(controls?.drive, count),
+        place = listener?.(controls?.space, count),
+        end =
+          ended && !props.stretch
+            ? Math.round((at + consumed + volume.length) * each) - Math.round(at * each) - delay
+            : Infinity,
+        long = props.loop || material || place ? end : Math.min(have, end);
+      for (let i = offsetInBlock; i < n && first + i < long; i++) {
         // from one frame's volume to the next, with a few milliseconds at each end so a cut never clicks
         const s = first + i,
-          gain = (v + ((next - v) * i) / n) * even * Math.min(1, s / edge, (long - s) / edge),
-          j = (s % have) * 2;
-        to[0][i] += sound[j] * gain;
-        to[1][i] += sound[j + 1] * gain;
+          gain =
+            (v + ((next - v) * i) / n) *
+            even *
+            Math.min(1, rise ? (s + Math.min(0, delay)) / rise : 1, (long - s) / edge),
+          j = have && (s % have) * 2;
+        let l = 0,
+          r = 0;
+        if (emit) l = r = emit();
+        else if (sound && (props.loop || s < have)) {
+          l = sound[j];
+          r = sound[j + 1];
+          if (place && !props.loop && have < end) {
+            const release = Math.min(1, (have - s) / edge);
+            l *= release;
+            r *= release;
+          }
+        }
+        if (place) {
+          const positioned = place(l, r);
+          l = positioned[0];
+          r = positioned[1];
+        }
+        to[0][i] += l * gain;
+        to[1][i] += r * gain;
+        // Record what actually sounded in each 10 ms of a mastered film. A quiet
+        // effect tail can otherwise be mistaken for room tone and played again.
+        if (roles && gain && (l || r))
+          roles[Math.floor((from + i) / (RATE / 100))] |= kind === "voice" ? 1 : 2;
+      }
+      // A film holds on to its cues for the full render. Free delay lines at the
+      // end of each cue, even if its score is still reachable.
+      if (ended && k === volume.length - 1) {
+        if (source) sources.delete(h);
+        if (listener) listeners.delete(h);
       }
     }
     // music goes 6 dB under anyone talking, quickly, and comes back slowly
     let power = 0;
     for (const c of talk) for (const x of c) power += x * x;
-    const want =
-        10 * Math.log10(power / n / 2 + 1e-12) > -42 && [...heard].some((h) => h.kind === "voice")
-          ? 10 ** (-6 / 20)
-          : 1,
+    const want = 10 * Math.log10(power / n / 2 + 1e-12) > -42 ? 10 ** (-6 / 20) : 1,
       was = bed;
     bed = want + (was - want) * Math.exp(-1 / fps / (want < was ? 0.08 : 0.45));
     talk.forEach((c, k) => {
-      for (let i = 0; i < n; i++) c[i] += under[k][i] * (was + ((bed - was) * i) / n);
+      for (let i = 0; i < n; i++)
+        c[i] += effects[k][i] + under[k][i] * (was + ((bed - was) * i) / n);
     });
     return talk;
   };
@@ -125,9 +212,13 @@ export async function mix(
       return h.sound ? undefined : ready(h, whole ? undefined : h.volume.length / fps);
     }),
   );
-  const frame = mixer(fps),
-    join = limiter(),
-    out = [0, 1].map(() => new Float32Array(Math.round((frames * RATE) / fps)));
+  const out = [0, 1].map(() => new Float32Array(Math.round((frames * RATE) / fps))),
+    roles =
+      lufs !== undefined && heard.some((h) => h.kind === "voice")
+        ? new Uint8Array(Math.ceil(out[0].length / (RATE / 100)))
+        : undefined,
+    frame = mixer(fps, roles),
+    join = limiter();
   let at = 0;
   for (let f = 0; f < frames; f++) {
     const block = frame(
@@ -138,11 +229,11 @@ export async function mix(
     done.forEach((b, c) => out[c].set(b, at));
     at += done[0].length;
   }
-  return lufs === undefined ? out : master(filled(out), lufs);
+  return lufs === undefined ? out : master(roles ? filled(out, roles) : out, lufs);
 }
 
 /** Room tone where a cut between two lines drops into dead silence: the quietest third of a second nearby, looped. */
-function filled(sound: Float32Array[]) {
+function filled(sound: Float32Array[], roles: Uint8Array) {
   const hop = RATE / 100,
     n = Math.floor(sound[0].length / hop),
     level = Array.from({ length: n }, (_, k) => {
@@ -150,12 +241,15 @@ function filled(sound: Float32Array[]) {
       for (const c of sound) for (let i = k * hop; i < (k + 1) * hop; i++) p += c[i] * c[i];
       return 10 * Math.log10(p / hop / 2 + 1e-12);
     });
-  const loud = (a: number, b: number) => level.slice(Math.max(0, a), b).some((l) => l > -58);
+  const voice = (a: number, b: number) => {
+    for (let k = Math.max(0, a); k < b; k++) if (roles[k] === 1 && level[k] > -58) return true;
+    return false;
+  };
   for (let i = 1; i < n; i++) {
     if (level[i] > -88 || level[i - 1] <= -88) continue;
     let j = i;
     while (j < n && level[j] <= -88) j++;
-    if (j - i < 5 || j - i > 300 || j === n || !loud(i - 3, i) || !loud(j, j + 3)) {
+    if (j - i < 5 || j - i > 300 || j === n || !voice(i - 3, i) || !voice(j, j + 3)) {
       i = j;
       continue;
     }
@@ -163,7 +257,7 @@ function filled(sound: Float32Array[]) {
     for (const tone of [30, 20, 12]) {
       for (let s = Math.max(0, i - 300); s < Math.min(n - tone, j + 300); s++) {
         const l = level.slice(s, s + tone);
-        if (l.every((v) => v > -80 && v < -38)) {
+        if (l.every((v, k) => roles[s + k] === 1 && v > -80 && v < -38)) {
           const sum = l.reduce((a, b) => a + b) / tone;
           if (sum < best[0]) best = [sum, s, tone];
         }
@@ -293,7 +387,7 @@ function held(
 }
 /** Brought to `lufs` with no peak over -1 dB, in the samples or between them. Limiting takes loudness off, so it measures
  *  again and makes it up, to a tenth. */
-function master(channels: Float32Array[], lufs: number) {
+export function master(channels: Float32Array[], lufs: number) {
   const is = loudness(channels);
   if (!Number.isFinite(is)) return channels;
   let gain = lufs - is,
@@ -313,25 +407,33 @@ function master(channels: Float32Array[], lufs: number) {
   return out;
 }
 
-export function wav([l, r]: Float32Array[]): Buffer {
+export function wav([l, r]: Float32Array[], format: "pcm16" | "float32" = "pcm16"): Buffer {
   const n = l.length,
-    o = Buffer.alloc(44 + n * 4),
+    size = format === "float32" ? 4 : 2,
+    stride = r ? size * 2 : size,
+    o = Buffer.alloc(44 + n * stride),
     s = (v: number) => Math.round(Math.max(-1, Math.min(1, v)) * 32767);
   o.write("RIFF", 0);
-  o.writeUInt32LE(36 + n * 4, 4);
+  o.writeUInt32LE(36 + n * stride, 4);
   o.write("WAVEfmt ", 8);
   o.writeUInt32LE(16, 16);
-  o.writeUInt16LE(1, 20);
-  o.writeUInt16LE(2, 22);
+  o.writeUInt16LE(size === 4 ? 3 : 1, 20);
+  o.writeUInt16LE(stride / size, 22);
   o.writeUInt32LE(RATE, 24);
-  o.writeUInt32LE(RATE * 4, 28);
-  o.writeUInt16LE(4, 32);
-  o.writeUInt16LE(16, 34);
+  o.writeUInt32LE(RATE * stride, 28);
+  o.writeUInt16LE(stride, 32);
+  o.writeUInt16LE(size * 8, 34);
   o.write("data", 36);
-  o.writeUInt32LE(n * 4, 40);
+  o.writeUInt32LE(n * stride, 40);
   for (let i = 0; i < n; i++) {
-    o.writeInt16LE(s(l[i]), 44 + i * 4);
-    o.writeInt16LE(s(r[i]), 46 + i * 4);
+    const at = 44 + i * stride;
+    if (size === 4) {
+      o.writeFloatLE(l[i], at);
+      if (r) o.writeFloatLE(r[i], at + 4);
+    } else {
+      o.writeInt16LE(s(l[i]), at);
+      if (r) o.writeInt16LE(s(r[i]), at + 2);
+    }
   }
   return o;
 }

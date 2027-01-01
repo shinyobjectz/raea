@@ -3,6 +3,7 @@
 import { createRenderer } from "@solidjs/universal";
 import * as THREE from "three/webgpu";
 import { texture, uniform, vec4 } from "three/tsl";
+import type { Controls, Foley } from "./foley";
 import { type Clip, clip, lit } from "./footage";
 import { isLetters, letters, written } from "./letters";
 import { model, onPage } from "./model";
@@ -24,10 +25,13 @@ export type VideoProps = {
   depth?: number;
   style?: Style;
 } & Shaded;
-/** A file or a piece of music(). `voice` brings it to the level of the other voices; <music> goes under them. */
-export type SoundProps = {
-  src: string | Music;
+/** A file, music() or foley(). `voice` brings it to the level of the other voices; <music> goes under them. */
+export type SoundProps = Controls & {
+  src: string | Music | Foley;
   start?: number;
+  /** Place a point in the sound (after start) at a point since mounting.
+   *  Both are samples at 48 kHz, as in raea cues. Omit accent for the first sample. */
+  align?: { at: number; accent?: number };
   volume?: number;
   voice?: boolean;
   loop?: boolean /** for <Cut>: samples of the source from its first to its last, at a sample of the finished video, brought to a voice's level by how loud `whole` of it is */;
@@ -57,6 +61,9 @@ export type Heard = {
   props: SoundProps;
   from: number;
   volume: number[];
+  controls?: Controls[];
+  /** Frames already discarded in live playback. The original mount time stays fixed. */
+  consumed?: number;
   kind: "voice" | "music" | "sound";
   ended?: boolean;
   sound?: Float32Array;
@@ -496,7 +503,15 @@ export const {
 
 /** What the frame hears and what its effects are at. */
 export function listen() {
-  for (const h of world.sounds) h.volume.push(h.props.volume ?? 1);
+  for (const h of world.sounds) {
+    const { drive, space, volume } = h.props;
+    if (drive || space)
+      (h.controls ??= [])[h.volume.length] = {
+        drive: drive && { ...drive },
+        space: space && { ...space },
+      };
+    h.volume.push(volume ?? 1);
+  }
   for (const l of world.effects) (l.values ??= nodes(l.props.values)).set(l.props.values);
   for (const m of world.models) m.pose(m.posed, (world.frame - m.since) / world.fps);
   for (const [o, at] of world.looks) (o.lookAt as any)(...at);

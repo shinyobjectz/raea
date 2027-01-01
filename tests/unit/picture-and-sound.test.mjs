@@ -172,6 +172,18 @@ test("sound lands on its sample and its picture", async () => {
   // some FFmpegs read the codec's last, silent block too
   assert.ok(s.length >= 192000 && s.length < 193024, `${s.length} samples`);
 });
+test("place an accent across a trim, after a delay or on the very first sample", async () => {
+  const s = await heard(await film("aligned")),
+    ticks = [];
+  for (let i = 0; i < s.length; i++)
+    if (Math.abs(s[i]) > 0.3) {
+      ticks.push(i);
+      i += 2000;
+    }
+  const want = [17321, 20 * 1600 + 20391, 45 * 1600 + 2501];
+  assert.equal(ticks.length, want.length, `heard ticks at ${ticks}`);
+  ticks.forEach((t, i) => assert.ok(Math.abs(t - want[i]) <= 1, `off by ${t - want[i]} samples`));
+});
 test("music goes 6 dB under a voice and comes back", async () => {
   const s = await heard(await film("dips")),
     [alone, under, back] = [
@@ -190,6 +202,12 @@ test("a gap between lines keeps the room's sound", async () => {
     Math.abs(gap - room) < 2,
     `the room is at ${room.toFixed(1)} dB, the gap at ${gap.toFixed(1)}`,
   );
+});
+test("the gap between effects stays silent even with dialogue later", async () => {
+  const s = await heard(await film("effects"));
+  assert.ok(level(s, 0.6, 0.9) > -80, "the effect has a quiet tail");
+  assert.ok(level(s, 1.55, 1.95) < -90, "the tail must not repeat as room tone");
+  assert.ok(level(s, 3.65, 3.9) > -45, "the voice is audible");
 });
 test("a model wears its picture, the right way up and in its own colours", async () => {
   const colours = [
@@ -353,6 +371,38 @@ test("water comes out the same from any frame, and things float in it as deep as
     );
     assert.ok(by[3] > 1, "what's heavier sinks");
   }
+});
+test("the sound example tears paper live and replays the same sound after releasing and resetting", async () => {
+  const game = at("paper.tsx"),
+    movie = at("paper.mp4"),
+    input = ["--in", "play=paper", "--input", at("paper.json")];
+  writeFileSync(game, (await raea(["help", "sound"])).stdout);
+  writeFileSync(
+    at("paper.json"),
+    JSON.stringify({
+      frames: 315,
+      events: [
+        [12, "down", "space"],
+        [52, "up", "space"],
+        [97, "press", 300, 22],
+        [135, "move", 1190, 21],
+        [180, "release", 1190, 22],
+        [205, "down", "r"],
+        [210, "up", "r"],
+        [237, "down", "space"],
+        [291, "up", "space"],
+      ],
+    }),
+  );
+  await Promise.all([
+    raea(["render", game, movie, ...input, "--prints", at("paper-film.json")]),
+    raea(["play", game, ...input, "--prints", at("paper-live.json")]),
+  ]);
+  const print = (name) => JSON.parse(readFileSync(at(name), "utf8"));
+  assert.deepEqual(print("paper-live.json"), print("paper-film.json"));
+  const samples = await heard(movie);
+  for (const t of [0.38, 1.93, 2.5, 4.2]) assert(level(samples, t, t + 0.2) > -50);
+  for (const t of [1.12, 3.4]) assert(level(samples, t, t + 0.2) < -70);
 });
 test("a game played live is the video it exports", async () => {
   const game = here("films/crates.tsx"),

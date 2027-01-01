@@ -8,6 +8,8 @@ import { basename, join } from "node:path";
 import { after, before, describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { bundle } from "../../sdk/player/build.ts";
+import { fitFragments } from "../../sdk/edit/fragments.ts";
+import { excite } from "../../sdk/foley.ts";
 import { CHROME, chrome } from "./chrome.ts";
 import { serve } from "../../sdk/player/page.ts";
 import { serve as app } from "../../sdk/serve.ts";
@@ -157,6 +159,140 @@ describe("in Chrome", { skip: !CHROME && "there's no Chrome" }, () => {
       s.stop();
     }
   };
+
+  test("the browser places an effect's accent at the requested sample", async () => {
+    const scene = at("accent.tsx"),
+      x = new Float32Array(48000);
+    x[12456] = 0.75;
+    const raw = at("effect.f32");
+    writeFileSync(raw, new Uint8Array(x.buffer));
+    ffmpeg("-f", "f32le", "-ar", "48000", "-ac", "1", "-i", raw, "-ac", "2", at("effect.wav"));
+    writeFileSync(
+      scene,
+      `
+      import {film} from "raea";
+      import fx from "./effect.wav";
+      export default film({width:320,height:180,frames:30,lufs:undefined,view:()=>(
+        <sound src={fx} align={{at:25789,accent:12456}} />
+      )});
+    `,
+    );
+    await playing(scene, {}, async (c) => {
+      const index = await c.run(`(async()=>{
+        for(let i=0;i<200;i++){
+          const audio=await player.ask("heard");
+          if(audio)return audio[0].findIndex(v=>Math.abs(v)>.2);
+          await new Promise(r=>setTimeout(r,25));
+        }
+      })()`);
+      assert.equal(index, 25789);
+    });
+  });
+
+  test("a page can extend the kit with a FLAC and time its attack on the music clock", async () => {
+    const scene = at("bank.tsx"),
+      x = new Float32Array(12000);
+    x[2400] = 0.8;
+    writeFileSync(at("pulse.f32"), new Uint8Array(x.buffer));
+    ffmpeg("-f", "f32le", "-ar", "48000", "-ac", "1", "-i", at("pulse.f32"), at("pulse.flac"));
+    writeFileSync(
+      scene,
+      `
+      import {film} from "raea";
+      import {scoreMusic,sampleBank,sampleBytes} from "raea/audio";
+      import {kit} from "raea/audio/kit";
+      import hit from "./pulse.flac";
+      import data from "./pulse.f32?audio";
+      const bank=sampleBank({pulse:{src:hit,region:{from:0,to:12000,accent:2400}},
+        raw:{src:async()=>new Float32Array((await sampleBytes(data)).buffer)}},kit);
+      const track=scoreMusic({bpm:120,seconds:1,parts:[
+        {id:"drum",phrases:[{at:0,notes:[{at:.125,voice:"raw"},{at:.5,voice:"pulse"},{at:1,voice:"kick"}]}]},
+      ]},bank);
+      export default film({width:320,height:180,frames:30,lufs:undefined,view:()=><sound src={track}/>});
+    `,
+    );
+    await playing(scene, {}, async (c) => {
+      const heard = await c.run(`(async()=>{
+        for(let i=0;i<350;i++){
+          const audio=await player.ask("heard");
+          if(audio)return [audio[0].findIndex(v=>Math.abs(v)>.1),audio[0][12000]>.1,audio[0].slice(24000).some(v=>Math.abs(v)>.025)];
+          await new Promise(r=>setTimeout(r,25));
+        }
+      })()`);
+      assert.deepEqual(
+        heard,
+        [5400, true, true],
+        JSON.stringify([
+          c.said,
+          await c.run("document.body.innerText"),
+          await c.run("window.heard?.slice(-5)"),
+        ]),
+      );
+    });
+  });
+
+  test("a bundled fragment recipe performs the same in the browser and offline", async () => {
+    const scene = at("fragments.tsx");
+    const samples = Float32Array.from({ length: 96000 }, (_, i) =>
+      Math.sin(Math.floor(i / 2) ** 1.1 * 0.06),
+    );
+    const recipe = { fragments: fitFragments(samples), detail: 1, seed: 32 };
+    writeFileSync(at("cloth.json"), JSON.stringify(recipe));
+    writeFileSync(
+      scene,
+      `
+      import {film,foley} from "raea";
+      import cloth from "./cloth.json";
+      export default film({width:320,height:180,fps:30,frames:15,lufs:undefined,
+        view:()=> <sound src={foley(cloth)} drive={{motion:.55}}/>});
+    `,
+    );
+    const emit = excite(recipe)({ motion: 0.55 }, 24000);
+    const expected = Float32Array.from({ length: 16000 }, emit);
+    await playing(scene, {}, async (c) => {
+      const actual = await c.run(`(async()=>{
+        for(let i=0;i<200;i++){
+          const audio=await player.ask("heard");
+          if(audio)return Array.from(audio[0].slice(2000,16000));
+          await new Promise(r=>setTimeout(r,25));
+        }
+      })()`);
+      assert.equal(actual.length, 14000);
+      assert(expected.some((v) => Math.abs(v) > 0.01));
+      const error = Math.max(...actual.map((s, i) => Math.abs(s - expected[i + 2000])));
+      assert(error < 1e-5, "sample error " + error);
+    });
+  });
+  test("the browser carries a tear through a pause and across the stereo field", async () => {
+    const scene = at("moving.tsx");
+    writeFileSync(
+      scene,
+      `
+      import {film,foley,useFrame} from "raea";
+      const paper=foley("tear");
+      export default film({width:320,height:180,fps:30,frames:30,lufs:undefined,view:()=>{
+        const f=useFrame();
+        return <sound src={paper} drive={{progress:Math.min(f(),7)/14+Math.max(0,f()-21)/16}}
+            space={{pan:f()<15?-1:1}}/>;
+      }});
+    `,
+    );
+    await playing(scene, {}, async (c) => {
+      const levels = await c.run(`(async()=>{
+        for(let i=0;i<200;i++){
+          const audio=await player.ask("heard");
+          if(audio)return [0,1].map(side=>[2,16,23].map(f=>
+            audio[side].slice(f*1600,(f+3)*1600).reduce((sum,v)=>sum+v*v,0)));
+          await new Promise(r=>setTimeout(r,25));
+        }
+      })()`);
+      const [[left, pause, tail], [start, rest, right]] = levels;
+      assert.ok(
+        left > 1 && right > 1 && pause + rest + start + tail < 1e-8,
+        JSON.stringify(levels),
+      );
+    });
+  });
 
   test("3D, a shader and words are a render's, to the pixel", () =>
     playing(shapes, {}, async (c, picture) => {

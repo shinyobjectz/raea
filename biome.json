@@ -1,7 +1,16 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.6.12/schema.json",
   "files": {
-    "includes": ["**", "!**/*.lock", "!tests/scratch", "!tests/unit/films/*.json", "!**/*.md"]
+    "includes": [
+      "**",
+      "!**/*.lock",
+      "!tests/scratch",
+      "!deploy/out",
+      "!sdk/audio/foley/palette.json",
+      "!sdk/audio/kit/*.json",
+      "!tests/unit/films/*.json",
+      "!**/*.md"
+    ]
   },
   "formatter": {
     "indentStyle": "space",

@@ -11,6 +11,7 @@ import {
   utimesSync,
   writeFileSync,
 } from "node:fs";
+import { isFoley } from "./foley";
 import type { Info, Planned } from "./footage";
 import type { Film } from "./index";
 import type { Piece } from "./live";
@@ -108,9 +109,9 @@ export const soundName = (film: Film, heard: Heard[]) =>
     base(film),
     film.frames,
     film.lufs ?? "",
-    heard.map(({ props: { src, start, loop, stretch }, from, volume, kind }) => [
-      typeof src === "string" ? stamp(src) : (globalThis as any).raea?.code,
-      [start, loop, stretch, from, volume, kind],
+    heard.map(({ props: { src, start, loop, stretch, align }, from, volume, kind, controls }) => [
+      typeof src === "string" ? stamp(src) : isFoley(src) ? src : (globalThis as any).raea?.code,
+      [start, loop, stretch, from, volume, kind, align, controls],
     ]),
   )}.m4a`;
 /** Where the pieces are: a new one wherever footage comes in or goes, so what moves in time as a whole keeps its pieces. */

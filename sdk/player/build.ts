@@ -7,6 +7,7 @@ import { normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { BuildConfig, BunPlugin } from "bun";
 import { basename, dirname, join, resolve } from "../path.ts";
+import { AUDIO, MEDIA, mediaPath } from "../media";
 import type { Loaded } from "../edit/commands";
 
 const here = dirname(fileURLToPath(import.meta.url)),
@@ -31,6 +32,7 @@ const SEAMS: Record<string, string> = {
 /** The names a film's code has for the engine, and what each is. */
 const NAMES: Record<string, string> = {
   raea: `export * from ${JSON.stringify(join(sdk, "index.tsx"))}`,
+  "raea/audio": `export * from ${JSON.stringify(join(sdk, "audio/index.ts"))}`,
   "raea/scene": `export * from ${JSON.stringify(join(sdk, "scene.ts"))}`,
   "solid-js": `export * from "solid-js"`,
   "three/webgpu": `export * from "three/webgpu"`,
@@ -265,6 +267,7 @@ export async function bundle(
           // a scene is anywhere, and has raea's packages as if it were here
           b.onResolve({ filter: /^[@\w][^:]*$/ }, (a) => {
             // it's big, so it goes with the films that have it, and takes the engine by name as they do
+            if (a.path === "raea/audio/kit") return { path: join(sdk, "audio/kit.ts") };
             if (a.path === "raea/water") return { path: join(sdk, "water/index.ts") };
             if (/^@dimforge\/rapier3d(-[a-z-]+)?$/.test(a.path))
               return { path: Bun.resolveSync("@dimforge/rapier3d-simd-compat", sdk) };
@@ -273,17 +276,11 @@ export async function bundle(
               return { path: Bun.resolveSync(a.path, sdk) };
             } catch {}
           });
-          b.onResolve(
-            {
-              filter:
-                /\.(mp4|mov|webm|wav|mp3|m4a|ogg|png|jpe?g|webp|svg|woff2?|ttf|otf|glb|cube)$/i,
-            },
-            (a) => {
-              const path = resolve(a.resolveDir, a.path);
-              if (!existsSync(path)) throw new Error(`there's no file ${a.path}`);
-              return { path, namespace: "media" };
-            },
-          );
+          b.onResolve({ filter: MEDIA }, (a) => {
+            const path = resolve(a.resolveDir, mediaPath(a.path));
+            if (!existsSync(path)) throw new Error(`there's no file ${a.path}`);
+            return { path, namespace: "media" };
+          });
           b.onLoad({ filter: /.*/, namespace: "media" }, (a) => {
             media.push(name(a.path));
             return { contents: `export default ${JSON.stringify(media.at(-1))}`, loader: "js" };
@@ -299,9 +296,9 @@ export async function bundle(
     files,
     bundle: {
       code,
-      whole: of(/\.(png|jpe?g|webp|svg|woff2?|ttf|otf|glb|cube)$/i),
+      whole: of(/\.(png|jpe?g|webp|svg|woff2?|ttf|otf|ttc|glb|cube)$/i),
       models: of(/\.glb$/i),
-      sounds: of(/\.(wav|mp3|m4a|ogg)$/i),
+      sounds: of(AUDIO),
       flat: isFlat(code),
       keeps: KEEPS.test(code),
       project: project && told(project, code, name),

@@ -25,10 +25,12 @@ if [ "${1:?code, same or library}" = library ]; then
 fi
 v=2026.24.2
 if [ -z "${SLANGC:-}" ]; then
-  case "$(uname -s)" in
-    Darwin) of=macos-aarch64 sum=e32ec16326f23a1fe707d8006c185497f74e85075645ecf87c628d7d7b1f362f ;;
+  case "$(uname -s)-$(uname -m)" in
+    Darwin-arm64) of=macos-aarch64 sum=e32ec16326f23a1fe707d8006c185497f74e85075645ecf87c628d7d7b1f362f ;;
+    Linux-aarch64) of=linux-arm64 sum=baed51d976d78514d89d1715cc5a6420ac1b4374d909c3f4326558cd5dd3d830 ;;
+    Linux-x86_64) of=linux-x86_64 sum=3f44ec49175057f46ec4391d632c0ee32088e44c84b621694f744684cf39bafc ;;
     *) of=linux-x86_64 sum=3f44ec49175057f46ec4391d632c0ee32088e44c84b621694f744684cf39bafc ;;
-  esac
+esac
   curl -fsSL --retry 5 "https://github.com/shader-slang/slang/releases/download/v$v/slang-$v-$of.tar.gz" -o "$work/slang.tar.gz"
   echo "$sum  $work/slang.tar.gz" | shasum -a 256 -c - >/dev/null
   tar -xzf "$work/slang.tar.gz" -C "$work"

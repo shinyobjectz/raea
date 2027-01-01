@@ -27,3 +27,10 @@ export const { basename, delimiter, extname } = path,
       ? realpathSync(p)
       : path.join(real(path.dirname(p)), path.basename(p)),
   );
+
+/** Whether a path is a file in a folder, and not out of it by a link either. */
+export const inside = (folder: string, at: string) => {
+  const root = real(folder),
+    there = real(resolve(folder, at));
+  return there !== root && there.startsWith(root + sep);
+};

@@ -3,7 +3,7 @@
 // that won't let Bubblewrap build one, as Ubuntu won't: raea there is for whoever's computer it is. A server goes without
 // for nothing: RAEA_HELD, which the door says, has it stop instead.
 import { spawnSync } from "node:child_process";
-import { existsSync, realpathSync } from "node:fs";
+import { existsSync, readdirSync, realpathSync } from "node:fs";
 import { dirname } from "./path.ts";
 import { fileURLToPath } from "node:url";
 
@@ -61,7 +61,14 @@ export function walled(
     ...(net && existsSync("/etc/resolv.conf")
       ? ["--ro-bind", realpathSync("/etc/resolv.conf"), "/etc/resolv.conf"]
       : []),
-    ...(existsSync("/dev/dri") ? ["--dev-bind", "/dev/dri", "/dev/dri"] : []),
+    // the graphics chip. NVIDIA's own driver doesn't go by DRI alone: it has a control device and one a card, and CUDA's,
+    // which its video encoder and its own ray tracing need
+    ...only("--dev-bind", [
+      "/dev/dri",
+      ...readdirSync("/dev")
+        .filter((f) => /^nvidia(ctl|\d+|-uvm)$/.test(f))
+        .map((f) => `/dev/${f}`),
+    ]),
     ...only("--bind", change),
     "--",
     ...line,

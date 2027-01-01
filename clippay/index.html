@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10111b">
+  <title>ClipPay</title>
+  <style nonce="__CSP_NONCE__">
+    :root {
+      color-scheme: dark;
+      --bg: #10111b;
+      --surface: #1c1e2d;
+      --surface-raised: #25283a;
+      --text: #f5f7fa;
+      --muted: #a7adbd;
+      --green: #00e676;
+      --green-ink: #07140c;
+      --amber: #ffca68;
+      --line: rgba(255, 255, 255, .09);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      padding: 28px 18px;
+      background: radial-gradient(ellipse at 50% -10%, #272941 0, var(--bg) 55%);
+      color: var(--text);
+    }
+
+    button, input, select { font: inherit; }
+
+    button {
+      min-height: 44px;
+      border: 0;
+      border-radius: 10px;
+      padding: 11px 18px;
+      background: var(--green);
+      color: var(--green-ink);
+      cursor: pointer;
+      font-weight: 750;
+    }
+
+    button:hover { filter: brightness(1.08); }
+    button:disabled { cursor: not-allowed; opacity: .6; }
+
+    button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 3px solid rgba(0, 230, 118, .45);
+      outline-offset: 2px;
+    }
+
+    input, select {
+      display: block;
+      width: 100%;
+      min-height: 46px;
+      margin: 8px 0 14px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      padding: 11px 13px;
+      background: #f7f8fb;
+      color: #14151b;
+    }
+
+    label { display: block; color: var(--muted); font-size: .9rem; }
+
+    .app {
+      width: min(760px, 100%);
+      margin: 0 auto;
+    }
+
+    .page { display: none; }
+    .page.active { display: block; }
+
+    .hero {
+      padding: 28px 0 16px;
+      text-align: center;
+    }
+
+    .brand {
+      margin: 0;
+      color: var(--green);
+      font-size: clamp(2.2rem, 9vw, 3.2rem);
+      letter-spacing: -.06em;
+    }
+
+    .tagline { color: var(--muted); }
+
+    .card {
+      margin: 14px 0;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 20px;
+      background: var(--surface);
+    }
+
+    .card h2, .card h3 { margin: 0 0 14px; }
+    .card p { line-height: 1.5; }
+
+    .button-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+    }
+
+    .button-secondary {
+      border: 1px solid var(--line);
+      background: var(--surface-raised);
+      color: var(--text);
+    }
+
+    .notice {
+      border-left: 3px solid var(--amber);
+      border-radius: 5px;
+      padding: 10px 12px;
+      background: rgba(255, 202, 104, .08);
+      color: var(--muted);
+      font-size: .88rem;
+      line-height: 1.5;
+    }
+
+    .dashboard-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 0;
+    }
+
+    .dashboard-header h1 {
+      margin: 0;
+      overflow-wrap: anywhere;
+      font-size: clamp(1.35rem, 5vw, 1.8rem);
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .metric {
+      min-width: 0;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      padding: 16px;
+      background: var(--surface-raised);
+    }
+
+    .metric-label { margin: 0 0 8px; color: var(--muted); font-size: .88rem; }
+    .metric-value { margin: 0; color: var(--green); font-size: clamp(1.25rem, 5vw, 1.8rem); overflow-wrap: anywhere; }
+    .subtle { color: var(--muted); font-size: .9rem; }
+
+    .clip-list { display: grid; gap: 10px; }
+    .clip-item {
+      overflow-wrap: anywhere;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      padding: 14px;
+      background: var(--surface-raised);
+    }
+
+    .clip-item p { margin: 5px 0 10px; }
+    .clip-item a { color: #9cddff; }
+    .clip-status { color: var(--amber); font-weight: 750; }
+    .clip-status.approved { color: var(--green); }
+    .approve-button { min-height: 38px; margin-top: 6px; padding: 8px 12px; }
+    .feedback { min-height: 1.5em; color: var(--green); }
+    .error { color: #ff9a9a; }
+
+    footer { padding: 22px 0 4px; color: var(--muted); text-align: center; font-size: .85rem; }
+
+    @media (max-width: 420px) {
+      body { padding: 18px 12px; }
+      .card { padding: 16px; }
+      .dashboard-header { align-items: flex-start; }
+      .dashboard-header button { padding: 9px 12px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section id="homePage" class="page active" aria-labelledby="homeTitle">
+      <header class="hero">
+        <h1 id="homeTitle" class="brand">ClipPay</h1>
+        <p>Post clips. Get views. Earn money.</p>
+        <p class="tagline">Earn ₦500 per 1,000 approved views.</p>
+        <div class="button-row">
+          <button type="button" data-signup="Clipper">Start clipping</button>
+        </div>
+      </header>
+
+      <section class="card" aria-labelledby="calculatorTitle">
+        <h2 id="calculatorTitle">Earnings calculator</h2>
+        <label for="estimateViews">Estimated views</label>
+        <input id="estimateViews" type="number" min="0" step="1" placeholder="e.g. 50000">
+        <button id="calculateButton" type="button">Calculate</button>
+        <p id="estimateResult" class="feedback" aria-live="polite"></p>
+      </section>
+    </section>
+
+    <section id="signupPage" class="page" aria-labelledby="signupTitle">
+      <h1 id="signupTitle">Create account</h1>
+      <p class="subtle">Create an account to submit clips and track approved earnings.</p>
+      <form id="signupForm" class="card">
+        <label for="name">Name</label>
+        <input id="name" name="name" autocomplete="name" required>
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" autocomplete="email" required>
+        <label for="password">Password (at least 12 characters)</label>
+        <input id="password" name="password" type="password" minlength="12" autocomplete="new-password" required>
+        <button type="submit">Create account</button>
+      </form>
+      <p class="subtle">Already registered? <button id="showLoginButton" type="button" class="button-secondary">Sign in</button></p>
+    </section>
+
+    <section id="loginPage" class="page" aria-labelledby="loginTitle">
+      <h1 id="loginTitle">Sign in</h1>
+      <form id="loginForm" class="card">
+        <label for="loginEmail">Email</label>
+        <input id="loginEmail" type="email" autocomplete="username" required>
+        <label for="loginPassword">Password</label>
+        <input id="loginPassword" type="password" autocomplete="current-password" required>
+        <button type="submit">Sign in</button>
+      </form>
+      <p class="subtle">New to ClipPay? <button id="showSignupButton" type="button" class="button-secondary">Create account</button></p>
+    </section>
+
+    <section id="dashboardPage" class="page" aria-labelledby="welcome">
+      <header class="dashboard-header">
+        <h1 id="welcome">Welcome</h1>
+        <button id="logoutButton" type="button" class="button-secondary">Log out</button>
+      </header>
+
+      <p class="notice">
+        Clip views require manual verification. Paystack transfers are initiated only by an admin and remain pending until Paystack confirms the result.
+      </p>
+
+      <section class="card" aria-label="Earnings summary">
+        <div class="metrics">
+          <div class="metric">
+            <p class="metric-label">Available balance</p>
+            <p id="balance" class="metric-value">₦0.00</p>
+          </div>
+          <div class="metric">
+            <p class="metric-label">Approved views</p>
+            <p id="totalViews" class="metric-value">0</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="campaignTitle">
+        <h2 id="campaignTitle">Available campaign</h2>
+        <p><strong>Test Brand Campaign</strong></p>
+        <p>Submit a clip about this brand. Earnings are added only after the clip is approved.</p>
+        <p class="subtle">Rate: ₦500 per 1,000 approved views.</p>
+      </section>
+
+      <section id="clipSubmissionSection" class="card" aria-labelledby="submitTitle">
+        <h2 id="submitTitle">Submit a clip</h2>
+        <form id="clipForm">
+          <label for="clipLink">TikTok clip URL</label>
+          <input id="clipLink" type="url" inputmode="url" placeholder="https://www.tiktok.com/..." required>
+          <label for="clipViews">Current view count</label>
+          <input id="clipViews" type="number" min="1" step="1" placeholder="e.g. 12500" required>
+          <button type="submit">Submit for approval</button>
+        </form>
+        <p id="submitMessage" class="feedback" aria-live="polite"></p>
+      </section>
+
+      <section class="card" aria-labelledby="clipsTitle">
+        <h2 id="clipsTitle">My submitted clips</h2>
+        <div id="myClips" class="clip-list"></div>
+      </section>
+
+      <section id="withdrawalRequestSection" class="card" aria-labelledby="withdrawTitle">
+        <h2 id="withdrawTitle">Request a withdrawal</h2>
+        <form id="withdrawForm">
+          <label for="bankCode">Nigerian bank</label>
+          <select id="bankCode" name="bankCode" required disabled>
+            <option value="">Load banks from Paystack</option>
+          </select>
+          <label for="accountNumber">Account number</label>
+          <input id="accountNumber" inputmode="numeric" autocomplete="off" placeholder="10-digit account number" minlength="10" maxlength="10" required>
+          <button id="resolveAccountButton" type="button" class="button-secondary" disabled>Verify account name</button>
+          <p id="accountNameMessage" class="subtle" aria-live="polite"></p>
+          <label for="withdrawAmount">Amount in naira</label>
+          <input id="withdrawAmount" type="number" min="0.01" step="0.01" placeholder="e.g. 5000" required>
+          <button type="submit" disabled>Request withdrawal</button>
+        </form>
+        <p id="withdrawMessage" class="feedback" aria-live="polite"></p>
+      </section>
+
+      <section id="withdrawalsTitleSection" class="card" aria-labelledby="withdrawalsTitle">
+        <h2 id="withdrawalsTitle">Withdrawal requests</h2>
+        <div id="myWithdrawals" class="clip-list"></div>
+      </section>
+
+      <section id="adminPanel" class="card" aria-labelledby="adminTitle" hidden>
+        <h2 id="adminTitle">Admin review</h2>
+        <p class="notice">Verify views on the linked platform before approving. Paystack transfers require a funded, transfer-enabled Paystack business account. Transfer results are confirmed by signed Paystack webhooks.</p>
+        <h3>Clip queue</h3>
+        <div id="adminClips" class="clip-list"></div>
+        <h3>Withdrawal queue</h3>
+        <div id="adminWithdrawals" class="clip-list"></div>
+        <p id="adminMessage" class="feedback" aria-live="polite"></p>
+      </section>
+    </section>
+
+    <footer>ClipPay · Clip earnings require review; withdrawals require admin processing.</footer>
+  </main>
+
+  <script nonce="__CSP_NONCE__">
+    "use strict";
+
+    const RATE_KOBO_PER_VIEW = 50;
+    const moneyFormat = new Intl.NumberFormat("en-NG", {
+      style: "currency",
+      currency: "NGN",
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
+    let currentUser = null;
+    let dashboardData = null;
+    let withdrawalRequestKey = crypto.randomUUID();
+    let verifiedAccount = null;
+    let supportedBanks = [];
+
+    function showPage(pageId) {
+      document.querySelectorAll(".page").forEach(page => {
+        page.classList.toggle("active", page.id === pageId);
+      });
+      window.scrollTo(0, 0);
+    }
+
+    function formatMoney(kobo) {
+      return moneyFormat.format(kobo / 100);
+    }
+
+    async function api(path, options = {}) {
+      const response = await fetch(path, {
+        credentials: "same-origin",
+        ...options,
+        headers: {
+          ...(options.body ? { "Content-Type": "application/json" } : {}),
+          ...options.headers
+        }
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Request failed.");
+      return data;
+    }
+
+    function showMessage(elementId, text, isError = false) {
+      const element = document.getElementById(elementId);
+      element.textContent = text;
+      element.classList.toggle("error", isError);
+    }
+
+    function renderSummary() {
+      document.getElementById("balance").textContent = formatMoney(dashboardData.balanceKobo);
+      document.getElementById("totalViews").textContent =
+        dashboardData.approvedViews.toLocaleString("en-NG");
+      document.getElementById("clipSubmissionSection").hidden = dashboardData.isAdmin;
+      document.getElementById("withdrawalRequestSection").hidden = dashboardData.isAdmin;
+    }
+
+    function renderClips() {
+      const container = document.getElementById("myClips");
+      container.replaceChildren();
+      if (!dashboardData.clips.length) {
+        const empty = document.createElement("p");
+        empty.className = "subtle";
+        empty.textContent = "No clips submitted yet.";
+        container.append(empty);
+        return;
+      }
+
+      for (const clip of dashboardData.clips) {
+        const item = document.createElement("article");
+        item.className = "clip-item";
+        const link = document.createElement("a");
+        link.href = clip.url;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = clip.url;
+        const linkLine = document.createElement("p");
+        linkLine.append("Clip: ", link);
+
+        const details = document.createElement("p");
+        details.textContent = clip.status === "approved"
+          ? `${clip.verifiedViews.toLocaleString("en-NG")} verified views · ${formatMoney(clip.verifiedViews * RATE_KOBO_PER_VIEW)}`
+          : `${clip.claimedViews.toLocaleString("en-NG")} claimed views`;
+        const status = document.createElement("span");
+        status.className = `clip-status${clip.status === "approved" ? " approved" : ""}`;
+        status.textContent = clip.status[0].toUpperCase() + clip.status.slice(1);
+        details.append(" · ", status);
+        item.append(linkLine, details);
+        if (clip.reviewNote) {
+          const note = document.createElement("p");
+          note.className = "subtle";
+          note.textContent = `Review note: ${clip.reviewNote}`;
+          item.append(note);
+        }
+        container.append(item);
+      }
+    }
+
+    function renderWithdrawals() {
+      const container = document.getElementById("myWithdrawals");
+      container.replaceChildren();
+      if (!dashboardData.withdrawals.length) {
+        const empty = document.createElement("p");
+        empty.className = "subtle";
+        empty.textContent = "No withdrawal requests yet.";
+        container.append(empty);
+        return;
+      }
+      for (const withdrawal of dashboardData.withdrawals) {
+        const item = document.createElement("article");
+        item.className = "clip-item";
+        const status = withdrawal.status[0].toUpperCase() + withdrawal.status.slice(1);
+        const reference = withdrawal.payoutReference ? ` · Ref ${withdrawal.payoutReference}` : "";
+        item.textContent = `${formatMoney(withdrawal.amountKobo)} · ${status} · ${new Date(withdrawal.createdAt).toLocaleString()}${reference}`;
+        container.append(item);
+      }
+    }
+
+    async function loadBanks() {
+      if (supportedBanks.length) return;
+      const selector = document.getElementById("bankCode");
+      selector.replaceChildren(new Option("Loading banks…", ""));
+      selector.disabled = true;
+      try {
+        const result = await api("/api/banks");
+        supportedBanks = result.banks;
+        selector.replaceChildren(new Option("Select your bank", ""));
+        for (const bank of supportedBanks) selector.add(new Option(bank.name, bank.code));
+        selector.disabled = false;
+        document.getElementById("resolveAccountButton").disabled = false;
+      } catch (error) {
+        selector.replaceChildren(new Option("Paystack bank list unavailable", ""));
+        document.getElementById("resolveAccountButton").disabled = true;
+        showMessage("withdrawMessage", error.message, true);
+      }
+    }
+
+    function clearVerifiedAccount() {
+      verifiedAccount = null;
+      document.getElementById("accountNameMessage").textContent = "";
+      document.getElementById("withdrawForm").querySelector('button[type="submit"]').disabled = true;
+    }
+
+    document.getElementById("bankCode").addEventListener("change", clearVerifiedAccount);
+    document.getElementById("accountNumber").addEventListener("input", clearVerifiedAccount);
+    document.getElementById("resolveAccountButton").addEventListener("click", async () => {
+      const bankCode = document.getElementById("bankCode").value;
+      const accountNumber = document.getElementById("accountNumber").value.replace(/\s+/g, "");
+      const bank = supportedBanks.find(candidate => candidate.code === bankCode);
+      if (!bank || !/^\d{10}$/.test(accountNumber)) {
+        showMessage("accountNameMessage", "Select a bank and enter its 10-digit account number.", true);
+        return;
+      }
+      const button = document.getElementById("resolveAccountButton");
+      button.disabled = true;
+      try {
+        const result = await api("/api/resolve-account", {
+          method: "POST",
+          body: JSON.stringify({ bankCode, accountNumber })
+        });
+        verifiedAccount = { bankCode, accountNumber, accountName: result.accountName, bankName: bank.name };
+        document.getElementById("accountNameMessage").textContent = `Verified account holder: ${result.accountName}`;
+        document.getElementById("withdrawForm").querySelector('button[type="submit"]').disabled = false;
+        showMessage("withdrawMessage", "");
+      } catch (error) {
+        clearVerifiedAccount();
+        showMessage("accountNameMessage", error.message, true);
+      } finally {
+        button.disabled = false;
+      }
+    });
+
+    async function refreshAdminQueue() {
+      if (!dashboardData.isAdmin) return;
+      const queue = await api("/api/admin/review-queue");
+      const clipContainer = document.getElementById("adminClips");
+      const withdrawalContainer = document.getElementById("adminWithdrawals");
+      clipContainer.replaceChildren();
+      withdrawalContainer.replaceChildren();
+
+      if (!queue.clips.length) {
+        const empty = document.createElement("p");
+        empty.className = "subtle";
+        empty.textContent = "No clips waiting for review.";
+        clipContainer.append(empty);
+      }
+
+      for (const clip of queue.clips) {
+        const item = document.createElement("article");
+        item.className = "clip-item";
+        const title = document.createElement("p");
+        title.textContent = `${clip.userName} (${clip.userEmail}) · ${clip.claimedViews.toLocaleString("en-NG")} claimed views`;
+        const link = document.createElement("a");
+        link.href = clip.url;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = "Open clip to verify views";
+        const linkLine = document.createElement("p");
+        linkLine.append(link);
+        const views = document.createElement("input");
+        views.type = "number";
+        views.min = "1";
+        views.step = "1";
+        views.placeholder = "Verified whole-number views";
+        views.setAttribute("aria-label", "Verified whole-number views");
+        const approve = document.createElement("button");
+        approve.type = "button";
+        approve.textContent = "Approve verified views";
+        approve.addEventListener("click", async () => {
+          if (!Number.isSafeInteger(Number(views.value)) || Number(views.value) < 1) {
+            showMessage("adminMessage", "Enter the view count you actually verified.", true);
+            return;
+          }
+          try {
+            await api(`/api/admin/clips/${encodeURIComponent(clip.id)}/review`, {
+              method: "POST",
+              body: JSON.stringify({ decision: "approve", verifiedViews: Number(views.value) })
+            });
+            await reloadDashboard();
+            showMessage("adminMessage", "Clip approved and verified earnings credited.");
+          } catch (error) {
+            showMessage("adminMessage", error.message, true);
+          }
+        });
+        const reject = document.createElement("button");
+        reject.type = "button";
+        reject.className = "button-secondary";
+        reject.textContent = "Reject";
+        reject.addEventListener("click", async () => {
+          try {
+            await api(`/api/admin/clips/${encodeURIComponent(clip.id)}/review`, {
+              method: "POST",
+              body: JSON.stringify({ decision: "reject", note: "Could not verify the submitted views." })
+            });
+            await reloadDashboard();
+            showMessage("adminMessage", "Clip rejected.");
+          } catch (error) {
+            showMessage("adminMessage", error.message, true);
+          }
+        });
+        item.append(title, linkLine, views, approve, reject);
+        clipContainer.append(item);
+      }
+
+      if (!queue.withdrawals.length) {
+        const empty = document.createElement("p");
+        empty.className = "subtle";
+        empty.textContent = "No withdrawals waiting for review.";
+        withdrawalContainer.append(empty);
+      }
+
+      for (const withdrawal of queue.withdrawals) {
+        const item = document.createElement("article");
+        item.className = "clip-item";
+        const details = document.createElement("p");
+        details.textContent =
+          `${withdrawal.userName} (${withdrawal.userEmail}) · ${formatMoney(withdrawal.amountKobo)} · ${withdrawal.bankName} · ${withdrawal.accountNumber}${withdrawal.accountName ? ` · ${withdrawal.accountName}` : ""}`;
+        const status = document.createElement("p");
+        status.className = "subtle";
+        status.textContent = `${withdrawal.status}${withdrawal.payoutReference ? ` · ${withdrawal.payoutReference}` : ""}`;
+        item.append(details, status);
+
+        if (withdrawal.status === "pending" && queue.paystackAvailable) {
+          const pay = document.createElement("button");
+          pay.type = "button";
+          pay.textContent = "Send with Paystack";
+          pay.addEventListener("click", async () => {
+            if (!confirm(`Initiate a Paystack transfer of ${formatMoney(withdrawal.amountKobo)} to ${withdrawal.accountName || withdrawal.accountNumber}?`)) return;
+            try {
+              const result = await api(`/api/admin/withdrawals/${encodeURIComponent(withdrawal.id)}/paystack`, {
+                method: "POST",
+                body: "{}"
+              });
+              await reloadDashboard();
+              showMessage("adminMessage", result.message);
+            } catch (error) {
+              await reloadDashboard();
+              showMessage("adminMessage", error.message, true);
+            }
+          });
+          item.append(pay);
+        } else if (withdrawal.status === "pending" && queue.manualPaymentsAllowed) {
+          const reference = document.createElement("input");
+          reference.maxLength = 120;
+          reference.placeholder = "Bank transfer reference";
+          reference.setAttribute("aria-label", "Bank transfer reference");
+          const paid = document.createElement("button");
+          paid.type = "button";
+          paid.textContent = "Record manual payment";
+          paid.addEventListener("click", async () => {
+            if (!reference.value.trim()) {
+              showMessage("adminMessage", "Record the completed transfer reference first.", true);
+              return;
+            }
+            try {
+              await api(`/api/admin/withdrawals/${encodeURIComponent(withdrawal.id)}/review`, {
+                method: "POST",
+                body: JSON.stringify({ decision: "paid", reference: reference.value.trim() })
+              });
+              await reloadDashboard();
+              showMessage("adminMessage", "Manual payment recorded.");
+            } catch (error) {
+              showMessage("adminMessage", error.message, true);
+            }
+          });
+          item.append(reference, paid);
+        } else if (withdrawal.status === "pending") {
+          const unavailable = document.createElement("p");
+          unavailable.className = "subtle";
+          unavailable.textContent = "Paystack transfers are disabled until the operator enables the correct server configuration.";
+          item.append(unavailable);
+        }
+
+        if (withdrawal.status === "otp_required") {
+          const otp = document.createElement("input");
+          otp.inputMode = "numeric";
+          otp.maxLength = 8;
+          otp.placeholder = "Paystack transfer OTP";
+          otp.setAttribute("aria-label", "Paystack transfer OTP");
+          const submitOtp = document.createElement("button");
+          submitOtp.type = "button";
+          submitOtp.textContent = "Confirm transfer OTP";
+          submitOtp.addEventListener("click", async () => {
+            try {
+              const result = await api(`/api/admin/withdrawals/${encodeURIComponent(withdrawal.id)}/paystack/otp`, {
+                method: "POST",
+                body: JSON.stringify({ otp: otp.value.trim() })
+              });
+              await reloadDashboard();
+              showMessage("adminMessage", result.message);
+            } catch (error) {
+              showMessage("adminMessage", error.message, true);
+            }
+          });
+          item.append(otp, submitOtp);
+        }
+
+        if (withdrawal.status === "processing") {
+          const waiting = document.createElement("p");
+          waiting.className = "subtle";
+          waiting.textContent = "Waiting for Paystack's signed transfer result. Do not retry or manually mark this paid.";
+          item.append(waiting);
+        }
+
+        const reject = document.createElement("button");
+        reject.type = "button";
+        reject.className = "button-secondary";
+        reject.textContent = withdrawal.status === "pending" ? "Reject and refund" : "Cancel not available";
+        reject.disabled = withdrawal.status !== "pending";
+        if (withdrawal.status === "pending") {
+          reject.addEventListener("click", async () => {
+            try {
+              await api(`/api/admin/withdrawals/${encodeURIComponent(withdrawal.id)}/review`, {
+                method: "POST",
+                body: JSON.stringify({ decision: "reject", note: "Withdrawal request rejected." })
+              });
+              await reloadDashboard();
+              showMessage("adminMessage", "Withdrawal rejected and reserved balance refunded.");
+            } catch (error) {
+              showMessage("adminMessage", error.message, true);
+            }
+          });
+        }
+        item.append(reject);
+        withdrawalContainer.append(item);
+      }
+    }
+
+    async function reloadDashboard() {
+      dashboardData = await api("/api/dashboard");
+      renderSummary();
+      renderClips();
+      renderWithdrawals();
+      document.getElementById("adminPanel").hidden = !dashboardData.isAdmin;
+      if (dashboardData.isAdmin) {
+        await refreshAdminQueue();
+      } else if (dashboardData.paystackConfigured) {
+        if (!supportedBanks.length) await loadBanks();
+      }
+    }
+
+    async function authenticate(path, payload) {
+      const result = await api(path, { method: "POST", body: JSON.stringify(payload) });
+      currentUser = result.user;
+      await reloadDashboard();
+      document.getElementById("welcome").textContent = `Welcome, ${currentUser.name}`;
+      showPage("dashboardPage");
+    }
+
+    document.querySelectorAll("[data-signup]").forEach(button => {
+      button.addEventListener("click", () => showPage("signupPage"));
+    });
+    document.getElementById("showLoginButton").addEventListener("click", () => showPage("loginPage"));
+    document.getElementById("showSignupButton").addEventListener("click", () => showPage("signupPage"));
+
+    document.getElementById("signupForm").addEventListener("submit", async event => {
+      event.preventDefault();
+      const signupForm = event.currentTarget;
+      const form = new FormData(signupForm);
+      try {
+        await authenticate("/api/signup", {
+          name: String(form.get("name") || "").trim(),
+          email: String(form.get("email") || "").trim(),
+          password: String(form.get("password") || "")
+        });
+        signupForm.reset();
+      } catch (error) {
+        alert(error.message);
+      }
+    });
+
+    document.getElementById("loginForm").addEventListener("submit", async event => {
+      event.preventDefault();
+      const loginForm = event.currentTarget;
+      try {
+        await authenticate("/api/login", {
+          email: document.getElementById("loginEmail").value.trim(),
+          password: document.getElementById("loginPassword").value
+        });
+        loginForm.reset();
+      } catch (error) {
+        alert(error.message);
+      }
+    });
+
+    document.getElementById("logoutButton").addEventListener("click", async () => {
+      try {
+        await api("/api/logout", { method: "POST", body: "{}" });
+        currentUser = null;
+        dashboardData = null;
+        showPage("homePage");
+      } catch (error) {
+        alert(error.message);
+      }
+    });
+
+    document.getElementById("calculateButton").addEventListener("click", () => {
+      const rawViews = document.getElementById("estimateViews").value;
+      const views = Number(rawViews);
+      const result = document.getElementById("estimateResult");
+      if (rawViews === "" || !Number.isSafeInteger(views) || views < 0 ||
+          !Number.isSafeInteger(views * RATE_KOBO_PER_VIEW)) {
+        result.textContent = "Enter a valid non-negative whole number of views.";
+        result.classList.add("error");
+        return;
+      }
+      result.classList.remove("error");
+      result.textContent = `Estimated earnings if approved: ${formatMoney(views * RATE_KOBO_PER_VIEW)}`;
+    });
+
+    document.getElementById("clipForm").addEventListener("submit", async event => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      try {
+        await api("/api/clips", {
+          method: "POST",
+          body: JSON.stringify({
+            url: document.getElementById("clipLink").value.trim(),
+            views: Number(document.getElementById("clipViews").value)
+          })
+        });
+        form.reset();
+        await reloadDashboard();
+        showMessage("submitMessage", "Clip submitted for admin review; no earnings have been credited yet.");
+      } catch (error) {
+        showMessage("submitMessage", error.message, true);
+      }
+    });
+
+    document.getElementById("withdrawForm").addEventListener("submit", async event => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const amountNaira = Number(document.getElementById("withdrawAmount").value);
+      const amountKobo = Math.round(amountNaira * 100);
+      if (!verifiedAccount ||
+          verifiedAccount.bankCode !== document.getElementById("bankCode").value ||
+          verifiedAccount.accountNumber !== document.getElementById("accountNumber").value.replace(/\s+/g, "")) {
+        showMessage("withdrawMessage", "Verify the selected bank account before requesting a withdrawal.", true);
+        return;
+      }
+      try {
+        await api("/api/withdrawals", {
+          method: "POST",
+          body: JSON.stringify({
+            bankName: verifiedAccount.bankName,
+            bankCode: verifiedAccount.bankCode,
+            accountName: verifiedAccount.accountName,
+            accountNumber: verifiedAccount.accountNumber,
+            amountKobo,
+            idempotencyKey: withdrawalRequestKey
+          })
+        });
+        withdrawalRequestKey = crypto.randomUUID();
+        form.reset();
+        clearVerifiedAccount();
+        await reloadDashboard();
+        showMessage("withdrawMessage", "Withdrawal requested. Your balance is reserved until an admin processes it.");
+      } catch (error) {
+        showMessage("withdrawMessage", error.message, true);
+      }
+    });
+
+    api("/api/me").then(async result => {
+      currentUser = result.user;
+      if (!currentUser) return;
+      await reloadDashboard();
+      document.getElementById("welcome").textContent = `Welcome, ${currentUser.name}`;
+      showPage("dashboardPage");
+    }).catch(error => {
+      showMessage("estimateResult", `Cannot connect to ClipPay server: ${error.message}`, true);
+    });
+  </script>
+</body>
+</html>

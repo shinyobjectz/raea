@@ -1,0 +1,15 @@
+{
+  "name": "clippay-demo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ClipPay clip review and payout request starter",
+  "type": "module",
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server.mjs",
+    "test": "node --test",
+    "make-admin": "node --env-file-if-exists=.env scripts/make-admin.mjs"
+  }
+}

@@ -76,6 +76,7 @@ raea research [AGENT]                    in a space: what those it watches run, 
 raea workflow TEXT [AGENT]               in a workspace: changes what it makes, and the steps that goes through, as you say
 raea identity LINK [AGENT]               who a brand, an app or a channel is, from its site, store page or channel: identities/NAME
 raea restore FOLDER [WORKSPACE] [--at T] what was kept in the bucket, as it was then
+raea migrate [FOLDER]                    what in it was made for 0.2 or earlier, and what 0.3 has instead: nothing is changed
 raea mcp [FOLDER]                        a workspace, for an agent outside raea: Claude Code, Codex, Cursor
 raea skill [FOLDER]                      how raea is used, put where those agents look, or in a folder's own
 raea serve [FOLDER] [--port 4100]        a workspace: a folder of spaces, for its page and for others to ask of
@@ -259,6 +260,13 @@ const ALONE = {
     const at = v.at && { at: new Date(v.at) };
     console.log(`${await restore(resolve(file), from, { only: out, ...at })} files are back`);
   },
+  async migrate() {
+    const { scan, said } = await import("./migrate.ts"),
+      found = scan(resolve(file ?? "."));
+    console.log(v.json ? JSON.stringify(found) : said(found));
+    // what's from 0.2 is for a check to act on, as a broken finding is in raea check
+    if (found.length) process.exit(1);
+  },
   async page() {
     if (!file) throw new Refused("raea page SCENE.tsx [FOLDER]");
     if (!existsSync(file)) throw new Refused(`there's no file ${file}`);
@@ -296,7 +304,15 @@ if (Object.hasOwn(ALONE, command)) {
     await ALONE[command]();
   } catch (e) {
     // in an agent's work and in the server, what isn't for whoever asked is raea's own mistake
-    const ours = ["work", "identity", "workflow", "research", "restore", "serve"].includes(command);
+    const ours = [
+      "work",
+      "identity",
+      "workflow",
+      "research",
+      "restore",
+      "migrate",
+      "serve",
+    ].includes(command);
     if (ours && !stopped(e)) throw e;
     fail(e.message);
   }

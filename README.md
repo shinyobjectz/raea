@@ -126,6 +126,8 @@ curl -fsSL https://raea.io/install | RAEA_VERSION=0.2.0 sh
 
 Some things are only in 0.2: the desktop app, moving parts of a 3D scene by hand, the drag-and-drop timeline, Bevy plugins and Blender, playable ad exports, and searching your own folders and Apple Photos by picture. Its code is on the [`raea-0.2`](https://github.com/shinyobjectz/raea/tree/raea-0.2) branch.
 
+`raea migrate FOLDER` says what in a folder is from 0.2, and what 0.3 has for it instead. It reads and changes nothing, and ends with 1 when there's any, so a check can ask.
+
 ## Work on it
 
 ```sh

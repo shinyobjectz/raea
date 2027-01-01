@@ -12,7 +12,8 @@ if [ "${1:?code, same or library}" = library ]; then
   to=${2:?FOLDER}
   mkdir -p "$to"
   MACOSX_DEPLOYMENT_TARGET=14.0 cmake -S "$here/rays" -B "$work" -DCMAKE_BUILD_TYPE=Release ${RHI:+-DFETCHCONTENT_SOURCE_DIR_RHI="$RHI"} >"$work/said" || { cat "$work/said"; exit 1; }
-  cmake --build "$work" --config Release --target rays --parallel >"$work/said" || { tail -40 "$work/said"; exit 1; }
+  # With Makefiles a bare --parallel starts every compiler at once and exhausts the Mac runner.
+  cmake --build "$work" --config Release --target rays --parallel "${CMAKE_BUILD_PARALLEL_LEVEL:-4}" >"$work/said" || { tail -40 "$work/said"; exit 1; }
   slang=$work/_deps/slang-src
   case "$(uname -s)" in
     Darwin) cp "$work/rays.dylib" "$slang"/lib/libslang-compiler.0.*.dylib "$to/" ;;

@@ -62,9 +62,10 @@ async function site(file: string, { which, flat, strange }: Options) {
       );
   return { files, at, engine, told };
 }
-const page = async () => {
+const page = async (live = false) => {
   const { outputs } = await Bun.build({
     entrypoints: [fileURLToPath(new URL("site.ts", import.meta.url))],
+    define: { WATCH_SCENE: String(live) },
     target: "browser",
     minify: true,
   });
@@ -113,7 +114,7 @@ export async function write(file: string, folder: string, options: Options = {})
 /** Shows it on this computer. The page takes the film again whenever its code or its cut has changed. */
 export async function serve(file: string, options: Options = {}) {
   let files = new Map<string, string>();
-  const script = await page(),
+  const script = await page(true),
     given = { "cache-control": "no-cache" };
   const server = Bun.serve({
     port: options.port ?? 0,

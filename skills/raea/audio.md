@@ -6,6 +6,8 @@ Work from the moment, the listener and the intention. A quiet room, one offscree
 - `raea audio score.tsx --out session --stems` prints a mix, the score, MIDI, a timing and level report, and isolated parts. `raea render score.tsx film.mp4` and `raea page score.tsx page` use the same track. A standalone `.ts` file can export the track as its default. A JSON score also works.
 - `raea foley --list` lists 229 named effects drawing on 674 cuts. The optional recorded instrument kit has 52 keyboard and plucked or struck notes, 32 string notes and 31 percussion hits. MIDI stores instructions for another player. It does not contain these recordings.
 
+In a browser preview, Play waits at the starting frame while the mix loads. Seek freely or mute for an immediate visual pass. [The guide](https://renderanything.ai/docs/audio#libraries) includes an editable sample library and custom decoder.
+
 ## Start a track or extend the kit
 
 ```ts

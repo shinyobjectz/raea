@@ -13,6 +13,10 @@ raea render motion.tsx effects.mp4
 
 The [score scene](help/score.tsx) draws the actual performance of an eight-bar cue. [Motion](help/sound.tsx) includes an interactive tear. Try `raea play motion.tsx --in play=paper`. `raea help audio` gives a shorter working guide anywhere the CLI is installed.
 
+For a smaller example, [hear one phrase with two voices](https://renderanything.ai/docs/audio) or [download the editable starter project](https://renderanything.ai/docs/listen/starter.zip). It includes a harp sample, two door effects and a decoder for raw PCM. Replace the files and update `props/library.json` to try your own recordings.
+
+In a browser, Play keeps the opening frame in place while an audible film prepares its mix. You can still scrub or choose Mute to watch right away. Games mix as they run.
+
 ## What ships
 
 | Source | Contents | How to use it |

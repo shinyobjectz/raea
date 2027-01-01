@@ -1,8 +1,9 @@
-// The page `raea page` shows: one film, a button and where it is.
+// A standalone film with playback, scrubbing and sound controls.
 import { mount, type Site, unpack } from "./player";
 
 const by = <T extends HTMLElement>(id: string) => document.getElementById(id) as T,
   play = by<HTMLButtonElement>("play"),
+  mute = by<HTMLButtonElement>("mute"),
   at = by<HTMLInputElement>("at"),
   said = by("said");
 async function site(): Promise<Site> {
@@ -10,14 +11,17 @@ async function site(): Promise<Site> {
   if (!r.ok) throw new Error(await r.text());
   return JSON.parse(await r.text(), unpack);
 }
+const preparing = "Preparing audio…";
 const told = (what: string, more: any) => {
+  if (what === "sound" && said.textContent === preparing) said.textContent = "";
   if (what === "frame") at.value = more.frame;
   if (what === "wrong") said.textContent = more.why;
   if (what === "ended") play.textContent = "Play";
   heard.push({ what, ...more });
   if (heard.length > 200) heard.shift();
 };
-let on = "";
+let on = "",
+  muted = false;
 /** What the film has said of late. */
 const heard: ({ what: string } & Record<string, unknown>)[] = [];
 let player: ReturnType<typeof mount> | undefined;
@@ -33,18 +37,29 @@ async function take() {
     at.max = `${frames - 1}`;
     at.hidden = !Number.isFinite(frames);
     said.textContent = "";
-    play.disabled = false;
+    play.disabled = mute.disabled = false;
   } catch (e: any) {
     said.textContent = e.message;
   }
 }
 play.onclick = async () => {
-  const { playing } = await player!.state();
+  const { playing, mixing } = await player!.state();
+  if (!playing && !muted && mixing && !said.textContent) said.textContent = preparing;
+  else if (said.textContent === preparing) said.textContent = "";
   playing ? await player!.pause() : await player!.play();
   play.textContent = playing ? "Play" : "Pause";
 };
+mute.onclick = () => {
+  muted = !muted;
+  void player?.ask("quiet", muted);
+  mute.textContent = muted ? "Unmute" : "Mute";
+  if (muted && said.textContent === preparing) said.textContent = "";
+};
 at.oninput = () => void player?.seek(+at.value);
-if (["127.0.0.1", "localhost"].includes(location.hostname)) {
+// Only the built-in preview server has a change stream. Static pages can be
+// served locally too and shouldn't wait for that request before loading.
+declare const WATCH_SCENE: boolean;
+if (WATCH_SCENE) {
   const changes = new EventSource("changes");
   let soon: ReturnType<typeof setTimeout> | undefined;
   // listening before the film is taken, so no change falls between
@@ -53,7 +68,6 @@ if (["127.0.0.1", "localhost"].includes(location.hostname)) {
     clearTimeout(soon);
     soon = setTimeout(take, 60);
   };
-  // a folder that's only looked at from here has none
   changes.onerror = () => changes.readyState === EventSource.CLOSED && changes.close();
 }
 await take();

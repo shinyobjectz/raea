@@ -27,6 +27,7 @@ type Playing = {
   /** the frame the scene is at */
   at: number;
   sound?: AudioBuffer;
+  mixing?: boolean;
 };
 const speaker = new AudioContext({ sampleRate: RATE, latencyHint: "playback" }),
   loud = new GainNode(speaker);
@@ -276,7 +277,15 @@ async function ahead() {
       // one that's been drawn ahead is as good as there
       for (const d of waiting.splice(0, have < 0 ? Infinity : have)) back(d);
       first = { ...w, t };
-      if (w.bundle && on) made = sounds(on).catch(wrong);
+      if (w.bundle && on) {
+        const film = on;
+        film.mixing = !!film.known?.heard.length;
+        made = sounds(film)
+          .catch(wrong)
+          .finally(() => {
+            film.mixing = false;
+          });
+      }
       continue;
     }
     if (!on || next >= on.frames || !room()) {
@@ -356,19 +365,28 @@ function tick(now = performance.now()) {
   before = now;
   if (gap > 1) every = gap < every ? gap : every + (Math.min(gap, 50) - every) / 60;
   if (!on) return;
-  if (!playing && shown >= 0) return;
-  if (playing && !rolling) {
+  // A first frame and seeks stay available while a film mixes. Muted playback
+  // and games can advance immediately, even if a recording is still loading.
+  const starting = playing && (!on.mixing || loud.gain.value === 0);
+  if (!rolling && !starting && shown >= 0) return;
+  if (!rolling && starting) {
     // it starts once there's something to go on with
     const enough = Math.min(on.known ? 4 : 1, on.frames - (waiting[0]?.frame ?? 0));
     if (waiting.length < enough && shown < 0) return;
-    const from = waiting[0]?.frame ?? shown,
+    const from = on.sound && shown >= 0 ? shown : (waiting[0]?.frame ?? shown),
       began = heard(now);
     if (speaker.state === "running" && drift === undefined) return;
     // frames change halfway between two times the screen is ready, so one a little early or late finds the same frame
     rolling = { from, began: began - every / 2000 };
-    if (on.known) speak();
+    if (on.sound) {
+      // Give the device time to schedule the opening sample. Starting the clock
+      // in the past would skip that attack as if playback had already begun.
+      rolling.began = Math.max(rolling.began, speaker.currentTime + 0.01);
+      speak();
+    }
   }
   const f = rolling ? Math.floor(due(now)) : Infinity;
+  if (rolling && f < rolling.from) return;
   while (waiting.length > 1 && waiting[1].frame <= f && there(waiting[1]) && rolling) {
     counts.late++;
     back(waiting.shift()!);
@@ -447,6 +465,7 @@ answers({
     buffered: waiting.length,
     speaker: speaker.state,
     sound: on?.sound?.duration,
+    mixing: !!on?.mixing,
     heap: (performance as any).memory?.usedJSHeapSize,
     ...counts,
     ...spent,

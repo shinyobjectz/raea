@@ -160,6 +160,70 @@ describe("in Chrome", { skip: !CHROME && "there's no Chrome" }, () => {
     }
   };
 
+  test("an immediate play keeps the first frame until a delayed score can start", async () => {
+    const scene = at("delayed.tsx");
+    writeFileSync(
+      scene,
+      `
+      import {film} from "raea";
+      import {music} from "raea/audio";
+      const track=music(1,async T=>{
+        await new Promise(resolve=>setTimeout(resolve,750));
+        new T.Synth().toDestination().triggerAttackRelease(310,0.12,0);
+      });
+      export default film({width:160,height:90,frames:30,view:()=><music src={track}/>});
+    `,
+    );
+    await playing(scene, {}, async (c) => {
+      const result = await c.run(`(async()=>{
+        await player.play();
+        for(let i=0;i<200;i++) {
+          const began=heard.findIndex(h=>h.what==="frame" && h.frame>0);
+          const mixed=heard.findIndex(h=>h.what==="sound");
+          if(began>=0 && mixed>=0) return {began,mixed,audio:(await player.state()).sound};
+          await new Promise(resolve=>setTimeout(resolve,25));
+        }
+        return heard.slice(-5);
+      })()`);
+      assert.equal(result.audio, 1, JSON.stringify(result));
+      assert.ok(result.mixed < result.began, JSON.stringify(result));
+    });
+  });
+
+  test("a pending instrument still allows pausing, seeking and playing muted", async () => {
+    const scene = at("pending.tsx");
+    writeFileSync(
+      scene,
+      `
+      import {film} from "raea";
+      import {music} from "raea/audio";
+      const track=music(2,()=>new Promise(()=>{}));
+      export default film({width:160,height:90,frames:60,view:()=><music src={track}/>});
+    `,
+    );
+    await playing(scene, {}, async (c) => {
+      const [paused, sought, muted] = await c.run(`(async()=>{
+        await player.play();
+        await player.pause();
+        const paused=await player.state();
+        await player.seek(10);
+        const sought=await player.state();
+        document.getElementById("mute").click();
+        await player.play();
+        for(let i=0;i<100;i++){
+          if((await player.state()).frame>10)break;
+          await new Promise(resolve=>setTimeout(resolve,25));
+        }
+        return [paused,sought,await player.state()];
+      })()`);
+      assert.equal(paused.mixing, true);
+      assert.equal(paused.playing, false);
+      assert.equal(sought.frame, 10);
+      assert.equal(muted.mixing, true);
+      assert.ok(muted.frame > 10);
+    });
+  });
+
   test("the browser places an effect's accent at the requested sample", async () => {
     const scene = at("accent.tsx"),
       x = new Float32Array(48000);

@@ -1,11 +1,11 @@
 // This module is bundled with the scene that asks for the recordings. The
 // player and its decoder stay shared with the rest of the engine.
 import { sampleBank, type SampleZone } from "raea/audio";
-import piano from "./kit/notes.ogg";
+import piano from "./kit/notes.ogg?audio";
 import notes from "./kit/notes.json";
-import orchestra from "./kit/strings.ogg";
+import orchestra from "./kit/strings.ogg?audio";
 import strings from "./kit/strings.json";
-import percussion from "./kit/drums.ogg";
+import percussion from "./kit/drums.ogg?audio";
 import hits from "./kit/drums.json";
 
 const voices: Record<string, SampleZone[]> = {};

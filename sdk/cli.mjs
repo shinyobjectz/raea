@@ -17,7 +17,7 @@ import { dirname, join, relative, resolve, sep } from "./path.ts";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { command as onProject, COMMANDS, factorsOf, loaded, moment } from "./edit/commands.ts";
-import { AUDIO as SOUND_FILE, MEDIA, mediaPath } from "./media.ts";
+import { AUDIO as SOUND_FILE, MEDIA, mediaKind, mediaPath } from "./media.ts";
 import { beatsOf } from "./edit/beats.ts";
 import { find, named, open, Refused, start } from "./edit/project.ts";
 import { rendered } from "./edit/review.ts";
@@ -661,7 +661,7 @@ const made = async (scene, run) => {
                 if (existsSync(p) || d === dirname(d)) break;
               }
             if (!existsSync(path)) throw new Error(`there's no file ${a.path}`);
-            return { path, namespace: "media" };
+            return { path, namespace: mediaKind(a.path) };
           });
           // a scene is anywhere, and has raea's packages as if it were here
           b.onResolve({ filter: /^[@\w][^:]*$/ }, (a) => {
@@ -673,12 +673,13 @@ const made = async (scene, run) => {
             if (AGAIN.test(a.importer))
               return { path: Bun.resolveSync(a.path, dirname(a.importer)) };
           });
-          b.onLoad({ filter: /.*/, namespace: "media" }, (a) => {
-            media.push(a.path);
-            if (SOUND_FILE.test(a.path)) sounds.push(a.path);
-            if (/\.glb$/i.test(a.path)) models.push(a.path);
-            return { contents: `export default ${said(a.path)}`, loader: "js" };
-          });
+          for (const namespace of ["media", "sample"])
+            b.onLoad({ filter: /.*/, namespace }, (a) => {
+              media.push(a.path);
+              if (namespace === "media" && SOUND_FILE.test(a.path)) sounds.push(a.path);
+              if (/\.glb$/i.test(a.path)) models.push(a.path);
+              return { contents: `export default ${said(a.path)}`, loader: "js" };
+            });
           b.onLoad({ filter: /\.tsx$/ }, (a) => ({
             contents: drawn(a.path),
             loader: "ts",

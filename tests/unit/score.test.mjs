@@ -74,3 +74,14 @@ test("MIDI keeps the conductor, performed note timing, re-attacks and percussion
   const shifted = Buffer.from(scoreMidi(score, () => ({ shift: 0.125 })));
   assert(shifted.includes(Buffer.from([0x81, 0x70, 0x90, 60, 102])));
 });
+
+test("MIDI and an instrument swap reuse the chosen take, even for a stateful interpreter", async () => {
+  const { scoreMusic } = await import("../../sdk/score.ts");
+  let calls = 0;
+  const track = scoreMusic(score, undefined, () => ({ shift: ++calls * 0.01 }));
+  const used = calls;
+  const changed = track.withSamples({ Keys: { src: new Float32Array(480) } });
+  assert.deepEqual(scoreMidi(track), scoreMidi(changed));
+  assert.notDeepEqual(scoreMidi(score), scoreMidi(track));
+  assert.equal(calls, used);
+});

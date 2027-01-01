@@ -7,7 +7,7 @@ import { normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { BuildConfig, BunPlugin } from "bun";
 import { basename, dirname, join, resolve } from "../path.ts";
-import { AUDIO, MEDIA, mediaPath } from "../media";
+import { AUDIO, MEDIA, mediaKind, mediaPath } from "../media";
 import type { Loaded } from "../edit/commands";
 
 const here = dirname(fileURLToPath(import.meta.url)),
@@ -279,12 +279,14 @@ export async function bundle(
           b.onResolve({ filter: MEDIA }, (a) => {
             const path = resolve(a.resolveDir, mediaPath(a.path));
             if (!existsSync(path)) throw new Error(`there's no file ${a.path}`);
-            return { path, namespace: "media" };
+            return { path, namespace: mediaKind(a.path) };
           });
-          b.onLoad({ filter: /.*/, namespace: "media" }, (a) => {
-            media.push(name(a.path));
-            return { contents: `export default ${JSON.stringify(media.at(-1))}`, loader: "js" };
-          });
+          for (const namespace of ["media", "sample"])
+            b.onLoad({ filter: /.*/, namespace }, (a) => {
+              const id = name(a.path);
+              if (namespace === "media") media.push(id);
+              return { contents: `export default ${JSON.stringify(id)}`, loader: "js" };
+            });
         },
       },
       jsx("raea/scene"),

@@ -162,7 +162,8 @@ test("the recorded kit is opt-in and the supplied score is usable as both a page
   assert.ok(plain.peakDbfs < 0 && plain.peakDbfs > -40);
   assert.equal(plain.midi, undefined);
   const copy = put("study.tsx", readFileSync(new URL("../../sdk/help/score.tsx", import.meta.url)));
-  const { files } = await bundle(copy);
+  const { files, bundle: scene } = await bundle(copy);
+  assert.deepEqual(scene.sounds, [], "the game player leaves banks to the sampler");
   assert.equal(files.size, 3);
   const report = await print("study.tsx");
   assert.equal(report.parts.length, 5);

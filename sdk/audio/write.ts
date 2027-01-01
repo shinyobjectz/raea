@@ -6,7 +6,7 @@ import { voiceOf } from "./instruments";
 import type { SampleBank } from "./bank";
 import { type Music, played } from "../music";
 import { type Score, type ScoredMusic, scoreMusic, partLevel } from "../score";
-import { performanceMidi } from "../midi";
+import { scoreMidi } from "../midi";
 import { limiter, loudness, master, RATE, wav } from "../sound";
 
 function isScored(track: Music): track is ScoredMusic {
@@ -70,7 +70,7 @@ export async function printAudio(source: Score | Music | ScoredMusic, options: O
   const parts = [];
   if (scored) {
     const { score, performance } = scored;
-    write("score.mid", performanceMidi(score, performance));
+    write("score.mid", scoreMidi(scored));
     write("score.json", JSON.stringify(score, null, 2) + "\n");
     for (const [i, part] of score.parts.entries()) {
       if (!partLevel(score, part)) continue;

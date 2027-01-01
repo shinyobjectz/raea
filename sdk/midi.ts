@@ -1,4 +1,4 @@
-import { partLevel, performPart, type Score, type Take } from "./score";
+import { partLevel, performPart, type Score, type ScoredMusic, type Take } from "./score";
 
 const ppq = 960;
 const word = (n: number) => [(n >> 8) & 255, n & 255];
@@ -16,17 +16,12 @@ type Event = [tick: number, bytes: number[], priority?: number];
 
 /** Type 1 Standard MIDI File. The tempo map and markers share one conductor
  * track. Each sounding part keeps its own track. Audio and effects stay in the mix. */
-export function scoreMidi(score: Score, interpret?: Take): Uint8Array {
-  return performanceMidi(
-    score,
-    score.parts.map((part) => performPart(score, part, interpret)),
-  );
-}
-
-export function performanceMidi(
-  score: Score,
-  performance: ReturnType<typeof performPart>[],
-): Uint8Array {
+export function scoreMidi(source: Score | ScoredMusic, interpret?: Take): Uint8Array {
+  const score = "score" in source ? source.score : source;
+  const performance =
+    "performance" in source && !interpret
+      ? source.performance
+      : score.parts.map((part) => performPart(score, part, interpret));
   const tempo = Math.max(1, Math.min(0xffffff, Math.round(60000000 / score.bpm)));
   const tick = (seconds: number) => Math.max(0, Math.round((seconds * 1e6 * ppq) / tempo));
   const end = tick(score.seconds);

@@ -19,6 +19,7 @@ import {
 } from "./api.ts";
 import { Engine } from "./flow.tsx";
 import { Files } from "./files.tsx";
+import { installLang } from "./lang.ts";
 import { Learning } from "./learning.tsx";
 import { NewSpace } from "./identity.tsx";
 import { About, Library, mark } from "./library.tsx";
@@ -87,7 +88,9 @@ function Rail() {
         <span class="middle">
           {l.space ? <Logo src={logo(l.space)} name={l.name} /> : <Icon name={l.icon!} />}
         </span>
-        <b class="cut">{l.name}</b>
+        <b class="cut" data-no-i18n={l.space ? "" : undefined}>
+          {l.name}
+        </b>
         {l.space && <Waits space={l.space} />}
       </button>
     );
@@ -124,7 +127,9 @@ function Rail() {
           }
         >
           <Logo src={here().logo && file(here().logo!)} name={here().name} />
-          <b class="cut">{here().name}</b>
+          <b class="cut" data-no-i18n="">
+            {here().name}
+          </b>
           <Icon name="chevron" />
         </button>
         <IconButton
@@ -375,3 +380,4 @@ render(
   ),
   document.body,
 );
+installLang();

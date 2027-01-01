@@ -11,7 +11,9 @@
 :where(:root) {
   /* said here because some build tools rewrite light-dark(), and then need to be told which it is */
   color-scheme: light;
-  --face: Geist, ui-sans-serif, system-ui, sans-serif;
+  --face:
+    Geist, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", ui-sans-serif,
+    system-ui, sans-serif;
   --title: 600 20px / 28px var(--face);
   --head: 600 15px / 20px var(--face);
   --text: 400 14px / 20px var(--face);

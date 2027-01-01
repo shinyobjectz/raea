@@ -8,9 +8,11 @@ const here = import.meta.dir;
 /** Whose players a post is shown in: posts.tsx. */
 const EMBEDS = ["tiktok", "youtube-nocookie", "instagram"].map((w) => `https://www.${w}.com`);
 /** All there is to ask for. */
-export const PAGE = ["", "app.js", "app.css", "geist.woff2"];
+export const PAGE = ["", "app.js", "app.css", "geist.woff2", "lang-zh.js"];
 let made: Promise<string> | undefined,
-  from = 0;
+  madeZh: Promise<string> | undefined,
+  from = 0,
+  fromZh = 0;
 async function script() {
   const { outputs } = await Bun.build({
     entrypoints: [join(here, "main.tsx")],
@@ -30,6 +32,14 @@ async function script() {
         },
       },
     ],
+  });
+  return outputs[0].text();
+}
+async function scriptZh() {
+  const { outputs } = await Bun.build({
+    entrypoints: [join(here, "lang-zh.ts")],
+    target: "browser",
+    minify: true,
   });
   return outputs[0].text();
 }
@@ -73,6 +83,16 @@ export async function page(what: string): Promise<Response> {
     return new Response(await looks(), {
       headers: { "content-type": "text/css;charset=utf-8", "cache-control": "no-cache" },
     });
+  if (what === "lang-zh.js") {
+    const now = newest();
+    if (now > fromZh) {
+      fromZh = now;
+      madeZh = scriptZh();
+    }
+    return new Response(await madeZh, {
+      headers: { "content-type": "text/javascript;charset=utf-8", "cache-control": "no-cache" },
+    });
+  }
   if (what !== "app.js")
     return new Response(Bun.file(join(here, what)), { headers: { "cache-control": "no-cache" } });
   const now = newest();

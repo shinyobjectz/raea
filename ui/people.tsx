@@ -1,6 +1,6 @@
 // Everybody who works here: a card each, and a page behind it with what they're called, what they may do, and what waits
 // for their say. Your own page is one of them, with what only you decide: how it all looks, and signing out.
-import { createSignal, For, Show } from "solid-js";
+import { createSignal, For, onCleanup, Show } from "solid-js";
 import {
   file,
   folder,
@@ -13,6 +13,7 @@ import {
   write,
   type Written,
 } from "./api.ts";
+import { langPref, onLang, setLang, type LangPref } from "./lang.ts";
 import { go } from "./main.tsx";
 import {
   act,
@@ -158,6 +159,8 @@ const LOOKS: { id: Look; label: string; icon: IconName }[] = [
 ];
 /** Somebody's own page. */
 export function Person(p: { name: string }) {
+  const [pickedLang, setPickedLang] = createSignal<LangPref>(langPref());
+  onCleanup(onLang((_, pref) => setPickedLang(pref)));
   const x = () => everyone().find((w) => w.name === p.name),
     mine = () => p.name === you().name,
     page = () => ["people", `${p.name}.md`],
@@ -215,6 +218,21 @@ export function Person(p: { name: string }) {
                     localStorage.setItem("look", to);
                     setLook(to);
                     wear(to);
+                  }}
+                />
+              </div>
+              <div class="raea raea-field">
+                <span>Language</span>
+                <Segment
+                  label="Language"
+                  items={[
+                    { id: "system", label: "System" },
+                    { id: "zh", label: <span data-no-i18n="">简体中文</span> },
+                    { id: "en", label: <span data-no-i18n="">English</span> },
+                  ]}
+                  value={pickedLang()}
+                  onChange={(to) => {
+                    setLang(to);
                   }}
                 />
               </div>

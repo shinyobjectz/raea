@@ -52,10 +52,13 @@ Where it helps, consider what the viewer expects, and how the sound might hold o
    ```
 
    The first list is everything the job asks for that can be seen to be so or not, one to a line, with words to be shown in quotes. `raea check` holds the film to it.
-2. Decide the one idea, and what each moment is for. With a story, know what each character wants and how it shows in the way they move. What's needed later is seen earlier. Tell it in shots: wide for where we are, close for what matters, and light that changes with it.
-3. Get all of it standing roughly first, start to end, then look: `raea render scene.tsx look.png --at 0:01,0:03,0:05` puts moments side by side. Moments a tenth of a second apart show how something moves.
-4. Make it better where it's weakest, and look again. Look at whole frames for what's cut off, crossed, empty or too small, and at runs of frames for what jumps, stops dead or arrives too late to be read.
-5. `raea check scene.tsx`, put right what's broken, then `raea render scene.tsx out.mp4`.
+2. Work out what this piece stands on: the one, two or three things it's really about, whether that's a product, a character, an object, a place, or something abstract or conceptual. Get to know each one as it really is: how it's made, how it moves, what makes it itself. Then build each by itself, until it holds up in close-ups and under scrutiny. An idea you were given grows from what you learn in this phase, and if you weren't given clear direction, this is a good place to find it.
+3. Decide the one idea, and what each moment is for. With a story, know what each character wants and how it shows in the way they move. What's needed later is seen earlier. Tell it in shots: wide for where we are, close for what matters, and light that changes with it.
+4. Get all of it standing roughly first, start to end, then look: `raea render scene.tsx look.png --at 0:01,0:03,0:05` puts moments side by side. Moments a tenth of a second apart show how something moves.
+5. Make it better where it's weakest, and look again. Look at whole frames for what's cut off, crossed, empty or too small, and at runs of frames for what jumps, stops dead or arrives too late to be read.
+6. `raea check scene.tsx`, put right what's broken, then `raea render scene.tsx out.mp4`.
+
+raea draws the picture: shapes, words, 3D, light, movement and effects. Blender is good for making what goes in it, such as a model, its textures, a rig or an animation, when that's needed or asked for. Bring that in as a `.glb` and let raea light, move and render it.
 
 A scene can be several files that import each other. Anything on npm goes in with `bun add NAME`, if it needs no browser. Solid, `three/webgpu`, `three/tsl`, `three/addons`, Tone.js and Rapier are here already. There's no `document`, `window` or canvas, and CSS animations don't run: move things by the frame.
 

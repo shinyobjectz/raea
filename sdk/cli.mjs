@@ -108,7 +108,7 @@ const FOLEY_HELP = `${FOLEY}
 
   --note TEXT  --set ANY=TEXT     free direction and any tags, in your own terms
   --library FOLDER|FILE           add sounds by folder or JSON library, repeatable
-  --list                          browse the sounds and their actions, including your own
+  --list [WORDS]                  browse the sounds and their actions, including your own, or those nearest to some words
   --palette FILE [--on VIDEO]     choose another palette.json in place of the bundled kit
   --stems  --layer "0.8s Key press"  export separate voices and add a direction, repeatable
   --set scene=solo                play just the main sound, or use scene=manual with --layer
@@ -272,7 +272,8 @@ const ALONE = {
       fail("--takes expects a count");
     if (v.list) {
       const { catalog } = await import("./edit/foley/library.ts");
-      const sounds = catalog(v.palette, v.library);
+      const sounds = catalog(v.palette, v.library, args.join(" ") || v.note);
+      if (!sounds.length && !v.json) fail("No sound here goes with those words");
       return console.log(
         v.json
           ? JSON.stringify(sounds)

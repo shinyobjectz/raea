@@ -23,7 +23,7 @@ In a browser, Play keeps the opening frame in place while an audible film prepar
 | --- | --- | --- |
 | `raea/audio` | Six pitched synth patches, synthesized percussion, an editable score, a mixer, MIDI export, a sampler and procedural materials | Import only what you need. The main `raea` module also exports these helpers. |
 | `raea/audio/kit` | 115 individual performances in 20 recorded voices, about 2.56 MB including indexes and credits | Pass `kit` as the player or build a variation from `recordings`. Only pages that import the kit carry these files. |
-| `raea foley` | 229 named effects using 674 cuts, descriptions and compact timing and material data in 4,999,822 bytes | `raea foley --list` lists names, actions and variations. Use a finished take or an extracted material in a scene. The palette stays off the page. |
+| `raea foley` | 769 named effects using 2,591 cuts, descriptions and compact timing and material data in about 22 MB | `raea foley --list` lists names, actions and variations, and `raea foley --list door wood` those nearest to some words. Use a finished take or an extracted material in a scene. The palette stays off the page. |
 
 These are starting sounds. Each project can expand or replace them. MIDI exports notes and performance controls. A receiving DAW supplies the actual instruments. The kit is not a complete General MIDI sound set.
 

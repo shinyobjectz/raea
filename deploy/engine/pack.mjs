@@ -187,10 +187,11 @@ else {
   writeFileSync(archive, Bun.gzipSync(tar, { library: "libdeflate", level: 12 }));
 }
 /** What a download may be, in MB: a little over what it is. More is for a reason, or a mistake. */
-// 0.3.2 includes the 5 MB Foley palette, 2.6 MB of instruments, the audio
+// 0.3.3 adds 17 MB of sounds, so that films stop sharing the same few.
+// 0.3.2 includes the first 5 MB of them, 2.6 MB of instruments, the audio
 // tools and Three's separate nodes module. Keep the banks to their own budgets.
 for (const [bank, limit] of [
-  ["foley", 5000000],
+  ["foley", 22500000],
   ["kit", 2600000],
 ]) {
   const dir = join(to, "sdk/audio", bank);
@@ -198,7 +199,7 @@ for (const [bank, limit] of [
   if (bytes > limit) throw Error(bank + " bank exceeds " + limit + " bytes");
 }
 // A Mac's has the cleaner's network twice, the second as its Neural Engine reads it: 1.8 MB
-const MOST = { darwin: 83, linux: 90, win32: 101 }[platform],
+const MOST = { darwin: 101, linux: 108, win32: 119 }[platform],
   size = statSync(archive).size / 1e6,
   whole = filesOf(out).reduce((n, f) => n + statSync(join(out, f)).size, 0) / 1e6;
 console.log(`${size.toFixed(1)} MB to download and ${whole.toFixed(1)} MB in place: ${archive}`);

@@ -1,6 +1,6 @@
 // Render a plan offline. Only the finished effects track ever needs to travel
 // with a scene. Keep the original cuts and the timing model out of playback.
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "../../path.ts";
 import { suggestRegion } from "../../sampler";
 import { samples } from "../../ffmpeg.ts";
@@ -30,6 +30,19 @@ export function readPalette(file: string): Palette {
   const palette: Palette = JSON.parse(readFileSync(file, "utf8"));
   if (!palette.materials?.length || !palette.cuts?.length) throw Error("No sounds in this palette");
   delete palette.recordings;
+  // A second bank can lie beside the first. Its cuts are numbered far above the
+  // first's, so a plan saved before there was one still means the same sounds.
+  delete palette.more;
+  const beside = join(dirname(file), "more.json");
+  if (existsSync(beside)) {
+    const { first, cuts, timbres, materials } = JSON.parse(readFileSync(beside, "utf8"));
+    for (const [i, cut] of cuts.entries()) {
+      palette.cuts[first + i] = cut;
+      if (palette.timbres) palette.timbres[first + i] = timbres[i];
+    }
+    palette.more = { first, count: cuts.length };
+    palette.materials.push(...materials);
+  }
   return palette;
 }
 
@@ -96,6 +109,28 @@ export async function openPalette(
     palette.cuts[c] = [0, wave.length, attack, attack, peak, Math.sqrt(sum / wave.length)];
     recordings.set(c, wave);
   }
+  const more = palette.more;
+  if (more)
+    await Promise.all(
+      [...used]
+        .filter((c) => c >= more.first && c < more.first + more.count)
+        .map(async (c) => {
+          used.delete(c);
+          const [start, n] = palette.cuts[c];
+          // The same two seconds for the decoder to settle as below
+          const from = Math.max(0, start - RATE * 2);
+          try {
+            const x = await samples(join(dirname(file), "more.opus"), {
+              from: from / RATE,
+              seconds: (start + n - from) / RATE,
+            });
+            if (x.length !== start + n - from) throw Error("more.opus ends before this sound");
+            recordings.set(c, x.slice(start - from));
+          } catch (error) {
+            recordings.set(c, error instanceof Error ? error : Error(String(error)));
+          }
+        }),
+    );
   let extra = false;
   if (index)
     for (const c of used)

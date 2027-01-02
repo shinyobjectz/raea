@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { resolve } from "../../path";
 import { RATE } from "../cut";
 import { librarySounds } from "../library";
+import { rank } from "./choice";
 import { readPalette } from "./perform";
 
 const builtin = fileURLToPath(new URL("../../audio/foley/palette.json", import.meta.url));
@@ -22,7 +23,7 @@ export function collection(
   const ids = new Map<string, number>();
   for (const [index, key] of Object.entries(saved ?? {})) {
     const n = Number(index);
-    if (Number.isSafeInteger(n) && n >= palette.cuts.length && n < 1e7) ids.set(key, n);
+    if (Number.isSafeInteger(n) && !(n in palette.cuts) && n < 1e7) ids.set(key, n);
   }
   let next = palette.cuts.length;
   for (const n of ids.values()) next = Math.max(next, n + 1);
@@ -49,9 +50,15 @@ export function collection(
   return { file, palette };
 }
 
-export function catalog(which?: string, libraries?: string[]) {
+/** Every sound there is, or those that go with some words, the nearest first. */
+export function catalog(which?: string, libraries?: string[], about?: string) {
   const { palette } = collection(which, libraries);
-  return palette.materials.map(({ name, action, cuts, words }) => ({
+  const found = about
+    ? rank({ note: about }, palette, 0.5)
+        .filter((c) => c.matches.length)
+        .map((c) => palette.materials[c.index])
+    : palette.materials;
+  return found.map(({ name, action, cuts, words }) => ({
     name,
     action,
     variants: cuts.length,

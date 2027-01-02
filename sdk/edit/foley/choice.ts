@@ -31,6 +31,8 @@ export type Palette = {
   recordings?: Map<number, { file: string; key: string; attack?: number; credit?: string }>;
   cuts: [start: number, samples: number, attack: number, load: number, peak: number, rms: number][];
   timbres?: [body: number, brightness: number][];
+  /** The cuts of a second bank, more.opus, which are numbered from here. */
+  more?: { first: number; count: number };
   contact?: string;
   pressure?: string;
   // Index into an optional small stream of handling and release sounds.

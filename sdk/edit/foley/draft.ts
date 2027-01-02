@@ -89,7 +89,7 @@ export async function draft(which: string, r: Options, dir: string, notes: strin
   function sources(kit: Kit) {
     const credits = join(dirname(file), "CREDITS.txt");
     const used = [...(kit.recordings?.keys() ?? [])].filter(
-      (id) => kit.recordings?.get(id) instanceof Float32Array,
+      (id) => palette.recordings?.has(id) && kit.recordings?.get(id) instanceof Float32Array,
     );
     const lines = new Set<string>();
     if ((kit.audio.length || kit.details) && existsSync(credits))
@@ -153,6 +153,11 @@ export async function draft(which: string, r: Options, dir: string, notes: strin
         ". The material is a guess. Try a note or choose any palette entry.",
     );
   const best = choices[0];
+  if (cue !== "direction" && !r.on)
+    notes.push(
+      `No sound here goes with those words, so ${best.name} is only a guess. ` +
+        "raea foley --list WORD finds what there is. Or bring a recording with --library, or make one with raea generate.",
+    );
   const named = r.tags?.sound?.toLowerCase().trim() === best.name.toLowerCase();
   const short = named
     ? [best]

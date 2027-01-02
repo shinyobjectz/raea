@@ -1,5 +1,6 @@
 // A project on one screen: its matrix, the video, and what's been said of it, with one row under all three for what's
 // picked, what's decided of it, and what's said next.
+import { uiText } from "./lang.ts";
 import { createEffect, createMemo, createSignal, For, Show, untrack } from "solid-js";
 import type { Noted } from "../sdk/edit/commands.ts";
 import { type Ink, named as factorsSaid } from "../sdk/edit/cut.ts";
@@ -300,7 +301,7 @@ export function Project(p: {
       }),
     approve = async (l: Video[]) => {
       const can = l.filter((v) => newest(v));
-      if (!can.length) return toast("There’s nothing made to approve yet.");
+      if (!can.length) return toast(uiText("There’s nothing made to approve yet."));
       const back = can.every((v) => v.standing === "approved"),
         go = back ? can : can.filter((v) => v.standing !== "approved"),
         after = seen(),
@@ -411,24 +412,24 @@ export function Project(p: {
           <>
             {failed() && sends() && (
               <Button icon="check" onClick={() => void step()}>
-                Mark as sent
+                {uiText("Mark as sent")}
               </Button>
             )}
             <Button
               kind={ready() ? "main" : "solid"}
               icon="send"
-              data-tip={n() || !anyMade() ? undefined : "Comment first, then send it"}
+              data-tip={n() || !anyMade() ? undefined : uiText("Comment first, then send it")}
               onClick={() => (ready() ? void work() : speak())}
             >
               {failed()
                 ? sends()
-                  ? "Send again"
-                  : "Try again"
+                  ? uiText("Send again")
+                  : uiText("Try again")
                 : n()
                   ? `Send ${many(n(), "comment")}`
                   : anyMade()
-                    ? "Send"
-                    : "Start"}
+                    ? uiText("Send")
+                    : uiText("Start")}
             </Button>
           </>
         ) : (
@@ -461,7 +462,7 @@ export function Project(p: {
               onPick: () => void approve(l),
             },
             can.length > 0 && {
-              label: "Comment",
+              label: uiText("Comment"),
               icon: "comments",
               hint: "C",
               onPick: () => {
@@ -487,7 +488,7 @@ export function Project(p: {
                   }),
               },
             hidden.length > 0 && {
-              label: "Show all",
+              label: uiText("Show all"),
               icon: "eye",
               onPick: () => setView({ ...view(), hidden: { ...view().hidden, [name!]: [] } }),
             },
@@ -510,10 +511,15 @@ export function Project(p: {
         done = n.answers.length > 0;
       menu(e, [
         [
-          !guest() && { label: "Reply", icon: "reply", onPick: () => setReply({ to: n.id }) },
-          !guest() && !done && { label: "Mark as done", icon: "check", onPick: () => finish(n) },
+          !guest() && {
+            label: uiText("Reply"),
+            icon: "reply",
+            onPick: () => setReply({ to: n.id }),
+          },
+          !guest() &&
+            !done && { label: uiText("Mark as done"), icon: "check", onPick: () => finish(n) },
           !n.re && {
-            label: "Show in the video",
+            label: uiText("Show in the video"),
             icon: "play",
             onPick: () => (setShown(), show(n)),
           },
@@ -521,19 +527,19 @@ export function Project(p: {
         [
           mine &&
             !done && {
-              label: "Edit",
+              label: uiText("Edit"),
               icon: "pencil",
               onPick: () => setReply({ to: n.id, fix: n.text }),
             },
           {
-            label: "Copy text",
+            label: uiText("Copy text"),
             icon: "copy",
             onPick: () => void act(navigator.clipboard.writeText(n.text), "Copied"),
           },
         ],
         [
           mine && {
-            label: "Delete",
+            label: uiText("Delete"),
             icon: "trash",
             danger: true,
             onPick: () => void act(undo(n.id), "Comment deleted"),
@@ -547,9 +553,9 @@ export function Project(p: {
     projectMenu = (e: MouseEvent) =>
       menu(e, [
         [
-          { label: "Rename", icon: "pencil", onPick: () => setNaming(true) },
+          { label: uiText("Rename"), icon: "pencil", onPick: () => setNaming(true) },
           {
-            label: "Download everything",
+            label: uiText("Download everything"),
             icon: "download",
             onPick: () => download(self(), videos()),
           },
@@ -611,14 +617,14 @@ export function Project(p: {
 
   /** what the group is, each value in its factor's colour */
   const Whole = () => (
-    <Show when={Object.keys(group() ?? {}).length} fallback="Everything">
+    <Show when={Object.keys(group() ?? {}).length} fallback={uiText("Everything")}>
       <Names of={called(group()!, all())} all={all()} />
     </Show>
   );
   const About = () => (
-    <Show when={group()} fallback={<b>{number(video()) ? cut() : "Nothing made yet"}</b>}>
+    <Show when={group()} fallback={<b>{number(video()) ? cut() : uiText("Nothing made yet")}</b>}>
       <Segment
-        label="What this is about"
+        label={uiText("What this is about")}
         value={wide() ? "all" : "one"}
         onChange={(v) => setSolo(v === "one")}
         items={[
@@ -626,7 +632,7 @@ export function Project(p: {
           { id: "one", label: cut() },
         ]}
       />
-      <IconButton icon="close" label="Let go of the group" onClick={() => pick()} />
+      <IconButton icon="close" label={uiText("Let go of the group")} onClick={() => pick()} />
     </Show>
   );
   const Answered = (a: { n: Noted }) => {
@@ -663,7 +669,7 @@ export function Project(p: {
             >
               <Input
                 name="name"
-                aria-label="Project name"
+                aria-label={uiText("Project name")}
                 autocomplete="off"
                 value={card().title}
                 ref={(f) => queueMicrotask(() => f.select())}
@@ -683,7 +689,7 @@ export function Project(p: {
                 class="way"
                 button={(id) => (
                   <button type="button" class="versions" popovertarget={id}>
-                    {place().step?.says ?? "Done"}
+                    {place().step?.says ?? uiText("Done")}
                     <Icon name="chevron" />
                   </button>
                 )}
@@ -725,7 +731,7 @@ export function Project(p: {
             <Show when={!one()}>
               <IconButton
                 icon={grid() ? "fold" : "unfold"}
-                label={grid() ? "Hide the matrix" : "Show the matrix"}
+                label={grid() ? uiText("Hide the matrix") : uiText("Show the matrix")}
                 class="wide"
                 onClick={() => setPanes((x) => ({ ...x, grid: !x.grid }))}
               />
@@ -736,7 +742,7 @@ export function Project(p: {
         <Show when={ready().length}>
           <IconButton
             icon="download"
-            label={ready().length > 1 ? `Download ${ready().length}` : "Download"}
+            label={ready().length > 1 ? `Download ${ready().length}` : uiText("Download")}
             onClick={() => download(self(), ready())}
           />
         </Show>
@@ -789,13 +795,13 @@ export function Project(p: {
           {/* before anything's made, what's next is on the card in the middle */}
           <Show when={quiet() && live() && !working() && !place().mine}>
             <Button kind="main" icon="send" onClick={() => void work()}>
-              Start
+              {uiText("Start")}
             </Button>
           </Show>
           <Show when={!quiet() || (place().mine && !place().asked && !working())}>
             {working() ? (
               <Button icon="stop" onClick={() => void act(stop(job()!.id), "Stopped")}>
-                Stop
+                {uiText("Stop")}
               </Button>
             ) : (
               <Show when={!waiting().length && loaded().stage.posting} fallback={<Next />}>
@@ -815,7 +821,7 @@ export function Project(p: {
         <Show when={!quiet()}>
           <IconButton
             icon={talk() ? "fold" : "unfold"}
-            label={talk() ? "Hide comments" : "Show comments"}
+            label={talk() ? uiText("Hide comments") : uiText("Show comments")}
             class="wide turned"
             onClick={() => setTalk(!talk())}
           >
@@ -825,7 +831,7 @@ export function Project(p: {
       </Top>
       <div class="columns">
         <Show when={grid()}>
-          <section class="sheet" aria-label="Matrix">
+          <section class="sheet" aria-label={uiText("Matrix")}>
             <Matrix
               items={squares()}
               facts={FACTS}
@@ -855,8 +861,10 @@ export function Project(p: {
             />
           </section>
         </Show>
-        {grid() && <Edge label="Width of the matrix" before={2} makes={[undefined, "video"]} />}
-        <section class="watch stack" aria-label="Video" data-size="video">
+        {grid() && (
+          <Edge label={uiText("Width of the matrix")} before={2} makes={[undefined, "video"]} />
+        )}
+        <section class="watch stack" aria-label={uiText("Video")} data-size="video">
           <Show
             when={version() || live()}
             fallback={
@@ -864,7 +872,7 @@ export function Project(p: {
                 <Before l={loaded()} guest={guest()} onStart={() => void work()} />
               ) : (
                 <div class="nothing">
-                  <h2>Its file is gone</h2>
+                  <h2>{uiText("Its file is gone")}</h2>
                   <p class="sunk">{video()!.versions.at(-1)!.file}</p>
                 </div>
               )
@@ -874,7 +882,7 @@ export function Project(p: {
               <Show when={!one()}>
                 <IconButton
                   icon="prev"
-                  label="Previous"
+                  label={uiText("Previous")}
                   disabled={seen().indexOf(video()) < 1}
                   onClick={() => turn(-1)}
                 />
@@ -886,7 +894,7 @@ export function Project(p: {
               <Show when={!one()}>
                 <IconButton
                   icon="next"
-                  label="Next"
+                  label={uiText("Next")}
                   disabled={seen().indexOf(video()) === seen().length - 1}
                   onClick={() => turn(1)}
                 />
@@ -899,7 +907,7 @@ export function Project(p: {
                     menu(e, [
                       (is() === "video" && !guest() ? [NOW] : []).map(
                         (): MenuItem => ({
-                          label: "As it is now",
+                          label: uiText("As it is now"),
                           icon: live() ? "check" : "play",
                           onPick: () => setOld(NOW),
                         }),
@@ -916,7 +924,7 @@ export function Project(p: {
                     ])
                   }
                 >
-                  {live() ? "As it is now" : aged(version())}
+                  {live() ? uiText("As it is now") : aged(version())}
                   <Icon name="chevron" />
                 </button>
               </Show>
@@ -952,6 +960,19 @@ export function Project(p: {
             >
               {is() === "video" ? (
                 <Player
+                  words={{
+                    play: uiText("Play"),
+                    pause: uiText("Pause"),
+                    soundOn: uiText("Sound on"),
+                    soundOff: uiText("Sound off"),
+                    mark: uiText("Mark up the video"),
+                    stopMarking: uiText("Stop marking"),
+                    gone: uiText("This video didn’t load."),
+                    where: uiText("Where it is"),
+                    stretch: uiText("Drag to cover a stretch"),
+                    full: uiText("Full screen"),
+                    comment: (time) => uiText(`Comment at ${time}`),
+                  }}
                   controller={(h) => (player = h)}
                   of={which()}
                   src={version() && `${its(version()!.file)}?r=${version()!.id}`}
@@ -1048,11 +1069,11 @@ export function Project(p: {
         </section>
         <Show when={talks()}>
           <Edge
-            label="Width of the comments"
+            label={uiText("Width of the comments")}
             before={grid() ? 3 : 2}
             makes={[grid() ? "video" : undefined, "talk"]}
           />
-          <section class="talk stack" aria-label="Comments" data-size="talk">
+          <section class="talk stack" aria-label={uiText("Comments")} data-size="talk">
             <Show when={!guest() && loaded().stage.asks.some((a) => !a.answer)}>
               <div class="question card stack">
                 <Questions
@@ -1065,12 +1086,12 @@ export function Project(p: {
             </Show>
             <Show when={said().length > here1().length || every()}>
               <Segment
-                label="Which comments"
+                label={uiText("Which comments")}
                 value={every() ? "all" : "one"}
                 onChange={(v) => setEvery(v === "all")}
                 items={[
                   { id: "one", label: cut(), count: here1().length },
-                  { id: "all", label: "All", count: said().length },
+                  { id: "all", label: uiText("All"), count: said().length },
                 ]}
               />
             </Show>
@@ -1107,7 +1128,7 @@ export function Project(p: {
                             {called(n().for, all()).length ? (
                               <Names of={called(n().for, all())} all={all()} most={2} />
                             ) : (
-                              <Tag>Everything</Tag>
+                              <Tag>{uiText("Everything")}</Tag>
                             )}
                           </Show>
                         </>
@@ -1119,7 +1140,7 @@ export function Project(p: {
                         <Show when={!answered(n())}>
                           <IconButton
                             icon="reply"
-                            label="Reply"
+                            label={uiText("Reply")}
                             onClick={() => setReply({ to: n().id })}
                           />
                         </Show>
@@ -1127,14 +1148,14 @@ export function Project(p: {
                           <Show when={reopen(n())}>
                             <IconButton
                               icon="undo"
-                              label="Open again"
+                              label={uiText("Open again")}
                               onClick={() => void act(undo(reopen(n())!.id))}
                             />
                           </Show>
                         ) : (
                           <IconButton
                             icon="check"
-                            label="Mark as done"
+                            label={uiText("Mark as done")}
                             onClick={() => void finish(n())}
                           />
                         )}
@@ -1167,8 +1188,8 @@ export function Project(p: {
                     <Show when={reply()?.to === n().id}>
                       <Say
                         class="raea-under"
-                        label={reply()!.fix ? "Your comment" : "Reply"}
-                        placeholder={reply()!.back ? "What’s still not right?" : undefined}
+                        label={reply()!.fix ? uiText("Your comment") : uiText("Reply")}
+                        placeholder={reply()!.back ? uiText("What’s still not right?") : undefined}
                         start={reply()!.fix}
                         ref={(f) => queueMicrotask(() => f.focus())}
                         onEscape={() => setReply()}
@@ -1193,7 +1214,7 @@ export function Project(p: {
         </Show>
       </div>
       <Show when={version() && (!reads() || talk())}>
-        <footer class="columns" aria-label="Review">
+        <footer class="columns" aria-label={uiText("Review")}>
           <Show when={grid()}>
             <div class="sheet across">
               <About />
@@ -1206,7 +1227,7 @@ export function Project(p: {
             {!grid() && group() && <About />}
             <Show when={!reads() && !live()}>
               <Button icon="undo" aria-pressed={yes(sentBack())} onClick={() => speak()}>
-                Needs changes
+                {uiText("Needs changes")}
               </Button>
               <Button
                 icon="check"
@@ -1215,10 +1236,10 @@ export function Project(p: {
                 onClick={() => void approve(picked())}
               >
                 {approved()
-                  ? "Approved"
+                  ? uiText("Approved")
                   : ready().length > 1
                     ? `Approve ${ready().length}`
-                    : "Approve"}
+                    : uiText("Approve")}
               </Button>
             </Show>
           </div>
@@ -1226,7 +1247,7 @@ export function Project(p: {
             <Say
               class="talk"
               label={`Comment on ${wide() ? whole() : cut()}`}
-              placeholder="Comment"
+              placeholder={uiText("Comment")}
               ref={(f) => (field = f)}
               onText={() => withTime() && player?.pause()}
               onSend={(text) =>
@@ -1242,8 +1263,10 @@ export function Project(p: {
                       type="button"
                       class={["when", { on: withTime() }]}
                       aria-pressed={yes(withTime())}
-                      data-tip={withTime() ? "Leave the time out" : "Add the time"}
-                      aria-label={withTime() ? "Leave the time out" : "Add the time"}
+                      data-tip={withTime() ? uiText("Leave the time out") : uiText("Add the time")}
+                      aria-label={
+                        withTime() ? uiText("Leave the time out") : uiText("Add the time")
+                      }
                       onClick={() => setClocked(!withTime())}
                     >
                       <Icon name="clock" />
@@ -1255,7 +1278,7 @@ export function Project(p: {
                       Object.keys(group()!).length ? (
                         <Whole />
                       ) : (
-                        <Tag>Everything</Tag>
+                        <Tag>{uiText("Everything")}</Tag>
                       )
                     ) : (
                       <Tag>{is() === "report" ? `Slide ${slide() + 1}` : cut()}</Tag>
@@ -1275,7 +1298,7 @@ export const archive = (space: Space, x: Space["projects"][number]): MenuItem =>
   const page = [space.name, x.name, "brief.md"];
   return x.archived
     ? {
-        label: "Put back",
+        label: uiText("Put back"),
         icon: "restore",
         onPick: () =>
           void act(
@@ -1284,7 +1307,7 @@ export const archive = (space: Space, x: Space["projects"][number]): MenuItem =>
             () => void put(page, "archived", "yes"),
           ),
       }
-    : { label: "Archive", icon: "archive", onPick: () => void away(page, "Archived") };
+    : { label: uiText("Archive"), icon: "archive", onPick: () => void away(page, "Archived") };
 };
 /** When it's wanted. Red once it's late, amber today and tomorrow, and quiet before that. */
 export const pressing = (due?: string) => {
@@ -1303,8 +1326,8 @@ const Due = (p: { due?: string; onDue: (d: string) => void }) => (
         icon="calendar"
         class={["due", pressing(p.due)]}
         popovertarget={id}
-        aria-label="Due date"
-        data-tip="Due date"
+        aria-label={uiText("Due date")}
+        data-tip={uiText("Due date")}
       >
         {p.due && <span>{dueIn(p.due)}</span>}
       </Button>
@@ -1312,7 +1335,7 @@ const Due = (p: { due?: string; onDue: (d: string) => void }) => (
   >
     <Input
       type="date"
-      aria-label="Due date"
+      aria-label={uiText("Due date")}
       value={p.due ?? ""}
       onChange={(text) => p.onDue(text)}
     />
@@ -1353,14 +1376,14 @@ function Piece(p: {
           <Show when={{ round: round() }} keyed>
             {/* it runs in a page of its own, which can't reach this one */}
             <iframe
-              title="The playable"
+              title={uiText("The playable")}
               src={p.src}
               sandbox="allow-scripts"
               style={{ "aspect-ratio": p.wide }}
             />
           </Show>
           <Button icon="undo" onClick={() => setRound(round() + 1)}>
-            Start over
+            {uiText("Start over")}
           </Button>
         </>
       )}

@@ -1,5 +1,6 @@
 // A film's timeline, while it's being made: its pictures, its words and its sounds, each where it comes in and as long as
 // it's there. What's new comes in, and what has moved moves there. Any of them is where the video goes when it's pressed.
+import { uiText } from "./lang.ts";
 import { createMemo, For } from "solid-js";
 import type { Bar } from "../sdk/live.ts";
 import { clock, Icon, type IconName } from "./parts.tsx";
@@ -38,7 +39,7 @@ export function Lanes(p: { of: Bar[]; length: number; now: number; onSeek: (s: n
   const is = createMemo(() => placed(p.of)),
     share = (s: number) => `${Math.min(1, s / (p.length || 1)) * 100}%`;
   return (
-    <section class="lanes" aria-label="What it’s made of" style={{ "--rows": is().rows }}>
+    <section class="lanes" aria-label={uiText("What it’s made of")} style={{ "--rows": is().rows }}>
       <div class="kinds">
         <For each={is().heads} keyed={(h) => h.icon}>
           {(h) => (

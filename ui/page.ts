@@ -8,9 +8,8 @@ const here = import.meta.dir;
 /** Whose players a post is shown in: posts.tsx. */
 const EMBEDS = ["tiktok", "youtube-nocookie", "instagram"].map((w) => `https://www.${w}.com`);
 /** All there is to ask for. */
-export const PAGE = ["", "app.js", "app.css", "geist.woff2"];
-let made: Promise<string> | undefined,
-  from = 0;
+export const PAGE = ["", "app.js", "app.css", "geist.woff2", "lang-zh.js", "pip.js"];
+const scripts = new Map<string, { from: number; made: Promise<string> }>();
 async function script() {
   const { outputs } = await Bun.build({
     entrypoints: [join(here, "main.tsx")],
@@ -30,6 +29,14 @@ async function script() {
         },
       },
     ],
+  });
+  return outputs[0].text();
+}
+async function extra(file: string) {
+  const { outputs } = await Bun.build({
+    entrypoints: [join(here, file)],
+    target: "browser",
+    minify: true,
   });
   return outputs[0].text();
 }
@@ -57,7 +64,7 @@ export async function page(what: string): Promise<Response> {
   if (!what)
     return new Response(
       (await Bun.file(join(here, "index.html")).text()).replace(
-        /app\.(?:js|css)/g,
+        /(?:app\.(?:js|css)|pip\.js)/g,
         (f) => `${f}?${Math.round(newest())}`,
       ),
       {
@@ -73,14 +80,18 @@ export async function page(what: string): Promise<Response> {
     return new Response(await looks(), {
       headers: { "content-type": "text/css;charset=utf-8", "cache-control": "no-cache" },
     });
-  if (what !== "app.js")
+  if (!["app.js", "lang-zh.js", "pip.js"].includes(what))
     return new Response(Bun.file(join(here, what)), { headers: { "cache-control": "no-cache" } });
   const now = newest();
-  if (now > from) {
-    from = now;
-    made = script();
+  let cached = scripts.get(what);
+  if (!cached || now > cached.from) {
+    cached = {
+      from: now,
+      made: what === "app.js" ? script() : extra(what === "pip.js" ? what : "lang-zh.ts"),
+    };
+    scripts.set(what, cached);
   }
-  return new Response(await made, {
+  return new Response(await cached.made, {
     headers: { "content-type": "text/javascript", "cache-control": "no-cache" },
   });
 }

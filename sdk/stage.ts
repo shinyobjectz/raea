@@ -1,4 +1,5 @@
 // A film or a game on its stage, one frame at a time. A render and a live window step it the same way, so they show the same.
+import { explain, inspect, type Problem, water } from "./rays/support";
 import { care } from "./care";
 import { seeded } from "./dice";
 import { createSignal, flush } from "solid-js";
@@ -121,27 +122,42 @@ export function alone(film: Film) {
   return is;
 }
 /** Runs a film once with nothing painted, for its cuts, its sounds and its pieces. */
-export async function rehearse(film: Film, each?: () => Promise<void>) {
+export async function rehearse(
+  film: Film,
+  each?: () => Promise<void>,
+  problem?: (f: number, p: Problem) => void,
+) {
   const dry = start(film.dry ?? film, true),
     looks: Awaited<ReturnType<typeof look>>[] = [];
-  for (let f = 0; f < film.frames!; f++) {
-    dry.go(f);
-    for (const { props, parts } of world.clips) {
-      parts.push({ position: props.position, zoom: props.zoom, origin: props.origin } as any);
-      // what the file is gets asked meanwhile, and what's wrong with it is said by `plan`
-      info(props.src).catch(() => {});
+  try {
+    for (let f = 0; f < film.frames!; f++) {
+      dry.go(f);
+      if (film.rays) {
+        const report = (p: Problem) => {
+          if (problem) problem(f, p);
+          else throw new Error(`frame ${f}: ${explain(p)}`);
+        };
+        if (chips.draw.size) report({ node: "scene", reason: water });
+        inspect(dry.scene, report);
+      }
+      for (const { props, parts } of world.clips) {
+        parts.push({ position: props.position, zoom: props.zoom, origin: props.origin } as any);
+        // what the file is gets asked meanwhile, and what's wrong with it is said by `plan`
+        info(props.src).catch(() => {});
+      }
+      await written();
+      looks.push(await look(dry.scene));
+      await each?.();
     }
-    await written();
-    looks.push(await look(dry.scene));
-    await each?.();
+    const lost = world.ties.filter((t) => t.lost);
+    if (lost.length) throw new Lost(lost.map((t) => t.lost).join("\n"));
+    const heard = world.heard,
+      cuts = await plan(world.filmed),
+      depth = world.depth;
+    return { cuts, heard, depth, pieces: pieces(film, looks, cuts, depth, straight(film)) };
+  } finally {
+    dry.end();
   }
-  const lost = world.ties.filter((t) => t.lost);
-  if (lost.length) throw new Lost(lost.map((t) => t.lost).join("\n"));
-  const heard = world.heard,
-    cuts = await plan(world.filmed),
-    depth = world.depth;
-  dry.end();
-  return { cuts, heard, depth, pieces: pieces(film, looks, cuts, depth, straight(film)) };
 }
 
 /** Three.js finds how large a thing is when it might first draw it, and keeps to that however it moves its points later. */
@@ -310,10 +326,7 @@ export async function stage(
       [draws] = [...chips.draw].slice(-1);
     now(f);
     let after = () => {};
-    if (film.rays && chips.draw.size)
-      throw new Error(
-        "water and anything else that draws the 3D itself can't be in a film with rays",
-      );
+    if (film.rays && chips.draw.size) throw new Error(explain({ node: "scene", reason: water }));
     if (draws) {
       // what's written goes over what was drawn, and isn't bent by it
       const pages = [...world.surfaces]

@@ -1,4 +1,5 @@
 // What happened in projects, newest first, by day: what was made and approved in a line, and what was said as it was said.
+import { uiText } from "./lang.ts";
 import { createMemo, For, Show } from "solid-js";
 import { TimelineEntry, TimelineLine, Timeline as Days } from "../library/solid/timeline.tsx";
 import { counted, file, type Loaded } from "./api.ts";
@@ -17,7 +18,12 @@ export function Timeline(p: { of: Loaded[]; whose: boolean }) {
       .sort((a, b) => b.e.at - a.e.at),
   );
   return (
-    <Days class="card" label="Timeline" items={list()}>
+    <Days
+      words={{ empty: uiText("What’s made, said and approved shows up here.") }}
+      class="card"
+      label={uiText("Timeline")}
+      items={list()}
+    >
       {(x) => <Item l={x().l} e={x().e} whose={p.whose} />}
     </Days>
   );

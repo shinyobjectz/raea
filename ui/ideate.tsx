@@ -1,5 +1,6 @@
 // Ideate: say what you have in mind, or type it, and the brief is written while you talk. The brief is the page, and yours
 // to change. The voice is never needed: without a microphone, or a voice here at all, it's the same thing by typing.
+import { uiText } from "./lang.ts";
 import { createSignal, For, onCleanup, Show } from "solid-js";
 import { ANYTHING, type Draft, filled, lacks, rewritten, wordsOf } from "../sdk/edit/form.ts";
 import type { Need, Told, Turn } from "../sdk/ideate.ts";
@@ -282,7 +283,7 @@ export function Ideate(p: { space: Space; brought: Brought }) {
       drop();
       aloud?.hush();
       put(NEW);
-      toast("Started over", { undo: () => put(was) });
+      toast(uiText("Started over"), { undo: () => put(was) });
     },
     without = (n: Need) => put({ needs: is.needs.filter((x) => x !== n) }),
     needs = () =>
@@ -302,18 +303,18 @@ export function Ideate(p: { space: Space; brought: Brought }) {
   return (
     <div class={["scroll", "ideate", { begun: begun() }]}>
       <Top
-        title={here().ideates ? "Ideate" : "Something else"}
+        title={here().ideates ? uiText("Ideate") : uiText("Something else")}
         lead={<Logo src={logo(p.space)} name={p.space.title} />}
         onBack={() => go(space, "~new")}
       >
         <Show when={begun()}>
-          <IconButton icon="undo" label="Start over" onClick={over} />
+          <IconButton icon="undo" label={uiText("Start over")} onClick={over} />
           <Button
             kind={d().ready ? "main" : "solid"}
             disabled={making() || !d().parts.some((x) => x.text.trim())}
             onClick={() => void make()}
           >
-            Make it
+            {uiText("Make it")}
           </Button>
         </Show>
       </Top>
@@ -321,8 +322,8 @@ export function Ideate(p: { space: Space; brought: Brought }) {
         <article class="page" ref={(el) => (page = el)}>
           <Input
             class="title"
-            aria-label="What it’s called"
-            placeholder="Untitled"
+            aria-label={uiText("What it’s called")}
+            placeholder={uiText("Untitled")}
             autocomplete="off"
             value={d().title}
             onInput={(e) => put({ title: e.currentTarget.value })}
@@ -339,7 +340,7 @@ export function Ideate(p: { space: Space; brought: Brought }) {
                   })),
                   [
                     {
-                      label: "Something of its own",
+                      label: uiText("Something of its own"),
                       hint: is.product ? undefined : "✓",
                       onPick: () => put({ product: undefined }),
                     },
@@ -347,7 +348,7 @@ export function Ideate(p: { space: Space; brought: Brought }) {
                 ])
               }
             >
-              {product()?.title ?? "Something of its own"}
+              {product()?.title ?? uiText("Something of its own")}
               <Icon name="chevron" />
             </Button>
             <Show when={asksWho(p.space)}>
@@ -356,11 +357,11 @@ export function Ideate(p: { space: Space; brought: Brought }) {
                   <Chip popovertarget={id}>
                     <Show
                       when={known().find((i) => i.name === d().identity)}
-                      fallback="Who it’s for"
+                      fallback={uiText("Who it’s for")}
                     >
                       {(i) => (
                         <>
-                          <small>For</small>
+                          <small>{uiText("For")}</small>
                           <span>{i().title}</span>
                         </>
                       )}
@@ -408,7 +409,7 @@ export function Ideate(p: { space: Space; brought: Brought }) {
             fallback={
               <textarea
                 class="raea-input"
-                aria-label="The brief"
+                aria-label={uiText("The brief")}
                 placeholder={
                   here().ideates
                     ? "The brief is written here as you talk. You can write in it too."
@@ -424,7 +425,7 @@ export function Ideate(p: { space: Space; brought: Brought }) {
               <section>
                 <input
                   class="raea-input"
-                  aria-label="What this part is"
+                  aria-label={uiText("What this part is")}
                   autocomplete="off"
                   value={x().name}
                   onInput={(e) => part(i, { name: e.currentTarget.value })}
@@ -442,8 +443,12 @@ export function Ideate(p: { space: Space; brought: Brought }) {
         </article>
       ) : (
         <header>
-          <h2>What do you have in mind?</h2>
-          <p>Half an idea is enough. Talk it through, and the brief gets written as you go.</p>
+          <h2>{uiText("What do you have in mind?")}</h2>
+          <p>
+            {uiText(
+              "Half an idea is enough. Talk it through, and the brief gets written as you go.",
+            )}
+          </p>
         </header>
       )}
       <div class="bar stack">
@@ -477,13 +482,13 @@ export function Ideate(p: { space: Space; brought: Brought }) {
                           })
                         }
                       >
-                        Connect
+                        {uiText("Connect")}
                       </Button>
                     ) : (
-                      <small>Ask whoever runs the workspace</small>
+                      <small>{uiText("Ask whoever runs the workspace")}</small>
                     )}
                   </Show>
-                  <IconButton icon="close" label="Not now" onClick={() => without(n)} />
+                  <IconButton icon="close" label={uiText("Not now")} onClick={() => without(n)} />
                 </Row>
               )}
             </For>
@@ -518,8 +523,10 @@ export function Ideate(p: { space: Space; brought: Brought }) {
               <Icon name="mic" />
             </button>
             <Say
-              label="Say what you have in mind"
-              placeholder={state() === "off" ? "Say what you have in mind" : "Talk, or type"}
+              label={uiText("Say what you have in mind")}
+              placeholder={
+                state() === "off" ? uiText("Say what you have in mind") : "Talk, or type"
+              }
               onSend={(text) => {
                 void say(text);
                 return true;

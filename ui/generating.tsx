@@ -1,5 +1,6 @@
 // Whose models a workspace makes things with, and the programs of its own that may ask for them. The keys go to the door and
 // are never shown again, on this page or anywhere.
+import { uiText } from "./lang.ts";
 import { createSignal, For, Show } from "solid-js";
 import type { Known, Program } from "../sdk/keys.ts";
 import { HOME, answer, here, steady } from "./api.ts";
@@ -55,14 +56,18 @@ export function Generating() {
     [made, setMade] = createSignal<Program & { key: string }>();
   return (
     <div class="scroll">
-      <Top title="Generating" onBack={() => go("~settings")} />
+      <Top title={uiText("Generating")} onBack={() => go("~settings")} />
       <div class="page settings">
-        <Section title="Whose models">
+        <Section title={uiText("Whose models")}>
           <Rows>
             <For
               each={makers()}
               keyed={(m) => m.id}
-              fallback={<None>Nobody yet. Add an account and raea can make things with it.</None>}
+              fallback={
+                <None>
+                  {uiText("Nobody yet. Add an account and raea can make things with it.")}
+                </None>
+              }
             >
               {(m) => (
                 <Row
@@ -72,18 +77,22 @@ export function Generating() {
                   <Show when={m().yours}>
                     <IconButton
                       icon="more"
-                      label="More"
+                      label={uiText("More")}
                       onClick={(e) =>
                         menu(e, [
                           [
                             makers()[0].id !== m().id && {
-                              label: "Ask it first",
+                              label: uiText("Ask it first"),
                               icon: "send",
                               onPick: () => void act(change("makers", { do: "first", id: m().id })),
                             },
-                            { label: "Change", icon: "pen", onPick: () => setAdding(m().id) },
                             {
-                              label: "Remove",
+                              label: uiText("Change"),
+                              icon: "pen",
+                              onPick: () => setAdding(m().id),
+                            },
+                            {
+                              label: uiText("Remove"),
                               icon: "trash",
                               danger: true,
                               onPick: () => void act(change("makers", { do: "away", id: m().id })),
@@ -122,15 +131,17 @@ export function Generating() {
           </Button>
         </Section>
         <Show when={here().email}>
-          <Section title="Your own programs">
+          <Section title={uiText("Your own programs")}>
             <Rows>
               <For
                 each={programs()}
                 keyed={(p) => p.name}
                 fallback={
                   <Row
-                    title="None yet"
-                    note="A program with a key can make things here, with these models and identities"
+                    title={uiText("None yet")}
+                    note={uiText(
+                      "A program with a key can make things here, with these models and identities",
+                    )}
                   />
                 }
               >
@@ -155,7 +166,9 @@ export function Generating() {
               </Button>
               <Address of={`${location.origin}/api.md`} />
             </div>
-            <p class="line">That page says how to ask. Give it to whoever writes the program.</p>
+            <p class="line">
+              {uiText("That page says how to ask. Give it to whoever writes the program.")}
+            </p>
           </Section>
         </Show>
       </div>
@@ -163,7 +176,7 @@ export function Generating() {
         {(id) => (
           <Ask
             title={NAMES[id]}
-            submit="Save"
+            submit={uiText("Save")}
             onClose={() => setAdding()}
             onDo={(given) => change("makers", { do: "put", id, ...given })}
           >
@@ -173,11 +186,11 @@ export function Generating() {
                 : "What’s made is paid for on your account there."}
             </p>
             <Show when={id === "mine"}>
-              <Field label="Address" required>
+              <Field label={uiText("Address")} required>
                 <Input name="at" type="url" required placeholder="https://" autocomplete="off" />
               </Field>
             </Show>
-            <Field label="Key" required={id !== "mine"}>
+            <Field label={uiText("Key")} required={id !== "mine"}>
               <Input
                 name="key"
                 type="password"
@@ -187,7 +200,7 @@ export function Generating() {
               />
             </Field>
             <Show when={id === "mine"}>
-              <Field label="Dollars for each">
+              <Field label={uiText("Dollars for each")}>
                 <Input name="price" inputmode="decimal" placeholder="0" autocomplete="off" />
               </Field>
             </Show>
@@ -196,22 +209,22 @@ export function Generating() {
       </Show>
       {naming() && (
         <Ask
-          title="A program of your own"
-          submit="Make its key"
+          title={uiText("A program of your own")}
+          submit={uiText("Make its key")}
           onClose={() => setNaming(false)}
           onDo={async (given) => setMade(await change("programs", { do: "add", ...given }))}
         >
-          <Field label="Name" required>
+          <Field label={uiText("Name")} required>
             <Input name="name" required placeholder="Our shop" autocomplete="off" />
           </Field>
-          <Field label="Dollars it may spend a month" required>
+          <Field label={uiText("Dollars it may spend a month")} required>
             <Input name="most" required inputmode="numeric" placeholder="50" autocomplete="off" />
           </Field>
         </Ask>
       )}
       <Show when={made()}>
         {(p) => (
-          <Dialog label="Its key" onClose={() => setMade()}>
+          <Dialog label={uiText("Its key")} onClose={() => setMade()}>
             <div class="ask">
               <h2>{`The key for ${p().name}`}</h2>
               <p>Copy it now: it isn’t shown again. Whoever has it can spend up to its limit.</p>

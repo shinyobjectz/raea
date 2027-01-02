@@ -49,9 +49,16 @@ export async function chrome(url: string, flags: string[] = []) {
     const at = join(dir, "DevToolsActivePort");
     for (let i = 0; i < 150 && !existsSync(at); i++) await nap(100);
     await nap(100);
-    const port = readFileSync(at, "utf8").split("\n")[0],
-      tabs: any[] = await (await fetch(`http://127.0.0.1:${port}/json`)).json();
-    line = new WebSocket(tabs.find((t) => t.type === "page").webSocketDebuggerUrl);
+    const port = readFileSync(at, "utf8").split("\n")[0];
+    // The DevTools port can be listening before the first page exists on a busy Mac.
+    let page: string | undefined;
+    for (let i = 0; i < 100 && !page; i++) {
+      const tabs: any[] = await (await fetch(`http://127.0.0.1:${port}/json`)).json();
+      page = tabs.find((t) => t.type === "page")?.webSocketDebuggerUrl;
+      if (!page) await nap(50);
+    }
+    if (!page) throw new Error("Chrome started without a page to test");
+    line = new WebSocket(page);
     await new Promise((go) => (line.onopen = go));
   } catch (e) {
     await close();

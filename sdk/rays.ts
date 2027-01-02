@@ -16,6 +16,7 @@ import { device } from "./gpu";
 import { chip } from "./rays/chip";
 import { cleaner } from "./rays/clean";
 import { entries } from "./rays/entries";
+import { backend } from "./rays/support";
 import { packer } from "./rays/pack";
 import { world } from "./scene";
 import code from "./rays/rays.wgsl" with { type: "text" };
@@ -28,7 +29,11 @@ export async function rays(W: number, H: number, tried: number | undefined, live
   const APART = live ? ROUNDS.slice(0, 4) : ROUNDS,
     way = chip(),
     own = typeof way === "string" ? undefined : way,
-    pack = packer(!own),
+    pack = packer(
+      !own,
+      () =>
+        `${(globalThis as any).raea?.scene ?? "scene"} frame ${world.frame} (${backend(way)}): `,
+    ),
     pipes = Object.fromEntries(
       await Promise.all(
         Object.entries(entries(code))

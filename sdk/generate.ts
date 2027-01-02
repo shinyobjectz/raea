@@ -1,8 +1,8 @@
 // Pictures, film, voices, music and sounds that a model makes: raea generate. Whoever has the model makes it (makers.ts), on
 // an account of the workspace's own or on raea's, and what it used is a line in the workspace's spent.csv. Each is priced
 // before it's made, and never costs more than that.
-import { existsSync, lstatSync, writeFileSync } from "node:fs";
-import { basename, dirname, extname, join, real, resolve, sep } from "./path.ts";
+import { existsSync, writeFileSync } from "node:fs";
+import { basename, dirname, extname, projectFile } from "./path.ts";
 import { Spent } from "./budget.ts";
 import { type Cast, cast, share } from "./cast.ts";
 import { Refused } from "./edit/project.ts";
@@ -62,18 +62,8 @@ const MADE: [kind: string, begins: RegExp][] = [
 
 /** A file of the project's own, and nowhere else, whatever a link in it points at. */
 export const own = (dir: string, f: string) => {
-  const at = resolve(dir, f),
-    folder = dirname(at),
-    inside = (x: string) => x.startsWith(real(dir) + sep),
-    link = lstatSync(at, { throwIfNoEntry: false })?.isSymbolicLink();
-  // where it is and where it leads, both: a link outside that comes back in isn't the project's, and one that leads to
-  // nothing yet would have what's written land there
-  if (
-    !existsSync(folder) ||
-    !inside(join(real(folder), basename(at))) ||
-    (existsSync(at) ? !inside(real(at)) : link)
-  )
-    throw new Refused(`${f} isn't in this project`);
+  const at = projectFile(dir, f);
+  if (!at) throw new Refused(`${f} isn't in this project`);
   return at;
 };
 /** What was made, as the kind of file that was asked for: a model may give another. */

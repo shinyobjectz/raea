@@ -1,5 +1,6 @@
 // All that research found, to look through. All of it is for the space's matrix unless somebody leaves some out, and it's
 // there once a person has said so.
+import { uiText } from "./lang.ts";
 import type { JSX } from "@solidjs/web";
 import { createMemo, createSignal, For, Show, onCleanup } from "solid-js";
 import { FACTS, type Meaning, type Research } from "../sdk/edit/learned.ts";
@@ -54,7 +55,11 @@ export function Adds(p: {
         () => void act(decide(p.space, "add", ["all"]), "All added"),
       )}
       <Show when={open()}>
-        <Dialog label="What research found" class="archive" onClose={() => setOpen(false)}>
+        <Dialog
+          label={uiText("What research found")}
+          class="archive"
+          onClose={() => setOpen(false)}
+        >
           <div class="with-keep">
             <Everything
               space={p.space}
@@ -155,7 +160,7 @@ export function Keep(p: {
       void act(use(false, posts), "This research isn’t used", () => again(posts));
     };
   return (
-    <aside class="keep card" aria-label="Research data">
+    <aside class="keep card" aria-label={uiText("Research data")}>
       <header>
         <h2>{off() ? "Not used" : any() ? "Add to research" : "In your research"}</h2>
         {!off() && <p class="line">Turn off what shouldn’t be in it.</p>}
@@ -207,7 +212,7 @@ export function Keep(p: {
         <span class="across">
           <Show when={off()}>
             <Button icon="restore" onClick={() => again(p.known.left.research.map((r) => r.id))}>
-              Put back
+              {uiText("Put back")}
             </Button>
           </Show>
           <Show
@@ -225,14 +230,14 @@ export function Keep(p: {
               onClick={async () => {
                 const ok = !any() || (await act(decide(p.space, "add", ["all"])));
                 if (ok && p.review && !p.review.approved) await p.review.onApprove();
-                if (ok) toast("Added to research");
+                if (ok) toast(uiText("Added to research"));
               }}
             >
               Add to research
             </Button>
             <IconButton
               icon="trash"
-              label="Don’t use this research"
+              label={uiText("Don’t use this research")}
               onClick={() => void decline()}
             />
           </Show>
@@ -306,15 +311,15 @@ export function Everything(p: {
   return (
     <section class="everything stack" ref={p.ref}>
       <header>
-        <h2>Everything it found</h2>
+        <h2>{uiText("Everything it found")}</h2>
       </header>
       <label class="seek across sunk">
         <Icon name="search" />
         <input
           class="raea-input"
           type="search"
-          aria-label="Search the posts"
-          placeholder="Search by what’s in them, or what they say"
+          aria-label={uiText("Search the posts")}
+          placeholder={uiText("Search by what’s in them, or what they say")}
           value={words()}
           onInput={(e) => type(e.currentTarget.value)}
         />
@@ -332,7 +337,7 @@ export function Everything(p: {
         </For>
         <Show when={all().some(out)}>
           <Chip value={only()} onChange={() => setOnly(!only())}>
-            Left out <small>{all().filter(out).length}</small>
+            {uiText("Left out")} <small>{all().filter(out).length}</small>
           </Chip>
         </Show>
       </div>

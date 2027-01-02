@@ -1,5 +1,6 @@
 // What raea needs to know before it goes on, a question at a time: answers to tap, and room for another. They're sent
 // together, so it starts once.
+import { uiText } from "./lang.ts";
 import { createSignal, For, Show } from "solid-js";
 import type { Stage } from "../sdk/edit/steps.ts";
 import { act as change } from "./api.ts";
@@ -70,7 +71,7 @@ export function Questions(p: { of: Ask[]; id: string; space: string; project: st
                 <Show when={typed()[a.id] === undefined}>
                   <Chip value={false} onChange={() => write(a, "")}>
                     <Icon name="plus" />
-                    {a.accounts ? "Others" : "Something else"}
+                    {a.accounts ? "Others" : uiText("Something else")}
                   </Chip>
                 </Show>
               </div>
@@ -89,9 +90,9 @@ export function Questions(p: { of: Ask[]; id: string; space: string; project: st
         )}
       </Show>
       <footer>
-        {at() > 0 && <Button onClick={() => setAt(at() - 1)}>Back</Button>}
+        {at() > 0 && <Button onClick={() => setAt(at() - 1)}>{uiText("Back")}</Button>}
         <Button kind="main" type="submit" disabled={!answer(now())}>
-          {last() ? "Answer" : "Next"}
+          {last() ? uiText("Answer") : uiText("Next")}
         </Button>
       </footer>
     </form>

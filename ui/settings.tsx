@@ -1,5 +1,6 @@
 // The workspace as a whole: what it's called, and a tile for each thing it runs on, which shows how that stands and opens
 // where it's changed.
+import { uiText } from "./lang.ts";
 import { createSignal, For, Match, Show, Switch } from "solid-js";
 import { Ai, agent, signedIn, works } from "./ai.tsx";
 import { file, here, picture, setPicture, there, whose } from "./api.ts";
@@ -70,18 +71,18 @@ function Home() {
     logos = () => [...new Set([...here().apps!.map((a) => a.id), ...KNOWN])].slice(0, 16);
   return (
     <div class="scroll">
-      <Top title="Settings" />
+      <Top title={uiText("Settings")} />
       <div class="page tiled">
         <header class="whole">
           <Picture
-            label="Change the logo"
+            label={uiText("Change the logo")}
             src={here().logo && file(here().logo!)}
             onChange={(f) => void act(setPicture("logo", f, "logo", "workspace.md"))}
           />
           <div>
             <Input
               class="name"
-              aria-label="Workspace name"
+              aria-label={uiText("Workspace name")}
               value={here().name}
               readonly={!here().admin}
               onChange={(text) => text.trim() && void put(["workspace.md"], "name", text)}
@@ -96,13 +97,13 @@ function Home() {
           <Card
             kind="raised"
             class="wide"
-            title="AI"
+            title={uiText("AI")}
             note={
               works()
                 ? `${agent(works()!).name} does the work`
                 : here().agents.length
-                  ? "Not signed in, so nothing can start"
-                  : "Choose who does the work"
+                  ? uiText("Not signed in, so nothing can start")
+                  : uiText("Choose who does the work")
             }
             onOpen={() => go("~settings", "ai")}
           >
@@ -118,7 +119,7 @@ function Home() {
           <Card
             kind="raised"
             class="crowd"
-            title="People"
+            title={uiText("People")}
             note={names().join(", ")}
             onOpen={() => go("~settings", "people")}
           >
@@ -129,11 +130,11 @@ function Home() {
               <Card
                 kind="raised"
                 class="wide logos"
-                title="Apps"
+                title={uiText("Apps")}
                 note={
                   on()
                     .map((a) => a.name)
-                    .join(", ") || "Drive, Slack, Meta Ads and everything else you use"
+                    .join(", ") || uiText("Drive, Slack, Meta Ads and everything else you use")
                 }
                 onOpen={() => go("~settings", "apps")}
               >
@@ -145,8 +146,8 @@ function Home() {
             <Card
               kind="raised"
               class="handset"
-              title="Phone"
-              note="An Android phone, for filming apps"
+              title={uiText("Phone")}
+              note={uiText("An Android phone, for filming apps")}
               onOpen={() => setPhone(true)}
             >
               <span>
@@ -160,8 +161,8 @@ function Home() {
             <Card
               kind="raised"
               class="mine"
-              title="Generating"
-              note="Whose models make things"
+              title={uiText("Generating")}
+              note={uiText("Whose models make things")}
               onOpen={() => go("~settings", "generating")}
             >
               <span class="plate middle card">
@@ -173,8 +174,10 @@ function Home() {
           <Card
             kind="raised"
             class="wide sum"
-            title="Spending"
-            note={here().limit ? `Stops at ${dollars(here().limit!)} a month` : "This month"}
+            title={uiText("Spending")}
+            note={
+              here().limit ? `Stops at ${dollars(here().limit!)} a month` : uiText("This month")
+            }
             onOpen={() => go("~settings", "spending")}
           >
             <span>{dollars(total())}</span>
@@ -182,7 +185,7 @@ function Home() {
           </Card>
           <Card
             kind="raised"
-            title="You"
+            title={uiText("You")}
             note={person(here().person).name}
             onOpen={() => go("~settings", "people", you().name)}
           >
@@ -238,7 +241,7 @@ const Limit = (p: { name: string; says: string; is?: number; key: string }) => (
       <input
         class="raea-input"
         inputmode="numeric"
-        placeholder="No limit"
+        placeholder={uiText("No limit")}
         readonly={!here().admin}
         value={p.is ?? ""}
         onChange={(e) =>
@@ -265,7 +268,7 @@ function Spending() {
       is: (at: string) => { title: string; logo?: string; onOpen?: () => void };
     }) => (
       <Rows>
-        <For each={most(l.of)} fallback={<None>Nothing yet this month.</None>}>
+        <For each={most(l.of)} fallback={<None>{uiText("Nothing yet this month.")}</None>}>
           {([at, usd]) => {
             const is = l.is(at);
             return (
@@ -284,7 +287,7 @@ function Spending() {
     );
   return (
     <div class="scroll">
-      <Top title="Spending" onBack={() => go("~settings")} />
+      <Top title={uiText("Spending")} onBack={() => go("~settings")} />
       <div class="page settings">
         <header class="banner sum card">
           <span>{dollars(total())}</span>
@@ -299,19 +302,19 @@ function Spending() {
         </header>
         <Rows>
           <Limit
-            name="Stop spending at"
-            says="Each month, for generating, lookups and Ideate"
+            name={uiText("Stop spending at")}
+            says={uiText("Each month, for generating, lookups and Ideate")}
             is={here().limit}
             key="limit"
           />
           <Limit
-            name="Stop agents at"
-            says="Each month, at what the work would cost without your subscription"
+            name={uiText("Stop agents at")}
+            says={uiText("Each month, at what the work would cost without your subscription")}
             is={here().used.most}
             key="agents"
           />
         </Rows>
-        <Section title="What it went on">
+        <Section title={uiText("What it went on")}>
           <List
             of={went()}
             is={(who) => {

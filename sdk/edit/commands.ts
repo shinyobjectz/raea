@@ -1,8 +1,8 @@
 // The commands that work on a space: raea add, find, keep, remove and the rest. Each gives back data, which is the same for
 // the command line, an agent and the page; say.ts puts it in words. Every time in it is in samples, 48,000 a second.
 import { randomBytes } from "node:crypto";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { basename, dirname, join, relative } from "../path.ts";
+import { existsSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { basename, dirname, projectFile, join, relative } from "../path.ts";
 import {
   around,
   type Cut,
@@ -163,7 +163,7 @@ export type Answers = {
   videos: Video[];
   why: { at: number; sound: Where; picture?: Where; word?: Cut["words"][number]; edits: Logged[] };
   log: (Logged & { stands: boolean })[];
-  back: Done & { files: string[] };
+  back: Done & { files: string[]; skipped: string[] };
   note: { notes: Noted[] } | { id: number; on?: number; kept: boolean };
   made: { id: number; file: string };
   share: { link?: string };
@@ -690,16 +690,42 @@ const LIST: {
               .join(", ") || "none was made"
           }`,
         );
-      const now = (f: string) => {
-          const at = join(p.dir, f);
-          return existsSync(at) ? readFileSync(at, "utf8") : "";
-        },
-        moved = Object.keys(to.files).filter((f) => now(f) !== to.files[f]),
-        files = Object.fromEntries(Object.keys(to.files).map((f) => [f, now(f)]));
+      const skipped: string[] = [],
+        moved = new Map<string, string>();
+      const files = Object.fromEntries(
+        Object.keys(to.files).flatMap((f) => {
+          const at = projectFile(p.dir, f, true);
+          if (!at) {
+            skipped.push(f);
+            return [];
+          }
+          const exists = existsSync(at),
+            before = exists ? readFileSync(at, "utf8") : "";
+          if (!exists || before !== to.files[f]) moved.set(f, at);
+          return [[f, before]];
+        }),
+      );
       return edit(() => [{ op: "back", to: to.op === "render" ? to.head : to.id - 1, files }]).then(
         (d) => {
-          for (const f of moved) writeFileSync(join(p.dir, f), to.files[f]);
-          return { ...d, files: moved };
+          const restored: string[] = [];
+          for (const [f, at] of moved) {
+            // The edit awaited the log. Check the path again, then replace rather than
+            // truncating a file which might have other links outside the project.
+            if (projectFile(p.dir, f, true) !== at) {
+              skipped.push(f);
+              continue;
+            }
+            const tmp = join(dirname(at), ".restore-" + randomBytes(16).toString("hex"));
+            const mode = statSync(at, { throwIfNoEntry: false })?.mode;
+            writeFileSync(tmp, to.files[f], { flag: "wx", mode });
+            try {
+              renameSync(tmp, at);
+              restored.push(f);
+            } finally {
+              rmSync(tmp, { force: true });
+            }
+          }
+          return { ...d, files: restored, skipped };
         },
       );
     },
@@ -753,7 +779,8 @@ const LIST: {
     "made FILE [--in opening=price]         hand in what isn't a video: a picture, a report.md, or a playable as one .html",
     1,
     async ({ p, args, one }) => {
-      const file = join(p.dir, args[0]);
+      const file = projectFile(p.dir, args[0]);
+      if (!file) throw new Refused("that's outside the project");
       if (!PIECES.test(file))
         throw new Refused("a picture, .md or .html is handed in; a video is rendered: raea render");
       if (!existsSync(file)) throw new Refused(`there's no ${args[0]} here`);

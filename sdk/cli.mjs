@@ -74,6 +74,7 @@ const OPTIONS = {
   pick: { type: "string", multiple: true },
   accounts: { type: "boolean" },
   all: { type: "boolean" },
+  "no-cache": { type: "boolean" },
   json: { type: "boolean" },
   port: { type: "string" },
   socket: { type: "string" },
@@ -136,6 +137,7 @@ const FOLEY_HELP = `${FOLEY}
 Any of these can be used on its own. See raea help sound for moving and stateful sounds.
 <sound src={file} align={{ at: event.at, accent: take.accent }} />`;
 const HELP = `raea render SCENE.tsx OUT.mp4            a film to a video
+raea render SCENE.tsx OUT.mp4 --no-cache  draw afresh without reading or updating saved pieces, also with --all
 raea render SCENE.tsx OUT.mp4 --all      every video there is: each name's values with each of the others', in each of the film's sizes
 raea render SCENE.tsx OUT.png --at TIME  one moment of it, as 0:14.5; or several side by side, as 0:01,0:02.5,0:04
 raea render GAME.tsx OUT.mp4 --input KEYS  a game, as it was played
@@ -155,6 +157,7 @@ raea research [AGENT]                    in a space: what those it watches run, 
 raea workflow TEXT [AGENT]               in a workspace: changes what it makes, and the steps that goes through, as you say
 raea identity LINK [AGENT]               who a brand, an app or a channel is, from its site, store page or channel: identities/NAME
 raea restore FOLDER [WORKSPACE] [--at T] what was kept in the bucket, as it was then
+raea migrate [FOLDER] [--json]           scan for 0.2 code without changing it (0 clean, 1 findings, 2 error)
 raea mcp [FOLDER]                        a workspace, for an agent outside raea: Claude Code, Codex, Cursor
 raea skill [FOLDER]                      how raea is used, put where those agents look, or in a folder's own
 raea serve [FOLDER] [--port 4100]        a workspace: a folder of spaces, for its page and for others to ask of
@@ -180,9 +183,9 @@ const say = console.error;
 console.error = (...a) => /REACTIVITY_HALTED/.test(`${a[0]}`) || say(...a);
 globalThis.TONE_SILENCE_LOGGING = true;
 globalThis.reportError = () => {}; // Solid says a mistake before it throws it, and once is enough
-const fail = (m) => {
+const fail = (m, code = 1) => {
   console.error(m);
-  process.exit(1);
+  process.exit(code);
 };
 process.removeAllListeners("warning").on("warning", (w) => {
   if (w.name !== "ExperimentalWarning") console.error(`${w.name}: ${w.message}`);
@@ -191,7 +194,7 @@ let given;
 try {
   given = parseArgs({ allowPositionals: true, options: OPTIONS });
 } catch (e) {
-  fail(e.message.split(". ")[0]);
+  fail(e.message.split(". ")[0], process.argv[2] === "migrate" ? 2 : 1);
 }
 const {
     values: v,
@@ -450,6 +453,18 @@ const ALONE = {
     const at = v.at && { at: new Date(v.at) };
     console.log(`${await restore(resolve(file), from, { only: out, ...at })} files are back`);
   },
+  async migrate() {
+    if (args.length > 1 || Object.keys(v).some((k) => k !== "json"))
+      fail("raea migrate [FOLDER] [--json]", 2);
+    try {
+      const { scan, said } = await import("./migrate.ts"),
+        found = scan(resolve(file ?? "."));
+      console.log(v.json ? JSON.stringify(found) : said(found));
+      if (found.length) process.exit(1);
+    } catch (e) {
+      fail(e.message, 2);
+    }
+  },
   async page() {
     if (!file) throw new Refused("raea page SCENE.tsx [FOLDER]");
     if (!existsSync(file)) throw new Refused(`there's no file ${file}`);
@@ -493,6 +508,23 @@ if (Object.hasOwn(ALONE, command)) {
   }
   process.exit(0);
 }
+function sceneError(what) {
+  if (command !== "check") fail(what);
+  if (!v.json) fail(`broken  ${what}`);
+  console.log(
+    JSON.stringify([
+      {
+        level: "broken",
+        code: /no graphics chip WebGPU|requestAdapter|requestDevice/.test(what)
+          ? "gpu.start"
+          : "scene.load",
+        scene: file,
+        what,
+      },
+    ]),
+  );
+  process.exit(1);
+}
 // a scene is somebody's code, so where there's a wall it runs behind one, with its own space and no internet
 if (
   (command === "render" || (command === "audio" && file) || (command === "check" && file)) &&
@@ -506,6 +538,9 @@ if (
     change = [dirname(find(from) ?? start(from)), turns],
     line = walled(process.argv, {
       change,
+      nvidia:
+        command !== "audio" &&
+        (process.env.RAEA_HELD ? process.env.RAEA_NVIDIA === "1" : process.env.RAEA_NVIDIA !== "0"),
       see: [MODELS, join(dirname(change[0]), "identities")],
     });
   if (line.length > process.argv.length) {
@@ -569,7 +604,7 @@ const aside = () => {
 };
 /** Bundles a scene with what's to be done with it, and says which files it's made of. */
 const made = async (scene, run) => {
-  if (!existsSync(scene)) fail(`there's no file ${scene}`);
+  if (!existsSync(scene)) sceneError(`there's no file ${scene}`);
   const start = fileURLToPath(new URL("film-to-run.ts", import.meta.url)); // there's no such file: `files` has it
   const first = fileURLToPath(new URL("dice-first.ts", import.meta.url));
   const { metafile } = await Bun.build({
@@ -688,7 +723,7 @@ const made = async (scene, run) => {
       },
     ],
   }).catch((e) =>
-    fail(
+    sceneError(
       // a film's own files are in it twice, and what's wrong is said once
       [
         ...new Set(
@@ -827,6 +862,8 @@ try {
         placed,
         beats: beatsOf,
         project: p && loaded(p, p.videos(want)[0]),
+        scene: file,
+        factors: p ? undefined : want,
         sounds,
         models,
       };
@@ -843,7 +880,7 @@ try {
   }
 } catch (e) {
   if (command === "audio") fail(placed(e));
-  if (command === "check" && file) fail(`broken  ${placed(e)}`);
+  if (command === "check" && file) sceneError(placed(e));
   fail(e instanceof Refused || e.name === "Lost" ? e.message : (e.stack ?? e));
 }
 if (!file || (command === "render" && !out && !v.live)) {
@@ -872,7 +909,8 @@ try {
 const db = find(dirname(resolve(file)));
 // a page looks for them in its space, which may have no database yet
 const space = db ? dirname(db) : v.live && dirname(dirname(resolve(file)));
-const shelf = space ? join(space, ".pieces") : aside();
+if (v.live && v["no-cache"]) fail("--live needs a shared cache. Leave out --no-cache.");
+const shelf = v["no-cache"] ? undefined : space ? join(space, ".pieces") : aside();
 const { files, ...by } = await made(
   file,
   command === "play"
@@ -915,6 +953,7 @@ const all = (p) => async (film) => {
             file,
             to,
             ...(named(f) ? ["--in", named(f)] : []),
+            ...(v["no-cache"] ? ["--no-cache"] : []),
           ],
           { stdio: "inherit", env: { ...process.env, RAEA_TOGETHER: together } },
         ),
@@ -944,6 +983,7 @@ try {
   };
   const tell = v.live && ((o) => console.log(JSON.stringify(o)));
   globalThis.raea = {
+    scene: file,
     beats: beatsOf,
     sounds,
     models,

@@ -19,6 +19,7 @@ import {
 } from "./api.ts";
 import { Engine } from "./flow.tsx";
 import { Files } from "./files.tsx";
+import { uiText, installLang } from "./lang.ts";
 import { Learning } from "./learning.tsx";
 import { NewSpace } from "./identity.tsx";
 import { About, Library, mark } from "./library.tsx";
@@ -92,12 +93,12 @@ function Rail() {
       </button>
     );
   return (
-    <nav class={["rail", { open: open() }]} data-tip-side="right" aria-label="Workspace">
+    <nav class={["rail", { open: open() }]} data-tip-side="right" aria-label={uiText("Workspace")}>
       <header>
         <button
           type="button"
           class="workspace"
-          aria-label={`Workspace: ${here().name}`}
+          aria-label={uiText(`Workspace: ${here().name}`)}
           onClick={(e) =>
             menu(e, [
               here().workspaces.map((w) => ({
@@ -110,12 +111,12 @@ function Rail() {
               })),
               [
                 !!here().screens.runs && {
-                  label: "Admin",
+                  label: uiText("Admin"),
                   icon: "lock",
                   onPick: () => go("~admin"),
                 },
                 here().workspaces.length > 0 && {
-                  label: "New workspace",
+                  label: uiText("New workspace"),
                   icon: "plus",
                   onPick: () => setMaking("workspace"),
                 },
@@ -129,19 +130,19 @@ function Rail() {
         </button>
         <IconButton
           icon={open() ? "fold" : "unfold"}
-          label={open() ? "Close the sidebar" : "Open the sidebar"}
+          label={open() ? uiText("Close the sidebar") : uiText("Open the sidebar")}
           onClick={() => setWide(!open())}
         />
       </header>
-      <Line name="Search" icon="search" go={() => setMaking("search")} />
-      <Line name="All projects" icon="layers" on={!at()[0]} go={() => go("")} />
+      <Line name={uiText("Search")} icon="search" go={() => setMaking("search")} />
+      <Line name={uiText("All projects")} icon="layers" on={!at()[0]} go={() => go("")} />
       <div class="stack">
         <For each={there(here().spaces)} keyed={(s) => s.name}>
           {(s) => (
             <Line name={s().title} space={s()} on={s().name === at()[0]} go={() => go(s().name)} />
           )}
         </For>
-        <Line name="New space" icon="plus" go={newSpace} />
+        <Line name={uiText("New space")} icon="plus" go={newSpace} />
       </div>
       <For each={here().screens.of} keyed={(s) => s.id}>
         {(s) => (
@@ -153,10 +154,20 @@ function Rail() {
           />
         )}
       </For>
-      <Line name="Engine" icon="engine" on={at()[0] === "~engine"} go={() => go("~engine")} />
-      <Line name="Library" icon="library" on={at()[0] === "~library"} go={() => go("~library")} />
       <Line
-        name="Settings"
+        name={uiText("Engine")}
+        icon="engine"
+        on={at()[0] === "~engine"}
+        go={() => go("~engine")}
+      />
+      <Line
+        name={uiText("Library")}
+        icon="library"
+        on={at()[0] === "~library"}
+        go={() => go("~library")}
+      />
+      <Line
+        name={uiText("Settings")}
         icon="settings"
         on={at()[0] === "~settings"}
         go={() => go("~settings")}
@@ -200,7 +211,7 @@ function Asked(p: { title: string }) {
   return (
     <main class="guest">
       {sent() ? (
-        <None action={<Button onClick={() => setSent(false)}>Send another</Button>}>
+        <None action={<Button onClick={() => setSent(false)}>{uiText("Send another")}</Button>}>
           Sent. {here().name} has it, and will be in touch if anything’s missing.
         </None>
       ) : (
@@ -257,8 +268,8 @@ function Guest() {
       </main>
       <Show when={!called()}>
         <Ask
-          title="What’s your name?"
-          submit="Continue"
+          title={uiText("What’s your name?")}
+          submit={uiText("Continue")}
           onClose={() => called() || call("Guest")}
           onDo={async ({ name }) => {
             localStorage.setItem("called", name.trim());
@@ -271,8 +282,8 @@ function Guest() {
             autofocus
             required
             maxlength="40"
-            aria-label="Name"
-            placeholder="Name"
+            aria-label={uiText("Name")}
+            placeholder={uiText("Name")}
             autocomplete="name"
           />
         </Ask>
@@ -348,8 +359,8 @@ function Inside() {
       {making() === "search" && <Search onClose={() => setMaking()} />}
       <Show when={making() === "workspace"}>
         <Ask
-          title="New workspace"
-          submit="Create"
+          title={uiText("New workspace")}
+          submit={uiText("Create")}
           onClose={() => setMaking()}
           onDo={({ name }) => newWorkspace(name)}
         >
@@ -357,8 +368,8 @@ function Inside() {
             name="name"
             autofocus
             required
-            aria-label="Name"
-            placeholder="Name"
+            aria-label={uiText("Name")}
+            placeholder={uiText("Name")}
             autocomplete="off"
           />
         </Ask>
@@ -375,3 +386,4 @@ render(
   ),
   document.body,
 );
+installLang();

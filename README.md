@@ -32,6 +32,8 @@ It's free and needs no account. Claude Code, Codex and other agents that can run
 
 > Cut these clips into a 15-second ad with captions. Try three openings, in 9:16 and 1:1.
 
+On Linux, sandboxed renders and scene checks can use NVIDIA card, control and UVM device nodes. Set `RAEA_NVIDIA=0` to hide them in Bubblewrap. Hosted workspaces require an explicit `RAEA_NVIDIA=1`. The driver and its Vulkan libraries must already be installed. If VAAPI encoding fails its probe, raea tries NVENC and then software encoding.
+
 Linux uses the system's FFmpeg, and its sound for music: `sudo apt install ffmpeg libasound2t64 libpipewire-0.3-0`. Used raea before? [See what changed](#coming-from-02).
 
 ## Every version, in one place
@@ -86,6 +88,16 @@ Video export runs on your GPU without a browser. On Macs and on Linux with Intel
 
 </details>
 
+### Checking a render
+
+Run `raea check scene.tsx --in rays=on --json` with the same factors you plan to render. If a visible object or material is incompatible with ray tracing, the check reports the first affected frame, object, material and backend. Use a supported material or disable rays in the film. Changing the video encoder cannot fix an unsupported shader.
+
+### Render cache and reproducibility
+
+`--in` selects a variant. `--all` expands the selected combinations and sizes. A PNG with `--at` draws the requested moments directly. For video, raea saves completed pieces of up to two seconds in the space’s `.pieces` folder, or in per-user temporary storage for a standalone scene. Rerun an interrupted command to reuse completed pieces, even with a different output filename. Temporary storage may be cleared.
+
+Identical pages and footage can be shared across variants. A 3D piece also depends on the scene, cut, selected factors, CSV values, identity data and ray setting. Imported files and fonts use their paths, sizes and modification times. Some direct file and environment reads disable reuse. For external inputs or a fresh comparison, use `raea render scene.tsx out.mp4 --no-cache`. It works with `--all` and leaves saved pieces alone. Compare decoded frames on the same hardware. GPU drivers and the hardware or FFmpeg encoder can affect output.
+
 ### Real light, when you want it
 
 Park the plane and look under the wheels. On the left, the floor is plain blue. On the right, the wheels cast soft shadows and the propeller reflects in the floor.
@@ -127,7 +139,13 @@ In your own product, call `raea render`. A scene can read its text, prices and s
 
 Teams who want to make, compare and approve together in the cloud can [ask for access](https://renderanything.ai).
 
+### Workspace language
+
+Under Settings → People, open your profile and choose System, English or 简体中文. System follows the first browser language and selects Simplified Chinese for zh, zh-CN or zh-Hans. The choice stays in this browser. Shared project names, posts and comments stay as written.
+
 ## Coming from 0.2
+
+Run `raea migrate [FOLDER]` to find old imports, React scenes, commands and project files. The scanner reads source without running or rewriting it. It skips links, build outputs and files over 1 MiB. Use `--json` for file and line numbers. Exit codes are 0 for no findings, 1 for migration work and 2 for a scan error.
 
 The Mac download for 0.3.2 is about 80 MB, including the audio libraries. The same 10-second ad takes 2.1 seconds to render on 0.3 and 5.3 seconds on 0.2.
 

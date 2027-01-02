@@ -177,9 +177,10 @@ const empties = new Map<number, GPUTextureView[]>();
 /** Whether a video of this size can be written like that. A Mac's chip takes none that's larger, and in a virtual machine
  *  there's no chip to wait for. */
 export const writes = (W: number, H: number) =>
-  !APPLE ||
-  (Math.max(W, H) <= 4096 &&
-    `${spawnSync("sysctl", ["-n", "kern.hv_vmm_present"]).stdout}`.trim() !== "1");
+  !APPLE
+    ? encoder().includes("h264_vaapi")
+    : Math.max(W, H) <= 4096 &&
+      `${spawnSync("sysctl", ["-n", "kern.hv_vmm_present"]).stdout}`.trim() !== "1";
 /** A video being written, in H.264: what's drawn goes on the encoder's own frames. */
 export function writer(file: string, W: number, H: number, fps: number, into: string) {
   const by = encoder(true)

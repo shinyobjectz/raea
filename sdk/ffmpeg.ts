@@ -38,7 +38,7 @@ export async function ffmpeg(args: string[], input?: Uint8Array): Promise<Buffer
 /** The same, with nothing else going on meanwhile. */
 export function ffmpegNow(args: string[], input?: Uint8Array): Buffer {
   const { status, stdout, stderr } = spawnSync("ffmpeg", quiet(args), { ...BIG, input });
-  if (status) throw new Error(`${stderr}`.trim() || "FFmpeg stopped");
+  if (status !== 0) throw new Error(`${stderr}`.trim() || "FFmpeg stopped");
   return stdout;
 }
 /** For what's read or written as it goes. */
@@ -55,10 +55,17 @@ export function encoder(waits = false): string[] {
   if (APPLE)
     return ["-c:v", "h264_videotoolbox", waits ? "-allow_sw" : "-require_sw", waits ? "0" : "1"];
   const vaapi = `-vaapi_device ${DEVICE} -vf hwupload -c:v h264_vaapi -g 60`,
-    all = DEVICE
-      ? // Intel's encoder on its own leaves the chip's cores to the drawing. At this bit rate it looks the same
-        [`${vaapi} -low_power 1 -compression_level 7`, vaapi]
-      : ["h264_nvenc", "libx264", "h264_mf", "libopenh264"].map((by) => `-c:v ${by}`);
+    // A render node can belong to a driver with no VAAPI encoder. Probe NVENC and
+    // software in that case, just as on machines with no render node.
+    all = [
+      ...(DEVICE ? [`${vaapi} -low_power 1 -compression_level 7`, vaapi] : []),
+      ...[
+        ...(process.env.RAEA_VIDEO_DEVICE === "" ? [] : ["h264_nvenc"]),
+        "libx264",
+        "h264_mf",
+        "libopenh264",
+      ].map((by) => `-c:v ${by}`),
+    ];
   writes ??= all
     .map((line) => line.split(" "))
     .find((line) => {
@@ -93,8 +100,35 @@ export const fits = (v: NonNullable<Probed["video"]>) =>
   !v.turned && v.range !== "pc" && /^yuv420p/.test(v.format) && /^(h264|hevc)$/.test(v.codec);
 /** How FFmpeg has it read, if it can. Its frames stay with the chip until `offChip` has made them small, so only what's
  *  wanted is copied out. */
+let vaapi: boolean | undefined;
+function canRead() {
+  if (vaapi !== undefined) return vaapi;
+  try {
+    ffmpegNow(
+      [
+        "-init_hw_device",
+        `vaapi=va:${DEVICE}`,
+        "-f",
+        "rawvideo",
+        "-pix_fmt",
+        "nv12",
+        "-s",
+        "16x16",
+        "-i",
+        "-",
+        "-f",
+        "null",
+        "-",
+      ],
+      Buffer.alloc(384),
+    );
+    return (vaapi = true);
+  } catch {
+    return (vaapi = false);
+  }
+}
 export const chip = (v: NonNullable<Probed["video"]>) =>
-  DEVICE && fits(v)
+  DEVICE && fits(v) && canRead()
     ? `-init_hw_device vaapi=va:${DEVICE} -hwaccel vaapi -hwaccel_device va -hwaccel_output_format vaapi`.split(
         " ",
       )

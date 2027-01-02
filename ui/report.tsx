@@ -1,6 +1,7 @@
 // A report as it's shown: a deck, a finding to a slide, with the posts and videos it's about beside what's said of them. An
 // idea, a pattern and a reference are there to be decided on, and at its end is what was picked and all that was found. The
 // posts are the ones that were looked up, so their pictures and numbers are theirs and not the writer's.
+import { uiText } from "./lang.ts";
 import type { JSX } from "@solidjs/web";
 import { createEffect, createMemo, For, onCleanup, Show } from "solid-js";
 import { compared, type Does, type Research } from "../sdk/edit/learned.ts";
@@ -102,9 +103,9 @@ export function Report(p: {
       here().guest || ours()
         ? []
         : [
-            ...(asked().length ? [{ title: "Your picks", end: "picks" as const }] : []),
+            ...(asked().length ? [{ title: uiText("Your picks"), end: "picks" as const }] : []),
             ...(all().length || p.review
-              ? [{ title: "Everything it found", end: "found" as const }]
+              ? [{ title: uiText("Everything it found"), end: "found" as const }]
               : []),
           ],
     cards = createMemo((): (Slide | End)[] => [...written(), ...ends()]),
@@ -441,7 +442,7 @@ export function Report(p: {
     <div>
       <div class="tells stack">
         <div class="words">
-          <h2>Your picks</h2>
+          <h2>{uiText("Your picks")}</h2>
           <p>raea looks for more like what you star, and won’t suggest what isn’t for you again.</p>
         </div>
       </div>
@@ -475,7 +476,7 @@ export function Report(p: {
                     go(p.space.name, "~new", "~ideate");
                   }}
                 >
-                  Ideate
+                  {uiText("Ideate")}
                 </Button>
               </Show>
               <Star space={p.space} known={known()} is={x().is} what={x().what} decide />
@@ -519,20 +520,20 @@ export function Report(p: {
       <footer>
         <IconButton
           icon="prev"
-          label="Previous slide"
+          label={uiText("Previous slide")}
           disabled={p.at < 1}
           onClick={() => to(p.at - 1)}
         />
         <IconButton
           icon="next"
-          label="Next slide"
+          label={uiText("Next slide")}
           disabled={p.at >= cards().length - 1}
           onClick={() => to(p.at + 1)}
         />
         <small>
           {p.at + 1} of {cards().length}
         </small>
-        <nav aria-label="Slides" ref={(e) => (strip = e)}>
+        <nav aria-label={uiText("Slides")} ref={(e) => (strip = e)}>
           <For each={cards()}>
             {(s, i) => {
               const ask = "end" in s ? undefined : asks(s);
@@ -562,7 +563,7 @@ export function Report(p: {
         </nav>
         <IconButton
           icon="whole"
-          label="Full screen"
+          label={uiText("Full screen")}
           onClick={() =>
             void (document.fullscreenElement
               ? document.exitFullscreen()

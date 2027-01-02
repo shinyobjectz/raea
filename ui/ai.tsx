@@ -1,5 +1,6 @@
 // The agents that do the work, each on a subscription everyone here shares: signing one in, choosing which works, and
 // whether it has been working.
+import { uiText } from "./lang.ts";
 import { createSignal, For, Show } from "solid-js";
 import { here, picture, setUnsigned, signIn, unsigned } from "./api.ts";
 import { go } from "./main.tsx";
@@ -63,25 +64,25 @@ function Card(p: { of: string; could?: boolean }) {
           <b>{is().name}</b>
           <small>
             {is().free
-              ? "Free models, no sign-in"
+              ? uiText("Free models, no sign-in")
               : signedIn(p.of)
-                ? here().accounts[p.of] || "Signed in"
+                ? here().accounts[p.of] || uiText("Signed in")
                 : `Your ${is().by} subscription`}
           </small>
         </div>
         <Show when={signedIn(p.of)}>
           <Chip value={p.of === works()} onChange={() => void put(["workspace.md"], "agent", p.of)}>
-            {p.of === works() ? "In use" : "Use"}
+            {p.of === works() ? uiText("In use") : uiText("Use")}
           </Chip>
           <Show when={here().admin && !is().free}>
             <IconButton
               icon="more"
-              label="More"
+              label={uiText("More")}
               onClick={(e) =>
                 menu(e, [
                   [
                     {
-                      label: "Sign out",
+                      label: uiText("Sign out"),
                       icon: "close",
                       danger: true,
                       onPick: () => {
@@ -113,7 +114,7 @@ function Card(p: { of: string; could?: boolean }) {
                 Sign in to {is().name}
               </Button>
             ) : (
-              <p>Somebody who runs the workspace signs it in.</p>
+              <p>{uiText("Somebody who runs the workspace signs it in.")}</p>
             )
           }
         >
@@ -132,9 +133,9 @@ function Card(p: { of: string; could?: boolean }) {
                   </p>
                 ) : (
                   <Say
-                    label="The code it shows"
-                    placeholder="Paste the code it shows"
-                    words={{ send: "Sign in" }}
+                    label={uiText("The code it shows")}
+                    placeholder={uiText("Paste the code it shows")}
+                    words={{ send: uiText("Sign in") }}
                     icon="check"
                     onSend={(code) => void act(signIn(p.of, { code }), "Signing in")}
                   />
@@ -167,7 +168,7 @@ export function Ai() {
       .slice(0, 6);
   return (
     <div class="scroll">
-      <Top title="AI" onBack={() => go("~settings")} />
+      <Top title={uiText("AI")} onBack={() => go("~settings")} />
       <div class="page tiled">
         <div class="agents">
           <For
@@ -192,11 +193,11 @@ export function Ai() {
                 <Icon name={here().paused ? "pause" : "play"} />
               </Photo>
             }
-            title="Start new work"
+            title={uiText("Start new work")}
             note={
               here().paused
-                ? "Paused. What’s asked for waits."
-                : "Everyone here works on the same sign-in"
+                ? uiText("Paused. What’s asked for waits.")
+                : uiText("Everyone here works on the same sign-in")
             }
           >
             <Switch
@@ -206,12 +207,12 @@ export function Ai() {
             />
           </Row>
         </Rows>
-        <Listed title="Lately" of={did()} by={(x) => x.id}>
+        <Listed title={uiText("Lately")} of={did()} by={(x) => x.id}>
           {(x) => (
             <Row
               lead={<Cat of={x().project.name} live={x().j.state === "running"} />}
               title={x().project.title}
-              note={x().j.state === "failed" ? x().j.said : STATE[x().j.state]}
+              note={x().j.state === "failed" ? x().j.said : uiText(STATE[x().j.state])}
               onOpen={() => go(x().space.name, x().project.name)}
             >
               <AppLogo of={agent(x().j.args[1]).logo} />

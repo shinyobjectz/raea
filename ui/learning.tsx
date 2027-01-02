@@ -1,6 +1,7 @@
 // What a space has learned: one matrix of its factors, at three levels. Research is what everything starts from, execution
 // is what's been made from it, and performance is how that did: the further right, the higher and the surer. They're all
 // the same grid, so a square is in the same place at each, and one that's empty shows what's at the level before.
+import { uiText } from "./lang.ts";
 import { createMemo, createSignal, For, Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import {
@@ -356,7 +357,7 @@ export function Learning(p: { space: Space }) {
         <Show when={picture()}>{(src) => <img src={src()} alt="" loading="lazy" />}</Show>
         <Show when={x()}>{(d) => <b>{d().says}</b>}</Show>
         {on() && <small>{says()}</small>}
-        {next() && <em>Try this</em>}
+        {next() && <em>{uiText("Try this")}</em>}
       </button>
     );
   };
@@ -385,7 +386,7 @@ export function Learning(p: { space: Space }) {
       <Viewer />
       <div class={["learning", { open: !!at() || liked() }]} style={dragged("close")}>
         <div class="levels">
-          <nav aria-label="Levels">
+          <nav aria-label={uiText("Levels")}>
             <For each={ORDER}>
               {(l, n) => (
                 <button
@@ -434,7 +435,11 @@ export function Learning(p: { space: Space }) {
           </For>
         </div>
         {(at() || liked()) && (
-          <Edge label="Width of what’s up close" before={2} makes={[undefined, "close"]} />
+          <Edge
+            label={uiText("Width of what’s up close")}
+            before={2}
+            makes={[undefined, "close"]}
+          />
         )}
         <Show when={at()}>{(g) => <Close where={g()} />}</Show>
         {liked() && <Starred />}
@@ -454,7 +459,12 @@ export function Learning(p: { space: Space }) {
             <Popover
               class="watching"
               button={(id) => (
-                <Button kind="ghost" class="who" popovertarget={id} data-tip="Who’s watched">
+                <Button
+                  kind="ghost"
+                  class="who"
+                  popovertarget={id}
+                  data-tip={uiText("Who’s watched")}
+                >
                   <For each={(p.space.watching ?? []).slice(0, 4)}>
                     {(w) => <Whom space={p.space} of={w} />}
                   </For>
@@ -480,7 +490,7 @@ export function Learning(p: { space: Space }) {
               <Popover
                 class="watching"
                 button={(id) => (
-                  <IconButton icon="plug" label="Where they run" popovertarget={id} />
+                  <IconButton icon="plug" label={uiText("Where they run")} popovertarget={id} />
                 )}
               >
                 <Accounts is={all().ads!} space={p.space} videos={names()} />
@@ -568,7 +578,7 @@ export function Learning(p: { space: Space }) {
             }
           >
             <Button kind="main" onClick={() => go(p.space.name, "~new")}>
-              New project
+              {uiText("New project")}
             </Button>
           </Card>
         </Show>
@@ -600,10 +610,10 @@ export function Learning(p: { space: Space }) {
   /** What people here starred, to make more like it. */
   function Starred() {
     return (
-      <aside class="liked stack" aria-label="Starred" data-size="close">
+      <aside class="liked stack" aria-label={uiText("Starred")} data-size="close">
         <header>
-          <h2>Starred</h2>
-          <IconButton icon="close" label="Close" onClick={() => setAt()} />
+          <h2>{uiText("Starred")}</h2>
+          <IconButton icon="close" label={uiText("Close")} onClick={() => setAt()} />
         </header>
         <div class="stack">
           <For
@@ -654,7 +664,7 @@ export function Learning(p: { space: Space }) {
         <Show when={references().length}>
           <Posts
             space={p.space}
-            title="References"
+            title={uiText("References")}
             of={references()}
             all={everyone(all())}
             out={(r) => isOut(all(), r)}
@@ -709,7 +719,7 @@ export function Learning(p: { space: Space }) {
         return only && !more && all().meanings[only.name]?.[only.value]?.means;
       };
     return (
-      <aside class="stack" aria-label="Up close" data-size="close">
+      <aside class="stack" aria-label={uiText("Up close")} data-size="close">
         <header>
           {names().length ? (
             <span class="mix">
@@ -724,7 +734,7 @@ export function Learning(p: { space: Space }) {
               <Show when={more().length}>
                 <Popover
                   button={(id) => (
-                    <IconButton icon="plus" label="Add a factor" popovertarget={id} />
+                    <IconButton icon="plus" label={uiText("Add a factor")} popovertarget={id} />
                   )}
                 >
                   <div class="more stack">
@@ -757,12 +767,12 @@ export function Learning(p: { space: Space }) {
               </Show>
             </span>
           ) : (
-            <h2>Everything</h2>
+            <h2>{uiText("Everything")}</h2>
           )}
           {names().length > 0 && (
             <Star space={p.space} known={all()} is="pattern" what={mix(c.where)} bare />
           )}
-          <IconButton icon="close" label="Close" onClick={() => setAt()} />
+          <IconButton icon="close" label={uiText("Close")} onClick={() => setAt()} />
         </header>
         {means() && <p>{means()}</p>}
         <Show when={g()?.ads ? g() : undefined}>
@@ -776,7 +786,7 @@ export function Learning(p: { space: Space }) {
           )}
         </Show>
         <Show when={goal() && has("results", c.where).length}>
-          <Section title="Performance" count={has("results", c.where).length}>
+          <Section title={uiText("Performance")} count={has("results", c.where).length}>
             <For each={ads()}>
               {(r) => (
                 <Row
@@ -790,7 +800,7 @@ export function Learning(p: { space: Space }) {
           </Section>
         </Show>
         <Show when={posted().length}>
-          <Section title="Performance as posts" count={posted().length}>
+          <Section title={uiText("Performance as posts")} count={posted().length}>
             <Show when={!g()?.ads && did(c.where)}>
               {(x) => (
                 <p>
@@ -805,14 +815,14 @@ export function Learning(p: { space: Space }) {
                   lead={<AppLogo of={x.on} />}
                   title={x.text || x.on}
                   note={x.says}
-                  words={{ open: "Open the post" }}
+                  words={{ open: uiText("Open the post") }}
                   onOpen={() => window.open(x.url, "_blank", "noopener")}
                 />
               )}
             </For>
           </Section>
         </Show>
-        <Listed title="Execution" of={made()} counted class="works">
+        <Listed title={uiText("Execution")} of={made()} counted class="works">
           {(x) => (
             <button
               type="button"
@@ -824,7 +834,7 @@ export function Learning(p: { space: Space }) {
             </button>
           )}
         </Listed>
-        <Listed title="What people asked for" of={asked()} counted class="" most={6}>
+        <Listed title={uiText("What people asked for")} of={asked()} counted class="" most={6}>
           {(e) => (
             <div class="asked">
               <Comment who={e().who} text={e().text} />
@@ -832,7 +842,7 @@ export function Learning(p: { space: Space }) {
             </div>
           )}
         </Listed>
-        <Listed title="Research" of={others()} counted class="works">
+        <Listed title={uiText("Research")} of={others()} counted class="works">
           {(r) => (
             <figure>
               <button

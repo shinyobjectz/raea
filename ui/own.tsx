@@ -1,5 +1,6 @@
 // A page in Settings that only this workspace has: what's on it comes from the workspace's own part (clouds/), and it's drawn
 // here with what every other page has.
+import { uiText } from "./lang.ts";
 import { createSignal, For, Show } from "solid-js";
 import type { Page, Row as Is } from "../clouds/part/rows.ts";
 import { choose, own, steady } from "./api.ts";
@@ -34,9 +35,9 @@ export function Own(p: { at?: string }) {
     page = () => all().find((x) => x.at === p.at);
   return (
     <div class="scroll">
-      <Top title={page()?.title ?? "Settings"} onBack={() => go("~settings")} />
+      <Top title={page()?.title ?? uiText("Settings")} onBack={() => go("~settings")} />
       <div class="page settings">
-        <Show when={page()} fallback={<None>There's no such page any more.</None>}>
+        <Show when={page()} fallback={<None>{uiText("There's no such page any more.")}</None>}>
           {(is) => (
             <Rows>
               <For each={is().rows} keyed={(r) => r.name}>

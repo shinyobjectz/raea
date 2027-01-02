@@ -1,4 +1,5 @@
 // What answers a form's questions: the same on a product's own form and beside the brief in Ideate.
+import { uiText } from "./lang.ts";
 import { createSignal, For, Show } from "solid-js";
 import { Portal } from "@solidjs/web";
 import { type Draft, type Picked, type Question, SIZES } from "../sdk/edit/form.ts";
@@ -34,7 +35,7 @@ export const add = async (l: File[], p: Of) => {
 };
 export const AddFiles = (p: Of) => (
   <FileButton kind="chip" icon="plus" multiple onFiles={(l) => void add(l, p)}>
-    Add files
+    {uiText("Add files")}
   </FileButton>
 );
 /** Files or briefs that are here already. The window is the page's own, since what this is in may close under it. */
@@ -155,7 +156,7 @@ export function Answer(p: Of & { q: Question; form: Question[]; guest?: boolean 
       <fieldset class="chips">
         <legend>
           {q.name}
-          {q.needed && <small>Must have</small>}
+          {q.needed && <small>{uiText("Must have")}</small>}
         </legend>
         {q.kind === "one" ? (
           <For each={q.of}>

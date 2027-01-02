@@ -1,5 +1,6 @@
 // A project before there's anything to look at, on one card: what it's about, and under that the one thing that's going
 // on or that somebody has to do.
+import { uiText } from "./lang.ts";
 import type { JSX } from "@solidjs/web";
 import { For, Show } from "solid-js";
 import { act, agentOf, Button, Cat, Icon, type IconName, Words } from "./parts.tsx";
@@ -95,7 +96,7 @@ export function Before(p: { l: Loaded; guest: boolean; onStart: () => void }) {
                 says={last() || (job()!.state === "waiting" ? "Waiting its turn" : "Getting ready")}
               >
                 <Button icon="stop" onClick={() => void act(stop(job()!.id), "Stopped")}>
-                  Stop
+                  {uiText("Stop")}
                 </Button>
               </Doing>
             ) : asks().length ? (
@@ -106,18 +107,20 @@ export function Before(p: { l: Loaded; guest: boolean; onStart: () => void }) {
                 project={p.l.project.name}
               />
             ) : job()?.state === "failed" ? (
-              <Doing bad title="It couldn’t finish" says={last()}>
+              <Doing bad title={uiText("It couldn’t finish")} says={last()}>
                 {after(p.l) && (
-                  <Button onClick={() => go(p.l.space.name, "~learning")}>Change who</Button>
+                  <Button onClick={() => go(p.l.space.name, "~learning")}>
+                    {uiText("Change who")}
+                  </Button>
                 )}
                 <Button kind="main" onClick={p.onStart}>
-                  Try again
+                  {uiText("Try again")}
                 </Button>
               </Doing>
             ) : !step() || step()!.by === "raea" ? (
               <Doing title="Ready when you are" says={`${name()} asks here if anything’s missing.`}>
                 <Button kind="main" icon="send" onClick={p.onStart}>
-                  Start
+                  {uiText("Start")}
                 </Button>
               </Doing>
             ) : (

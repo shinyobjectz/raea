@@ -17,7 +17,15 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
-import { basename, dirname, join as path, relative, resolve as full } from "../path.ts";
+import {
+  basename,
+  dirname,
+  projectFile,
+  real,
+  join as path,
+  relative,
+  resolve as full,
+} from "../path.ts";
 import { DatabaseSync } from "node:sqlite";
 import {
   around,
@@ -1436,9 +1444,14 @@ export class Project {
     );
     return { ...here, seen, word: cut.words.find((w) => w.from <= at && w.to > at), edits };
   }
-  /** The files a scene is made of, as they are now. */
+  /** The files a scene is made of, as they are now, and only those in the project. */
   kept = (names: string[]): Files =>
-    Object.fromEntries(names.map((n) => [relative(this.dir, full(n)), readFileSync(n, "utf8")]));
+    Object.fromEntries(
+      names.flatMap((n) => {
+        const at = projectFile(this.dir, n);
+        return at ? [[relative(real(this.dir), at), readFileSync(at, "utf8")]] : [];
+      }),
+    );
 }
 type Fact = { kind: string; from: number; to: number; text: string; data: object };
 const EYES = ["shot", "person", "thing", "writing", "place"],

@@ -5,7 +5,8 @@ import { join } from "node:path";
 const [from, video] = process.argv.slice(2),
   { page } = await import(join(from, "ui/page.ts")),
   { still } = await import(join(from, "sdk/serve.ts"));
-if (!(await (await page("app.js")).text())) throw new Error("the page is empty");
+for (const file of ["app.js", "lang-zh.js", "pip.js"])
+  if (!(await (await page(file)).text())) throw new Error("empty page script: " + file);
 if (!(await still(video, 0)).length) throw new Error("a video has no picture");
 const { default: ort } = await import(Bun.resolveSync("onnxruntime-web", from)),
   // the smallest there is: what goes in as x comes out as y

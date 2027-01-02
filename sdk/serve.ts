@@ -318,7 +318,7 @@ function workspace(root: string, socket = false) {
       from = inside(about ? space : spaceAt(space), project);
     if (!existsSync(about === IDENTITY ? join(from, "identity.md") : from))
       throw new Refused(`there's no project ${project} in ${space}`);
-    const files = HEAVY.includes(name) || name === "check" ? args : [],
+    const files = HEAVY.includes(name) || ["check", "made"].includes(name) ? args : [],
       named = ["set", "words", "input", "prints", "out", "record"];
     for (const f of [...files, ...named.flatMap((k) => options[k] ?? [])])
       if (!(name === "add" && isLink(`${f}`))) inside(from, `${f}`.replace(/^\w+=/, ""));

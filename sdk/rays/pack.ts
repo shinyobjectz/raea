@@ -2,10 +2,7 @@
 // lights them.
 import * as THREE from "three/webgpu";
 
-/** Something in it can't be followed by light. */
-const cant = (what: string) => {
-  throw new Error(`rays can't draw ${what}: leave it out, or make the film without \`rays\``);
-};
+import { explain, inspect } from "./support";
 /** Places it might be cut at, and how far down that's worth it: the way there is no longer than rays.slang remembers. */
 const CUTS = 12,
   DEEP = 8;
@@ -207,7 +204,7 @@ const THING = 28,
   STUFF = 20,
   LAMP = 20;
 /** Packs a scene, frame after frame. `boxed` is for where the chip can't find what a ray meets by itself. */
-export function packer(boxed: boolean) {
+export function packer(boxed: boolean, context?: () => string) {
   let shapes = new Map<string, Shape>(),
     laid = "",
     drawn = "",
@@ -216,12 +213,8 @@ export function packer(boxed: boolean) {
   const starts = new Map<string, [triangle: number, box: number, shape: number]>();
   let inner = new Float32Array(0);
   return (scene: THREE.Scene): Packed => {
-    const meshes: any[] = [],
-      lights: any[] = [];
-    scene.traverseVisible((o: any) => {
-      if (o.isLight) lights.push(o);
-      else if (o.isSprite || o.isLine || o.isPoints) cant(`<${o.type}>`);
-      else if (o.isMesh && !o.userData.surface && !o.userData.rays) meshes.push(o);
+    const { meshes, lights } = inspect(scene, (p) => {
+      throw new Error((context?.() ?? "") + explain(p));
     });
     // what's there, each shape once
     const now = new Map<string, Shape>(),
@@ -233,20 +226,12 @@ export function packer(boxed: boolean) {
     /** Where a picture is among those there are. */
     const picture = (t: any, plain = false) => {
       if (!t) return -1;
-      const { data } = t.image ?? {};
-      if (!data || !(data instanceof Uint8Array || data instanceof Uint8ClampedArray))
-        cant("a picture that isn't a file's");
       const name = `${t.uuid} ${t.version} ${plain}`;
       if (!maps.has(name)) maps.set(name, { t, plain });
       return [...maps.keys()].indexOf(name);
     };
     /** Puts it with the rest, and says whether it lets light through. */
     const stuff = (m: any) => {
-      for (const k in m)
-        if (/Node$/.test(k) && k !== "outputNode" && m[k]?.isNode)
-          cant("footage on something in 3D, or a material with a shader of its own");
-      if (!m.isMeshStandardMaterial && !m.isMeshBasicMaterial && !m.isMeshLambertMaterial)
-        cant(`<${m.type}>: meshStandardMaterial and meshPhysicalMaterial are what light is for`);
       const unlit = m.isMeshBasicMaterial,
         soft = m.transparent || m.alphaTest > 0,
         through = m.transmission ?? 0,
@@ -298,7 +283,6 @@ export function packer(boxed: boolean) {
         });
       const { first, lets } = seen.get(mesh.material)!;
       if (mesh.isInstancedMesh) {
-        if (mesh.instanceColor) cant("instances that each have a colour of their own");
         for (let i = 0; i < mesh.count; i++) {
           mesh.getMatrixAt(i, at);
           things.push({
@@ -442,7 +426,6 @@ export function packer(boxed: boolean) {
           ...c,
           1,
         ]);
-      else cant(`<${l.type}>`);
     }
     const names = [...maps.keys()].join();
     let pictures: Uint32Array | undefined;

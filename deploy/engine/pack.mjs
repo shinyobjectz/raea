@@ -90,6 +90,7 @@ const some = {
   "onnxruntime-web": /^dist\/(ort\.node\.min\.mjs|ort-wasm-simd-threaded\.(wasm|mjs))$/,
   "solid-js": /^dist\/(solid|internal)\.js$/,
   // draco's and basis' own programs are asked for by where three.js is on a site, and a film isn't on one
+  typescript: /^lib\/typescript\.js$/, // parse scenes for migrate, without running them
   three: /^(build\/three\.(core|nodes|tsl|webgpu)\.js|examples\/jsm\/(?!libs\/(draco|basis)\/).*)$/,
   "three-waterworks": /^lib\/.*\.js$/,
   tone: /^build\/esm\//,
@@ -158,6 +159,7 @@ if (!only) {
   // and native Tone host without a network, a model or a checkout in the path.
   const raea = join(out, `bin/raea${exe}`);
   cpSync(join(to, "sdk/help/score.tsx"), join(tried, "score.tsx"));
+  run([raea, "migrate", ".", "--json"], { cwd: tried });
   run([raea, "audio", "score.tsx", "--out", "song"], { cwd: tried });
   run(
     [raea, "foley", "--palette", "builtin", "--note", "ceramic mug", "--takes", "1", "--out", "fx"],

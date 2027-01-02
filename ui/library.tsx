@@ -1,5 +1,6 @@
 // What a workspace keeps: who it works for, every space's files, and what every agent here is told. And a page about one of
 // them: an identity, or a space.
+import { uiText } from "./lang.ts";
 import type { JSX } from "@solidjs/web";
 import { createMemo, createSignal, For, Show } from "solid-js";
 import type { Identity } from "../sdk/edit/project.ts";
@@ -133,7 +134,7 @@ export function Library(p: { kind?: Kind }) {
   return (
     <div class="scroll">
       <Top
-        title={p.kind ? KINDS[p.kind] : "Library"}
+        title={p.kind ? KINDS[p.kind] : uiText("Library")}
         onBack={p.kind ? () => go("~library") : undefined}
       >
         <Show when={p.kind !== "files"}>
@@ -143,7 +144,7 @@ export function Library(p: { kind?: Kind }) {
               icon="plus"
               onClick={() => setMaking("identity")}
             >
-              New identity
+              {uiText("New identity")}
             </Button>
           </Show>
           <Show when={p.kind !== "identities"}>
@@ -159,7 +160,7 @@ export function Library(p: { kind?: Kind }) {
       </Top>
       <div class="page">
         <Search
-          label="Search the library"
+          label={uiText("Search the library")}
           placeholder={p.kind && `Search ${KINDS[p.kind].toLowerCase()}`}
           value={q()}
           onChange={setQ}
@@ -167,15 +168,15 @@ export function Library(p: { kind?: Kind }) {
         <Show when={p.kind === "identities" && new Set(known().map(what)).size > 1}>
           <div>
             <Segment
-              label="What to show"
+              label={uiText("What to show")}
               value={only()}
               onChange={setOnly}
               items={[
-                { id: "all" as const, label: "All" },
-                { id: "brand", label: "Brands" },
-                { id: "person", label: "People" },
-                { id: "product", label: "Products" },
-                { id: "place", label: "Places" },
+                { id: "all" as const, label: uiText("All") },
+                { id: "brand", label: uiText("Brands") },
+                { id: "person", label: uiText("People") },
+                { id: "product", label: uiText("Products") },
+                { id: "place", label: uiText("Places") },
               ]}
             />
           </div>
@@ -205,7 +206,7 @@ export function Library(p: { kind?: Kind }) {
                 {(i) => <Logo src={mark(i)} name={i.title} />}
               </For>
             </Card>
-            <Card class="strip" title="Files" onOpen={() => go("~library", "files")}>
+            <Card class="strip" title={uiText("Files")} onOpen={() => go("~library", "files")}>
               <For each={pics().slice(0, 4)} fallback={<Icon name="file" />}>
                 {(s) => <img src={s} alt="" />}
               </For>
@@ -236,7 +237,7 @@ export function Library(p: { kind?: Kind }) {
                   ) as Record<string, string>,
                   name = s.name || folder(title);
                 if (!s.name && here().skills.some((x) => x.name === name))
-                  return toast("There’s a skill by that name already.", { tone: "bad" });
+                  return toast(uiText("There’s a skill by that name already."), { tone: "bad" });
                 if (
                   await act(
                     write(
@@ -250,19 +251,25 @@ export function Library(p: { kind?: Kind }) {
                   setSkill();
               }}
             >
-              <Input name="title" required aria-label="Name" placeholder="Name" value={s.title} />
+              <Input
+                name="title"
+                required
+                aria-label={uiText("Name")}
+                placeholder={uiText("Name")}
+                value={s.title}
+              />
               <textarea
                 class="raea-input"
                 name="text"
                 required
                 rows="12"
-                aria-label="What raea should know"
-                placeholder="What raea should know, in your words"
+                aria-label={uiText("What raea should know")}
+                placeholder={uiText("What raea should know, in your words")}
               >
                 {s.text}
               </textarea>
               <Button kind="main" type="submit">
-                Save
+                {uiText("Save")}
               </Button>
             </form>
           </Dialog>
@@ -302,13 +309,16 @@ function Whom(p: { space: Space }) {
     is = () => whose(p.space),
     give = (l: string[]) => put([p.space.name, "space.md"], "identity", forWhom(l));
   return (
-    <Section title="Who it’s for">
+    <Section title={uiText("Who it’s for")}>
       <Rows>
         <For
           each={known().filter((i) => is().includes(i.name))}
           keyed={(i) => i.name}
           fallback={
-            <Row title="Nobody yet" note="An identity gives raea their logo, colours and voice" />
+            <Row
+              title={uiText("Nobody yet")}
+              note={uiText("An identity gives raea their logo, colours and voice")}
+            />
           }
         >
           {(i) => (
@@ -337,7 +347,7 @@ function Whom(p: { space: Space }) {
                 lead: () => <Logo src={mark(i)} name={i.title} />,
                 onPick: () => void give([...is(), i.name]),
               })),
-            [{ label: "Somebody new", icon: "plus", onPick: () => setMaking(true) }],
+            [{ label: uiText("Somebody new"), icon: "plus", onPick: () => setMaking(true) }],
           ])
         }
       >
@@ -395,7 +405,7 @@ export function About(p: { space?: Space; identity?: Identity }) {
       <div class="page about">
         <header>
           <Picture
-            label="Change the logo"
+            label={uiText("Change the logo")}
             src={is().logo}
             onChange={(f) => void act(setPicture("logo", f, "logo", ...at()))}
           >
@@ -404,13 +414,13 @@ export function About(p: { space?: Space; identity?: Identity }) {
           <div>
             <Input
               class="title"
-              aria-label="Name"
+              aria-label={uiText("Name")}
               value={is().title}
               onChange={(text) => text.trim() && void put(at(), "name", text)}
             />
             <textarea
               class="raea-input"
-              aria-label="What it’s about"
+              aria-label={uiText("What it’s about")}
               placeholder={
                 p.identity && what(p.identity) !== "brand"
                   ? "What a picture can’t show: how tall, how they move, what it’s like there"
@@ -421,7 +431,7 @@ export function About(p: { space?: Space; identity?: Identity }) {
               onChange={(e) => void keep(e.currentTarget.value.trim(), facts())}
             />
             <Show when={p.identity && what(p.identity) === "brand"}>
-              <fieldset class="colours" aria-label="Colours">
+              <fieldset class="colours" aria-label={uiText("Colours")}>
                 <For each={colours()}>
                   {(c, i) => (
                     <label style={{ background: c }} data-tip={c}>
@@ -439,8 +449,8 @@ export function About(p: { space?: Space; identity?: Identity }) {
                 </For>
                 <button
                   type="button"
-                  aria-label="Add a colour"
-                  data-tip="Add a colour"
+                  aria-label={uiText("Add a colour")}
+                  data-tip={uiText("Add a colour")}
                   onClick={() => void paint([...colours(), "#888888"])}
                 >
                   <Icon name="plus" />
@@ -456,8 +466,8 @@ export function About(p: { space?: Space; identity?: Identity }) {
         </Show>
         <Section title={`What raea should know about ${is().title}`}>
           <Say
-            label="Tell it something"
-            words={{ send: "Add" }}
+            label={uiText("Tell it something")}
+            words={{ send: uiText("Add") }}
             icon="plus"
             onSend={(text) => keep(rest(), [text, ...facts()])}
           />
@@ -468,7 +478,7 @@ export function About(p: { space?: Space; identity?: Identity }) {
                   <Row title={f}>
                     <IconButton
                       icon="close"
-                      label="Forget this"
+                      label={uiText("Forget this")}
                       onClick={() =>
                         void keep(
                           rest(),
@@ -483,7 +493,7 @@ export function About(p: { space?: Space; identity?: Identity }) {
           </Show>
         </Section>
         <Show when={work().length}>
-          <Section title="Work">
+          <Section title={uiText("Work")}>
             <div class="works">
               <For each={work()} keyed={(l) => l.id}>
                 {(l) => (

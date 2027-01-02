@@ -1,5 +1,6 @@
 // Who an identity is: a link says it all to begin with, and what was found from it is shown as it's found. What a person
 // writes here goes over that, for whoever works on something of theirs.
+import { uiText } from "./lang.ts";
 import { createMemo, createSignal, For, Show } from "solid-js";
 import type { Found, Post } from "../sdk/identity.ts";
 import type { Identity } from "../sdk/edit/project.ts";
@@ -59,8 +60,8 @@ export const NewIdentity = (p: { onClose: () => void; onMade?: (name: string) =>
     brand = () => is() === "brand";
   return (
     <Ask
-      title="New identity"
-      submit="Continue"
+      title={uiText("New identity")}
+      submit={uiText("Continue")}
       onClose={p.onClose}
       onDo={async ({ where, name }) => {
         const at = brand() ? await identify(where) : await called(name, is());
@@ -69,7 +70,7 @@ export const NewIdentity = (p: { onClose: () => void; onMade?: (name: string) =>
     >
       {!p.onMade && (
         <Segment
-          label="What it is"
+          label={uiText("What it is")}
           value={is()}
           onChange={setIs}
           items={(Object.keys(WHAT) as (keyof typeof WHAT)[]).map((k) => ({
@@ -88,7 +89,7 @@ export const NewIdentity = (p: { onClose: () => void; onMade?: (name: string) =>
           name="where"
           autofocus
           required
-          aria-label="Their link"
+          aria-label={uiText("Their link")}
           placeholder="acme.com"
           autocomplete="off"
         />
@@ -97,7 +98,7 @@ export const NewIdentity = (p: { onClose: () => void; onMade?: (name: string) =>
           name="name"
           autofocus
           required
-          aria-label="Name"
+          aria-label={uiText("Name")}
           placeholder={
             { person: "Mara", product: "The blue cup", place: "The kitchen" }[is() as "person"]
           }
@@ -150,7 +151,7 @@ export function Looks(p: { identity: Identity }) {
     ]);
   return (
     <>
-      <Section title="Pictures">
+      <Section title={uiText("Pictures")}>
         <div class="works looks">
           <For each={pictures()}>
             {(f, i) => (
@@ -162,17 +163,17 @@ export function Looks(p: { identity: Identity }) {
                     .replaceAll("-", " ")}
                   <IconButton
                     icon="more"
-                    label="More"
+                    label={uiText("More")}
                     onClick={(e) =>
                       menu(e, [
                         [
                           i() > 0 && {
-                            label: "Put first",
+                            label: uiText("Put first"),
                             icon: "send",
                             onPick: () => void put_([f, ...pictures().filter((x) => x !== f)]),
                           },
                           {
-                            label: "Take out",
+                            label: uiText("Take out"),
                             icon: "trash",
                             danger: true,
                             onPick: () => void put_(pictures().filter((x) => x !== f)),
@@ -195,9 +196,11 @@ export function Looks(p: { identity: Identity }) {
         </p>
       </Section>
       <Show when={kind() === "person"}>
-        <Section title="Voice">
+        <Section title={uiText("Voice")}>
           <Show when={one(p.identity.voice)}>
-            {(v) => <audio controls preload="none" src={file(v())} aria-label="Their voice" />}
+            {(v) => (
+              <audio controls preload="none" src={file(v())} aria-label={uiText("Their voice")} />
+            )}
           </Show>
           <Button
             icon="mic"
@@ -211,18 +214,18 @@ export function Looks(p: { identity: Identity }) {
             {p.identity.voice ? "Change it" : "Add a recording"}
           </Button>
         </Section>
-        <Section title="Who they are">
+        <Section title={uiText("Who they are")}>
           <Segment
-            label="Who they are"
+            label={uiText("Who they are")}
             value={p.identity.made === "yes" ? "made" : "real"}
             onChange={(x) => void put(page(), "made", x === "made" ? "yes" : undefined)}
             items={[
-              { id: "real", label: "Somebody real" },
-              { id: "made", label: "Made up" },
+              { id: "real", label: uiText("Somebody real") },
+              { id: "made", label: uiText("Made up") },
             ]}
           />
           <Show when={p.identity.made !== "yes"}>
-            <Field label="How they agreed to it, and when">
+            <Field label={uiText("How they agreed to it, and when")}>
               <Input
                 value={one(p.identity.agreed) ?? ""}
                 placeholder="Signed our form, 2 May"
@@ -231,7 +234,7 @@ export function Looks(p: { identity: Identity }) {
               />
             </Field>
             <Show when={!p.identity.agreed}>
-              <p class="line">Nothing is made with them until this is filled in.</p>
+              <p class="line">{uiText("Nothing is made with them until this is filled in.")}</p>
             </Show>
           </Show>
         </Section>
@@ -257,8 +260,8 @@ export const NewSpace = (p: { onClose: () => void }) => {
         .replace(/^\p{L}/u, (c) => c.toUpperCase());
   return (
     <Ask
-      title="New space"
-      submit="Make it"
+      title={uiText("New space")}
+      submit={uiText("Make it")}
       class="space"
       onClose={p.onClose}
       onDo={async ({ name, about, ...on }) => {
@@ -284,7 +287,7 @@ export const NewSpace = (p: { onClose: () => void }) => {
       }}
     >
       <fieldset>
-        <legend>Who is it for?</legend>
+        <legend>{uiText("Who is it for?")}</legend>
         <div class="whom">
           <For each={buyers()}>
             {(i) => (
@@ -302,26 +305,26 @@ export const NewSpace = (p: { onClose: () => void }) => {
             <Logo>
               <Icon name="plus" />
             </Logo>
-            <b class="cut">Somebody new</b>
+            <b class="cut">{uiText("Somebody new")}</b>
           </button>
         </div>
         <Show when={fresh()}>
           <Input
-            aria-label="Where they are online, or their name"
+            aria-label={uiText("Where they are online, or their name")}
             placeholder="acme.com, a social account, or just their name"
             autocomplete="off"
             value={where()}
             ref={(f) => queueMicrotask(() => f.focus())}
             onInput={(e) => setWhere(e.currentTarget.value)}
           />
-          <small>With a link, raea finds their logo, colours and what they do.</small>
+          <small>{uiText("With a link, raea finds their logo, colours and what they do.")}</small>
         </Show>
       </fieldset>
-      <Field label="Name">
+      <Field label={uiText("Name")}>
         <input name="name" placeholder={called() || "What to call it"} autocomplete="off" />
       </Field>
-      <Field label="What it’s for">
-        <textarea name="about" rows="2" placeholder="Can be left empty" />
+      <Field label={uiText("What it’s for")}>
+        <textarea name="about" rows="2" placeholder={uiText("Can be left empty")} />
       </Field>
       <Show when={weekly().length}>
         <Rows>
@@ -353,7 +356,7 @@ export const Looking = (p: { identity: Identity }) => (
           <Show when={j().state === "failed"}>
             <Rows role="status">
               <Row lead={<Icon name="alert" />} title={j().said.split("\n\n").at(-1)}>
-                <Button onClick={() => void again(p.identity)}>Try again</Button>
+                <Button onClick={() => void again(p.identity)}>{uiText("Try again")}</Button>
               </Row>
             </Rows>
           </Show>
@@ -364,7 +367,7 @@ export const Looking = (p: { identity: Identity }) => (
             lead={<Cat of={p.identity.name} live={j().state === "running"} />}
             title={j().said.split("\n\n").at(-1) || (here().paused ? "Work is paused" : "Starting")}
           >
-            <IconButton icon="stop" label="Stop" onClick={() => void act(stop(j().id))} />
+            <IconButton icon="stop" label={uiText("Stop")} onClick={() => void act(stop(j().id))} />
           </Row>
         </Rows>
       </Show>
@@ -375,18 +378,18 @@ export const Looking = (p: { identity: Identity }) => (
 export const More = (p: { identity: Identity }) => (
   <IconButton
     icon="more"
-    label="More"
+    label={uiText("More")}
     onClick={(e) => {
       const i = p.identity;
       menu(e, [
         [
           one(i.link) && {
-            label: "Look again",
+            label: uiText("Look again"),
             icon: "restore",
             onPick: () => void again(i),
           },
           {
-            label: "Remove",
+            label: uiText("Remove"),
             icon: "trash",
             danger: true,
             onPick: () => {
@@ -412,7 +415,7 @@ const FIELDS = [
 ] as const;
 /** What it says of itself in a line each, which anyone can put right. */
 export const Kit = (p: { identity: Identity }) => (
-  <Section title="Details">
+  <Section title={uiText("Details")}>
     <div class="kit">
       <For each={FIELDS}>
         {([k, name]) => (
@@ -420,7 +423,7 @@ export const Kit = (p: { identity: Identity }) => (
             <span>{name}</span>
             <Input
               value={one(p.identity[k]) ?? ""}
-              placeholder="Not known"
+              placeholder={uiText("Not known")}
               autocomplete="off"
               onChange={(text) => void put(["identities", p.identity.name, "identity.md"], k, text)}
             />
@@ -471,15 +474,15 @@ export function Findings(p: { identity: Identity }) {
   return (
     <>
       <Show when={shown(false).length + shown(true).length}>
-        <Section title="What did best">
+        <Section title={uiText("What did best")}>
           <Show when={shown(false).length && shown(true).length}>
             <Segment
-              label="What to look at"
+              label={uiText("What to look at")}
               value={ads() ? "ads" : "posts"}
               onChange={(x) => setAds(x === "ads")}
               items={[
-                { id: "posts", label: "Posts", count: shown(false).length },
-                { id: "ads", label: "Ads", count: shown(true).length },
+                { id: "posts", label: uiText("Posts"), count: shown(false).length },
+                { id: "ads", label: uiText("Ads"), count: shown(true).length },
               ]}
             />
           </Show>

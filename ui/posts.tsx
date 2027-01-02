@@ -1,5 +1,6 @@
 // The posts research found: each one's picture, whose it is and how it did, a group of them to go through, and one up close.
 // Their videos are kept here, so nothing leads out of the page to be seen.
+import { uiText } from "./lang.ts";
 import type { JSX } from "@solidjs/web";
 import { createMemo, createSignal, For, Loading, Show } from "solid-js";
 import { chosen, type Heard, type Learned, type Research } from "../sdk/edit/learned.ts";
@@ -215,7 +216,7 @@ export function Post(p: {
           type="button"
           class="tick middle"
           aria-label={`${p.out ? "Put back" : "Leave out"} ${titled(p.of)}`}
-          data-tip={p.out ? "Put it back" : "Leave it out"}
+          data-tip={p.out ? "Put it back" : uiText("Leave it out")}
           onClick={() => p.onKeep!(!!p.out)}
         >
           <Icon name={p.out ? "plus" : "minus"} />
@@ -283,7 +284,7 @@ function Alike(p: {
       <Show when={of().length}>
         <Group
           space={p.space}
-          title="More like it"
+          title={uiText("More like it")}
           of={of()}
           all={p.all}
           out={(r) => isOut(p.known, r)}
@@ -352,9 +353,9 @@ function Viewer(p: {
                 </Show>
               }
             >
-              <Tag tone="calm">Left out</Tag>
+              <Tag tone="calm">{uiText("Left out")}</Tag>
               <Button onClick={() => void act(decide(p.space, "back", [p.at.id]), "Put back")}>
-                Put back
+                {uiText("Put back")}
               </Button>
             </Show>
           </Show>
@@ -362,9 +363,9 @@ function Viewer(p: {
       }
       aside={
         talk().length > 0 && (
-          <section class="heard stack" aria-label="Comments">
+          <section class="heard stack" aria-label={uiText("Comments")}>
             <h3>
-              Comments{" "}
+              {uiText("Comments")}{" "}
               <small>
                 {talk().length < (p.at.comments ?? 0)
                   ? `${talk().length} of ${p.at.comments}`

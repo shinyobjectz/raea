@@ -26,15 +26,15 @@
     "solid-js": "2.0.6",
     "three": "0.188.0",
     "three-waterworks": "0.4.1",
-    "tone": "15.1.22"
+    "tone": "15.1.22",
+    "typescript": "5.9.3"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",
     "@types/bun": "^1.5.0",
     "@types/node": "24.0.0",
     "@types/three": "0.188.0",
-    "@webgpu/types": "0.1.66",
-    "typescript": "5.9.3"
+    "@webgpu/types": "0.1.66"
   },
   "engines": {
     "bun": ">=1.4.2"

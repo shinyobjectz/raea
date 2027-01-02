@@ -1,4 +1,5 @@
 // A space: its projects as stories along the top, then whose turn it is, then what happened, newest first.
+import { uiText } from "./lang.ts";
 import type { JSX } from "@solidjs/web";
 import { createMemo, createSignal, For, Loading, Show } from "solid-js";
 import {
@@ -67,7 +68,7 @@ const TABS = {
 /** The top of a space, the same on each of its pages: whose it is, where you are in it, and what that page can do. */
 export const Head = (p: { space?: Space; tab?: string; children?: JSX.Element }) => (
   <Top
-    title={p.space?.title ?? "All projects"}
+    title={p.space?.title ?? uiText("All projects")}
     lead={
       <Logo
         src={p.space ? logo(p.space) : here().logo && file(here().logo!)}
@@ -84,7 +85,7 @@ export const Head = (p: { space?: Space; tab?: string; children?: JSX.Element })
           onChange={(t) => (t ? go(p.space!.name, t) : go(p.space!.name))}
           items={Object.entries(TABS).map(([id, [label, icon]]) => ({
             id,
-            label,
+            label: uiText(label),
             icon: icon as IconName,
           }))}
         />
@@ -103,16 +104,16 @@ function signOf(l: Loaded): Sign | undefined {
   const n = l.project.due ? -days(day(l.project.due)) : 0,
     is = summary(l.videos),
     { step, done, asked } = placed(l);
-  if (jobOf(l)?.state === "failed") return { tone: "bad", says: "Couldn’t finish" };
-  if (asked) return { tone: "soon", says: "Question" };
-  if (done) return { tone: "good", says: "Done" };
-  if (is.standing === "approved" && !step) return { tone: "good", says: "Approved" };
+  if (jobOf(l)?.state === "failed") return { tone: "bad", says: uiText("Couldn’t finish") };
+  if (asked) return { tone: "soon", says: uiText("Question") };
+  if (done) return { tone: "good", says: uiText("Done") };
+  if (is.standing === "approved" && !step) return { tone: "good", says: uiText("Approved") };
   if (n > 0) return { tone: "bad", says: `${many(n, "day")} late` };
   if (busy(jobOf(l))) return;
   if (step && step.by !== "raea" && is.standing !== "changes")
     return { tone: step.by === here().person ? "you" : "calm", says: step.says };
-  if (is.standing === "review") return { tone: "you", says: is.text };
-  if (is.standing === "changes") return { tone: "calm", says: is.text };
+  if (is.standing === "review") return { tone: "you", says: uiText(is.text) };
+  if (is.standing === "changes") return { tone: "calm", says: uiText(is.text) };
 }
 type Need = {
   l: Loaded;
@@ -142,7 +143,11 @@ export function needs(l: Loaded): Need[] {
     ready = l.videos.filter((v) => v.standing === "review"),
     open = l.notes.filter((n) => !n.answers.length).length;
   if (job?.state === "failed")
-    add("fix", job.said.split("\n").filter(Boolean).at(-1) ?? "It couldn’t finish.", "Try again");
+    add(
+      "fix",
+      job.said.split("\n").filter(Boolean).at(-1) ?? uiText("It couldn’t finish."),
+      "Try again",
+    );
   if (asked) {
     const more = l.stage.asks.filter((a) => !a.answer).length - 1;
     add("ask", `${asked.text.replace(/[*`]/g, "")}${more ? ` And ${more} more.` : ""}`, "Answer");
@@ -150,7 +155,11 @@ export function needs(l: Loaded): Need[] {
   // a report is for everybody, whoever's turn it is, while it's news
   const report = unread(l) && toRead(l);
   if (report && (mine || days(Date.parse(made(l) ?? "")) > -NEWS)) {
-    add("read", mine && ready.length ? "It waits for your say" : "For you to read", "Read");
+    add(
+      "read",
+      mine && ready.length ? uiText("It waits for your say") : uiText("For you to read"),
+      uiText("Read"),
+    );
     return out;
   }
   // it's somebody else's turn, or nobody's any more
@@ -158,15 +167,16 @@ export function needs(l: Loaded): Need[] {
   if (ready.length)
     add(
       "review",
-      toRead(l) ? "Read, and waits for your say" : `${counted(ready)} to check`,
-      toRead(l) ? "Decide" : "Review",
+      toRead(l) ? uiText("Read, and waits for your say") : `${counted(ready)} to check`,
+      toRead(l) ? uiText("Decide") : uiText("Review"),
     );
   if (busy(job) || job?.state === "failed") return out;
   if (asked) return out;
-  if (open) add("change", `${many(open, "comment")} nobody has answered`, "Make the changes");
+  if (open)
+    add("change", `${many(open, "comment")} nobody has answered`, uiText("Make the changes"));
   else if (mine && !ready.length) add("on", step!.says, onward(l));
   if (!mine && !l.videos.some((v) => v.versions.length))
-    add("start", "Nothing has been made yet", "Start");
+    add("start", uiText("Nothing has been made yet"), uiText("Start"));
   return out;
 }
 
@@ -226,12 +236,17 @@ function Sift(p: { pick: Pick; chips: Choice[][]; onPick: (x: Pick) => void }) {
     <div class="sift across">
       <Search
         folds
-        label="Search projects"
+        label={uiText("Search projects")}
         value={p.pick.q}
         onChange={(q) => p.onPick({ ...p.pick, q })}
       />
       {p.chips.length > 0 && (
-        <IconButton icon="filter" label="Filter" value={open()} onClick={() => setOpen(!open())} />
+        <IconButton
+          icon="filter"
+          label={uiText("Filter")}
+          value={open()}
+          onClick={() => setOpen(!open())}
+        />
       )}
       {/* what's on stays in view when the filters close, so nothing is ever hidden without saying so */}
       <For each={p.chips}>
@@ -296,36 +311,43 @@ export function Projects(p: { spaces: Space[]; one?: boolean }) {
       {all().length > 0 && <Sift pick={pick()} chips={chips()} onPick={setPick} />}
       <Show when={!all().length}>
         {p.one || here().spaces.length ? (
-          !p.one && <None>Nothing’s been made yet. Open a space to start its first project.</None>
+          !p.one && (
+            <None>
+              {uiText("Nothing’s been made yet. Open a space to start its first project.")}
+            </None>
+          )
         ) : !here().admin || works() ? (
           <None
             action={
               <Button kind="main" icon="plus" onClick={newSpace}>
-                New space
+                {uiText("New space")}
               </Button>
             }
           >
-            Start with a space: somewhere for one brand’s projects, its files and what works for it.
+            {uiText(
+              "Start with a space: somewhere for one brand’s projects, its files and what works for it.",
+            )}
           </None>
         ) : (
           <None
             action={
               <Button kind="main" onClick={() => go("~settings", "ai")}>
-                Choose an AI
+                {uiText("Choose an AI")}
               </Button>
             }
           >
-            First, who does the work: the Claude, ChatGPT or Gemini you already pay for, or a free
-            one.
+            {uiText(
+              "First, who does the work: the Claude, ChatGPT or Gemini you already pay for, or a free one.",
+            )}
           </None>
         )}
       </Show>
-      <Stories aria-label="Projects">
+      <Stories aria-label={uiText("Projects")}>
         <Show when={p.one && !narrowed()}>
           {/* what was made last looks out from behind it */}
           <StoryButton
             icon="plus"
-            title="New project"
+            title={uiText("New project")}
             stills={sorted()
               .slice(0, 2)
               .flatMap((l) => still(l, face(l)) ?? [])}
@@ -339,7 +361,7 @@ export function Projects(p: { spaces: Space[]; one?: boolean }) {
           <StoryButton
             title={
               <>
-                Archive <small>{kept().length}</small>
+                {uiText("Archive")} <small>{kept().length}</small>
               </>
             }
             stills={kept()
@@ -351,25 +373,31 @@ export function Projects(p: { spaces: Space[]; one?: boolean }) {
       </Stories>
       <Show when={p.one && !all().length}>
         <None>
-          Say what you’d like made, and raea makes it. It shows up here when it’s ready to look at.
+          {uiText(
+            "Say what you’d like made, and raea makes it. It shows up here when it’s ready to look at.",
+          )}
         </None>
       </Show>
       <Show when={all().length}>
         <div class="desk">
-          <section class="card" aria-label="Actions">
+          <section class="card" aria-label={uiText("Actions")}>
             <h2>
-              Actions
+              {uiText("Actions")}
               {mine().length > 0 && <small>{mine().length}</small>}
             </h2>
             <For
               each={mine()}
               keyed={(n) => n.l.id + n.kind}
-              fallback={<p>{narrowed() ? "Nothing matches." : "Nothing needs you right now."}</p>}
+              fallback={
+                <p>
+                  {narrowed() ? uiText("Nothing matches.") : uiText("Nothing needs you right now.")}
+                </p>
+              }
             >
               {(n) => <Turn n={n()} whose={!p.one} />}
             </For>
             <Show when={theirs().length + others().length + runs().length + waits().length}>
-              <h2>Waiting</h2>
+              <h2>{uiText("Waiting")}</h2>
               <For each={theirs()} keyed={(l) => l.id}>
                 {(l) => (
                   <On
@@ -437,7 +465,7 @@ export function Projects(p: { spaces: Space[]; one?: boolean }) {
                     note={
                       s().wrong ? (
                         <>
-                          <Tag tone="bad">Not working</Tag>
+                          <Tag tone="bad">{uiText("Not working")}</Tag>
                           <span class="cut">{s().wrong}</span>
                         </>
                       ) : s().every ? (
@@ -468,13 +496,17 @@ function Archive(p: { all: Loaded[]; whose: boolean; onClose: () => void }) {
     chips = () => chipsFor(p.all),
     shown = () => p.all.filter((l) => passes(l, pick(), chips()));
   return (
-    <Dialog label="Archive" class="archive" onClose={p.onClose}>
+    <Dialog label={uiText("Archive")} class="archive" onClose={p.onClose}>
       <header>
-        <h2>Archive</h2>
+        <h2>{uiText("Archive")}</h2>
         <Sift pick={pick()} chips={chips()} onPick={setPick} />
       </header>
       <div class="wraps">
-        <For each={shown()} keyed={(l) => l.id} fallback={<None>Nothing matches.</None>}>
+        <For
+          each={shown()}
+          keyed={(l) => l.id}
+          fallback={<None>{uiText("Nothing matches.")}</None>}
+        >
           {(l) => <Project l={l()} whose={p.whose} />}
         </For>
       </div>
@@ -491,11 +523,11 @@ export function Sent() {
         title={here().name}
         lead={<Logo src={here().logo && file(here().logo!)} name={here().name} />}
       >
-        <Button onClick={() => void leave()}>Sign out</Button>
+        <Button onClick={() => void leave()}>{uiText("Sign out")}</Button>
       </Top>
       <Show
         when={all().length || here().screens.of.length}
-        fallback={<None>What’s sent to you will be here.</None>}
+        fallback={<None>{uiText("What’s sent to you will be here.")}</None>}
       >
         <div class="page">
           <Theirs />
@@ -528,8 +560,8 @@ function Project(p: { l: Loaded; whose: boolean }) {
       title={p.l.project.title}
       note={
         p.l.project.archived
-          ? "Archived"
-          : (sign()?.says ?? (busy(job()) ? "Being worked on" : is().text))
+          ? uiText("Archived")
+          : (sign()?.says ?? (busy(job()) ? uiText("Being worked on") : uiText(is().text)))
       }
       tone={p.l.project.archived ? undefined : sign()?.tone}
       still={pic()}
@@ -557,12 +589,12 @@ function Project(p: { l: Loaded; whose: boolean }) {
           [
             [
               busy(job()) && {
-                label: "Stop",
+                label: uiText("Stop"),
                 icon: "stop",
                 onPick: () => void act(stop(job()!.id), "Stopped"),
               },
               job()?.state === "failed" && {
-                label: "Try again",
+                label: uiText("Try again"),
                 icon: "start",
                 onPick: () => work(p.l),
               },
@@ -579,13 +611,48 @@ function Project(p: { l: Loaded; whose: boolean }) {
 }
 const work = (l: Loaded) => void act(ask(l.space.name, "work", { project: l.project.name }));
 const SIGNS: Record<Need["kind"], Sign> = {
-  fix: { tone: "bad", says: "Couldn’t finish" },
-  read: { tone: "you", says: "New report" },
-  review: { tone: "you", says: "Ready for you" },
-  change: { tone: "soon", says: "To change" },
-  start: { tone: "calm", says: "Not started" },
-  ask: { tone: "soon", says: "Question" },
-  on: { tone: "you", says: "Your turn" },
+  fix: {
+    tone: "bad",
+    get says() {
+      return uiText("Couldn’t finish");
+    },
+  },
+  read: {
+    tone: "you",
+    get says() {
+      return uiText("New report");
+    },
+  },
+  review: {
+    tone: "you",
+    get says() {
+      return uiText("Ready for you");
+    },
+  },
+  change: {
+    tone: "soon",
+    get says() {
+      return uiText("To change");
+    },
+  },
+  start: {
+    tone: "calm",
+    get says() {
+      return uiText("Not started");
+    },
+  },
+  ask: {
+    tone: "soon",
+    get says() {
+      return uiText("Question");
+    },
+  },
+  on: {
+    tone: "you",
+    get says() {
+      return uiText("Your turn");
+    },
+  },
 };
 /** What runs without being a project's: which of the pages it's for. */
 const RUNS: Record<string, string> = {
@@ -676,6 +743,8 @@ export function Waits(p: { space: Space }) {
     () => p.space.name,
   );
   return (
-    <Loading>{all().some((l) => needs(l).length) && <Dot label="Has something for you" />}</Loading>
+    <Loading>
+      {all().some((l) => needs(l).length) && <Dot label={uiText("Has something for you")} />}
+    </Loading>
   );
 }

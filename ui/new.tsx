@@ -1,5 +1,6 @@
 // A new project: which of the things that are made here, and that one's own form. What to make is the big question, and
 // everything that can be left out says what happens then.
+import { uiText } from "./lang.ts";
 import { createSignal, For, Match, onCleanup, Show, Switch } from "solid-js";
 import type { Product } from "../sdk/edit/steps.ts";
 import { ANYTHING, chosen, lacks, type Picked, type Question } from "../sdk/edit/form.ts";
@@ -58,12 +59,12 @@ function Choose(p: { space: Space }) {
   return (
     <div class="scroll choosing">
       <Top
-        title="New project"
+        title={uiText("New project")}
         lead={<Logo src={logo(p.space)} name={p.space.title} />}
         onBack={() => go(p.space.name)}
       />
       <div class="page">
-        <h2>What should raea make?</h2>
+        <h2>{uiText("What should raea make?")}</h2>
         {/* rows that come out even: two and two, not three and one */}
         <div
           class={["made stack", { lots: n() > 4 }]}
@@ -82,14 +83,14 @@ function Choose(p: { space: Space }) {
                 when={here().ideates}
                 fallback={
                   <span>
-                    <b>Something else</b>
+                    <b>{uiText("Something else")}</b>
                     Write down what you want, and raea makes it.
                   </span>
                 }
               >
                 <span class="orb" />
                 <span>
-                  <b>Ideate</b>
+                  <b>{uiText("Ideate")}</b>
                   {here().speaks ? "Talk it through, or type." : "Say what’s on your mind."} It
                   writes the brief with you, then makes it.
                 </span>
@@ -97,7 +98,7 @@ function Choose(p: { space: Space }) {
             </button>
             <button type="button" onClick={() => go("~engine", "~new")}>
               <span>
-                <b>New workflow</b>
+                <b>{uiText("New workflow")}</b>
                 {n()
                   ? "None of these fit? Design one that does."
                   : "For what you make again and again."}
@@ -207,7 +208,11 @@ export function Fill(p: { space: Space; product?: Product; title?: string; onDon
         }
       >
         <Button kind="main" type="submit" disabled={making()}>
-          {p.onDone ? "Send" : count() > 1 ? `Make ${count()} videos` : "Start"}
+          {p.onDone
+            ? uiText("Send")
+            : count() > 1
+              ? uiText(`Make ${count()} videos`)
+              : uiText("Start")}
         </Button>
       </Top>
       <div class="page">
@@ -226,7 +231,7 @@ export function Fill(p: { space: Space; product?: Product; title?: string; onDon
             <Answer q={q} form={rest} of={given()} space={p.space} onPut={put} guest={!!p.onDone} />
           )}
         </For>
-        <Field label="Name">
+        <Field label={uiText("Name")}>
           <input
             name="~name"
             autocomplete="off"
@@ -236,7 +241,7 @@ export function Fill(p: { space: Space; product?: Product; title?: string; onDon
         {asksWho(p.space) && !p.onDone && <Who of={given()} space={p.space} onPut={put} />}
         <Show when={is.differs.length || differs().length}>
           <fieldset>
-            <legend>To test more than one, say what differs</legend>
+            <legend>{uiText("To test more than one, say what differs")}</legend>
             <For each={differs()} keyed={false}>
               {(d, i) => {
                 const put = (x: object) =>
@@ -245,15 +250,15 @@ export function Fill(p: { space: Space; product?: Product; title?: string; onDon
                   <div class={["differs", `t${i % 6}`]}>
                     <input
                       class="raea-input"
-                      aria-label="What differs"
-                      placeholder="Opening"
+                      aria-label={uiText("What differs")}
+                      placeholder={uiText("Opening")}
                       autocomplete="off"
                       value={d().name}
                       onInput={(e) => put({ name: e.currentTarget.value.replace(/[^\w -]/g, "") })}
                     />
                     <input
                       class="raea-input"
-                      aria-label="Its values, with commas between"
+                      aria-label={uiText("Its values, with commas between")}
                       placeholder="the price, a vet, a question"
                       autocomplete="off"
                       value={d().values}
@@ -261,7 +266,7 @@ export function Fill(p: { space: Space; product?: Product; title?: string; onDon
                     />
                     <IconButton
                       icon="close"
-                      label="Take it out"
+                      label={uiText("Take it out")}
                       onClick={() => setDiffers((l) => l.filter((_, k) => k !== i))}
                     />
                   </div>
@@ -273,7 +278,7 @@ export function Fill(p: { space: Space; product?: Product; title?: string; onDon
               icon="plus"
               onClick={() => setDiffers((l) => [...l, { name: "", values: "" }])}
             >
-              Add
+              {uiText("Add")}
             </Button>
           </fieldset>
         </Show>

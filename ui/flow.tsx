@@ -1,5 +1,6 @@
 // The workspace's engine, drawn: what can be asked for, and the workflow each goes through to being done. Press a part to read it, and
 // change it by hand or by saying what should be different.
+import { uiText } from "./lang.ts";
 import { createMemo, createSignal, For, onSettled, Show } from "solid-js";
 import type { Product, Step } from "../sdk/edit/steps.ts";
 import type { Question } from "../sdk/edit/form.ts";
@@ -181,7 +182,7 @@ export function Engine(p: { fresh?: boolean }) {
   });
   return (
     <div class="flow">
-      <Top title="Engine">
+      <Top title={uiText("Engine")}>
         <Button
           icon="plus"
           onClick={() =>
@@ -359,12 +360,12 @@ export function Engine(p: { fresh?: boolean }) {
               <Show when={!start() && (s().product ?? s().step)}>
                 <IconButton
                   icon={edit() ? "check" : "pencil"}
-                  label={edit() ? "Done" : "Change it"}
+                  label={edit() ? uiText("Done") : "Change it"}
                   value={edit()}
                   onClick={() => setEdit(!edit())}
                 />
               </Show>
-              <IconButton icon="close" label="Close" onClick={() => setOpen()} />
+              <IconButton icon="close" label={uiText("Close")} onClick={() => setOpen()} />
             </span>
             <Show when={!start() && s().product}>
               {(p) => (
@@ -401,7 +402,11 @@ export function Engine(p: { fresh?: boolean }) {
             <Cat of="workflow" live={busy(job())} />
             <span>{lately(job()) || "Reading it"}</span>
             {busy(job()) && (
-              <IconButton icon="stop" label="Stop" onClick={() => void act(stop(job()!.id))} />
+              <IconButton
+                icon="stop"
+                label={uiText("Stop")}
+                onClick={() => void act(stop(job()!.id))}
+              />
             )}
           </p>
         </Show>
@@ -417,7 +422,7 @@ export function Engine(p: { fresh?: boolean }) {
           </div>
         </Show>
         <Say
-          label="Say what should change"
+          label={uiText("Say what should change")}
           lead={
             <Show when={flow().products.length}>
               <IconButton
@@ -523,7 +528,7 @@ const Asks = (p: { q: Question }) => (
     title={p.q.name}
     note={p.q.of.length ? p.q.of.join(", ") : p.q.says}
   >
-    <small>{p.q.needed ? "Must have" : p.q.usual ? `${p.q.usual}, if not said` : ""}</small>
+    <small>{p.q.needed ? uiText("Must have") : p.q.usual ? `${p.q.usual}, if not said` : ""}</small>
   </Row>
 );
 /** Picks the space for something new, and goes there. */
@@ -538,7 +543,7 @@ const startIn = (e: MouseEvent, ...to: string[]) =>
 /** The two ways somebody here asks for something. */
 const Asked = (p: { ideate: boolean }) => (
   <>
-    <h2>{p.ideate ? "Ideate" : "New project"}</h2>
+    <h2>{p.ideate ? uiText("Ideate") : uiText("New project")}</h2>
     <p>
       {p.ideate
         ? "Talk an idea through, or type it, and the brief is written as you go. It picks which of these it should be. If none fits, raea makes it as its own thing, without these steps."
@@ -559,9 +564,9 @@ function Read(p: { of: Product; onStart: (name: string) => void }) {
       <Button kind="main" icon="plus" onClick={(e) => startIn(e, p.of.name)}>
         Start one
       </Button>
-      <Section title="Its form">
+      <Section title={uiText("Its form")}>
         <Rows>
-          <For each={p.of.form} fallback={<Row title="Just what to make" />}>
+          <For each={p.of.form} fallback={<Row title={uiText("Just what to make")} />}>
             {(q) => <Asks q={q} />}
           </For>
         </Rows>
@@ -569,7 +574,7 @@ function Read(p: { of: Product; onStart: (name: string) => void }) {
       <Starts of={p.of} onAt={p.onStart} />
       {!!p.of.budget && <p>raea asks before agents use more than ${p.of.budget} on one.</p>}
       <Show when={p.of.text}>
-        <Section title="What raea keeps to">
+        <Section title={uiText("What raea keeps to")}>
           <Words of={p.of.text} />
         </Section>
       </Show>
@@ -595,7 +600,7 @@ function Does(p: { of: Step; on: Loaded[] }) {
         </div>
       </Show>
       <Words of={p.of.text} />
-      <Listed title="Goes another way when" of={p.of.ways}>
+      <Listed title={uiText("Goes another way when")} of={p.of.ways}>
         {(w) => (
           <Row
             lead={<Icon name={OUTCOMES[w().to === "skip" ? "past" : "back"]} />}
@@ -604,7 +609,7 @@ function Does(p: { of: Step; on: Loaded[] }) {
           />
         )}
       </Listed>
-      <Listed title="Uses" of={p.of.apps}>
+      <Listed title={uiText("Uses")} of={p.of.apps}>
         {(a) => {
           const is = tools().find((x) => x.id === a());
           return (
@@ -612,13 +617,16 @@ function Does(p: { of: Step; on: Loaded[] }) {
               lead={<AppLogo of={a()} />}
               title={is?.name ?? a()}
               note={is ? undefined : "Not connected yet"}
-              words={{ open: "Open settings" }}
+              words={{ open: uiText("Open settings") }}
               onOpen={() => (is && !("logo" in is) ? go("~settings") : go("~settings", "apps"))}
             />
           );
         }}
       </Listed>
-      <Listed title="Works with" of={here().skills.filter((s) => p.of.skills.includes(s.name))}>
+      <Listed
+        title={uiText("Works with")}
+        of={here().skills.filter((s) => p.of.skills.includes(s.name))}
+      >
         {(s) => (
           <Row
             lead={<Icon name="learned" />}
@@ -627,7 +635,7 @@ function Does(p: { of: Step; on: Loaded[] }) {
           />
         )}
       </Listed>
-      <Listed title="Here now" of={p.on} counted by={(l) => l.id}>
+      <Listed title={uiText("Here now")} of={p.on} counted by={(l) => l.id}>
         {(l) => (
           <Row
             lead={<Look l={l()} />}
@@ -665,16 +673,16 @@ function Change(p: {
     swap = <T,>(l: T[], i: number) => l.toSpliced(i - 1, 2, l[i], l[i - 1]);
   return (
     <>
-      <Field label="Name">
+      <Field label={uiText("Name")}>
         <Input value={p.of.title} required onChange={(t) => put("name", t)} />
       </Field>
-      <Field label="What it is">
+      <Field label={uiText("What it is")}>
         <Input value={p.of.makes} onChange={(t) => put("makes", t)} />
       </Field>
-      <Field label="Agents may use, on each project">
+      <Field label={uiText("Agents may use, on each project")}>
         <Input
           inputmode="decimal"
-          placeholder="No limit"
+          placeholder={uiText("No limit")}
           value={p.of.budget ? `$${p.of.budget}` : ""}
           onChange={(t) => put("budget", t.replace(/[^\d.]/g, ""))}
         />
@@ -682,8 +690,8 @@ function Change(p: {
       <Rows>
         <Row
           control
-          title="Comments beside it"
-          note="Off, they’re out of the way until somebody opens them"
+          title={uiText("Comments beside it")}
+          note={uiText("Off, they’re out of the way until somebody opens them")}
         >
           <Switch
             value={!p.of.hushed}
@@ -692,11 +700,11 @@ function Change(p: {
         </Row>
       </Rows>
       <div class="two">
-        <Field label="Group">
+        <Field label={uiText("Group")}>
           <Input value={p.of.group} onChange={(t) => put("group", t)} />
         </Field>
         <fieldset class="hues">
-          <legend>Colour</legend>
+          <legend>{uiText("Colour")}</legend>
           <For each={Object.entries(HUES)}>
             {([name, c]) => (
               <button
@@ -711,13 +719,13 @@ function Change(p: {
           </For>
         </fieldset>
       </div>
-      <Section title="Its form">
+      <Section title={uiText("Its form")}>
         <For each={p.of.form} keyed={false}>
           {(q, i) => (
             <div class="asks">
               <input
                 class="raea-input"
-                aria-label="Question"
+                aria-label={uiText("Question")}
                 value={q().name}
                 onChange={(e) =>
                   e.currentTarget.value.trim() && form(i, { name: e.currentTarget.value.trim() })
@@ -725,12 +733,12 @@ function Change(p: {
               />
               <IconButton
                 icon="more"
-                label="More"
+                label={uiText("More")}
                 onClick={(e) =>
                   menu(e, [
                     [
                       i > 0 && {
-                        label: "Move up",
+                        label: uiText("Move up"),
                         icon: "send",
                         onPick: () => void body(p.of.text, swap(p.of.form, i)),
                       },
@@ -755,7 +763,7 @@ function Change(p: {
                     ),
                     [
                       {
-                        label: "Take it out",
+                        label: uiText("Take it out"),
                         icon: "trash",
                         danger: true,
                         onPick: () =>
@@ -771,20 +779,20 @@ function Change(p: {
               {q().kind === "one" ? (
                 <input
                   class="raea-input"
-                  aria-label="The choices"
+                  aria-label={uiText("The choices")}
                   value={q().of.join(", ")}
                   onChange={(e) => form(i, { of: typed(e.currentTarget.value) })}
                 />
               ) : (
                 <input
                   class="raea-input"
-                  aria-label="A word of help"
-                  placeholder="A word of help"
+                  aria-label={uiText("A word of help")}
+                  placeholder={uiText("A word of help")}
                   value={q().says ?? ""}
                   onChange={(e) => form(i, { says: e.currentTarget.value.trim() })}
                 />
               )}
-              <small>{q().needed ? "Must have" : KINDS[q().kind][0]}</small>
+              <small>{q().needed ? uiText("Must have") : KINDS[q().kind][0]}</small>
             </div>
           )}
         </For>
@@ -801,7 +809,7 @@ function Change(p: {
           Add a question
         </Button>
       </Section>
-      <Section title="The way it goes">
+      <Section title={uiText("The way it goes")}>
         <Rows>
           <For each={p.of.path.flatMap((n) => here().steps.find((s) => s.name === n) ?? [])}>
             {(s, i) => (
@@ -809,13 +817,13 @@ function Change(p: {
                 <Show when={i() > 0}>
                   <IconButton
                     icon="send"
-                    label="Earlier"
+                    label={uiText("Earlier")}
                     onClick={() => path(swap(p.of.path, i()))}
                   />
                 </Show>
                 <IconButton
                   icon="close"
-                  label="Leave it out"
+                  label={uiText("Leave it out")}
                   onClick={() => path(p.of.path.filter((n) => n !== s.name))}
                 />
               </Row>
@@ -849,7 +857,7 @@ function Change(p: {
           Add a step
         </Button>
       </Section>
-      <Field label="What raea keeps to">
+      <Field label={uiText("What raea keeps to")}>
         <Input rows={6} value={p.of.text} onChange={(t) => void body(t, p.of.form)} />
       </Field>
       <Button
@@ -884,10 +892,10 @@ function Alter(p: { of: Step }) {
       );
   return (
     <>
-      <Field label="Name">
+      <Field label={uiText("Name")}>
         <Input value={p.of.title} required onChange={(t) => put("name", t)} />
       </Field>
-      <Field label="Who does it">
+      <Field label={uiText("Who does it")}>
         <select value={p.of.by} onChange={(e) => put("by", e.currentTarget.value)}>
           <option value="raea">raea</option>
           <For each={here().people}>{(w) => <option value={w.name}>{w.title}</option>}</For>
@@ -895,7 +903,7 @@ function Alter(p: { of: Step }) {
           <option value="send">Nobody, it’s sent</option>
         </select>
       </Field>
-      <Field label="What a project says while it’s here">
+      <Field label={uiText("What a project says while it’s here")}>
         <Input value={p.of.says} onChange={(t) => put("says", t)} />
       </Field>
       <Show when={p.of.by !== "raea"}>
@@ -909,11 +917,11 @@ function Alter(p: { of: Step }) {
       </Show>
       <Show when={p.of.by === "raea" && (here().apps || tools().length)}>
         <fieldset class="chips">
-          <legend>What raea may use here</legend>
+          <legend>{uiText("What raea may use here")}</legend>
           <For each={p.of.apps}>
             {(a) => (
               <Chip
-                words={{ remove: "Take it out" }}
+                words={{ remove: uiText("Take it out") }}
                 onRemove={() => put("apps", listed(p.of.apps.filter((x) => x !== a)))}
               >
                 <AppLogo of={a} />
@@ -935,17 +943,17 @@ function Alter(p: { of: Step }) {
           </Chip>
         </fieldset>
       </Show>
-      <Field label="What’s done here">
+      <Field label={uiText("What’s done here")}>
         <Input rows={14} value={p.of.text} onChange={(t) => body(t, p.of.ways)} />
       </Field>
       <Show when={p.of.by !== "send"}>
-        <Section title="Goes another way when">
+        <Section title={uiText("Goes another way when")}>
           <For each={p.of.ways} keyed={false}>
             {(w, i) => (
               <div class="asks">
                 <input
                   class="raea-input"
-                  aria-label="What has to be so"
+                  aria-label={uiText("What has to be so")}
                   value={w().when}
                   onChange={(e) =>
                     e.currentTarget.value.trim() && way(i, { when: e.currentTarget.value })
@@ -953,7 +961,7 @@ function Alter(p: { of: Step }) {
                 />
                 <IconButton
                   icon="close"
-                  label="Take it out"
+                  label={uiText("Take it out")}
                   onClick={() =>
                     body(
                       p.of.text,
@@ -963,7 +971,7 @@ function Alter(p: { of: Step }) {
                 />
                 <select
                   class="raea-input"
-                  aria-label="Where it goes then"
+                  aria-label={uiText("Where it goes then")}
                   value={w().to}
                   onChange={(e) => way(i, { to: e.currentTarget.value })}
                 >

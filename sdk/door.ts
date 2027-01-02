@@ -52,7 +52,7 @@ export function strange(req: Request, address?: string) {
     return json({ error: "this only answers its own page" }, 403);
 }
 /** What a workspace's own raea is told of the world outside. The door's own keys stay with it. */
-const TOLD = /^(PATH|LANG|TZ|TMPDIR|SDL_AUDIODRIVER|RAEA_(AT_ONCE|VIDEO_DEVICE))$/;
+const TOLD = /^(PATH|LANG|TZ|TMPDIR|SDL_AUDIODRIVER|RAEA_(AT_ONCE|VIDEO_DEVICE|NVIDIA))$/;
 type Person = {
   name: string;
   admin: boolean /** what they signed in by */;
@@ -361,6 +361,7 @@ export function door(
         change: [folder, home, at, turns],
         see: [MODELS],
         net: true,
+        nvidia: asks ? process.env.RAEA_NVIDIA === "1" : process.env.RAEA_NVIDIA !== "0",
         must: !!asks,
       }),
       child = spawn(first, line, {

@@ -103,6 +103,11 @@ const frameAt = ({ times }: Info, seconds: number) => {
 /** What everything in a film rests on: raea itself, and its size. */
 const base = ({ width, height, fps = 30, fonts = [] }: Film) =>
   hash((globalThis as any).raea?.made ?? "", width, height, fps, fonts.map(stamp));
+/** Inputs a scene can read without importing a file, including a selected table row. */
+function variant() {
+  const { project, factors } = (globalThis as any).raea ?? {};
+  return [{ ...project?.factors, ...factors }, project?.given, project?.identity, project?.cast];
+}
 /** The name of a film's sound, by what's heard when. Music is code, so it's as the code is. */
 export const soundName = (film: Film, heard: Heard[]) =>
   `${hash(
@@ -110,7 +115,11 @@ export const soundName = (film: Film, heard: Heard[]) =>
     film.frames,
     film.lufs ?? "",
     heard.map(({ props: { src, start, loop, stretch, align }, from, volume, kind, controls }) => [
-      typeof src === "string" ? stamp(src) : isFoley(src) ? src : (globalThis as any).raea?.code,
+      typeof src === "string"
+        ? stamp(src)
+        : isFoley(src)
+          ? src
+          : [(globalThis as any).raea?.code, variant()],
       [start, loop, stretch, from, volume, kind, align, controls],
     ]),
   )}.m4a`;
@@ -126,7 +135,9 @@ export function pieces(
   const { fps = 30 } = film,
     { code, project } = (globalThis as any).raea ?? {},
     all = hash(base(film), depth, straight),
-    whole = hash(code ?? "", project?.cut ?? "", project?.factors ?? "", film.frames);
+    // Anything drawn in 3D can depend on a selected value or on a column of its row.
+    // A standalone film has factors too, even though it has no project.
+    whole = hash(code ?? "", project?.cut ?? "", variant(), film.rays, film.frames);
   const names = looks.map((l) =>
       hash(
         l.pages,

@@ -1,5 +1,6 @@
 // Applications: screens made for one workspace, shown here walled off from the rest of the page. And the Admin page, where raea's own
 // people say which version of each is live, and hand their agent what it needs to make one.
+import { uiText } from "./lang.ts";
 import {
   createEffect,
   createMemo,
@@ -151,17 +152,17 @@ export function Screen(p: { id: string; n?: string; onBack?: () => void }) {
         <Show when={is()?.edits}>
           <Button
             icon="copy"
-            data-tip="Copies what your agent needs"
+            data-tip={uiText("Copies what your agent needs")}
             onClick={() => change(of(), p.id, is()!.title)}
           >
-            <span class="long">Edit with your agent</span>
-            <span class="short">Edit</span>
+            <span class="long">{uiText("Edit with your agent")}</span>
+            <span class="short">{uiText("Edit")}</span>
           </Button>
         </Show>
       </Top>
       <Show
         when={p.n || is()}
-        fallback={<None>This isn't here any more, or isn't open to you.</None>}
+        fallback={<None>{uiText("This isn't here any more, or isn't open to you.")}</None>}
       >
         <Frame
           title={is()?.title ?? p.id}
@@ -240,7 +241,7 @@ const Crowd = (p: { of: Who[] }) => (
 function Every(p: { of: Place[] }) {
   return (
     <div class="scroll">
-      <Top title="Admin" />
+      <Top title={uiText("Admin")} />
       <div class="page tiled admin">
         <section class="card hand">
           <span class="wraps">
@@ -248,7 +249,7 @@ function Every(p: { of: Place[] }) {
             <AppLogo of={agent("codex").logo} />
           </span>
           <div>
-            <b>Make something with your agent</b>
+            <b>{uiText("Make something with your agent")}</b>
             <p>
               Paste this into Claude or Codex on your computer. It signs in as you, asks what you
               want, and shows you before anything is live.
@@ -261,7 +262,7 @@ function Every(p: { of: Place[] }) {
               copy("Then ask me which workspace I want an application for, and what it should do.")
             }
           >
-            Copy
+            {uiText("Copy")}
           </Button>
         </section>
         <div class="tiles">
@@ -296,7 +297,7 @@ const toldOf = (of: () => string) => {
   return is;
 };
 const Stands = (p: { is: Is }) => (
-  <Tag tone={live(p.is) ? "good" : "calm"}>{live(p.is) ? "Live" : "Not live"}</Tag>
+  <Tag tone={live(p.is) ? "good" : "calm"}>{live(p.is) ? uiText("Live") : "Not live"}</Tag>
 );
 function Space(p: { at: Place }) {
   const told = toldOf(() => p.at.of);
@@ -316,7 +317,7 @@ function Space(p: { at: Place }) {
         </Button>
       </Top>
       <div class="page tiled admin">
-        <Section title="Applications">
+        <Section title={uiText("Applications")}>
           <div class="tiles">
             <For each={p.at.screens} keyed={(s) => s.id}>
               {(s) => (
@@ -349,8 +350,8 @@ function Space(p: { at: Place }) {
             <Card
               kind="raised"
               class="new"
-              title="New application"
-              note="Copies what your agent needs to make one"
+              title={uiText("New application")}
+              note={uiText("Copies what your agent needs to make one")}
               onOpen={() =>
                 copy(
                   `Then ask me what application I want for the workspace ${p.at.title} (${p.at.of}), and what it should do.`,
@@ -363,7 +364,7 @@ function Space(p: { at: Place }) {
             </Card>
           </div>
         </Section>
-        <Section title="People" count={p.at.people.length}>
+        <Section title={uiText("People")} count={p.at.people.length}>
           <Rows>
             <For each={p.at.people} keyed={(x) => x.name}>
               {(x) => (
@@ -399,15 +400,47 @@ function Space(p: { at: Place }) {
 
 type Option = { is: string; says: string; icon: IconName };
 const ROLES: Option[] = [
-    { is: "", says: "Works here", icon: "user" },
-    { is: "admin", says: "Runs it", icon: "star" },
-    { is: "client", says: "Client", icon: "eye" },
+    {
+      is: "",
+      get says() {
+        return uiText("Works here");
+      },
+      icon: "user",
+    },
+    {
+      is: "admin",
+      get says() {
+        return uiText("Runs it");
+      },
+      icon: "star",
+    },
+    {
+      is: "client",
+      get says() {
+        return uiText("Client");
+      },
+      icon: "eye",
+    },
   ],
-  NONE: Option = { is: "", says: "No access", icon: "lock" },
-  OPEN: Option = { is: "open", says: "Can open", icon: "eye" },
+  NONE: Option = {
+    is: "",
+    get says() {
+      return uiText("No access");
+    },
+    icon: "lock",
+  },
+  OPEN: Option = {
+    is: "open",
+    get says() {
+      return uiText("Can open");
+    },
+    icon: "eye",
+  },
   EDIT: Option = {
     is: "edit",
-    says: "Can edit",
+    get says() {
+      return uiText("Can edit");
+    },
     icon: "pen",
   };
 /** One of a few things somebody may do. */
@@ -451,13 +484,14 @@ function Invite(p: { at: Place; roles: Option[]; onIn?: (name: string) => Promis
         <Icon name="plus" />
       </Photo>
       <Say
-        label="Invite somebody by their email"
+        label={uiText("Invite somebody by their email")}
         placeholder="name@company.com"
-        words={{ send: "Invite" }}
+        words={{ send: uiText("Invite") }}
         icon="send"
         onSend={async (said) => {
           const email = said.trim().toLowerCase();
-          if (!/^\S+@\S+\.\S+$/.test(email)) return toast("That isn’t an email.", { tone: "bad" });
+          if (!/^\S+@\S+\.\S+$/.test(email))
+            return toast(uiText("That isn’t an email."), { tone: "bad" });
           const had = p.at.people.find((x) => x.email?.toLowerCase() === email);
           if (had && !p.onIn) return toast(`${had.title} is here already.`, { tone: "bad" });
           const title = email
@@ -490,7 +524,7 @@ function Invite(p: { at: Place; roles: Option[]; onIn?: (name: string) => Promis
         }}
       />
       <Show when={p.roles.length > 1}>
-        <Pick name="What they may do" of={p.roles} at={role()} onPick={setRole} />
+        <Pick name={uiText("What they may do")} of={p.roles} at={role()} onPick={setRole} />
       </Show>
     </div>
   );
@@ -536,11 +570,11 @@ function One(p: { at: Place; is: Is }) {
       >
         <Button
           icon="copy"
-          data-tip="Copies what your agent needs"
+          data-tip={uiText("Copies what your agent needs")}
           onClick={() => change(p.at.of, p.is.id, p.is.title)}
         >
-          <span class="long">Edit with your agent</span>
-          <span class="short">Edit</span>
+          <span class="long">{uiText("Edit with your agent")}</span>
+          <span class="short">{uiText("Edit")}</span>
         </Button>
         <Show when={p.is.live !== newest().n}>
           <Button kind="main" onClick={() => put(newest().n)}>
@@ -554,9 +588,9 @@ function One(p: { at: Place; is: Is }) {
             menu(e, [
               [
                 p.is.live
-                  ? { label: "Take it down", icon: "mute" as const, onPick: () => put(0) }
+                  ? { label: uiText("Take it down"), icon: "mute" as const, onPick: () => put(0) }
                   : {
-                      label: "Delete",
+                      label: uiText("Delete"),
                       icon: "trash" as const,
                       onPick: () =>
                         void does(
@@ -581,12 +615,12 @@ function One(p: { at: Place; is: Is }) {
             <Icon name="wide" /> Open version {shown()}
           </Tag>
         </button>
-        <Section title="Who it’s for">
+        <Section title={uiText("Who it’s for")}>
           <Segment
-            label="Who it’s for"
+            label={uiText("Who it’s for")}
             items={[
-              { id: "all", label: "Everyone who works here", icon: "user" },
-              { id: "some", label: "Only who I choose", icon: "lock" },
+              { id: "all", label: uiText("Everyone who works here"), icon: "user" },
+              { id: "some", label: uiText("Only who I choose"), icon: "lock" },
             ]}
             value={p.is.some ? "some" : "all"}
             onChange={(to) => void does(allow(to === "some", p.is.people ?? {}))}
@@ -597,7 +631,7 @@ function One(p: { at: Place; is: Is }) {
                 <Row
                   lead={<Photo photo={x().photo} />}
                   title={x().title}
-                  note={x().role === "client" ? "Client" : x().email}
+                  note={x().role === "client" ? uiText("Client") : x().email}
                 >
                   <Pick
                     name={`What ${x().title} may do with it`}
@@ -621,7 +655,7 @@ function One(p: { at: Place; is: Is }) {
             Somebody invited here sees this application, and nothing else in {p.at.title}.
           </small>
         </Section>
-        <Section title="Versions" count={p.is.versions.length}>
+        <Section title={uiText("Versions")} count={p.is.versions.length}>
           <Rows>
             <For each={p.is.versions} keyed={(v) => v.n}>
               {(v) => (
@@ -638,9 +672,9 @@ function One(p: { at: Place; is: Is }) {
                 >
                   <Show
                     when={v().n === p.is.live}
-                    fallback={<Button onClick={() => put(v().n)}>Put live</Button>}
+                    fallback={<Button onClick={() => put(v().n)}>{uiText("Put live")}</Button>}
                   >
-                    <Tag tone="good">Live</Tag>
+                    <Tag tone="good">{uiText("Live")}</Tag>
                   </Show>
                 </Row>
               )}

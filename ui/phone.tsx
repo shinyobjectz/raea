@@ -1,5 +1,6 @@
 // The workspace's Android phone, to look at and use: for signing it in to Google Play, and for whatever an app asks that
 // only a person should answer. While it's open, agents leave it alone.
+import { uiText } from "./lang.ts";
 import { createSignal, onCleanup } from "solid-js";
 import { phone, SCREEN } from "./api.ts";
 import { act, Dialog, IconButton, Say } from "./parts.tsx";
@@ -54,9 +55,9 @@ export function Screen(p: { onClose: () => void }) {
     },
     key = (k: string) => () => void act(phone("key", { key: k }));
   return (
-    <Dialog label="Phone" class="phone" onClose={p.onClose}>
+    <Dialog label={uiText("Phone")} class="phone" onClose={p.onClose}>
       <header>
-        <h2>Phone</h2>
+        <h2>{uiText("Phone")}</h2>
         <p class="line">
           {!is()?.on
             ? "Starting. It takes about half a minute."
@@ -102,16 +103,16 @@ export function Screen(p: { onClose: () => void }) {
         )}
       </div>
       <div class="keys">
-        <IconButton icon="back" label="Back" onClick={key("back")} />
-        <IconButton icon="home" label="Home" onClick={key("home")} />
+        <IconButton icon="back" label={uiText("Back")} onClick={key("back")} />
+        <IconButton icon="home" label={uiText("Home")} onClick={key("home")} />
         <IconButton icon="play" label="Google Play" onClick={() => void act(phone("store", {}))} />
-        <IconButton icon="erase" label="Delete a letter" onClick={key("delete")} />
-        <IconButton icon="enter" label="Enter" onClick={key("enter")} />
+        <IconButton icon="erase" label={uiText("Delete a letter")} onClick={key("delete")} />
+        <IconButton icon="enter" label={uiText("Enter")} onClick={key("enter")} />
       </div>
       <Say
-        label="What to type on the phone"
-        placeholder="Press a field, then type here"
-        words={{ send: "Type it" }}
+        label={uiText("What to type on the phone")}
+        placeholder={uiText("Press a field, then type here")}
+        words={{ send: uiText("Type it") }}
         icon="arrow"
         onSend={(text) => void act(phone("type", { text }))}
       />

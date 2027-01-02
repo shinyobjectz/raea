@@ -1,5 +1,6 @@
 // A film to a file: rehearsed once for its cuts and sounds, then drawn frame by frame while FFmpeg writes. A game is drawn
 // from a recording of someone playing it.
+import { backend as backendFor, explain, type Problem } from "./rays/support";
 import { encoder, ffmpeg, ffmpegPipe } from "./ffmpeg.ts";
 import type { ChildProcess } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
@@ -33,19 +34,43 @@ export async function tried(film: Film) {
         what: "it doesn't say how long it is, so nothing in it was tried: a film with no <Cut> has frames, as in film({ fps: 30, frames: 120 }); a game needs none",
       },
     ];
-  await prepare(film, []);
-  const project = (globalThis as any).raea?.project,
+  if (film.width % 4 || film.height % 2)
+    return [{ level: "broken", code: "film.size", what: wrongSize(film.width, film.height) }];
+  await prepare(film, (globalThis as any).raea?.models ?? []);
+  const { project, scene, factors } = (globalThis as any).raea ?? {},
+    problems = new Map<string, Problem & { frame: number }>(),
     has: string[] = project?.has ?? [],
     { frame, found, written } = layout(project?.files, has.length > 0, film.frames - 1);
+  let stopped: { level: string; what: string }[] = [];
   try {
-    await rehearse(film, frame);
+    await rehearse(film, frame, (f, p) => {
+      const key = JSON.stringify(p);
+      if (!problems.has(key)) problems.set(key, { ...p, frame: f });
+    });
   } catch (e: any) {
-    return e instanceof Lost
-      ? e.message.split("\n").map((what) => ({ level: "broken", what }))
-      : [{ level: "broken", what: `the scene stopped: ${(globalThis as any).raea.placed(e)}` }];
+    stopped =
+      e instanceof Lost
+        ? e.message.split("\n").map((what) => ({ level: "broken", what }))
+        : [{ level: "broken", what: `the scene stopped: ${(globalThis as any).raea.placed(e)}` }];
   }
   const { fps = 30 } = film;
+  const way = problems.size ? (await import("./rays/chip")).chip() : undefined;
+  const backend = backendFor(way ?? "");
+  const diagnostics = [...problems.values()].map((p) => ({
+    level: "broken",
+    code: "rays.unsupported",
+    scene,
+    ...p,
+    at: Math.round((p.frame * 48000) / fps),
+    backend,
+    device: typeof way === "string" ? chip : way?.name,
+    fallback: typeof way === "string" ? way : undefined,
+    factors: project?.factors ?? factors ?? {},
+    what: `${scene} frame ${p.frame} (${backend}): ${explain(p)}`,
+  }));
+  if (stopped.length) return [...diagnostics, ...stopped];
   return [
+    ...diagnostics,
     ...unlike(has, film, written),
     ...found(),
     ...world.ties.flatMap((t) =>
@@ -122,6 +147,8 @@ export type How = {
   tell?: (what: Told) => void;
 };
 
+const wrongSize = (W: number, H: number) =>
+  `a video can't be ${W}x${H}: its width has to be a multiple of 4, and its height of 2`;
 export async function write(film: Film, out: string, how: How): Promise<string> {
   // most stills are of films with no footage, and those needn't be gone through once before
   if (how.alone === undefined && out.endsWith(".png") && film.frames) {
@@ -140,19 +167,21 @@ export async function write(film: Film, out: string, how: How): Promise<string> 
     t0 = performance.now(),
     drawing: Drawn = { film: how.file ?? "", chip, rays: film.rays },
     seconds = () => `${((performance.now() - t0) / 1000).toFixed(1)} s`;
-  if (W % 4 || H % 2)
-    throw new Error(
-      `a video can't be ${W}x${H}: its width has to be a multiple of 4, and its height of 2`,
-    );
+  if (W % 4 || H % 2) throw new Error(wrongSize(W, H));
   if (!frames)
     throw new Error(
       "it doesn't say how long it is: a film with no <Cut> has frames, as in film({ fps: 30, frames: 120 }), and a game is played with --record, then rendered with --input",
     );
   await prepare(film, how.models ?? []);
+  const rays = film.rays ? (await import("./rays/chip")).chip : undefined;
   const made = tell && lanes(),
     known =
       film.frames && !how.alone
-        ? await rehearse(film, made && (async () => made.see()))
+        ? await rehearse(film, made && (async () => made.see()), (f, p) => {
+            throw new Error(
+              `${how.file ?? "scene"} frame ${f} (${backendFor(rays!())}): ${explain(p)}`,
+            );
+          })
         : undefined,
     events = (f: number) => played?.events.filter((e) => e[0] === f);
   if (out.endsWith(".png")) {

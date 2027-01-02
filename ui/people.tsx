@@ -1,6 +1,6 @@
 // Everybody who works here: a card each, and a page behind it with what they're called, what they may do, and what waits
 // for their say. Your own page is one of them, with what only you decide: how it all looks, and signing out.
-import { createSignal, For, Show } from "solid-js";
+import { createSignal, For, onCleanup, Show } from "solid-js";
 import {
   file,
   folder,
@@ -13,6 +13,7 @@ import {
   write,
   type Written,
 } from "./api.ts";
+import { uiText, LOCALES, langPref, onLang, setLang, type LangPref } from "./lang.ts";
 import { go } from "./main.tsx";
 import {
   act,
@@ -76,7 +77,7 @@ export function People() {
   const gone = () => (here().admin ? here().people.filter((x) => x.archived) : []);
   return (
     <div class="scroll">
-      <Top title="People" onBack={() => go("~settings")}>
+      <Top title={uiText("People")} onBack={() => go("~settings")}>
         {door() && <Address of={location.origin} />}
       </Top>
       <div class="page tiled">
@@ -87,7 +88,9 @@ export function People() {
                 <Show when={person(x().name).photo}>{(src) => <Glow src={src()} />}</Show>
                 <Face who={x().name} />
                 <b>{x().title}</b>
-                <small>{x().name === you().name ? "You" : (x().email ?? "No email yet")}</small>
+                <small>
+                  {x().name === you().name ? uiText("You") : (x().email ?? "No email yet")}
+                </small>
                 <p class="line">
                   {decides(x())
                     .map((s) => s.title)
@@ -101,11 +104,11 @@ export function People() {
               <Photo>
                 <Icon name="plus" />
               </Photo>
-              <b>Add someone</b>
+              <b>{uiText("Add someone")}</b>
               <Say
-                label="Add someone by their email"
+                label={uiText("Add someone by their email")}
                 placeholder="name@company.com"
-                words={{ send: "Add" }}
+                words={{ send: uiText("Add") }}
                 icon="plus"
                 onSend={(said) => {
                   const email = said.trim().toLowerCase(),
@@ -114,7 +117,7 @@ export function People() {
                       .replace(/[._-]+/g, " ")
                       .replace(/\b\p{L}/gu, (c) => c.toUpperCase());
                   if (!/^\S+@\S+\.\S+$/.test(email))
-                    return toast("That isn’t an email.", { tone: "bad" });
+                    return toast(uiText("That isn’t an email."), { tone: "bad" });
                   const had = here().people.find((x) => x.email === email);
                   if (had) {
                     go("~settings", "people", had.name);
@@ -130,7 +133,7 @@ export function People() {
             </div>
           </Show>
         </div>
-        <Listed title="Taken out" of={gone()} by={(x) => x.name}>
+        <Listed title={uiText("Taken out")} of={gone()} by={(x) => x.name}>
           {(x) => (
             <Row lead={<Face who={x().name} />} title={x().title} note={x().email}>
               <Button
@@ -141,7 +144,7 @@ export function People() {
                   )
                 }
               >
-                Let back in
+                {uiText("Let back in")}
               </Button>
             </Row>
           )}
@@ -152,12 +155,32 @@ export function People() {
 }
 
 const LOOKS: { id: Look; label: string; icon: IconName }[] = [
-  { id: "", label: "As the computer", icon: "contrast" },
-  { id: "light", label: "Light", icon: "sun" },
-  { id: "dark", label: "Dark", icon: "moon" },
+  {
+    id: "",
+    get label() {
+      return uiText("As the computer");
+    },
+    icon: "contrast",
+  },
+  {
+    id: "light",
+    get label() {
+      return uiText("Light");
+    },
+    icon: "sun",
+  },
+  {
+    id: "dark",
+    get label() {
+      return uiText("Dark");
+    },
+    icon: "moon",
+  },
 ];
 /** Somebody's own page. */
 export function Person(p: { name: string }) {
+  const [pickedLang, setPickedLang] = createSignal<LangPref>(langPref());
+  onCleanup(onLang((_, pref) => setPickedLang(pref)));
   const x = () => everyone().find((w) => w.name === p.name),
     mine = () => p.name === you().name,
     page = () => ["people", `${p.name}.md`],
@@ -165,18 +188,18 @@ export function Person(p: { name: string }) {
   return (
     <div class="scroll">
       <Top
-        title={mine() ? "You" : (x()?.title ?? "People")}
+        title={mine() ? uiText("You") : (x()?.title ?? "People")}
         onBack={() => go("~settings", ...(mine() ? [] : ["people"]))}
       >
-        {mine() && door() && <Button onClick={() => void leave()}>Sign out</Button>}
+        {mine() && door() && <Button onClick={() => void leave()}>{uiText("Sign out")}</Button>}
       </Top>
-      <Show when={x()} fallback={<None>Nobody here goes by that.</None>}>
+      <Show when={x()} fallback={<None>{uiText("Nobody here goes by that.")}</None>}>
         {(is) => (
           <div class="page settings">
             <header class="banner card">
               <Show when={person(p.name).photo}>{(src) => <Glow src={src()} />}</Show>
               <Picture
-                label="Change photo"
+                label={uiText("Change photo")}
                 round
                 src={is().photo && file(is().photo!)}
                 onChange={(f) => void act(setPicture("photo", f, p.name, ...page()))}
@@ -185,7 +208,7 @@ export function Person(p: { name: string }) {
               </Picture>
               <small>{may(is())}</small>
             </header>
-            <Field label="Name">
+            <Field label={uiText("Name")}>
               <Input
                 value={is().title}
                 required
@@ -194,7 +217,7 @@ export function Person(p: { name: string }) {
               />
             </Field>
             {(door() || is().email) && (
-              <Field label="Signs in with">
+              <Field label={uiText("Signs in with")}>
                 <Input
                   type="email"
                   placeholder="name@company.com"
@@ -206,9 +229,9 @@ export function Person(p: { name: string }) {
             )}
             <Show when={mine()}>
               <div class="raea raea-field">
-                <span>Look</span>
+                <span>{uiText("Look")}</span>
                 <Segment
-                  label="Look"
+                  label={uiText("Look")}
                   items={LOOKS}
                   value={look()}
                   onChange={(to) => {
@@ -218,16 +241,30 @@ export function Person(p: { name: string }) {
                   }}
                 />
               </div>
+              <div class="raea raea-field">
+                <span>{uiText("Language")}</span>
+                <Segment
+                  label={uiText("Language")}
+                  items={LOCALES.map(({ id, label }) => ({
+                    id,
+                    label: id === "system" ? uiText("System") : label,
+                  }))}
+                  value={pickedLang()}
+                  onChange={(to) => {
+                    setLang(to);
+                  }}
+                />
+              </div>
             </Show>
             <Show when={!mine() && here().admin}>
               <div class="raea raea-field">
-                <span>What they may do</span>
+                <span>{uiText("What they may do")}</span>
                 <Segment
-                  label="What they may do"
+                  label={uiText("What they may do")}
                   items={[
-                    { id: "", label: "Work here" },
-                    { id: "admin", label: "Run the workspace" },
-                    { id: "client", label: "See what they’re sent" },
+                    { id: "", label: uiText("Work here") },
+                    { id: "admin", label: uiText("Run the workspace") },
+                    { id: "client", label: uiText("See what they’re sent") },
                   ]}
                   value={["admin", "client"].includes(is().role ?? "") ? is().role! : ""}
                   onChange={(to) =>
@@ -242,7 +279,11 @@ export function Person(p: { name: string }) {
               </div>
             </Show>
             <Show when={is().role === "client" && here().admin}>
-              <Listed title="In these spaces" of={there(here().spaces)} by={(s) => s.name}>
+              <Listed
+                title={uiText("In these spaces")}
+                of={there(here().spaces)}
+                by={(s) => s.name}
+              >
                 {(s) => (
                   <Row control title={s().title}>
                     <Switch
@@ -260,15 +301,15 @@ export function Person(p: { name: string }) {
               <Rows>
                 <Row
                   control
-                  title={mine() ? "Email me" : "Email them"}
-                  note="When something has waited for a few minutes"
+                  title={mine() ? uiText("Email me") : uiText("Email them")}
+                  note={uiText("When something has waited for a few minutes")}
                 >
                   <Switch value={is().mail} onChange={(on) => put("mail", on ? undefined : "no")} />
                 </Row>
               </Rows>
             </Show>
             <Listed
-              title={mine() ? "Waits for you" : "Waits for them"}
+              title={mine() ? uiText("Waits for you") : uiText("Waits for them")}
               of={decides(is())}
               by={(s) => s.name}
             >
@@ -286,7 +327,7 @@ export function Person(p: { name: string }) {
                       .map((x) => x.title)
                       .join(", ") || undefined
                   }
-                  words={{ open: "Open the engine" }}
+                  words={{ open: uiText("Open the engine") }}
                   onOpen={() => go("~engine")}
                 >
                   <Icon name="next" />

@@ -1,5 +1,6 @@
 // Work going out of a workspace, and footage coming in: the link a client has to a project and who it's sent to, and what's
 // behind a link to an app.
+import { uiText } from "./lang.ts";
 import { createSignal, For, Show } from "solid-js";
 import { act as change, apps, type Behind, file, here, listed, type Space, write } from "./api.ts";
 import { many, named } from "./arrange.ts";
@@ -37,17 +38,17 @@ export function Share(p: { space: Space; project: string; title: string; is?: St
     <Popover
       class="share"
       button={(id) => (
-        <IconButton icon="share" label="Share" popovertarget={id}>
+        <IconButton icon="share" label={uiText("Share")} popovertarget={id}>
           {p.is?.newer && <Dot />}
         </IconButton>
       )}
     >
       <header>
-        <b>Share</b>
+        <b>{uiText("Share")}</b>
         <Show when={p.is}>
           <IconButton
             icon="close"
-            label="End the link"
+            label={uiText("End the link")}
             onClick={() => void act(does(true), "The link has ended", () => void act(does()))}
           />
         </Show>
@@ -56,7 +57,11 @@ export function Share(p: { space: Space; project: string; title: string; is?: St
         when={p.is}
         fallback={
           <>
-            <p>Whoever has the link can watch, comment and approve. They see nothing else.</p>
+            <p>
+              {uiText(
+                "Whoever has the link can watch, comment and approve. They see nothing else.",
+              )}
+            </p>
             <Button kind="main" icon="share" onClick={() => void act(does())}>
               Make a link
             </Button>
@@ -98,22 +103,27 @@ export function Share(p: { space: Space; project: string; title: string; is?: St
           <Say
             label={`Add an email for ${p.space.title}`}
             placeholder="name@company.com"
-            words={{ send: "Add" }}
+            words={{ send: uiText("Add") }}
             icon="plus"
             onSend={(said) => {
               const e = said.toLowerCase();
               if (!/^[^\s@,[\]]+@[^\s@,[\]]+\.[^\s@,[\]]+$/.test(e))
-                return toast("That isn’t an email.", { tone: "bad" });
+                return toast(uiText("That isn’t an email."), { tone: "bad" });
               return write([...new Set([...who(), e])]);
             }}
           />
         </fieldset>
       </Show>
       {sends("slack") && (
-        <Put space={p.space} name="slack" says="Their Slack channel" like="#channel" />
+        <Put space={p.space} name="slack" says={uiText("Their Slack channel")} like="#channel" />
       )}
       {["drive", "dropbox", "frame"].some(sends) && (
-        <Put space={p.space} name="folder" says="Finished files go in" like="A link to a folder" />
+        <Put
+          space={p.space}
+          name="folder"
+          says={uiText("Finished files go in")}
+          like="A link to a folder"
+        />
       )}
     </Popover>
   );
@@ -135,7 +145,7 @@ export function Posting(p: {
       class="share posting"
       button={(id) => (
         <Button kind="main" icon="send" popovertarget={id}>
-          Post
+          {uiText("Post")}
         </Button>
       )}
     >
@@ -187,7 +197,7 @@ export function Posting(p: {
         disabled={!!wrong() || !p.is.files.length}
         onClick={() => void saved.then(p.onPost)}
       >
-        Post {p.is.files.length > 1 ? "them" : "it"} now
+        {uiText("Post")} {p.is.files.length > 1 ? "them" : "it"} now
       </Button>
       <Button onClick={() => void p.onDone()}>
         {p.is.files.length > 1 ? "They’re" : "It’s"} posted already
@@ -221,9 +231,9 @@ export function ByLink(p: { onLink: (l: Behind & { link: string }) => unknown })
       )}
     >
       <Say
-        label="A link to a folder or a file"
+        label={uiText("A link to a folder or a file")}
         placeholder="Google Drive, Dropbox or Frame.io"
-        words={{ send: "Add" }}
+        words={{ send: uiText("Add") }}
         icon="plus"
         onSend={async (link) => {
           setLooking(true);

@@ -3,7 +3,7 @@
 // that won't let Bubblewrap build one, as Ubuntu won't: raea there is for whoever's computer it is. A server goes without
 // for nothing: RAEA_HELD, which the door says, has it stop instead.
 import { spawnSync } from "node:child_process";
-import { existsSync, realpathSync } from "node:fs";
+import { existsSync, lstatSync, readdirSync, realpathSync } from "node:fs";
 import { dirname } from "./path.ts";
 import { fileURLToPath } from "node:url";
 
@@ -27,13 +27,21 @@ export type Held = {
   see?: string[];
   /** whether it can reach the internet */
   net?: boolean;
+  /** NVIDIA devices for a renderer, or the workspace containing it. */
+  nvidia?: boolean;
   /** whether it may not run without one */
   must?: boolean;
 };
+/** Only device nodes that a graphics or CUDA program needs. No display control, caps,
+ * profiling devices, ordinary files or links. */
+export const nvidiaDevices = (entries: readonly { name: string; isCharacterDevice(): boolean }[]) =>
+  entries
+    .filter((d) => /^nvidia(ctl|[0-9]+|-uvm)$/.test(d.name) && d.isCharacterDevice())
+    .map((d) => "/dev/" + d.name);
 /** A command, behind a wall. */
 export function walled(
   line: string[],
-  { change, see = [], net = false, must = !!process.env.RAEA_HELD }: Held,
+  { change, see = [], net = false, nvidia = false, must = !!process.env.RAEA_HELD }: Held,
 ): string[] {
   if (must && !bwrap && process.platform === "linux")
     throw new Error("there's no Bubblewrap here to hold this in");
@@ -45,7 +53,11 @@ export function walled(
       " ",
     ),
     ...(net ? ["--share-net"] : []),
-    ...["lib", "lib64", "bin", "sbin"].flatMap((d) => ["--symlink", `usr/${d}`, `/${d}`]),
+    ...["lib", "lib64", "bin", "sbin"].flatMap((d) =>
+      lstatSync(`/${d}`, { throwIfNoEntry: false })?.isDirectory()
+        ? ["--ro-bind", `/${d}`, `/${d}`]
+        : ["--symlink", `usr/${d}`, `/${d}`],
+    ),
     ...only("--ro-bind", [
       "/usr",
       "/sys",
@@ -61,7 +73,12 @@ export function walled(
     ...(net && existsSync("/etc/resolv.conf")
       ? ["--ro-bind", realpathSync("/etc/resolv.conf"), "/etc/resolv.conf"]
       : []),
-    ...(existsSync("/dev/dri") ? ["--dev-bind", "/dev/dri", "/dev/dri"] : []),
+    // the graphics chip. NVIDIA's own driver doesn't go by DRI alone: it has a control device and one a card, and CUDA's,
+    // which its video encoder and its own ray tracing need
+    ...only("--dev-bind", [
+      "/dev/dri",
+      ...(nvidia ? nvidiaDevices(readdirSync("/dev", { withFileTypes: true })) : []),
+    ]),
     ...only("--bind", change),
     "--",
     ...line,

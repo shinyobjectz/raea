@@ -1,5 +1,6 @@
 // The kinds of thing a report shows, each named as what it is. An idea, a pattern and a reference are there to be decided
 // on: starred, or not for them. The rest is evidence.
+import { uiText } from "./lang.ts";
 import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
 import type { Liked } from "../sdk/edit/learned.ts";
@@ -78,7 +79,7 @@ export const Star = (p: {
           onClick={() => say("like", who())}
         >
           <Icon name="star" />
-          <Show when={!p.bare}>{mine(who()) ? "Starred" : `Star ${p.is}`}</Show>
+          <Show when={!p.bare}>{mine(who()) ? uiText("Starred") : `Star ${p.is}`}</Show>
           {who().length > 0 && <small>{who().length}</small>}
         </button>
         <Show when={p.decide}>

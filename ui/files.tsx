@@ -1,5 +1,6 @@
 // A space's files: folders first, then what's in them. Footage can be searched by what's said in it, and what's picked goes
 // into a new project.
+import { uiText } from "./lang.ts";
 import type { JSX } from "@solidjs/web";
 import { createMemo, createSignal, For, Loading, Show } from "solid-js";
 import type { Folder } from "../sdk/apps.ts";
@@ -203,12 +204,12 @@ function Shelf(p: {
     <>
       <div class="bar across">
         <Show when={at() && at() !== p.at}>
-          <IconButton icon="back" label="All of them" onClick={() => setAt(p.at)} />
+          <IconButton icon="back" label={uiText("All of them")} onClick={() => setAt(p.at)} />
           <h2>{at()}</h2>
         </Show>
         <Search
-          label="Search files"
-          placeholder="By name, or by what’s said and seen"
+          label={uiText("Search files")}
+          placeholder={uiText("By name, or by what’s said and seen")}
           value={q()}
           onChange={setQ}
         />
@@ -344,7 +345,7 @@ function Choices(p: Choosing & { onClose: () => void }) {
             ? `Use ${many(n(), chosen().every((i) => i.brief) ? "brief" : "file")}`
             : p.had.length
               ? "Use none"
-              : "Use"}
+              : uiText("Use")}
         </Button>
       </footer>
     </>
@@ -379,11 +380,11 @@ export function Files(p: { space: Space }) {
             <FileButton
               kind="main"
               icon="plus"
-              label="Add files"
+              label={uiText("Add files")}
               multiple
               onFiles={(l) => void add(l)}
             >
-              Add
+              {uiText("Add")}
             </FileButton>
           }
         >
@@ -424,10 +425,12 @@ export function Files(p: { space: Space }) {
                     : "Looking for the first time"
                 }
               >
-                <Button onClick={() => void act(look(l.link), "Looked again")}>Look now</Button>
+                <Button onClick={() => void act(look(l.link), "Looked again")}>
+                  {uiText("Look now")}
+                </Button>
                 <IconButton
                   icon="close"
-                  label="Stop keeping up with it"
+                  label={uiText("Stop keeping up with it")}
                   onClick={() => {
                     const was = p.space.lists.folders ?? [];
                     void act(
@@ -470,7 +473,7 @@ export function Files(p: { space: Space }) {
                     ) : (
                       <Button href={i().src} download={i().name}>
                         <Icon name="download" />
-                        Download
+                        {uiText("Download")}
                       </Button>
                     )
                   ) : (
@@ -509,10 +512,10 @@ export function Clip(p: { space: string; clip: Said; from?: number; onClose: () 
             onTimeUpdate={() => setNow(video.currentTime)}
           />
         ) : (
-          <p>This clip is somewhere the page can't reach.</p>
+          <p>{uiText("This clip is somewhere the page can't reach.")}</p>
         )}
         <p>
-          <For each={p.clip.words} fallback="Nothing is said in it.">
+          <For each={p.clip.words} fallback={uiText("Nothing is said in it.")}>
             {(w, i) => (
               <>
                 {i() > 0 && w.voice !== p.clip.words[i() - 1].voice && <br />}

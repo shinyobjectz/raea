@@ -1,4 +1,5 @@
 // What every screen is made of: the library's parts, and the few that have to know raea.
+import { uiText } from "./lang.ts";
 import { type Block, type Line, type Inline, marked, report } from "../sdk/edit/report.ts";
 import type { JSX } from "@solidjs/web";
 import { createSignal, For, onCleanup, Show } from "solid-js";
@@ -14,7 +15,6 @@ import { Section } from "../library/solid/section.tsx";
 import { Stats } from "../library/solid/stat.tsx";
 import { Tags } from "../library/solid/tag.tsx";
 import { mended, toast } from "../library/solid/toast.tsx";
-import "./pip.js";
 import { file, here, picture, set, settled } from "./api.ts";
 import type { Axis } from "./arrange.ts";
 import { spoken, tone } from "./arrange.ts";
@@ -106,7 +106,7 @@ export const Address = (p: { of: string }) => (
   >
     <span class="cut line">{p.of.replace(/^https?:\/\//, "")}</span>
     <Icon name="copy" />
-    Copy
+    {uiText("Copy")}
   </button>
 );
 /** What raea has of its own has raea's icons. */

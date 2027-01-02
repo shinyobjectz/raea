@@ -242,7 +242,7 @@ export const SAY: { [K in keyof Answers]: (d: Answers[K]) => string } = {
     all.map((e) => `${`${e.id}`.padStart(4)} ${e.stands ? " " : "x"} ${written(e)}`).join("\n") ||
     "no edits yet",
   back: (d) =>
-    `${done(d)}${d.files.length ? `\n    ${d.files.join(", ")} as it was` : ""}\n    raea back ${d.edits[0].id} returns to how it was before this`,
+    `${done(d)}${d.files.length ? `\n    ${d.files.join(", ")} as it was` : ""}${d.skipped.length ? `\n    skipped unsafe paths: ${d.skipped.join(", ")}` : ""}\n    raea back ${d.edits[0].id} returns to how it was before this`,
   note: (d) =>
     "notes" in d
       ? notes(d.notes) || "no notes"

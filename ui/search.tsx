@@ -1,4 +1,5 @@
 // Search: spaces and projects by name, and footage by what's said in it.
+import { uiText } from "./lang.ts";
 import { createMemo, createSignal, For, Loading, onCleanup, Show } from "solid-js";
 import { ask, file, here, of, RATE, type Space } from "./api.ts";
 import { Clip, type Said } from "./files.tsx";
@@ -142,12 +143,12 @@ export function Search(p: { onClose: () => void }) {
         />
       }
     >
-      <Dialog label="Search" class="find" onClose={p.onClose}>
+      <Dialog label={uiText("Search")} class="find" onClose={p.onClose}>
         <div>
           <Input
             autofocus
-            aria-label="Search"
-            placeholder="A space, a project, or what’s said or seen in a video"
+            aria-label={uiText("Search")}
+            placeholder={uiText("A space, a project, or what’s said or seen in a video")}
             onInput={(e) => type(e.currentTarget.value)}
           />
           <Show when={want().trim()}>
@@ -156,10 +157,10 @@ export function Search(p: { onClose: () => void }) {
               <Hits of={said()} said />
             </Loading>
             <Loading>
-              {near().length > 0 && <h3>Looks like it</h3>}
+              {near().length > 0 && <h3>{uiText("Looks like it")}</h3>}
               <Hits of={near()} />
               {!places().length && !said().length && !near().length && (
-                <p>Nothing by that name, and nothing like it.</p>
+                <p>{uiText("Nothing by that name, and nothing like it.")}</p>
               )}
             </Loading>
           </Show>

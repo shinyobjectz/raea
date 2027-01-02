@@ -1,5 +1,6 @@
 // What each layer of a space's matrix needs before it can say anything: who's watched, what counts as working, and where
 // its videos run. Each is asked at the level it's for while there's nothing there, and under a button from then on.
+import { uiText } from "./lang.ts";
 import { createSignal, For, Show } from "solid-js";
 import type { Ads } from "../sdk/ads.ts";
 import { goalOf, goals, money } from "../sdk/edit/learned.ts";
@@ -48,17 +49,17 @@ export const Watched = (p: { watch: string[]; space: Space }) => {
         )}
       </For>
       <Say
-        label="A competitor’s site or channel"
-        words={{ send: "Watch" }}
+        label={uiText("A competitor’s site or channel")}
+        words={{ send: uiText("Watch") }}
         icon="plus"
         onSend={async (link) => act(put([...new Set([...p.watch, link])]).then(start))}
       />
       {(looking(p.space) || lookUp(p.space)?.state === "failed") && (
-        <p role="status">{lookUp(p.space)!.said.split("\n\n").at(-1) || "Starting"}</p>
+        <p role="status">{lookUp(p.space)!.said.split("\n\n").at(-1) || uiText("Starting")}</p>
       )}
       <Show when={p.watch.length && !looking(p.space)}>
         <Button kind="ghost" onClick={() => void act(start())}>
-          Look again
+          {uiText("Look again")}
         </Button>
       </Show>
     </>
@@ -101,7 +102,7 @@ export const Goal = (p: { goal?: string; space: Space; onSet?: () => void }) => 
               autocomplete="off"
               inputmode="decimal"
               size={6}
-              aria-label="How good is good"
+              aria-label={uiText("How good is good")}
               placeholder={about(g()).low ? "$28" : g() === "return on spend" ? "2" : "1.2%"}
               value={g() === is()?.name ? (/[\d.]+%?$/.exec(p.goal ?? "")?.[0] ?? "") : ""}
             />
@@ -156,7 +157,7 @@ export const Accounts = (p: { is: Ads; space: Space; videos: [file: string, says
           />
         )}
       </For>
-      {choices() && !left().length && <p>There are no others to choose.</p>}
+      {choices() && !left().length && <p>{uiText("There are no others to choose.")}</p>}
       <span class="does">
         <Show
           when={networks().length}
@@ -185,7 +186,7 @@ export const Accounts = (p: { is: Ads; space: Space; videos: [file: string, says
         </Show>
       </span>
       <Show when={p.is.others.length}>
-        <Section title="Which video is it?" count={p.is.others.length}>
+        <Section title={uiText("Which video is it?")} count={p.is.others.length}>
           <For each={p.is.others.slice(0, 5)}>
             {(o) => (
               <Field
@@ -206,8 +207,8 @@ export const Accounts = (p: { is: Ads; space: Space; videos: [file: string, says
                       );
                   }}
                 >
-                  <option value="">Choose</option>
-                  <option value="none">None of these</option>
+                  <option value="">{uiText("Choose")}</option>
+                  <option value="none">{uiText("None of these")}</option>
                   <For each={p.videos}>
                     {([file, says]) => <option value={file}>{says}</option>}
                   </For>

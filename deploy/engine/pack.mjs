@@ -197,7 +197,8 @@ for (const [bank, limit] of [
   const bytes = filesOf(dir).reduce((sum, file) => sum + statSync(join(dir, file)).size, 0);
   if (bytes > limit) throw Error(bank + " bank exceeds " + limit + " bytes");
 }
-const MOST = { darwin: 81, linux: 90, win32: 101 }[platform],
+// A Mac's has the cleaner's network twice, the second as its Neural Engine reads it: 1.8 MB
+const MOST = { darwin: 83, linux: 90, win32: 101 }[platform],
   size = statSync(archive).size / 1e6,
   whole = filesOf(out).reduce((n, f) => n + statSync(join(out, f)).size, 0) / 1e6;
 console.log(`${size.toFixed(1)} MB to download and ${whole.toFixed(1)} MB in place: ${archive}`);

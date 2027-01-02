@@ -89,14 +89,13 @@ function headShape() {
         field.field[i] = -d;
       }
   field.update();
-  const geometry = new T.BufferGeometry();
-  for (const key of ["position", "normal"]) {
-    const a = field.geometry.getAttribute(key);
-    geometry.setAttribute(
-      key,
-      new T.BufferAttribute(a.array.slice(0, field.geometry.drawRange.count * 3), 3),
-    );
+  // MarchingCubes preallocates its index buffer. Expand only the active triangles.
+  const { index, drawRange } = field.geometry;
+  if (index) {
+    const active = index.array.subarray(drawRange.start, drawRange.start + drawRange.count);
+    field.geometry.setIndex(new T.BufferAttribute(active, 1));
   }
+  const geometry = field.geometry.toNonIndexed();
   field.geometry.dispose();
   geometry.normalizeNormals();
   return geometry.translate(0, 0.24, 0);

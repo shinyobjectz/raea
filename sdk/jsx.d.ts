@@ -29,7 +29,12 @@ type Three = {
         args?: Partial<A>;
         onClick?: (at: { x: number; y: number; point: THREE.Vector3 }) => void;
         children?: unknown;
-      }
+      } & (T extends THREE.Line
+          ? {
+              /** how thick a hair is, where light's followed */
+              radius?: number;
+            }
+          : unknown)
     : never;
 };
 type Tag = {

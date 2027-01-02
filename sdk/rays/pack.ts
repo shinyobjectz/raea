@@ -111,8 +111,8 @@ const bytes = (a: any) =>
 function named(g: THREE.BufferGeometry) {
   let a = 0x811c9dc5,
     b = 0x9e3779b9;
-  const { position, normal, uv } = g.attributes as any,
-    of = [position, normal, uv, g.index].map((x) => {
+  const { position, normal, uv, radius, _radius } = g.attributes as any,
+    of = [position, normal, uv, radius, _radius, g.index].map((x) => {
       if (!x) return "";
       const all = x.data?.array ?? x.array;
       for (const v of bytes(all)) {
@@ -124,11 +124,83 @@ function named(g: THREE.BufferGeometry) {
   return `${a} ${b} ${of} ${JSON.stringify(g.groups)}`;
 }
 
+/** What a scene says of a line is kept beside it (../scene.ts), as Three.js has no such word. */
+const thick = (line: any): number => line.radius ?? line.drawn?.radius ?? 0.001;
+/** Round a corner of a hair. */
+const SIDES = 4,
+  /** as wide, seen from all round, as a round one */
+  WIDER = Math.PI / (SIDES * Math.sin(Math.PI / SIDES));
+/** Lines as hairs, each a thin tube: what traces rays is quickest at triangles, on every chip. `radius` is the geometry's own,
+ *  point by point (Blender's goes by _radius), or the object's. A picture on it goes from its root to its tip. */
+function hairs(line: any): THREE.BufferGeometry {
+  const g: THREE.BufferGeometry = line.geometry,
+    { position: at, uv } = g.attributes as any,
+    wide: any = g.attributes.radius ?? g.attributes._radius,
+    of = (i: number) => (g.index ? g.index.getX(i) : i),
+    many = g.index?.count ?? at.count,
+    same = (i: number, j: number) =>
+      i === j || (["X", "Y", "Z"] as const).every((k) => at[`get${k}`](i) === at[`get${k}`](j)),
+    strands: number[][] = [];
+  if (line.isLineSegments)
+    for (let i = 0; i + 1 < many; i += 2) {
+      const last = strands.at(-1);
+      if (last && same(last.at(-1)!, of(i))) last.push(of(i + 1));
+      else strands.push([of(i), of(i + 1)]);
+    }
+  else
+    strands.push([
+      ...Array.from({ length: many }, (_, i) => of(i)),
+      ...(line.isLineLoop ? [of(0)] : []),
+    ]);
+  const rings = strands.reduce((n, s) => n + s.length, 0),
+    points = new Float32Array(rings * SIDES * 3),
+    faces = new Float32Array(rings * SIDES * 3),
+    uvs = new Float32Array(rings * SIDES * 2),
+    index = new Uint32Array((rings - strands.length) * SIDES * 6),
+    [p, a, b, t, x, y, n] = Array.from({ length: 7 }, () => new THREE.Vector3());
+  let k = 0,
+    f = 0;
+  for (const s of strands) {
+    x.set(0, 0, 0);
+    s.forEach((i, j) => {
+      p.fromBufferAttribute(at, i);
+      a.fromBufferAttribute(at, s[Math.max(j - 1, 0)]);
+      b.fromBufferAttribute(at, s[Math.min(j + 1, s.length - 1)]);
+      t.subVectors(b, a).normalize();
+      // turned no more than it has to be from one to the next
+      x.addScaledVector(t, -x.dot(t));
+      if (x.lengthSq() < 1e-6) x.set(t.y, t.z, t.x).cross(t);
+      x.normalize();
+      y.crossVectors(t, x);
+      const r = WIDER * (wide ? wide.getX(i) : thick(line));
+      for (let c = 0; c < SIDES; c++, k++) {
+        const turn = (c * 2 * Math.PI) / SIDES;
+        n.copy(x).multiplyScalar(Math.cos(turn)).addScaledVector(y, Math.sin(turn));
+        n.toArray(faces, k * 3);
+        p.clone()
+          .addScaledVector(n, r)
+          .toArray(points, k * 3);
+        uvs[k * 2] = uv ? uv.getX(i) : j / (s.length - 1);
+        uvs[k * 2 + 1] = uv ? uv.getY(i) : 0.5;
+        if (j === s.length - 1) continue;
+        const d = c === SIDES - 1 ? 1 - SIDES : 1;
+        index.set([k, k + d, k + SIDES, k + d, k + d + SIDES, k + SIDES], f);
+        f += 6;
+      }
+    });
+  }
+  const tubes = new THREE.BufferGeometry();
+  tubes.setAttribute("position", new THREE.BufferAttribute(points, 3));
+  tubes.setAttribute("normal", new THREE.BufferAttribute(faces, 3));
+  tubes.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
+  return tubes.setIndex(new THREE.BufferAttribute(index, 1));
+}
+
 type Shape = { is: string; points: Float32Array; triangles: Uint32Array; boxes: Float32Array };
 const v = new THREE.Vector3();
 /** A mesh's points and triangles, as they are now. */
 function shape(mesh: any, is: string, boxed: boolean): Shape {
-  const g: THREE.BufferGeometry = mesh.geometry,
+  const g: THREE.BufferGeometry = mesh.isLine ? hairs(mesh) : mesh.geometry,
     { position, uv } = g.attributes as any,
     n: number = position.count,
     points = new Float32Array(n * 8),
@@ -182,7 +254,23 @@ function shape(mesh: any, is: string, boxed: boolean): Shape {
   return { is, points, triangles, boxes };
 }
 
+/** Where a thing is: its three rows. */
+type Rows = number[];
+/** How the camera and what's seen have moved since the frame before. */
+export type Moves = {
+  /** how much of that time the shutter's open for */
+  open: number;
+  /** whether it's somewhere else altogether, which is a cut and no movement */
+  jumps: (now: Rows, was: Rows) => boolean;
+};
+/** How many moments a frame's movement is made of. rays.cpp and rays.slang have a world for each. */
+const MOMENTS = 8;
 export type Packed = {
+  /** how many times over the things are there, and how many they are */
+  moments: number;
+  many: number;
+  /** the camera's somewhere else altogether */
+  cut: boolean;
   /** Whether there is nothing in 3D. */
   none: boolean;
   points?: Float32Array;
@@ -208,11 +296,32 @@ export function packer(boxed: boolean, context?: () => string) {
   let shapes = new Map<string, Shape>(),
     laid = "",
     drawn = "",
-    was = new Map<string, number[]>();
+    was = new Map<string, Rows>();
   const known = new WeakMap<THREE.BufferGeometry, { as: string; name: string }>();
   const starts = new Map<string, [triangle: number, box: number, shape: number]>();
   let inner = new Float32Array(0);
-  return (scene: THREE.Scene): Packed => {
+  const rowsOf = ({ elements: e }: THREE.Matrix4): Rows => [
+      ...[e[0], e[4], e[8], e[12]],
+      ...[e[1], e[5], e[9], e[13]],
+      ...[e[2], e[6], e[10], e[14]],
+    ],
+    at = new THREE.Matrix4(),
+    /** each of what a mesh puts in the scene */
+    places = (mesh: any): [name: string, at: THREE.Matrix4][] =>
+      mesh.isInstancedMesh
+        ? Array.from({ length: mesh.count }, (_, i) => {
+            mesh.getMatrixAt(i, at);
+            return [`${mesh.uuid} ${i}`, at.clone().premultiply(mesh.matrixWorld)];
+          })
+        : [[mesh.uuid, mesh.matrixWorld]];
+  /** Where everything is before a frame that's the first to be drawn. */
+  const before = (scene: THREE.Scene) => {
+    was.clear();
+    scene.traverseVisible((o: any) => {
+      if (o.isMesh || o.isLine) for (const [name, at] of places(o)) was.set(name, rowsOf(at));
+    });
+  };
+  const pack = (scene: THREE.Scene, moves?: Moves): Packed => {
     const { meshes, lights } = inspect(scene, (p) => {
       throw new Error((context?.() ?? "") + explain(p));
     });
@@ -250,7 +359,7 @@ export function packer(boxed: boolean, context?: () => string) {
         m.color.r,
         m.color.g,
         m.color.b,
-        unlit ? 1 : (m.roughness ?? 1),
+        unlit ? 1 : (m.roughness ?? (m.isLineBasicMaterial ? 0.4 : 1)),
         m.metalness ?? 0,
         through,
         m.ior ?? 1.5,
@@ -265,7 +374,6 @@ export function packer(boxed: boolean, context?: () => string) {
       );
       return soft || through > 0;
     };
-    const at = new THREE.Matrix4();
     for (const mesh of meshes) {
       const g = mesh.geometry,
         p = g.attributes.position;
@@ -273,7 +381,7 @@ export function packer(boxed: boolean, context?: () => string) {
       const moves = mesh.isSkinnedMesh || mesh.morphTargetInfluences?.length,
         as = `${p.id} ${p.version} ${p.data?.version} ${g.index?.id} ${g.index?.version}`;
       if (known.get(g)?.as !== as) known.set(g, { as, name: named(g) });
-      const name = `${known.get(g)!.name} ${Array.isArray(mesh.material) && g.groups.length}${moves ? ` ${mesh.uuid} ${mesh.skeleton?.boneMatrices?.join() ?? ""} ${mesh.morphTargetInfluences ?? ""}` : ""}`;
+      const name = `${known.get(g)!.name} ${mesh.isLine ? `${mesh.type} ${thick(mesh)}` : ""} ${Array.isArray(mesh.material) && g.groups.length}${moves ? ` ${mesh.uuid} ${mesh.skeleton?.boneMatrices?.join() ?? ""} ${mesh.morphTargetInfluences ?? ""}` : ""}`;
       if (moves) mesh.skeleton?.update();
       if (!now.has(name)) now.set(name, shapes.get(name) ?? shape(mesh, name, boxed));
       if (!seen.has(mesh.material))
@@ -282,19 +390,8 @@ export function packer(boxed: boolean, context?: () => string) {
           lets: [mesh.material].flat().map(stuff).some(Boolean),
         });
       const { first, lets } = seen.get(mesh.material)!;
-      if (mesh.isInstancedMesh) {
-        for (let i = 0; i < mesh.count; i++) {
-          mesh.getMatrixAt(i, at);
-          things.push({
-            at: at.clone().premultiply(mesh.matrixWorld),
-            shape: name,
-            stuff: first,
-            name: `${mesh.uuid} ${i}`,
-            lets,
-          });
-        }
-      } else
-        things.push({ at: mesh.matrixWorld, shape: name, stuff: first, name: mesh.uuid, lets });
+      for (const [its, at] of places(mesh))
+        things.push({ at, shape: name, stuff: first, name: its, lets });
     }
     shapes = now;
     const n = things.length,
@@ -326,33 +423,45 @@ export function packer(boxed: boolean, context?: () => string) {
         b += s.boxes.length;
       });
     }
-    const rows = new Float32Array(Math.max(n, 1) * THING),
+    const then = new Map<string, Rows>(),
+      all = things.map(({ at, name }) => {
+        const r = rowsOf(at),
+          w = was.get(name) ?? r;
+        then.set(name, r);
+        return { r, w, jumps: !!moves?.jumps(r, w) };
+      }),
+      cut = all.filter((t) => t.jumps).length * 2 > n,
+      still = ({ r, w, jumps }: (typeof all)[number]) =>
+        jumps || r.every((x, k) => Math.abs(x - w[k]) < 1e-7),
+      moments = moves?.open && !cut && !all.every(still) ? MOMENTS : 1,
+      rows = new Float32Array(Math.max(n, 1) * moments * THING),
       of = new Uint32Array(rows.buffer),
-      then = new Map<string, number[]>(),
-      round = new Float32Array(n * 6);
-    things.forEach(({ at, shape, stuff, name, lets }, i) => {
-      const e = at.elements,
-        r = [e[0], e[4], e[8], e[12], e[1], e[5], e[9], e[13], e[2], e[6], e[10], e[14]],
-        [t, b, k] = starts.get(shape)!;
-      rows.set(r, i * THING);
-      rows.set(was.get(name) ?? r, i * THING + 12);
-      of.set([t, b, stuff, lets ? k + 2 ** 31 : k], i * THING + 24);
-      then.set(name, r);
-      if (boxed)
-        for (let k = 0; k < 3; k++) {
-          let lo = r[k * 4 + 3],
-            hi = lo;
-          for (let c = 0; c < 3; c++) {
-            const x = r[k * 4 + c] * inner[b * 8 + c],
-              y = r[k * 4 + c] * inner[b * 8 + 4 + c];
-            lo += Math.min(x, y);
-            hi += Math.max(x, y);
-          }
-          round[i * 6 + k] = lo;
-          round[i * 6 + 3 + k] = hi;
-        }
-    });
+      round = new Float32Array(n * 6).map((_, k) => (k % 6 < 3 ? Infinity : -Infinity));
     was = then;
+    for (let m = 0; m < moments; m++)
+      things.forEach(({ shape, stuff, lets }, i) => {
+        const { r: now, w, jumps } = all[i],
+          late = moments > 1 && !jumps ? moves!.open * (1 - (m + 0.5) / moments) : 0,
+          r = late ? now.map((x, k) => x + (w[k] - x) * late) : now,
+          [t, b, k] = starts.get(shape)!,
+          to = (m * n + i) * THING;
+        rows.set(r, to);
+        rows.set(w, to + 12);
+        of.set([t, b, stuff, lets ? k + 2 ** 31 : k], to + 24);
+        if (boxed)
+          for (let k = 0; k < 3; k++) {
+            let lo = r[k * 4 + 3],
+              hi = lo;
+            for (let c = 0; c < 3; c++) {
+              const x = r[k * 4 + c] * inner[b * 8 + c],
+                y = r[k * 4 + c] * inner[b * 8 + 4 + c];
+              lo += Math.min(x, y);
+              hi += Math.max(x, y);
+            }
+            round[i * 6 + k] = Math.min(round[i * 6 + k], lo);
+            round[i * 6 + 3 + k] = Math.max(round[i * 6 + 3 + k], hi);
+          }
+      });
     if (boxed && n) {
       const { boxes, order } = tree(round, 1),
         whole = new Uint32Array(boxes.buffer);
@@ -460,6 +569,9 @@ export function packer(boxed: boolean, context?: () => string) {
       pictures = all;
     }
     return {
+      moments,
+      many: n,
+      cut,
       none: !n,
       points,
       triangles,
@@ -477,4 +589,5 @@ export function packer(boxed: boolean, context?: () => string) {
       lets: things.some((t) => t.lets),
     };
   };
+  return { pack, before };
 }

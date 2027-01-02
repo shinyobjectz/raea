@@ -2,7 +2,7 @@
 # sdk/rays/{rays,clean}.slang for WebGPU, and the library that runs it on a chip's own ray tracing (rays/rays.cpp).
 #   deploy/engine/rays.sh code            writes sdk/rays/{rays,clean}.wgsl, after a change to the Slang
 #   deploy/engine/rays.sh same            whether they're what the Slang makes
-#   deploy/engine/rays.sh library FOLDER  the library and the Slang compiler it needs, into FOLDER
+#   deploy/engine/rays.sh library FOLDER  the library and the Slang compiler it needs, into FOLDER, and what a Mac's Neural Engine runs
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 at=$here/../../sdk/rays
@@ -16,7 +16,13 @@ if [ "${1:?code, same or library}" = library ]; then
   cmake --build "$work" --config Release --target rays --parallel "${CMAKE_BUILD_PARALLEL_LEVEL:-4}" >"$work/said" || { tail -40 "$work/said"; exit 1; }
   slang=$work/_deps/slang-src
   case "$(uname -s)" in
-    Darwin) cp "$work/rays.dylib" "$slang"/lib/libslang-compiler.0.*.dylib "$to/" ;;
+    Darwin)
+      cp "$work/rays.dylib" "$slang"/lib/libslang-compiler.0.*.dylib "$to/"
+      # the network for the Neural Engine, from the same numbers
+      "${PYTHON:-python3}" -m venv "$work/tools"
+      "$work/tools/bin/pip" -q install --disable-pip-version-check coremltools==9.0 zstandard
+      "$work/tools/bin/python" "$here/rays/neural.py" "$at/clean.tza" "$to" >"$work/said" 2>&1 || { cat "$work/said"; exit 1; }
+      ;;
     Linux) cp "$work/rays.so" "$slang"/lib/libslang-compiler.so.0.* "$to/" ;;
     *) cp "$work/Release/rays.dll" "$slang"/bin/slang-compiler.dll "$to/" ;;
   esac
@@ -36,8 +42,8 @@ if [ -z "${SLANGC:-}" ]; then
 fi
 make() { "$SLANGC" "$at/$1.slang" -entry "$2" "${@:4}" -target wgsl -stage compute -line-directive-mode none -o "$work/one" && { echo "//// $3" && cat "$work/one"; } >>"$work/$1.wgsl"; }
 for e in trace keep share show; do make rays $e $e; done
-for e in parts expose enter leave fold; do make clean $e $e; done
-make clean fold fold16 -DHALF
+for e in parts expose enter halve gather fold flat; do make clean $e $e; done
+for e in enter halve gather fold flat; do make clean $e ${e}16 -DHALF; done
 for f in rays clean; do
   if [ "$1" = same ]; then cmp "$work/$f.wgsl" "$at/$f.wgsl"; else cp "$work/$f.wgsl" "$at/$f.wgsl"; fi
 done

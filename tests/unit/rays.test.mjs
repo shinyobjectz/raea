@@ -17,11 +17,12 @@ const dir = mkdtempSync(join(tmpdir(), "raea-test-")),
   W = 320;
 copyFileSync(here("films/light.tsx"), join(dir, "light.tsx"));
 after(() => clear(dir));
-const draw = (name, env) => {
+copyFileSync(here("films/blur.tsx"), join(dir, "blur.tsx"));
+const draw = (name, env, film = "light", at = "0:00", across = W) => {
   const out = join(dir, `${name}.png`),
     r = spawnSync(
       process.execPath,
-      [here("../../sdk/cli.mjs"), "render", "light.tsx", `${name}.png`, "--at", "0:00"],
+      [here("../../sdk/cli.mjs"), "render", `${film}.tsx`, `${name}.png`, "--at", at],
       { cwd: dir, env: { ...process.env, ...env }, encoding: "utf8" },
     );
   if (r.status) return { said: r.stderr };
@@ -31,7 +32,7 @@ const draw = (name, env) => {
   return {
     said: r.stdout + r.stderr,
     dots,
-    at: (x, y) => [...dots.subarray((y * W + x) * 3, (y * W + x) * 3 + 3)],
+    at: (x, y) => [...dots.subarray((y * across + x) * 3, (y * across + x) * 3 + 3)],
   };
 };
 const apart = (a, b) =>
@@ -104,4 +105,31 @@ test("boxes in boxes have everything once, and are no deeper than a ray can reme
       whole[k * 8 + 7] ? 1 : 1 + Math.max(deep(whole[k * 8 + 3]), deep(whole[k * 8 + 3] + 1));
   assert.equal(new Set(order).size, many);
   assert.ok(deep(0) < 24, `${deep(0)} deep`);
+});
+test("what moves is blurred the same wherever a film's begun, and a line is a hair", () => {
+  const still = draw("still", { RAEA_RAYS: "any" }, "blur", "0:00.1667"),
+    any = draw("blurred", { BLUR: "1", RAEA_RAYS: "any" }, "blur", "0:00.1667"),
+    // where it was, where it is, and between: it goes 0.4 in a frame, which is 20 dots
+    row = (p, from = 0) => [130, 140, 150, 160, 170].map((x) => p.at(from + x, 50)[0]);
+  assert.doesNotMatch(any.said, /rror/);
+  const [sharp, soft] = [row(still), row(any)];
+  assert.ok(sharp[0] < 9 && sharp[2] > 200 && sharp[4] > 200, `${sharp}`);
+  assert.ok(soft[0] > 20 && soft[0] < 200, `it's still a little where it was: ${soft}`);
+  assert.ok(soft[2] > 250 && soft[4] < 200, `and not yet all where it is: ${soft}`);
+  const two = draw(
+    "two",
+    { BLUR: "1", RAEA_RAYS: "any" },
+    "blur",
+    "0:00.1333,0:00.1667",
+    2 * W + 8,
+  );
+  row(two, W + 8).forEach((x, i) =>
+    assert.ok(Math.abs(x - soft[i]) < 3, `${row(two, W + 8)}, ${soft}`),
+  );
+  const hair = any.at(160, 134);
+  assert.ok(hair[1] > 120 && hair[0] < 60, `a hair: ${hair}`);
+  assert.ok(any.at(180, 134)[1] < 9, "and nothing beside it");
+  const own = draw("own-blur", { BLUR: "1" }, "blur", "0:00.1667");
+  if (/own ray tracing/.test(own.said) && !/no ray tracing of its own/.test(own.said))
+    assert.ok(apart(own, any) < 2, `the same picture both ways: ${apart(own, any)}`);
 });

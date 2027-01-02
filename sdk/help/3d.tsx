@@ -43,4 +43,6 @@ function Place() {
 // <model src={robot} play="walk" /> is an imported .glb. `rays: true` beside width follows the light itself: real reflections, glass
 // (<meshPhysicalMaterial transmission={1} ior={1.5} />), soft shadows. It's slower, so try one frame first; `true` is 8 ways for each dot, and
 // `rays: 32` is finer. A mirror needs something around it to show, and a page isn't: give it walls, or a sky with <hemisphereLight>.
+// With rays, `blur: true` beside it blurs what moves, as a film camera does. Hair and fur are lines: <lineSegments geometry={hairs} radius={0.002}>
+// with a <meshStandardMaterial>, or lines in a .glb. A `radius` attribute on the geometry, for each point, thins them to a tip.
 export default film({ width: 1080, height: 1080, fps: 30, frames: 120, view: Place });

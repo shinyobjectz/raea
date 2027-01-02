@@ -20,13 +20,23 @@ struct Job {
   uint lamps, bounces;
   uint step;   // how far apart neighbours are, or the row it starts at
   uint first;  // whether there was no frame before
+  uint moments, things;  // how many times over the things are there, each time where they are a little later; how many they are
+  float open;  // how much of the time since the frame before the shutter's open for
 };
 /** What a dot is of, for smoothing: 32 bytes. */
 struct Dot { uint2 light; uint facing; float far; uint moved, thing, ink; float luck; };  // luck: how far off its light may be
 
 [[vk::binding(0)]] ConstantBuffer<Job> job;
 #ifdef CHIP
-[[vk::binding(1)]] RaytracingAccelerationStructure world;
+// one for each moment: Metal has no lists of them
+[[vk::binding(1)]] RaytracingAccelerationStructure world0;
+[[vk::binding(24)]] RaytracingAccelerationStructure world1;
+[[vk::binding(25)]] RaytracingAccelerationStructure world2;
+[[vk::binding(26)]] RaytracingAccelerationStructure world3;
+[[vk::binding(27)]] RaytracingAccelerationStructure world4;
+[[vk::binding(28)]] RaytracingAccelerationStructure world5;
+[[vk::binding(29)]] RaytracingAccelerationStructure world6;
+[[vk::binding(30)]] RaytracingAccelerationStructure world7;
 #else
 [[vk::binding(1)]] StructuredBuffer<float4> boxes;       // two each: the least corner and what's first, the most and how many
 #endif
@@ -38,15 +48,31 @@ struct Dot { uint2 light; uint facing; float far; uint moved, thing, ink; float 
 [[vk::binding(7)]] StructuredBuffer<uint> pictures;      // eight about each, then all their dots
 [[vk::binding(8)]] RWStructuredBuffer<Dot> dots;
 
+/** Which of the moments this way of light is in. */
+static uint moment;
+Thing thing(uint i) { return things[moment * job.things + i]; }
+
 static const float PI = 3.14159265;
 static const float FAR = 1e9;
-static uint dice;
 uint pcg(uint v) {
   uint s = v * 747796405u + 2891336453u, w = ((s >> ((s >> 28u) + 4u)) ^ s) * 277803737u;
   return (w >> 22u) ^ w;
 }
 float bright(float3 c) { return dot(c, float3(0.3, 0.6, 0.1)); }
-float chance() { dice = pcg(dice); return float(dice >> 8) / 16777216.0; }
+// Dice that fall evenly: one Sobol sequence, scrambled as Owen has it, wound through the picture, so the ways of a dot and of
+// those round it share out every choice between them. Each choice has a throw of its own, by how many came before it.
+static uint dice, way, throws;
+uint owen(uint x, uint by) {
+  x = reversebits(x) + by; x ^= x * 0x6c50b47cu; x ^= x * 0xb82f1e52u; x ^= x * 0xc7afe638u; x ^= x * 0x8d22f6e6u;
+  return reversebits(x);
+}
+uint winds(uint x) { x = (x | (x << 8)) & 0x00ff00ffu; x = (x | (x << 4)) & 0x0f0f0f0fu; x = (x | (x << 2)) & 0x33333333u; return (x | (x << 1)) & 0x55555555u; }
+float chance() { uint h = pcg(dice + throws++); return float(owen(reversebits(owen(way, h)), h * 0x9e3779b1u) >> 8) / 16777216.0; }
+float2 chances() {
+  uint h = pcg(dice + throws++), i = owen(way, h), y = 0;
+  for (uint v = 1u << 31, n = i; n != 0; n >>= 1, v ^= v >> 1) if ((n & 1) != 0) y ^= v;
+  return float2(owen(reversebits(i), h * 0x9e3779b1u) >> 8, owen(y, h * 0x85ebca6bu) >> 8) / 16777216.0;
+}
 
 // ---- what a ray meets
 struct Hit { float t; uint thing, triangle; float2 uv; };
@@ -54,26 +80,39 @@ static const uint SOLID = 1, LETS = 2, ALL = 3;  // things that let no light thr
 #ifdef CHIP
 // on a Mac Metal's own `intersector`, and not the query every other has: Apple's chips hold less for one while it's searching, and it's faster
 /** How far off it is, whose it is, and which triangle; where on that is in uv. */
-uint3 asks_metal(RaytracingAccelerationStructure world, float3 o, float3 d, float far, bool any, uint which, inout float2 uv) {
+uint3 asks_metal(RaytracingAccelerationStructure w0, RaytracingAccelerationStructure w1, RaytracingAccelerationStructure w2, RaytracingAccelerationStructure w3, RaytracingAccelerationStructure w4, RaytracingAccelerationStructure w5, RaytracingAccelerationStructure w6, RaytracingAccelerationStructure w7,
+                 uint when, float3 o, float3 d, float far, bool any, uint which, inout float2 uv) {
   __requirePrelude(R"(
-uint3 asks_chip(raytracing::instance_acceleration_structure world, float3 o, float3 d, float far, bool any, uint which, thread float2* uv) {
+typedef raytracing::instance_acceleration_structure World;
+uint3 asks_chip(World w0, World w1, World w2, World w3, World w4, World w5, World w6, World w7, uint when, float3 o, float3 d, float far, bool any, uint which, thread float2* uv) {
   raytracing::intersector<raytracing::triangle_data, raytracing::instancing> i;
   i.assume_geometry_type(raytracing::geometry_type::triangle); i.force_opacity(raytracing::forced_opacity::opaque);
   i.accept_any_intersection(any);
-  auto h = i.intersect(raytracing::ray(o, d, 0, far), world, which);
+  World w = w0;
+  switch (when) { case 1: w = w1; break; case 2: w = w2; break; case 3: w = w3; break; case 4: w = w4; break; case 5: w = w5; break; case 6: w = w6; break; case 7: w = w7; break; }
+  auto h = i.intersect(raytracing::ray(o, d, 0, far), w, which);
   if (h.type == raytracing::intersection_type::none) return uint3(0, 0xffffffffu, 0);
   *uv = h.triangle_barycentric_coord;
   return uint3(as_type<uint>(h.distance), h.instance_id, h.primitive_id);
 })");
   __intrinsic_asm "asks_chip";
 }
-uint3 asks(RaytracingAccelerationStructure world, float3 o, float3 d, float far, bool any, uint which, inout float2 uv) {
+uint3 asks(float3 o, float3 d, float far, bool any, uint which, inout float2 uv) {
   __target_switch {
-  case metal: return asks_metal(world, o, d, far, any, which, uv);
+  case metal: return asks_metal(world0, world1, world2, world3, world4, world5, world6, world7, moment, o, d, far, any, which, uv);
   default:
     RayQuery<RAY_FLAG_FORCE_OPAQUE | RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES> q;
-    RayDesc ray = {o, 0, d, far};
-    q.TraceRayInline(world, any ? RAY_FLAG_ACCEPT_FIRST_HIT_AND_END_SEARCH : RAY_FLAG_NONE, which, ray);
+    RayDesc ray = {o, 0, d, far}; uint how = any ? RAY_FLAG_ACCEPT_FIRST_HIT_AND_END_SEARCH : RAY_FLAG_NONE;
+    switch (moment) {
+    case 1: q.TraceRayInline(world1, how, which, ray); break;
+    case 2: q.TraceRayInline(world2, how, which, ray); break;
+    case 3: q.TraceRayInline(world3, how, which, ray); break;
+    case 4: q.TraceRayInline(world4, how, which, ray); break;
+    case 5: q.TraceRayInline(world5, how, which, ray); break;
+    case 6: q.TraceRayInline(world6, how, which, ray); break;
+    case 7: q.TraceRayInline(world7, how, which, ray); break;
+    default: q.TraceRayInline(world0, how, which, ray); break;
+    }
     while (q.Proceed()) {}
     if (q.CommittedStatus() != COMMITTED_TRIANGLE_HIT) return uint3(0, 0xffffffffu, 0);
     uv = q.CommittedTriangleBarycentrics();
@@ -82,9 +121,9 @@ uint3 asks(RaytracingAccelerationStructure world, float3 o, float3 d, float far,
 }
 bool meets(float3 o, float3 d, float far, bool any, uint which, out Hit h) {
   h = {};
-  uint3 k = asks(world, o, d, far, any, which, h.uv);
+  uint3 k = asks(o, d, far, any, which, h.uv);
   if (k.y == 0xffffffffu) return false;
-  h.t = asfloat(k.x); h.thing = k.y; h.triangle = k.z + things[k.y].of.x;
+  h.t = asfloat(k.x); h.thing = k.y; h.triangle = k.z + thing(k.y).of.x;
   return true;
 }
 #else
@@ -110,7 +149,7 @@ bool meets(float3 o, float3 d, float far, bool any, uint which, out Hit h) {
       if (min(a, b) < 1e30) stack[n++] = near ? first : first + 1;
     } else if (inner < 0) {
       now = first;
-      Thing s = things[now];
+      Thing s = thing(now);
       if ((which & (1 + (s.of.w >> 31))) == 0) continue;
       float3x3 m = float3x3(s.r[0].xyz, s.r[1].xyz, s.r[2].xyz);
       float3 a = float3(m[0].x, m[1].x, m[2].x), b = float3(m[0].y, m[1].y, m[2].y), c = float3(m[0].z, m[1].z, m[2].z);
@@ -166,7 +205,7 @@ float3 turned(Thing s, float3 n) {
   return dot(a, cross(b, c)) < 0 ? -m : m;
 }
 Place place(Hit h, float3 o, float3 d) {
-  Place x; Thing s = things[h.thing]; uint4 t = triangles[h.triangle];
+  Place x; Thing s = thing(h.thing); uint4 t = triangles[h.triangle];
   Point a = points[t.x], b = points[t.y], c = points[t.z];
   float3 w = float3(1 - h.uv.x - h.uv.y, h.uv);
   x.p = o + d * h.t;
@@ -228,14 +267,14 @@ float4 sends(Place x, float3 v, float3 l) {
 float3 facet(float3 n, float a, float3 v) {
   float3 t, b; across(n, t, b);
   float3 w = normalize(float3(a * dot(v, t), a * dot(v, b), dot(v, n)));
-  float turn = chance() * 2 * PI, z = (1 - chance()) * (1 + w.z) - w.z, r = sqrt(saturate(1 - z * z));
+  float2 k = chances(); float turn = k.x * 2 * PI, z = (1 - k.y) * (1 + w.z) - w.z, r = sqrt(saturate(1 - z * z));
   float3 c = float3(r * cos(turn), r * sin(turn), z) + w, h = normalize(float3(a * c.x, a * c.y, max(1e-6, c.z)));
   return normalize(t * h.x + b * h.y + n * h.z);
 }
 float3 bounce(Place x, float3 v) {
   if (chance() < shiny(x, v)) return reflect(-v, facet(x.n, x.rough * x.rough, v));
   float3 t, b; across(x.n, t, b);
-  float u = chance(), turn = chance() * 2 * PI, r = sqrt(u);
+  float2 k = chances(); float u = k.x, turn = k.y * 2 * PI, r = sqrt(u);
   return normalize(t * (r * cos(turn)) + b * (r * sin(turn)) + x.n * sqrt(1 - u));
 }
 
@@ -302,22 +341,25 @@ float3 lamp(float3 o, float3 d, float far, From b) {
   return got;
 }
 float3 lit(Place x, float3 v, float3 from, out float whole) {
-  whole = 0; float mine = 0; uint k = 0;
+  whole = 0; float mine = 0, u = chance(); uint k = 0;
   for (uint i = 0; i < job.lamps; i++) {
     float w = asked(lamps[i], from, x.n);
     whole += w;
-    if (w > 0 && chance() * whole < w) { k = i; mine = w; }
+    if (w <= 0) continue;
+    // one throw does for all of them: what's left of it is as even as it was
+    if (u * whole < w) { k = i; mine = w; u *= whole / w; } else u = (u * whole - w) / (whole - w);
   }
   if (whole <= 0) return 0;
   Lamp e = lamps[k];
   float3 l; float far = FAR, p = mine / whole; float3 gives = e.gives.rgb; bool flat = e.at.w == 0;
-  float r = sqrt(chance()), turn = chance() * 2 * PI;
+  float2 two = chances();
   if (e.at.w == 2) {
+    float r = sqrt(two.x), turn = two.y * 2 * PI;
     float3 a, b; across(e.to.xyz, a, b);
     l = normalize(-e.to.xyz + (a * cos(turn) + b * sin(turn)) * r * e.x.w);
   } else {
     float3 at = e.at.xyz;
-    if (flat) at += e.x.xyz * (2 * chance() - 1) + e.y.xyz * (2 * chance() - 1);
+    if (flat) at += e.x.xyz * (2 * two.x - 1) + e.y.xyz * (2 * two.y - 1);
     l = at - from; far = length(l); l /= far;
     float c = -dot(l, e.to.xyz);
     if (flat) { if (c <= 0) return 0; p *= far * far / (c * e.x.w); }
@@ -340,6 +382,7 @@ Seen path(float3 o, float3 d, float2 turn) {
   Seen s = {}; s.ink = 1; s.thing = 0xffffffffu; s.n = -d;
   float3 left = 1, light = 0; From b = {}; b.was = -1; bool looked = false, clear = job.paths > 1, sent = false; uint turns = 0;
   for (uint i = 0; i < job.bounces + 24 && turns < job.bounces; i++) {
+    throws = 16 * (i + 1);
     Hit h; bool any = meets(o, d, FAR, false, ALL, h);
     if (b.was > 0) light += left * lamp(o, d, any ? h.t : FAR, b);
     if (!any) { s.straight = s.straight || !sent; if (looked) light += left * sky(d); break; }
@@ -348,7 +391,7 @@ Seen path(float3 o, float3 d, float2 turn) {
     // the first thing there is what the dot is of, whether this way stops at it or goes on through
     if (s.thing == 0xffffffffu && x.opacity > 0.1) {
       s.far = distance(x.p, job.now.p.xyz); s.n = x.n; s.thing = h.thing;
-      Thing g = things[h.thing]; uint4 t = triangles[h.triangle]; float3 w = float3(1 - h.uv.x - h.uv.y, h.uv);
+      Thing g = thing(h.thing); uint4 t = triangles[h.triangle]; float3 w = float3(1 - h.uv.x - h.uv.y, h.uv);
       float4 p = float4(points[t.x].p.xyz * w.x + points[t.y].p.xyz * w.y + points[t.z].p.xyz * w.z, 1);
       s.moved = (seen(job.was, float3(dot(g.was[0], p), dot(g.was[1], p), dot(g.was[2], p))) - seen(job.now, x.p)) * 0.5;
     }
@@ -414,15 +457,20 @@ void trace(uint3 part : SV_DispatchThreadID, uint mine : SV_GroupIndex) {
   // some rows at a time, or a slow chip's driver would think it had stopped
   uint3 id = part + uint3(0, job.step, 0);
   if (id.x >= job.w || id.y >= job.h) return;
-  dice = pcg(id.y * job.w + id.x + pcg(job.seed * 9781u + 1u));
+  uint begins = (winds(id.x) | (winds(id.y) << 1)) * job.paths; dice = pcg(job.seed * 9781u + 1u); way = begins; throws = 0;
   float3 ink = 0; float there = 0; Seen first = {}; first.thing = 0xffffffffu; first.n = job.now.z.xyz;
-  float2 turn = float2(chance(), chance());
+  float2 turn = chances();
   sums[mine] = 0;
   for (uint i = 0; i < job.paths; i++) {
+    way = begins + i; throws = 8;
     // spread evenly over the dot, the same in each, so an edge is clean. The first goes through its middle
     float2 within = job.paths == 1 ? float2(chance(), chance()) : frac(0.5 + float(i) * float2(0.7548776662, 0.5698402910));
     float2 q = (float2(id.xy) + within) / float2(job.w, job.h) * 2 - 1;
-    Eye c = job.now;
+    // each of its ways is at a moment of its own. What moves is in so many places, and the camera in any
+    moment = (i + uint(turn.x * 8)) % job.moments;
+    float late = job.open * (1 - (job.moments > 1 ? moment + 0.5 : i + turn.y) / float(job.moments > 1 ? job.moments : job.paths));
+    Eye c = job.now, e = job.was;
+    c.x = lerp(c.x, e.x, late); c.y = lerp(c.y, e.y, late); c.z = lerp(c.z, e.z, late); c.p = lerp(c.p, e.p, late);
     Seen s = path(c.p.xyz, normalize(c.x.xyz * (q.x * c.x.w) - c.y.xyz * (q.y * c.y.w) - c.z.xyz), frac(turn + float(i) * float2(0.8191725134, 0.6710436067)));
     if (s.thing == 0xffffffffu) continue;
     if (there == 0 || (s.straight && !first.straight)) first = s;
@@ -501,13 +549,16 @@ void share(uint3 id : SV_DispatchThreadID) {
   }
   to[at] = packed(float4(sum / all, c.w));
 }
-/** The light on it in its colour, as much of it as it covers, and how far off it is for what's drawn after. */
+/** How far off a dot is for what's drawn after. */
+float away(uint2 id, Dot x) {
+  float2 q = (float2(id) + 0.5) / float2(job.w, job.h) * 2 - 1; Eye e = job.now;
+  return x.thing == 0xffffffffu ? FAR : x.far / length(float3(q.x * e.x.w, q.y * e.y.w, 1));
+}
+/** The light on it in its colour, as much of it as it covers, and how far off it is. */
 [shader("compute")] [numthreads(8, 8, 1)]
 void show(uint3 id : SV_DispatchThreadID) {
   if (id.x >= job.w || id.y >= job.h) return;
   uint at = id.y * job.w + id.x; Dot x = dots[at]; float4 ink = colour(x.ink);
-  float2 q = (float2(id.xy) + 0.5) / float2(job.w, job.h) * 2 - 1; Eye e = job.now;
-  float slant = 1 / length(float3(q.x * e.x.w, q.y * e.y.w, 1));
   shown.Store(id.xy, float4(opened(from[at]).rgb * ink.rgb, ink.a));
-  depth.Store(id.xy, x.thing == 0xffffffffu ? FAR : x.far * slant);
+  depth.Store(id.xy, away(id.xy, x));
 }

@@ -26,6 +26,9 @@ export type Film = {
   frames?: number;
   /** its 3D drawn by following its light. A number is how many ways light could have come are tried for each dot */
   rays?: boolean | number;
+  /** with rays, what moves is blurred as a camera would have it. A number is how much of each frame the shutter's open for:
+   *  true is 0.5, a film camera's */
+  blur?: boolean | number;
   fonts?: string[];
   lufs?: number /** what it's made in, as "1080x1080" */;
   sizes?: string[];

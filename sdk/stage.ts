@@ -194,8 +194,11 @@ export async function stage(
         H,
         film.rays === true ? undefined : film.rays,
         !film.frames,
+        film.blur === true ? 0.5 : film.blur || 0,
       )
     : undefined;
+  if (film.blur && !(light && film.frames))
+    throw new Error("blur is for a film that follows its light: put rays: true beside it");
   if (light) scene.add(light.laid);
   const cared = care(scene);
   // a frame is a film's own, and not whenever the chip next draws
@@ -231,6 +234,8 @@ export async function stage(
     clips = new Map<Clip, number>();
   drawn = 0;
   let seen = 0,
+    /** the last frame whose light was followed */
+    followed = -1,
     pipeline: any,
     effects = "",
     named = 0,
@@ -284,6 +289,13 @@ export async function stage(
   /** Everything a frame needs but the drawing: the scene moved, clips on their picture, pages painted and in place. */
   const step = async (f: number, events?: Event[]) => {
     world.anew = 0;
+    if (light && film.blur && f && followed < f - 1) {
+      // what's gone through as code alone is as it was a frame ago
+      scene.updateMatrixWorld();
+      world.camera!.updateMatrixWorld();
+      light.before(scene, world.camera!);
+    }
+    followed = f;
     const camera = run(f, events);
     // opened early enough to be there when it's on, and no more than a few at once: each has its file's frames in memory
     while (reads[0]?.after <= drawn + (open.size < 6 ? fps * 4 : 0)) {

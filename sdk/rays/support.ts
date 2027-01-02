@@ -13,7 +13,12 @@ function unsupported(m: any) {
   for (const k in m)
     if (/Node$/.test(k) && k !== "outputNode" && m[k]?.isNode)
       return `a custom shader or footage (${k})`;
-  if (!m.isMeshStandardMaterial && !m.isMeshBasicMaterial && !m.isMeshLambertMaterial)
+  if (
+    !m.isMeshStandardMaterial &&
+    !m.isMeshBasicMaterial &&
+    !m.isMeshLambertMaterial &&
+    !m.isLineBasicMaterial
+  )
     return `<${m.type}>`;
   for (const t of [m.map, m.roughnessMap ?? m.metalnessMap, m.normalMap, m.emissiveMap]) {
     if (!t) continue;
@@ -41,8 +46,8 @@ export function inspect(scene: THREE.Scene, report: (problem: Problem) => void) 
       )
         report({ node, reason: `<${o.type}>` });
       lights.push(o);
-    } else if (o.isSprite || o.isLine || o.isPoints) report({ node, reason: `<${o.type}>` });
-    else if (o.isMesh && !o.userData.surface && !o.userData.rays) {
+    } else if (o.isSprite || o.isPoints) report({ node, reason: `<${o.type}>` });
+    else if ((o.isMesh || o.isLine) && !o.userData.surface && !o.userData.rays) {
       const g = o.geometry,
         p = g.attributes.position;
       if (!p || !(g.index?.count ?? p.count)) return;

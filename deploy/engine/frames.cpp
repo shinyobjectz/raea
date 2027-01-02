@@ -123,10 +123,27 @@ static WGPUTextureView createView(WGPUTexture t, const WGPUTextureViewDescriptor
   return dawn.textureCreateView(t, &its);
 }
 #endif
+#ifdef __APPLE__
+/** What another of raea's libraries draws for WebGPU to read (rays/neural.mm): a texture named "surface ADDRESS". */
+static map<void *, pair<WGPUSharedTextureMemory, WGPUTexture>> surfaces;
+static WGPUDevice on;
+#endif
 static WGPUTexture createTexture(WGPUDevice device, const WGPUTextureDescriptor *d) {
   void *at;
   int plane;
   string name = d->label.data ? string(d->label.data, d->label.length == WGPU_STRLEN ? strlen(d->label.data) : d->label.length) : "";
+#ifdef __APPLE__
+  if (sscanf(name.c_str(), "surface %p", &at) == 1) {
+    WGPUSharedTextureMemoryIOSurfaceDescriptor io = WGPU_SHARED_TEXTURE_MEMORY_IO_SURFACE_DESCRIPTOR_INIT;
+    io.ioSurface = at;
+    WGPUSharedTextureMemoryDescriptor m = WGPU_SHARED_TEXTURE_MEMORY_DESCRIPTOR_INIT;
+    m.nextInChain = &io.chain;
+    auto &[memory, texture] = surfaces[at];
+    on = device, memory = dawn.deviceImportSharedTextureMemory(device, &m), texture = dawn.sharedTextureMemoryCreateTexture(memory, d);
+    dawn.textureAddRef(texture);
+    return texture;
+  }
+#endif
   if (sscanf(name.c_str(), "frame %p %d", &at, &plane) != 2) return dawn.deviceCreateTexture(device, d);
   auto *f = (Frame *)at;
   auto &s = f->pool->all[f->key()];
@@ -475,6 +492,37 @@ JS int frames_leave(Frame *f) {
   }
   return fine;
 }
+#ifdef __APPLE__
+/** WebGPU may read a surface from here on, until `frames_back`: what it's asked waits for `event` to reach `turn`. */
+JS int frames_lend(void *surface, void *event, double turn) {
+  static map<void *, WGPUSharedFence> fences;
+  auto &fence = fences[event];
+  if (!fence) {
+    WGPUSharedFenceMTLSharedEventDescriptor its = WGPU_SHARED_FENCE_MTL_SHARED_EVENT_DESCRIPTOR_INIT;
+    its.sharedEvent = event;
+    WGPUSharedFenceDescriptor f = WGPU_SHARED_FENCE_DESCRIPTOR_INIT;
+    f.nextInChain = &its.chain;
+    fence = dawn.deviceImportSharedFence(on, &f);
+  }
+  auto &[memory, texture] = surfaces[surface];
+  uint64_t value = (uint64_t)turn;
+  WGPUSharedTextureMemoryBeginAccessDescriptor d = WGPU_SHARED_TEXTURE_MEMORY_BEGIN_ACCESS_DESCRIPTOR_INIT;
+  d.initialized = true, d.fences = &fence, d.fenceCount = 1, d.signaledValues = &value, d.signaledValueCount = 1;
+  return dawn.sharedTextureMemoryBeginAccess(memory, texture, &d) == WGPUStatus_Success;
+}
+JS int frames_back(void *surface) {
+  auto &[memory, texture] = surfaces[surface];
+  WGPUSharedTextureMemoryEndAccessState d = WGPU_SHARED_TEXTURE_MEMORY_END_ACCESS_STATE_INIT;
+  if (dawn.sharedTextureMemoryEndAccess(memory, texture, &d) != WGPUStatus_Success) return 0;
+  dawn.sharedTextureMemoryEndAccessStateFreeMembers(d);
+  return 1;
+}
+/** It isn't drawn from again. */
+JS void frames_drop(void *surface) {
+  auto &[memory, texture] = surfaces[surface];
+  dawn.textureRelease(texture), dawn.sharedTextureMemoryRelease(memory), surfaces.erase(surface);
+}
+#endif
 /** The chip has drawn all that used it. */
 JS void frames_free(Frame *f) { av_frame_free(&f->av); delete f; }
 

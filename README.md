@@ -3,6 +3,14 @@
 </p>
 
 <p align="center">
+  <a href="https://trendoday.com/github/repo/shinyobjectz/raea"><picture><source media="(prefers-color-scheme: dark)" srcset="https://trendoday.com/badge/github/repo/shinyobjectz/raea.svg?source=github-lang-typescript&amp;date=2026-12-30&amp;theme=dark"><img src="https://trendoday.com/badge/github/repo/shinyobjectz/raea.svg?source=github-lang-typescript&amp;date=2026-12-30" width="342" height="54" alt="#1 on GitHub Trending for TypeScript, 30 December 2026"></picture></a>
+  <a href="https://trendoday.com/github/repo/shinyobjectz/raea"><picture><source media="(prefers-color-scheme: dark)" srcset="https://trendoday.com/badge/github/repo/shinyobjectz/raea.svg?source=github-trending&amp;date=2026-12-29&amp;theme=dark"><img src="https://trendoday.com/badge/github/repo/shinyobjectz/raea.svg?source=github-trending&amp;date=2026-12-29" width="249" height="54" alt="#5 on GitHub Trending, 29 December 2026"></picture></a>
+  <br>
+  <a href="https://trendshift.io/repositories/338946"><picture><source media="(prefers-color-scheme: dark)" srcset="https://trendshift.io/api/badge/trendshift/repositories/338946/daily?language=TypeScript&amp;theme=dark"><img src="https://trendshift.io/api/badge/trendshift/repositories/338946/daily?language=TypeScript" width="250" height="55" alt="#1 TypeScript repository of the day on Trendshift"></picture></a>
+  <a href="https://trendshift.io/repositories/338946"><picture><source media="(prefers-color-scheme: dark)" srcset="https://trendshift.io/api/badge/trendshift/repositories/338946/daily?theme=dark"><img src="https://trendshift.io/api/badge/trendshift/repositories/338946/daily" width="250" height="55" alt="#4 repository of the day on Trendshift"></picture></a>
+</p>
+
+<p align="center">
   <a href="#get-it"><b>Install</b></a> ·
   <a href="https://renderanything.ai">Website</a> ·
   <a href="https://renderanything.ai/docs">Guide</a> ·

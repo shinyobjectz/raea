@@ -1,6 +1,6 @@
 # Render Anything Audio
 
-Use `raea/audio` in a film, a game or a standalone score. It ships inside the Render Anything 0.3.2 SDK. The default instruments use Tone.js. The optional `raea/audio/kit` import adds recordings. The CLI uses the same JavaScript and TypeScript code, a native Web Audio host and FFmpeg. Neither a Python environment nor a model download is needed for these examples.
+Use `raea/audio` in a film, a game or a standalone score. It ships inside the Render Anything SDK. The default instruments use Tone.js. The optional `raea/audio/kit` import adds recordings. The CLI uses the same JavaScript and TypeScript code, a native Web Audio host and FFmpeg. Neither a Python environment nor a model download is needed for these examples.
 
 ```sh
 raea help score > score.tsx

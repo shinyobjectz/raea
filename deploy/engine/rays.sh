@@ -18,9 +18,10 @@ if [ "${1:?code, same or library}" = library ]; then
   case "$(uname -s)" in
     Darwin)
       cp "$work/rays.dylib" "$slang"/lib/libslang-compiler.0.*.dylib "$to/"
-      # the network for the Neural Engine, from the same numbers
-      "${PYTHON:-python3}" -m venv "$work/tools"
-      "$work/tools/bin/pip" -q install --disable-pip-version-check coremltools==9.0 zstandard
+      # the network for the Neural Engine, from the same numbers. By the system's Python: Apple's tools install on a newer one
+      # without what they need to write it
+      "${PYTHON:-/usr/bin/python3}" -m venv "$work/tools"
+      "$work/tools/bin/pip" -q install --disable-pip-version-check --only-binary :all: coremltools==9.0 zstandard
       "$work/tools/bin/python" "$here/rays/neural.py" "$at/clean.tza" "$to" >"$work/said" 2>&1 || { cat "$work/said"; exit 1; }
       ;;
     Linux) cp "$work/rays.so" "$slang"/lib/libslang-compiler.so.0.* "$to/" ;;
